@@ -248,7 +248,13 @@ function trackedCodeSources(root) {
   return new Map(
     stdout
       .split('\0')
-      .filter((file) => CODE_FILE.test(file) && !file.split('/').includes('node_modules'))
+      .filter(
+        (file) =>
+          CODE_FILE.test(file) &&
+          !file.split('/').includes('node_modules') &&
+          !file.startsWith('.agents/skills/') &&
+          !file.startsWith('.claude/skills/')
+      )
       .map((file) => [file, readFileSync(path.join(root, file), 'utf8')])
   )
 }

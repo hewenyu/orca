@@ -6,6 +6,9 @@
   "trailingComma": "none",
   "ignorePatterns": [
     "cloud/**",
+    ".agents/skills/**",
+    ".claude/skills/**",
+    ".kiln/**",
     "resources/licenses/**",
     "resources/plugins/launch/*/**",
     ".github/actions/cloud-sql-rollout-lease/**",

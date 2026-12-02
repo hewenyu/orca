@@ -1,0 +1,10 @@
+# 由 `kiln runtime lock` 根据 go.mod、package.json 等文件生成，请勿手工修改（PLAN #12.3）
+# v0：digest 为上游发行包的 sha256
+
+[node]
+version = "24.23.0"
+"darwin/arm64" = "sha256:fceeebf57c1f4f18aa6aa92114e60e3a55fa8a31210fffac52a2886b24a957c6"
+
+[pnpm]
+version = "12.18.0"
+"darwin/arm64" = "sha256:755615cb521051e182a8c1eb80478466b72d0652b2baa36515c99089daabc82e"

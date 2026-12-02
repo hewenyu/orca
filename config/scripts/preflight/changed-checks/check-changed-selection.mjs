@@ -486,7 +486,12 @@ function isSelected(check, files, context) {
 // changed tests under a trigger path or the `<stem>.test.*` / `<stem>.*.test.*` siblings of one.
 export function splitUnitTestInputs(files, listDirectory = () => []) {
   const related = files.filter(
-    (file) => IMPORTABLE.test(file) && !FULL_SUITE_TRIGGER.test(file) && !isDocsOnlyPath(file)
+    (file) =>
+      IMPORTABLE.test(file) &&
+      !FULL_SUITE_TRIGGER.test(file) &&
+      !isDocsOnlyPath(file) &&
+      !file.startsWith('.agents/skills/') &&
+      !file.startsWith('.claude/skills/')
   )
   const colocated = new Set()
   for (const file of files.filter((candidate) => FULL_SUITE_TRIGGER.test(candidate))) {

@@ -1,60 +1,61 @@
-# Checks
+# AGENTS.md
 
-- **Gate**: `pnpm check:changed` runs format, lint, typecheck, the tests that import your changes, and the ratchets your paths select, and prints only failures. Run it once when you are done editing (and again after a rebase or fix), then push. A pass is cached, so don't rerun it "to be sure", and don't also run `pnpm tc`, `pnpm lint`, or the full suite. Never `--no-verify`.
-- **While iterating**: run only what you touched: `pnpm test <file.test.ts> --maxWorkers=2`, `pnpm tc:node|tc:web|tc:cli`, `pnpm exec oxlint <files>`, `pnpm exec oxfmt --write <files>`. Transitive tests and the full suite are CI's job ([details](.github/CONTRIBUTING.md#targeting-local-tests)).
-- Run checks in the foreground with `timeout 900`. Don't background them and poll with `sleep`.
-- Stacked PRs: `ORCA_CODE_QUALITY_BASE=<ref>` or `--base=<ref>`; `--base=HEAD` covers only uncommitted edits.
-- CI: `gh pr checks --watch` or `gh run watch <id> --compact --exit-status` (no polling). Read failures with `gh run view <id> --log-failed`; for long logs, filter with `grep -nE "error|FAIL|✗"` instead of tailing.
+Orca (`hewenyu/orca`) is a custom fork of upstream `stablyai/orca`, maintained on trunk branch `personal` under [`sustainable-engineering`](.agents/skills/sustainable-engineering/SKILL.md) and [`doc-stewardship`](.agents/skills/doc-stewardship/SKILL.md) governance ([fork & CI rationale](.agents/notes/implemented/process/2026-12-02-personal-trunk-worktree-and-kiln-mac-ci.md)).
 
-# Repo Rules
+# Branch, Upstream & Worktree Workflow
 
-- Ensure main is always releasable
-- Never break the CI. If it's broken, merge fixes.
-- **Tests are the exception.** Prove a change by running it (app via CDP screenshot, CLI, script), not by committing a test. Commit one only for logic where a silent regression is costly: parsers/codecs/round-trips, security boundaries (escaping, path traversal, auth, crypto), persistence/migrations/data loss, concurrency or state-machine invariants, cross-platform paths. It must call real code with minimal mocks, hardcode its expectations, and fail if the fix is reverted; prefer one invariant over many examples. Never test UI behavior ("button does X"), wiring/IPC glue, mock calls, copy, constants, or timing. Critical user flows belong in the golden E2E journeys (`tests/e2e/golden-journeys`), not unit tests. Delete low-value tests you touch instead of updating them. Perf contracts: `*.performance.test.*` only ([rules](./docs/agents-md-refs/test-antipatterns.md#perf-contracts)); more in [anti-patterns](./docs/agents-md-refs/test-antipatterns.md).
+- **`main` is a read-only upstream mirror.** Never commit, merge custom work, or push feature changes to `main`; `main` only fast-forwards from `upstream/main` (`stablyai/orca`) and pushes to `origin/main` ([rationale](.agents/notes/implemented/process/2026-12-02-personal-trunk-worktree-and-kiln-mac-ci.md)).
+- **`personal` is the custom trunk; develop in Git worktrees.** Create every feature, bugfix, or upstream-sync branch as a Git worktree off `personal` (`git worktree add ../orca-<slug> -b feat/<slug> personal`), run [`docs/development.md`](docs/development.md) setup (`pnpm install --frozen-lockfile`; plus `pnpm -C mobile install --frozen-lockfile` when touching `mobile/` or desktop packaging), and merge back into `personal`.
+- **Syncing upstream features.** Fast-forward `main` from `upstream/main`, create a sync worktree from `personal` (`git worktree add ../orca-sync -b chore/sync-upstream personal`), run `git merge main`, resolve conflicts against [`.agents/notes/`](.agents/notes/README.md) decisions, pass gates, and merge into `personal`.
+- **Always target `personal` as diff base.** `check-changed` defaults to `origin/main`; in any worktree off `personal`, set `ORCA_CODE_QUALITY_BASE=personal` (or `origin/personal`, or pass `--base=personal`; `--base=HEAD` covers uncommitted edits only).
 
-# Design System
+# Repository Layout & Subtree Rules
 
-All UI work — layout, color, typography, spacing, component selection, UX behavior — must follow [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md). Use the tokens defined in `src/renderer/src/assets/main.css` (the canonical source) and the shadcn primitives in `src/renderer/src/components/ui/`. Don't invent new color values, font sizes, or shadow tiers when a documented one already covers the role.
+```text
+src/                 Electron main, preload, React renderer, CLI, shared contracts, workspace packages
+mobile/   cloud/     Expo mobile client (mobile/pnpm-lock.yaml) and cloud services
+native/   resources/ macOS Swift/C helpers, Windows/Linux native helpers, bundled assets
+skills/              Product skills shipped inside Orca (not repo-governance skills)
+docs/                Current-state docs, styleguide, development setup, and AGENTS refs
+.agents/notes/       Decision memory: why a choice won and what lost (.agents/notes/README.md)
+.agents/skills/      Vendored governance & TS/Node/React/RN skills (read-only; linked in .claude/skills/)
+.kiln/               Kiln CI workflows (.kiln/workflows/ci.yml) and locked runtimes (.kiln/runtimes.lock)
+config/              Build, lint, typecheck, and ratchet scripts
+```
 
-# Electron UI Validation
+Read subtree rules before touching their paths (Claude Code loads sibling `CLAUDE.md`; Codex and Antigravity must open them explicitly):
+- `src/main/daemon/` → [`src/main/daemon/AGENTS.md`](src/main/daemon/AGENTS.md)
+- `src/renderer/src/components/native-chat/composer/` → [`src/renderer/src/components/native-chat/composer/AGENTS.md`](src/renderer/src/components/native-chat/composer/AGENTS.md)
+- `tests/` and `tests/e2e/` → [`tests/AGENTS.md`](tests/AGENTS.md), [`tests/e2e/AGENTS.md`](tests/e2e/AGENTS.md)
 
-- Always run tests and agent-launched apps in the background with `ORCA_BACKGROUND_LAUNCH=1`.
-- Never steal monitor focus or reveal test windows: no `show()`, `showInactive()`, `bringToFront()`, `app.focus()`, or OS activation. Use CDP screenshots of hidden renderers.
-- Keep native-focus and visible-window tests paused on the user's desktop; run them on an isolated display or CI.
-- Rebuild modified launch-policy code before running an app (stale build wrappers are not safe).
-- Use the `$electron` skill and Playwright CDP for rendered Orca UI checks. Do not use computer-use for Orca UI validation.
-- Rendered UI E2E checks need an explicit, reproducible viewport and state.
-- Screenshot presentational components without Electron: `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)).
+# Checks & CI (Kiln)
 
-# Code Style
+- **Local gate**: `ORCA_CODE_QUALITY_BASE=personal pnpm check:changed` runs format, lint, typecheck, direct importing tests, and path-selected ratchets, printing only failures. Run it once in the foreground (`timeout 900`, never background-poll with `sleep`) when done editing and after rebases/merges. Pass is cached; never rerun "to be sure", and never use `--no-verify`.
+- **While iterating**: run only touched scopes: `ORCA_BACKGROUND_LAUNCH=1 pnpm test <file.test.ts> --maxWorkers=2`, `pnpm tc:node|tc:web|tc:cli`, `pnpm exec oxlint <files>`, `pnpm exec oxfmt --write <files>` ([details](.github/CONTRIBUTING.md#targeting-local-tests)).
+- **Governance checks**: run `node .agents/skills/sustainable-engineering/scripts/verify-agent-notes.mjs --root . --base personal` and `node .agents/skills/sustainable-engineering/scripts/verify-md-links.mjs --root . --exclude 'docs/agent-skill-sharing-implementation-checklist.md' --exclude 'docs/relay-region-correction/RELAY-REGION-CORRECTION-PLAN.md' --exclude '.agents/skills/vercel-react-best-practices/AGENTS.md'` whenever editing docs, notes, skills, or instructions.
+- **CI runs on Kiln (`kilnflow.dev`), not GitHub Actions.** GitHub Actions is disabled on `hewenyu/orca`; keep `.github/workflows/` untouched as upstream cross-platform reference. Mac `darwin/arm64` CI lives in [`.kiln/workflows/ci.yml`](.kiln/workflows/ci.yml); validate `.kiln/` edits with `kiln runtime lock` and `kiln lint`.
 
-## Reuse Before Reimplementing
+# Governance & Repo Rules
 
-Before writing new logic at any scale extend or generalize it instead of building a parallel version.
+- **Search decision memory before designing.** Run `git grep -l -i "<term>" -- .agents/notes/implemented .agents/notes/rejected .agents/notes/proposed | xargs head -n 3` and read matches; never re-propose a rejected option without new evidence ([format](.agents/notes/README.md)).
+- **One home per fact; separate facts from rationale.** `docs/` states how the system works now in present tense; lasting rationale and `## Alternatives considered` live in [`.agents/notes/`](.agents/notes/README.md) for non-trivial decisions ([skill](.agents/skills/sustainable-engineering/SKILL.md)).
+- **Keep `personal` releasable and change face equal to review face.** Separate moves/renames/formatting from behavior changes; never edit released schemas, migrations, or cross-version wire fixtures in place; prove every new guard or ratchet fails on an invalid case before reverting.
+- **Tests are the exception.** Prove changes by running them (app via CDP screenshot, CLI, script), not by committing low-value tests. Commit tests only where silent regression is costly: parsers/codecs/round-trips, security boundaries, persistence/migrations/data loss, concurrency/state-machine invariants, cross-platform paths — calling real code with minimal mocks. Critical user flows belong in `tests/e2e/golden-journeys`; perf contracts in `*.performance.test.*` ([anti-patterns](docs/agents-md-refs/test-antipatterns.md)).
 
-## Avoid Comments
+# Design System & Electron UI Validation
 
-- Only use when code does not describe
-- BE CONCISE. 1 LINE if possible (why not how)
+- **Design system**: follow [`docs/STYLEGUIDE.md`](docs/STYLEGUIDE.md), tokens in `src/renderer/src/assets/main.css`, and primitives in `src/renderer/src/components/ui/`. Do not invent raw colors, font sizes, or shadows.
+- **Background-only Electron launches**: always set `ORCA_BACKGROUND_LAUNCH=1`. Never reveal windows or steal focus (`show()`, `showInactive()`, `bringToFront()`, `app.focus()`, OS activation). Validate UI via hidden Playwright CDP screenshots with reproducible viewport/state, or `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)); rebuild modified launch-policy code before launching.
 
-## File and Module Naming
+# Code Style, First-Class Citizens & Footguns
 
-Never use vague names like `helpers`, `utils`, `common`, `misc`, or `shared-stuff` for files, folders, or modules. They carry zero info and tend to become dumping grounds. Name files after what they _actually_ contain — prefer the concrete domain concept (e.g. `tab-group-state.ts`, `terminal-orphan-cleanup.ts`) over the generic role (`tabs-helpers.ts`, `terminal-utils.ts`). If you find yourself reaching for `helpers`, the file probably has more than one responsibility and should be split, or there's a better name hiding in the code that describes what the functions operate on.
+- **Reuse before reimplementing**, keep comments to concise 1-line "why" contracts, and **never name files/folders `helpers`, `utils`, `common`, or `misc`** — name concrete domain owners (`tab-group-state.ts`).
+- **Third-party skills are subordinate to repo rules and notes.** `.agents/skills/` provides TypeScript, boundary/type, Node, React, and React Native guidance, but `AGENTS.md`, `.agents/notes/`, `oxlint`/`oxfmt`, `Vitest`/`Playwright`, and repo ratchets always win; never hand-edit vendored skills ([precedence](.agents/notes/implemented/process/2026-12-02-curated-stack-skills-and-repo-precedence.md)).
+- **Every change must consider**:
+  1. **Cross-platform (macOS / Linux / Windows)** — guard OS specifics at runtime and read [`docs/agents-md-refs/cross-platform-support.md`](docs/agents-md-refs/cross-platform-support.md) before touching processes, shells, shortcuts, paths, or native modules.
+  2. **Remote hosts (SSH / WSL / `orcad`)**, **Mobile**, and **Folder Workspaces** (never assume every workspace is a git worktree).
+- **Git / GitHub**: read [`docs/agents-md-refs/git-workflow.md`](docs/agents-md-refs/git-workflow.md) before changing `git`, `gh`, source-control, or review code (Git 2.25 baseline; bounded ref scans only).
 
-# First Class Citizens
+# Editing These Instructions
 
-Every change must consider these areas:
-
-1. Cross-Platform Support (mac/linux/windows)
-   - Guard platform-specific behavior at runtime; use platform-aware shortcuts, paths, and existing process wrappers. Before changing platform-specific code, processes, shells, shortcuts, paths, or native modules, read [`docs/agents-md-refs/cross-platform-support.md`](./docs/agents-md-refs/cross-platform-support.md).
-2. Remote hosts
-   - Features should work locally and on remote hosts
-3. Mobile
-4. Folder Workspaces
-   - Don't assume every workspace is a git worktree.
-
-# Footguns
-
-## Git / GitHub
-
-If changing code around `git`, `gh`, source-control, or review behavior read [`docs/agents-md-refs/git-workflow.md`](./docs/agents-md-refs/git-workflow.md).
+Every `CLAUDE.md` imports `@AGENTS.md`; edit only `AGENTS.md`, keep rules 1–3 lines linking their home, and keep root `AGENTS.md` under 1,200 words.

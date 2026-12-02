@@ -424,6 +424,8 @@
     "**/dist",
     "**/out",
     "cloud/**",
+    ".agents/skills/**",
+    ".claude/skills/**",
     ".github/actions/cloud-sql-rollout-lease/**",
     "tests/e2e/.cross-version-checkouts"
   ]

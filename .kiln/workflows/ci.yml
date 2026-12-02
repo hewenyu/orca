@@ -1,0 +1,79 @@
+# Personal trunk (`personal`) Mac CI on Kiln (`kilnflow.dev`).
+# GitHub Actions is disabled on this fork; `main` tracks upstream `stablyai/orca` untouched,
+# while `personal` and PRs targeting `personal` validate governance, typecheck, ratchets, and
+# the macOS arm64 desktop bundle on a `darwin/arm64` Kiln runner. Other platforms remain upstream's scope.
+name: ci
+on:
+  push:
+    branches: [personal]
+  pull_request:
+    branches: [personal]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch: {}
+
+jobs:
+  governance:
+    runs-on: darwin/arm64
+    runtimes: [node]
+    inputs: ["**"]
+    resources: { cpu: 1, memory: 1Gi }
+    timeout-minutes: 5
+    steps:
+      - name: Verify Agent Notes, README links, and Markdown links
+        run: |
+          node .agents/skills/sustainable-engineering/scripts/verify-agent-notes.mjs --root .
+          node .agents/skills/sustainable-engineering/scripts/verify-md-links.mjs --root . \
+            --exclude 'docs/agent-skill-sharing-implementation-checklist.md' \
+            --exclude 'docs/relay-region-correction/RELAY-REGION-CORRECTION-PLAN.md' \
+            --exclude '.agents/skills/vercel-react-best-practices/AGENTS.md'
+          node config/scripts/static-analysis/repository-layout/check-readme-local-links.mjs
+
+  mac-build:
+    runs-on: darwin/arm64
+    needs: [governance]
+    runtimes: [node, pnpm]
+    network: true
+    inputs: ["**"]
+    toolcache:
+      - { name: pnpm-store, env: npm_config_store_dir }
+      - { name: electron-cache, env: ELECTRON_CACHE }
+      - { name: electron-builder-cache, env: ELECTRON_BUILDER_CACHE }
+      - { name: orca-node-runtime, env: ORCA_NODE_RUNTIME_CACHE_DIR }
+    env:
+      ORCA_BACKGROUND_LAUNCH: "1"
+      ORCA_PNPM_GLOBAL_VIRTUAL_STORE: "0"
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      NODE_OPTIONS: "--max-old-space-size=4096"
+      ORCA_BUILD_COMMIT: "${{ github.sha }}"
+      ORCA_LOCAL_BUILD_VERSION: "0.0.0-kiln.${{ kiln.commit_time }}"
+    resources: { cpu: 4, memory: 8Gi }
+    timeout-minutes: 60
+    steps:
+      - name: Initialize local git index for file-listing gates
+        # Kiln workspaces omit .git; intent-to-add populates the index offline in milliseconds.
+        run: |
+          if [ ! -d .git ]; then
+            git init -q
+            git add -N .
+          fi
+      - name: Install workspace and mobile dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm -C mobile install --frozen-lockfile
+      - name: Run macOS entitlements, typecheck, ratchets, and generated-contract gates
+        run: |
+          pnpm run verify:macos-entitlements
+          pnpm run typecheck
+          pnpm run check:ratchets
+          pnpm run check:reliability-gates
+          pnpm run verify:rpc-params-catalog
+          pnpm run verify:acp-protocol
+          pnpm run verify:skill-bundle-manifest
+          pnpm run verify:bundled-skill-guides
+      - name: Build macOS native helpers, desktop assets, and arm64 Orca.app
+        run: |
+          pnpm run build:desktop:assets
+          pnpm run build:native
+          pnpm run verify:computer-native
+          pnpm run ensure:electron-runtime
+          pnpm exec electron-builder --config config/electron-builder.config.cjs --mac --arm64 --dir

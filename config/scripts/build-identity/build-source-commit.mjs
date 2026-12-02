@@ -2,6 +2,10 @@ import { execFileSync } from 'node:child_process'
 
 // Pin official skill installs to the full build commit so installed and bundled skills agree on every channel.
 export function resolveBuildSourceCommit() {
+  const envCommit = process.env.ORCA_BUILD_COMMIT?.trim()
+  if (envCommit && /^[0-9a-f]{40}$/i.test(envCommit)) {
+    return envCommit.toLowerCase()
+  }
   let commit = ''
   try {
     commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
