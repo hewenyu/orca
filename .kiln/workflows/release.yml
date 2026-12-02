@@ -36,7 +36,7 @@ jobs:
         team-id: H6C3ZX4NPQ
         password: ${{ secrets.NOTARY_PASSWORD }}
     toolcache:
-      - { name: pnpm-store, env: npm_config_store_dir }
+      - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
       - { name: electron-cache, env: ELECTRON_CACHE }
       - { name: electron-builder-cache, env: ELECTRON_BUILDER_CACHE }
       - { name: orca-node-runtime, env: ORCA_NODE_RUNTIME_CACHE_DIR }
@@ -136,7 +136,6 @@ jobs:
 
   publish:
     needs: [dmg]
-    environment: release
     release:
       assets:
         - from: dmg.dmg

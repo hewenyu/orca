@@ -35,7 +35,7 @@ jobs:
     network: true
     inputs: ["**"]
     toolcache:
-      - { name: pnpm-store, env: npm_config_store_dir }
+      - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
       - { name: electron-cache, env: ELECTRON_CACHE }
       - { name: electron-builder-cache, env: ELECTRON_BUILDER_CACHE }
       - { name: orca-node-runtime, env: ORCA_NODE_RUNTIME_CACHE_DIR }
