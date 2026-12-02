@@ -126,9 +126,29 @@ playwright-report/
 # Claude Code settings are machine-local.
 **/.claude/settings.local.json
 
-# Agent skills are installed per machine.
-/.claude/skills/
-/.agents/skills/
+# Agent skills are installed per machine; curated governance & stack skills are tracked on personal.
+/.claude/skills/*
+!/.claude/skills/sustainable-engineering
+!/.claude/skills/doc-stewardship
+!/.claude/skills/typescript-best-practices
+!/.claude/skills/typescript-advanced-types
+!/.claude/skills/principle-type-system-discipline
+!/.claude/skills/principle-boundary-discipline
+!/.claude/skills/node
+!/.claude/skills/vercel-react-best-practices
+!/.claude/skills/vercel-composition-patterns
+!/.claude/skills/vercel-react-native-skills
+/.agents/skills/*
+!/.agents/skills/sustainable-engineering/
+!/.agents/skills/doc-stewardship/
+!/.agents/skills/typescript-best-practices/
+!/.agents/skills/typescript-advanced-types/
+!/.agents/skills/principle-type-system-discipline/
+!/.agents/skills/principle-boundary-discipline/
+!/.agents/skills/node/
+!/.agents/skills/vercel-react-best-practices/
+!/.agents/skills/vercel-composition-patterns/
+!/.agents/skills/vercel-react-native-skills/
 /skills-lock.json
 
 # Generated Clawpatch state includes machine-local paths and review records.
