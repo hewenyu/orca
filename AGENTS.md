@@ -19,7 +19,7 @@ skills/              Product skills shipped inside Orca (not repo-governance ski
 docs/                Current-state docs, styleguide, development setup, and AGENTS refs
 .agents/notes/       Decision memory: why a choice won and what lost (.agents/notes/README.md)
 .agents/skills/      Vendored governance & TS/Node/React/RN skills (read-only; linked in .claude/skills/)
-.kiln/               Kiln CI workflows (.kiln/workflows/ci.yml) and locked runtimes (.kiln/runtimes.lock)
+.kiln/               Kiln CI & signed macOS release workflows (.kiln/workflows/ci.yml, release.yml)
 config/              Build, lint, typecheck, and ratchet scripts
 ```
 
@@ -33,7 +33,7 @@ Read subtree rules before touching their paths (Claude Code loads sibling `CLAUD
 - **Local gate**: `ORCA_CODE_QUALITY_BASE=personal pnpm check:changed` runs format, lint, typecheck, direct importing tests, and path-selected ratchets, printing only failures. Run it once in the foreground (`timeout 900`, never background-poll with `sleep`) when done editing and after rebases/merges. Pass is cached; never rerun "to be sure", and never use `--no-verify`.
 - **While iterating**: run only touched scopes: `ORCA_BACKGROUND_LAUNCH=1 pnpm test <file.test.ts> --maxWorkers=2`, `pnpm tc:node|tc:web|tc:cli`, `pnpm exec oxlint <files>`, `pnpm exec oxfmt --write <files>` ([details](.github/CONTRIBUTING.md#targeting-local-tests)).
 - **Governance checks**: run `node .agents/skills/sustainable-engineering/scripts/verify-agent-notes.mjs --root . --base personal` and `node .agents/skills/sustainable-engineering/scripts/verify-md-links.mjs --root . --exclude 'docs/agent-skill-sharing-implementation-checklist.md' --exclude 'docs/relay-region-correction/RELAY-REGION-CORRECTION-PLAN.md' --exclude '.agents/skills/vercel-react-best-practices/AGENTS.md'` whenever editing docs, notes, skills, or instructions.
-- **CI runs on Kiln (`kilnflow.dev`), not GitHub Actions.** GitHub Actions is disabled on `hewenyu/orca`; keep `.github/workflows/` untouched as upstream cross-platform reference. Mac `darwin/arm64` CI lives in [`.kiln/workflows/ci.yml`](.kiln/workflows/ci.yml); validate `.kiln/` edits with `kiln runtime lock` and `kiln lint`.
+- **CI & Releases run on Kiln (`kilnflow.dev`), not GitHub Actions.** GitHub Actions is disabled on `hewenyu/orca`; keep `.github/workflows/` untouched as upstream cross-platform reference. Mac `darwin/arm64` PR/branch CI lives in [`.kiln/workflows/ci.yml`](.kiln/workflows/ci.yml) (ad-hoc signed, no secrets) and `v*` tag Developer ID signing + notarization + GitHub Release lives in [`.kiln/workflows/release.yml`](.kiln/workflows/release.yml); validate `.kiln/` edits with `kiln runtime lock` and `kiln lint`.
 
 # Governance & Repo Rules
 

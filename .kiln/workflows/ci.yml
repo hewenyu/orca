@@ -39,6 +39,8 @@ jobs:
       - { name: electron-cache, env: ELECTRON_CACHE }
       - { name: electron-builder-cache, env: ELECTRON_BUILDER_CACHE }
       - { name: orca-node-runtime, env: ORCA_NODE_RUNTIME_CACHE_DIR }
+      - { name: rustup-home, env: RUSTUP_HOME }
+      - { name: cargo-home, env: CARGO_HOME }
     env:
       ORCA_BACKGROUND_LAUNCH: "1"
       ORCA_PNPM_GLOBAL_VIRTUAL_STORE: "0"
@@ -49,12 +51,16 @@ jobs:
     resources: { cpu: 4, memory: 8Gi }
     timeout-minutes: 60
     steps:
-      - name: Initialize local git index for file-listing gates
+      - name: Initialize local git index and cached Rust toolchain
         # Kiln workspaces omit .git; intent-to-add populates the index offline in milliseconds.
         run: |
           if [ ! -d .git ]; then
             git init -q
             git add -N .
+          fi
+          if [ ! -x "$CARGO_HOME/bin/cargo" ]; then
+            curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | \
+              sh -s -- -y --profile minimal --default-toolchain stable --no-modify-path
           fi
       - name: Install workspace and mobile dependencies
         run: |
@@ -72,6 +78,7 @@ jobs:
           pnpm run verify:bundled-skill-guides
       - name: Build macOS native helpers, desktop assets, and arm64 Orca.app
         run: |
+          export PATH="$CARGO_HOME/bin:$PATH"
           pnpm run build:desktop:assets
           pnpm run build:native
           pnpm run verify:computer-native

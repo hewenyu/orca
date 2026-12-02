@@ -301,8 +301,8 @@ const macUsageDescriptions = {
   NSBonjourServices: ['_http._tcp', '_https._tcp'],
   ...MACOS_FOLDER_USAGE_DESCRIPTIONS
 }
-// Developer ID team that signs every release-channel mac build.
-const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
+// Developer ID team that signs every release-channel mac build (overridable by fork's APPLE_TEAM_ID).
+const ORCA_MAC_TEAM_ID = process.env.APPLE_TEAM_ID?.trim() || '6CX3WHS9HZ'
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
@@ -1022,7 +1022,7 @@ module.exports = {
   npmRebuild: true,
   publish: {
     provider: 'github',
-    owner: 'stablyai',
+    owner: process.env.ORCA_RELEASE_GITHUB_OWNER?.trim() || 'stablyai',
     repo: devChannelRepo ?? 'orca',
     // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
     releaseType: devChannelRepo ? 'prerelease' : 'draft',
@@ -1085,17 +1085,21 @@ async function signMacComputerUseHelper(helperAppPath, packager) {
     isMacRelease && process.env.CSC_LINK && packager?.codeSigningInfo?.value
       ? await packager.codeSigningInfo.value
       : null
+  const keychainFile =
+    codeSigningInfo?.keychainFile || process.env.KILN_KEYCHAIN || process.env.CSC_KEYCHAIN
   const identity =
     process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ??
     process.env.CSC_NAME ??
-    findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
+    findInstalledMacSigningIdentity(keychainFile) ??
     (isMacRelease ? null : '-')
   if (!identity) {
     throw new Error('Missing signing identity for Orca Computer Use helper app')
   }
   // Why: TCC grants attach to this nested app's code identity. Sign it before
   // the outer Orca.app is sealed so production builds preserve that identity.
-  execFileSync('codesign', codesignArgs(identity, helperAppPath), { stdio: 'inherit' })
+  execFileSync('codesign', codesignArgs(identity, helperAppPath, keychainFile), {
+    stdio: 'inherit'
+  })
   execFileSync('codesign', ['--verify', '--deep', '--strict', helperAppPath], {
     stdio: 'inherit'
   })
@@ -1163,15 +1167,20 @@ async function signMacStandaloneHelper(helperPath, helperName, packager, entitle
     isMacRelease && process.env.CSC_LINK && packager?.codeSigningInfo?.value
       ? await packager.codeSigningInfo.value
       : null
+  const keychainFile =
+    codeSigningInfo?.keychainFile || process.env.KILN_KEYCHAIN || process.env.CSC_KEYCHAIN
   const identity =
     process.env.CSC_NAME ??
-    findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
+    findInstalledMacSigningIdentity(keychainFile) ??
     (isMacRelease ? null : '-')
   if (!identity) {
     throw new Error(`Missing signing identity for ${helperName} helper`)
   }
   // Why: nested executables must be signed before the outer app bundle is sealed.
   const args = ['--force', '--sign', identity]
+  if (keychainFile && identity !== '-') {
+    args.push('--keychain', keychainFile)
+  }
   if (isMacRelease) {
     args.push('--options', 'runtime', '--timestamp')
   }
@@ -1183,8 +1192,11 @@ async function signMacStandaloneHelper(helperPath, helperName, packager, entitle
   execFileSync('codesign', ['--verify', '--strict', helperPath], { stdio: 'inherit' })
 }
 
-function codesignArgs(identity, targetPath) {
+function codesignArgs(identity, targetPath, keychainFile) {
   const args = ['--force', '--deep', '--sign', identity]
+  if (keychainFile && identity !== '-') {
+    args.push('--keychain', keychainFile)
+  }
   if (isMacRelease) {
     args.push(
       '--options',

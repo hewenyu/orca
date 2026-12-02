@@ -14,8 +14,17 @@ export function signMacApp(options, { sign, retry }) {
       ? { ...fileOptions, entitlements: IOS_SIMULATOR_HELPER_ENTITLEMENTS }
       : fileOptions
   }
+  const keychain = options.keychain || process.env.KILN_KEYCHAIN || process.env.CSC_KEYCHAIN
   // A custom signer bypasses electron-builder's retry wrapper.
-  return retry(() => sign({ ...options, optionsForFile, batchCodesignCalls: true }), {
+  return retry(
+    () =>
+      sign({
+        ...options,
+        ...(keychain ? { keychain } : {}),
+        optionsForFile,
+        batchCodesignCalls: true
+      }),
+    {
     retries: 3,
     interval: 5000,
     backoff: 5000

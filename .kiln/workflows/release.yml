@@ -1,0 +1,148 @@
+# Signed & notarized macOS arm64 GitHub Release on v* tags via Kiln (`kilnflow.dev`).
+# Mirrors `liveChat/.kiln/workflows/release.yml`: signing certificates (`DEVELOPER_ID_P12`) and
+# Apple notary credentials (`kiln-notary`, Team `H6C3ZX4NPQ`) are injected into an ephemeral
+# per-job `$KILN_KEYCHAIN` and deleted automatically when the job finishes.
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  dmg:
+    runs-on: darwin/arm64
+    runtimes: [node, pnpm]
+    environment: macos-release
+    inputs: ["**"]
+    network: true
+    cache: false
+    resources: { cpu: 4, memory: 10Gi }
+    timeout-minutes: 90
+    env:
+      ORCA_BACKGROUND_LAUNCH: "1"
+      ORCA_PNPM_GLOBAL_VIRTUAL_STORE: "0"
+      ORCA_MAC_RELEASE: "1"
+      APPLE_TEAM_ID: "H6C3ZX4NPQ"
+      ORCA_RELEASE_GITHUB_OWNER: "hewenyu"
+      NODE_OPTIONS: "--max-old-space-size=4096"
+      ORCA_BUILD_COMMIT: "${{ github.sha }}"
+      RELEASE_TAG: "${{ github.ref_name }}"
+    signing:
+      certificates:
+        - p12: ${{ secrets.DEVELOPER_ID_P12 }}
+          password: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+      notary:
+        profile: kiln-notary
+        apple-id: ${{ vars.APPLE_ID }}
+        team-id: H6C3ZX4NPQ
+        password: ${{ secrets.NOTARY_PASSWORD }}
+    toolcache:
+      - { name: pnpm-store, env: npm_config_store_dir }
+      - { name: electron-cache, env: ELECTRON_CACHE }
+      - { name: electron-builder-cache, env: ELECTRON_BUILDER_CACHE }
+      - { name: orca-node-runtime, env: ORCA_NODE_RUNTIME_CACHE_DIR }
+      - { name: rustup-home, env: RUSTUP_HOME }
+      - { name: cargo-home, env: CARGO_HOME }
+    steps:
+      - name: Initialize local git index and cached Rust toolchain
+        run: |
+          if [ ! -d .git ]; then
+            git init -q
+            git add -N .
+          fi
+          if [ ! -x "$CARGO_HOME/bin/cargo" ]; then
+            curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | \
+              sh -s -- -y --profile minimal --default-toolchain stable --no-modify-path
+          fi
+      - name: Install workspace, mobile, and pinned Node runtime dependencies
+        run: |
+          export PATH="$CARGO_HOME/bin:$PATH"
+          pnpm install --frozen-lockfile
+          pnpm -C mobile install --frozen-lockfile
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \
+            config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-arm64
+      - name: Build desktop, native helpers, and Developer-ID-signed Orca.app
+        run: |
+          export PATH="$CARGO_HOME/bin:$PATH"
+          APP_VERSION="${RELEASE_TAG#v}"
+          pnpm run verify:macos-entitlements
+          pnpm run build
+          pnpm run verify:computer-native
+          pnpm run ensure:electron-runtime
+          CSC_KEYCHAIN="$KILN_KEYCHAIN" pnpm exec electron-builder \
+            --config config/electron-builder.config.cjs \
+            --mac --arm64 --dir \
+            -c.mac.notarize=false \
+            -c.extraMetadata.version="$APP_VERSION"
+      - name: Notarize, staple, package DMG + ZIP, and verify Gatekeeper
+        run: |
+          APP_VERSION="${RELEASE_TAG#v}"
+          APP_BUNDLE="dist/mac-arm64/Orca.app"
+          OUT_DIR="dist/release"
+          STAGE_DIR="dist/dmg-stage"
+          DMG_FILE="$OUT_DIR/Orca-${APP_VERSION}-arm64.dmg"
+          ZIP_FILE="$OUT_DIR/Orca-${APP_VERSION}-arm64-mac.zip"
+          NOTARY_ARGS=(--keychain-profile kiln-notary --keychain "$KILN_KEYCHAIN")
+
+          SIGN_IDENTITY="$(security find-identity -v -p codesigning "$KILN_KEYCHAIN" | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -n 1)"
+          if [ -z "$SIGN_IDENTITY" ]; then
+            echo "release: no Developer ID Application identity in KILN_KEYCHAIN" >&2
+            exit 1
+          fi
+          xcrun notarytool history "${NOTARY_ARGS[@]}" >/dev/null
+
+          rm -rf "$OUT_DIR" "$STAGE_DIR" dist/notary-app.zip
+          mkdir -p "$OUT_DIR" "$STAGE_DIR"
+
+          # 1) Notarize and staple Orca.app first so both the ZIP and DMG carry a stapled app bundle.
+          ditto -c -k --sequesterRsrc --keepParent "$APP_BUNDLE" dist/notary-app.zip
+          xcrun notarytool submit dist/notary-app.zip "${NOTARY_ARGS[@]}" --wait --output-format json > dist/notary-app.json
+          APP_STATUS="$(plutil -extract status raw -o - dist/notary-app.json)"
+          if [ "$APP_STATUS" != "Accepted" ]; then
+            APP_SUB_ID="$(plutil -extract id raw -o - dist/notary-app.json)"
+            echo "release: app notarization status '$APP_STATUS'; log id: $APP_SUB_ID" >&2
+            xcrun notarytool log "$APP_SUB_ID" "${NOTARY_ARGS[@]}" >&2 || true
+            exit 1
+          fi
+          rm -f dist/notary-app.zip
+          xcrun stapler staple "$APP_BUNDLE"
+          xcrun stapler validate "$APP_BUNDLE"
+          codesign --verify --deep --strict "$APP_BUNDLE"
+          spctl --assess --type execute --verbose "$APP_BUNDLE"
+
+          # 2) Build stapled ZIP archive.
+          ditto -c -k --sequesterRsrc --keepParent "$APP_BUNDLE" "$ZIP_FILE"
+
+          # 3) Build, sign, notarize, staple, and Gatekeeper-verify the DMG installer.
+          ditto "$APP_BUNDLE" "$STAGE_DIR/Orca.app"
+          ln -s /Applications "$STAGE_DIR/Applications"
+          hdiutil create -quiet -volname "Orca ${APP_VERSION}" -srcfolder "$STAGE_DIR" -fs HFS+ -format ULFO -ov "$DMG_FILE"
+          rm -rf "$STAGE_DIR"
+          codesign --force --sign "$SIGN_IDENTITY" --timestamp --keychain "$KILN_KEYCHAIN" "$DMG_FILE"
+          xcrun notarytool submit "$DMG_FILE" "${NOTARY_ARGS[@]}" --wait --output-format json > dist/notary-dmg.json
+          DMG_STATUS="$(plutil -extract status raw -o - dist/notary-dmg.json)"
+          if [ "$DMG_STATUS" != "Accepted" ]; then
+            DMG_SUB_ID="$(plutil -extract id raw -o - dist/notary-dmg.json)"
+            echo "release: dmg notarization status '$DMG_STATUS'; log id: $DMG_SUB_ID" >&2
+            xcrun notarytool log "$DMG_SUB_ID" "${NOTARY_ARGS[@]}" >&2 || true
+            exit 1
+          fi
+          xcrun stapler staple "$DMG_FILE"
+          xcrun stapler validate "$DMG_FILE"
+          spctl --assess --type open --context context:primary-signature --verbose "$DMG_FILE"
+          hdiutil verify -quiet "$DMG_FILE"
+    outputs:
+      dmg: dist/release/*.dmg
+      zip: dist/release/*-mac.zip
+
+  publish:
+    needs: [dmg]
+    environment: release
+    release:
+      assets:
+        - from: dmg.dmg
+          name: Orca-${{ github.ref_name }}-arm64
+          archive: none
+        - from: dmg.zip
+          name: Orca-${{ github.ref_name }}-arm64-mac
+          archive: none
+      github: {}
