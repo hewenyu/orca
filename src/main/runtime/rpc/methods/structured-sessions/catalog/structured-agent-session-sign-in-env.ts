@@ -11,6 +11,7 @@ import { acpLaunchSpecFor } from '../../../../../acp/launch/acp-launch-registry'
 import { structuredAgentSettingsEnv } from '../../../../agent-session/environment/structured-agent-launch-env'
 import { defineMethod } from '../../../core'
 import { requireInstalledStructuredHost } from '../creation/structured-agent-session-gate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 /** The account-home variable as `provider`'s chat launch sets it, so a sign-in terminal writes where
  *  the chat reads; only for a native-local, non-Claude/Codex chat. `launchEnv` is the
@@ -49,6 +50,9 @@ export const STRUCTURED_AGENT_SESSION_SIGN_IN_ENV_METHODS = [
     share: 'not-shared',
     params: OptionsParams,
     handler: async ({ sessionId }, ctx): Promise<AgentSessionSignInEnv> => {
+      if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+        return { env: {} }
+      }
       const host = await requireInstalledStructuredHost(ctx, sessionId)
       const saved = host.deps.store.getRecord(sessionId)
       // Claude and Codex sign in to a managed or system account; a WSL or remote chat's home isn't this host's.

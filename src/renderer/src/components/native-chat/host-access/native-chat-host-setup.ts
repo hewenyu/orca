@@ -39,6 +39,7 @@ import {
 } from './native-chat-sign-in-account'
 import { useNativeChatTerminalSignIn } from './native-chat-terminal-sign-in'
 import { nativeChatSignInHostLabel } from '../pane/ownership/use-structured-agent-session-host-label'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 const SIGN_IN_FAILURE_KINDS: ReadonlySet<string> = new Set([
   'notSignedIn',
@@ -139,7 +140,7 @@ function useNativeChatSignIn(
   ).length
   const managed = useManagedAccountSignIn(
     managedProvider,
-    accountId,
+    PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? accountId : null,
     input.failure,
     signInFailureRows
   )
@@ -167,7 +168,7 @@ function useNativeChatSignIn(
   })
   // agy signs in from Orca, so its terminal command (`system`) never runs from here.
   const antigravity = useNativeChatAgySignIn(
-    input.agent,
+    PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? input.agent : '',
     input.account,
     input.target,
     input.failure,
@@ -190,7 +191,11 @@ function useNativeChatSignIn(
   const displayCommand = agentSessionSignInDisplayCommand(input.agent, signInOptions)
   const viaTerminal = useNativeChatTerminalSignIn(input, terminal, command, displayCommand)
   // A managed account owns sign-in: a terminal login after it succeeds would sign in another account.
-  return accountId ? managed : (antigravity ?? viaTerminal)
+  return PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+    ? accountId
+      ? managed
+      : (antigravity ?? viaTerminal)
+    : viaTerminal
 }
 
 function useNativeChatInstall(
@@ -267,9 +272,15 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
   // Codex only when the failure names its managed account, as mobile's notice does.
   const t = useTranslate()
   const accountId = useAppStoreKey('settings', (settings) =>
-    activeManagedSignInAccountId(settings, input)
+    PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+      ? activeManagedSignInAccountId(settings, input)
+      : null
   )
-  const rawSignInAccountLabel = useAppStore((s) => activeSignInAccountLabel(s, input, accountId))
+  const rawSignInAccountLabel = useAppStore((s) =>
+    PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+      ? activeSignInAccountLabel(s, input, accountId)
+      : undefined
+  )
   const hostLabel = useAppStore((s) =>
     input.hasSignInNotice ? nativeChatSignInHostLabel(s, input.target, t) : null
   )

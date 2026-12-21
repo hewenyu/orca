@@ -85,6 +85,6 @@ describe('Create/Dev dual mode and handoff-boundary hot modification', () => {
       repoConfig: config
     })
     expect(createPrompt).toContain('Create Mode (创造模式)')
-    expect(createPrompt).toContain('Do NOT kill it')
+    expect(createPrompt).toContain('Do NOT kill them')
   })
 })

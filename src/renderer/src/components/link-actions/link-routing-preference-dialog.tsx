@@ -7,6 +7,7 @@ import {
 } from './link-routing-preference-dialog-context'
 import type { LinkRoutingPreferenceDialogRequest } from './LinkRoutingPreferenceDialogSurface'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_BRAND } from '../../../../shared/app-lifecycle/identity/personal-brand'
 
 const LazyLinkRoutingPreferenceDialogSurface = lazyWithRetry(
   () =>
@@ -61,7 +62,7 @@ export function LinkRoutingPreferenceDialogProvider({
     void requestPreference({
       openLinksInAppDefault: previewDefault === 'orca',
       preview: true,
-      url: 'https://github.com/stablyai/orca/pull/1234'
+      url: `https://github.com/${PERSONAL_BRAND.releaseRepo}/pull/1234`
     })
   }, [requestPreference])
 

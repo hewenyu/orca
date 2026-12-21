@@ -25,7 +25,7 @@
     "audit:react-doctor": "node config/scripts/dependency-security/audit-tools/run-audit-tool.mjs react-doctor . --yes --no-supply-chain --no-telemetry --blocking none",
     "audit:dead-code": "node config/scripts/dependency-security/audit-tools/run-audit-tool.mjs knip --config config/knip.json",
     "check:changed": "node config/scripts/preflight/changed-checks/check-changed.mjs",
-    "check:governance": "node scripts/governance/verify-doc-budgets.mjs && node scripts/governance/verify-agent-notes.mjs && node scripts/governance/verify-md-links.mjs --exclude \"docs/relay-region-correction/**\" && node scripts/governance/docs-context.mjs --check",
+    "check:governance": "node scripts/governance/verify-doc-budgets.mjs && node scripts/governance/verify-agent-notes.mjs && node scripts/governance/verify-md-links.mjs --exclude \"docs/relay-region-correction/**\" && node scripts/governance/docs-context.mjs --check && node scripts/governance/verify-personal-brand-isolation.mjs",
     "check:code-quality:changed": "node config/scripts/preflight/changed-checks/check-changed-code-quality.mjs",
     "lint:js-plugins": "oxlint --config config/oxlint-js-plugins.json src config tests mobile native .github",
     "lint:ast-grep": "ast-grep scan --config config/sgconfig.yml --min-severity warning src config tests mobile",

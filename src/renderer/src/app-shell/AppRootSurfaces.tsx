@@ -45,6 +45,7 @@ import { useLocalAgentCliUpdateCheck } from '../components/agent-cli-update/use-
 import * as surfaceSettings from './root-surfaces/app-root-surface-settings'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
 import type { OnboardingGate } from './startup/use-onboarding-and-feature-tips'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 import {
   AddProjectFromFolderDialog,
@@ -187,7 +188,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
             <AiVaultSessionHistoryDialog />
           </ModalBoundary>
         ) : null}
-        {activeModal === 'chat-account-usage' ? (
+        {PERSONAL_PHASE1_SURFACES.aiProviderAccounts && activeModal === 'chat-account-usage' ? (
           <ModalBoundary boundaryId="modal.chat-account-usage" resetKey>
             <NativeChatAccountUsageDialog />
           </ModalBoundary>
@@ -287,7 +288,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
         >
           <NativeChatResumeToasts />
         </LazyBackgroundService>
-        <McpStaleTerminalsStartupOffer />
+        {PERSONAL_PHASE1_SURFACES.mcpManagement ? <McpStaleTerminalsStartupOffer /> : null}
       </OverlayBoundary>
       {isSecondaryAppWindow() ? (
         <SecondaryStarNagRunObserver />

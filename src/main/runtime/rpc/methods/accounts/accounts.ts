@@ -8,26 +8,42 @@ import { rpcCallerOperationKey } from '../../callers/rpc-caller-identity'
 import { HostAccountSignInFlows } from '../../../agent-session/environment/host-account-sign-in-flows'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import type { RateLimitService } from '../../../../rate-limits/service/rate-limit-service'
-import {
-  AccountsUnsubscribeParams,
-  BeginClaudeSignInParams,
-  FinishClaudeSignInParams,
-  AddClaudeFromConfigDirParams,
-  AddCodexFromHomeParams,
-  ConsumeCodexResetCreditParams,
-  type ExplicitUsageRefreshProvider,
-  ListAccountsParams,
-  RemoveAccountParams,
-  SelectAccountParams,
-  SelectClaudeAccountParams,
-  SelectCodexAccountForTargetParams,
-  HostAccountSignInStartParams,
-  HostAccountSignInWaitParams,
-  HostAccountSignInFlowParams,
-  HostAccountSignInCodeParams
-} from '../../../../../shared/rpc-contract/accounts/accounts-params'
+import * as P from '../../../../../shared/rpc-contract/accounts/accounts-params'
 import { HostAccountLaunchEnvParams } from '../../../../../shared/agent-launch/startup/host-account-launch-env'
 import { withTimeout } from '../../../../../shared/concurrency/promise-timeout-fallback'
+import { OrchestrationError } from '../../../orchestration/orchestration-error'
+import {
+  aiProviderAccountsDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../../../../shared/personal/phase1-surface-policy'
+
+function assertAiProviderAccountsEnabled(): void {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    throw new OrchestrationError(
+      PHASE1_STRIPPED_SURFACE_CODE,
+      aiProviderAccountsDisabledMessage(),
+      {
+        effectsApplied: false
+      }
+    )
+  }
+}
+
+const defineGatedMethod: typeof defineMethod = (definition) =>
+  defineMethod({
+    ...definition,
+    handler: (params, ctx) => {
+      assertAiProviderAccountsEnabled()
+      return definition.handler(params, ctx)
+    }
+  })
+
+function assertLocalSignInHost(clientKind: RpcContext['clientKind']): void {
+  if (clientKind !== undefined) {
+    throw new Error('Sign in on the Orca execution host.')
+  }
+}
 
 // Why 10s: well under the CLI's 60s request timeout even when several Codex homes probe slowly.
 const STALE_USAGE_WAIT_MS = 10_000
@@ -55,7 +71,7 @@ function signInOwner({ caller }: Pick<RpcContext, 'caller'>): string {
 
 async function refreshExplicitProviderUsage(
   rateLimits: RateLimitService | null,
-  provider: ExplicitUsageRefreshProvider
+  provider: P.ExplicitUsageRefreshProvider
 ): Promise<void> {
   if (!rateLimits) {
     return
@@ -86,7 +102,7 @@ async function refreshExplicitProviderUsage(
     return
   }
   const byProvider: Record<
-    Exclude<ExplicitUsageRefreshProvider, 'claude' | 'codex'>,
+    Exclude<P.ExplicitUsageRefreshProvider, 'claude' | 'codex'>,
     () => Promise<unknown>
   > = {
     antigravity: async () => {
@@ -106,7 +122,7 @@ async function refreshExplicitProviderUsage(
 
 const ACCOUNT_METHOD_DEFINITIONS = [
   // Only the owning desktop pushes this host's account launch environment, including WSL.
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.setHostLaunchEnv',
     ...notShared('accounts-admin'),
     params: HostAccountLaunchEnvParams,
@@ -119,36 +135,30 @@ const ACCOUNT_METHOD_DEFINITIONS = [
     }
   }),
   // Local only: sign-in opens claude auth login on the execution host.
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.beginClaudeSignIn',
     ...notShared('accounts-admin'),
-    params: BeginClaudeSignInParams,
+    params: P.BeginClaudeSignInParams,
     handler: async (params, { runtime, clientKind }) => {
-      if (clientKind !== undefined) {
-        throw new Error('Sign in on the Orca execution host.')
-      }
+      assertLocalSignInHost(clientKind)
       return runtime.beginClaudeSignIn(params)
     }
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.finishClaudeSignIn',
     ...notShared('accounts-admin'),
-    params: FinishClaudeSignInParams,
+    params: P.FinishClaudeSignInParams,
     handler: async (params, { runtime, clientKind }) => {
-      if (clientKind !== undefined) {
-        throw new Error('Sign in on the Orca execution host.')
-      }
+      assertLocalSignInHost(clientKind)
       return runtime.finishClaudeSignIn(params)
     }
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.cancelClaudeSignIn',
     ...notShared('accounts-admin'),
-    params: FinishClaudeSignInParams,
+    params: P.FinishClaudeSignInParams,
     handler: async (params, { runtime, clientKind }) => {
-      if (clientKind !== undefined) {
-        throw new Error('Sign in on the Orca execution host.')
-      }
+      assertLocalSignInHost(clientKind)
       await runtime.cancelClaudeSignIn(params)
       return {}
     }
@@ -157,15 +167,19 @@ const ACCOUNT_METHOD_DEFINITIONS = [
   defineMethod({
     name: 'accounts.list',
     ...notShared('workspace'),
-    params: ListAccountsParams,
+    params: P.ListAccountsParams,
     handler: async (params, { runtime }) => {
-      // Refresh before replying: unfocused desktop polling and unopened account caches can leave mobile usage stale.
+      if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+        if (params.refreshProvider || params.refreshUsage || params.refreshStaleUsage) {
+          assertAiProviderAccountsEnabled()
+        }
+        return runtime.getAccountsSnapshot()
+      }
       if (params.refreshProvider) {
         await refreshExplicitProviderUsage(runtime.getUsageRateLimits(), params.refreshProvider)
       } else if (params.refreshUsage) {
         await runtime.refreshAccountsForMobile(params.displayedAccounts)
       } else if (params.refreshStaleUsage) {
-        // Slow inactive-account probes keep running; the caller gets what settled in time.
         await withTimeout(
           runtime.refreshAccountsForMobileSubscriber(),
           STALE_USAGE_WAIT_MS,
@@ -175,62 +189,62 @@ const ACCOUNT_METHOD_DEFINITIONS = [
       return runtime.getAccountsSnapshot()
     }
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.selectClaude',
     ...notShared('accounts-admin'),
-    params: SelectClaudeAccountParams,
+    params: P.SelectClaudeAccountParams,
     handler: async ({ accountId, ...options }, { runtime }) =>
       runtime.selectClaudeAccount(accountId, options)
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.selectCodex',
     ...notShared('accounts-admin'),
-    params: SelectAccountParams,
+    params: P.SelectAccountParams,
     handler: async (params, { runtime }) => runtime.selectCodexAccount(params.accountId)
   }),
-  defineMethod({
+  defineGatedMethod({
     // Use a distinct RPC: old hosts strip unknown target fields and could otherwise clear the host slot.
     name: 'accounts.selectCodexForTarget',
     ...notShared('accounts-admin'),
-    params: SelectCodexAccountForTargetParams,
+    params: P.SelectCodexAccountForTargetParams,
     handler: async (params, { runtime }) =>
       runtime.selectCodexAccountForTarget(params.accountId, params.target)
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.consumeCodexResetCredit',
     ...notShared('accounts-admin'),
-    params: ConsumeCodexResetCreditParams,
+    params: P.ConsumeCodexResetCreditParams,
     handler: async (params, { runtime }) =>
       runtime.consumeCodexRateLimitResetCredit(params.idempotencyKey, params.expectedScope)
   }),
   CLAUDE_RESET_GRANT_METHOD,
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.removeClaude',
     ...notShared('accounts-admin'),
-    params: RemoveAccountParams,
+    params: P.RemoveAccountParams,
     handler: async (params, { runtime }) => runtime.removeClaudeAccount(params.accountId)
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.removeCodex',
     ...notShared('accounts-admin'),
-    params: RemoveAccountParams,
+    params: P.RemoveAccountParams,
     handler: async (params, { runtime }) => runtime.removeCodexAccount(params.accountId)
   }),
   ...ACCOUNT_RENAME_METHODS,
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.addClaudeFromConfigDir',
     ...notShared('accounts-admin'),
-    params: AddClaudeFromConfigDirParams,
+    params: P.AddClaudeFromConfigDirParams,
     handler: async () => {
       throw new Error(
         'Update the Orca CLI to add accounts. Importing Claude logins is no longer supported.'
       )
     }
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.addCodexFromHome',
     ...notShared('accounts-admin'),
-    params: AddCodexFromHomeParams,
+    params: P.AddCodexFromHomeParams,
     handler: async (params, { runtime, clientKind }) => {
       if (clientKind !== undefined) {
         throw new Error('Adding Codex accounts is only available on the Orca host runtime.')
@@ -242,31 +256,31 @@ const ACCOUNT_METHOD_DEFINITIONS = [
     }
   }),
   // Credentials stay on this host; the caller opens the page and relays its code (#20009).
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.hostSignInStart',
     ...notShared('accounts-admin'),
-    params: HostAccountSignInStartParams,
+    params: P.HostAccountSignInStartParams,
     handler: async ({ provider, accountId }, ctx) =>
       hostSignInFlows(ctx.runtime).start(signInOwner(ctx), provider, accountId)
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.hostSignInWait',
     ...notShared('accounts-admin'),
-    params: HostAccountSignInWaitParams,
+    params: P.HostAccountSignInWaitParams,
     handler: async ({ flowId, afterRevision }, ctx) =>
       hostSignInFlows(ctx.runtime).wait(signInOwner(ctx), flowId, afterRevision, ctx.signal)
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.hostSignInSubmitCode',
     ...notShared('accounts-admin'),
-    params: HostAccountSignInCodeParams,
+    params: P.HostAccountSignInCodeParams,
     handler: async ({ flowId, code }, ctx) =>
       hostSignInFlows(ctx.runtime).submitCode(signInOwner(ctx), flowId, code)
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.hostSignInCancel',
     ...notShared('accounts-admin'),
-    params: HostAccountSignInFlowParams,
+    params: P.HostAccountSignInFlowParams,
     handler: async ({ flowId }, ctx) =>
       hostSignInFlows(ctx.runtime).cancel(signInOwner(ctx), flowId)
   }),
@@ -274,7 +288,7 @@ const ACCOUNT_METHOD_DEFINITIONS = [
   defineMethod({
     name: 'accounts.unsubscribe',
     ...notShared('workspace'),
-    params: AccountsUnsubscribeParams,
+    params: P.AccountsUnsubscribeParams,
     handler: async (params, { runtime }) => {
       runtime.cleanupSubscription(params.subscriptionId)
       return { unsubscribed: true }

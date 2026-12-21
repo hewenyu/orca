@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 import type { AgentHookInstallStatus } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { CLAUDE_HOOK_PLUGIN_NAME } from '../../../shared/agent-hook-listener/providers/claude/claude-hook-plugin'
 import type { HooksConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
@@ -10,7 +11,7 @@ const PLUGIN_MANIFEST = {
   name: CLAUDE_HOOK_PLUGIN_NAME,
   version: '1.0.0',
   description: 'Orca agent status hooks for Claude config folders Orca does not manage',
-  author: { name: 'stablyai' },
+  author: { name: PERSONAL_BRAND.publishOwner },
   license: 'MIT'
 }
 

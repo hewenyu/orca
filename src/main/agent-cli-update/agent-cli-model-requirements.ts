@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { getMainHttpClient } from '../network/http-client'
 import { compareAppVersions } from '../../shared/app-lifecycle/identity/app-version'
+import { PERSONAL_BRAND } from '../../shared/app-lifecycle/identity/personal-brand'
 import type {
   AgentCliModelRequirement,
   AgentCliUpdateAgent
@@ -12,8 +13,7 @@ import bundled from './agent-cli-model-requirements.json'
 import { createAgentCliCachedLookup } from './agent-cli-cached-lookup'
 
 // Every released app reads this path, so the file must stay where it is.
-const LIST_URL =
-  'https://raw.githubusercontent.com/stablyai/orca/main/src/main/agent-cli-update/agent-cli-model-requirements.json'
+const LIST_URL = `https://raw.githubusercontent.com/${PERSONAL_BRAND.releaseRepo}/personal/src/main/agent-cli-update/agent-cli-model-requirements.json`
 const LIST_TIMEOUT_MS = 10_000
 const ON_DEMAND_TTL_MS = 5 * 60_000
 

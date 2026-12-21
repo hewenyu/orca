@@ -132,4 +132,46 @@ describe('PersonalOrchestrationService (.orca/ persistence and handoff hot-reloa
     expect(afterCancel.state.activeDevRun?.appliedRevision).toBe(2)
     expect(afterCancel.state.activeDevRun?.currentStepIndex).toBe(0)
   })
+
+  it('supports concurrent same-harness Layer 2 instances and activates hot-reload when the in-flight wave drains', () => {
+    const repo = makeTempRepo()
+    const service = new PersonalOrchestrationService()
+    const initial = service.initRepoConfig(repo, DEFAULT_AGENT_SLOTS)
+    service.startDevRun(repo, 'run_parallel', DEFAULT_AGENT_SLOTS)
+
+    service.assertBatonDispatchAllowed(repo)
+    expect(service.recordBatonDispatchedIfActive(repo, 'ctx_agy_aesthetic')).toBe(true)
+    service.assertBatonDispatchAllowed(repo)
+    expect(service.recordBatonDispatchedIfActive(repo, 'ctx_codex_audit')).toBe(true)
+
+    service.saveRepoConfig(
+      repo,
+      {
+        dictatorSlotId: initial.config!.dictatorSlotId,
+        workerBindings: [
+          ...initial.config!.workerBindings,
+          {
+            roleId: 'aesthetic-agy',
+            slotId: initial.config!.dictatorSlotId,
+            responsibility: 'Independent Layer 2 agy instance for UI aesthetic review'
+          }
+        ],
+        workflow: initial.config!.workflow
+      },
+      DEFAULT_AGENT_SLOTS
+    )
+
+    // Returning the first parallel worker keeps hot-reload queued while the second is still in-flight.
+    const firstReturn = service.notifyWorkerBatonReturned('ctx_agy_aesthetic')
+    expect(firstReturn.hotReloadedToRevision).toBeNull()
+    expect(service.getRepoSnapshot(repo, DEFAULT_AGENT_SLOTS).state.pendingHotReload).toBe(true)
+
+    // Returning the final in-flight worker drains the wave and activates rev 2.
+    const secondReturn = service.notifyWorkerBatonReturned('ctx_codex_audit')
+    expect(secondReturn.hotReloadedToRevision).toBe(2)
+    const done = service.getRepoSnapshot(repo, DEFAULT_AGENT_SLOTS)
+    expect(done.state.activeDevRun?.appliedRevision).toBe(2)
+    expect(done.state.activeDevRun?.inFlightWorkerDispatchIds).toEqual([])
+    expect(done.state.pendingHotReload).toBe(false)
+  })
 })

@@ -24,6 +24,29 @@ import { detectAntigravityChatAuth } from '../../../../antigravity/antigravity-c
 import { ANTIGRAVITY_LOGIN_METHODS } from './antigravity-login-methods'
 import { withStrictMacOSProbeRunner } from '../../../../antigravity/native-macos-credentials'
 import { createAgySignInHost } from './agy-sign-in-host'
+import { OrchestrationError } from '../../../orchestration/orchestration-error'
+import {
+  aiProviderAccountsDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../../../../shared/personal/phase1-surface-policy'
+
+const disabledAccountsError = () =>
+  new OrchestrationError(PHASE1_STRIPPED_SURFACE_CODE, aiProviderAccountsDisabledMessage(), {
+    effectsApplied: false
+  })
+
+const defineGatedMethod: typeof defineMethod = (definition) => gateMethod(defineMethod(definition))
+
+const gateMethod = <M extends { readonly handler: (...args: never[]) => unknown }>(m: M): M => ({
+  ...m,
+  handler: ((...args: unknown[]) => {
+    if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+      throw disabledAccountsError()
+    }
+    return (m.handler as (...a: unknown[]) => unknown)(...args)
+  }) as M['handler']
+})
 
 const releaseIdleAuthChats = () => chatBackend.releaseIdleAntigravityChats('auth settings')
 const restartIdleKeyChats = (runtime: OrcaRuntimeService): Promise<void> =>
@@ -131,40 +154,40 @@ async function applyApiKeyChange(
 }
 
 export const ANTIGRAVITY_ACCOUNT_METHODS = [
-  defineMethod({
+  defineGatedMethod({
     // Re-reads the vault quietly; forces a usage fetch only when the active account changed.
     name: 'accounts.antigravityList',
     ...notShared('workspace'),
     params: paramsSchema.AntigravityAccountListParams,
     handler: accountsAnswer((service) => service.listAccounts(), 'sync')
   }),
-  defineMethod({
+  defineGatedMethod({
     // Settings' Show account: reading agy's login may raise a keychain dialog, which List avoids.
     name: 'accounts.antigravityReadCurrent',
     ...notShared('accounts-admin'),
     params: paramsSchema.AntigravityAccountTargetParams,
     handler: accountsAnswer((service) => service.readCurrentAccount(), 'sync')
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.antigravityAddCurrent',
     ...notShared('accounts-admin'),
     params: paramsSchema.AntigravityAccountTargetParams,
     handler: accountsAnswer((service) => service.addCurrentAccount(), 'sync')
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.antigravitySelect',
     ...notShared('accounts-admin'),
     params: paramsSchema.AntigravityAccountSelectParams,
     handler: (params, ctx) => selectAntigravityAccount(params, ctx.runtime)
   }),
-  defineMethod({
+  defineGatedMethod({
     // The window that switched shows no pane for these: the host moves them by its rule.
     name: 'accounts.antigravityMoveUnheldTerminals',
     ...notShared('accounts-admin'),
     params: paramsSchema.AntigravityUnheldTerminalsParams,
     handler: (move, ctx) => ctx.runtime.moveUnheldAntigravityTerminals(move)
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.antigravityRemove',
     ...notShared('accounts-admin'),
     params: paramsSchema.AntigravityAccountMutationParams,
@@ -179,9 +202,9 @@ export const ANTIGRAVITY_ACCOUNT_METHODS = [
         'remove'
       )(target, ctx)
   }),
-  antigravityAccountRenameMethod,
-  antigravityAccountReorderMethod,
-  defineMethod({
+  gateMethod(antigravityAccountRenameMethod),
+  gateMethod(antigravityAccountReorderMethod),
+  defineGatedMethod({
     name: 'accounts.antigravityChatSignInStart',
     ...notShared('accounts-admin'),
     params: paramsSchema.AntigravityChatSignInStartParams,
@@ -218,6 +241,9 @@ export const ANTIGRAVITY_ACCOUNT_METHODS = [
     ...notShared('accounts-admin'),
     params: null,
     handler: async (_, ctx, emit) => {
+      if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+        throw disabledAccountsError()
+      }
       // A caller with no identity owns no flow, so it sees every flow as another client's.
       const owner = ctx.caller ? rpcCallerOperationKey(ctx.caller) : ''
       const frame = ctx.requestId ? `:${ctx.requestId}` : ''
@@ -235,40 +261,40 @@ export const ANTIGRAVITY_ACCOUNT_METHODS = [
     }
   }),
   ...ANTIGRAVITY_LOGIN_METHODS,
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.antigravityChatSignInCancel',
     ...notShared('accounts-admin'),
     params: paramsSchema.AntigravityChatSignInFlowParams,
     handler: async ({ flowId }, ctx) =>
       chatSignIn.cancelAntigravityChatSignIn(signInOwner(ctx), flowId)
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.antigravityChatSignInComplete',
     ...notShared('accounts-admin'),
     params: paramsSchema.AntigravityChatSignInCompleteParams,
     handler: async ({ flowId, callbackUrl }, ctx) =>
       chatSignIn.completeAntigravityChatSignIn(signInOwner(ctx), flowId, callbackUrl)
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.antigravityChatAuthGet',
     ...notShared('accounts-admin'),
     params: null,
     handler: (_, ctx) => chatAuth.readAntigravityChatAuthConfig(ctx.runtime.requireStore())
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.antigravityChatAuthApply',
     ...notShared('accounts-admin'),
     params: AntigravityChatAuthConfigSchema,
     handler: (cfg, ctx) =>
       chatAuth.applyAntigravityChatAuthConfig(ctx.runtime.requireStore(), cfg, releaseIdleAuthChats)
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.antigravityChatApiKeyStatus',
     ...notShared('accounts-admin'),
     params: null,
     handler: (_, ctx) => apiKeyStatus(ctx.runtime)
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.antigravityChatAuthDetect',
     ...notShared('accounts-admin'),
     params: null,
@@ -277,14 +303,14 @@ export const ANTIGRAVITY_ACCOUNT_METHODS = [
       return detectChatAuth(ctx.runtime)
     }
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.antigravityChatApiKeySave',
     ...notShared('accounts-admin'),
     params: paramsSchema.AntigravityChatApiKeySaveParams,
     handler: ({ apiKey }, ctx) =>
       applyApiKeyChange(ctx.runtime, () => chatApiKey.storeAntigravityChatApiKey(apiKey), true)
   }),
-  defineMethod({
+  defineGatedMethod({
     name: 'accounts.antigravityChatApiKeyClear',
     ...notShared('accounts-admin'),
     params: null,

@@ -22,6 +22,7 @@ import { installOrcaServerSignIn } from '../../orca-profiles/orca-server-sign-in
 import { installGoogleConnect } from '../../google/google-connect-slot'
 import { setBotToolSignInBrowser } from '../../bots/tool-oauth/bot-tool-sign-in-browser-slot'
 import { createDesktopStatusBarVisibilitySource } from '../../window/window-list/window-status-bar-visibility'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 export type DesktopAccountServiceDeps = {
   store: Store
@@ -51,17 +52,19 @@ export async function initializeMainProcessAccountServices(
   })
   core.rateLimits = services.rateLimits
   core.codexRuntimeHome = services.codexRuntimeHome
-  // Saving the field rewrites it even unchanged; only a new host folder or sharing switch counts.
-  const importSetting = (): string =>
-    `${store.getSettings().codexSessionSourceHome?.host ?? ''}\0${store.getSettings().codexShareHistoryAcrossAccounts}`
-  let lastImportSetting = importSetting()
-  store.onSettingsChanged(() => {
-    const next = importSetting()
-    if (next !== lastImportSetting) {
-      lastImportSetting = next
-      services.codexRuntimeHome.importCodexHistoryInBackground({ settingChanged: true })
-    }
-  })
+  if (PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    // Saving the field rewrites it even unchanged; only a new host folder or sharing switch counts.
+    const importSetting = (): string =>
+      `${store.getSettings().codexSessionSourceHome?.host ?? ''}\0${store.getSettings().codexShareHistoryAcrossAccounts}`
+    let lastImportSetting = importSetting()
+    store.onSettingsChanged(() => {
+      const next = importSetting()
+      if (next !== lastImportSetting) {
+        lastImportSetting = next
+        services.codexRuntimeHome.importCodexHistoryInBackground({ settingChanged: true })
+      }
+    })
+  }
   core.codexAccounts = services.codexAccounts
   core.claudeRuntimeAuth = services.claudeRuntimeAuth
   core.claudeAccounts = services.claudeAccounts
@@ -77,9 +80,11 @@ export async function initializeMainProcessAccountServices(
     return new GoogleConnect({ openBrowser: openExternal })
   })
   setBotToolSignInBrowser(openExternal)
-  // Defer shared-home migration; compatibility launches re-arm non-destructive scans for new rollouts (#4444, #8612, #12480).
-  core.codexSessionMigration.scheduleInitialRun()
-  installProviderAccountCatalogWarmup(store)
+  if (PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    // Defer shared-home migration; compatibility launches re-arm non-destructive scans for new rollouts (#4444, #8612, #12480).
+    core.codexSessionMigration.scheduleInitialRun()
+    installProviderAccountCatalogWarmup(store)
+  }
   await store.migrateLegacyOpenCodeGoApiKey({
     has: hasOpenCodeGoApiKey,
     read: readOpenCodeGoApiKey,

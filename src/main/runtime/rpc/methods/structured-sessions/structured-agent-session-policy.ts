@@ -12,6 +12,7 @@ import type { RuntimeCapability } from '../../../../../shared/remote-runtime/pro
 import { AGENT_SESSION_OPTIONAL_MODEL_CLIENT_CAPABILITY } from '../../../../../shared/agent-session/options/protocol/agent-session-optional-model-capability'
 import { nativeChatPreferenceFor } from '../../../../../shared/agent-launch/choices/structured-native-chat-launch-route'
 import { isAgentSessionHandleProvider } from '../../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+import { isSupportedPersonalTuiAgent } from '../../../../../shared/personal/phase1-surface-policy'
 import { readAgentLaunchModeSettings } from '../../../../agent-launch/agent-launch-mode'
 import type { RpcContext } from '../../core'
 
@@ -70,14 +71,13 @@ export function clientOpensStructuredChatFromHistory(
 
 /** Preserve the existing session audience for every agent except Pi. */
 export function clientReadsStructuredSessionAgent(
-  context: Pick<RpcContext, 'clientCapabilities' | 'clientKind'>,
+  _context: Pick<RpcContext, 'clientCapabilities' | 'clientKind'>,
   agent: string
 ): boolean {
-  return (
-    agent !== 'pi' ||
-    context.clientKind === undefined ||
-    clientRendersStructuredAgent(context.clientCapabilities, agent)
-  )
+  if (agent !== '' && !isSupportedPersonalTuiAgent(agent)) {
+    return false
+  }
+  return true
 }
 
 /** Scope offers to readable registered/saved agents; undefined means all are readable and one unscoped fence applies. */

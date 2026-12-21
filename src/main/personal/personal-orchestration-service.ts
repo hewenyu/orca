@@ -196,18 +196,9 @@ export class PersonalOrchestrationService {
     return this.buildSnapshot(repoPath, slots)
   }
 
-  /** Pre-check before creating a worker dispatch row so concurrent batons fail cleanly with no DB leak. */
-  assertBatonDispatchAllowed(rawRepoPath: string): void {
-    const inFlight = this.statesByRepo.get(resolve(rawRepoPath))?.activeDevRun
-      ?.inFlightWorkerDispatchId
-    if (inFlight) {
-      throw new Error(
-        `Cannot dispatch a new baton while Layer 2 worker ${inFlight} is still in-flight.`
-      )
-    }
-  }
+  /** Hook preserved for local-worker-start; concurrent Layer 2 workers (including same-harness multi-instance) are allowed. */
+  assertBatonDispatchAllowed(_rawRepoPath: string): void {}
 
-  /** Production hook invoked by local-worker-start when a Layer 2 worker is dispatched for a repo. */
   recordBatonDispatchedIfActive(rawRepoPath: string, dispatchId: string): boolean {
     const repoPath = resolve(rawRepoPath)
     const current = this.statesByRepo.get(repoPath)
@@ -216,7 +207,7 @@ export class PersonalOrchestrationService {
     }
     const nextState = recordWorkerBatonDispatched(current, dispatchId)
     this.statesByRepo.set(repoPath, nextState)
-    if (nextState.activeDevRun?.inFlightWorkerDispatchId === dispatchId) {
+    if (nextState.activeDevRun?.inFlightWorkerDispatchIds.includes(dispatchId)) {
       this.repoByInFlightDispatch.set(dispatchId, repoPath)
     }
     this.emitStateChanged(repoPath, nextState)
@@ -254,7 +245,7 @@ export class PersonalOrchestrationService {
       stepIndex
     )
     this.statesByRepo.set(repoPath, nextState)
-    if (nextState.activeDevRun?.inFlightWorkerDispatchId === dispatchId) {
+    if (nextState.activeDevRun?.inFlightWorkerDispatchIds.includes(dispatchId)) {
       this.repoByInFlightDispatch.set(dispatchId, repoPath)
     }
     this.emitStateChanged(repoPath, nextState)
@@ -288,9 +279,8 @@ export class PersonalOrchestrationService {
     const repoPath = normalizeRepoPath(rawRepoPath)
     const { config } = readRepoConfigFromDisk(repoPath)
     const current = this.ensureState(repoPath, config?.revision ?? 0)
-    const inFlight = current.activeDevRun?.inFlightWorkerDispatchId
-    if (inFlight) {
-      this.repoByInFlightDispatch.delete(inFlight)
+    for (const id of current.activeDevRun?.inFlightWorkerDispatchIds ?? []) {
+      this.repoByInFlightDispatch.delete(id)
     }
     const nextState = finishDevModeRun(current)
     this.statesByRepo.set(repoPath, nextState)

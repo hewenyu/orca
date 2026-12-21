@@ -15,20 +15,13 @@ import {
   nextUsageLimitDockState,
   resolveActiveUsageLimitStop
 } from './native-chat-usage-limit-dock-state'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 /** The dock's usage-limit card: joined on top of the dock's last box while the chat is stopped on
  *  its limit, fading once the chat is confirmed resumed, with the dock's one polite live region for
  *  it. The live region mounts initially empty and updates only on active stop transitions so a
  *  screen reader hears each meaningful state change once. */
-export function NativeChatUsageLimitDock({
-  messages,
-  agentName,
-  model,
-  joinTo,
-  scopeKey = 'default',
-  focusController,
-  children
-}: {
+type NativeChatUsageLimitDockProps = {
   messages: readonly NativeChatMessage[]
   agentName?: string
   /** The chat's current model, which names a per-model limit. */
@@ -38,7 +31,24 @@ export function NativeChatUsageLimitDock({
   scopeKey?: string
   focusController?: UsageLimitDockFocusController
   children: React.ReactNode
-}): React.JSX.Element {
+}
+
+export function NativeChatUsageLimitDock(props: NativeChatUsageLimitDockProps): React.JSX.Element {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    return <>{props.children}</>
+  }
+  return <NativeChatUsageLimitDockEnabled {...props} />
+}
+
+function NativeChatUsageLimitDockEnabled({
+  messages,
+  agentName,
+  model,
+  joinTo,
+  scopeKey = 'default',
+  focusController,
+  children
+}: NativeChatUsageLimitDockProps): React.JSX.Element {
   const view = useNativeChatOrcaStopView()
   const reducedMotion = usePrefersReducedMotion()
   // The journal cut stays non-null across sending/blocked, so the card keeps its place meanwhile.

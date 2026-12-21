@@ -11,6 +11,11 @@ import { assertTerminalLaunchAdmissible } from '../../../../agent-launch/agent-l
 import type { AgentLaunchParams } from '../../../../../shared/rpc-contract/agent-launch/agent-launch-params'
 import { resolveAgentLaunchModeOnHost } from '../../../../agent-launch/agent-launch-mode'
 import { assertTuiAgentLaunchEnabled } from '../../../../agent-launch/disabled-agent-launch-refusal'
+import {
+  isSupportedPersonalTuiAgent,
+  unsupportedPersonalAgentMessage
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { OrchestrationError } from '../../../orchestration/orchestration-error'
 
 import type { EarlyAgentLaunchTab } from './agent-launch-tab-publication'
 
@@ -97,6 +102,12 @@ export async function resolveUnlaunchedIntent(
   early: EarlyAgentLaunchTab | null,
   modeOptions: { terminalOnly?: boolean; callerRendersStructured?: boolean } = {}
 ): Promise<{ intent: ResolvedAgentLaunchIntent; decidedMode: AgentLaunchModeReceipt }> {
+  if (!isSupportedPersonalTuiAgent(params.agent)) {
+    throw new OrchestrationError(
+      'agent_unconfigured',
+      unsupportedPersonalAgentMessage(params.agent)
+    )
+  }
   // Before any workspace exists; a reused terminal already runs its agent, so only new launches refuse.
   if (!params.reuseTerminal) {
     assertTuiAgentLaunchEnabled(

@@ -36,8 +36,9 @@ import {
 import { openHelpLink } from '../chrome/help-link-open'
 import { runWithFinally } from '@/lib/run-with-finally'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_BRAND } from '../../../../../shared/app-lifecycle/identity/personal-brand'
 
-const GITHUB_ISSUES_URL = 'https://github.com/stablyai/orca/issues/'
+const GITHUB_ISSUES_URL = `https://github.com/${PERSONAL_BRAND.releaseRepo}/issues/`
 const DISCORD_URL = 'https://discord.gg/fzjDKHxv8Q'
 const X_URL = 'https://x.com/orca_build'
 

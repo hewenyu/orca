@@ -8,20 +8,14 @@ export type LogStreamChild = ChildProcessByStdio<Writable, Readable, Readable>
 
 // AUTHREQ_PROMPTING identifies actual dialogs, including access attributed to Orca’s terminal children (#9756).
 
-// TCC can attribute terminal access to the detached helper independently of the main app.
+// Only watch this fork's bundle IDs so a coexisting upstream Orca install cannot trigger false alerts.
 const ORCA_RESPONSIBLE_IDENTIFIERS = new Set([
   PERSONAL_BRAND.appId,
   `${PERSONAL_BRAND.appId}.helper`,
   `${PERSONAL_BRAND.appId}.dev`,
   `${PERSONAL_BRAND.appId}.dev.helper`,
   `${PERSONAL_BRAND.appId}.local`,
-  `${PERSONAL_BRAND.appId}.local.helper`,
-  'com.stablyai.orca',
-  'com.stablyai.orca.helper',
-  'com.stablyai.orca.dev',
-  'com.stablyai.orca.dev.helper',
-  'com.stablyai.orca.local',
-  'com.stablyai.orca.local.helper'
+  `${PERSONAL_BRAND.appId}.local.helper`
 ])
 
 const WATCHED_SERVICES = new Set([

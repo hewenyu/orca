@@ -28,17 +28,7 @@ const NO_CHAT_AGENTS: readonly TuiAgent[] = []
 // Fallback cap when none of the featured agents are installed; the rest fold behind "Show more".
 const FEATURED_AGENT_LIMIT = 6
 // Product-picked lineup, in display order; only installed ones show up top.
-const FEATURED_AGENT_ORDER: readonly TuiAgent[] = [
-  'claude',
-  'codex',
-  'antigravity',
-  'grok',
-  'opencode2',
-  'pi',
-  'omp',
-  'copilot',
-  'cursor'
-]
+const FEATURED_AGENT_ORDER: readonly TuiAgent[] = ['claude', 'codex', 'antigravity']
 
 function featuredRank(id: TuiAgent): number {
   const rank = FEATURED_AGENT_ORDER.indexOf(id)

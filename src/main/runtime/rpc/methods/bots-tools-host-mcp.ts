@@ -10,6 +10,12 @@ import { botToolRelay } from '../../../bots/tool-relay/bot-tool-relay'
 import { defineMethod, InvalidArgumentError } from '../core'
 import { isAgentRpcCaller } from '../callers/rpc-caller-identity'
 import { targetBot } from './bots-tools-target'
+import { OrchestrationError } from '../../orchestration/orchestration-error'
+import {
+  mcpManagementDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../../../shared/personal/phase1-surface-policy'
 
 export const BOT_TOOLS_HOST_MCP_METHODS = [
   defineMethod({
@@ -18,6 +24,11 @@ export const BOT_TOOLS_HOST_MCP_METHODS = [
     share: SHARE_BY_BOT,
     params: BotToolsSetHostMcpServers,
     handler: async (params, context) => {
+      if (!PERSONAL_PHASE1_SURFACES.mcpManagement) {
+        throw new OrchestrationError(PHASE1_STRIPPED_SURFACE_CODE, mcpManagementDisabledMessage(), {
+          effectsApplied: false
+        })
+      }
       if (!context.caller || isAgentRpcCaller(context.caller)) {
         throw new InvalidArgumentError('Change which servers a bot gets in Orca.')
       }

@@ -23,6 +23,7 @@ import {
   buildRemoteSettingsSections
 } from './settings-navigation-remote-sections'
 import { buildWorkflowSettingsSections } from './settings-navigation-workflow-sections'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function buildSettingsNavigationMetadata(
   {
@@ -129,7 +130,8 @@ export function buildSettingsNavigationMetadata(
     const page = getSettingsPageDefinition(section.id)
     const pageTitle =
       page &&
-      (page.id !== 'skills-mcp' || skillsPageAvailable) &&
+      (page.id !== 'skills-mcp' ||
+        (skillsPageAvailable && PERSONAL_PHASE1_SURFACES.mcpManagement)) &&
       t(page.titleKey, page.titleDefault)
     return pageTitle && pageTitle !== section.title
       ? { ...section, searchKeywords: [...(section.searchKeywords ?? []), pageTitle] }

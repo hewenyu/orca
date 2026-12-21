@@ -50,6 +50,11 @@ import { resolveOpenCodeLoginCommand } from './opencode-account-login-command'
 import { listAgentAccounts, removeAgentAccount, selectAgentAccount } from './account-selection'
 import { readAntigravityAccountsForList } from './antigravity-account-commands'
 import type { AntigravityAccountState } from '../../shared/agent-accounts/antigravity/antigravity-account-types'
+import {
+  aiProviderAccountsDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../shared/personal/phase1-surface-policy'
 
 type AccountsListSnapshot = {
   opencode?: ManagedDataAccountsState
@@ -240,7 +245,7 @@ async function assertAccountImportSupported(
   }
 }
 
-export const ACCOUNT_HANDLERS: Record<string, CommandHandler> = {
+const RAW_ACCOUNT_HANDLERS: Record<string, CommandHandler> = {
   'account add': async (ctx) => {
     const agentFlag = ctx.flags.get('agent')
     // A valueless flag is true; never silently default it to a different provider's OAuth flow.
@@ -304,3 +309,12 @@ export const ACCOUNT_HANDLERS: Record<string, CommandHandler> = {
     await removeAgentAccount(ctx)
   }
 }
+
+const rejectDisabledAccount: CommandHandler = async () => {
+  throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, aiProviderAccountsDisabledMessage())
+}
+
+export const ACCOUNT_HANDLERS: Record<string, CommandHandler> =
+  PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+    ? RAW_ACCOUNT_HANDLERS
+    : Object.fromEntries(Object.keys(RAW_ACCOUNT_HANDLERS).map((k) => [k, rejectDisabledAccount]))

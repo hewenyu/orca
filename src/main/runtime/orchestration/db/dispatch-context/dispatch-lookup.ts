@@ -1,5 +1,12 @@
 import { listSessionDispatchesForPresentation } from './dispatch-presentation'
 import { parsePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
+import {
+  isOrcaSessionId,
+  parseOrcaSessionAddress
+} from '../../../../../shared/agent-session/identity/orca-session-address'
+import { STRICT_TWO_LAYER_MAX_DEPTH } from '../../../../../shared/orchestration/workers/nested-worker-depth'
+import { canonicalOrcaSessionId } from '../../addressing/session-lineage/canonical-orca-session-id'
+import { isSelfCreatedDispatch } from '../dispatch-creator-evaluation'
 import type { DispatchContextRow } from '../orchestration-records'
 import {
   DISPATCH_PANE_KEY_MATCH_SUFFIX_SQL,
@@ -29,6 +36,27 @@ const assigneeLookups = (status: string) => ({
 const ASSIGNEE_SQL = {
   active: assigneeLookups("AND status IN ('pending', 'dispatched')"),
   latest: assigneeLookups('')
+}
+const delegatedWorkerSql = (where: string, status: string) =>
+  `SELECT ${DISPATCH_CONTEXT_COLUMN_LIST} FROM dispatch_contexts
+       WHERE ${where} AND depth >= ${STRICT_TWO_LAYER_MAX_DEPTH} ${status}
+       ORDER BY rowid DESC LIMIT 10`
+const delegatedWorkerLookups = (status: string) => ({
+  bySession: delegatedWorkerSql('assignee_orca_session_id = ?', status),
+  byHandle: delegatedWorkerSql('assignee_handle = +?', status),
+  byPaneKey: delegatedWorkerSql('assignee_pane_key = ?', status),
+  byPaneSuffix: delegatedWorkerSql(BY_PANE_SUFFIX, status)
+})
+const DELEGATED_WORKER_SQL = {
+  active: delegatedWorkerLookups("AND status IN ('pending', 'dispatched')"),
+  settled: delegatedWorkerLookups("AND status IN ('completed', 'failed', 'circuit_broken')")
+}
+
+export type WorkerDispatchIdentityQuery = {
+  handle?: string | null
+  paneKey?: string | null
+  orcaSessionId?: string | null
+  processIncarnation?: string | null
 }
 
 export function hasRecordedStructuredWorkerSession(
@@ -208,6 +236,60 @@ export function hasOpenHelperDispatch(this: OrchestrationDb, dispatchId: string)
   )
 }
 
+function isDelegatedWorkerDispatch(row: DispatchContextRow): boolean {
+  return !isSelfCreatedDispatch(row) && row.depth >= STRICT_TWO_LAYER_MAX_DEPTH
+}
+
+export function findDelegatedWorkerDispatchForIdentity(
+  this: OrchestrationDb,
+  identity: WorkerDispatchIdentityQuery
+): DispatchContextRow | undefined {
+  const handle = identity.handle?.trim() || null
+  const paneKey = identity.paneKey?.trim() || null
+  const rawSession = identity.orcaSessionId?.trim() || parseOrcaSessionAddress(handle) || null
+  const orcaSessionId =
+    rawSession && isOrcaSessionId(rawSession) ? canonicalOrcaSessionId(rawSession) : rawSession
+  const incarnation = identity.processIncarnation?.trim() || null
+  const readRows = (statement: string, value: string): DispatchContextRow[] =>
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: DISPATCH_CONTEXT_COLUMN_LIST selects every DispatchContextRow column.
+    this.db.prepare(statement).all(value) as DispatchContextRow[]
+  const matchIn = (
+    bucket: keyof typeof DELEGATED_WORKER_SQL,
+    checkIncarnation: boolean
+  ): DispatchContextRow | undefined => {
+    const sql = DELEGATED_WORKER_SQL[bucket]
+    const bySession = orcaSessionId
+      ? readRows(sql.bySession, orcaSessionId).find(isDelegatedWorkerDispatch)
+      : undefined
+    if (bySession) {
+      return bySession
+    }
+    const ok = (row: DispatchContextRow): boolean =>
+      isDelegatedWorkerDispatch(row) &&
+      !(
+        checkIncarnation &&
+        incarnation &&
+        row.process_incarnation &&
+        row.process_incarnation !== incarnation
+      )
+    const byHandle = handle ? readRows(sql.byHandle, handle).find(ok) : undefined
+    if (byHandle || !paneKey) {
+      return byHandle
+    }
+    const byPane = readRows(sql.byPaneKey, paneKey).find(ok)
+    if (byPane || !parsePaneKey(paneKey)) {
+      return byPane
+    }
+    return readRows(sql.byPaneSuffix, paneKeyMatchSuffix(paneKey)).find(
+      (row) =>
+        row.assignee_pane_key !== null &&
+        isEquivalentPaneKey(row.assignee_pane_key, paneKey) &&
+        ok(row)
+    )
+  }
+  return matchIn('active', true) ?? matchIn('settled', true)
+}
+
 export type DispatchLookupMethods = {
   hasRecordedStructuredWorkerSession: typeof hasRecordedStructuredWorkerSession
   getActiveDispatchForTerminal: typeof getActiveDispatchForTerminal
@@ -217,6 +299,7 @@ export type DispatchLookupMethods = {
   getActiveDispatchMailboxOwners: typeof getActiveDispatchMailboxOwners
   isDispatchMessageSender: typeof isDispatchMessageSender
   findActiveDispatchForAssignee: typeof findActiveDispatchForAssignee
+  findDelegatedWorkerDispatchForIdentity: typeof findDelegatedWorkerDispatchForIdentity
   listSessionDispatchesForPresentation: typeof listSessionDispatchesForPresentation
   getLatestDispatchForTerminal: typeof getLatestDispatchForTerminal
   hasOpenHelperDispatch: typeof hasOpenHelperDispatch
@@ -232,6 +315,7 @@ export function attachDispatchLookup(ctor: { prototype: object }): void {
     getActiveDispatchMailboxOwners,
     isDispatchMessageSender,
     findActiveDispatchForAssignee,
+    findDelegatedWorkerDispatchForIdentity,
     getLatestDispatchForTerminal,
     hasOpenHelperDispatch,
     listSessionDispatchesForPresentation

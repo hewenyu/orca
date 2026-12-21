@@ -66,15 +66,22 @@ export class OrchestrationDispatchRouting {
       return { handled: false }
     }
     if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+      const record =
+        params && typeof params === 'object' ? (params as Record<string, unknown>) : null
       const serverField = access.server
-      const requestedServer =
-        serverField && params && typeof params === 'object'
-          ? (params as Record<string, unknown>)[serverField]
-          : undefined
+      const requestedServer = serverField && record ? record[serverField] : undefined
       if (typeof requestedServer === 'string' && requestedServer.trim()) {
         throw new OrchestrationError(
           PHASE1_STRIPPED_SURFACE_CODE,
           remoteDispatchDisabledMessage(requestedServer),
+          { effectsApplied: false }
+        )
+      }
+      const requestedClient = record?.onClient
+      if (typeof requestedClient === 'string' && requestedClient.trim()) {
+        throw new OrchestrationError(
+          PHASE1_STRIPPED_SURFACE_CODE,
+          remoteDispatchDisabledMessage(requestedClient),
           { effectsApplied: false }
         )
       }

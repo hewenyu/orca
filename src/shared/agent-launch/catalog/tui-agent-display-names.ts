@@ -1,4 +1,5 @@
 import type { TuiAgent } from './tui-agent'
+import { isSupportedPersonalTuiAgent } from '../../personal/phase1-surface-policy'
 
 /** English names for shared/nonlocalized keybinding surfaces; keep aligned with renderer agent-catalog.tsx labels. */
 export const TUI_AGENT_DISPLAY_NAMES: Record<TuiAgent, string> = {
@@ -51,8 +52,10 @@ export const TUI_AGENT_DISPLAY_NAMES: Record<TuiAgent, string> = {
   jcode: 'Jcode'
 }
 
-/** Derive the exhaustive list here so shared modules need no renderer import. */
-export const ALL_TUI_AGENTS = Object.keys(TUI_AGENT_DISPLAY_NAMES) as readonly TuiAgent[]
+/** Derive the supported list here so shared modules need no renderer import. */
+export const ALL_TUI_AGENTS: readonly TuiAgent[] = (
+  Object.keys(TUI_AGENT_DISPLAY_NAMES) as TuiAgent[]
+).filter(isSupportedPersonalTuiAgent)
 
 /** The display name of `agent`, or null when it names no TUI agent. */
 export function tuiAgentDisplayName(agent: string): string | null {

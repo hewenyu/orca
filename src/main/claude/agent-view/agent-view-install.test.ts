@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 import { parse } from 'jsonc-parser'
 import { claudeAgentViewChord } from './agent-view-keybindings'
+import { ownership } from './agent-view-binding-plan'
 import {
   installClaudeAgentView,
   refreshClaudeAgentView,
@@ -129,7 +130,7 @@ it.each([false, true])(
     writeFileSync(
       join(legacy, '.claude-plugin', 'orca-managed.json'),
       JSON.stringify({
-        owner: 'stablyai/orca/claude-agent-view',
+        owner: ownership.owner,
         binding: { context: 'Chat', chord: 'ctrl+alt+g' }
       })
     )
@@ -168,7 +169,7 @@ it('retires Orca binding from minified and BOM-prefixed keybindings without corr
     writeFileSync(
       join(legacy, '.claude-plugin', 'orca-managed.json'),
       JSON.stringify({
-        owner: 'stablyai/orca/claude-agent-view',
+        owner: ownership.owner,
         binding: { context: 'Chat', chord: 'ctrl+alt+g' }
       })
     )

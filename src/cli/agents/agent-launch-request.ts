@@ -25,6 +25,10 @@ import type { RuntimeStatus } from '../../shared/remote-runtime/session-graph/ru
 import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 import { isTuiAgent } from '../../shared/agent-launch/catalog/tui-agent-config'
 import {
+  isSupportedPersonalTuiAgent,
+  unsupportedPersonalAgentMessage
+} from '../../shared/personal/phase1-surface-policy'
+import {
   getOptionalPromptFlag,
   getOptionalStringFlag,
   getRequiredStringFlag,
@@ -63,8 +67,8 @@ function readSurfaceFlag(flags: Flags): AgentLaunchSurface | undefined {
 }
 
 export function parseCliAgent(value: string): TuiAgent {
-  if (!isTuiAgent(value)) {
-    throw new RuntimeClientError('invalid_argument', `Unknown TUI agent "${value}"`)
+  if (!isTuiAgent(value) || !isSupportedPersonalTuiAgent(value)) {
+    throw new RuntimeClientError('invalid_argument', unsupportedPersonalAgentMessage(value))
   }
   return value
 }

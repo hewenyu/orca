@@ -24,6 +24,11 @@ import { resolveLineageRunningSession } from '../orchestration/addressing/sessio
 import { mintAgentSessionOperationId } from '../orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
 import { sendAgentTurn } from '../orchestration/turn-delivery/send-agent-turn'
 import { OrchestrationError } from '../orchestration/orchestration-error'
+import { resolveLayer2WorkerCallerDispatch } from '../rpc/methods/orchestration/two-layer-caller-guard'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../../shared/personal/phase1-surface-policy'
 import { resolveAgentConversation } from './agent-conversation-address'
 import { AgentConversationRefusal } from './agent-conversation-refusal'
 
@@ -50,6 +55,16 @@ export async function sendToAgentConversation(
   if (ctx.pendingMutationCheckpoint !== undefined && !resumed) {
     // A checkpoint this host can't read may name an admitted operation; minting anew could send twice.
     throw unknownOutcome(mutation.requestId)
+  }
+  if (!resumed && !PERSONAL_PHASE1_SURFACES.workerToWorkerChat) {
+    const workerDispatch = resolveLayer2WorkerCallerDispatch(ctx)
+    if (workerDispatch) {
+      throw new OrchestrationError(
+        PHASE1_STRIPPED_SURFACE_CODE,
+        `Orca Personal forbids Layer 2 workers from messaging other agents via \`agent send\`. Report directly to your Layer 1 Dictator (run:${workerDispatch.run_id}).`,
+        { effectsApplied: false }
+      )
+    }
   }
   const { target, body } = resumed
     ? { target: resumed, body: resumedBody(resumed.chat, request.text) }

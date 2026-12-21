@@ -1,5 +1,11 @@
 import { McpServerSessions } from '../../../../shared/rpc-contract/mcp-servers-params'
 import { defineMethod, notShared } from '../core'
+import { OrchestrationError } from '../../orchestration/orchestration-error'
+import {
+  mcpManagementDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../../../shared/personal/phase1-surface-policy'
 
 export const MCP_STALE_SESSIONS_METHOD = defineMethod({
   name: 'mcpServers.sessions.stale',
@@ -7,5 +13,12 @@ export const MCP_STALE_SESSIONS_METHOD = defineMethod({
   requires: ['unshownPlacement'],
   ...notShared('workspace'),
   params: McpServerSessions,
-  handler: (_params, { runtime }) => runtime.countMcpStaleTerminals()
+  handler: (_params, { runtime }) => {
+    if (!PERSONAL_PHASE1_SURFACES.mcpManagement) {
+      throw new OrchestrationError(PHASE1_STRIPPED_SURFACE_CODE, mcpManagementDisabledMessage(), {
+        effectsApplied: false
+      })
+    }
+    return runtime.countMcpStaleTerminals()
+  }
 })

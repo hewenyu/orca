@@ -23,6 +23,7 @@ import { UsageAccountsCard } from '../agents-orchestration/UsageAccountsCard'
 import { AiCommitPrSettingsCard } from '../commit-pr-settings/AiCommitPrSettingsCard'
 import { KeepAwakeCard } from './KeepAwakeCard'
 import { useTranslate } from '@/i18n/use-translate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function FeatureWallBody(props: {
   selected: FeatureWallWorkflow
@@ -126,7 +127,7 @@ export function FeatureWallBody(props: {
     </div>
   ) : isAgentsStatuses && props.settings ? (
     <KeepAwakeCard settings={props.settings} updateSettings={props.updateSettings} />
-  ) : isAgentsUsage ? (
+  ) : isAgentsUsage && PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? (
     <UsageAccountsCard onAccountStateChange={onUsageAccountStateChange} />
   ) : isAgentsOrchestration ? (
     <OrchestrationSetupCard compact skill={orchestrationSkill} />

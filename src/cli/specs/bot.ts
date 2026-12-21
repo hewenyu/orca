@@ -4,12 +4,13 @@ import {
   CONNECTOR_REPLY_MAX_FILES
 } from '../../shared/connector-action-contract'
 import type { CommandSpec } from '../discovery/command-spec'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { SLACK_MARKDOWN, SLACK_MENTION, TEXT_FILE } from './slack'
 
 const BOT_NOTES = ['A bot lives on the computer that runs the command, in ~/.orca/bots/<name>.']
 
-export const BOT_COMMAND_SPECS: CommandSpec[] = [
+const RAW_BOT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['bot', 'create'],
     summary:
@@ -297,3 +298,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     ]
   }
 ]
+
+export const BOT_COMMAND_SPECS: CommandSpec[] = PERSONAL_PHASE1_SURFACES.mcpManagement
+  ? RAW_BOT_COMMAND_SPECS
+  : RAW_BOT_COMMAND_SPECS.filter((spec) => spec.path[1] !== 'tools')

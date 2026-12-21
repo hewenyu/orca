@@ -54,6 +54,29 @@ import {
 } from './agent-launch-tab-publication'
 import { legacyAgentLaunchCreateDedupeOptions } from '../../../workspaces/creation/worktree-create-idempotency'
 import { activeAgentLaunchesFor } from './agent-launch-active'
+import { OrchestrationError } from '../../../orchestration/orchestration-error'
+import { resolveLayer2WorkerCallerDispatch } from '../orchestration/two-layer-caller-guard'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+import {
+  NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+  NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS,
+  STRICT_TWO_LAYER_MAX_DEPTH,
+  nestedWorkerDepthExceededMessage
+} from '../../../../../shared/orchestration/workers/nested-worker-depth'
+
+function assertNotLayer2WorkerAgentLaunch(context: RpcContext): void {
+  if (PERSONAL_PHASE1_SURFACES.nestedLayer3Orchestration) {
+    return
+  }
+  const workerDispatch = resolveLayer2WorkerCallerDispatch(context)
+  if (workerDispatch) {
+    throw new OrchestrationError(
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+      nestedWorkerDepthExceededMessage(workerDispatch.depth + 1, STRICT_TWO_LAYER_MAX_DEPTH),
+      { effectsApplied: false, nextSteps: [...NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS] }
+    )
+  }
+}
 
 async function runAgentLaunch(
   { intent, decidedMode }: Awaited<ReturnType<typeof resolveUnlaunchedIntent>>,
@@ -253,6 +276,7 @@ export const AGENT_LAUNCH_METHODS = [
         throw new Error('agent_launch_replay_unsupported')
       }
       assertAgentLaunchTargetAuthorized(params.target, context)
+      assertNotLayer2WorkerAgentLaunch(context)
       try {
         return await runReplaySafeAgentLaunch(params, context)
       } catch (error) {
@@ -282,6 +306,7 @@ export async function launchAgentOnHost(
     throw new Error('agent_launch_unsupported')
   }
   assertAgentLaunchTargetAuthorized(params.target, host)
+  assertNotLayer2WorkerAgentLaunch(host)
   if (!operationId) {
     return runLegacyAgentLaunch(params, host)
   }

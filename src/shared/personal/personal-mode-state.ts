@@ -8,8 +8,10 @@ export type ActiveDevRunState = {
   /** Revision of `.orca/orchestration.json` governing the active/most-recent baton. */
   appliedRevision: number
   currentStepIndex: number
-  /** Non-null while a Layer 2 frontline worker is actively executing a baton. */
+  /** First in-flight Layer 2 worker dispatch ID (kept for UI summaries). */
   inFlightWorkerDispatchId: string | null
+  /** All concurrently executing Layer 2 worker dispatch IDs (supports parallel same-harness/multi-harness instances). */
+  inFlightWorkerDispatchIds: string[]
   /** True after a worker returns its baton until the Layer 1 Dictator reviews and dispatches the next baton. */
   awaitingDictatorReview: boolean
 }
@@ -71,6 +73,7 @@ export function startDevModeRun(
       appliedRevision: configRevision,
       currentStepIndex: 0,
       inFlightWorkerDispatchId: null,
+      inFlightWorkerDispatchIds: [],
       awaitingDictatorReview: false
     },
     pendingHotReload: false
@@ -96,7 +99,7 @@ export function notifyRepoConfigSaved(
       pendingHotReload: false
     }
   }
-  if (run.inFlightWorkerDispatchId !== null) {
+  if (run.inFlightWorkerDispatchIds.length > 0) {
     return {
       ...state,
       latestConfigRevision,
@@ -114,7 +117,7 @@ export function notifyRepoConfigSaved(
   }
 }
 
-/** Records the Layer 1 Dictator dispatching a Layer 2 worker baton. Duplicate registration of the same in-flight dispatch is a no-op so pending hot-reloads never promote mid-baton. */
+/** Records the Layer 1 Dictator dispatching a Layer 2 worker baton (supports concurrent Layer 2 workers). Duplicate registration is a no-op so pending hot-reloads never promote mid-baton. */
 export function recordWorkerBatonDispatched(
   state: PersonalRepoModeState,
   dispatchId: string,
@@ -124,61 +127,68 @@ export function recordWorkerBatonDispatched(
   if (!run) {
     return state
   }
-  if (run.inFlightWorkerDispatchId === dispatchId) {
+  if (run.inFlightWorkerDispatchIds.includes(dispatchId)) {
     return state
   }
-  if (run.inFlightWorkerDispatchId !== null) {
-    throw new Error(
-      `Cannot dispatch a new baton while Layer 2 worker ${run.inFlightWorkerDispatchId} is still in-flight.`
-    )
-  }
+  const hadInFlight = run.inFlightWorkerDispatchIds.length > 0
+  const nextInFlight = [...run.inFlightWorkerDispatchIds, dispatchId]
   return {
     ...state,
     activeDevRun: {
       ...run,
-      appliedRevision: Math.max(run.appliedRevision, state.latestConfigRevision),
+      appliedRevision: hadInFlight
+        ? run.appliedRevision
+        : Math.max(run.appliedRevision, state.latestConfigRevision),
       currentStepIndex: stepIndex ?? run.currentStepIndex,
-      inFlightWorkerDispatchId: dispatchId,
+      inFlightWorkerDispatchId: nextInFlight[0] ?? null,
+      inFlightWorkerDispatchIds: nextInFlight,
       awaitingDictatorReview: false
     },
-    pendingHotReload: false
+    pendingHotReload: hadInFlight ? state.pendingHotReload : false
   }
 }
 
-/** Releases an in-flight baton if worker startup fails before delivery, applying any queued hot-reload. */
+/** Releases an in-flight baton if worker startup fails before delivery, applying any queued hot-reload once no worker remains in-flight. */
 export function cancelInFlightWorkerBaton(
   state: PersonalRepoModeState,
   dispatchId: string
 ): PersonalRepoModeState {
   const run = state.activeDevRun
-  if (!run || run.inFlightWorkerDispatchId !== dispatchId) {
+  if (!run || !run.inFlightWorkerDispatchIds.includes(dispatchId)) {
     return state
   }
-  const nextRevision = Math.max(run.appliedRevision, state.latestConfigRevision)
+  const remaining = run.inFlightWorkerDispatchIds.filter((id) => id !== dispatchId)
+  const drained = remaining.length === 0
+  const nextRevision = drained
+    ? Math.max(run.appliedRevision, state.latestConfigRevision)
+    : run.appliedRevision
   return {
     ...state,
     activeDevRun: {
       ...run,
       appliedRevision: nextRevision,
-      inFlightWorkerDispatchId: null
+      inFlightWorkerDispatchId: remaining[0] ?? null,
+      inFlightWorkerDispatchIds: remaining
     },
-    pendingHotReload: false
+    pendingHotReload: drained ? false : state.pendingHotReload
   }
 }
 
 /**
- * Called when the active Layer 2 worker finishes its baton (`worker_done`) and returns to the Dictator.
- * Activates any queued `.orca/orchestration.json` hot-modification immediately for the next baton.
+ * Called when an active Layer 2 worker finishes its baton (`worker_done`) and returns to the Dictator.
+ * Activates any queued `.orca/orchestration.json` hot-modification once the in-flight baton wave drains.
  */
 export function completeWorkerBatonReturn(
   state: PersonalRepoModeState,
   dispatchId: string
 ): { state: PersonalRepoModeState; hotReloadedToRevision: number | null } {
   const run = state.activeDevRun
-  if (!run || run.inFlightWorkerDispatchId !== dispatchId) {
+  if (!run || !run.inFlightWorkerDispatchIds.includes(dispatchId)) {
     return { state, hotReloadedToRevision: null }
   }
-  const shouldHotReload = state.latestConfigRevision > run.appliedRevision
+  const remaining = run.inFlightWorkerDispatchIds.filter((id) => id !== dispatchId)
+  const drained = remaining.length === 0
+  const shouldHotReload = drained && state.latestConfigRevision > run.appliedRevision
   const nextRevision = shouldHotReload ? state.latestConfigRevision : run.appliedRevision
   return {
     state: {
@@ -187,10 +197,11 @@ export function completeWorkerBatonReturn(
         ...run,
         appliedRevision: nextRevision,
         currentStepIndex: run.currentStepIndex + 1,
-        inFlightWorkerDispatchId: null,
+        inFlightWorkerDispatchId: remaining[0] ?? null,
+        inFlightWorkerDispatchIds: remaining,
         awaitingDictatorReview: true
       },
-      pendingHotReload: false
+      pendingHotReload: drained ? false : state.pendingHotReload
     },
     hotReloadedToRevision: shouldHotReload ? nextRevision : null
   }
@@ -220,7 +231,8 @@ export function buildDictatorModePrompt(args: {
     '# Orca Personal — Layer 1 Dictator Context',
     `- Target repository: \`${repoPath}\``,
     `- Active mode: **${state.mode === 'create' ? 'Create Mode (创造模式)' : 'Dev Mode (开发模式)'}**`,
-    '- Topology law: You are the sole Layer 1 Dictator. Dispatch Layer 2 workers directly; Layer 2 workers cannot spawn Layer 3 sub-workers or chat with each other.',
+    '- Topology law: You are the sole Layer 1 Dictator. Only Layer 1 may dispatch Layer 2 workers via Orca; Layer 2 workers cannot use Orca to spawn Layer 3 workers or chat with each other. Each Layer 2 harness may still use its own native internal subagents as a black-box single-node implementation while remaining solely responsible for its deliverable.',
+    '- Same-harness multi-instance law: Roles are decoupled from underlying harnesses/models. You may dispatch independent Layer 2 worker instances on the same harness/model (e.g. Dictator agy dispatching Aesthetic agy) with completely isolated sessions, role contexts, and runtime state.',
     '',
     formatAgentSlotsBriefForDictator(slots)
   ]
@@ -232,10 +244,8 @@ export function buildDictatorModePrompt(args: {
       '- Collaborate directly with the human user for brainstorming, dynamic exploration, and customizing this repository’s two-layer organization and workflow.',
       '- Inspect the target repository and match work to Layer 2 slots using the user preference notes above.',
       '- Persist the finalized two-layer organization and workflow to `.orca/orchestration.json` inside the target repository so it evolves in Git.',
-      state.activeDevRun?.inFlightWorkerDispatchId
-        ? `- **Mid-run hot-modify active:** Layer 2 worker \`${state.activeDevRun.inFlightWorkerDispatchId}\` is still finishing its current baton (rev ${state.activeDevRun.appliedRevision}). Do NOT kill it; saving `.concat(
-            '`.orca/orchestration.json` queues the new revision to take effect automatically on the next handoff.'
-          )
+      state.activeDevRun && state.activeDevRun.inFlightWorkerDispatchIds.length > 0
+        ? `- **Mid-run hot-modify active:** In-flight Layer 2 worker(s) ${state.activeDevRun.inFlightWorkerDispatchIds.map((id) => `\`${id}\``).join(', ')} are still finishing the current wave (rev ${state.activeDevRun.appliedRevision}). Do NOT kill them; saving \`.orca/orchestration.json\` queues the new revision to take effect automatically once all in-flight workers return.`
         : '- Saving `.orca/orchestration.json` takes effect immediately for Dev Mode.'
     )
   } else {
@@ -250,10 +260,11 @@ export function buildDictatorModePrompt(args: {
         `- Active Dev Run: \`${state.activeDevRun.runId}\` (applied rev ${state.activeDevRun.appliedRevision}, step index ${state.activeDevRun.currentStepIndex}, awaitingDictatorReview=${state.activeDevRun.awaitingDictatorReview})`
       )
       if (state.pendingHotReload) {
+        const inFlightList = state.activeDevRun.inFlightWorkerDispatchIds
+          .map((id) => `\`${id}\``)
+          .join(', ')
         sections.push(
-          `- **Pending hot-reload:** `.concat(
-            `rev ${state.latestConfigRevision} is queued and will activate automatically once in-flight worker \`${state.activeDevRun.inFlightWorkerDispatchId}\` returns.`
-          )
+          `- **Pending hot-reload:** rev ${state.latestConfigRevision} is queued and will activate automatically once all in-flight workers (${inFlightList}) return.`
         )
       }
     }

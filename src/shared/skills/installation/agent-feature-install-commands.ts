@@ -1,5 +1,7 @@
+import { PERSONAL_BRAND } from '../../app-lifecycle/identity/personal-brand'
+
 // COMPAT(wsl-bridge): removed when WSL runs as an orcad host.
-export const ORCA_SKILLS_REPOSITORY_URL = 'https://github.com/stablyai/orca'
+export const ORCA_SKILLS_REPOSITORY_URL = `https://github.com/${PERSONAL_BRAND.releaseRepo}`
 
 // Pin one CLI across install rails: 1.5.x lacks commit fetch and bare npx may reuse stale/wrong binaries (#18687).
 export const SKILLS_CLI_VERSION = '1.7.2'

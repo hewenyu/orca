@@ -39,6 +39,7 @@ import {
 } from './ProjectSecretConnectorsSection'
 import { ProjectSecretsSection } from './ProjectSecretsSection'
 import type { ProjectSettingsSubpage } from './ProjectSettingsHub'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 type ProjectSettingsSubpageViewProps = {
   subpage: ProjectSettingsSubpage
@@ -232,7 +233,7 @@ export function ProjectSettingsSubpageView(
       )
       break
     case 'mcp':
-      content = <RepositoryMcpSection repo={repo} />
+      content = PERSONAL_PHASE1_SURFACES.mcpManagement ? <RepositoryMcpSection repo={repo} /> : null
       break
     case 'source-control':
       content = !isFolder ? (

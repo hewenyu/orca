@@ -10,6 +10,7 @@ import { installPluginHookRunner } from '../hooks/plugin-hook-participants'
 import { installPluginOpenedTerminalPruning } from '../workers/host-api/plugin-opened-terminals'
 import { installPluginAutomationOwnershipEnd } from '../contributions/plugin-automation-ownership'
 import { installPluginMcpServerSync } from '../contributions/plugin-mcp-server-sync'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 import { mcpHostListFolder } from '../../mcp-servers/mcp-host-list-folder'
 import { sharedMcpProcesses } from '../../mcp-servers/shared-process/shared-mcp-processes'
 import { installPluginResidentWorkerWarmer } from '../workers/worker-admission/plugin-resident-worker'
@@ -131,11 +132,13 @@ export function bindPluginRuntime(
   registerCleanup?.(stopOpenedTerminalPruning)
   const stopAutomationOwnershipEnd = installPluginAutomationOwnershipEnd(service, runtime)
   registerCleanup?.(stopAutomationOwnershipEnd)
-  const stopMcpServerSync = installPluginMcpServerSync(service, () => {
-    runtime.notifyMcpServersChanged()
-    void sharedMcpProcesses.reconcile(mcpHostListFolder()).catch(() => {})
-  })
-  registerCleanup?.(stopMcpServerSync)
+  if (PERSONAL_PHASE1_SURFACES.mcpManagement) {
+    const stopMcpServerSync = installPluginMcpServerSync(service, () => {
+      runtime.notifyMcpServersChanged()
+      void sharedMcpProcesses.reconcile(mcpHostListFolder()).catch(() => {})
+    })
+    registerCleanup?.(stopMcpServerSync)
+  }
   installPluginResidentWorkerWarmer(service)
   return delegate
 }

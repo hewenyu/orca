@@ -9,6 +9,7 @@ import type {
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { GitHubIcon } from '@/components/icons/GitHubIcon'
+import { PERSONAL_BRAND } from '../../../../shared/app-lifecycle/identity/personal-brand'
 import { formatTokens } from './usage-formatters'
 
 export type ClaudeShareData = {
@@ -234,7 +235,7 @@ export function CardFooter(props: {
             marginLeft: 5
           }}
         >
-          {t('auto.components.stats.share.card.utils.19f4b4dc75', 'github.com/stablyai/orca')}
+          {`github.com/${PERSONAL_BRAND.releaseRepo}`}
         </span>
       </div>
     </div>

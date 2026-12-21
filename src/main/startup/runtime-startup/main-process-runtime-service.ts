@@ -49,6 +49,7 @@ import {
   configureSharedCloudServices,
   createSharedOrcaRuntime
 } from '../../backend/shared-runtime-construction'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 export type DesktopRuntimeServiceDeps = {
   store: Store
@@ -105,7 +106,11 @@ export function initializeMainProcessRuntime(
       }
     },
     accounts: {
-      prepareClaudeAuth: (target) => core.claudeRuntimeAuth!.prepareForClaudeLaunch(target),
+      ...(PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+        ? {
+            prepareClaudeAuth: (target) => core.claudeRuntimeAuth!.prepareForClaudeLaunch(target)
+          }
+        : {}),
       // Provide managed Codex homes here for desktop and headless session discovery; core IPC registration is window-only.
       getAdditionalAiVaultCodexHomePaths: () =>
         core.codexRuntimeHome?.getHostCodexHomePathsForSessionDiscovery() ?? [],
@@ -243,7 +248,11 @@ export function configureRuntimeServices(
         await import('../agent-accounts/codex-launch-preparation')
       return prepareCodexRuntimeHomeForLaunch(target)
     },
-    prepareForClaudeLaunch: (target) => core.claudeRuntimeAuth!.prepareForClaudeLaunch(target),
+    ...(PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+      ? {
+          prepareForClaudeLaunch: (target) => core.claudeRuntimeAuth!.prepareForClaudeLaunch(target)
+        }
+      : {}),
     resolveBaseEnvironment: async () => {
       const { resolveHostAgentBaseEnvironment } =
         await import('../../runtime/agent-session/environment/structured-agent-shell-environment')

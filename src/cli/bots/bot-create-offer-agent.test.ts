@@ -5,6 +5,7 @@ import {
   BOTS_CREATE_OFFER_LAUNCH_RUNTIME_CAPABILITY
 } from '../../shared/bot-runtime-capabilities'
 import type { RuntimeRequestSelection } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import { unsupportedPersonalAgentMessage } from '../../shared/personal/phase1-surface-policy'
 import { BOT_CREATE_HANDLERS } from './bot-create'
 
 /** `orca bot create --offer --agent …` against a host advertising `capabilities`; what it sent, if anything. */
@@ -104,12 +105,12 @@ describe('orca bot create --offer --agent', () => {
     expect(failure).toMatchObject({ code: 'incompatible_runtime' })
   })
 
-  it('refuses an agent that is not a bot agent before asking the host', async () => {
+  it('refuses an agent that is not supported before asking the host', async () => {
     const { sent, failure } = await offerOn([BOTS_CREATE_OFFER_AGENT_RUNTIME_CAPABILITY], 'gpt')
     expect(sent).toEqual([])
     expect(failure).toMatchObject({
       code: 'invalid_argument',
-      message: expect.stringMatching(/^--agent is one of: claude, codex/)
+      message: unsupportedPersonalAgentMessage('gpt')
     })
   })
 })
@@ -135,7 +136,7 @@ describe('orca bot create --offer --model and --effort', () => {
     ])
   })
 
-  it('uses the Pi provider/id validation from the shared launch helper', async () => {
+  it('rejects pruned non-3 agents such as pi before asking the host', async () => {
     const { sent, failure } = await offerOn(
       [BOTS_CREATE_OFFER_AGENT_RUNTIME_CAPABILITY, BOTS_CREATE_OFFER_LAUNCH_RUNTIME_CAPABILITY],
       'pi',
@@ -144,7 +145,7 @@ describe('orca bot create --offer --model and --effort', () => {
     expect(sent).toEqual([])
     expect(failure).toMatchObject({
       code: 'invalid_argument',
-      message: expect.stringContaining('needs a provider/id model')
+      message: unsupportedPersonalAgentMessage('pi')
     })
   })
 })

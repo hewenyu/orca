@@ -43,6 +43,7 @@ import { resolveStartupShell } from '../../../../shared/agent-launch/startup/tui
 import { resolveWslSessionContext } from '../../../daemon/pty-subprocess/wsl-session-context'
 import { assertTuiAgentLaunchEnabled } from '../../../agent-launch/disabled-agent-launch-refusal'
 import { resolveWslHostAgentLaunchInputs } from './wsl-host-agent-terminal-launch'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 /** No launch command could be built for a requested `startupAgent`. */
 export class AgentLaunchUnbuildableError extends Error {}
@@ -151,7 +152,7 @@ export function withHostAccountLaunchEnv(
   launch: TerminalCreateOptions,
   accountEnv: Readonly<Record<string, string>>
 ): TerminalCreateOptions {
-  if (Object.keys(accountEnv).length === 0) {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts || Object.keys(accountEnv).length === 0) {
     return launch
   }
   return {

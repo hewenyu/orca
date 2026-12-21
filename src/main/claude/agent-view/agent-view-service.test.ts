@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { CLAUDE_AGENT_VIEW_COMMAND } from '../../../shared/agent-hook-listener/providers/claude/view/claude-agent-view'
 import { startAgentHookBirthProof } from '../../agent-hooks/installation/agent-hook-birth-proof'
 import { reconcileClaudeAgentViewConfig } from './agent-view-config'
+import { ownership } from './agent-view-binding-plan'
 import { ensureClaudeAgentViewPluginAsync } from './agent-view-plugin'
 import { ClaudeAgentViewService } from './agent-view-service'
 
@@ -44,7 +45,7 @@ afterEach(() => {
 it('leaves navigation untouched until Claude is selected and reconciles once on release', async () => {
   const marker = join(root, 'orca-agent-view.json')
   const pending = JSON.stringify({
-    owner: 'stablyai/orca/claude-agent-view',
+    owner: ownership.owner,
     cleanupPending: true,
     setup: 'pending'
   })

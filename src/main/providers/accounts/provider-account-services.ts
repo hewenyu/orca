@@ -33,6 +33,7 @@ import {
   type ProviderAccountStatusBarVisibilitySource
 } from './status-bar-usage-policy-sync'
 import { providerLiveUsageAccounts } from './provider-live-usage-accounts'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 export { installStatusBarUsagePolicySync, type ProviderAccountStatusBarVisibilitySource }
 
@@ -60,7 +61,7 @@ export function createProviderAccountServices(
   if (options.readingsFilePath) {
     rateLimits.setReadingsStore(new UsageReadingsStore(options.readingsFilePath))
   }
-  const accountSwitchingEnabled = () => true
+  const accountSwitchingEnabled = () => PERSONAL_PHASE1_SURFACES.aiProviderAccounts
   rateLimits.setLiveUsageAccountResolver(providerLiveUsageAccounts(() => store.getSettings()))
   rateLimits.setAccountUsageDeltasEnabled(accountSwitchingEnabled)
   // Read without the being-saved guard: the change event fires once the new method is committed.
@@ -169,6 +170,9 @@ export function createProviderAccountServices(
     ) {
       claudeRuntimeAuth.router.resumeDeferredHooks()
     }
+    if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+      return
+    }
     if (
       'disabledTuiAgents' in updates ||
       'claudeManagedAccounts' in updates ||
@@ -190,10 +194,12 @@ export function createProviderAccountServices(
           )
         })
     }
+    const refreshWithWarn = (label: string) =>
+      void rateLimits
+        .refresh()
+        .catch((error: unknown) => console.warn(`[rate-limits] Failed to refresh ${label}:`, error))
     if (updates.geminiCliOAuthEnabled === true) {
-      void rateLimits.refresh().catch((error: unknown) => {
-        console.warn('[rate-limits] Failed to refresh Gemini usage after enabling it:', error)
-      })
+      refreshWithWarn('Gemini usage after enabling it')
     }
     // Auto runtime selection remains live as provider settings change.
     void syncAccountRuntimeTargets(updates, settings).catch((error) =>
@@ -201,12 +207,7 @@ export function createProviderAccountServices(
     )
     if ('opencodeSessionCookie' in updates || 'opencodeWorkspaceId' in updates) {
       rateLimits.invalidateOpenCodeGoCredentialState()
-      void rateLimits.refresh().catch((error: unknown) => {
-        console.warn(
-          '[rate-limits] Failed to refresh OpenCode Go usage after a settings change:',
-          error
-        )
-      })
+      refreshWithWarn('OpenCode Go usage after a settings change')
     }
     // Clear quota data from the old MiniMax endpoint/group before the next poll.
     if (
@@ -215,22 +216,12 @@ export function createProviderAccountServices(
       'minimaxUsageModels' in updates
     ) {
       rateLimits.invalidateMiniMaxCredentialState()
-      void rateLimits.refresh().catch((error: unknown) => {
-        console.warn(
-          '[rate-limits] Failed to refresh MiniMax usage after a settings change:',
-          error
-        )
-      })
+      refreshWithWarn('MiniMax usage after a settings change')
     }
     // Clear quota data from the old GLM Coding Plan site before the next poll.
     if ('zcodePlanSite' in updates) {
       rateLimits.invalidateZcodeCredentialState()
-      void rateLimits.refresh().catch((error: unknown) => {
-        console.warn(
-          '[rate-limits] Failed to refresh GLM Coding Plan usage after a settings change:',
-          error
-        )
-      })
+      refreshWithWarn('GLM Coding Plan usage after a settings change')
     }
   })
   rateLimits.setClaudeAuthPreparationResolver((target) =>
@@ -312,6 +303,8 @@ export function createProviderAccountServices(
     )
   )
   // Every host runs the poll timer; ticks fetch only while a window or remote reader watches.
-  rateLimits.start({ fetchImmediately: false })
+  if (PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    rateLimits.start({ fetchImmediately: false })
+  }
   return { rateLimits, codexRuntimeHome, codexAccounts, claudeRuntimeAuth, claudeAccounts }
 }

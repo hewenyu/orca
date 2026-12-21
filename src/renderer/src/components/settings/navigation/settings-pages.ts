@@ -2,7 +2,10 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavInstallStatus, SettingsNavSection } from './settings-navigation-types'
 import { isBotsSettingsSection } from '../bots/bot-settings-section-ids'
-import { isSettingsSectionStrippedInPhase1 } from '../../../../../shared/personal/phase1-surface-policy'
+import {
+  isSettingsSectionStrippedInPhase1,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
 
 // Sidebar pages group the existing sections; each section keeps its own id, visibility and deep links.
 export type SettingsPageGroupId = 'top' | 'agents' | 'connections' | 'workspace' | 'app' | 'pinned'
@@ -95,8 +98,10 @@ const RAW_SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
   {
     id: 'skills-mcp',
     group: 'agents',
-    titleKey: 'settings.pages.skillsMcp',
-    titleDefault: 'Skills & MCP',
+    titleKey: PERSONAL_PHASE1_SURFACES.mcpManagement
+      ? 'settings.pages.skillsMcp'
+      : 'settings.shareSkills.title',
+    titleDefault: PERSONAL_PHASE1_SURFACES.mcpManagement ? 'Skills & MCP' : 'Share Skills',
     members: ['share-skills', 'mcp-servers']
   },
   {

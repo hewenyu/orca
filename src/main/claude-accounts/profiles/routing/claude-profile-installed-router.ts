@@ -5,6 +5,7 @@ import type { ClaudeProfileRouter } from './claude-profile-router'
 import type { ClaudeWslProfileRouter } from '../wsl/claude-profile-wsl-router'
 import type { ClaudeAccountSelectionTarget } from '../../selection/runtime-selection'
 import type { ClaudeObservedConfigDirs } from './claude-observed-config-dirs'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 let installed: ClaudeProfileRouter | undefined
 
@@ -14,6 +15,9 @@ export function installClaudeProfileRouter(router: ClaudeProfileRouter | undefin
 }
 
 export function getClaudeProfileRouter(): ClaudeProfileRouter | undefined {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    return undefined
+  }
   return installed
 }
 
@@ -41,6 +45,9 @@ export function withClaudeProfileTerminalEnv<Env extends Record<string, string> 
   env: Env,
   target: ClaudeAccountSelectionTarget
 ): Env | Record<string, string> {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    return env
+  }
   const profileEnv = installed?.terminalEnv(target)
   return profileEnv ? { ...env, ...profileEnv } : env
 }

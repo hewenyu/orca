@@ -8,6 +8,7 @@ import { ShareUsageCard, type ShareUsageCardProps } from './ShareUsageCard'
 import { getTotalTokens } from './share-card-utils'
 import { formatTokens } from './usage-formatters'
 import { useTranslate } from '@/i18n/use-translate'
+import { PERSONAL_BRAND } from '../../../../shared/app-lifecycle/identity/personal-brand'
 
 type ShareUsageButtonProps = ShareUsageCardProps
 
@@ -115,7 +116,7 @@ export function ShareUsageButton(props: ShareUsageButtonProps): React.JSX.Elemen
       '',
       `${formatTokens(totalTokens)} tokens · ${costStr} est. cost`,
       '',
-      'github.com/stablyai/orca'
+      `github.com/${PERSONAL_BRAND.releaseRepo}`
     ]
     const url = `https://x.com/intent/post?text=${encodeURIComponent(lines.join('\n'))}`
     await window.api.shell.openUrl(url)

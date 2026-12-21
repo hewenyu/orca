@@ -36,6 +36,7 @@ import {
   type AgentStartupShell
 } from '../../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
+import { PERSONAL_SUPPORTED_TUI_AGENT_SET } from '../../../../shared/personal/phase1-surface-policy'
 import { resolveConfiguredWorkerAgent } from '../../orchestration/workers/launch/configured-worker-agent-selector'
 import { resolveAgentLaunchRuntime } from '../launch/agent-launch-scope-runtime'
 import { parseWslUncPath } from '../../../../shared/file-access/wsl-paths'
@@ -224,12 +225,13 @@ export abstract class OrcaRuntimeWithGetTerminalInteractiveWait extends OrcaRunt
     platform: NodeJS.Platform = process.platform,
     shell?: AgentStartupShell
   ): TuiAgent | undefined {
-    return resolveConfiguredWorkerAgent(
+    const resolved = resolveConfiguredWorkerAgent(
       selector,
       this.store?.getSettings().agentCmdOverrides ?? {},
       platform,
       shell
     )
+    return resolved && PERSONAL_SUPPORTED_TUI_AGENT_SET.has(resolved) ? resolved : undefined
   }
 
   async resolveOrchestrationAgentLauncherForTarget(
@@ -237,7 +239,7 @@ export abstract class OrcaRuntimeWithGetTerminalInteractiveWait extends OrcaRunt
     target: { repo?: string; worktree?: string }
   ): Promise<TuiAgent | undefined> {
     if (isTuiAgent(selector)) {
-      return selector
+      return PERSONAL_SUPPORTED_TUI_AGENT_SET.has(selector) ? selector : undefined
     }
     const repo = target.repo ? await this.resolveRepoSelector(target.repo) : null
     // SAFETY: Forward an absent target unchanged; the existing resolver owns validation.

@@ -1,4 +1,5 @@
 import { posix } from 'node:path'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 import {
   WINDOWS_REG_DWORD,
   WINDOWS_REG_EXPAND_SZ,
@@ -7,10 +8,20 @@ import {
   type WindowsNativeRegistryValue
 } from '../../windows/windows-native-registry'
 
-export const MACOS_MANAGED_PREFERENCES_BUNDLE_ID = 'com.stablyai.orca'
+const toPascalSegment = (value: string): string =>
+  value
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .join('')
+
+export const MACOS_MANAGED_PREFERENCES_BUNDLE_ID = PERSONAL_BRAND.appId
 export const MACOS_MANAGED_PREFERENCES_DIR = '/Library/Managed Preferences'
-export const WINDOWS_MANAGED_POLICY_REG_KEY = 'HKLM\\SOFTWARE\\Policies\\StablyAI\\Orca'
-export const LINUX_MANAGED_POLICY_PATH = '/etc/orca/managed-policy.json'
+export const WINDOWS_MANAGED_POLICY_VENDOR_SUBKEY = toPascalSegment(PERSONAL_BRAND.publishOwner)
+export const WINDOWS_MANAGED_POLICY_APP_SUBKEY = toPascalSegment(PERSONAL_BRAND.productName)
+export const WINDOWS_MANAGED_POLICY_VENDOR_KEY = `HKLM\\SOFTWARE\\Policies\\${WINDOWS_MANAGED_POLICY_VENDOR_SUBKEY}`
+export const WINDOWS_MANAGED_POLICY_REG_KEY = `${WINDOWS_MANAGED_POLICY_VENDOR_KEY}\\${WINDOWS_MANAGED_POLICY_APP_SUBKEY}`
+export const LINUX_MANAGED_POLICY_PATH = `/etc/${PERSONAL_BRAND.linuxPackageName}/managed-policy.json`
 
 /** Machine-level Managed Preferences take precedence over user-level Managed Preferences. */
 export function getMacOsManagedPreferencesPaths(username: string | undefined): string[] {

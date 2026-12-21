@@ -33,6 +33,7 @@ import { SettingsGroupScrollRows } from '../section-layout/SettingsGroup'
 import { ComposioToolRow } from '@/components/bots/composio/ComposioToolRow'
 import { BotToolLogo } from '@/components/bots/apps/BotToolLogo'
 import { COMPOSIO_SESSION_MCP_URL } from '../../../../../shared/composio/composio-apps'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 function OwnToolRow(props: {
   bot: Bot
@@ -288,7 +289,14 @@ function hostMcpLine(t: Translate, line: string | null, tools: BotTools): string
 }
 
 /** Settings › Bots › this bot › Tools: its own tools, then the ones it gets from its owner's agent. */
-export function BotToolsSection({ bot }: { bot: Bot }): React.JSX.Element {
+export function BotToolsSection({ bot }: { bot: Bot }): React.JSX.Element | null {
+  if (!PERSONAL_PHASE1_SURFACES.mcpManagement) {
+    return null
+  }
+  return <BotToolsSectionBody bot={bot} />
+}
+
+function BotToolsSectionBody({ bot }: { bot: Bot }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const { view } = useBotTools(bot)
@@ -297,9 +305,13 @@ export function BotToolsSection({ bot }: { bot: Bot }): React.JSX.Element {
   // The Composio row is this tool, drawn as its app catalog.
   const ownTools = tools?.own.filter((tool) => !COMPOSIO_SESSION_MCP_URL.test(tool.detail)) ?? []
   const title = t('settings.bots.tools.title', 'Tools')
+  const showHostMcpServers =
+    PERSONAL_PHASE1_SURFACES.mcpManagement && tools?.hostMcpServers !== undefined
+  const hostMcpServersEnabled =
+    PERSONAL_PHASE1_SURFACES.mcpManagement && tools?.hostMcpServers === true
   // Composio's row counts though it may draw nothing; the cap is measured from the rows shown.
   const rowCount =
-    (tools?.hostMcpServers !== undefined ? 1 : 0) +
+    (showHostMcpServers ? 1 : 0) +
     1 +
     ownTools.length +
     (tools && tools.inherited.length > 0 ? 1 : 0)
@@ -308,7 +320,7 @@ export function BotToolsSection({ bot }: { bot: Bot }): React.JSX.Element {
       <SettingsSubsectionHeader
         title={title}
         description={
-          tools?.hostMcpServers
+          hostMcpServersEnabled && tools
             ? hostMcpLine(t, toolsLine(tools, botAgentLabel(bot.agent), intlLocale), tools)
             : toolsLine(tools, botAgentLabel(bot.agent), intlLocale)
         }
@@ -321,7 +333,7 @@ export function BotToolsSection({ bot }: { bot: Bot }): React.JSX.Element {
           rowsClassName="divide-y divide-border"
         >
           {/* Present only from a host that serves MCP servers. */}
-          {tools?.hostMcpServers !== undefined ? (
+          {showHostMcpServers && tools?.hostMcpServers !== undefined ? (
             <BotHostMcpServersRow
               bot={bot}
               enabled={tools.hostMcpServers}

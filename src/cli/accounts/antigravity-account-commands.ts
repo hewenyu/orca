@@ -11,6 +11,17 @@ import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { formatAntigravityAccounts } from './account-list-format'
 import { getWslAccountTarget } from './account-wsl-location'
+import {
+  aiProviderAccountsDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../shared/personal/phase1-surface-policy'
+
+function assertCliProviderAccountsEnabled(): void {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, aiProviderAccountsDisabledMessage())
+  }
+}
 
 async function supportsAntigravityAccounts({ client }: HandlerContext): Promise<boolean> {
   const status = await client.call<RuntimeStatus>('status.get')
@@ -56,6 +67,7 @@ export function antigravityAccounts(ctx: HandlerContext) {
   const { client, cwd, json } = ctx
   const target = antigravityTarget(cwd)
   const read = async () => {
+    assertCliProviderAccountsEnabled()
     if (!(await supportsAntigravityAccounts(ctx))) {
       throw new RuntimeClientError(
         'incompatible_runtime',
@@ -78,6 +90,7 @@ export function antigravityAccounts(ctx: HandlerContext) {
       })),
     list: async () => printResult(await read(), json, formatAntigravityAccounts),
     select: async (accountId: string | null) => {
+      assertCliProviderAccountsEnabled()
       if (accountId === null) {
         throw new RuntimeClientError('invalid_argument', 'Antigravity has no system default.')
       }
@@ -91,7 +104,8 @@ export function antigravityAccounts(ctx: HandlerContext) {
         formatAntigravitySelection
       )
     },
-    remove: async (accountId: string) =>
+    remove: async (accountId: string) => {
+      assertCliProviderAccountsEnabled()
       printResult(
         await client.call<AntigravityAccountState>(
           'accounts.antigravityRemove',
@@ -101,6 +115,7 @@ export function antigravityAccounts(ctx: HandlerContext) {
         json,
         formatAntigravityAccounts
       )
+    }
   }
 }
 
@@ -108,6 +123,9 @@ export function antigravityAccounts(ctx: HandlerContext) {
 export async function readAntigravityAccountsForList(
   ctx: HandlerContext
 ): Promise<AntigravityAccountState | null> {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    return null
+  }
   if (!(await supportsAntigravityAccounts(ctx))) {
     return null
   }

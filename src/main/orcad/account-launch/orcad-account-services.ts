@@ -11,6 +11,7 @@ import type {
 } from '../../../shared/ai-vault/resume/ai-vault-resume-preparation'
 import type { ClaudeStatusLineRateLimits } from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 import { createProviderAccountServices } from '../../providers/accounts/provider-account-services'
 import { createCodexRuntimeHomeLaunchPreparation } from '../../codex/configuration/homes/codex-runtime-home-launch-preparation'
 import { createCodexSessionResumeLaunchPreparation } from '../../codex/history/resume/codex-session-resume-launch-preparation'
@@ -101,16 +102,24 @@ export function createOrcadAccountServices(args: {
         ? null
         : resumeLaunch.prepareCodexSessionResumeForLaunch(resumeArgs),
     runtimeDeps: {
-      prepareCodexStructuredLaunch: async ({ launchEnv, pollWindowsSandboxMarker }) =>
-        (await clientCodexHomes.selectLaunchHome(undefined, launchEnv)) ??
-        prepareCodexHome(
-          undefined,
-          launchEnv,
-          pollWindowsSandboxMarker === undefined ? undefined : { pollWindowsSandboxMarker }
-        ),
+      prepareCodexStructuredLaunch: async ({ launchEnv, pollWindowsSandboxMarker }) => {
+        const launchContext = {
+          launchesCodex: true as const,
+          ...(pollWindowsSandboxMarker === undefined ? {} : { pollWindowsSandboxMarker })
+        }
+        if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+          return prepareCodexHome(undefined, launchEnv, launchContext)
+        }
+        return (
+          (await clientCodexHomes.selectLaunchHome(undefined, launchEnv)) ??
+          prepareCodexHome(undefined, launchEnv, launchContext)
+        )
+      },
       resolveCodexStructuredLaunchHome: ({ launchEnv }) =>
-        clientCodexHomes.readLaunchHome(launchEnv) ??
-        codexRuntimeHome.resolveHostCodexHomePathForLaunchReadOnly(launchEnv),
+        PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+          ? (clientCodexHomes.readLaunchHome(launchEnv) ??
+            codexRuntimeHome.resolveHostCodexHomePathForLaunchReadOnly(launchEnv))
+          : null,
       prepareCodexCatalogProbeHome: (homePath) =>
         codexRuntimeHome.prepareHostCodexHomeForReadOnlyAppServer(
           homePath,

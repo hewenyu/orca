@@ -16,6 +16,7 @@ import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { SettingsNavigationRow } from '../../form-controls/SettingsNavigationRow'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 export type ProjectSettingsSubpage =
   | 'general'
@@ -47,7 +48,7 @@ export function resolveProjectSubPage(
     return 'general'
   }
   if (sectionId.includes('mcp')) {
-    return 'mcp'
+    return PERSONAL_PHASE1_SURFACES.mcpManagement ? 'mcp' : null
   }
   return null
 }
@@ -122,7 +123,8 @@ export function ProjectSettingsHub({
   const secretsValue =
     envSecretParts.length > 0 ? envSecretParts.join(' · ') : t('settings.project.hub.none', 'None')
 
-  const hasContextRows = true
+  const hasContextRows =
+    Boolean(project) || PERSONAL_PHASE1_SURFACES.mcpManagement || hooksSupported
 
   return (
     <div className="space-y-7">
@@ -141,10 +143,17 @@ export function ProjectSettingsHub({
       {hasContextRows ? (
         <SettingsGroup
           title={t('settings.project.hub.contextGroup', 'Project context')}
-          description={t(
-            'settings.project.hub.contextGroupDesc',
-            'Code, secrets, MCP servers, and setup hooks provided to workspaces, bots, and sandboxes.'
-          )}
+          description={
+            PERSONAL_PHASE1_SURFACES.mcpManagement
+              ? t(
+                  'settings.project.hub.contextGroupDesc',
+                  'Code, secrets, MCP servers, and setup hooks provided to workspaces, bots, and sandboxes.'
+                )
+              : t(
+                  'settings.project.hub.contextGroupDescNoMcp',
+                  'Code, secrets, and setup hooks provided to workspaces, bots, and sandboxes.'
+                )
+          }
         >
           {project ? (
             <SettingsNavigationRow
@@ -170,15 +179,17 @@ export function ProjectSettingsHub({
               onClick={() => onOpenSubpage('secrets')}
             />
           ) : null}
-          <SettingsNavigationRow
-            icon={<Plug className="size-4" />}
-            title={t('settings.project.hub.mcp', 'MCP servers')}
-            description={t(
-              'settings.project.hub.mcpDesc',
-              'Inherits global MCP servers; toggle overrides for this project'
-            )}
-            onClick={() => onOpenSubpage('mcp')}
-          />
+          {PERSONAL_PHASE1_SURFACES.mcpManagement ? (
+            <SettingsNavigationRow
+              icon={<Plug className="size-4" />}
+              title={t('settings.project.hub.mcp', 'MCP servers')}
+              description={t(
+                'settings.project.hub.mcpDesc',
+                'Inherits global MCP servers; toggle overrides for this project'
+              )}
+              onClick={() => onOpenSubpage('mcp')}
+            />
+          ) : null}
           {hooksSupported ? (
             <SettingsNavigationRow
               icon={<Terminal className="size-4" />}

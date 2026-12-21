@@ -21,6 +21,7 @@ import {
   cancelPendingSettingsTargetFocus,
   holdSettingsTargetFocusRequest
 } from '../navigation/settings-target-focus'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function useSettingsPageEffects(
   model: SettingsStoreModel,
@@ -72,7 +73,12 @@ export function useSettingsPageEffects(
   const settingsHostKey = runtimeTargetEnvironmentId(settingsHostScope.target)
   useEffect(() => {
     setMcpServerSubPage((page) =>
-      page && activeSectionId === 'mcp-servers' && page.host === settingsHostKey ? page : null
+      PERSONAL_PHASE1_SURFACES.mcpManagement &&
+      page &&
+      activeSectionId === 'mcp-servers' &&
+      page.host === settingsHostKey
+        ? page
+        : null
     )
   }, [activeSectionId, settingsHostKey, setMcpServerSubPage])
 
@@ -126,6 +132,13 @@ export function useSettingsPageEffects(
 
   useEffect(() => {
     if (!settings || !settingsNavigationTarget) {
+      return
+    }
+    if (
+      !PERSONAL_PHASE1_SURFACES.mcpManagement &&
+      settingsNavigationTarget.pane === 'mcp-servers'
+    ) {
+      clearSettingsTarget()
       return
     }
 

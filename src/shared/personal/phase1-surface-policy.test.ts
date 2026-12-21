@@ -1,36 +1,64 @@
 import { describe, expect, it } from 'vitest'
 import {
   PERSONAL_PHASE1_SURFACES,
+  PERSONAL_SUPPORTED_TUI_AGENTS,
   PHASE1_STRIPPED_SURFACE_CODE,
+  aiProviderAccountsDisabledMessage,
   embeddedBrowserDisabledMessage,
   isSettingsSectionStrippedInPhase1,
+  isSupportedPersonalTuiAgent,
+  mcpManagementDisabledMessage,
   remoteDispatchDisabledMessage,
-  remotePairingDisabledMessage
+  remotePairingDisabledMessage,
+  unsupportedPersonalAgentMessage
 } from './phase1-surface-policy'
 
 describe('Phase 1 stripped surface policy', () => {
-  it('marks all four Phase 1 stripped surfaces as disabled', () => {
+  it('marks all Phase 1 stripped surfaces as disabled', () => {
     expect(PERSONAL_PHASE1_SURFACES).toEqual({
       remotePairingAndDispatch: false,
       workerToWorkerChat: false,
       nestedLayer3Orchestration: false,
-      embeddedBrowser: false
+      embeddedBrowser: false,
+      aiProviderAccounts: false,
+      mcpManagement: false
     })
     expect(PHASE1_STRIPPED_SURFACE_CODE).toBe('phase1_surface_disabled')
   })
 
-  it('strips remote, mobile, and browser settings sections while keeping core local IDE sections', () => {
-    for (const stripped of ['servers', 'ssh', 'mobile', 'mobile-emulator', 'browser']) {
+  it('restricts supported agents to antigravity, claude, and codex only', () => {
+    expect(PERSONAL_SUPPORTED_TUI_AGENTS).toEqual(['antigravity', 'claude', 'codex'])
+    expect(isSupportedPersonalTuiAgent('antigravity')).toBe(true)
+    expect(isSupportedPersonalTuiAgent('claude')).toBe(true)
+    expect(isSupportedPersonalTuiAgent('codex')).toBe(true)
+    for (const removed of ['cursor', 'gemini', 'opencode', 'aider', 'pi', 'amp', 'droid']) {
+      expect(isSupportedPersonalTuiAgent(removed)).toBe(false)
+    }
+    expect(unsupportedPersonalAgentMessage('cursor')).toContain('antigravity')
+  })
+
+  it('strips remote, mobile, browser, ai accounts, and mcp sections while keeping core local IDE sections', () => {
+    for (const stripped of [
+      'servers',
+      'ssh',
+      'mobile',
+      'mobile-emulator',
+      'browser',
+      'accounts',
+      'mcp-servers'
+    ]) {
       expect(isSettingsSectionStrippedInPhase1(stripped)).toBe(true)
     }
-    for (const kept of ['general', 'agents', 'orchestration', 'skills-mcp', 'computer-use']) {
+    for (const kept of ['general', 'agents', 'orchestration', 'share-skills', 'computer-use']) {
       expect(isSettingsSectionStrippedInPhase1(kept)).toBe(false)
     }
   })
 
-  it('produces actionable refusal messages for remote dispatch, remote pairing, and embedded browser', () => {
+  it('produces actionable refusal messages for stripped surfaces', () => {
     expect(remoteDispatchDisabledMessage('build-box')).toContain('--on build-box')
     expect(remotePairingDisabledMessage()).toContain('Orca Personal Phase 1')
     expect(embeddedBrowserDisabledMessage()).toContain('Embedded Browser')
+    expect(aiProviderAccountsDisabledMessage()).toContain('AI Provider Account Management')
+    expect(mcpManagementDisabledMessage()).toContain('MCP server management')
   })
 })

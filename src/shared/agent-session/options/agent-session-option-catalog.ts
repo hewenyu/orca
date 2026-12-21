@@ -1,7 +1,4 @@
-import { DSH_LAUNCH_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-dsh'
-import { OPENCODE_LAUNCH_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-opencode'
 import { CODEBUDDY_SESSION_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-codebuddy'
-import { COPILOT_LAUNCH_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-copilot'
 import type { AgentType } from '../../agent-status/contracts/agent-status-types'
 import { ANTIGRAVITY_SESSION_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-antigravity'
 import {
@@ -15,7 +12,6 @@ import {
 import { GROK_SESSION_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-grok'
 import { MUSE_SESSION_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-muse'
 import { OMP_SESSION_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-omp'
-import { PI_LAUNCH_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-pi'
 import type {
   AgentSessionOptionCatalog,
   AgentSessionOptionCatalogMap,
@@ -23,6 +19,7 @@ import type {
   CatalogOption
 } from './catalog-providers/agent-session-option-catalog-types'
 import type { SessionOptionValue } from '../../native-chat/input/native-chat-session-options'
+import { isSupportedPersonalTuiAgent } from '../../personal/phase1-surface-policy'
 import { optionCatalogAgent } from './option-catalog-agent'
 
 const CATALOGS: AgentSessionOptionCatalogMap = {
@@ -38,6 +35,9 @@ const CATALOGS: AgentSessionOptionCatalogMap = {
 }
 
 export function getAgentSessionOptionCatalog(agent: AgentType): AgentSessionOptionCatalog | null {
+  if (!isSupportedPersonalTuiAgent(agent)) {
+    return null
+  }
   return CATALOGS[optionCatalogAgent(agent)] ?? null
 }
 
@@ -95,13 +95,8 @@ export function sessionOptionValueIsValid(value: unknown): value is SessionOptio
 export function getAgentSessionOptionLaunchCatalog(
   agent: AgentType
 ): AgentSessionOptionCatalog | null {
-  return agent === 'copilot'
-    ? COPILOT_LAUNCH_OPTION_CATALOG
-    : agent === 'opencode'
-      ? OPENCODE_LAUNCH_OPTION_CATALOG
-      : agent === 'pi'
-        ? PI_LAUNCH_OPTION_CATALOG
-        : agent === 'dsh'
-          ? DSH_LAUNCH_OPTION_CATALOG
-          : getAgentSessionOptionCatalog(agent)
+  if (!isSupportedPersonalTuiAgent(agent)) {
+    return null
+  }
+  return getAgentSessionOptionCatalog(agent)
 }

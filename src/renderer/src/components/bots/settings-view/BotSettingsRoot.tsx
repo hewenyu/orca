@@ -28,6 +28,7 @@ import { unlistedModelLabel } from '../../../../../shared/agent-session/options/
 import { botMembersFrom, tidyUpSupported, type Bot } from '../../../../../shared/bot-types'
 import { botLookAround, lookAroundSupported } from '../../../../../shared/bots/bot-look-around'
 import { botTidyUp } from '../../../../../shared/bots/bot-tidy-up'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import type { BotHome } from '../../settings/bots/bot-home-files'
@@ -168,7 +169,7 @@ function AccessGroup({
 }): React.JSX.Element {
   const t = useTranslate()
   const values = useAccessValues(bot)
-  const { view } = useBotTools(bot, 'finished')
+  const { view } = useBotTools(PERSONAL_PHASE1_SURFACES.mcpManagement ? bot : null, 'finished')
   const repos = useAppStoreKey('repos')
   const own = useBotOwnSkills(bot)
   const skills = countValue(
@@ -195,17 +196,19 @@ function AccessGroup({
         page="who-can-ask"
         onOpen={() => open('who-can-ask')}
       />
-      <SettingsInsetRow
-        icon={<Wrench />}
-        title={t('settings.bots.tools.title', 'Tools')}
-        value={
-          view.status === 'ready'
-            ? countValue(view.tools.own.length + view.tools.inherited.length)
-            : null
-        }
-        page="tools"
-        onOpen={() => open('tools')}
-      />
+      {PERSONAL_PHASE1_SURFACES.mcpManagement ? (
+        <SettingsInsetRow
+          icon={<Wrench />}
+          title={t('settings.bots.tools.title', 'Tools')}
+          value={
+            view.status === 'ready'
+              ? countValue(view.tools.own.length + view.tools.inherited.length)
+              : null
+          }
+          page="tools"
+          onOpen={() => open('tools')}
+        />
+      ) : null}
       <SettingsInsetRow
         icon={<BookOpen />}
         title={t('settings.bots.skills.title', 'Skills')}

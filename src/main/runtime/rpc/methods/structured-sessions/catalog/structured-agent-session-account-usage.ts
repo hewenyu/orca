@@ -24,6 +24,7 @@ import { OptionsParams } from '../../../../../../shared/rpc-contract/structured-
 import '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-continue-params'
 import '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-rename-params'
 import '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-queued-edit-params'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 export function sessionAccountUsageOffer(
   record: AgentSessionRecord,
@@ -140,6 +141,9 @@ const READERS: Partial<Record<string, SessionAccountUsageReader>> = {
 }
 
 export async function readSessionAccountUsage(request: Request): Promise<AgentSessionAccountUsage> {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    return { status: 'failed' }
+  }
   const reader = READERS[request.record.provider]
   if (!reader) {
     return { status: 'failed' }
@@ -170,6 +174,9 @@ export const STRUCTURED_AGENT_SESSION_ACCOUNT_USAGE_METHODS = [
     share: 'not-shared',
     params: OptionsParams,
     handler: async ({ sessionId }, ctx): Promise<AgentSessionAccountUsage> => {
+      if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+        return { status: 'failed' }
+      }
       const host = await requireInstalledStructuredHost(ctx, sessionId)
       const saved = host.deps.store.getRecord(sessionId)
       if (!saved || !supportsSessionAccountUsage(saved)) {

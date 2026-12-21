@@ -11,6 +11,10 @@ import { EVENT_ONLY_SCHEDULE } from '../../shared/automation-event-triggers'
 import { TRIGGER_REFUSAL_HINTS } from '../specs/automation-trigger-hints'
 import { isTuiAgent } from '../../shared/agent-launch/catalog/tui-agent-config'
 import {
+  isSupportedPersonalTuiAgent,
+  unsupportedPersonalAgentMessage
+} from '../../shared/personal/phase1-surface-policy'
+import {
   getOptionalStringFlag,
   getOptionalStringFlagAllowingEmpty,
   getRequiredStringFlag
@@ -72,8 +76,8 @@ function getOptionalDayFlag(flags: Map<string, string | boolean>): number | unde
 
 export function getProviderFlag(flags: Map<string, string | boolean>): TuiAgent {
   const provider = getRequiredStringFlag(flags, 'provider')
-  if (!isTuiAgent(provider)) {
-    throw new RuntimeClientError('invalid_argument', `Unknown provider: ${provider}`)
+  if (!isTuiAgent(provider) || !isSupportedPersonalTuiAgent(provider)) {
+    throw new RuntimeClientError('invalid_argument', unsupportedPersonalAgentMessage(provider))
   }
   return provider
 }
@@ -85,8 +89,8 @@ export function getOptionalProviderFlag(
   if (provider === undefined) {
     return undefined
   }
-  if (!isTuiAgent(provider)) {
-    throw new RuntimeClientError('invalid_argument', `Unknown provider: ${provider}`)
+  if (!isTuiAgent(provider) || !isSupportedPersonalTuiAgent(provider)) {
+    throw new RuntimeClientError('invalid_argument', unsupportedPersonalAgentMessage(provider))
   }
   return provider
 }

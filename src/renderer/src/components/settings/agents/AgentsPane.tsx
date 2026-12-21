@@ -63,6 +63,7 @@ import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentWorkspaceTrustSetting } from './behavior/AgentWorkspaceTrustSetting'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type AgentSettingProps = {
   settings: GlobalSettings
@@ -91,6 +92,8 @@ export function AgentsPane({
   wslCapabilitiesLoading
 }: AgentsPaneProps): React.JSX.Element {
   const t = useTranslate()
+  const showCodexHistorySharing = PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+  const showDeleteHistory = showDeleteAgentHistory && !isPairedWebClientWindow()
   return (
     <div className="space-y-10">
       <AgentLaunchSettingsSection
@@ -113,16 +116,20 @@ export function AgentsPane({
           )}
         </SearchableSetting>
       </SettingsGroup>
-      <SettingsGroup>
-        <CodexHistorySharingSetting
-          settings={settings}
-          updateSettings={updateSettings}
-          hostScope={hostScope}
-        />
-        {showDeleteAgentHistory && !isPairedWebClientWindow() ? (
-          <DeleteAgentHistoryWithWorkspaceSetting settings={settings} hostScope={hostScope} />
-        ) : null}
-      </SettingsGroup>
+      {showCodexHistorySharing || showDeleteHistory ? (
+        <SettingsGroup>
+          {showCodexHistorySharing ? (
+            <CodexHistorySharingSetting
+              settings={settings}
+              updateSettings={updateSettings}
+              hostScope={hostScope}
+            />
+          ) : null}
+          {showDeleteHistory ? (
+            <DeleteAgentHistoryWithWorkspaceSetting settings={settings} hostScope={hostScope} />
+          ) : null}
+        </SettingsGroup>
+      ) : null}
       <SettingsGroup title={translateLocalExecutionHostLabel()}>
         <AgentRuntimeSetting
           settings={settings}

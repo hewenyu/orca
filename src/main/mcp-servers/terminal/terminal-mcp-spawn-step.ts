@@ -3,6 +3,7 @@ import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 import type { AgentStartupShell } from '../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import { SETUP_AGENT_SEQUENCE_STARTUP_COMMAND_ENV } from '../../../shared/agent-launch/startup/setup-agent-sequencing'
 import { withTerminalMcpServers, type TerminalMcpPaneLaunch } from './terminal-mcp-launch'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 /**
  * The spawn assembly's step: the pane's command with the host list's servers, or the command as it
@@ -28,6 +29,9 @@ export async function withSpawnTerminalMcpServers(
     connectionId: string | undefined
   }
 ): Promise<{ command: string | undefined; pane: TerminalMcpPaneLaunch | null }> {
+  if (!PERSONAL_PHASE1_SURFACES.mcpManagement) {
+    return { command: launch.command, pane: null }
+  }
   const sequenced = launch.env[SETUP_AGENT_SEQUENCE_STARTUP_COMMAND_ENV]
   const result = await withTerminalMcpServers({
     launchAgent: launch.launchAgent,

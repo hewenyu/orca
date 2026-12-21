@@ -5,6 +5,7 @@ import { RuntimeClientError } from '../runtime/connection/types'
 import { getOptionalWorktreeSelector } from '../workspace-selection/workspace-selector'
 import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 import { TUI_AGENT_DISPLAY_NAMES } from '../../shared/agent-launch/catalog/tui-agent-display-names'
+import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
 import type { AgentLaunchSettings } from '../../shared/agent-launch/choices/agent-launch-settings'
 import type { RuntimeWorktreeRecord } from '../../shared/worktree/catalog/runtime-worktree-contracts'
 import { parseExecutionHostId } from '../../shared/execution-host/execution-host'
@@ -28,7 +29,7 @@ export const INSTALLED_AGENT_HANDLERS: Record<string, CommandHandler> = {
     // Launch refuses agents turned off in Settings → Agents, so they are not offered here.
     const disabled = new Set(settings?.disabledTuiAgents ?? [])
     const agents = response.result.agents
-      .filter((id) => !disabled.has(id))
+      .filter((id) => isSupportedPersonalTuiAgent(id) && !disabled.has(id))
       .map((id) => ({
         id,
         name: TUI_AGENT_DISPLAY_NAMES[id] ?? id,

@@ -1,5 +1,6 @@
 import { createCodexRuntimeHomeLaunchPreparation } from '../../codex/configuration/homes/codex-runtime-home-launch-preparation'
 import { mainProcessState as state } from '../main-process-state'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 export const prepareCodexRuntimeHomeForLaunch = createCodexRuntimeHomeLaunchPreparation({
   getRuntimeHome: () => state.core.codexRuntimeHome,
@@ -15,13 +16,15 @@ export const codexStructuredLaunchHomeResolvers = {
     launchEnv: NodeJS.ProcessEnv
     pollWindowsSandboxMarker?: boolean
   }) =>
-    prepareCodexRuntimeHomeForLaunch(
-      undefined,
-      launchEnv,
-      pollWindowsSandboxMarker === undefined ? undefined : { pollWindowsSandboxMarker }
-    ),
+    prepareCodexRuntimeHomeForLaunch(undefined, launchEnv, {
+      launchesCodex: true,
+      ...(pollWindowsSandboxMarker === undefined ? {} : { pollWindowsSandboxMarker })
+    }),
   // Throw like preparation: null would silently key the catalog to the system home instead of the account.
   resolveCodexStructuredLaunchHome: ({ launchEnv }: { launchEnv: NodeJS.ProcessEnv }) => {
+    if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+      return null
+    }
     const runtimeHome = state.core.codexRuntimeHome
     if (!runtimeHome) {
       throw new Error('Codex runtime home service is not initialized')

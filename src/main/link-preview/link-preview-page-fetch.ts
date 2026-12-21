@@ -2,6 +2,7 @@ import http from 'node:http'
 import https from 'node:https'
 import type { LookupFunction } from 'node:net'
 import { waitForPromiseWithSignal } from '../../shared/concurrency/abort-signal-reason'
+import { PERSONAL_BRAND } from '../../shared/app-lifecycle/identity/personal-brand'
 import { getMainHttpClient } from '../network/http-client'
 import { mainSessionFetch } from '../network/main-session-fetch'
 import { onProxySessionReadinessChanged } from '../network/proxy-session-readiness-listeners'
@@ -14,8 +15,7 @@ import { linkPreviewRoute, type LinkPreviewRoute } from './link-preview-route'
 
 const MAX_REDIRECTS = 4
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
-const USER_AGENT =
-  'Mozilla/5.0 (compatible; OrcaLinkPreview/1.0; +https://github.com/stablyai/orca)'
+const USER_AGENT = `Mozilla/5.0 (compatible; OrcaLinkPreview/1.0; +https://github.com/${PERSONAL_BRAND.releaseRepo})`
 
 export type LinkPreviewResource = {
   /** The URL that answered, after redirects. */

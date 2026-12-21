@@ -17,6 +17,7 @@ import {
 import { mcpHostListFolder } from './mcp-host-list-folder'
 import { botHostMcpAccess } from './bot-host-mcp-access'
 import { SessionMcpTools, type SessionHostMcpServers } from './session-mcp-tools'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 /** `sessionId`: a chat's, whose agent may keep its tools across a restart (absent: a check's). */
 type LaunchRecord = { sessionId?: string; provider: string; location: { workspaceId: string } }
@@ -96,6 +97,9 @@ export async function sessionMcpLaunchTools(
     workspaceKey?: string | null
   } = {}
 ): Promise<{ tools: SessionMcpTools; launched: SessionLaunchedTools | null }> {
+  if (!PERSONAL_PHASE1_SURFACES.mcpManagement) {
+    return { tools: SessionMcpTools.none, launched: null }
+  }
   const relay = deps.relay ?? botToolRelay
   // Only an agent the terminal daemon runs may outlive the app, so only its tools reach a front.
   const keep =
@@ -115,9 +119,10 @@ export async function sessionMcpLaunchTools(
     const botWorkspace: HostWorkspace = {
       key: deps.workspaceKey !== undefined ? deps.workspaceKey : defaultKey
     }
-    const read = bot.hostMcpServers
-      ? await hostServersFor(record.provider, botWorkspace, deps.hostFolder)
-      : undefined
+    const read =
+      bot.hostMcpServers === true
+        ? await hostServersFor(record.provider, botWorkspace, deps.hostFolder)
+        : undefined
     // Re-check opt-in and revocation right before granting so a concurrent disable cannot be undone.
     const stillEnabled =
       bot.hostMcpServers === true &&

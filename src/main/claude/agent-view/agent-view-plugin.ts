@@ -4,6 +4,7 @@ import { writeHooksJson } from '../../agent-hooks/installation/configuration/hoo
 import { writeManagedScript } from '../../agent-hooks/installation/scripts/managed-hook-script-write'
 import { writeHooksJsonAsync } from '../../agent-hooks/installation/configuration/hooks-json-write-async'
 import { CLAUDE_AGENT_VIEW_PLUGIN } from '../../../shared/agent-hook-listener/providers/claude/view/claude-agent-view'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 import { CLAUDE_AGENT_VIEW_MOD_SOURCE } from './agent-view-mod-source'
 
 export const CLAUDE_AGENT_VIEW_PLUGIN_FILES: Record<string, string> = {
@@ -11,7 +12,7 @@ export const CLAUDE_AGENT_VIEW_PLUGIN_FILES: Record<string, string> = {
     name: CLAUDE_AGENT_VIEW_PLUGIN,
     version: '0.2.0',
     description: 'Open Claude subagents from the Orca sidebar',
-    author: { name: 'stablyai' },
+    author: { name: PERSONAL_BRAND.publishOwner },
     license: 'MIT'
   }),
   'hooks/hooks.json': JSON.stringify({ modules: ['./register.js'] }),

@@ -15,6 +15,7 @@ import { grantCodexSandboxReadOnManagedHome } from './codex-windows-sandbox-read
 import type { CodexLaunchConfigPreparation } from '../../hooks/installation/codex-hook-launch-preparation'
 import type { CodexSettingsPromotionHomes } from '../settings/config-settings-promotion'
 import { syncSystemConfigIntoManagedCodexHome } from '../settings/codex-config-mirror'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 export function createCodexRuntimeHomeLaunchPreparation(deps: {
   getRuntimeHome: () => Pick<CodexRuntimeHomeService, 'prepareForCodexLaunchAsync'> | null
@@ -25,6 +26,17 @@ export function createCodexRuntimeHomeLaunchPreparation(deps: {
     launchEnv?: NodeJS.ProcessEnv,
     launchContext?: CodexHomeLaunchContext
   ): Promise<string | null> => {
+    if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+      const launchesCodex = launchContext?.launchesCodex === true
+      const birthProof = target?.runtime !== 'wsl' && pendingAgentHookBirthProof()
+      if (birthProof) {
+        await birthProof
+      }
+      if (launchesCodex && target?.runtime !== 'wsl') {
+        await reconcileCodexHooksForLaunch()
+      }
+      return null
+    }
     const runtimeHome = deps.getRuntimeHome()
     if (!runtimeHome) {
       throw new Error('Codex runtime home service is not initialized')

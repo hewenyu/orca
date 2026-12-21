@@ -7,6 +7,7 @@ import {
   type HostChatAnswer
 } from '../../../../shared/agent-launch/picker/agent-launch-picker-rows'
 import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
+import { isSupportedPersonalTuiAgent } from '../../../../shared/personal/phase1-surface-policy'
 import {
   botAgentChoices,
   hostNewChatAgents,
@@ -75,7 +76,7 @@ export async function hostBotAgentChoices(
     ),
     availabilitySnapshot(runtime)
   ])
-  const detectedIds = detected?.filter(isTuiAgent) ?? null
+  const detectedIds = detected?.filter(isTuiAgent).filter(isSupportedPersonalTuiAgent) ?? null
   // As the desktop's menu reads a host's published health: absent or refused can't chat there.
   const hostChatAnswer = (agent: string): HostChatAnswer => {
     if (!roster) {
@@ -99,7 +100,9 @@ export async function hostBotAgentChoices(
         nativeChatPreferenceFor(settings, agent)
       )
     ])
-  ].filter(isTuiAgent)
+  ]
+    .filter(isTuiAgent)
+    .filter(isSupportedPersonalTuiAgent)
   const rows = buildNewTabAgentMenuRows({
     settings,
     detectedOnHost: detectedIds,

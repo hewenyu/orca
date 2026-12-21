@@ -60,13 +60,6 @@ export const RepoOrchestrationConfigSchema = z
         })
       }
       roleIds.add(binding.roleId)
-      if (binding.slotId === config.dictatorSlotId) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['workerBindings', i, 'slotId'],
-          message: `Layer 2 role "${binding.roleId}" cannot bind to the Layer 1 Dictator slot "${config.dictatorSlotId}".`
-        })
-      }
     }
 
     const stepIds = new Set<string>()
@@ -177,10 +170,6 @@ export function validateRepoConfigAgainstSlots(
     if (!slotById.has(binding.slotId)) {
       issues.push(
         `Layer 2 role "${binding.roleId}" references missing Agent Slot "${binding.slotId}".`
-      )
-    } else if (activeDictator && binding.slotId === activeDictator.id) {
-      issues.push(
-        `Layer 2 role "${binding.roleId}" cannot bind to the active global Layer 1 Dictator "${activeDictator.id}".`
       )
     }
   }

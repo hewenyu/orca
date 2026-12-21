@@ -2,7 +2,9 @@ import { ghExecFileAsync } from '../../../git/command-runner/hosted-cli/gh-exec-
 import { acquire, release } from '../../execution/github-operation-slots'
 import { runAsDefaultWslCliUserAct } from '../../../git/command-runner/hosted-cli/default-wsl-cli-fallback'
 import { noteRateLimitSpend, rateLimitGuard } from '../../api/rate-limit'
-export const ORCA_REPO = 'stablyai/orca'
+import { PERSONAL_BRAND } from '../../../../shared/app-lifecycle/identity/personal-brand'
+
+export const ORCA_REPO = PERSONAL_BRAND.releaseRepo
 
 // Bound optional star prompts more tightly than user work; failures can fall back to the browser.
 const STAR_GH_TIMEOUT_MS = 15_000

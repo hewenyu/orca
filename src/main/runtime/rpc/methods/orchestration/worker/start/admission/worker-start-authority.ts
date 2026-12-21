@@ -27,6 +27,40 @@ import { requireOrchestrationAdmission } from '../../../../../../orchestration/a
 
 export type WorkerStartRunBinding = { run: RunRow; created: boolean }
 
+function assertCallerNotDelegatedLayer2Worker(
+  runtime: OrcaRuntimeService,
+  db: OrchestrationDb,
+  coordinator: OrchestrationCallerIdentity | null,
+  from: string,
+  callerSession: OrchestrationEntryCaller | undefined
+): ReturnType<typeof resolveDispatchCreator> {
+  const dispatchCreator = resolveDispatchCreator(runtime, from, callerSession)
+  const workerDispatch = db.findDelegatedWorkerDispatchForIdentity({
+    handle:
+      dispatchCreator.kind === 'terminal'
+        ? dispatchCreator.handle
+        : (coordinator?.address ?? (from || null)),
+    paneKey:
+      dispatchCreator.kind === 'terminal'
+        ? (dispatchCreator.paneKey ?? coordinator?.paneKey)
+        : coordinator?.paneKey,
+    orcaSessionId:
+      dispatchCreator.kind !== 'system'
+        ? (dispatchCreator.orcaSessionId ?? coordinator?.orcaSessionId)
+        : coordinator?.orcaSessionId,
+    processIncarnation:
+      dispatchCreator.kind === 'terminal' ? dispatchCreator.processIncarnation : undefined
+  })
+  if (workerDispatch) {
+    throw new OrchestrationError(
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+      nestedWorkerDepthExceededMessage(workerDispatch.depth + 1, STRICT_TWO_LAYER_MAX_DEPTH),
+      { effectsApplied: false, nextSteps: [...NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS] }
+    )
+  }
+  return dispatchCreator
+}
+
 /** Coordinators start workers in their Run, creating one when none is bound; active workers start helpers as themselves so reports return to their Dispatch without moving its mailbox. A new Run is created and bound only when `bindRun` is first called, so a start refused before it leaves no Run behind. */
 export function resolveWorkerStartRun(
   runtime: OrcaRuntimeService,
@@ -43,14 +77,19 @@ export function resolveWorkerStartRun(
 ): { bindRun: () => WorkerStartRunBinding; helperCreator?: DispatchContextRow } {
   const db = runtime.getOrchestrationDb()
   const coordinator = args.coordinator
+  const dispatchCreator = assertCallerNotDelegatedLayer2Worker(
+    runtime,
+    db,
+    coordinator,
+    args.from,
+    args.callerSession
+  )
   const coordinated = coordinator ? db.getCurrentRunForCoordinator(coordinator) : undefined
-  let dispatchCreator: ReturnType<typeof resolveDispatchCreator> | undefined
   const authority = selectExistingWorkerStartRun(
     coordinated,
     args.runId,
     () => (coordinator && args.runId ? db.getCoordinatedRun(coordinator, args.runId) : undefined),
     () => {
-      dispatchCreator = resolveDispatchCreator(runtime, args.from, args.callerSession)
       const creatorId = db.resolveCreatorDispatchId(dispatchCreator)
       const creator = creatorId ? db.getDispatchContextById(creatorId) : undefined
       const run = creator ? db.getRun(creator.run_id) : undefined
@@ -70,7 +109,6 @@ export function resolveWorkerStartRun(
       ...(authority.creator ? { helperCreator: authority.creator } : {})
     }
   }
-  dispatchCreator ??= resolveDispatchCreator(runtime, args.from, args.callerSession)
   // Only a root caller gets a new Run, so a worker can never reset its depth this way.
   if (
     args.coordinator &&
@@ -159,6 +197,13 @@ export function qualifyLiveWorkerFollowUp(
   followUp: Parameters<ReturnType<typeof createWorkerFollowUpQualification>>[1]
 ) {
   const db = runtime.getOrchestrationDb()
+  const dispatchCreator = assertCallerNotDelegatedLayer2Worker(
+    runtime,
+    db,
+    coordinator,
+    from,
+    session
+  )
   return requireOrchestrationAdmission(
     createWorkerFollowUpQualification({
       coordinated: () => (coordinator ? db.getCurrentRunForCoordinator(coordinator) : undefined),
@@ -168,8 +213,7 @@ export function qualifyLiveWorkerFollowUp(
       taskDispatch: (id) => db.getDispatchContext(id),
       owned: (id) => db.getWorkerTerminalResourceByOwner(id),
       cohort: (incarnation, host) => readCustodyCohort(db, incarnation, host),
-      caller: () =>
-        liveDispatchCreatorEvaluation(db, resolveDispatchCreator(runtime, from, session)),
+      caller: () => liveDispatchCreatorEvaluation(db, dispatchCreator),
       maxDepth: () => runtime.getNestedWorkerMaxDepth()
     })(runId, followUp)
   )

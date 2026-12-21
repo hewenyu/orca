@@ -1,4 +1,5 @@
 import { defineStreamingMethod, type RpcContext } from '../../core'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { AUTOMATIC_ACCOUNT_SWITCH_PROVIDERS } from '../../../../../shared/agent-accounts/automatic-switch-providers'
 import {
   normalizePausedAccounts,
@@ -199,7 +200,9 @@ export const ACCOUNT_SUBSCRIPTION_METHOD = defineStreamingMethod({
             ...(lastSent ? { switching: lastSent } : {})
           })
           ready = true
-          void runtime.refreshAccountsForMobileSubscriber()
+          if (PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+            void runtime.refreshAccountsForMobileSubscriber()
+          }
         }
       }
       await stopped.promise

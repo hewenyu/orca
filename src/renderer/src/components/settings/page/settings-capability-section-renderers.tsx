@@ -15,6 +15,7 @@ import { wslHostDistroForTarget } from '@/runtime/provider-accounts/ownership/ws
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { getSettingsHostServerName, type SettingsRenderContext } from './settings-render-context'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function renderAgentsSettingsSection(
   context: SettingsRenderContext,
@@ -60,7 +61,10 @@ export function renderAgentsSettingsSection(
 export function renderMcpServersSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
+  if (!PERSONAL_PHASE1_SURFACES.mcpManagement) {
+    return null
+  }
   const { model, navigation, view } = context
   const unavailablePage = !model.settingsHostScope.available ? model.mcpServerSubPage : null
   return (
@@ -106,7 +110,10 @@ export function renderMcpServersSettingsSection(
 export function renderAccountsSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    return null
+  }
   const { model, navigation, terminal, view } = context
   const wslHostDistro = wslHostDistroForTarget(
     model.settingsHostScope.target,

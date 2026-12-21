@@ -6,6 +6,7 @@ import {
   CLAUDE_AGENT_VIEW_SHORTCUTS,
   normalizeClaudeAgentViewChord
 } from '../../../shared/agent-hook-listener/providers/claude/view/claude-agent-view'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 
 export function withClaudeAgentViewShortcut(config: HooksConfig): HooksConfig | null {
   const bindings = config.bindings ?? []
@@ -47,7 +48,7 @@ export function withClaudeAgentViewShortcut(config: HooksConfig): HooksConfig | 
     : null
 }
 
-export const ownership = { owner: 'stablyai/orca/claude-agent-view' }
+export const ownership = { owner: `${PERSONAL_BRAND.releaseRepo}/claude-agent-view` }
 export const markerName = 'orca-agent-view.json'
 
 function shortcutOwnership(config: HooksConfig, next: HooksConfig): HooksConfig {

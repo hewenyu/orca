@@ -56,6 +56,12 @@ import {
   listAgentMcpServers,
   moveAgentMcpServer
 } from './mcp-servers-import'
+import { OrchestrationError } from '../../orchestration/orchestration-error'
+import {
+  mcpManagementDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../../../shared/personal/phase1-surface-policy'
 
 /** The list's last epoch told to clients: concurrent calls that see the same write tell them once. */
 let announcedEpoch: number | null = null
@@ -70,6 +76,11 @@ export async function onHost<T>(
   work: () => Promise<T>,
   changes: boolean | 'written' = false
 ): Promise<T> {
+  if (!PERSONAL_PHASE1_SURFACES.mcpManagement) {
+    throw new OrchestrationError(PHASE1_STRIPPED_SURFACE_CODE, mcpManagementDisabledMessage(), {
+      effectsApplied: false
+    })
+  }
   const folder = mcpHostListFolder()
   const epoch = botToolsEpoch(folder)
   let done = false

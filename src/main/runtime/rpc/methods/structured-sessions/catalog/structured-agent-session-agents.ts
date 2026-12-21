@@ -22,6 +22,7 @@ import '../../../../../../shared/rpc-contract/structured-agent-session/structure
 import { clientReadsStructuredSessionAgent } from '../structured-agent-session-policy'
 import { bindStructuredAgentSessionStream } from '../subscriptions/structured-agent-session-status-stream'
 import { structuredAgentSessionAvailabilitySubscriptionId } from '../subscriptions/structured-agent-session-subscription-id'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 export const STRUCTURED_AGENT_SESSION_AGENTS_METHODS = [
   defineMethod({
@@ -40,7 +41,7 @@ export const STRUCTURED_AGENT_SESSION_AGENTS_METHODS = [
           capabilities: {
             ...definition.capabilities,
             // Orca lists the servers of an agent with no `/mcp` of its own.
-            mcpServers: true
+            mcpServers: PERSONAL_PHASE1_SURFACES.mcpManagement
           },
           ...(definition.managedRuntime?.() ? { managedRuntime: true as const } : {})
         }))

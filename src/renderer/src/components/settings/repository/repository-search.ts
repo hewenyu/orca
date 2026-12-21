@@ -17,6 +17,7 @@ import { getRepositoryFormatterSearchEntry } from './RepositoryFormatterSection'
 import { getRepositoryAgentTrustSearchEntry } from './RepositoryAgentTrustSection'
 import { getRepositoryBrowserProfileSearchEntry } from './RepositoryBrowserProfileSection'
 import { getRepositoryWorkspaceCleanupSearchEntries } from './workspace-cleanup/repository-workspace-cleanup-search'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type RepositoryPaneSearchOptions = {
   isLocalWindowsProject?: boolean
@@ -210,7 +211,7 @@ function getRepositorySearchParts(
     sidebarVisibility,
     removeProject,
     sourceControlAi: isFolder ? undefined : getRepositoryGitAuthorSearchEntries(repo, t),
-    mcp: getRepositoryMcpConfigSearchEntries(repo, t),
+    mcp: PERSONAL_PHASE1_SURFACES.mcpManagement ? getRepositoryMcpConfigSearchEntries(repo, t) : [],
     hooks: getRepositoryGitHooksSearchEntries(repo, t)
   }
 }

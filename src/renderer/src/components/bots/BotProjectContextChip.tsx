@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { openManageProjectsSettings } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
 import { BotPanelSection } from './BotPanelSection'
 import { BotProjectMark } from './BotProjectPicker'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 type BotProjectContextChipProps = {
   bot: Bot
@@ -219,7 +220,7 @@ export function BotProjectContextChip({
               </div>
             ) : null}
 
-            {bot.hostMcpServers ? (
+            {PERSONAL_PHASE1_SURFACES.mcpManagement && bot.hostMcpServers ? (
               <div className="flex items-center justify-between gap-2 text-2xs">
                 <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
                   <Plug className="size-3 shrink-0" />

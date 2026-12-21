@@ -33,27 +33,31 @@ describe('repo-local .orca/orchestration.json schema', () => {
     expect(updated.revision).toBe(2)
   })
 
-  it('rejects binding a Layer 2 role to the Layer 1 dictator slot', () => {
-    expect(() =>
-      parseRepoOrchestrationConfig({
-        schemaVersion: 1,
-        revision: 1,
-        updatedAt: '2026-12-21T00:00:00.000Z',
-        dictatorSlotId: 'agy-dictator',
-        workerBindings: [
-          { roleId: 'builder', slotId: 'agy-dictator', responsibility: 'Self-bind' }
-        ],
-        workflow: [
-          {
-            stepId: 'step-1',
-            title: 'Build',
-            roleId: 'builder',
-            objective: 'Build',
-            dictatorAcceptanceCriteria: 'Pass'
-          }
-        ]
-      })
-    ).toThrow(/cannot bind to the Layer 1 Dictator/)
+  it('allows the same harness/model slot to back both Layer 1 Dictator and independent Layer 2 worker roles', () => {
+    const config = parseRepoOrchestrationConfig({
+      schemaVersion: 1,
+      revision: 1,
+      updatedAt: '2026-12-21T00:00:00.000Z',
+      dictatorSlotId: 'agy-dictator',
+      workerBindings: [
+        {
+          roleId: 'aesthetic-reviewer',
+          slotId: 'agy-dictator',
+          responsibility: 'Review visual polish as an isolated Layer 2 agy instance'
+        }
+      ],
+      workflow: [
+        {
+          stepId: 'step-1',
+          title: 'Aesthetic Review',
+          roleId: 'aesthetic-reviewer',
+          objective: 'Launch independent Layer 2 agy instance for UI critique',
+          dictatorAcceptanceCriteria: 'Actionable visual review delivered'
+        }
+      ]
+    })
+    expect(config.dictatorSlotId).toBe('agy-dictator')
+    expect(config.workerBindings[0].slotId).toBe('agy-dictator')
   })
 
   it('rejects workflow steps referencing unknown Layer 2 roleIds or duplicate IDs', () => {

@@ -8,6 +8,7 @@ import { createWorkspaceCleanupRunnerGate } from '../workspaces/cleanup/workspac
 import { worktreeRemovalLifetime } from '../workspaces/removal/worktree-removal-lifetime'
 import { wslHostsServing } from '../wsl/host-lifecycle/wsl-host-gate'
 import { hasWslMoveJournalFiles } from '../startup/wsl-move-startup-probe'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 const STAR_NAG_IPC_CHANNELS = [
   'star-nag:dismiss',
@@ -175,14 +176,18 @@ export function startDeferredProviderSync(
     const [
       { startCodexStateDbBackfillRecoveryInBackground },
       { getOrcaManagedCodexHomePath },
-      { startMcpAgentFileSync }
+      mcpSync
     ] = await Promise.all([
       import('../codex/history/index/codex-state-db-backfill-recovery'),
       import('../codex/configuration/homes/codex-home-paths'),
-      import('../mcp-servers/agent-files/mcp-agent-file-sync')
+      PERSONAL_PHASE1_SURFACES.mcpManagement
+        ? import('../mcp-servers/agent-files/mcp-agent-file-sync')
+        : Promise.resolve(null)
     ])
     startCodexStateDbBackfillRecoveryInBackground(getOrcaManagedCodexHomePath())
-    registerCleanup(startMcpAgentFileSync())
+    if (mcpSync) {
+      registerCleanup(mcpSync.startMcpAgentFileSync())
+    }
   })
   if (process.platform === 'linux') {
     void providerMaintenanceReady

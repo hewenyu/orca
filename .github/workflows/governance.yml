@@ -53,6 +53,9 @@ jobs:
       - name: Docs ownership manifest
         run: node scripts/governance/docs-context.mjs --check
 
+      - name: Personal brand isolation
+        run: node scripts/governance/verify-personal-brand-isolation.mjs
+
       - name: Legacy ratchet
         run: |
           adopted_at_base=false

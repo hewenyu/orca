@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import type {
+  DispatchContextRow,
   MessageRow,
   QuestionRow,
   RunRow
@@ -7,7 +8,11 @@ import type {
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { ORCHESTRATION_LEGACY_RUN_ID } from '../../../../../../shared/orchestration/orchestration-rpc-contract'
 import type { ReplyParams } from '../../../../../../shared/rpc-contract/orchestration/orchestration-params'
-import { resolveRunScope, orchestrationCallerIdentity } from '../runs/run-scope'
+import {
+  assertCallerHandleMatchesEvidence,
+  resolveRunScope,
+  orchestrationCallerIdentity
+} from '../runs/run-scope'
 import type { OrchestrationAccessRuleInput } from '../access/orchestration-method-access'
 import { helperQuestionAnswerer } from './helper-question-answerer'
 import { getRemoteOwnedQuestion } from '../../../../orchestration/db/remote-owned/remote-dispatch-records'
@@ -83,20 +88,85 @@ export function replyAccess({
     return { kind: 'remote', original, run }
   }
   if (!question) {
-    if (caller || ctx.orchestrationCaller) {
-      const handle = caller ?? ''
-      const sender = orchestrationCallerIdentity(runtime, {
-        handle,
-        paneKey: ctx.orchestrationCaller ? undefined : runtime.getTerminalPaneKey(handle),
-        session: ctx.orchestrationCaller
-      })
-      enforceTwoLayerPlainMailReplyPolicy(db, {
-        senderAddress: sender.address,
-        senderPaneKey: sender.paneKey ?? undefined,
-        originalRunId: original.run_id,
-        originalFromHandle: original.from_handle
-      })
+    if (caller) {
+      assertCallerHandleMatchesEvidence(runtime, caller, ctx.orchestrationCompatibilityEvidence)
     }
+    const evidence = ctx.orchestrationCompatibilityEvidence
+    const attested =
+      ctx.orchestrationCompatibilityCallerAuthority ??
+      (evidence ? runtime.verifyOrchestrationCompatibilityCaller(evidence) : null)
+    const sessionCaller =
+      ctx.orchestrationCaller && ctx.orchestrationCaller.kind !== 'peer'
+        ? ctx.orchestrationCaller
+        : undefined
+    let senderAddress: string | null = null
+    let senderPaneKey: string | null = null
+    let senderOrcaSessionId: string | null = null
+    let senderProcessIncarnation: string | null = null
+    let fallbackDispatch: DispatchContextRow | undefined
+
+    if (sessionCaller) {
+      senderAddress = sessionCaller.address
+      senderPaneKey = sessionCaller.paneKey
+      senderOrcaSessionId = sessionCaller.orcaSessionId
+      senderProcessIncarnation = sessionCaller.terminalHandle
+        ? (runtime.getOrchestrationDispatchAuthority?.(sessionCaller.terminalHandle)
+            ?.processIncarnation ?? null)
+        : null
+    } else if (attested) {
+      senderAddress = attested.terminalHandle
+      senderPaneKey = attested.paneKey
+      senderOrcaSessionId = evidence?.agentSessionId ?? null
+      senderProcessIncarnation = attested.processIncarnation
+    } else if (caller) {
+      const sender = orchestrationCallerIdentity(runtime, {
+        handle: caller,
+        paneKey: runtime.getTerminalPaneKey(caller),
+        session: undefined
+      })
+      senderAddress = sender.address
+      senderPaneKey = sender.paneKey ?? evidence?.paneKey ?? null
+      senderOrcaSessionId = sender.orcaSessionId ?? evidence?.agentSessionId ?? null
+      senderProcessIncarnation =
+        runtime.getOrchestrationDispatchAuthority?.(caller)?.processIncarnation ?? null
+    } else if (evidence?.terminalHandle || evidence?.paneKey || evidence?.agentSessionId) {
+      senderAddress = evidence.terminalHandle ?? null
+      senderPaneKey =
+        evidence.paneKey ??
+        (evidence.terminalHandle ? runtime.getTerminalPaneKey(evidence.terminalHandle) : null)
+      senderOrcaSessionId = evidence.agentSessionId ?? null
+      senderProcessIncarnation = evidence.terminalHandle
+        ? (runtime.getOrchestrationDispatchAuthority?.(evidence.terminalHandle)
+            ?.processIncarnation ?? null)
+        : null
+    } else if (original.to_handle.startsWith('dispatch:')) {
+      fallbackDispatch = db.getDispatchContextById(original.to_handle.slice('dispatch:'.length))
+      senderAddress = fallbackDispatch?.assignee_handle ?? null
+      senderPaneKey = fallbackDispatch?.assignee_pane_key ?? null
+      senderOrcaSessionId = fallbackDispatch?.assignee_orca_session_id ?? null
+      senderProcessIncarnation = fallbackDispatch?.process_incarnation ?? null
+    } else {
+      const sender = orchestrationCallerIdentity(runtime, {
+        handle: original.to_handle,
+        paneKey: runtime.getTerminalPaneKey(original.to_handle),
+        session: undefined
+      })
+      senderAddress = sender.address
+      senderPaneKey = sender.paneKey
+      senderOrcaSessionId = sender.orcaSessionId
+      senderProcessIncarnation =
+        runtime.getOrchestrationDispatchAuthority?.(original.to_handle)?.processIncarnation ?? null
+    }
+
+    enforceTwoLayerPlainMailReplyPolicy(db, {
+      senderAddress,
+      senderPaneKey,
+      senderOrcaSessionId,
+      senderProcessIncarnation,
+      fallbackDispatch,
+      originalRunId: original.run_id,
+      originalFromHandle: original.from_handle
+    })
     return { kind: 'message', original }
   }
   const answerer =

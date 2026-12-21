@@ -18,6 +18,7 @@ import {
   sameNativeAccountDependency,
   nativeEvidenceCovers
 } from './ai-vault-native-account-index'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 type NativeAttempt = { inputs: NativeAccountInputs; watcher?: ProviderAccountsWatcher }
 type DataAttempt = { close?: () => void }
@@ -53,7 +54,12 @@ function publishData(owner: Directory): void {
 }
 
 function drainNative(owner: Directory): void {
-  if (directory !== owner || owner.native || owner.nativeEntries.size === 0) {
+  if (
+    !PERSONAL_PHASE1_SURFACES.aiProviderAccounts ||
+    directory !== owner ||
+    owner.native ||
+    owner.nativeEntries.size === 0
+  ) {
     return
   }
   const attempt: NativeAttempt = { inputs: owner.desired }
@@ -197,6 +203,9 @@ export function subscribeSessionAccount(
   binding: AccountBinding,
   listener: () => void
 ): () => void {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    return () => {}
+  }
   const owner: Directory = (directory ??= {
     entries: new Map(),
     nativeEntries: new Map(),

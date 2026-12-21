@@ -7,9 +7,10 @@ import { getGeneralSupportSearchEntries } from './general-support-search'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { Button } from '../../ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { PERSONAL_BRAND } from '../../../../../shared/app-lifecycle/identity/personal-brand'
 
 // Do not deep-link to /stargazers: GitHub 404s that page for users without repo write access.
-const ORCA_GITHUB_URL = 'https://github.com/stablyai/orca'
+const ORCA_GITHUB_URL = `https://github.com/${PERSONAL_BRAND.releaseRepo}`
 
 type SupportState =
   | 'loading'

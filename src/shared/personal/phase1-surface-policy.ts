@@ -1,5 +1,20 @@
 export const PHASE1_STRIPPED_SURFACE_CODE = 'phase1_surface_disabled'
 
+export const PERSONAL_SUPPORTED_TUI_AGENTS = ['antigravity', 'claude', 'codex'] as const
+export type PersonalSupportedTuiAgent = (typeof PERSONAL_SUPPORTED_TUI_AGENTS)[number]
+export const PERSONAL_SUPPORTED_TUI_AGENT_SET: ReadonlySet<string> = new Set(
+  PERSONAL_SUPPORTED_TUI_AGENTS
+)
+
+export function isSupportedPersonalTuiAgent(agent: unknown): agent is PersonalSupportedTuiAgent {
+  return typeof agent === 'string' && PERSONAL_SUPPORTED_TUI_AGENT_SET.has(agent)
+}
+
+export function unsupportedPersonalAgentMessage(agent?: string | null): string {
+  const label = agent?.trim() ? ` "${agent.trim()}"` : ''
+  return `Unsupported agent${label}. Orca Personal supports only: antigravity (agy), claude (Claude Code), and codex (Codex).`
+}
+
 /**
  * Surfaces explicitly stripped in Orca Personal Phase 1.
  * Keep this table as the single source of truth across main RPC, CLI, and renderer UI boundaries.
@@ -8,7 +23,9 @@ export const PERSONAL_PHASE1_SURFACES = {
   remotePairingAndDispatch: false,
   workerToWorkerChat: false,
   nestedLayer3Orchestration: false,
-  embeddedBrowser: false
+  embeddedBrowser: false,
+  aiProviderAccounts: false,
+  mcpManagement: false
 } as const
 
 export const STRIPPED_SETTINGS_SECTION_IDS: ReadonlySet<string> = new Set([
@@ -16,7 +33,9 @@ export const STRIPPED_SETTINGS_SECTION_IDS: ReadonlySet<string> = new Set([
   'ssh',
   'mobile',
   'mobile-emulator',
-  'browser'
+  'browser',
+  'accounts',
+  'mcp-servers'
 ])
 
 export function isSettingsSectionStrippedInPhase1(sectionId: string): boolean {
@@ -34,4 +53,12 @@ export function embeddedBrowserDisabledMessage(): string {
 
 export function remotePairingDisabledMessage(): string {
   return 'Cross-machine remote pairing is disabled in Orca Personal Phase 1.'
+}
+
+export function aiProviderAccountsDisabledMessage(): string {
+  return 'AI Provider Account Management is disabled in Orca Personal. Manage credentials directly in agy, Claude Code, and Codex.'
+}
+
+export function mcpManagementDisabledMessage(): string {
+  return 'MCP server management is disabled in Orca Personal. Configure MCP servers directly in each agent harness.'
 }

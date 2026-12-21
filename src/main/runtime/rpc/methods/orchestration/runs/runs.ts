@@ -8,7 +8,6 @@ import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import type { OrchestrationPartyIdentity as OrchestrationCallerIdentity } from '../../../../../../shared/orchestration/mailbox/orchestration-party-identity'
 import type { RunRow } from '../../../../orchestration/db/orchestration-records'
 import { currentDispatchAssigneeRun } from '../messaging/recipient-routing'
-import { isSelfCreatedDispatch } from '../../../../orchestration/db/dispatch-creator-evaluation'
 import {
   NESTED_WORKER_DEPTH_EXCEEDED_CODE,
   NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS,
@@ -54,16 +53,28 @@ export function createBoundRun(
   return run
 }
 
-function assertNotActiveLayer2Worker(
+function assertNotLayer2Worker(
   runtime: OrcaRuntimeService,
-  caller: OrchestrationCallerIdentity
+  caller: OrchestrationCallerIdentity,
+  processIncarnation?: string | null
 ): void {
   const db = runtime.getOrchestrationDb()
-  const active = db.getActiveDispatchForIdentity(caller.address, caller.paneKey ?? undefined)
-  if (active && !isSelfCreatedDispatch(active) && active.depth >= STRICT_TWO_LAYER_MAX_DEPTH) {
+  const resolvedIncarnation =
+    processIncarnation ??
+    (caller.terminalHandle
+      ? runtime.getOrchestrationDispatchAuthority?.(caller.terminalHandle)?.processIncarnation
+      : undefined) ??
+    null
+  const workerDispatch = db.findDelegatedWorkerDispatchForIdentity({
+    handle: caller.address,
+    paneKey: caller.paneKey,
+    orcaSessionId: caller.orcaSessionId,
+    processIncarnation: resolvedIncarnation
+  })
+  if (workerDispatch) {
     throw new OrchestrationError(
       NESTED_WORKER_DEPTH_EXCEEDED_CODE,
-      nestedWorkerDepthExceededMessage(active.depth + 1, STRICT_TWO_LAYER_MAX_DEPTH),
+      nestedWorkerDepthExceededMessage(workerDispatch.depth + 1, STRICT_TWO_LAYER_MAX_DEPTH),
       { effectsApplied: false, nextSteps: [...NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS] }
     )
   }
@@ -76,14 +87,27 @@ export const ORCHESTRATION_RUN_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: RunCreateParams,
-    handler: (params, { orchestrationCompatibilityEvidence, orchestrationCaller, runtime }) => {
+    handler: (
+      params,
+      {
+        orchestrationCompatibilityEvidence,
+        orchestrationCompatibilityCallerAuthority,
+        orchestrationCaller,
+        runtime
+      }
+    ) => {
       const caller = resolveOrchestrationCaller(runtime, {
         callerTerminalHandle: params.from,
         callerEvidence: orchestrationCompatibilityEvidence,
+        callerAuthority: orchestrationCompatibilityCallerAuthority,
         callerSession: orchestrationCaller,
         requireStablePane: true
       })
-      assertNotActiveLayer2Worker(runtime, caller)
+      assertNotLayer2Worker(
+        runtime,
+        caller,
+        orchestrationCompatibilityCallerAuthority?.processIncarnation
+      )
       return { run: exposeRun(createBoundRun(runtime, caller, params.from, params.objective)) }
     }
   }),
@@ -112,7 +136,7 @@ export const ORCHESTRATION_RUN_METHODS = [
         evidenceAssertedByCaller: true
       })
       const db = runtime.getOrchestrationDb()
-      assertNotActiveLayer2Worker(runtime, caller)
+      assertNotLayer2Worker(runtime, caller, callerAuthority?.processIncarnation)
       // Why: bindRun fences workers and rejects the flag on ordinary Runs before any effect.
       const takeoverNeedsAuthority =
         params.takeoverLegacy &&

@@ -1,5 +1,9 @@
 import type { TuiAgent } from './tui-agent'
 import type { GlobalSettings } from '../../settings/global-settings-types'
+import {
+  isSupportedPersonalTuiAgent,
+  unsupportedPersonalAgentMessage
+} from '../../personal/phase1-surface-policy'
 import { isTuiAgent } from './tui-agent-config'
 
 export function installedAgentRefusal(
@@ -7,6 +11,13 @@ export function installedAgentRefusal(
   installed: readonly string[],
   disabled?: readonly TuiAgent[]
 ) {
+  if (!isSupportedPersonalTuiAgent(agent)) {
+    return {
+      code: 'agent_unconfigured',
+      message: unsupportedPersonalAgentMessage(agent),
+      data: { agent, reason: 'unsupported' }
+    }
+  }
   const enabled = isTuiAgentEnabled(agent, disabled)
   if (enabled && installed.includes(agent)) {
     return null
@@ -21,55 +32,7 @@ export function installedAgentRefusal(
 }
 
 // Single source for launcher order everywhere; also the fallback priority without a selected default.
-export const TUI_AGENT_AUTO_PICK_ORDER = [
-  'claude',
-  'claude-agent-teams',
-  'openclaude',
-  'codex',
-  'antigravity',
-  'grok',
-  'copilot',
-  'opencode2',
-  'opencode',
-  'mimo-code',
-  'minimax-code',
-  'ante',
-  'trae',
-  'muse',
-  'dsh',
-  'reasonix',
-  'qoder',
-  'qoder-cn',
-  'zcode',
-  'pi',
-  'omp',
-  'prime-agent',
-  'gemini',
-  'aider',
-  'goose',
-  'amp',
-  'kilo',
-  'kiro',
-  'crush',
-  'aug',
-  'autohand',
-  'cline',
-  'codebuff',
-  'freebuff',
-  'command-code',
-  'continue',
-  'cursor',
-  'droid',
-  'kimi',
-  'mistral-vibe',
-  'qwen-code',
-  'rovo',
-  'hermes',
-  'devin',
-  'openclaw',
-  'codebuddy',
-  'jcode'
-] as const satisfies readonly TuiAgent[]
+export const TUI_AGENT_AUTO_PICK_ORDER: readonly TuiAgent[] = ['claude', 'codex', 'antigravity']
 
 // Fresh installs show Agent Teams; the migration separately preserves legacy hidden defaults.
 export const DEFAULT_DISABLED_TUI_AGENTS = [] as const satisfies readonly TuiAgent[]
@@ -87,7 +50,7 @@ export function pickTuiAgent(
   const detectedSet = detected instanceof Set ? detected : new Set(detected)
   // Another build's host can name an agent this one doesn't know as its default.
   if (
-    isTuiAgent(preferred) &&
+    isSupportedPersonalTuiAgent(preferred) &&
     (detectedSet.has(preferred) || chosenUsable?.(preferred)) &&
     !disabledSet.has(preferred)
   ) {
@@ -103,7 +66,7 @@ export function pickTuiAgent(
 
 /** A saved default naming an agent this build doesn't know falls back to automatic selection. */
 export function normalizeDefaultTuiAgent(value: unknown): TuiAgent | 'blank' | null {
-  return value === 'blank' || isTuiAgent(value) ? value : null
+  return value === 'blank' || isSupportedPersonalTuiAgent(value) ? value : null
 }
 
 export function normalizeDisabledTuiAgents(value: unknown): TuiAgent[] {
@@ -126,6 +89,9 @@ export function haveSameDisabledTuiAgents(left: unknown, right: unknown): boolea
 }
 
 export function isTuiAgentEnabled(agent: TuiAgent, disabled?: Iterable<unknown> | null): boolean {
+  if (!isSupportedPersonalTuiAgent(agent)) {
+    return false
+  }
   return !normalizeDisabledTuiAgents(disabled).includes(agent)
 }
 
@@ -152,5 +118,7 @@ export function filterEnabledTuiAgents<T extends TuiAgent>(
   disabled?: Iterable<unknown> | null
 ): T[] {
   const disabledSet = new Set(normalizeDisabledTuiAgents(disabled))
-  return [...agents].filter((agent) => !disabledSet.has(agent))
+  return [...agents].filter(
+    (agent) => isSupportedPersonalTuiAgent(agent) && !disabledSet.has(agent)
+  )
 }

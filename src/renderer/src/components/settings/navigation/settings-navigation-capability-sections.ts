@@ -29,6 +29,7 @@ import {
   UserCog
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function buildCapabilitySettingsSections(
   {
@@ -62,7 +63,7 @@ export function buildCapabilitySettingsSections(
       }),
       group: 'capabilities'
     },
-    ...(mcpServersAvailable
+    ...(PERSONAL_PHASE1_SURFACES.mcpManagement && mcpServersAvailable
       ? [
           {
             id: 'mcp-servers',
@@ -77,17 +78,23 @@ export function buildCapabilitySettingsSections(
           }
         ]
       : []),
-    {
-      id: 'accounts',
-      title: t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider Accounts'),
-      description: t(
-        'settings.navigation.accounts.description',
-        'Switch AI accounts and track provider usage.'
-      ),
-      icon: UserCog,
-      searchEntries: getAccountsPaneSearchEntries({ includeZcodeCliSetup: showZcodeCliSetup }),
-      group: 'capabilities'
-    },
+    ...(PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+      ? [
+          {
+            id: 'accounts',
+            title: t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider Accounts'),
+            description: t(
+              'settings.navigation.accounts.description',
+              'Switch AI accounts and track provider usage.'
+            ),
+            icon: UserCog,
+            searchEntries: getAccountsPaneSearchEntries({
+              includeZcodeCliSetup: showZcodeCliSetup
+            }),
+            group: 'capabilities' as const
+          }
+        ]
+      : []),
     {
       id: 'orchestration',
       title: t('auto.hooks.useSettingsNavigationMetadata.58a868e8e4', 'Orchestration'),

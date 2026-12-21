@@ -44,6 +44,7 @@ import {
   useNativeChatUsageLimitActions,
   type UsageLimitActions
 } from './native-chat-usage-limit-actions-context'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export { UsageLimitActionsContext, useNativeChatUsageLimitActions, type UsageLimitActions }
 
@@ -54,14 +55,7 @@ function chatModel(options: readonly SessionOptionDescriptor[] | undefined): str
   return choice ? (usageLimitModelFamily(choice.value) ? choice.value : choice.label) : undefined
 }
 
-export function NativeChatUsageLimitActionsProvider({
-  pane,
-  directory,
-  view,
-  recovery,
-  dock,
-  children
-}: {
+type NativeChatUsageLimitActionsProviderProps = {
   pane: Omit<NativeChatStructuredViewProps, 'mode'>
   directory: NativeChatFileLinkContext | null
   view: NativeChatOrcaStopView
@@ -83,7 +77,35 @@ export function NativeChatUsageLimitActionsProvider({
     focusComposer: () => void
   }
   children: ReactNode
-}): React.JSX.Element {
+}
+
+export function NativeChatUsageLimitActionsProvider(
+  props: NativeChatUsageLimitActionsProviderProps
+): React.JSX.Element {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    return (
+      <NativeChatOrcaStopContext.Provider value={props.view}>
+        <NativeChatDock
+          shown={props.dock.shown}
+          active={props.pane.isVisible}
+          keepFloatingTerminalTriggerClear={props.pane.isVisible}
+        >
+          {props.children}
+        </NativeChatDock>
+      </NativeChatOrcaStopContext.Provider>
+    )
+  }
+  return <NativeChatUsageLimitActionsProviderEnabled {...props} />
+}
+
+function NativeChatUsageLimitActionsProviderEnabled({
+  pane,
+  directory,
+  view,
+  recovery,
+  dock,
+  children
+}: NativeChatUsageLimitActionsProviderProps): React.JSX.Element {
   const { messages } = recovery
   const { joinTo, scopeKey, focusController } = useStructuredUsageLimitDockBinding(
     pane,

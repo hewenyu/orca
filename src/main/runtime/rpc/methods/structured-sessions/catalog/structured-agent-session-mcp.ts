@@ -18,6 +18,7 @@ import {
 import { agentSessionPinnedLaunchDirectory } from '../../../../agent-session/records/agent-session-record-launch-directory'
 import { requireInstalledStructuredHost } from '../creation/structured-agent-session-gate'
 import { AgentSessionMcpParams } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-mcp-params'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 export const STRUCTURED_AGENT_SESSION_MCP_METHODS = [
   defineMethod({
@@ -27,6 +28,9 @@ export const STRUCTURED_AGENT_SESSION_MCP_METHODS = [
     params: AgentSessionMcpParams,
     // MCP management talks to the running agent directly, outside the conversation's mutation queue.
     handler: async ({ sessionId, operation }, ctx): Promise<AgentSessionMcpResult> => {
+      if (!PERSONAL_PHASE1_SURFACES.mcpManagement) {
+        return { status: 'unsupported' }
+      }
       const host = await requireInstalledStructuredHost(ctx, sessionId)
       const saved = host.deps.store.getRecord(sessionId)
       const manage = saved && host.deps.agents.registration(saved.provider)?.adapter.manageMcp

@@ -1,6 +1,7 @@
 import { AntigravityChatAuthConfigSchema } from '../../shared/agent-accounts/antigravity/antigravity-chat-auth-config'
 import { antigravityChatSignIn } from './antigravity-chat-account'
 import { assertAntigravityChatAuthPublished } from './antigravity-chat-auth-publication'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 /** Whether new chats run on agy's own home and login: only the Google account method. Every other
  *  choice, a malformed one, or one still being saved runs on Orca's home, whose settings.json
@@ -35,6 +36,9 @@ export function savedChatAuthOverridesAgyHost(
 ): value is
   | { method: 'gemini-api-key' }
   | { method: 'agent-platform'; gcpProject?: string; gcpLocation?: string } {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    return false
+  }
   const method = savedChatAuthMethod(value)
   return method === 'gemini-api-key' || method === 'agent-platform'
 }

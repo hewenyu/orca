@@ -5,6 +5,12 @@ import {
   agyLoginRevision,
   followAgyLoginChanges
 } from '../../../../antigravity/agy-login-change-watch'
+import { OrchestrationError } from '../../../orchestration/orchestration-error'
+import {
+  aiProviderAccountsDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../../../../shared/personal/phase1-surface-policy'
 
 // A menu reopened within this reuses the host's login watch instead of registering it again.
 const LOGIN_WATCH_LINGER_MS = 30_000
@@ -46,6 +52,13 @@ export const ANTIGRAVITY_LOGIN_METHODS = [
     share: 'not-shared',
     params: null,
     handler: async (_, ctx, emit) => {
+      if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+        throw new OrchestrationError(
+          PHASE1_STRIPPED_SURFACE_CODE,
+          aiProviderAccountsDisabledMessage(),
+          { effectsApplied: false }
+        )
+      }
       const frame = ctx.requestId ? `:${ctx.requestId}` : ''
       const subscriptionId = `antigravityLogin:${ctx.connectionId ?? 'local'}${frame}`
       let dispose = (): void => {}

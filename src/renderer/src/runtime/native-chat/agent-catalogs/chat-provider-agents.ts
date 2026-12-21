@@ -1,6 +1,7 @@
 import { useAppViewExternalStore } from '@/store/retained-views/app-state-view'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
+import { isSupportedPersonalTuiAgent } from '../../../../../shared/personal/phase1-surface-policy'
 import {
   hostStructuredAgentsVersion,
   readHostStructuredAgents,
@@ -21,7 +22,7 @@ export function chatProviderAgents(
       ...BUILT_IN_CHAT_AGENTS,
       ...registered.map((row) => row.agent).filter((agent) => isTuiAgent(agent))
     ])
-  ]
+  ].filter(isSupportedPersonalTuiAgent)
 }
 
 /** The chat agents whose chat runs a program Orca downloads on that host, apart from their CLI. */
@@ -31,7 +32,7 @@ export function managedRuntimeChatAgents(
 ): Set<string> {
   return new Set(
     readHostStructuredAgents(executionHostId, statuses)
-      ?.filter((row) => row.managedRuntime)
+      ?.filter((row) => row.managedRuntime && isSupportedPersonalTuiAgent(row.agent))
       .map((row) => row.agent)
   )
 }

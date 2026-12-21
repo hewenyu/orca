@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AgentLaunchParams } from '../../../../../shared/rpc-contract/agent-launch/agent-launch-params'
+import { unsupportedPersonalAgentMessage } from '../../../../../shared/personal/phase1-surface-policy'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { resolveUnlaunchedIntent } from './agent-launch-intent-resolution'
 
@@ -13,7 +14,7 @@ function resolveWithDisabled(disabledTuiAgents: string[], params: Partial<AgentL
     showTerminalWorkspaceLaunchScope
   } as unknown as OrcaRuntimeService
   const resolved = resolveUnlaunchedIntent(
-    { agent: 'opencode', target: { kind: 'existing', worktree: 'id:wt' }, ...params },
+    { agent: 'claude', target: { kind: 'existing', worktree: 'id:wt' }, ...params },
     runtime,
     null
   )
@@ -24,12 +25,12 @@ describe('resolveUnlaunchedIntent', () => {
   it.each(['chat', 'terminal'] as const)(
     'refuses a disabled agent on the %s surface before resolving its workspace',
     async (surface) => {
-      const { resolved, showTerminalWorkspaceLaunchScope } = resolveWithDisabled(['opencode'], {
+      const { resolved, showTerminalWorkspaceLaunchScope } = resolveWithDisabled(['claude'], {
         surface
       })
       await expect(resolved).rejects.toMatchObject({
         code: 'agent_unconfigured',
-        message: 'Agent opencode is disabled. Choose an enabled agent.'
+        message: 'Agent claude is disabled. Choose an enabled agent.'
       })
       expect(showTerminalWorkspaceLaunchScope).not.toHaveBeenCalled()
     }
@@ -39,13 +40,25 @@ describe('resolveUnlaunchedIntent', () => {
     ['an enabled agent', ['codex'], { surface: 'chat' as const }],
     [
       'a prompt for a terminal a disabled agent already runs',
-      ['opencode'],
+      ['claude'],
       { reuseTerminal: { handle: 'term-1' } }
     ]
   ])('resolves %s', async (_, disabled, params) => {
     const { resolved, showTerminalWorkspaceLaunchScope } = resolveWithDisabled(disabled, params)
     await expect(resolved).rejects.toThrow('workspace_resolved')
     expect(showTerminalWorkspaceLaunchScope).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['new launch', { agent: 'opencode' as const }],
+    ['reused terminal', { agent: 'opencode' as const, reuseTerminal: { handle: 'term-1' } }]
+  ])('unconditionally refuses unsupported agent on %s', async (_, params) => {
+    const { resolved, showTerminalWorkspaceLaunchScope } = resolveWithDisabled([], params)
+    await expect(resolved).rejects.toMatchObject({
+      code: 'agent_unconfigured',
+      message: unsupportedPersonalAgentMessage('opencode')
+    })
+    expect(showTerminalWorkspaceLaunchScope).not.toHaveBeenCalled()
   })
 
   describe('reusing a terminal that shows no agent yet', () => {

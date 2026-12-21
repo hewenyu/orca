@@ -37,6 +37,7 @@ import {
   type SettingsSearchEntry
 } from '../search/settings-search'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type AppearanceWindowSidebarSectionProps = {
   settings: GlobalSettings
@@ -88,7 +89,8 @@ export function AppearanceWindowSidebarSection({
   })
   const statusBarControlMatches =
     matchesSettingsSearch(searchQuery, usagePercentageDisplayEntry) ||
-    matchesSettingsSearch(searchQuery, statusBarUsageFormatEntry) ||
+    (PERSONAL_PHASE1_SURFACES.aiProviderAccounts &&
+      matchesSettingsSearch(searchQuery, statusBarUsageFormatEntry)) ||
     visibleStatusBarToggles.some((toggle) =>
       matchesSettingsSearch(searchQuery, {
         title: toggle.title,
@@ -191,17 +193,19 @@ export function AppearanceWindowSidebarSection({
               />
             </SearchableSetting>
 
-            <SearchableSetting
-              title={statusBarUsageFormatEntry.title}
-              description={statusBarUsageFormatEntry.description}
-              keywords={statusBarUsageFormatEntry.keywords}
-              className="space-y-2"
-            >
-              <StatusBarUsageFormatSetting
-                format={statusBarUsageFormat}
-                onChange={setStatusBarUsageFormat}
-              />
-            </SearchableSetting>
+            {PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? (
+              <SearchableSetting
+                title={statusBarUsageFormatEntry.title}
+                description={statusBarUsageFormatEntry.description}
+                keywords={statusBarUsageFormatEntry.keywords}
+                className="space-y-2"
+              >
+                <StatusBarUsageFormatSetting
+                  format={statusBarUsageFormat}
+                  onChange={setStatusBarUsageFormat}
+                />
+              </SearchableSetting>
+            ) : null}
 
             <AppearanceStatusBarToggles
               toggles={visibleStatusBarToggles}

@@ -7,6 +7,7 @@ import { startAgentHookBirthProof } from '../../../agent-hooks/installation/agen
 import { describeClaudeProfile, claudeProfileMarkerPath } from '../claude-profile-paths'
 import { provisionClaudeAccountProfile } from './claude-profile-setup'
 import { ClaudeHookService } from '../../../claude/hook-service'
+import { ownership } from '../../../claude/agent-view/agent-view-binding-plan'
 import {
   existsSync,
   lstatSync,
@@ -224,7 +225,7 @@ it('copies personal shortcuts while withholding only the owned Agent View chord'
   writeFileSync(
     join(home, 'orca-agent-view.json'),
     JSON.stringify({
-      owner: 'stablyai/orca/claude-agent-view',
+      owner: ownership.owner,
       binding: { context: 'Chat', chord: 'ctrl+alt+g' }
     })
   )

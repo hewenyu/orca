@@ -17,6 +17,7 @@ import { resolveQualifiedAgentDetectionHost } from './preflight-workspace-target
 import { OrchestrationError } from '../../../orchestration/orchestration-error'
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
+import { isSupportedPersonalTuiAgent } from '../../../../../shared/personal/phase1-surface-policy'
 import { installedStructuredChatAgents } from '../../../agent-session/launch/structured-agent-availability'
 
 type InstalledAgentsRuntime = Pick<
@@ -141,13 +142,21 @@ export async function readInstalledAgentsOnHost(
 ) {
   await assertAgentDetectionHostRunning(host)
   const settings = runtime.requireStore().getSettings()
+  if (onlyTuiAgent && !isSupportedPersonalTuiAgent(onlyTuiAgent)) {
+    return {
+      agents: [],
+      settings: {
+        disabledTuiAgents: settings.disabledTuiAgents,
+        defaultTuiAgent: settings.defaultTuiAgent
+      }
+    }
+  }
   const overrides = agentCommandOverrideDetectionOptions(settings.agentCmdOverrides)
-  const terminalAgents = await detectAgentsOnHost(
-    host,
-    onlyTuiAgent ? { ...overrides, onlyTuiAgent } : overrides
-  )
-  const agents = [...terminalAgents]
-  const known = new Set(terminalAgents)
+  const terminalAgents = (
+    await detectAgentsOnHost(host, onlyTuiAgent ? { ...overrides, onlyTuiAgent } : overrides)
+  ).filter(isSupportedPersonalTuiAgent)
+  const agents: TuiAgent[] = [...terminalAgents]
+  const known = new Set<TuiAgent>(terminalAgents)
   if (
     host.kind === 'local' &&
     !getPreflightWslTarget(host.context) &&
@@ -158,13 +167,13 @@ export async function readInstalledAgentsOnHost(
       skipAgents: known
     })
     for (const agent of chatAgents) {
-      if (isTuiAgent(agent)) {
+      if (isTuiAgent(agent) && isSupportedPersonalTuiAgent(agent)) {
         agents.push(agent)
       }
     }
   }
   return {
-    agents,
+    agents: agents.filter(isSupportedPersonalTuiAgent),
     settings: {
       disabledTuiAgents: settings.disabledTuiAgents,
       defaultTuiAgent: settings.defaultTuiAgent

@@ -17,7 +17,8 @@ function loadBuilderConfigWithEnv(overrides) {
     'ORCA_WIN_ADHOC',
     'ORCA_HOURLY_BUILD_VERSION',
     'ORCA_ADHOC_BUILD_VERSION',
-    'ORCA_WINDOWS_ARM64_BUILD'
+    'ORCA_WINDOWS_ARM64_BUILD',
+    'ORCA_WINDOWS_PUBLISHER_NAMES'
   ]) {
     saved.set(key, process.env[key])
     delete process.env[key]
@@ -69,29 +70,39 @@ describe('Windows package architecture', () => {
     expect(customEnv.ELECTRON_BUILDER_7Z_FILTER).toBe('BCJ')
   })
 
-  it('configures dual bridge publisherName for release builds and omits it on unsigned dev channels', () => {
-    const releaseConfig = loadBuilderConfigWithEnv({})
-    expect(releaseConfig.win.signtoolOptions.publisherName).toEqual([
-      'SignPath Foundation',
-      'Lovecast Inc. d/b/a Stably AI'
-    ])
-    expect(releaseConfig.win.verifyUpdateCodeSignature).toBeUndefined()
+  it('omits publisherName by default for fork builds, opts in via ORCA_WINDOWS_PUBLISHER_NAMES, and omits it on dev channels', () => {
+    const defaultConfig = loadBuilderConfigWithEnv({})
+    expect(defaultConfig.win.signtoolOptions.publisherName).toBeUndefined()
+    expect(defaultConfig.win.verifyUpdateCodeSignature).toBe(false)
 
-    // Prove electron-updater's CN-only comparison matches both SignPath and the Azure certificate subject.
-    const signPathSubject = parseDn(
-      'CN=SignPath Foundation, O=SignPath Foundation, L=Lewes, S=Delaware, C=US'
-    )
-    const azureSubject = parseDn(
-      'CN=Lovecast Inc. d/b/a Stably AI, O=Lovecast Inc. d/b/a Stably AI, L=San Francisco, S=California, C=US'
-    )
-    const publishers = releaseConfig.win.signtoolOptions.publisherName
+    const signedConfig = loadBuilderConfigWithEnv({
+      ORCA_WINDOWS_PUBLISHER_NAMES: 'Fork Publisher A, Fork Publisher B'
+    })
+    expect(signedConfig.win.signtoolOptions.publisherName).toEqual([
+      'Fork Publisher A',
+      'Fork Publisher B'
+    ])
+    expect(signedConfig.win.verifyUpdateCodeSignature).toBeUndefined()
+
+    // Prove electron-updater's CN-only comparison matches configured publisher CNs.
+    const subjectA = parseDn('CN=Fork Publisher A, O=Fork Publisher A, C=US')
+    const subjectB = parseDn('CN=Fork Publisher B, O=Fork Publisher B, C=US')
+    const publishers = signedConfig.win.signtoolOptions.publisherName
     expect(publishers.every((name) => parseDn(name).size === 0)).toBe(true)
-    expect(publishers.includes(signPathSubject.get('CN'))).toBe(true)
-    expect(publishers.includes(azureSubject.get('CN'))).toBe(true)
+    expect(publishers.includes(subjectA.get('CN'))).toBe(true)
+    expect(publishers.includes(subjectB.get('CN'))).toBe(true)
 
     for (const devEnv of [
-      { ORCA_WIN_HOURLY: '1', ORCA_HOURLY_BUILD_VERSION: '1.4.306-hourly.202612110100' },
-      { ORCA_WIN_ADHOC: '1', ORCA_ADHOC_BUILD_VERSION: '1.4.306-adhoc.20261211010000' }
+      {
+        ORCA_WIN_HOURLY: '1',
+        ORCA_HOURLY_BUILD_VERSION: '1.4.306-hourly.202612110100',
+        ORCA_WINDOWS_PUBLISHER_NAMES: 'Fork Publisher A'
+      },
+      {
+        ORCA_WIN_ADHOC: '1',
+        ORCA_ADHOC_BUILD_VERSION: '1.4.306-adhoc.20261211010000',
+        ORCA_WINDOWS_PUBLISHER_NAMES: 'Fork Publisher A'
+      }
     ]) {
       const devConfig = loadBuilderConfigWithEnv(devEnv)
       expect(devConfig.win.signtoolOptions.publisherName).toBeUndefined()

@@ -155,8 +155,11 @@ const {
 const { generateNodeCompileCache } = require('./scripts/generate-node-compile-cache.cjs')
 const personalBrand = require('../src/shared/app-lifecycle/identity/personal-brand.json')
 
-// Accept both the current SignPath certificate and Azure Artifact Signing so every release is a valid bridge.
-const WINDOWS_RELEASE_PUBLISHER_NAMES = ['SignPath Foundation', 'Lovecast Inc. d/b/a Stably AI']
+// Opt-in Authenticode publisher list for signed fork releases; empty by default so self-built packages are not rejected.
+const WINDOWS_RELEASE_PUBLISHER_NAMES = (process.env.ORCA_WINDOWS_PUBLISHER_NAMES ?? '')
+  .split(',')
+  .map((name) => name.trim())
+  .filter(Boolean)
 
 // Dev channels need release bundle ID/signature/notarization so Squirrel.Mac accepts updates and macOS retains app identity.
 const isMacHourly = process.env.ORCA_MAC_HOURLY === '1'
@@ -165,6 +168,7 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
 const isWinHourly = process.env.ORCA_WIN_HOURLY === '1'
 const isWinAdhoc = process.env.ORCA_WIN_ADHOC === '1'
 const isWinDevChannel = isWinHourly || isWinAdhoc
+const windowsPublisherNames = isWinDevChannel ? [] : WINDOWS_RELEASE_PUBLISHER_NAMES
 const isLinuxHourly = process.env.ORCA_LINUX_HOURLY === '1'
 const isLinuxAdhoc = process.env.ORCA_LINUX_ADHOC === '1'
 const isLinuxDevChannel = isLinuxHourly || isLinuxAdhoc
@@ -934,14 +938,13 @@ module.exports = {
   },
   win: {
     executableName: personalBrand.windowsExecutableName,
-    // SignPath signs Windows installers after packaging, so set release publisherName explicitly.
-    // Unsigned dev channels omit it or updater signature checks reject dev updates and return to stable.
+    // Only enforce publisherName when explicitly configured for signed fork releases; unsigned/dev builds omit it.
     // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
     signtoolOptions: {
       sign: signWindowsUninstallerViaSignPath,
-      ...(isWinDevChannel ? {} : { publisherName: WINDOWS_RELEASE_PUBLISHER_NAMES })
+      ...(windowsPublisherNames.length > 0 ? { publisherName: windowsPublisherNames } : {})
     },
-    ...(isWinDevChannel ? { verifyUpdateCodeSignature: false } : {}),
+    ...(windowsPublisherNames.length === 0 ? { verifyUpdateCodeSignature: false } : {}),
     extraResources: [
       ...commonExtraResources,
       ...createPlatformRustHelperResources('win32'),

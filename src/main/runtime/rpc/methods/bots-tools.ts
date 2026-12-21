@@ -4,26 +4,13 @@ import { join } from 'node:path'
 import { requireLegacyAgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { BotOwnTool, BotToolServer } from '../../../../shared/bot-tools'
 import type { Bot, BotAgent } from '../../../../shared/bot-types'
-import {
-  BotToolAdd,
-  BotToolUpdate,
-  BotToolFinishSignIn,
-  BotToolTarget,
-  BotToolsList,
-  BotToolProblems
-} from '../../../../shared/rpc-contract/bots-tools-params'
+import * as P from '../../../../shared/rpc-contract/bots-tools-params'
 import { botHomeFolder } from '../../../bots/bot-home'
 import { resolveBotMcpWorkspaceKey } from '../../../bots/bot-project-session-context'
 import { forgetBotToolCredentialsAsync } from '../../../bots/bot-tool-credentials-async'
 import { revokeBotToolSignIns } from '../../../bots/tool-oauth/bot-tool-oauth-revoke'
 import { botOwnTool, readBotToolServers } from '../../../bots/bot-tools-file'
-import {
-  addSortedBotTool,
-  BOT_TOOL_SIGN_IN_NEEDS_UPDATE,
-  connectOwnedBotTool,
-  ownedBotToolSignInStatus,
-  ownedSignInKey
-} from '../../../bots/tool-oauth/bot-tool-owned-sign-in'
+import * as ownedSignIn from '../../../bots/tool-oauth/bot-tool-owned-sign-in'
 import { ClaudeMirrorScrubs } from '../../../bots/bot-tool-secret-scrub'
 import { existsSync } from 'node:fs'
 import { botToolRelay } from '../../../bots/tool-relay/bot-tool-relay'
@@ -58,6 +45,12 @@ import { appendOrcaChatCard } from '../../orca-chat-card'
 import { defineMethod, sharedByBot, InvalidArgumentError } from '../core'
 import { refuseFromLook, targetBot } from './bots-tools-target'
 import { problemsClient } from './problems-client'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE,
+  mcpManagementDisabledMessage
+} from '../../../../shared/personal/phase1-surface-policy'
+import { OrchestrationError } from '../../orchestration/orchestration-error'
 
 const botToolSignInFolder = (botId: string): string =>
   join(getProfileUserDataPath(), 'bot-tool-sign-in', botId)
@@ -71,7 +64,7 @@ export async function botToolsHome(rt: OrcaRuntimeService, bot: Bot, agent = bot
     folder: botHomeFolder(bot),
     signInFolder: botToolSignInFolder(bot.id),
     // Sample live opt-in alongside hostRevocationGeneration so a stale Bot snapshot can't restore a revoked grant.
-    hostMcpServers: current?.hostMcpServers === true,
+    hostMcpServers: PERSONAL_PHASE1_SURFACES.mcpManagement && current?.hostMcpServers === true,
     hostRevocationGeneration: botToolRelay.hostRevocationGeneration(bot.id),
     otherBotFolders: bots
       .filter((other) => other.id !== bot.id && other.agent === agent)
@@ -152,27 +145,41 @@ export function botToolServerOf(source: string, name?: string): BotToolServer {
   return { ...parsed, name: name ?? parsed.name }
 }
 
+function assertBotMcpToolsEnabled(): void {
+  if (!PERSONAL_PHASE1_SURFACES.mcpManagement) {
+    throw new OrchestrationError(PHASE1_STRIPPED_SURFACE_CODE, mcpManagementDisabledMessage(), {
+      effectsApplied: false
+    })
+  }
+}
+
 export const BOT_TOOLS_METHODS = [
   defineMethod({
     name: 'bots.tools.list',
     ...sharedByBot('workspace'),
-    params: BotToolsList,
+    params: P.BotToolsList,
     handler: async (params, context) => {
       const bot = targetBot(params, context)
       const listed = await listBotTools(await botToolsHome(context.runtime, bot))
       const shareScope = botShareScopedView(context)
-      const key = shareScope ? null : resolveBotMcpWorkspaceKey(bot, context.runtime)
-      return {
-        ...(shareScope?.['bots.tools.list'](listed) ?? listed),
-        hostMcpServers: bot.hostMcpServers === true,
-        ...(key ? { hostMcpWorkspaceKey: key } : {})
-      }
+      const key =
+        PERSONAL_PHASE1_SURFACES.mcpManagement && !shareScope
+          ? resolveBotMcpWorkspaceKey(bot, context.runtime)
+          : null
+      const base = shareScope?.['bots.tools.list'](listed) ?? listed
+      return PERSONAL_PHASE1_SURFACES.mcpManagement
+        ? {
+            ...base,
+            hostMcpServers: bot.hostMcpServers === true,
+            ...(key && { hostMcpWorkspaceKey: key })
+          }
+        : base
     }
   }),
   defineMethod({
     name: 'bots.tools.problems',
     ...sharedByBot('workspace'),
-    params: BotToolProblems,
+    params: P.BotToolProblems,
     handler: async (params, context) => {
       const bot = targetBot(params, context)
       const remote = params.scope === 'remote'
@@ -195,7 +202,7 @@ export const BOT_TOOLS_METHODS = [
   defineMethod({
     name: 'bots.tools.cancelProblems',
     ...sharedByBot('workspace'),
-    params: BotToolsList,
+    params: P.BotToolsList,
     handler: (params, context) => {
       // Only this caller lets go of the bot's checks; another caller's keeps running.
       cancelHostListHealthChecks(problemsClient(context, targetBot(params, context).id))
@@ -205,8 +212,9 @@ export const BOT_TOOLS_METHODS = [
   defineMethod({
     name: 'bots.tools.add',
     ...sharedByBot('workspace'),
-    params: BotToolAdd,
+    params: P.BotToolAdd,
     handler: async (params, context): Promise<{ tool: BotOwnTool }> => {
+      assertBotMcpToolsEnabled()
       refuseFromLook(params, context)
       const bot = targetBot(params, context)
       const given =
@@ -214,7 +222,7 @@ export const BOT_TOOLS_METHODS = [
           ? resolveBotToolInput(params.config)
           : botToolServerOf(params.source, params.name)
       const cli = await botToolsHome(context.runtime, bot)
-      const tool = await addSortedBotTool(cli, given, context.signal)
+      const tool = await ownedSignIn.addSortedBotTool(cli, given, context.signal)
       // Added from the bot's chat: the chat shows it, with its sign-in and a way to remove it.
       const caller = context.pairedDeviceId === undefined ? params.callerSessionId : undefined
       if (caller) {
@@ -236,7 +244,7 @@ export const BOT_TOOLS_METHODS = [
   defineMethod({
     name: 'bots.tools.context',
     ...sharedByBot('workspace'),
-    params: BotToolsList,
+    params: P.BotToolsList,
     handler: async (params, context) => {
       const cli = await botToolsHome(context.runtime, targetBot(params, context))
       return { folder: cli.folder, platform: process.platform, agent: cli.agent }
@@ -245,7 +253,7 @@ export const BOT_TOOLS_METHODS = [
   defineMethod({
     name: 'bots.tools.details',
     ...sharedByBot('workspace'),
-    params: BotToolTarget,
+    params: P.BotToolTarget,
     handler: async (params, context) =>
       readBotToolDetails(
         (await botToolsHome(context.runtime, targetBot(params, context))).folder,
@@ -255,8 +263,9 @@ export const BOT_TOOLS_METHODS = [
   defineMethod({
     name: 'bots.tools.update',
     ...sharedByBot('workspace'),
-    params: BotToolUpdate,
+    params: P.BotToolUpdate,
     handler: async (params, context) => {
+      assertBotMcpToolsEnabled()
       refuseFromLook(params, context)
       const bot = targetBot(params, context)
       const cli = await botToolsHome(context.runtime, bot)
@@ -268,8 +277,9 @@ export const BOT_TOOLS_METHODS = [
   defineMethod({
     name: 'bots.tools.remove',
     ...sharedByBot('workspace'),
-    params: BotToolTarget,
+    params: P.BotToolTarget,
     handler: async (params, context) => {
+      assertBotMcpToolsEnabled()
       refuseFromLook(params, context)
       const bot = targetBot(params, context)
       await removeBotTool(await botToolsHome(context.runtime, bot), params.name)
@@ -280,24 +290,26 @@ export const BOT_TOOLS_METHODS = [
   defineMethod({
     name: 'bots.tools.connect',
     ...sharedByBot('workspace'),
-    params: BotToolTarget,
+    params: P.BotToolTarget,
     handler: async (params, context) => {
+      assertBotMcpToolsEnabled()
       refuseFromLook(params, context)
       const bot = targetBot(params, context)
       const cli = () => botToolsHome(context.runtime, bot)
-      const owned = await connectOwnedBotTool(botHomeFolder(bot), params.name, context)
+      const owned = await ownedSignIn.connectOwnedBotTool(botHomeFolder(bot), params.name, context)
       return owned ?? (await connectBotTool(bot.id, params.name, cli, context.caller))
     }
   }),
   defineMethod({
     name: 'bots.tools.finishSignIn',
     ...sharedByBot('workspace'),
-    params: BotToolFinishSignIn,
+    params: P.BotToolFinishSignIn,
     handler: async (params, context) => {
+      assertBotMcpToolsEnabled()
       refuseFromLook(params, context)
       const bot = targetBot(params, context)
-      if (await ownedSignInKey(botHomeFolder(bot), params.name)) {
-        throw new Error(BOT_TOOL_SIGN_IN_NEEDS_UPDATE)
+      if (await ownedSignIn.ownedSignInKey(botHomeFolder(bot), params.name)) {
+        throw new Error(ownedSignIn.BOT_TOOL_SIGN_IN_NEEDS_UPDATE)
       }
       await finishBotToolSignIn(
         await botToolsHome(context.runtime, bot),
@@ -311,11 +323,11 @@ export const BOT_TOOLS_METHODS = [
     // What a Connect is waiting on; read from memory and the tools file, so a client can ask often.
     name: 'bots.tools.signInStatus',
     ...sharedByBot('workspace'),
-    params: BotToolTarget,
+    params: P.BotToolTarget,
     handler: async (params, context) => {
       const bot = targetBot(params, context)
       return (
-        (await ownedBotToolSignInStatus(botHomeFolder(bot), params.name)) ?? {
+        (await ownedSignIn.ownedBotToolSignInStatus(botHomeFolder(bot), params.name)) ?? {
           status: botToolSignInStatus(bot.id, params.name)
         }
       )

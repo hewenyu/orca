@@ -109,7 +109,11 @@ export function StatusBarSurface({
       }}
     >
       {!isPairedWebClientWindow() ? <PluginStatusBarItems alignment="left" /> : null}
-      <StatusBarUsageArea controller={controller} />
+      {PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? (
+        <StatusBarUsageArea controller={controller} />
+      ) : (
+        <div className="flex-1 min-w-0" />
+      )}
 
       {/* Why: attention segments shrink only after usage reaches its minimum, then scroll instead of
           compressing; the row's padding keeps edge badges and focus rings inside the scroll box. */}

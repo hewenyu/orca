@@ -8,6 +8,7 @@ import {
   setPluginServiceForRpc,
   setPluginViewForRpc
 } from '../../runtime/rpc/methods/plugins/plugin-rpc-slots'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 const DISABLED_MCP_SYNC_RETRY_BASE_MS = 30_000
 const DISABLED_MCP_SYNC_RETRY_MAX_MS = 15 * 60_000
@@ -110,6 +111,9 @@ export function startDisabledPluginMcpServerReconciliation(
   signal: AbortSignal,
   isDisposed: () => boolean
 ): void {
+  if (!PERSONAL_PHASE1_SURFACES.mcpManagement) {
+    return
+  }
   let failures = 0
   let retryTimer: ReturnType<typeof setTimeout> | null = null
   const clearRetry = (): void => {

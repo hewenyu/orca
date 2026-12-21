@@ -23,6 +23,22 @@ import {
   getDeepSeekCredentialsStatus,
   saveDeepSeekApiKeyCredential
 } from '../../../../deepseek/deepseek-credential-commands'
+import { OrchestrationError } from '../../../orchestration/orchestration-error'
+import {
+  aiProviderAccountsDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../../../../shared/personal/phase1-surface-policy'
+
+function assertAiProviderAccountsEnabled(): void {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    throw new OrchestrationError(
+      PHASE1_STRIPPED_SURFACE_CODE,
+      aiProviderAccountsDisabledMessage(),
+      { effectsApplied: false }
+    )
+  }
+}
 
 // Host pollers own these keys; replies expose presence/protection only. Hosts without pollers refuse calls (including WSL).
 // Never overwrite keys sealed by another Orca app; forgetting them is allowed.
@@ -33,6 +49,7 @@ export const USAGE_CREDENTIAL_METHODS = [
     share: 'not-shared',
     params: null,
     handler: async (_, { runtime }) => {
+      assertAiProviderAccountsEnabled()
       runtime.requireUsageRateLimits()
       return getMiniMaxCredentialsStatus()
     }
@@ -43,6 +60,7 @@ export const USAGE_CREDENTIAL_METHODS = [
     share: 'not-shared',
     params: UsageCredentialApiKeyParams,
     handler: async ({ apiKey }, { runtime }) => {
+      assertAiProviderAccountsEnabled()
       const rateLimits = runtime.requireUsageRateLimits()
       await assertMiniMaxCredentialOpensHere('apiKey')
       return saveMiniMaxApiKeyCredential(rateLimits, apiKey)
@@ -54,6 +72,7 @@ export const USAGE_CREDENTIAL_METHODS = [
     share: 'not-shared',
     params: null,
     handler: async (_, { runtime }) => {
+      assertAiProviderAccountsEnabled()
       const rateLimits = runtime.requireUsageRateLimits()
       return clearMiniMaxApiKeyCredential(rateLimits)
     }
@@ -64,6 +83,7 @@ export const USAGE_CREDENTIAL_METHODS = [
     share: 'not-shared',
     params: UsageCredentialSessionCookieParams,
     handler: async ({ cookie }, { runtime }) => {
+      assertAiProviderAccountsEnabled()
       const rateLimits = runtime.requireUsageRateLimits()
       await assertMiniMaxCredentialOpensHere('cookie')
       return saveMiniMaxSessionCookieCredential(rateLimits, cookie)
@@ -75,6 +95,7 @@ export const USAGE_CREDENTIAL_METHODS = [
     share: 'not-shared',
     params: null,
     handler: async (_, { runtime }) => {
+      assertAiProviderAccountsEnabled()
       const rateLimits = runtime.requireUsageRateLimits()
       return clearMiniMaxSessionCookieCredential(rateLimits)
     }
@@ -85,6 +106,7 @@ export const USAGE_CREDENTIAL_METHODS = [
     share: 'not-shared',
     params: null,
     handler: async (_, { runtime }) => {
+      assertAiProviderAccountsEnabled()
       runtime.requireUsageRateLimits()
       return getZcodePlanCredentialsStatus()
     }
@@ -95,6 +117,7 @@ export const USAGE_CREDENTIAL_METHODS = [
     share: 'not-shared',
     params: UsageCredentialApiKeyParams,
     handler: async ({ apiKey }, { runtime }) => {
+      assertAiProviderAccountsEnabled()
       const rateLimits = runtime.requireUsageRateLimits()
       await assertZcodePlanApiKeyOpensHere()
       return saveZcodePlanApiKeyCredential(rateLimits, apiKey)
@@ -106,6 +129,7 @@ export const USAGE_CREDENTIAL_METHODS = [
     share: 'not-shared',
     params: null,
     handler: async (_, { runtime }) => {
+      assertAiProviderAccountsEnabled()
       const rateLimits = runtime.requireUsageRateLimits()
       return clearZcodePlanApiKeyCredential(rateLimits)
     }
@@ -116,6 +140,7 @@ export const USAGE_CREDENTIAL_METHODS = [
     share: 'not-shared',
     params: null,
     handler: async (_, { runtime }) => {
+      assertAiProviderAccountsEnabled()
       runtime.requireUsageRateLimits()
       return getDeepSeekCredentialsStatus()
     }
@@ -126,6 +151,7 @@ export const USAGE_CREDENTIAL_METHODS = [
     share: 'not-shared',
     params: UsageCredentialApiKeyParams,
     handler: async ({ apiKey }, { runtime }) => {
+      assertAiProviderAccountsEnabled()
       const rateLimits = runtime.requireUsageRateLimits()
       await assertDeepSeekApiKeyOpensHere()
       return saveDeepSeekApiKeyCredential(rateLimits, apiKey)
@@ -137,6 +163,7 @@ export const USAGE_CREDENTIAL_METHODS = [
     share: 'not-shared',
     params: null,
     handler: async (_, { runtime }) => {
+      assertAiProviderAccountsEnabled()
       const rateLimits = runtime.requireUsageRateLimits()
       return clearDeepSeekApiKeyCredential(rateLimits)
     }

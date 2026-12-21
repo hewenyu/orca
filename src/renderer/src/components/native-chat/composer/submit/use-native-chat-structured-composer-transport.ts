@@ -23,6 +23,7 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { nativeChatShowsPromptSuggestions } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 function nativeChatSessionAttachmentNotReadyNotice(
   agent: AgentType,
@@ -133,6 +134,7 @@ export function useNativeChatStructuredComposerTransport(args: {
       AGENT_SESSION_MCP_RUNTIME_CAPABILITY
     ) === 'supported'
   const managesMcp =
+    PERSONAL_PHASE1_SURFACES.mcpManagement &&
     hostAgent?.capabilities.mcpServers === true &&
     (props.target.kind === 'local' || remoteManagesMcp)
   const mcpTray = useNativeChatMcpTray(props.sessionId, props.isVisible)
@@ -157,7 +159,7 @@ export function useNativeChatStructuredComposerTransport(args: {
       : null
     return {
       accountUsage:
-        controller.accountUsage === true
+        PERSONAL_PHASE1_SURFACES.aiProviderAccounts && controller.accountUsage === true
           ? {
               open: () =>
                 openNativeChatAccountUsageModal({

@@ -1,4 +1,5 @@
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
+import { isSupportedPersonalTuiAgent } from '../../personal/phase1-surface-policy'
 
 /** Null segments use canonical .agents/skills without a separate placement; IDs match detected Orca agents. */
 type SkillInstallProviderEntry = {
@@ -10,7 +11,7 @@ type SkillInstallProviderEntry = {
   homeEnv?: string
 }
 
-export const SKILL_INSTALL_PROVIDERS = Object.freeze([
+const ALL_SKILL_INSTALL_PROVIDERS = [
   {
     id: 'codex',
     displayName: 'Codex',
@@ -284,10 +285,14 @@ export const SKILL_INSTALL_PROVIDERS = Object.freeze([
     globalSegments: null,
     workspaceSegments: null
   }
-] satisfies SkillInstallProviderEntry[])
+] satisfies SkillInstallProviderEntry[]
 
-export type SkillInstallProviderDefinition = (typeof SKILL_INSTALL_PROVIDERS)[number]
+export type SkillInstallProviderDefinition = (typeof ALL_SKILL_INSTALL_PROVIDERS)[number]
 export type SkillInstallProviderId = SkillInstallProviderDefinition['id']
+
+export const SKILL_INSTALL_PROVIDERS: readonly SkillInstallProviderDefinition[] = Object.freeze(
+  ALL_SKILL_INSTALL_PROVIDERS.filter((provider) => isSupportedPersonalTuiAgent(provider.id))
+)
 
 export function isSkillInstallProviderId(value: string): value is SkillInstallProviderId {
   return SKILL_INSTALL_PROVIDERS.some((provider) => provider.id === value)

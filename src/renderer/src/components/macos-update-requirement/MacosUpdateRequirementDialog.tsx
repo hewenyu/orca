@@ -16,10 +16,11 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
+import { PERSONAL_BRAND } from '../../../../shared/app-lifecycle/identity/personal-brand'
 
 const MACOS_UPDATE_GUIDE_URL = 'https://support.apple.com/en-us/108382'
 const VENTURA_COMPATIBILITY_URL = 'https://support.apple.com/en-us/102861'
-const MACOS_SUPPORT_DISCUSSION_URL = 'https://github.com/stablyai/orca/discussions/38765'
+const MACOS_SUPPORT_DISCUSSION_URL = `https://github.com/${PERSONAL_BRAND.releaseRepo}/issues`
 
 export function MacosUpdateRequirementDialog({
   open,
