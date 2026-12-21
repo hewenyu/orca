@@ -1,3 +1,4 @@
+import { localDesktopCapability } from '../local-desktop-surface'
 import * as host from '../host-runtime-capabilities'
 import {
   BROWSER_GOOGLE_COOKIE_CLEAR_CAPABILITY,
@@ -241,6 +242,7 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
         // Dev/serve installs may lack or have a partial out/mobile-web; advertise only when manifest.json validates.
         ...(mobileWebBundle ? [MOBILE_WEB_BUNDLE_CAPABILITY] : [])
       )
+      capabilities = capabilities.filter(localDesktopCapability)
       Object.freeze(capabilities)
       this.cachedCapabilitiesMask = capabilitiesMask
       this.cachedCapabilities = capabilities

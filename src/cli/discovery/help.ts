@@ -9,10 +9,22 @@ import {
 import { unknownCommandData } from './command-suggestion'
 import { formatCommandScopedFlagHelp } from './command-scoped-flag-help'
 import { FLAG_HELP_TEXT } from './flag-help-text'
-import { ROOT_HELP_TEXT_PRIMARY } from './root-help-text-primary'
-import { ROOT_HELP_TEXT_SECONDARY } from './root-help-text-secondary'
 
-const ROOT_HELP_TEXT = [ROOT_HELP_TEXT_PRIMARY, ROOT_HELP_TEXT_SECONDARY].join('\n')
+function rootHelp(specs: CommandSpec[]): string {
+  const commands = new Set(specs.filter((spec) => !spec.hidden).map((spec) => spec.path[0]))
+  return [
+    'Orca · Local desktop',
+    '',
+    'Usage: orca <command> [options]',
+    '',
+    'Commands:',
+    ...Array.from(commands)
+      .sort()
+      .map((command) => `  ${command}`),
+    '',
+    'Run `orca <command> --help` for usage.'
+  ].join('\n')
+}
 
 export function printHelp(specs: CommandSpec[], commandPath: string[] = []): void {
   console.log(formatHelp(specs, commandPath))
@@ -31,10 +43,10 @@ function formatHelp(specs: CommandSpec[], commandPath: string[]): string {
   if (commandPath.length > 0) {
     const { nextSteps } = unknownCommandData(specs, commandPath)
     const recovery = nextSteps.map((step) => `Next step: ${withInvokedCliCommand(step)}`).join('\n')
-    return `Unknown command: ${commandPath.join(' ')}${recovery ? `\n${recovery}` : ''}\n\n${withInvokedCliCommand(ROOT_HELP_TEXT)}`
+    return `Unknown command: ${commandPath.join(' ')}${recovery ? `\n${recovery}` : ''}\n\n${withInvokedCliCommand(rootHelp(specs))}`
   }
 
-  return withInvokedCliCommand(ROOT_HELP_TEXT)
+  return withInvokedCliCommand(rootHelp(specs))
 }
 
 export function formatCommandHelp(spec: CommandSpec): string {
@@ -49,7 +61,11 @@ export function formatCommandHelp(spec: CommandSpec): string {
   if (displayedFlags.length > 0) {
     lines.push('', 'Options:')
     for (const flag of displayedFlags) {
-      lines.push(`  ${formatCommandFlagHelp(flag, spec.path)}`)
+      const help =
+        flag === 'host' && spec.usage.includes('--host local')
+          ? '--host local           Use this computer'
+          : formatCommandFlagHelp(flag, spec.path)
+      lines.push(`  ${help}`)
     }
   }
 
@@ -213,14 +229,8 @@ function formatCommandFlagHelp(flag: string, commandPath: string[]): string {
   if (command === 'orchestration task-create' && flag === 'display-name') {
     return '--display-name <text> UI label shown for dispatched worker rows'
   }
-  if (command === 'account add' && flag === 'agent') {
-    return '--agent <id>           Account provider: claude, codex, opencode, or devin (default claude)'
-  }
-  if (command === 'agent models' && flag === 'agent') {
-    return '--agent <id>           Agent ID from orca agent installed (omit to list all installed agents)'
-  }
-  if (command.startsWith('account ') && flag === 'agent') {
-    return '--agent <id>           Account provider: claude, codex, opencode, devin, or antigravity'
+  if (flag === 'agent' && command.startsWith('agent ')) {
+    return '--agent <id>           Local CLI: claude, codex, or antigravity (agy)'
   }
   if (command === 'chat rename' && flag === 'session') {
     return '--session <id>        Chat session id (defaults to the chat this runs in)'

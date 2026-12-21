@@ -1,36 +1,24 @@
-import { app } from 'electron'
+import { app, ipcMain } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
-import {
-  registerRuntimeEnvironmentHandlers,
-  invalidateRuntimeEnvironmentTransport
-} from '../runtime-environments/runtime-environments'
+import { invalidateRuntimeEnvironmentTransport } from '../runtime-environments/runtime-environments'
+import { desktopChatCreationHistory } from '../../runtime/client/navigation/desktop-chat-creation-history'
 import { canCreateWslHostService } from '../wsl/wsl-host-service-availability'
 
 export async function registerRuntimeHostHandlers(
   store: Store,
-  readDesktopConnectorAccount: () => string | null,
-  hostInitialization?: Promise<void>,
-  shouldSkipRemoteLayoutFrame?: (environmentId: string) => boolean
+  hostInitialization?: Promise<void>
 ): Promise<void> {
-  const tasks: Promise<void>[] = [
-    registerRuntimeEnvironmentHandlers(
-      store,
-      readDesktopConnectorAccount,
-      hostInitialization,
-      shouldSkipRemoteLayoutFrame
-    )
-  ]
+  ipcMain.handle('runtimeEnvironments:desktopCreatedChatIds', () =>
+    desktopChatCreationHistory(app.getPath('userData')).sessionIds()
+  )
   if (process.platform === 'win32' || canCreateWslHostService()) {
-    tasks.push(
-      import('../wsl/wsl-host-handlers').then(({ registerWslHostHandlers }) =>
-        registerWslHostHandlers({
-          store,
-          hostInitialization,
-          getUserDataPath: () => app.getPath('userData'),
-          invalidateTransport: invalidateRuntimeEnvironmentTransport
-        })
-      )
+    await import('../wsl/wsl-host-handlers').then(({ registerWslHostHandlers }) =>
+      registerWslHostHandlers({
+        store,
+        hostInitialization,
+        getUserDataPath: () => app.getPath('userData'),
+        invalidateTransport: invalidateRuntimeEnvironmentTransport
+      })
     )
   }
-  await Promise.all(tasks)
 }

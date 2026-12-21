@@ -1,4 +1,4 @@
-import { AGENT_HOOK_TARGETS } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
+import { LOCAL_AGENTS } from '../../../shared/agent-launch/catalog/local-agents'
 import { readAgentHookAdmissionPhase } from '../../../shared/agent-hook-listener/configuration/agent-hook-consent'
 import {
   isAgentStatusHooksEnabled,
@@ -39,7 +39,7 @@ export function reconcileStartupManagedAgentHooks(host: {
         agents:
           readAgentHookAdmissionPhase(settings) === null
             ? undefined
-            : AGENT_HOOK_TARGETS.filter((agent) => agent !== 'codex'),
+            : LOCAL_AGENTS.filter((agent) => agent !== 'codex'),
         shouldHydrateShellPath: host.shouldHydrateShellPath,
         onInstallError: recordManagedHookInstallFailure,
         shouldContinue: (agent) =>

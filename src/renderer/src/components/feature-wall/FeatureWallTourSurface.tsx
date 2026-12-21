@@ -18,8 +18,6 @@ import type { FeatureWallOpenSourceTelemetry } from '../../../../shared/telemetr
 import type { FeatureWallTourDepthSummary } from '../../../../shared/feature-education/explore/feature-wall-tour-depth'
 import { track } from '@/diagnostics/telemetry/telemetry'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { useFeatureWallTourSkills } from './tour/use-feature-wall-tour-skills'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import { usePrefersReducedMotion } from '../../hooks/theme/usePrefersReducedMotion'
 import { toFeatureWallAssetUrl, useFeatureWallAssetBaseUrl } from './tour/feature-wall-assets'
 import { useFeatureWallTaskSourcePresentation } from './setup/integrations/use-feature-wall-task-source-presentation'
@@ -78,7 +76,6 @@ export function FeatureWallTourSurface({
       : footerTextOverride
   const settings = useAppStoreKey('settings')
   const updateSettings = appStoreActions.updateSettings
-  const activeSkillRuntime = useActiveProjectSkillRuntime()
   const assetBaseUrl = useFeatureWallAssetBaseUrl(isOpen)
   const prefersReducedMotion = usePrefersReducedMotion()
   const reactId = useId()
@@ -98,8 +95,11 @@ export function FeatureWallTourSurface({
   )
   const selected = FEATURE_WALL_WORKFLOWS[selectedIndex]
   const taskSourcePresentation = useFeatureWallTaskSourcePresentation(isOpen, selected)
-  const agentsSteps = useMemo(() => getAgentsSteps(), [])
-  const workbenchSteps = useMemo(() => getWorkbenchSteps(), [])
+  const agentsSteps = useMemo(() => getAgentsSteps().filter((step) => step.id === 'statuses'), [])
+  const workbenchSteps = useMemo(
+    () => getWorkbenchSteps().filter((step) => step.id !== 'browser'),
+    []
+  )
   const reviewSteps = useMemo(() => getReviewSteps(), [])
   const [agentsStepId, setAgentsStepId] = useState<AgentsStepId>(
     () => agentsSteps[0]?.id ?? 'statuses'
@@ -120,17 +120,12 @@ export function FeatureWallTourSurface({
       setReviewStepId(reviewSteps[0]?.id ?? 'notes')
     }
   }
-  // Read skills in the completion owner instead of reporting upward from child passive effects.
-  const { orchestrationSkill, browserUseSkill } = useFeatureWallTourSkills(
-    isOpen,
-    activeSkillRuntime.discoveryTarget
-  )
   const completion = useFeatureWallCompletion(
     isOpen,
     taskSourcePresentation.hasConnectedTaskSource,
     taskSourcePresentation.isCheckingTaskSources,
-    orchestrationSkill.installed,
-    browserUseSkill.installed,
+    false,
+    false,
     { onTourDepthSummaryChange }
   )
   const { markExitAction } = useFeatureWallTourTelemetry({
@@ -406,8 +401,6 @@ export function FeatureWallTourSurface({
       showGif={showGif}
       prefersReducedMotion={prefersReducedMotion}
       source={source}
-      orchestrationSkill={orchestrationSkill}
-      browserUseSkill={browserUseSkill}
       settings={settings}
       updateSettings={updateSettings}
       footerText={footerText}

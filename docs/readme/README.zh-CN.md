@@ -2,6 +2,10 @@
   <a href="https://orca.dev"><img src="../../resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca
 </h1>
 
+> **本地双层编排分支** · [查看安装与使用指南](two-layer-orchestration.md)
+>
+> 从本分支源码启动即可使用独裁者、Agent 槽位、创造与开发双模式。本分支只接入 agy、Claude Code、Codex。可使用同一 Harness、同一模型建立多个独立角色。AI 账户和 MCP 由 Harness 自行管理。下方的下载链接和产品介绍来自上游 Orca。
+
 <p align="center">
   <a href="https://github.com/stablyai/orca"><img src="https://img.shields.io/github/stars/stablyai/orca?style=flat&amp;label=%E2%98%85&amp;color=08C" alt="GitHub Star 数" /></a>
   <a href="https://github.com/stablyai/orca/releases"><img src="../assets/readme-downloads.svg" alt="所有版本的总下载量" /></a>

@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import React from 'react'
 import {
   Bot as BotIcon,
@@ -46,9 +47,11 @@ export function BotSidebarNewMenu({
   const groupLabel = onNewFolder
     ? t('bots.folders.newChat', 'New group chat')
     : t('bots.groups.newGroup', 'New group')
-  const newLabel = onNewFolder
-    ? t('bots.folders.createMenu', 'New bot, group chat or folder')
-    : t('bots.section.new', 'New bot or group')
+  const newLabel = isLocalDirectorDesktop()
+    ? newBotLabel
+    : onNewFolder
+      ? t('bots.folders.createMenu', 'New bot, group chat or folder')
+      : t('bots.section.new', 'New bot or group')
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <Tooltip>
@@ -75,7 +78,7 @@ export function BotSidebarNewMenu({
           <BotIcon />
           {newBotLabel}
         </DropdownMenuItem>
-        {hideNewGroupWhenUnavailable && !canCreateGroup ? null : (
+        {isLocalDirectorDesktop() || (hideNewGroupWhenUnavailable && !canCreateGroup) ? null : (
           <MenuItemBlockedReason
             reason={
               canCreateGroup

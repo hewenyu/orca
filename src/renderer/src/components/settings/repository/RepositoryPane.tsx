@@ -16,7 +16,6 @@ import { useFolderSetupSupport } from '@/lib/workspace/creation/setup/folder-set
 import { getRepoExecutionHostId, type ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { useShallow } from '@/store/shallow'
 import { RepositoryHooksSection } from './hooks/RepositoryHooksSection'
-import { RepositoryMcpSection } from './mcp/RepositoryMcpSection'
 import { WorktreeSymlinksSection } from './worktrees/WorktreeSymlinksSection'
 import { SparsePresetSettingsSection } from './worktrees/SparsePresetSettingsSection'
 import { RepositorySourceControlAiSection } from './source-control/RepositorySourceControlAiSection'
@@ -168,7 +167,6 @@ export function RepositoryPane({
     identity: identityEntries,
     sparsePresets: sparsePresetEntries,
     hooks: hooksEntries,
-    mcp: mcpEntries,
     sharedPaths: symlinkEntries,
     sourceControlAi: sourceControlAiEntries,
     projectRuntime: projectRuntimeEntries,
@@ -283,9 +281,6 @@ export function RepositoryPane({
     !isFolder &&
     (forceFullPaneForRepoMatch || matchesSettingsSearch(searchQuery, sparsePresetEntries)) ? (
       <SparsePresetSettingsSection key={`sparse-presets:${repo.id}`} repoId={repo.id} />
-    ) : null,
-    forceFullPaneForRepoMatch || matchesSettingsSearch(searchQuery, mcpEntries) ? (
-      <RepositoryMcpSection key={`mcp-configs:${selectedHostId}:${repo.id}`} repo={repo} />
     ) : null,
     forceFullPaneForRepoMatch || matchesSettingsSearch(searchQuery, [sidebarVisibilityEntry]) ? (
       <RepositorySidebarVisibilitySection

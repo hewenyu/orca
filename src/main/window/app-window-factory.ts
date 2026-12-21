@@ -203,7 +203,7 @@ export function openAppWindow(options: OpenAppWindowOptions): BrowserWindow {
     window.webContents.session.setPermissionCheckHandler(() => false)
   } else {
     applyAsyncWindowIcon(window, settings?.appIcon)
-    installMainWindowWebviewSecurity(window)
+    installMainWindowWebviewSecurity(window, { allowBrowsing: false })
     installWebviewHtmlFullscreenEscape(window)
     installBrowserClientPagesWhenHubLoads(window.webContents, { primary: false })
     if (pumpHiddenFrames) {

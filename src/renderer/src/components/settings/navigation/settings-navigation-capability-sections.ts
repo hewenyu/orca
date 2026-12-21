@@ -1,11 +1,9 @@
 import { LinearIcon } from '@/components/icons/LinearIcon'
-import { getAccountsPaneSearchEntries } from '@/components/settings/accounts/accounts-search'
 import { getAgentsPaneSearchEntries } from '@/components/settings/agents/agents-search'
 import { getComputerUsePaneSearchEntries } from '@/components/settings/computer-use/computer-use-search'
 import { getGeneralPaneSearchEntries } from '@/components/settings/general/general-search'
 import { getIntegrationsPaneSearchEntries } from '@/components/settings/integrations/integrations-search'
 import { getLinearAgentSkillPaneSearchEntries } from '@/components/settings/skills/linear/linear-agent-skill-search'
-import { getMcpServersPaneSearchEntries } from '@/components/settings/mcp-servers/mcp-servers-search'
 import { getMobileSettingsPaneSearchEntries } from '@/components/settings/mobile/mobile-settings-search'
 import { getOrcaAccountSettingsSearchEntries } from '@/components/settings/accounts/orca/orca-account-settings-search'
 import { GeneralHomeIcon } from '@/components/settings/page/general-home-icon'
@@ -24,9 +22,7 @@ import {
   Mic,
   MousePointerClick,
   Network,
-  Plug,
-  Smartphone,
-  UserCog
+  Smartphone
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
@@ -35,9 +31,7 @@ export function buildCapabilitySettingsSections(
     isLocalWindowsHost,
     isWebClient,
     isLinearConnected,
-    mcpServersAvailable = false,
-    promptCacheTimerEnabled = false,
-    showZcodeCliSetup = !isWebClient
+    promptCacheTimerEnabled = false
   }: SettingsNavigationBuildOptions,
   t: Translate = translate
 ): SettingsNavSection[] {
@@ -60,32 +54,6 @@ export function buildCapabilitySettingsSections(
         includeCodexTerminalServerIsolation: !isWebClient,
         includeAgentCacheTimerDuration: promptCacheTimerEnabled
       }),
-      group: 'capabilities'
-    },
-    ...(mcpServersAvailable
-      ? [
-          {
-            id: 'mcp-servers',
-            title: t('settings.mcpServers.title', 'MCP servers'),
-            description: t(
-              'settings.mcpServers.description',
-              'Servers your agents can use. Changes apply to new sessions.'
-            ),
-            icon: Plug,
-            searchEntries: getMcpServersPaneSearchEntries(t),
-            group: 'capabilities' as const
-          }
-        ]
-      : []),
-    {
-      id: 'accounts',
-      title: t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider Accounts'),
-      description: t(
-        'settings.navigation.accounts.description',
-        'Switch AI accounts and track provider usage.'
-      ),
-      icon: UserCog,
-      searchEntries: getAccountsPaneSearchEntries({ includeZcodeCliSetup: showZcodeCliSetup }),
       group: 'capabilities'
     },
     {

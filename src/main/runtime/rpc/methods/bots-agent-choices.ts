@@ -6,7 +6,7 @@ import {
   buildNewTabAgentMenuRows,
   type HostChatAnswer
 } from '../../../../shared/agent-launch/picker/agent-launch-picker-rows'
-import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
+import { isLocalAgent } from '../../../../shared/agent-launch/catalog/local-agents'
 import {
   botAgentChoices,
   hostNewChatAgents,
@@ -75,7 +75,7 @@ export async function hostBotAgentChoices(
     ),
     availabilitySnapshot(runtime)
   ])
-  const detectedIds = detected?.filter(isTuiAgent) ?? null
+  const detectedIds = detected?.filter(isLocalAgent) ?? null
   // As the desktop's menu reads a host's published health: absent or refused can't chat there.
   const hostChatAnswer = (agent: string): HostChatAnswer => {
     if (!roster) {
@@ -99,7 +99,7 @@ export async function hostBotAgentChoices(
         nativeChatPreferenceFor(settings, agent)
       )
     ])
-  ].filter(isTuiAgent)
+  ].filter(isLocalAgent)
   const rows = buildNewTabAgentMenuRows({
     settings,
     detectedOnHost: detectedIds,
@@ -118,7 +118,9 @@ export async function hostBotAgentChoices(
     newChatAgents: hostNewChatAgents(model),
     // Why each bot agent a card asks for can't run here as it is now, for that card; one New bot
     // only offers to install first counts as not installed. Older hosts omit it.
-    unavailable: botAgentsNotRunnable(model)
+    unavailable: Object.fromEntries(
+      Object.entries(botAgentsNotRunnable(model)).filter(([agent]) => isLocalAgent(agent))
+    )
   }
 }
 

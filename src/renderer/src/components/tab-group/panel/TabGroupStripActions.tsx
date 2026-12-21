@@ -5,6 +5,7 @@ import { getRepoIdFromWorktreeId } from '../../../../../shared/worktree/id'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
 import { cn } from '@/lib/class-names'
 import { TabBarQuickCommandsButton } from '../../tab-bar/quick-commands/TabBarQuickCommandsButton'
+import { DirectorButton } from '../../director/DirectorButton'
 import { TabGroupPaneActionsMenu } from './TabGroupPaneActionsMenu'
 
 const QUICK_COMMANDS_SLOT_CLASS =
@@ -51,6 +52,9 @@ export function TabGroupStripActions({
       )}
       style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
     >
+      {hasQuickCommandsTarget && isFocused ? (
+        <DirectorButton key={worktreeId} worktreeId={worktreeId} />
+      ) : null}
       {/* Why: drop an action whole once it cannot fit beside the tab floor. */}
       {repoCandidate !== null ? (
         <div ref={quickCommandsSlotRef} className={QUICK_COMMANDS_SLOT_CLASS}>

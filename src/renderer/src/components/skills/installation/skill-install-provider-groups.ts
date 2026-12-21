@@ -1,8 +1,11 @@
+import { isLocalAgent } from '../../../../../shared/agent-launch/catalog/local-agents'
 import {
   SKILL_INSTALL_PROVIDERS,
   type SkillInstallProviderDefinition,
   type SkillInstallProviderId
 } from '../../../../../shared/skills/installation/skill-install-providers'
+
+const localProviders = SKILL_INSTALL_PROVIDERS.filter(({ id }) => isLocalAgent(id))
 
 export type SkillInstallProviderChoice = {
   provider: SkillInstallProviderDefinition
@@ -30,7 +33,7 @@ export function groupSkillInstallProviders(
 ): SkillInstallProviderGroups {
   const canonical: SkillInstallProviderDefinition[] = []
   const selectable: SkillInstallProviderChoice[] = []
-  for (const provider of SKILL_INSTALL_PROVIDERS) {
+  for (const provider of localProviders) {
     const segments = scope === 'global' ? provider.globalSegments : provider.workspaceSegments
     if (segments) {
       selectable.push({ provider, directory: skillProviderDirectoryLabel(segments, scope) })
@@ -56,7 +59,7 @@ export function groupSkillInstallProviders(
 export function defaultSelectedSkillProviders(
   detectedAgents: readonly string[] | null
 ): Set<SkillInstallProviderId> {
-  const ids = SKILL_INSTALL_PROVIDERS.map((provider) => provider.id)
+  const ids = localProviders.map((provider) => provider.id)
   if (!detectedAgents) {
     return new Set(ids)
   }

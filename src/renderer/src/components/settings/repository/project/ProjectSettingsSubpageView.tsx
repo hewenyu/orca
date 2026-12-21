@@ -25,8 +25,6 @@ import { SparsePresetSettingsSection } from '../worktrees/SparsePresetSettingsSe
 import { RepositoryFormatterSection } from '../RepositoryFormatterSection'
 import { RepositoryWindowsRuntimeSection } from '../runtime/RepositoryWindowsRuntimeSection'
 import { RepositoryAgentTrustSection } from '../RepositoryAgentTrustSection'
-import { RepositoryBrowserProfileSection } from '../RepositoryBrowserProfileSection'
-import { RepositoryMcpSection } from '../mcp/RepositoryMcpSection'
 import { RepositoryForkSyncSection } from '../source-control/RepositoryForkSyncSection'
 import { RepositoryGitHubAccountSection } from '../source-control/RepositoryGitHubAccountSection'
 import { RepositorySourceControlAiSection } from '../source-control/RepositorySourceControlAiSection'
@@ -89,7 +87,7 @@ export function ProjectSettingsSubpageView(
             )}
           >
             <div data-settings-row="" className="space-y-2 py-3.5">
-              <Label htmlFor={`repo-display-name-${repo.id}`} className="text-sm font-semibold">
+              <Label htmlFor={`repo-display-name-${repo.id}`}>
                 {t('auto.components.settings.RepositoryPane.07deadaa00', 'Display name')}
               </Label>
               <RepoSettingsDraftInput
@@ -97,7 +95,7 @@ export function ProjectSettingsSubpageView(
                 repoId={repo.id}
                 storeValue={repo.displayName}
                 onTextChange={(text) => updateSelectedRepo(repo.id, { displayName: text })}
-                className="h-9 text-sm"
+                className="h-9"
               />
             </div>
             <div
@@ -221,18 +219,10 @@ export function ProjectSettingsSubpageView(
       break
     case 'agents':
       content = (
-        <SettingsGroup title={t('settings.project.hub.agents', 'Agent trust & browser')}>
+        <SettingsGroup title={t('director.projectTrust', 'Agent trust')}>
           <RepositoryAgentTrustSection repo={repo} updateRepo={updateSelectedRepo} forceVisible />
-          <RepositoryBrowserProfileSection
-            repo={repo}
-            updateRepo={updateSelectedRepo}
-            forceVisible
-          />
         </SettingsGroup>
       )
-      break
-    case 'mcp':
-      content = <RepositoryMcpSection repo={repo} />
       break
     case 'source-control':
       content = !isFolder ? (

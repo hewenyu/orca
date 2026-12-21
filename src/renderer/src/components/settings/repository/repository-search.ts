@@ -7,7 +7,6 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { searchKeywordTranslator } from '../search/settings-search-keywords'
 import { getRepositoryGitAuthorSearchEntries } from './source-control/repository-git-author-search-entries'
-import { getRepositoryMcpConfigSearchEntries } from './mcp/mcp-config-search'
 import { getRepositoryGitHooksSearchEntries } from './hooks/repository-git-hooks-search-entries'
 import {
   getRepositoryGitWorktreeSearchEntries,
@@ -15,7 +14,6 @@ import {
 } from './worktrees/repository-git-worktree-search-entries'
 import { getRepositoryFormatterSearchEntry } from './RepositoryFormatterSection'
 import { getRepositoryAgentTrustSearchEntry } from './RepositoryAgentTrustSection'
-import { getRepositoryBrowserProfileSearchEntry } from './RepositoryBrowserProfileSection'
 import { getRepositoryWorkspaceCleanupSearchEntries } from './workspace-cleanup/repository-workspace-cleanup-search'
 
 type RepositoryPaneSearchOptions = {
@@ -200,7 +198,6 @@ function getRepositorySearchParts(
   const { removeProject, sidebarVisibility } = getRepositoryPresenceSearchEntries(repo, t)
   return {
     agentTrust: getRepositoryAgentTrustSearchEntry(),
-    browserProfile: getRepositoryBrowserProfileSearchEntry(t),
     jira,
     displayName,
     icon,
@@ -210,7 +207,6 @@ function getRepositorySearchParts(
     sidebarVisibility,
     removeProject,
     sourceControlAi: isFolder ? undefined : getRepositoryGitAuthorSearchEntries(repo, t),
-    mcp: getRepositoryMcpConfigSearchEntries(repo, t),
     hooks: getRepositoryGitHooksSearchEntries(repo, t)
   }
 }
@@ -233,7 +229,7 @@ export function getRepositoryPaneSearchEntries(
     }
   }
   add('worktrees', getRepositoryFormatterSearchEntry(t))
-  add('agents', parts.agentTrust, parts.browserProfile)
+  add('agents', parts.agentTrust)
   add('general', parts.jira, parts.displayName, parts.icon)
   add('source-control', parts.github, parts.fork)
   add('hosts', parts.projectRuntime)
@@ -244,7 +240,6 @@ export function getRepositoryPaneSearchEntries(
   add('general', parts.sidebarVisibility)
   entries.push(parts.removeProject)
   add('source-control', ...(parts.sourceControlAi ?? []))
-  add('mcp', ...(parts.mcp ?? []))
   add('hooks', ...(parts.hooks ?? []))
   return entries
 }
@@ -256,13 +251,7 @@ export function getRepositoryPaneSearchMetadata(
 ) {
   const parts = getRepositorySearchParts(repo, options, t)
   const worktrees = isFolderRepo(repo) ? undefined : getRepositoryGitWorktreeSearchMetadata(repo, t)
-  const identity = [
-    parts.agentTrust,
-    parts.browserProfile,
-    parts.jira,
-    parts.displayName,
-    parts.icon
-  ]
+  const identity = [parts.agentTrust, parts.jira, parts.displayName, parts.icon]
   if (parts.github) {
     identity.push(parts.github)
   }
@@ -283,7 +272,6 @@ export function getRepositoryPaneSearchMetadata(
     sparsePresets: worktrees?.sparsePresets ?? [],
     sharedPaths: worktrees?.sharedPaths ?? [],
     sourceControlAi: parts.sourceControlAi ?? [],
-    mcp: parts.mcp ?? [],
     hooks: parts.hooks ?? [],
     // Host setups has no indexed descriptor; keep its existing empty-query admission.
     hostSetups: [] satisfies SettingsSearchEntry[]

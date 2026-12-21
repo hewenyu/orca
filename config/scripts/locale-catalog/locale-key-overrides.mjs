@@ -183,18 +183,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
   'auto.components.automations.ExternalAutomationManagers.b3feba84c7': { zh: '已启用' },
   'bots.settingsPage.active': { zh: '已启用' },
   'settings.bots.active': { zh: '已启用' },
-  // Only the word joining the URL and command examples is translated.
-  'settings.bots.tools.sourcePlaceholder': {
-    de: 'https://… oder npx …',
-    es: 'https://… o npx …',
-    fr: 'https://… ou npx …',
-    ja: 'https://… または npx …',
-    pt: 'https://… ou npx …',
-    ru: 'https://… или npx …',
-    tr: 'https://… veya npx …',
-    'zh-Hant': 'https://… 或 npx …',
-    zh: 'https://… 或 npx …'
-  },
   // Bots: "Next" labels the next run time; "New" badges an unseen chat or a just-added install.
   'bots.automations.next': { zh: '下次运行', ja: '次回', ko: '다음 실행' },
   'bots.chats.newTag': { zh: '新' },
@@ -322,11 +310,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     ko: '지금 다시 시작',
     zh: '立即重启',
     ja: '今すぐ再起動'
-  },
-  'settings.appearance.statusBar.kimiToggleDescription': {
-    ko: '활성 워크스페이스의 구독 사용량입니다.',
-    zh: '当前工作区的订阅用量。',
-    ja: 'アクティブなワークスペースのサブスクリプション使用量。'
   },
   'auto.components.mobile.MobileHero.cd4e5e816f': {
     ko: '주머니 속의 워크스페이스.',

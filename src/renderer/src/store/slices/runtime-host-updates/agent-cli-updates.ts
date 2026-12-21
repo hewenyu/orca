@@ -1,10 +1,10 @@
+import { LOCAL_AGENTS, isLocalAgent } from '../../../../../shared/agent-launch/catalog/local-agents'
 import type { StateCreator } from 'zustand'
 import { selectAgentCliMode } from './select-agent-cli-mode'
 import { createAgentCliAutoUpdateFollower } from './follow-agent-cli-auto-update'
 import type { AppState } from '../../types'
 import { runtimeStatusSubscriptionsFor } from '../runtime-status/views/runtime-status-subscriptions'
 import {
-  AGENT_CLI_UPDATE_AGENTS,
   AGENT_CLI_UPDATE_RUNTIME_CAPABILITY,
   type AgentCliUpdateAgent,
   type AgentCliUpdateCheckResult,
@@ -202,7 +202,7 @@ export const createAgentCliUpdatesSlice: StateCreator<AppState, [], [], AgentCli
       const sentAt = Date.now()
       const seq = ++checkSeq
       setScopedEntry(checkedAt, key, scope, sentAt)
-      const requestedAgents = scopedAgents ?? AGENT_CLI_UPDATE_AGENTS
+      const requestedAgents = scopedAgents?.filter(isLocalAgent) ?? LOCAL_AGENTS
       // A host forgotten meanwhile (removed or re-paired) must not get this answer or its failure.
       const current = (): boolean => checks.get(key)?.get(scope) === check
       check = callRuntimeRpc<AgentCliUpdateCheckResult>(

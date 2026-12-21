@@ -9,14 +9,11 @@ import type { PluginService } from '../plugin-service'
 import { installPluginHookRunner } from '../hooks/plugin-hook-participants'
 import { installPluginOpenedTerminalPruning } from '../workers/host-api/plugin-opened-terminals'
 import { installPluginAutomationOwnershipEnd } from '../contributions/plugin-automation-ownership'
-import { installPluginMcpServerSync } from '../contributions/plugin-mcp-server-sync'
-import { mcpHostListFolder } from '../../mcp-servers/mcp-host-list-folder'
-import { sharedMcpProcesses } from '../../mcp-servers/shared-process/shared-mcp-processes'
 import { installPluginResidentWorkerWarmer } from '../workers/worker-admission/plugin-resident-worker'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { pluginRuntimeRpc } from './plugin-runtime-rpc'
 import type { DispatcherOptions } from '../../runtime/rpc/dispatcher'
-import { DEFAULT_RPC_DISPATCH_CONFIG } from '../../runtime/rpc/methods/eager-rpc-method-registry'
+import { LOCAL_DESKTOP_RPC_CONFIG } from '../../runtime/rpc/methods/local-desktop-rpc'
 import type { PluginRuntimeRpc } from '../workers/host-api/plugin-host-runtime-call'
 import {
   pluginWorkspaceTerminal,
@@ -113,7 +110,7 @@ export function bindPluginRuntime(
   hookServer: { getStatusSnapshot(): readonly PluginAgentStatusRow[] },
   methodsOrConfig:
     | DispatcherOptions['methods']
-    | Pick<DispatcherOptions, 'methods' | 'lazyGroups'> = DEFAULT_RPC_DISPATCH_CONFIG,
+    | Pick<DispatcherOptions, 'methods' | 'lazyGroups'> = LOCAL_DESKTOP_RPC_CONFIG,
   lazyGroups?: DispatcherOptions['lazyGroups'],
   registerCleanup?: (cleanup: () => void) => void
 ): PluginRuntimeDelegate {
@@ -131,11 +128,6 @@ export function bindPluginRuntime(
   registerCleanup?.(stopOpenedTerminalPruning)
   const stopAutomationOwnershipEnd = installPluginAutomationOwnershipEnd(service, runtime)
   registerCleanup?.(stopAutomationOwnershipEnd)
-  const stopMcpServerSync = installPluginMcpServerSync(service, () => {
-    runtime.notifyMcpServersChanged()
-    void sharedMcpProcesses.reconcile(mcpHostListFolder()).catch(() => {})
-  })
-  registerCleanup?.(stopMcpServerSync)
   installPluginResidentWorkerWarmer(service)
   return delegate
 }

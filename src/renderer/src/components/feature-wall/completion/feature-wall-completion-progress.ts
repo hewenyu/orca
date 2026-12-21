@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import type { AgentsStepId } from '../../../../../shared/feature-education/explore/agents-orchestration-steps'
 import type { FeatureWallWorkflowId } from '../../../../../shared/feature-education/explore/feature-wall-workflows'
 import type { ReviewStepId } from '../../../../../shared/feature-education/explore/review-steps'
@@ -65,7 +66,9 @@ export function getFeatureWallCompletionProgress(
 
   const agentsWorkflowDone =
     input.completedWorkflows?.has('agents-orchestration') === true ||
-    (agentsVisited && usageDone && orchestrationDone && statusesDone)
+    (agentsVisited &&
+      statusesDone &&
+      (isLocalDirectorDesktop() || (usageDone && orchestrationDone)))
   const workbenchTerminalDone =
     input.completedWorkbenchSteps?.has('terminal') === true ||
     input.visitedWorkbenchSteps.has('terminal')
@@ -77,7 +80,10 @@ export function getFeatureWallCompletionProgress(
     (input.visitedWorkbenchSteps.has('browser') && input.browserUseSkillInstalled)
   const workbenchAllStepsDone =
     input.completedWorkflows?.has('workbench') === true ||
-    (workbenchVisited && workbenchTerminalDone && workbenchEditorDone && workbenchBrowserDone)
+    (workbenchVisited &&
+      workbenchTerminalDone &&
+      workbenchEditorDone &&
+      (isLocalDirectorDesktop() || workbenchBrowserDone))
   const reviewNotesDone =
     input.completedReviewSteps?.has('notes') === true || input.visitedReviewSteps.has('notes')
   const reviewPrViewDone =

@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavInstallStatus, SettingsNavSection } from './settings-navigation-types'
@@ -50,13 +51,6 @@ export const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
     members: ['agents']
   },
   {
-    id: 'accounts',
-    group: 'agents',
-    titleKey: 'auto.hooks.useSettingsNavigationMetadata.f70ac54d38',
-    titleDefault: 'AI Provider Accounts',
-    members: ['accounts']
-  },
-  {
     id: 'bots',
     group: 'agents',
     titleKey: 'settings.pages.bots',
@@ -87,16 +81,18 @@ export const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
   {
     id: 'browser-computer-use',
     group: 'agents',
-    titleKey: 'settings.pages.browserComputerUse',
-    titleDefault: 'Browser & computer use',
+    titleKey: isLocalDirectorDesktop()
+      ? 'auto.hooks.useSettingsNavigationMetadata.b35e92364b'
+      : 'settings.pages.browserComputerUse',
+    titleDefault: isLocalDirectorDesktop() ? 'Computer Use' : 'Browser & computer use',
     members: ['browser', 'computer-use']
   },
   {
     id: 'skills-mcp',
     group: 'agents',
-    titleKey: 'settings.pages.skillsMcp',
-    titleDefault: 'Skills & MCP',
-    members: ['share-skills', 'mcp-servers']
+    titleKey: 'auto.hooks.useSettingsNavigationMetadata.shareSkillsTitle',
+    titleDefault: 'Share Skills',
+    members: ['share-skills']
   },
   {
     id: 'remote-hosts',
@@ -185,8 +181,8 @@ export const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
   {
     id: 'usage-accounts',
     group: 'pinned',
-    titleKey: 'settings.pages.usageAccounts',
-    titleDefault: 'Usage & accounts',
+    titleKey: 'director.statsAndOrca',
+    titleDefault: 'Stats & Orca account',
     members: ['orca-account', 'stats']
   }
 ]

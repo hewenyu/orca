@@ -11,7 +11,6 @@ import {
   SettingsSegmentedControl,
   SettingsSwitchRow
 } from '../form-controls/SettingsFormControls'
-import { useAvailableStatusBarToggles } from '../../status-bar/composition/use-available-status-bar-toggles'
 import { getLayoutEntries, getFollowSymlinkedDirectoriesEntry } from './appearance-search'
 import {
   getSidebarEntries,
@@ -19,14 +18,7 @@ import {
   getShowPinnedWorktreesInGroupsEntry
 } from './appearance-sidebar-search'
 import { getStatusBarToggles } from './appearance-status-bar-search'
-import {
-  getUsagePercentageDisplayEntry,
-  USAGE_PERCENTAGE_DISPLAY_SETTING_ID
-} from './appearance-usage-percentage-search'
-
 import { LeftSidebarAppearanceSetting } from './LeftSidebarAppearanceSetting'
-import { getStatusBarUsageFormatEntry } from './appearance-status-bar-usage-format-search'
-import { StatusBarUsageFormatSetting } from './StatusBarUsageFormatSetting'
 import { AppearanceStatusBarToggles } from './AppearanceStatusBarToggles'
 import { WorktreeCardStyleSetting } from './WorktreeCardStyleSetting'
 
@@ -62,15 +54,9 @@ export function AppearanceWindowSidebarSection({
   const isSearching = normalizeSettingsSearchQuery(searchQuery).length > 0
   const statusBarItems = useAppStoreKey('statusBarItems')
   const toggleStatusBarItem = appStoreActions.toggleStatusBarItem
-  const usagePercentageDisplay = useAppStoreKey('usagePercentageDisplay')
-  const setUsagePercentageDisplay = appStoreActions.setUsagePercentageDisplay
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
   const setWorktreeCardMode = appStoreActions.setWorktreeCardMode
-  const visibleStatusBarToggles = useAvailableStatusBarToggles(getStatusBarToggles())
-  const usagePercentageDisplayEntry = getUsagePercentageDisplayEntry()
-  const statusBarUsageFormatEntry = getStatusBarUsageFormatEntry()
-  const statusBarUsageFormat = useAppStoreKey('statusBarUsageFormat')
-  const setStatusBarUsageFormat = appStoreActions.setStatusBarUsageFormat
+  const visibleStatusBarToggles = getStatusBarToggles()
   const leftSidebarAppearanceEntry = getLeftSidebarAppearanceEntry()
   const sidebarEntries = getSidebarEntries()
   const layoutEntries = getLayoutEntries()
@@ -86,16 +72,13 @@ export function AppearanceWindowSidebarSection({
     description: statusBarDescription,
     keywords: statusBarKeywords
   })
-  const statusBarControlMatches =
-    matchesSettingsSearch(searchQuery, usagePercentageDisplayEntry) ||
-    matchesSettingsSearch(searchQuery, statusBarUsageFormatEntry) ||
-    visibleStatusBarToggles.some((toggle) =>
-      matchesSettingsSearch(searchQuery, {
-        title: toggle.title,
-        description: toggle.description,
-        keywords: toggle.keywords
-      })
-    )
+  const statusBarControlMatches = visibleStatusBarToggles.some((toggle) =>
+    matchesSettingsSearch(searchQuery, {
+      title: toggle.title,
+      description: toggle.description,
+      keywords: toggle.keywords
+    })
+  )
   const sidebarAdvancedMatches = matchesSettingsSearch(searchQuery, [
     ...(workspaceCardLayoutEntry ? [workspaceCardLayoutEntry] : []),
     ...sidebarEntries
@@ -156,53 +139,6 @@ export function AppearanceWindowSidebarSection({
         <SettingsRow label={statusBarTitle} description={statusBarDescription} control={null} />
         {showStatusBarControls ? (
           <SettingsGroupNestedRows>
-            <SearchableSetting
-              id={USAGE_PERCENTAGE_DISPLAY_SETTING_ID}
-              title={usagePercentageDisplayEntry.title}
-              description={usagePercentageDisplayEntry.description}
-              keywords={usagePercentageDisplayEntry.keywords}
-            >
-              <SettingsRow
-                label={usagePercentageDisplayEntry.title}
-                description={usagePercentageDisplayEntry.description}
-                control={
-                  <SettingsSegmentedControl
-                    ariaLabel={usagePercentageDisplayEntry.title}
-                    value={usagePercentageDisplay}
-                    onChange={setUsagePercentageDisplay}
-                    options={[
-                      {
-                        value: 'used',
-                        label: t(
-                          'auto.components.settings.AppearanceWindowSidebarSection.usagePercentageDisplayUsed',
-                          'Used'
-                        )
-                      },
-                      {
-                        value: 'remaining',
-                        label: t(
-                          'auto.components.settings.AppearanceWindowSidebarSection.usagePercentageDisplayRemaining',
-                          'Remaining'
-                        )
-                      }
-                    ]}
-                  />
-                }
-              />
-            </SearchableSetting>
-
-            <SearchableSetting
-              title={statusBarUsageFormatEntry.title}
-              description={statusBarUsageFormatEntry.description}
-              keywords={statusBarUsageFormatEntry.keywords}
-              className="space-y-2"
-            >
-              <StatusBarUsageFormatSetting
-                format={statusBarUsageFormat}
-                onChange={setStatusBarUsageFormat}
-              />
-            </SearchableSetting>
-
             <AppearanceStatusBarToggles
               toggles={visibleStatusBarToggles}
               statusBarItems={statusBarItems}

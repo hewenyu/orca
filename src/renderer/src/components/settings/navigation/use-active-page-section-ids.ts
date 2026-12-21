@@ -4,17 +4,13 @@ import { findSettingsPageRow, type SettingsPageRow } from './settings-pages'
 
 // A page stacks all its sections; search results and sub-pages still show only the picked one.
 export function useActivePageSectionIds(
-  model: Pick<
-    SettingsStoreModel,
-    'activeSectionId' | 'generalSubPage' | 'mcpServerSubPage' | 'settingsSearchQuery'
-  >,
+  model: Pick<SettingsStoreModel, 'activeSectionId' | 'generalSubPage' | 'settingsSearchQuery'>,
   pageRows: readonly SettingsPageRow[]
 ): readonly string[] {
   const { activeSectionId } = model
   const showsSingleSection =
     model.settingsSearchQuery.trim() !== '' ||
-    (activeSectionId === 'general' && model.generalSubPage !== null) ||
-    (activeSectionId === 'mcp-servers' && model.mcpServerSubPage !== null)
+    (activeSectionId === 'general' && model.generalSubPage !== null)
   return useMemo(() => {
     const page = showsSingleSection ? undefined : findSettingsPageRow(pageRows, activeSectionId)
     return page?.members.some((section) => section.id === activeSectionId)

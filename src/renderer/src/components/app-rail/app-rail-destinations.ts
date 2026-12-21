@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import { appStoreActions } from '@/store/actions'
 import type { AppState } from '@/store/types'
 import { useAppStore } from '@/store/index'
@@ -66,6 +67,9 @@ export function isRailDestinationShown(
   s: Pick<AppState, 'settings'> & Partial<Pick<AppState, 'appRailPreview'>>,
   id: AppRailDestinationId
 ): boolean {
+  if (id === 'mobile' && isLocalDirectorDesktop()) {
+    return false
+  }
   if (id === 'skills' && !s.settings?.skillsPageAvailable) {
     return false
   }

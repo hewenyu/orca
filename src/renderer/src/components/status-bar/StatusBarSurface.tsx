@@ -1,4 +1,3 @@
-import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { withShortcutHint } from '@/lib/keyboard/with-shortcut-hint'
 import { PanelsTopLeft } from 'lucide-react'
 import React, { useState } from 'react'
@@ -14,7 +13,6 @@ import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/components/floating-terminal/w
 import { FloatingTerminalIconContextMenu } from '@/components/floating-terminal/trigger/FloatingTerminalIconContextMenu'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import { useStatusBarController } from './composition/use-status-bar-controller'
-import { StatusBarUsageArea } from './StatusBarUsageArea'
 import { attachSidewaysWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { GitBlameStatusSegment } from './GitBlameStatusSegment'
@@ -39,21 +37,6 @@ const PortsStatusSegment = lazyWithPreload(() =>
     default: module.PortsStatusSegment
   }))
 )
-const SshStatusSegment = lazyWithPreload(() =>
-  import('./host-connections/SshStatusSegment').then((module) => ({
-    default: module.SshStatusSegment
-  }))
-)
-
-function RemoteHostStatus(): React.JSX.Element | null {
-  const hasHosts = useAppStoreFields(
-    ['sshTargetLabels', 'runtimeEnvironments'],
-    ({ sshTargetLabels, runtimeEnvironments }) =>
-      sshTargetLabels.size > 0 || runtimeEnvironments.length > 0
-  )
-  return hasHosts ? <SshStatusSegment.WithFallback fallback={null} /> : null
-}
-
 export type StatusBarProps = {
   floatingTerminalOpen: boolean
 }
@@ -81,8 +64,7 @@ export function StatusBarSurface({
     showFloatingWorkspaceAttentionDot,
     showGitBlame,
     showPorts,
-    showResourceUsage,
-    showSsh
+    showResourceUsage
   } = controller
   return (
     <div
@@ -105,7 +87,6 @@ export function StatusBarSurface({
       }}
     >
       {!isPairedWebClientWindow() ? <PluginStatusBarItems alignment="left" /> : null}
-      <StatusBarUsageArea controller={controller} />
 
       {/* Why: attention segments shrink only after usage reaches its minimum, then scroll instead of
           compressing; the row's padding keeps edge badges and focus rings inside the scroll box. */}
@@ -124,7 +105,6 @@ export function StatusBarSurface({
           {petEnabled ? <PetStatusSegment.WithFallback fallback={null} /> : null}
           {showResourceUsage ? <ResourceUsageStatusSegment.WithFallback fallback={null} /> : null}
           {showPorts ? <PortsStatusSegment.WithFallback fallback={null} /> : null}
-          {showSsh ? <RemoteHostStatus /> : null}
           {showFloatingTerminalToggle && (
             <FloatingTerminalIconContextMenu currentLocation="status-bar" className="relative">
               <Tooltip>
@@ -147,11 +127,10 @@ export function StatusBarSurface({
                   >
                     <PanelsTopLeft className="size-3.5" />
                     {showFloatingWorkspaceAttentionDot ? (
-                      // Why: amber = Orca's "needs attention" convention; ring matches the fill so the dot reads on the icon.
                       <span
                         aria-hidden
                         data-floating-terminal-attention
-                        className="pointer-events-none absolute right-0.5 top-0.5 size-1.5 rounded-full bg-amber-500 ring-1 ring-secondary"
+                        className="pointer-events-none absolute right-0.5 top-0.5 size-1.5 rounded-full bg-status-warning ring-1 ring-secondary"
                       />
                     ) : null}
                   </button>

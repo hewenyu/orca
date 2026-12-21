@@ -4,7 +4,6 @@ import {
   GitFork,
   KeyRound,
   Laptop,
-  Plug,
   Settings2,
   ShieldCheck,
   Terminal
@@ -25,7 +24,6 @@ export type ProjectSettingsSubpage =
   | 'worktrees'
   | 'hosts'
   | 'agents'
-  | 'mcp'
   | 'source-control'
 
 export function resolveProjectSubPage(
@@ -46,9 +44,6 @@ export function resolveProjectSubPage(
   if (sectionId.endsWith('-icon')) {
     return 'general'
   }
-  if (sectionId.includes('mcp')) {
-    return 'mcp'
-  }
   return null
 }
 
@@ -67,9 +62,7 @@ export function getProjectSubPageTitle(subpage: ProjectSettingsSubpage, t: Trans
     case 'hosts':
       return t('settings.project.hub.hosts', 'Hosts & runtime')
     case 'agents':
-      return t('settings.project.hub.agents', 'Agent trust & browser')
-    case 'mcp':
-      return t('settings.project.hub.mcp', 'MCP servers')
+      return t('director.projectTrust', 'Agent trust')
     case 'source-control':
       return t('settings.project.hub.sourceControl', 'Source Control & GitHub')
   }
@@ -142,8 +135,8 @@ export function ProjectSettingsHub({
         <SettingsGroup
           title={t('settings.project.hub.contextGroup', 'Project context')}
           description={t(
-            'settings.project.hub.contextGroupDesc',
-            'Code, secrets, MCP servers, and setup hooks provided to workspaces, bots, and sandboxes.'
+            'director.projectContext',
+            'Code, secrets and setup hooks for this project.'
           )}
         >
           {project ? (
@@ -170,15 +163,6 @@ export function ProjectSettingsHub({
               onClick={() => onOpenSubpage('secrets')}
             />
           ) : null}
-          <SettingsNavigationRow
-            icon={<Plug className="size-4" />}
-            title={t('settings.project.hub.mcp', 'MCP servers')}
-            description={t(
-              'settings.project.hub.mcpDesc',
-              'Inherits global MCP servers; toggle overrides for this project'
-            )}
-            onClick={() => onOpenSubpage('mcp')}
-          />
           {hooksSupported ? (
             <SettingsNavigationRow
               icon={<Terminal className="size-4" />}
@@ -222,10 +206,10 @@ export function ProjectSettingsHub({
         ) : null}
         <SettingsNavigationRow
           icon={<ShieldCheck className="size-4" />}
-          title={t('settings.project.hub.agents', 'Agent trust & browser')}
+          title={t('director.projectTrust', 'Agent trust')}
           description={t(
-            'settings.project.hub.agentsDesc',
-            'Folder trust policy and shared browser profile'
+            'director.projectTrustDescription',
+            'Control folder trust for local agents.'
           )}
           onClick={() => onOpenSubpage('agents')}
         />

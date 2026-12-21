@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import React from 'react'
 import { BookOpen, CalendarClock, EyeOff, Files, Search, Smartphone } from 'lucide-react'
 import { useAppStore } from '@/store/index'
@@ -25,7 +26,7 @@ export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
 ): boolean {
   // Default-off: existing profiles without a choice were migrated to an explicit true on load.
-  return settings?.showMobileButton === true
+  return !isLocalDirectorDesktop() && settings?.showMobileButton === true
 }
 
 export function shouldShowAutomationsButton(

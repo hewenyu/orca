@@ -1,7 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { createStore, type StateCreator } from 'zustand'
 import { createEmptyRateLimitState } from '../../../../../shared/agent-usage/rate-limits/rate-limit-state-factory'
-import { createRateLimitSlice, type RateLimitSlice } from '../../../store/slices/usage/rate-limits'
 import { RuntimeRpcCallError } from '../../../runtime/rpc/calls/runtime-rpc-result'
 import { callRuntimeResult } from '../../runtime/client/web-runtime-calls'
 import { createRateLimitsApi } from './web-rate-limits-api'
@@ -60,7 +58,7 @@ const CLAUDE_RPC = [
   30_000
 ] as const
 
-it('shares pendingClaudeRefresh per environment separately from broad refresh, falls back on invalid_argument, and sends one web RPC through the store while keeping desktop sequential', async () => {
+it('shares pendingClaudeRefresh per environment separately from broad refresh and falls back on invalid_argument', async () => {
   const [api, mock] = [createRateLimitsApi(), vi.mocked(callRuntimeResult)]
   const host = { runtime: 'host' as const, wslDistro: null }
   const empty = () => ({ rateLimits: createEmptyRateLimitState() })
@@ -99,25 +97,4 @@ it('shares pendingClaudeRefresh per environment separately from broad refresh, f
     CLAUDE_RPC,
     ['accounts.list', { refreshUsage: true, displayedAccounts: ['claude'] }, 30_000]
   ])
-
-  mock.mockClear()
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: createRateLimitSlice reads and updates only its own RateLimitSlice fields.
-  const store = createStore(createRateLimitSlice as unknown as StateCreator<RateLimitSlice>)
-  try {
-    vi.stubGlobal('window', { api: { rateLimits: api } })
-    await store.getState().refreshProviderUsage('claude')
-    expect(mock.mock.calls).toEqual([CLAUDE_RPC])
-    await store.getState().refreshProviderUsage('claude')
-    expect(mock).toHaveBeenCalledTimes(2)
-    const order: string[] = []
-    const desktop = {
-      refreshClaudeForTarget: async () => (order.push('active'), createEmptyRateLimitState()),
-      fetchInactiveClaudeAccounts: async () => void order.push('inactive')
-    }
-    vi.stubGlobal('window', { api: { rateLimits: desktop } })
-    await store.getState().refreshProviderUsage('claude')
-    expect(order).toEqual(['active', 'inactive'])
-  } finally {
-    vi.unstubAllGlobals()
-  }
 })

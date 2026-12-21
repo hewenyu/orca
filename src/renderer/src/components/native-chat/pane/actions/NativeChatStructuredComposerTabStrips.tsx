@@ -3,7 +3,6 @@ import type { StructuredAgentSessionThreadGoal } from '../../session/goals/use-s
 import type { NativeChatImageRuntimeContext } from '../../media/images/native-chat-image-runtime-context'
 import { NativeChatTextAttachments } from '../../media/text/NativeChatTextAttachments'
 import type { NativeChatStructuredComposerTransport } from '../../composer/submit/native-chat-structured-composer-transport'
-import { NativeChatMcpTray } from '../../mcp/NativeChatMcpTray'
 import { NativeChatComposerTrayStack } from '../../composer/tray/NativeChatComposerTrayStack'
 import { NativeChatQueuedMessageList } from '../../queue/NativeChatQueuedMessageList'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -43,7 +42,6 @@ export function NativeChatStructuredComposerTrayStack(props: {
   )
 }
 
-/** The strips on the composer's top edge: the thread goal, then `/mcp`'s tray. */
 export function NativeChatStructuredComposerTabStrips(props: {
   target: RuntimeClientTarget
   focusComposer: () => void
@@ -55,25 +53,7 @@ export function NativeChatStructuredComposerTabStrips(props: {
   turnId: string | null
   workingStartedAt: number | null | undefined
 }): React.JSX.Element {
-  const mcpPanel = props.transport.mcpPanel
-  return (
-    <>
-      <NativeChatStructuredGoalStrip {...props} sessionId={props.transport.sessionId} />
-      {mcpPanel?.isOpen && !props.transport.sessionPending ? (
-        <NativeChatMcpTray
-          sessionId={props.transport.sessionId}
-          target={props.target}
-          agent={mcpPanel.agent}
-          agentLabel={mcpPanel.agentLabel}
-          opens={mcpPanel.opens}
-          onClose={() => {
-            mcpPanel.close()
-            props.focusComposer()
-          }}
-        />
-      ) : null}
-    </>
-  )
+  return <NativeChatStructuredGoalStrip {...props} sessionId={props.transport.sessionId} />
 }
 
 function NativeChatStructuredGoalStrip(props: {

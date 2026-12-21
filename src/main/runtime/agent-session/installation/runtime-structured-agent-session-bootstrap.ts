@@ -34,7 +34,6 @@ import { workerDockSourceOfSession } from '../../orchestration/dock/worker-dock-
 import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
-import { hostAntigravityChatCanSwitchAccount } from '../../../antigravity/antigravity-chat-can-switch-account'
 import { acpAutoVersionFallbackAllowed } from '../../../acp/launch/acp-launch-registry'
 import type { StructuredAgentSessionStatusSink } from '../../../native-chat/agent-session-wire/observations/structured-agent-session-status-ownership'
 import { workspaceRecordGone } from '../../workspaces/catalog/workspace-record-gone'
@@ -180,13 +179,6 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       },
       launchAccountHome: (record, purpose) =>
         context.resolveStructuredAgentLaunchAccountHome(record, purpose),
-      resolveSwitchAccountHome: (agent, record, permissionMode) =>
-        context.resolveStructuredAgentSwitchAccountHome(agent, record, permissionMode),
-      canSwitchAntigravityAccount: (record) =>
-        hostAntigravityChatCanSwitchAccount(
-          record,
-          context.requireStore().getSettings().antigravityChatAuth
-        ),
       prepareLaunchAccountHome: (record, launchDirectory) =>
         context.prepareStructuredAgentLaunchAccountHome(record, launchDirectory),
       prepareSelectedCodexHomeForChat: () => context.prepareSelectedCodexHomeForChat(),

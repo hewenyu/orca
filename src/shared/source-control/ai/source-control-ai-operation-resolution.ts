@@ -1,3 +1,4 @@
+import { isLocalAgent } from '../../agent-launch/catalog/local-agents'
 import { isGlobalAiTextAction } from './recipes/source-control-ai-actions'
 import {
   CUSTOM_AGENT_ID,
@@ -207,7 +208,7 @@ export function resolveSourceControlAiForOperation(
           input.settings.defaultTuiAgent,
           input.settings.disabledTuiAgents
         )
-  if (!resolvedAgent || isCustomAgentId(resolvedAgent)) {
+  if (!isLocalAgent(resolvedAgent)) {
     return agentUnsupported()
   }
   const spec = getCommitMessageAgentSpec(resolvedAgent)

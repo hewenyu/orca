@@ -50,7 +50,10 @@ it('refuses pairing administration through a saved environment before opening a 
       expect(process.exitCode).toBe(1)
       expect(JSON.parse(output.mock.lastCall![0])).toMatchObject({
         ok: false,
-        error: { code: 'forbidden', message: expect.stringContaining('in a shell on the server') }
+        error: {
+          code: 'invalid_argument',
+          message: expect.stringContaining('Unknown command: pair')
+        }
       })
     }
     expect(connections).toBe(0)

@@ -3,7 +3,6 @@ import React from 'react'
 import { Plus } from 'lucide-react'
 import { AddConnectorButton } from '@/components/bots/AddConnectorButton'
 import { BotAppBrandLogo } from '@/components/bots/apps/BotAppBrandLogo'
-import { BotToolAppRow } from '@/components/bots/apps/BotToolAppRow'
 import {
   type BotConnectorEntry,
   useBotConnectorInventory
@@ -90,7 +89,7 @@ function BotConnectorEntryCard({
     case 'composio-problem':
       return <BotComposioProblemRow bot={bot} problem={entry.problem} title={title} />
     case 'app':
-      return <BotToolAppRow bot={bot} entry={entry} title={title} />
+      return null
   }
 }
 

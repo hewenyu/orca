@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import {
   useBundledSkillInstallAction,
   type BundledSkillInstallActionState
@@ -29,6 +30,7 @@ import {
   onboardingFeatureSetupRunTelemetry,
   onboardingFeatureSetupSkillNames,
   runOnboardingFeatureSetup,
+  supportedSetup,
   type OnboardingFeatureSetupId,
   type OnboardingFeatureSetupSelection
 } from '../../../onboarding/onboarding-feature-setup'
@@ -77,11 +79,12 @@ function AgentCapabilitiesSetupForRuntime(
     DEFAULT_ONBOARDING_FEATURE_SETUP_SELECTION
   )
   const featureSetup = useMemo(
-    () => ({
-      ...requestedSetup,
-      ...(computerUseBlocked ? { computerUse: false } : {}),
-      ...(browserUseBlocked ? { browserUse: false } : {})
-    }),
+    () =>
+      supportedSetup({
+        ...requestedSetup,
+        ...(computerUseBlocked ? { computerUse: false } : {}),
+        ...(browserUseBlocked ? { browserUse: false } : {})
+      }),
     [browserUseBlocked, computerUseBlocked, requestedSetup]
   )
   const [setupBusyLabel, setSetupBusyLabel] = useState<string | null>(null)
@@ -351,9 +354,10 @@ function AgentCapabilitySetupChecklist(props: {
   const t = useTranslate()
   return (
     <section className="mt-6">
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className={cn('grid gap-3', !isLocalDirectorDesktop() && 'md:grid-cols-3')}>
         {AGENT_CAPABILITY_SETUP_ROWS.filter(
           (row) =>
+            (!isLocalDirectorDesktop() || row.id === 'computerUse') &&
             (!props.computerUseBlocked || row.id !== 'computerUse') &&
             (!props.browserUseBlocked || row.id !== 'browserUse')
         ).map((row) => {

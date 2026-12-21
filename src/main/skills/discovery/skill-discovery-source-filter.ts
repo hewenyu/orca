@@ -1,3 +1,4 @@
+import { isLocalAgent } from '../../../shared/agent-launch/catalog/local-agents'
 import type { SkillSourceKind } from '../../../shared/skills/discovery/skills'
 import type { SkillScanRoot } from './skill-discovery-sources'
 
@@ -19,6 +20,9 @@ export function rootMayContainSourceKind(
   root: SkillScanRoot,
   sourceKinds: readonly SkillSourceKind[] | undefined
 ): boolean {
+  if (root.owner !== null && !isLocalAgent(root.owner)) {
+    return false
+  }
   if (!sourceKinds?.length) {
     return true
   }

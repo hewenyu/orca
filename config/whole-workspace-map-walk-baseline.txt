@@ -22,7 +22,6 @@
 1 src/renderer/src/components/status-bar/resources/workspace-attribution/merge-snapshot-and-sessions.ts
 4 src/renderer/src/components/status-bar/resources/workspace-attribution/resource-session-bindings.ts
 2 src/renderer/src/components/tab-bar/pane-actions/tab-move-to-pane-column.ts
-1 src/renderer/src/components/terminal-pane/account-restart/detached/codex-detached-pane-restart.ts
 1 src/renderer/src/components/terminal-pane/context-menu/open-terminal-beside-tab.ts
 1 src/renderer/src/components/terminal-pane/host-state/terminal-pane-claude-target.ts
 1 src/renderer/src/components/terminal-pane/layout/ownership/use-terminal-pane-layout-bindings.ts
@@ -44,7 +43,6 @@
 1 src/renderer/src/hooks/ipc-events/browser/browser-tab-split-placement.ts
 2 src/renderer/src/hooks/ipc-events/terminal/terminal-ui-routing-ipc-bridge.ts
 1 src/renderer/src/lib/agent-session/accounts/claude/claude-pane-inventory.ts
-1 src/renderer/src/lib/agent-session/accounts/codex/codex-stale-pane-sweep.ts
 2 src/renderer/src/lib/agent-session/history/session-names/terminal-session-name-sync.ts
 2 src/renderer/src/lib/agent-session/history/title-sync/ai-vault-tab-title-placement-inputs.ts
 2 src/renderer/src/lib/agent-session/history/title-sync/ai-vault-tab-title-sync-inputs.ts

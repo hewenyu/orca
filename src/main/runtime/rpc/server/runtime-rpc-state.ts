@@ -2,10 +2,7 @@ import { randomBytes } from 'node:crypto'
 import type { RuntimeTransportMetadata } from '../../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { RpcDispatcher } from '../dispatcher'
-import {
-  DEFAULT_LAZY_RPC_METHOD_GROUPS,
-  EAGER_RPC_METHODS
-} from '../methods/eager-rpc-method-registry'
+import { LOCAL_DESKTOP_RPC_CONFIG } from '../methods/local-desktop-rpc'
 import type { RpcTransport } from '../transport'
 import type { WebSocket } from 'ws'
 import type { DeviceRegistry } from './pairing/device-registry'
@@ -176,8 +173,8 @@ export class RuntimeRpcState {
     methods
   }: OrcaRuntimeRpcServerOptions) {
     this.runtime = runtime
-    const registeredMethods = methods ?? EAGER_RPC_METHODS
-    const lazyGroups = methods ? [] : DEFAULT_LAZY_RPC_METHOD_GROUPS
+    const registeredMethods = methods ?? LOCAL_DESKTOP_RPC_CONFIG.methods
+    const lazyGroups = methods ? [] : LOCAL_DESKTOP_RPC_CONFIG.lazyGroups
     this.dispatcher = new RpcDispatcher({ runtime, methods: registeredMethods, lazyGroups })
     // By declaration, so every subscription, current or future, is classified the same way.
     this.streamingMethods = new Set([

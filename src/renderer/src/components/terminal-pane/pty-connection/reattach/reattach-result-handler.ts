@@ -8,8 +8,6 @@ import { isRemoteRuntimePtyId } from '../../../../../../shared/remote-runtime/re
 import { scheduleRuntimeGraphSync } from '@/runtime/sync-runtime-graph/graph-sync-scheduler'
 import type { PtyBufferSnapshot, PtyConnectResult } from '../../pty-transport/pty-transport-types'
 import { warnTerminalLifecycleAnomaly } from '../../layout/reconciliation/terminal-lifecycle-diagnostics'
-// Inspect stale-account state only after a concrete PTY attaches.
-import { notifyCodexPaneBoundForStaleSweep } from '@/lib/agent-session/accounts/codex/codex-stale-pane-sweep'
 import { useAppStore } from '@/store/index'
 import { resolveHiddenRestoreScrollbackRows } from '../../snapshots/terminal-hidden-restore-scrollback'
 import { shouldIgnoreStalePanePtyLayoutBinding } from './pane-pty-layout-binding'
@@ -241,7 +239,6 @@ export function bindHandleReattachResult(sessionBag: ConnectPanePtySession): voi
     // Keep layout sync after the identity commit; replacement paths are atomic.
     session.syncPanePtyLayoutBinding(ptyId)
     useAppStore.getState().restoreAgentPaneAuthority?.(session.cacheKey)
-    notifyCodexPaneBoundForStaleSweep(ptyId)
     session.agentCompletionCoordinator.startProcessTracking()
     session.sampleVisiblePaneForegroundAgent()
     seedMainLaunchStatus(sessionBag, ptyId)

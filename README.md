@@ -2,6 +2,10 @@
   <a href="https://orca.dev"><img src="resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca
 </h1>
 
+> **Local two-layer orchestration branch** · [中文使用指南](docs/readme/two-layer-orchestration.md)
+>
+> Run this branch from source for a single director, local agy / Claude Code / Codex slots, and per-worktree Create and Develop workflows. Multiple roles can share a harness and model. Each gets an independent process and may use its own native subagents. Configure AI accounts and MCP in the harness. The downloads and product descriptions below refer to upstream Orca.
+
 <p align="center">
   <a href="https://github.com/stablyai/orca"><img src="https://img.shields.io/github/stars/stablyai/orca?style=flat&amp;label=%E2%98%85&amp;color=08C" alt="GitHub stars" /></a>
   <a href="https://github.com/stablyai/orca/releases"><img src="docs/assets/readme-downloads.svg" alt="Total downloads across all releases" /></a>

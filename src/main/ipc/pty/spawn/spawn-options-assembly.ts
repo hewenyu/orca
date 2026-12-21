@@ -7,21 +7,18 @@ import {
 } from '../../../../shared/shell/launch/windows-terminal-shell'
 import { resolveEffectiveWindowsTerminalShellAsync } from '../../../pty/shell-startup/git-bash'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
+import { isLocalAgent } from '../../../../shared/agent-launch/catalog/local-agents'
 import { withCodexStartupImageCommand } from '../../../../shared/agent-launch/startup/codex-startup-image-command'
-import { prepareOpenCodePtyLaunch } from '../../../opencode/opencode-pty-launch'
 import { planCodexNoDaemonLaunch } from '../../../pty/shell-startup/codex-no-daemon-launch-command'
 import { applyAgentWorkspaceTrustToSpawn } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
 import type { PtySpawnOptions } from '../../../providers/pty/provider-contract'
 import type { CodexAccountSelectionTarget } from '../../../../shared/agent-accounts/codex/codex-selection-lane'
 import { getStartupTerminalIngressIntent } from '../host-env/terminal-startup-color-query-replies'
-import { promoteAgentTeamsShimPath } from '../host-env/path'
 import { resolveConfiguredTerminalShellArgs } from '../host-env/configured-terminal-shell-args'
 import { ptySizes } from '../delivery/visibility-state'
 import { shouldSeedPreAttachPtySize } from '../delivery/attached-pty-size'
 import { applyTerminalImageEnvironment } from './terminal-image-environment'
 import type { TerminalMcpPaneLaunch } from '../../../mcp-servers/terminal/terminal-mcp-launch'
-import { withSpawnTerminalMcpServers } from '../../../mcp-servers/terminal/terminal-mcp-spawn-step'
 import { planClaudeRootLaunch } from '../../../../shared/agent-launch/permissions/claude-root-bypass-launch'
 import { injectTerminalProjectEnv } from './terminal-project-env'
 import { withClaudeForkResumeFallback } from './claude-fork-resume-fallback'
@@ -48,7 +45,6 @@ export type PtySpawnLaunchOptionsInput = {
     resumeProviderSession?: PtySpawnIpcArgs['resumeProviderSession']
   }
   env: Record<string, string> | undefined
-  /** Mutated: OpenCode prep may add the keys its launch must drop. */
   envToDelete: string[]
   launchCommand: string | undefined
   cwd: string | undefined
@@ -67,7 +63,6 @@ export type PtySpawnLaunchOptionsInput = {
   sessionId: string | undefined
   /** Each lane's own admission rule for which caller intents reach the provider. */
   spawnIntent: PtySpawnOptions['spawnIntent']
-  /** Host history is sampled before preparation; otherwise read it after OpenCode preparation. */
   historyIsolationEnabled?: boolean
   headlessHost?: boolean
   getSettings?: () => GlobalSettings | undefined
@@ -79,12 +74,14 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
   spawnOptions: PtySpawnOptions
   env: Record<string, string> | undefined
   launchCommand: string | undefined
-  /** What the host's MCP server list gave the pane; null when it was left as main leaves it. */
   terminalMcp: TerminalMcpPaneLaunch | null
 }> {
   const { args } = input
   const connectionId = args.connectionId ?? undefined
-  const launchAgent = isTuiAgent(args.launchAgent) ? args.launchAgent : undefined
+  if (args.launchAgent != null && !isLocalAgent(args.launchAgent)) {
+    throw new Error('Unsupported agent. Choose Claude Code, Codex or Antigravity.')
+  }
+  const launchAgent = args.launchAgent ?? undefined
   const isLocalHostShell = !connectionId && input.codexRuntime !== 'wsl'
   const shouldResolveLocalGitBash = isLocalHostShell && input.expectedWslDistro === null
   const resolveLocalShell = (shell: string | undefined) =>
@@ -107,21 +104,8 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
       terminalWindowsShell: effectiveWindowsShell
     })
   )
-  const openCodeLaunch = await prepareOpenCodePtyLaunch({
-    command: input.launchCommand,
-    agent: launchAgent,
-    env: input.env,
-    envToDelete: input.envToDelete,
-    cwd: input.cwd,
-    connectionId,
-    isFreshLaunch: !input.preAdoptedStablePane && input.launchCommand !== undefined,
-    shell,
-    ...(input.codexRuntime === 'wsl'
-      ? { wsl: { distro: input.expectedWslDistro ?? undefined } }
-      : {})
-  })
   const settings = input.getSettings?.()
-  const env = { ...openCodeLaunch.env }
+  const env = { ...input.env }
   const inlineImagesEnabled = applyTerminalImageEnvironment(
     env,
     input.envToDelete,
@@ -129,18 +113,17 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
     settings?.terminalInlineImages,
     input.headlessHost
   )
-  const mcp = await withSpawnTerminalMcpServers(input, {
+  const resumedCommand = await withClaudeForkResumeFallback(
+    input,
+    input.launchCommand,
     launchAgent,
-    command: await withClaudeForkResumeFallback(input, openCodeLaunch.command, launchAgent, shell),
-    env,
-    shell,
-    connectionId
-  })
+    shell
+  )
   const pluginDir = !connectionId ? env.ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR : undefined
   const viewedCommand =
-    pluginDir && mcp.command
-      ? withClaudeAgentViewPlugin(mcp.command, pluginDir, shell)
-      : mcp.command
+    pluginDir && resumedCommand
+      ? withClaudeAgentViewPlugin(resumedCommand, pluginDir, shell)
+      : resumedCommand
   // Claude exits as root on its bypass switch; only a shell on this host shares main's uid.
   const rootLaunch = planClaudeRootLaunch({
     command: viewedCommand,
@@ -150,7 +133,6 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
     env: [env, process.env]
   })
   const launchCommand = rootLaunch?.command ?? viewedCommand
-  promoteAgentTeamsShimPath(env, input.requestedAgentTeamsPath)
   const spawnOptions: PtySpawnOptions = {
     cols: args.cols,
     rows: args.rows,
@@ -257,7 +239,7 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
         : undefined
     }
   }
-  return { spawnOptions, env, launchCommand, terminalMcp: mcp.pane }
+  return { spawnOptions, env, launchCommand, terminalMcp: null }
 }
 
 export type PtySpawnSizeSeed = {

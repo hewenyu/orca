@@ -14,8 +14,7 @@ import {
   Shield,
   Smile,
   Trash2,
-  Users,
-  Wrench
+  Users
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -46,7 +45,6 @@ import {
   tidyUpValue,
   whoCanAskValue
 } from '../bot-settings-row-states'
-import { useBotTools } from '../bot-tool-checks'
 import { useDeleteBot } from '../use-delete-bot'
 import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { BotShareFlow } from '../sharing/BotShareFlow'
@@ -168,7 +166,6 @@ function AccessGroup({
 }): React.JSX.Element {
   const t = useTranslate()
   const values = useAccessValues(bot)
-  const { view } = useBotTools(bot, 'finished')
   const repos = useAppStoreKey('repos')
   const own = useBotOwnSkills(bot)
   const skills = countValue(
@@ -194,17 +191,6 @@ function AccessGroup({
         value={values.whoCanAsk}
         page="who-can-ask"
         onOpen={() => open('who-can-ask')}
-      />
-      <SettingsInsetRow
-        icon={<Wrench />}
-        title={t('settings.bots.tools.title', 'Tools')}
-        value={
-          view.status === 'ready'
-            ? countValue(view.tools.own.length + view.tools.inherited.length)
-            : null
-        }
-        page="tools"
-        onOpen={() => open('tools')}
       />
       <SettingsInsetRow
         icon={<BookOpen />}

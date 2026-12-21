@@ -11,7 +11,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('reports a chat-only installed agent as runnable under terminal default', async () => {
+it('limits chat-only installations to supported local agents even when a stale host reports more', async () => {
   const runtime = new OrcaRuntimeService()
   vi.spyOn(runtime, 'requireStore').mockReturnValue(
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: hostBotAgentChoices reads only agentDefaultSurface, defaultTuiAgent, disabledTuiAgents, and nativeChatProviders.
@@ -21,6 +21,7 @@ it('reports a chat-only installed agent as runnable under terminal default', asy
   )
   vi.spyOn(runtime, 'subscribeStructuredAgentAvailability').mockImplementation((read) => {
     read([
+      { agent: 'claude', state: 'available', chatProgram: 'available' },
       { agent: 'dsh', state: 'available', chatProgram: 'available' },
       { agent: 'copilot', state: 'available', chatProgram: 'installable' },
       { agent: 'grok', state: 'refused', reason: 'too-old', chatProgram: 'available' }
@@ -29,11 +30,12 @@ it('reports a chat-only installed agent as runnable under terminal default', asy
   })
 
   const choices = await hostBotAgentChoices(runtime)
-  expect(choices.agents).toEqual(['dsh'])
-  expect(choices.defaultAgent).toBe('dsh')
-  expect(choices.newChatAgents).toEqual([{ agent: 'dsh' }])
+  expect(choices.agents).toEqual(['claude'])
+  expect(choices.defaultAgent).toBe('claude')
+  expect(choices.newChatAgents).toEqual([{ agent: 'claude' }])
   expect(choices.unavailable.dsh).toBeUndefined()
-  expect(choices.unavailable.copilot).toBe('not-installed')
-  expect(await hostOffersNewChatAgent(runtime, 'dsh')).toBe(true)
+  expect(choices.unavailable.copilot).toBeUndefined()
+  expect(await hostOffersNewChatAgent(runtime, 'claude')).toBe(true)
+  expect(await hostOffersNewChatAgent(runtime, 'dsh')).toBe(false)
   expect(await hostOffersNewChatAgent(runtime, 'copilot')).toBe(false)
 })

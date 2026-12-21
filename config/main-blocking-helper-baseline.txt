@@ -586,7 +586,6 @@
 1 src/main/ipc/pty/register-handlers.ts
 1 src/main/ipc/pty/register-headless-runtime.ts
 1 src/main/ipc/pty/spawn/spawn-begin.ts
-1 src/main/ipc/pty/spawn/spawn-options-assembly.ts
 1 src/main/ipc/register-core-handlers/lazy-account-and-diagnostic-ipc-handlers.ts # diagnostics charge moved from direct registration; the module imports on first invoke, so mkdirSync never runs at boot
 2 src/main/ipc/register-core-handlers/lazy-rare-ipc-handlers.ts # charges moved from register-core-handlers; handlers import on first invoke, so the blocking helpers never run at boot
 2 src/main/ipc/register-core-handlers/lazy-setup-ipc-handlers.ts # cli and shell handler charges moved from register-core-handlers; modules import on first invoke, never at boot
@@ -835,7 +834,7 @@
 13 src/main/orcad/instance-lock/orcad-stale-lock-reclaim.ts # one-shot CLI reclaim tool: +1 for the ended-PID-namespace verdict a normal WSL host start would reach
 1 src/main/orcad/instance-lock/orcad-wsl-holder-release.ts
 2 src/main/orcad/launcher.ts
-10 src/main/orcad/main.ts # +1 one-shot: `--orcad-native-preflight` prints one report and exits; the same node-pty check ran before behind a dynamic import this ratchet could not see
+5 src/main/orcad/main.ts # +1 one-shot: `--orcad-native-preflight` prints one report and exits; the same node-pty check ran before behind a dynamic import this ratchet could not see
 1 src/main/orcad/migration/orcad-migration-destination-capabilities.ts
 3 src/main/orcad/migration/orcad-migration-wsl-destination.ts
 2 src/main/orcad/native-runtime/node-pty-prebuilt-slot.ts
@@ -1265,7 +1264,7 @@
 10 src/main/startup/pty-startup/main-process-pty-startup.ts
 4 src/main/startup/quit/appimage-mount-exit.ts # moved from appimage-crashpad-handler-exit.ts (net -2 across quit/crashpad); Node exit hook requires sync /proc reads (#18200)
 5 src/main/startup/runtime-startup/launch-serve-mode.ts # one-shot headless serve startup split out of main-process-runtime-launch.ts for lazy desktop boot (net -1)
-8 src/main/startup/runtime-startup/main-process-runtime-launch.ts
+4 src/main/startup/runtime-startup/main-process-runtime-launch.ts
 3 src/main/startup/runtime-startup/main-process-runtime-service.ts
 1 src/main/startup/serve-launch/headless-serve-ssh-registration.ts
 3 src/main/startup/serve-launch/main-process-serve.ts
@@ -1324,7 +1323,7 @@
 1 src/main/webhooks/webhook-call-runs.ts
 1 src/main/webhooks/webhook-host-ledger.ts
 2 src/main/webhooks/webhook-host-newer-agent-hooks.ts # the ledger's two secure writes, moved out of webhook-host-ledger.ts (its count dropped by 2)
-5 src/main/window/attach-main-window-services.ts
+4 src/main/window/attach-main-window-services.ts
 2 src/main/window/createMainWindow.ts # superseded-session unlink on a rare memory-only sign-in or rotation stays ordered with the sync saves, sign-out and quit flush (#44285)
 3 src/main/window/desktop-integration/app-icon.ts
 1 src/main/window/desktop-integration/custom-app-icon.ts

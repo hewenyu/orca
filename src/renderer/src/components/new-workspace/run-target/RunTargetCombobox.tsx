@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import React, { useCallback, useMemo, useState } from 'react'
 import { Settings } from 'lucide-react'
 import { Popover, PopoverContent } from '@/components/ui/popover'
@@ -70,8 +71,9 @@ export default function RunTargetCombobox({
   const [submenu, setSubmenu] = useState<'recipes' | 'add-host' | 'add-host-keyboard' | null>(null)
   const addHostOpen = submenu === 'add-host' || submenu === 'add-host-keyboard'
 
-  const hasAddHost = Boolean(onAddSshHost || onAddRemoteServer || onAddWslDistro)
-  const hasManageHosts = Boolean(onManageHosts)
+  const hasAddHost =
+    !isLocalDirectorDesktop() && Boolean(onAddSshHost || onAddRemoteServer || onAddWslDistro)
+  const hasManageHosts = !isLocalDirectorDesktop() && Boolean(onManageHosts)
   const deriveRowKeys = useCallback(
     (query: string): string[] =>
       buildRunTargetRows({ hostOptions, recipes, query, hasAddHost, hasManageHosts }).rows.map(

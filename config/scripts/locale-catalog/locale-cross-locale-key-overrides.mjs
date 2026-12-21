@@ -117,10 +117,6 @@ export const CROSS_LOCALE_KEY_OVERRIDES = {
   'auto.components.PullRequestPage.7b8f6bf6d8': {
     zh: '开放'
   },
-  // This "Open" is the button that opens the config file, not an issue state.
-  'auto.components.settings.McpConfigFileRow.e720c139cd': {
-    zh: '打开'
-  },
   // Terminal cursor-color group: the on-screen cursor, not the Cursor editor.
   'auto.components.settings.TerminalWindowSection.c9e1fdf42f': {
     ko: '커서',

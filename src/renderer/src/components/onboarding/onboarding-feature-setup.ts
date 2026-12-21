@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import type {
   ComputerUsePermissionSetupResult,
   ComputerUsePermissionStatusResult
@@ -32,9 +33,9 @@ export type OnboardingFeatureSetupId =
 export type OnboardingFeatureSetupSelection = Record<OnboardingFeatureSetupId, boolean>
 
 export const DEFAULT_ONBOARDING_FEATURE_SETUP_SELECTION: OnboardingFeatureSetupSelection = {
-  browserUse: true,
+  browserUse: !isLocalDirectorDesktop(),
   computerUse: true,
-  orchestration: true,
+  orchestration: !isLocalDirectorDesktop(),
   linearTickets: false
 }
 
@@ -82,6 +83,14 @@ export type OnboardingFeatureSetupDeps = {
   removeStorageItem: (key: string) => void
   notifyOrchestrationStateChanged: () => void
   setBrowserUseEnabled: (enabled: boolean) => Promise<void>
+}
+
+export function supportedSetup(
+  selection: OnboardingFeatureSetupSelection
+): OnboardingFeatureSetupSelection {
+  return isLocalDirectorDesktop()
+    ? { ...selection, browserUse: false, orchestration: false }
+    : selection
 }
 
 export function hasSelectedOnboardingFeatureSetup(
@@ -190,10 +199,11 @@ function getE2EOnboardingFeatureSetupDeps(): OnboardingFeatureSetupDeps | null {
 }
 
 export async function runOnboardingFeatureSetup(
-  selection: OnboardingFeatureSetupSelection,
+  requested: OnboardingFeatureSetupSelection,
   explicitDeps?: OnboardingFeatureSetupDeps
 ): Promise<OnboardingFeatureSetupResult> {
   const deps = explicitDeps ?? createOnboardingFeatureSetupDeps()
+  const selection = supportedSetup(requested)
   const selectedIds = selectedOnboardingFeatureSetupIds(selection)
   const warnings: OnboardingFeatureSetupWarning[] = []
   const skillNames = onboardingFeatureSetupSkillNames(selection)

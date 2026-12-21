@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import type { FeatureInteractionState } from '../../../../../shared/feature-education/interactions/feature-interactions'
 import { hasFeatureInteraction } from '../../../../../shared/feature-education/interactions/feature-interactions'
 import {
@@ -56,11 +57,11 @@ export type AgentCapabilitiesState = {
 
 export function isAgentCapabilitiesDone(state: AgentCapabilitiesState): boolean {
   return (
-    (state.browserUseBlocked || state.browserUseSkillInstalled) &&
+    (isLocalDirectorDesktop() || state.browserUseBlocked || state.browserUseSkillInstalled) &&
     (state.computerUseBlocked ||
       (state.computerUseSkillInstalled &&
         (state.computerUseReady || state.computerUseUnavailable))) &&
-    state.orchestrationSkillInstalled
+    (isLocalDirectorDesktop() || state.orchestrationSkillInstalled)
   )
 }
 

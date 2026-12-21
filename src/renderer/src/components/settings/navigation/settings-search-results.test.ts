@@ -1,42 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { setRendererUiLanguage } from '@/i18n/i18n'
-import { buildSettingsNavigationMetadata } from './useSettingsNavigationMetadata'
-import {
-  buildSettingsSearchResults,
-  getSettingsSearchTitleMatchRanges,
-  rankSettingsSearchResults
-} from './settings-search-results'
+import { describe, expect, it } from 'vitest'
+import { getSettingsSearchTitleMatchRanges } from './settings-search-results'
 import { scoreSettingsSearch, SETTINGS_SEARCH_QUERY_MAX_BYTES } from '../search/settings-search'
-
-// zh ships translated provider titles, so English queries only match through English keywords.
-describe('Settings search with the shipped Chinese catalog', () => {
-  beforeAll(async () => {
-    await setRendererUiLanguage('zh')
-  })
-
-  afterAll(async () => {
-    await setRendererUiLanguage('en')
-  })
-
-  it('finds provider settings by their English names without short-word noise', () => {
-    const sections = buildSettingsNavigationMetadata({
-      isMac: true,
-      isWindows: false,
-      isWebClient: false,
-      repos: []
-    })
-    const results = buildSettingsSearchResults(sections, () => undefined)
-    const targetIds = (query: string): string[] =>
-      rankSettingsSearchResults(query, results).map((result) => result.targetId)
-
-    expect(targetIds('GitHub Copilot usage')).toContain('accounts-copilot')
-    for (const query of ['DeepSeek balance', 'Account balance']) {
-      expect(targetIds(query).filter((id) => id === 'accounts-deepseek')).toHaveLength(1)
-    }
-    const noisy = rankSettingsSearchResults('on us', results)
-    expect(noisy.filter((result) => result.section.id === 'accounts')).toEqual([])
-  })
-})
 
 describe('getSettingsSearchTitleMatchRanges', () => {
   it('maps diacritic, NFD, Hangul, Kana, and surrogate-pair title ranges accurately', () => {
@@ -177,22 +141,5 @@ describe('getSettingsSearchTitleMatchRanges', () => {
       { start: 4, end: 5 },
       { start: 8, end: 11 }
     ])
-  })
-})
-
-describe('Settings search ranking in English', () => {
-  it('ranks AI Provider Accounts first for incremental, multi-word, and typo queries', () => {
-    const sections = buildSettingsNavigationMetadata({
-      isMac: true,
-      isWindows: false,
-      isWebClient: false,
-      repos: []
-    })
-    const results = buildSettingsSearchResults(sections, () => undefined)
-    for (const query of ['AI A', 'AI Ac', 'AI Accounts', 'accounts', 'ai acounts', 'aiprovider']) {
-      const top = rankSettingsSearchResults(query, results)[0]
-      expect(top?.section.id, query).toBe('accounts')
-      expect(top?.isPane, query).toBe(true)
-    }
   })
 })

@@ -1,16 +1,12 @@
 // One short, separate agent run that makes a single avatar image, outside the user's chats.
-import { mkdtemp, realpath, writeFile } from 'node:fs/promises'
+import { mkdtemp } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
-import { isAbsolute, join } from 'node:path'
+import { join } from 'node:path'
 import type {
   AvatarGenerationFailure,
   AvatarImageAgent,
   GeneratedAvatarImage
 } from '../../shared/avatar-generation/avatar-generation-contract'
-import {
-  grokEncodedCwdDirName,
-  resolveGrokSessionsDir
-} from '../../shared/agent-hook-listener/providers/grok/grok-session-paths'
 import { removeTree } from '../../shared/file-write/windows-transient-lock-removal'
 import {
   findSourceControlAgentBinary,
@@ -28,18 +24,14 @@ import {
 } from './antigravity-avatar-conversation-containment'
 import {
   containedAvatarImagesInDirectory,
-  isStrictDescendant,
   readContainedAvatarImage
 } from './avatar-image-file-read'
 import {
   agentErrorText,
   agentReplyText,
   classifyAvatarAgentFailure,
-  codexThreadId,
-  grokImagePaths
+  codexThreadId
 } from './avatar-image-agent-output'
-
-const PROMPT_FILE = 'prompt.txt'
 
 // Image tools take 30 to 60 s; a stuck run is stopped well before the user gives up on it.
 const AVATAR_RUN_TIMEOUT_MS = 4 * 60_000
@@ -56,7 +48,6 @@ export type AvatarRunOutcome =
 
 const AGENT_BINARIES: Record<AvatarImageAgent, string> = {
   codex: 'codex',
-  grok: 'grok',
   antigravity: 'agy'
 }
 
@@ -82,36 +73,14 @@ function agentArgs(agent: AvatarImageAgent, cwd: string, prompt: string): string
       '-'
     ]
   }
-  if (agent === 'antigravity') {
-    // Headless agy denies every tool that would ask for approval, so it can't run commands or write files.
-    return [
-      '-p',
-      `${ANTIGRAVITY_IMAGE_STEER} ${prompt}`,
-      '--output-format',
-      'stream-json',
-      '--print-timeout',
-      '230s'
-    ]
-  }
-  // The image tool is the only tool and the only one allowed; dontAsk refuses anything else,
-  // and with Grok's default config it refuses the image tool too unless allowed by name.
   return [
-    '--prompt-file',
-    join(cwd, PROMPT_FILE),
-    '--permission-mode',
-    'dontAsk',
-    '--tools',
-    'image_gen',
-    '--allow',
-    'image_gen',
-    '--disable-web-search',
-    // Low effort makes the same picture about a fifth faster.
-    '--reasoning-effort',
-    'low',
+    '-p',
+    `${ANTIGRAVITY_IMAGE_STEER} ${prompt}`,
+    '--no-server',
     '--output-format',
-    'streaming-json',
-    '--cwd',
-    cwd
+    'stream-json',
+    '--print-timeout',
+    '230s'
   ]
 }
 
@@ -123,44 +92,13 @@ function codexImagesDir(stdout: string, env: NodeJS.ProcessEnv | undefined): str
   return threadId ? join(codexHome, 'generated_images', threadId) : null
 }
 
-/** Grok files each run's session (history and image) under its cwd, which here is the temp folder. */
-async function grokRunSessionDirs(
-  cwd: string,
-  env: NodeJS.ProcessEnv | undefined
-): Promise<string[]> {
-  const sessions = resolveGrokSessionsDir(env ?? process.env)
-  const roots = new Set([sessions, await realpath(sessions).catch(() => sessions)])
-  const names = new Set([cwd, await realpath(cwd).catch(() => cwd)])
-  return [...roots].flatMap((root) =>
-    [...names].flatMap((path) => {
-      const name = grokEncodedCwdDirName(path)
-      return name ? [join(root, name)] : []
-    })
-  )
-}
-
 async function readGeneratedImage(
   agent: AvatarImageAgent,
   stdout: string,
   env: NodeJS.ProcessEnv | undefined,
-  grokSessionDirs: string[],
   antigravitySnapshot: AntigravityPreRunSnapshot | null,
   antigravityOwnedIds: readonly string[]
 ): Promise<GeneratedAvatarImage | null> {
-  if (agent === 'grok') {
-    const path = grokImagePaths(stdout).at(-1)
-    if (!path || !isAbsolute(path)) {
-      return null
-    }
-    // Read only what this run saved in its own session folder, whatever a reply claims.
-    const real = await realpath(path).catch(() => null)
-    const matchedDir = real ? grokSessionDirs.find((dir) => isStrictDescendant(dir, real)) : null
-    const realRoot = matchedDir ? await realpath(matchedDir).catch(() => null) : null
-    if (!real || !realRoot || !isStrictDescendant(realRoot, real)) {
-      return null
-    }
-    return readContainedAvatarImage({ path: real, rootDir: realRoot }).catch(() => null)
-  }
   if (agent === 'antigravity') {
     return antigravitySnapshot
       ? readOwnedAntigravityAvatarImage(antigravitySnapshot, antigravityOwnedIds)
@@ -193,10 +131,6 @@ export async function runAvatarImageAgent(input: {
   let antigravitySnapshot: AntigravityPreRunSnapshot | null = null
   let antigravityOwnedIds: string[] = []
   try {
-    if (agent === 'grok') {
-      // A file keeps the prompt out of argv: no Windows shim quoting, nothing in `ps`.
-      await writeFile(join(cwd, PROMPT_FILE), prompt, 'utf-8')
-    }
     if (agent === 'antigravity') {
       // Snapshot pre-existing conversations before spawning agy so only newly created ones are owned.
       antigravitySnapshot = await snapshotAntigravityPreRun(env)
@@ -281,14 +215,11 @@ export async function runAvatarImageAgent(input: {
         child.stdin?.end(prompt)
       }
     })
-    // The run is one-off, even when canceled or timed out: its images and Grok session
-    // must not pile up or show in session history.
-    const grokSessionDirs = agent === 'grok' ? await grokRunSessionDirs(cwd, env) : []
     const codexDir = agent === 'codex' ? codexImagesDir(exit.stdout, env) : null
     if (agent === 'antigravity' && antigravitySnapshot) {
       antigravityOwnedIds = ownedAntigravityConversationIds(exit.stdout, antigravitySnapshot)
     }
-    cleanup = agent === 'antigravity' ? [] : codexDir ? [codexDir] : grokSessionDirs
+    cleanup = codexDir ? [codexDir] : []
     if (signal.aborted) {
       return { ok: false, error: 'canceled' }
     }
@@ -302,7 +233,6 @@ export async function runAvatarImageAgent(input: {
       agent,
       exit.stdout,
       env,
-      grokSessionDirs,
       antigravitySnapshot,
       antigravityOwnedIds
     ).catch(() => null)

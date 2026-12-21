@@ -1,8 +1,6 @@
 import { cancelSettingsListReveal } from '../section-layout/settings-list-scroll'
 import { resolveProjectSubPage } from '../repository/project/ProjectSettingsHub'
 import { resolveGeneralSubPage } from '../general/general-sub-pages'
-import { mcpServerSubPageFromNavigation } from '../mcp-servers/mcp-server-sub-page'
-import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { useEffect } from 'react'
 import { useSettingsKeyboardNavigation } from '../navigation/use-settings-keyboard-navigation'
 import { ORCA_AUTOMATIC_UPDATE_PREPARE_EVENT } from '../../../../../shared/updater/updater-renderer-events'
@@ -29,9 +27,7 @@ export function useSettingsPageEffects(
   const {
     activeSectionId,
     setGeneralSubPage,
-    setMcpServerSubPage,
     setProjectSubPage,
-    settingsHostScope,
     clearSettingsTarget,
     fetchKeybindings,
     fetchSettings,
@@ -67,14 +63,6 @@ export function useSettingsPageEffects(
       setGeneralSubPage(null)
     }
   }, [activeSectionId, setGeneralSubPage])
-
-  // A server's page is one host's; another host or section goes back to the list.
-  const settingsHostKey = runtimeTargetEnvironmentId(settingsHostScope.target)
-  useEffect(() => {
-    setMcpServerSubPage((page) =>
-      page && activeSectionId === 'mcp-servers' && page.host === settingsHostKey ? page : null
-    )
-  }, [activeSectionId, settingsHostKey, setMcpServerSubPage])
 
   useEffect(() => {
     fetchSettings()
@@ -129,6 +117,14 @@ export function useSettingsPageEffects(
       return
     }
 
+    if (
+      ['accounts', 'mcp-servers', 'browser', 'ssh', 'orchestration'].includes(
+        settingsNavigationTarget.pane
+      )
+    ) {
+      clearSettingsTarget()
+      return
+    }
     const paneSectionId = getSettingsSectionId(
       settingsNavigationTarget.pane,
       settingsNavigationTarget.repoId,
@@ -165,10 +161,6 @@ export function useSettingsPageEffects(
       setProjectSubPage(resolveProjectSubPage(settingsNavigationTarget.sectionId))
     } else if (settingsNavigationTarget.pane === 'general') {
       setGeneralSubPage(resolveGeneralSubPage(settingsNavigationTarget.sectionId))
-    } else if (settingsNavigationTarget.pane === 'mcp-servers') {
-      setMcpServerSubPage(
-        mcpServerSubPageFromNavigation(settingsNavigationTarget, settingsHostScope.target)
-      )
     }
     cancelSettingsListReveal()
     consumeSettingsNavigation(settingsNavigationTarget)
@@ -176,7 +168,7 @@ export function useSettingsPageEffects(
     cancelPendingSettingsTargetFocus({ pendingFocusTargetRef, pendingFocusWatchRef })
     pendingNavSectionRef.current = paneSectionId
     pendingScrollTargetRef.current =
-      settingsNavigationTarget.pane === 'bots' || settingsNavigationTarget.pane === 'mcp-servers'
+      settingsNavigationTarget.pane === 'bots'
         ? paneSectionId
         : (settingsNavigationTarget.sectionId ?? paneSectionId)
     if (settingsNavigationTarget.focusFirstControl && settingsNavigationTarget.sectionId) {
@@ -231,9 +223,7 @@ export function useSettingsPageEffects(
     setRemoteServerAddIntentSignal,
     consumeSettingsNavigation,
     setGeneralSubPage,
-    setMcpServerSubPage,
     setProjectSubPage,
-    settingsHostScope.target,
     setSettingsProjectHostSelection,
     setSshHostAddIntentSignal,
     settings,

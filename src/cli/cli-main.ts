@@ -1,5 +1,3 @@
-// General Orca CLI dispatcher, lazy-loaded by `src/cli/index.ts` so lightweight subcommands like
-// `orca mcp stdio-bridge` never import command specs, host selectors, or environment stores.
 import {
   findCommandSpec,
   isCommandGroup,
@@ -11,30 +9,14 @@ import {
 import { specPaths } from './discovery/command-spec'
 import { readOrcaCliVersion } from './cli-version'
 import { dispatch } from './dispatch/dispatch'
-import {
-  resolveEnvironmentSelectorForStore,
-  resolveHostFlagEnvironmentId
-} from './hosts/execution-host-flag'
-import { fetchSshTargetSummaries, listSshTargets } from './hosts/host-selector-alternatives'
-import { describeRemoteServerSelection, followUpServerFlag } from './hosts/remote-server-selection'
 import { reportCliError } from './output/cli-error'
-import { RuntimeClientError } from './runtime/connection/types'
 import { cliErrorExitCode } from './output/cli-exit-code'
 import { printHelp } from './discovery/help'
 import type { RuntimeClient } from './runtime/client'
-import { COMMAND_SPECS } from './specs'
+import { assertLocalCommand, LOCAL_COMMAND_SPECS as COMMAND_SPECS } from './specs/local-desktop'
 import { resolveOrchestrationCliExecutable } from './orchestration/recovery/orchestration-recovery-command'
 import { refuseConflictingSessionCallerFlags } from './orchestration/identity/session-caller-flags'
-import {
-  adoptSessionToolCaller,
-  isInertAntigravityMcpConnect,
-  tradeSessionToolToken
-} from './runtime/session-tool-caller'
-import { ignoresRemoteSelection } from './dispatch/remote-selection-scope'
-import {
-  isLocalEnvironmentSelector,
-  refuseLocalManagementSelector
-} from './hosts/local-environment-selector'
+import { adoptSessionToolCaller, tradeSessionToolToken } from './runtime/session-tool-caller'
 import {
   closeAdmittedEnvironmentStore,
   useInlineEnvironmentStoreForCli
@@ -63,25 +45,9 @@ export async function runCliMain(
     process.stdout.write(`${version}\n`)
     return
   }
-  if (argv[0] === 'agent-teams-tmux') {
-    configureExecutable?.(['agent-teams-tmux'])
-    await runAgentTeamsTmuxShim(argv.slice(1))
-    return
-  }
-  if (argv[0] === 'claude-teams') {
-    if (argv.length === 2 && (argv[1] === '--help' || argv[1] === '-h')) {
-      printHelp(COMMAND_SPECS, ['claude-teams'])
-      return
-    }
-    await runClaudeTeams(argv.slice(1), cwd)
-    return
-  }
-  // Why: tools that use orca as BROWSER run it with the URL as the only argument (#21956).
-  const commandArgv =
-    argv.length === 1 && /^https?:\/\//i.test(argv[0]) ? ['open-url', '--url', argv[0]] : argv
   const parsed = normalizeCommandPositionals(
     COMMAND_SPECS,
-    parseArgs(commandArgv, COMMAND_PATHS, COMMAND_SPECS)
+    parseArgs(argv, COMMAND_PATHS, COMMAND_SPECS)
   )
   const helpPath = resolveHelpPath(parsed)
   if (helpPath !== null) {
@@ -108,17 +74,14 @@ export async function runCliMain(
     return
   }
   const json = parsed.flags.has('json')
-  let environmentId: string | undefined
 
   try {
     // Report invalid commands before runtime lookup can mask them with connection errors.
     validateCommandAndFlags(COMMAND_SPECS, parsed)
-    if (isInertAntigravityMcpConnect(parsed.commandPath, parsed.flags, process.env)) {
-      const { serveNoTools } = await import('../main/mcp-servers/agent-files/mcp-connect-bridge.js')
-      await serveNoTools(readOrcaCliVersion() ?? '0.0.0')
-      process.exitCode = 0
-      return
+    if (parsed.flags.get('agent') === 'agy') {
+      parsed.flags.set('agent', 'antigravity')
     }
+    assertLocalCommand(parsed.commandPath, parsed.flags)
     configureExecutable?.(parsed.commandPath)
     const commandSpec = findCommandSpec(COMMAND_SPECS, parsed.commandPath)
     // A local client only: the token names a session on this host.
@@ -134,71 +97,7 @@ export async function runCliMain(
       fence.dropForeignTerminalHandle(process.env)
     }
     refuseConflictingSessionCallerFlags(commandSpec, parsed.flags)
-    await refuseLocalManagementSelector(parsed.commandPath, parsed.flags)
     const RuntimeClientClass = await loadRuntimeClientClass()
-    // `--on` runs on the caller's own Orca, which reaches that server; an inherited selection never reroutes it.
-    const onCallersOrca = runsOnCallersOrca(parsed.commandPath, parsed.flags)
-    if (
-      onCallersOrca &&
-      (parsed.flags.has('pairing-code') ||
-        (parsed.flags.has('environment') &&
-          !isLocalEnvironmentSelector(parsed.flags.get('environment'))))
-    ) {
-      throw new RuntimeClientError(
-        'invalid_argument',
-        '--on already names the server; drop --environment. Your own Orca reaches it.'
-      )
-    }
-    const ignoreRemoteSelection =
-      onCallersOrca || ignoresRemoteSelection(parsed.commandPath, parsed.flags)
-    const pairingCode = ignoreRemoteSelection ? null : parsed.flags.get('pairing-code')
-    const environmentSelector = ignoreRemoteSelection ? null : parsed.flags.get('environment')
-    // An explicit local route suppresses ambient ORCA_ENVIRONMENT and pairing codes.
-    const explicitLocal = isLocalEnvironmentSelector(environmentSelector)
-    if (explicitLocal && typeof pairingCode === 'string') {
-      throw new RuntimeClientError(
-        'invalid_argument',
-        'Use either --pairing-code or --environment, not both.'
-      )
-    }
-    // Eagerly resolve explicit --environment; stale ambient config must not break local-only commands.
-    const listSshTargetsForSuggestion = async (): Promise<{ id: string; label: string }[]> =>
-      listSshTargets(new RuntimeClientClass(undefined, undefined, null, null))
-    const storeEnvironment =
-      typeof environmentSelector === 'string' && !explicitLocal
-        ? await resolveEnvironmentSelectorForStore(environmentSelector, listSshTargetsForSuggestion)
-        : null
-    environmentId = storeEnvironment?.id
-    // Select the paired connection before constructing the client; reject conflicting environments.
-    const hostEnvironmentId = ignoreRemoteSelection
-      ? null
-      : await resolveHostFlagEnvironmentId(parsed.flags, {
-          // SSH targets belong to this machine, even when the missing name was a paired server.
-          listSshTargets: listSshTargetsForSuggestion,
-          verifySshTargets: async () =>
-            (
-              await fetchSshTargetSummaries<{ id: string; label: string }>(
-                new RuntimeClientClass(undefined, undefined, null, null)
-              )
-            ).targets,
-          pairingCode: typeof pairingCode === 'string' ? pairingCode : null,
-          environmentSelector:
-            typeof environmentSelector === 'string'
-              ? { value: environmentSelector, label: '--environment' }
-              : process.env.ORCA_ENVIRONMENT
-                ? { value: process.env.ORCA_ENVIRONMENT, label: 'ORCA_ENVIRONMENT' }
-                : null
-        })
-    // Stored host identities use ids, so canonicalize names before any downstream comparison.
-    if (hostEnvironmentId !== null) {
-      parsed.flags.set('host', `runtime:${hostEnvironmentId}`)
-    }
-    // null suppresses RuntimeClient's ORCA_PAIRING_CODE / ORCA_ENVIRONMENT default parameters.
-    const suppressed = ignoreRemoteSelection || explicitLocal ? null : undefined
-    // An explicit runtime host overrides an ambient pairing code.
-    const remotePairingCode =
-      hostEnvironmentId !== null ? null : typeof pairingCode === 'string' ? pairingCode : suppressed
-    const remoteEnvironment = hostEnvironmentId ?? storeEnvironment?.selector ?? suppressed
     let client: RuntimeClient | undefined
     await dispatch(parsed.commandPath, {
       flags: parsed.flags,
@@ -207,8 +106,8 @@ export async function runCliMain(
         client ??= new RuntimeClientClass(
           undefined,
           undefined,
-          remotePairingCode,
-          remoteEnvironment,
+          null,
+          null,
           resolveOrchestrationCliExecutable(),
           argv
         )
@@ -222,91 +121,18 @@ export async function runCliMain(
     const worktreeSelector = parsed.flags.get('worktree')
     const repoSelector = parsed.flags.get('repo')
     const terminal = parsed.flags.get('terminal')
-    const hostFlag = parsed.flags.get('host')
     reportCliError(error, json, {
       commandPath: parsed.commandPath,
       ...(typeof worktreeSelector === 'string' ? { worktreeSelector } : {}),
       ...(typeof repoSelector === 'string' ? { repoSelector } : {}),
-      terminalSelector:
-        typeof terminal === 'string'
-          ? { value: terminal, serverFlag: followUpServerFlag(parsed.flags), environmentId }
-          : undefined,
-      remoteServerSelected:
-        !isLocalEnvironmentSelector(parsed.flags.get('environment')) &&
-        (parsed.flags.has('environment') ||
-          parsed.flags.has('pairing-code') ||
-          (typeof hostFlag === 'string' && hostFlag.startsWith('runtime:')) ||
-          Boolean(process.env.ORCA_ENVIRONMENT?.trim() || process.env.ORCA_PAIRING_CODE?.trim())),
-      remoteServer: describeRemoteServerSelection(parsed.flags),
-      conciseOrchestration: parsed.commandPath[0] === 'orchestration' && !parsed.flags.has('full')
+      terminalSelector: typeof terminal === 'string' ? { value: terminal } : undefined
     })
     process.exitCode = cliErrorExitCode(error, parsed.commandPath)
   }
 }
 
 export function runCliExecutable(argv: string[], cwd: string): Promise<void> {
-  return runCliMain(argv, cwd, (commandPath) => {
-    // Serve supervises a local host; claude-teams supervises its agent child and stays on the worker default.
-    if (commandPath[0] !== 'serve') {
-      useInlineEnvironmentStoreForCli()
-    }
-  }).finally(closeAdmittedEnvironmentStore)
-}
-
-const ON_CALLERS_ORCA_COMMANDS: ReadonlySet<string> = new Set(['send', 'reply', 'worker-start'])
-
-function runsOnCallersOrca(
-  commandPath: readonly string[],
-  flags: ReadonlyMap<string, string | boolean>
-): boolean {
-  return (
-    commandPath[0] === 'orchestration' &&
-    ON_CALLERS_ORCA_COMMANDS.has(commandPath[1] ?? '') &&
-    flags.has('on')
+  return runCliMain(argv, cwd, () => useInlineEnvironmentStoreForCli()).finally(
+    closeAdmittedEnvironmentStore
   )
-}
-
-async function runClaudeTeams(argv: string[], cwd: string): Promise<void> {
-  try {
-    // Forward Claude Code arguments verbatim so new flags work without Orca changes.
-    const client = new (await loadRuntimeClientClass())(undefined, undefined, null, null)
-    await dispatch(['claude-teams'], {
-      flags: new Map(),
-      client,
-      cwd,
-      json: false,
-      rawArgs: argv
-    })
-  } catch (error) {
-    reportCliError(error, false, { commandPath: ['claude-teams'] })
-    process.exitCode = 1
-  }
-}
-
-// Serialized parallel teammate splits/respawns share a per-team queue, so leave headroom past one split.
-const AGENT_TEAMS_TMUX_SHIM_TIMEOUT_MS = 30_000
-
-async function runAgentTeamsTmuxShim(argv: string[]): Promise<void> {
-  try {
-    const client = new (await loadRuntimeClientClass())(undefined, AGENT_TEAMS_TMUX_SHIM_TIMEOUT_MS)
-    const response = await client.call<{
-      tmux: { stdout: string; stderr: string; exitCode: number }
-    }>(
-      'agentTeams.tmuxCompat',
-      {
-        teamId: process.env.ORCA_AGENT_TEAMS_TEAM_ID,
-        token: process.env.ORCA_AGENT_TEAMS_TOKEN,
-        envPane: process.env.TMUX_PANE,
-        cwd: process.cwd(),
-        argv
-      },
-      { timeoutMs: AGENT_TEAMS_TMUX_SHIM_TIMEOUT_MS }
-    )
-    process.stdout.write(response.result.tmux.stdout)
-    process.stderr.write(response.result.tmux.stderr)
-    process.exitCode = response.result.tmux.exitCode
-  } catch (error) {
-    reportCliError(error, false, { commandPath: ['agent-teams-tmux'] })
-    process.exitCode = 1
-  }
 }

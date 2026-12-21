@@ -60,22 +60,8 @@ export function useSettingsRepoScrollEffects(
     setRepoHooksMap
   })
 
-  const showingMcpDetail = activeSectionId === 'mcp-servers' && model.mcpServerSubPage != null
-  const previouslyShowingMcpDetail = useRef(false)
   const agentTargetDeadlineRef = useRef<{ id: string; expires: number } | null>(null)
   useEffect(() => {
-    // Back, deletion and a host change can all return to the list below Share Skills.
-    if (
-      previouslyShowingMcpDetail.current &&
-      !showingMcpDetail &&
-      activeSectionId === 'mcp-servers' &&
-      visibleSectionIds.has(activeSectionId) &&
-      !pendingNavSectionRef.current
-    ) {
-      pendingNavSectionRef.current = activeSectionId
-      pendingScrollTargetRef.current = activeSectionId
-    }
-    previouslyShowingMcpDetail.current = showingMcpDetail
     const scrollTargetId = pendingScrollTargetRef.current
     const pendingNavSectionId = pendingNavSectionRef.current
     const waitsForAgentsLayout = isAgentsPaneDeepLinkTarget(scrollTargetId, pendingNavSectionId)
@@ -177,7 +163,6 @@ export function useSettingsRepoScrollEffects(
   }, [
     activePageSectionIds,
     activeSectionId,
-    showingMcpDetail,
     generalSubPage,
     setGeneralSubPage,
     setHighlightedSettingsTarget,

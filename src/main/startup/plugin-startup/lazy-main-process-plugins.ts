@@ -10,8 +10,7 @@ import {
 } from '../../runtime/rpc/methods/plugins/plugin-rpc-slots'
 import {
   disposeAbortedPluginInitialization,
-  reconcileDisabledPluginAutomations,
-  startDisabledPluginMcpServerReconciliation
+  reconcileDisabledPluginAutomations
 } from './disabled-plugin-reconciliation'
 import {
   hasActiveTeamPluginPolicy,
@@ -37,7 +36,6 @@ export async function setupMainProcessPlugins(core: DesktopCore, store: Store): 
   let inFlight: Promise<PluginService | null> | null = null
   let unsubscribeSettings: (() => void) | null = null
   let unsubscribeTeamCapabilities: (() => void) | null = null
-  let disabledCleanupAbort = new AbortController()
   let pendingRuntimeActivation = false
   let pendingTeamPolicyWake = false
   let systemToggleRevision = 0
@@ -73,25 +71,6 @@ export async function setupMainProcessPlugins(core: DesktopCore, store: Store): 
     unsubscribeTeamCapabilities = null
   }
 
-  const startDisabledMcpCleanup = (): void => {
-    if (
-      disposed ||
-      core.pluginService ||
-      inFlight ||
-      store.getSettings().pluginSystemEnabled === true
-    ) {
-      return
-    }
-    disabledCleanupAbort.abort()
-    disabledCleanupAbort = new AbortController()
-    startDisabledPluginMcpServerReconciliation(
-      core,
-      store,
-      disabledCleanupAbort.signal,
-      () => disposed
-    )
-  }
-
   const ensureInitialized = (options?: {
     activatedAtRuntime?: boolean
     reconcileTeamPolicyImmediately?: boolean
@@ -111,8 +90,6 @@ export async function setupMainProcessPlugins(core: DesktopCore, store: Store): 
     if (inFlight) {
       return inFlight
     }
-    // Cancel any disabled-state MCP cleanup before the real plugin runtime starts syncing.
-    disabledCleanupAbort.abort()
     let tracked: Promise<PluginService | null> | null = null
     tracked = (async (): Promise<PluginService | null> => {
       let succeeded = false
@@ -194,14 +171,8 @@ export async function setupMainProcessPlugins(core: DesktopCore, store: Store): 
               rollback.revision === systemToggleRevision &&
               store.getSettings().pluginSystemEnabled === true
             ) {
-              // Roll back a failed cold enable (RPC or settings UI) so next launch stays off and MCP cleanup resumes.
+              // Roll back a failed cold enable (RPC or settings UI) so next launch stays off.
               store.updateSettings({ pluginSystemEnabled: false }, { notifyListeners: true })
-            } else if (
-              !disposed &&
-              !core.pluginService &&
-              store.getSettings().pluginSystemEnabled !== true
-            ) {
-              startDisabledMcpCleanup()
             }
           }
         }
@@ -254,7 +225,6 @@ export async function setupMainProcessPlugins(core: DesktopCore, store: Store): 
   })
   core.stopLazyPluginWatchers = () => {
     disposed = true
-    disabledCleanupAbort.abort()
     stopWatchers()
     unsubscribeToggleRevision()
     setPluginRuntimeLoaderForRpc(null)
@@ -271,9 +241,6 @@ export async function setupMainProcessPlugins(core: DesktopCore, store: Store): 
   unsubscribeSettings = store.onSettingsChanged((updates) => {
     if (updates.pluginSystemEnabled === false) {
       pendingRuntimeActivation = false
-      if (!core.pluginService && !inFlight) {
-        startDisabledMcpCleanup()
-      }
       return
     }
     const enabledNow = updates.pluginSystemEnabled === true
@@ -302,5 +269,4 @@ export async function setupMainProcessPlugins(core: DesktopCore, store: Store): 
       }
     })
   }
-  startDisabledMcpCleanup()
 }

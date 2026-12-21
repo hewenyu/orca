@@ -1,9 +1,9 @@
+import { isLocalAgent } from '../../../../shared/agent-launch/catalog/local-agents'
 import { registerAcpRelayAgent } from '../../../acp/process/acp-relay-work-markers'
 import { withSupportedCodexCli } from '../../../codex/structured/launch/codex-cli-installation-error'
 import { codexStructuredLaunchPart } from '../../../codex/structured/launch/codex-structured-launch-resolution'
 import { claudeStructuredLaunchPart } from '../../../claude/structured/launch/claude-structured-launch-resolution'
 import { withClaudeWorkspaceTrust } from '../../../claude/structured/launch/claude-structured-workspace-trust'
-import { withCursorAcpWorkspaceTrust } from '../../../cursor/cursor-acp-workspace-trust'
 import { claudeNamingInvocation } from '../../../claude/conversation-naming/claude-naming-invocation'
 import { createClaudeCommandCatalogProbe } from '../../../claude/command-catalog/claude-command-catalog-probe'
 import { CodexStructuredSessionAdapter } from '../../../codex/structured/session-lifecycle/codex-structured-session-adapter'
@@ -27,10 +27,8 @@ import type { AcpLaunchSpec } from '../../../acp/launch/acp-launch-contract'
 import { acpStructuredAgentDefinition } from '../../../acp/session/acp-structured-agent-definitions'
 import type { SavedProviderTurnReads } from '../../../native-chat/agent-session-journal/journal-provider-turn-saved'
 import { createAcpAgentConnection } from '../../../acp/process/acp-agent-connection'
-import { createOpenCodeAcpConnection } from '../../../opencode/acp/opencode-acp-connection'
 import { acpStructuredLaunchPart } from '../../../acp/launch/acp-structured-launch-resolution'
 import { AcpStructuredSessionAdapter } from '../../../acp/session/acp-structured-session-adapter'
-import { PI_RPC_RUNTIME_REGISTRATION } from '../../../pi/rpc-runtime-registration'
 import {
   claudeLaunchEnvOverlay,
   claudeListingDeps
@@ -204,7 +202,7 @@ function createAcpAdapter(
     const savedSession = savedProviderTurns(context)
     const definition = acpStructuredAgentDefinition(spec)
     const sources = structuredAgentLaunchSources(context)
-    const rawPart = acpStructuredLaunchPart(spec, {
+    const part = acpStructuredLaunchPart(spec, {
       savedSession,
       ...deps.acpLaunchCommand,
       resolveLaunchArgs: () => deps.resolveLaunchArgs(spec.agent),
@@ -212,8 +210,6 @@ function createAcpAdapter(
       ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction),
       logger: deps.logger
     })
-    const part =
-      spec.agent === 'cursor' ? withCursorAcpWorkspaceTrust(rawPart, deps.workspaceTrust) : rawPart
     return new AcpStructuredSessionAdapter({
       spec,
       textTaskLaunch: {
@@ -229,11 +225,7 @@ function createAcpAdapter(
       readLaunch: composeStructuredLaunchRead(definition, sources, part),
       dataDirectory: deps.stateDirectory,
       resolveLaunchArgs: () => deps.resolveLaunchArgs(spec.agent),
-      connect:
-        deps.openAcpConnection ??
-        (spec.agent === 'opencode' || spec.agent === 'opencode2'
-          ? createOpenCodeAcpConnection
-          : createAcpAgentConnection),
+      connect: deps.openAcpConnection ?? createAcpAgentConnection,
       onChildWorkEvidence: (sessionId, evidence, producer) =>
         context.host()?.publishChildWorkEvidence(sessionId, evidence, producer),
       keptWork: async (sessionId) => {
@@ -276,11 +268,13 @@ function createAcpAdapter(
 
 function registrationWithAdapter(
   entry: StructuredAgentRuntimeCatalogEntry
-): StructuredAgentRuntimeRegistration {
+): StructuredAgentRuntimeRegistration | [] {
+  // Old session import and deletion still need provider metadata. Only local agents get adapters.
+  if (!isLocalAgent(entry.metadata.definition.agent) || entry.kind === 'pi') {
+    return []
+  }
   // Keep overrides visible through both the metadata and full-registration views.
   switch (entry.kind) {
-    case 'pi':
-      return PI_RPC_RUNTIME_REGISTRATION
     case 'codex':
       return Object.assign(entry.metadata, { createAdapter: createCodexAdapter })
     case 'claude':
@@ -291,7 +285,7 @@ function registrationWithAdapter(
 }
 
 export const STRUCTURED_AGENT_RUNTIME_REGISTRATIONS: readonly StructuredAgentRuntimeRegistration[] =
-  STRUCTURED_AGENT_RUNTIME_CATALOG.map(registrationWithAdapter)
+  STRUCTURED_AGENT_RUNTIME_CATALOG.flatMap(registrationWithAdapter)
 
 /** The registration of `agent`; null for an agent this runtime does not drive. */
 export function structuredAgentRuntimeRegistration(

@@ -11,25 +11,14 @@ import {
   ORCAD_VERSION_FILENAME
 } from '../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { installSiblingDir } from '../../shared/runtime/install-sibling-require'
-import { main } from './serve-startup/orcad-command-startup'
+import { ORCAD_EXIT_CONFIGURATION } from './serve-startup/orcad-configuration-exit'
 import { resolveOrcadExitCode } from './serve-startup/orcad-exit-code'
-import { reserveServeStdoutForReadiness } from '../server/serve-stdout-boundary'
-import {
-  evaluateOrcadNativePreflightReport,
-  runOrcadNativePreflightVerdict
-} from './native-runtime/orcad-native-preflight'
+import { evaluateOrcadNativePreflightReport } from './native-runtime/orcad-native-preflight'
 import {
   ORCAD_PROFILE_PREFLIGHT_FLAG,
   ORCAD_STARTUP_PREFLIGHT_FLAG
 } from '../../shared/remote-runtime/orcad-distribution/orcad-profile-preflight'
-import { onNodePtyLoadFailure } from '../providers/pty/node-pty-load-failure'
-import {
-  confirmBundledOrcadStartupQualified,
-  discardBundledOrcadStartupQualification,
-  forgetBundledOrcadStartupQualification,
-  preflightBundledOrcadStartup,
-  runOrcadProfilePreflight
-} from './runtime-launch/orcad-profile-preflight'
+import { runOrcadProfilePreflight } from './runtime-launch/orcad-profile-preflight'
 import { assertOrcadServerRuntime } from './runtime-launch/orcad-bundled-runtime'
 import {
   formatOrcadNativePreflightReport,
@@ -47,7 +36,6 @@ import { runWindowsBreakawayLaunchIfRequested } from './runtime-launch/windows-b
 import { parseArgs } from './serve-startup/orcad-command-arguments'
 import { ORCAD_RECLAIM_STALE_LOCK_FLAG } from '../../shared/remote-runtime/orcad-lifecycle/orcad-stale-lock-reclaim'
 import { installFatalSignalListenerGuard } from '../crash-reporting/fatal-signal-listener-guard'
-import { probeRustPtyHostReadiness } from '../pty/rust-pty-host/rust-pty-binary-path'
 import { ORCAD_STARTUP_FAILURE_PREFIX } from '../../shared/remote-runtime/orcad-lifecycle/orcad-startup-failure'
 
 function bootstrapOrcadHostProcess(): void {
@@ -122,7 +110,7 @@ function startOrcadProcess(): void {
       return
     }
     if ((argv.includes('--help') || argv.includes('-h')) && parseArgs(argv).help) {
-      void main(argv).catch(failStartup)
+      console.log('Orca local desktop build. Remote hosting is disabled.')
       return
     }
     assertOrcadServerRuntime()
@@ -147,24 +135,9 @@ function startOrcadProcess(): void {
         .then(() => process.stdout.write('', () => process.exit(0)))
         .catch(failStartup)
     } else {
-      // Stdout is the readiness API; send incidental diagnostics to stderr.
-      reserveServeStdoutForReadiness()
-      void preflightBundledOrcadStartup()
-        .then(async (qualified) => {
-          onNodePtyLoadFailure(() => void discardBundledOrcadStartupQualification())
-          // Probe before deferred node-pty loading can crash this process; skip when a slot already
-          // qualified on this unchanged host or the Rust orca-terminal-host binary passes its probe.
-          const rustPtyHost = qualified ? 'ready' : await probeRustPtyHostReadiness()
-          if (
-            runOrcadNativePreflightVerdict({ qualified: rustPtyHost === 'ready', rustPtyHost }) !==
-            'ok'
-          ) {
-            forgetBundledOrcadStartupQualification()
-          }
-          return main()
-        })
-        .then(confirmBundledOrcadStartupQualified)
-        .catch(failStartup)
+      // The standalone daemon is another serve entry point, independent of the desktop CLI.
+      console.error('Remote hosting is disabled in this build. Start the local Orca desktop.')
+      process.exit(ORCAD_EXIT_CONFIGURATION)
     }
   } catch (error) {
     failStartup(error)

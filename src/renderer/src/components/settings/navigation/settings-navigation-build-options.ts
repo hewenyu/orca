@@ -31,14 +31,10 @@ export type SettingsNavigationBuildOptions = {
   isLinearConnected: boolean
   /** Signed-in desktop with the server's `account.selfDelete` capability flag. */
   accountSelfDeleteAvailable?: boolean
-  /** This computer or the default host serves `mcpServers.*`. */
-  mcpServersAvailable?: boolean
   /** At least one remote host is configured or a default worktree host is saved. */
   defaultWorktreeHostAvailable?: boolean
   /** Settings › Agents › Prompt cache timer is enabled, revealing Timer duration. */
   promptCacheTimerEnabled?: boolean
-  /** Desktop client viewing local accounts, where ZCode CLI setup is rendered. */
-  showZcodeCliSetup?: boolean
   /** Desktop client viewing local notifications, where NotificationsPane replaces ServerNotificationsPane. */
   showLocalNotifications?: boolean
   /** Update delay row is shown in General › Updates. */

@@ -1,3 +1,4 @@
+import { LOCAL_AGENTS } from '../../../../../shared/agent-launch/catalog/local-agents'
 import { agentTabActionId } from '../../../../../shared/keybindings/definitions'
 import type {
   AgentTabActionId,
@@ -5,10 +6,7 @@ import type {
   KeybindingDefinition,
   PluginKeybindingActionId
 } from '../../../../../shared/keybindings/types'
-import {
-  ALL_TUI_AGENTS,
-  TUI_AGENT_DISPLAY_NAMES
-} from '../../../../../shared/agent-launch/catalog/tui-agent-display-names'
+import { TUI_AGENT_DISPLAY_NAMES } from '../../../../../shared/agent-launch/catalog/tui-agent-display-names'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword, uniqueKeywords } from '../search/settings-search-keywords'
 
@@ -190,7 +188,7 @@ const GROUP_COPY = {
 
 const TITLE_COPY_BY_ID = new Map<string, () => string>([
   ...Object.entries(STATIC_TITLE_COPY),
-  ...ALL_TUI_AGENTS.map((agent): [string, () => string] => [
+  ...LOCAL_AGENTS.map((agent): [string, () => string] => [
     agentTabActionId(agent),
     () =>
       translate('keybindings.title.newAgentTab', 'New {{agent}} tab', {

@@ -1124,7 +1124,6 @@
       "orchestration": "編排",
       "automations": "自動化",
       "browserComputerUse": "瀏覽器與電腦操控",
-      "skillsMcp": "技能與 MCP",
       "remoteHosts": "遠端主機",
       "mobile": "行動裝置",
       "integrations": "整合",
@@ -1135,8 +1134,7 @@
       "appearance": "外觀",
       "notifications": "通知",
       "keyboardShortcuts": "鍵盤快速鍵",
-      "privacySecurity": "隱私權與安全性",
-      "usageAccounts": "用量與帳戶"
+      "privacySecurity": "隱私權與安全性"
     },
     "chat": {
       "permissionsAgentsLink": "設定 → 代理程式",
@@ -1275,13 +1273,7 @@
         "german": "Deutsch"
       },
       "statusBar": {
-        "claudeToggleDescription": "目前工作區的 token 用量與費用。",
-        "codexToggleDescription": "目前工作區的 token 用量與費用。",
-        "geminiToggleDescription": "目前工作區的 token 用量與費用。",
-        "opencodeGoToggleDescription": "目前工作區的 token 用量與費用。",
-        "kimiToggleDescription": "目前工作區的訂閱用量。",
         "minimaxToggleDescription": "目前工作區的訂閱用量。",
-        "sshToggleDescription": "SSH 與遠端 Orca 主機的連線狀態。",
         "resourceUsageToggleDescription": "開啟資源管理員，查看 CPU、記憶體、工作階段、常駐程式控制與磁碟掃描。",
         "portsToggleDescription": "查看工作區連接埠與外部監聽器。",
         "grokToggleDescription": "你的 Grok CLI 帳戶每週已用額度。",
@@ -1715,12 +1707,6 @@
       "permissionOverrideMore_other": "另外 {{count}} 個",
       "permissionOverridesUse": "使用 {{mode}}",
       "approveForMe": "代為核准",
-      "codexHistorySharing": {
-        "title": "在帳戶之間共用 Codex 歷史記錄",
-        "description": "跨 Codex 帳戶繼續聊天，包括 ~/.codex。關閉後仍會保留已共用的記錄。",
-        "unsupported": "請更新 {{host}} 上的 Orca 以在那裡變更此設定。",
-        "updateFailed": "無法更新 {{host}} 上的設定。"
-      },
       "installCliForTerminal": "安裝 {{value0}} CLI 即可在終端機中開啟。",
       "chatRuntime": "聊天執行環境",
       "chatChoiceTitle": "以聊天或 CLI 開啟",
@@ -1773,14 +1759,6 @@
     },
     "followSymlinkedDirectories": "跟隨符號連結目錄",
     "followSymlinkedDirectoriesDescription": "在「快速開啟」中包含連結資料夾，並在檔案總管中展開本機連結。",
-    "accounts": {
-      "codexRemoveHome": "Orca 會刪除此帳戶在 {{host}} 上的 Codex 資料夾，包括其中的登入資訊和 MCP 登入。此操作無法復原。如果目前選取的是此帳戶，下次啟動 Codex 時會改用「系統預設」。",
-      "claudeRemoveProfile": "Orca 會刪除 {{host}} 上此帳戶專屬的 Claude 資料夾，以及其中儲存的登入資訊。「系統預設」的登入資訊，以及與它共用的聊天記錄都會保留。如果目前選取的是此帳戶，下次啟動 Claude 時會改用「系統預設」。",
-      "search": {
-        "region": "地區",
-        "group": "群組"
-      }
-    },
     "sourceControl": {
       "gitOperationInAnotherWorkspace": "其他工作區正在執行 Git 操作",
       "remoteOperationInAnotherWorkspace": "其他工作區正在執行 Git 操作（例如推送、拉取或強制推送）。請等待其完成後再使用此動作，以免操作重疊。",
@@ -1807,34 +1785,7 @@
       }
     },
     "mcp": {
-      "claudeWorkspace": "Claude 工作區",
-      "httpServer": "HTTP 伺服器",
-      "inspectFailed": "無法檢查 {{directory}}。",
-      "inspectConfigsFailed": "無法檢查 MCP 設定檔。",
-      "createConfigFailed": "建立 MCP 設定檔失敗。",
-      "invalidJson": "JSON 無效",
-      "invalidServer": "伺服器無效",
-      "noServers": "沒有伺服器",
-      "notFound": "找不到",
-      "serverCount_one": "{{count}} 個伺服器",
-      "serverCount_other": "{{count}} 個伺服器",
-      "stdioServer": "stdio 伺服器",
-      "unreadable": "無法讀取",
-      "workspace": "工作區",
-      "connectSshToInspect": "請先連線此 SSH 存放庫，再檢查或新增 MCP 設定檔。",
-      "workspacePathUnavailable": "無法從此主機存取該工作區路徑。",
-      "workspacePathMissing": "磁碟上找不到該工作區路徑。",
-      "errors": {
-        "configTooLarge": "MCP 設定超出檢視大小上限。",
-        "collectionTooLarge": "MCP 伺服器集合超出檢視上限。",
-        "entryNotObject": "伺服器項目必須是物件。",
-        "commandTooLong": "命令超出 MCP 檢視欄位上限。",
-        "urlTooLong": "URL 超出 MCP 檢視欄位上限。",
-        "envTooLarge": "環境變數超出 MCP 檢視欄位上限。",
-        "missingCommandOrUrl": "缺少命令或 URL。",
-        "missingUrl": "缺少 URL。",
-        "missingCommand": "缺少命令。"
-      }
+      "inspectFailed": "無法檢查 {{directory}}。"
     },
     "shortcuts": {
       "parseFailed": "無法解析快速鍵。",
@@ -2190,82 +2141,10 @@
         "suggestions_one": "{{count}} 項建議"
       },
       "tools": {
-        "add": "新增工具",
-        "sourcePlaceholder": "https://… 或 npx …",
-        "addButton": "新增",
-        "wontStart": "無法啟動",
-        "remove": "移除",
-        "fromYoursOpen": "你的 {{agent}} 提供 {{count}} 個工具",
-        "fromYours": "你的 {{agent}} 另提供 {{count}} 個工具",
-        "readOnly": "此處為唯讀。請在 {{agent}} 中更改。",
-        "plugin": "外掛",
-        "title": "工具",
-        "details": {
-          "reading": "正在讀取工具詳情…",
-          "editTitle": "編輯工具",
-          "scope": "除了你自己的工具之外，只有 {{name}} 會取得它。",
-          "serverType": "伺服器類型",
-          "urlMode": "連線到 URL",
-          "commandMode": "執行命令",
-          "serverName": "伺服器名稱",
-          "url": "伺服器 URL",
-          "urlPlaceholder": "https://example.com/mcp",
-          "transport": "Streamable HTTP · localhost 指的是這個機器人所在的電腦。",
-          "headers": "標頭",
-          "authHint": "如果伺服器需要透過瀏覽器登入，原生檢查完成後會顯示「登入」。",
-          "executable": "執行檔",
-          "commandPlaceholder": "npx",
-          "args": "引數",
-          "argumentLabel": "引數 {{index}}",
-          "removeArgumentLabel": "移除引數 {{index}}",
-          "remove": "移除",
-          "addArg": "+ 新增引數",
-          "argsHint": "每列須逐字輸入一個引數。引數中的空格與空字串都會保留。",
-          "env": "環境變數",
-          "executionContext": "{{agent}} · 這台電腦",
-          "workingFolder": "工作資料夾：",
-          "sourceLabel": "伺服器 URL 或啟動命令",
-          "sourceHint": "貼上伺服器 URL 或啟動命令，或自行輸入詳細資料。",
-          "pasteDecision": "你已編輯過詳細資料。套用這次貼上的內容會取代那些編輯。",
-          "usePaste": "使用貼上的內容",
-          "keepDetails": "保留我的詳細資料",
-          "disclosure": "編輯詳細資料",
-          "nameTaken": "名為 {{name}} 的工具已存在。請換一個名稱。",
-          "useName": "使用 {{name}}",
-          "commandWarning": "此命令會在這台電腦上這個機器人的主資料夾中執行。新增或儲存時，可能會在原生檢查期間啟動它。請只新增你信任的軟體。",
-          "cancel": "取消",
-          "saving": "儲存中…",
-          "save": "儲存變更",
-          "headerName": "標頭名稱 {{index}}",
-          "variableName": "變數名稱 {{index}}",
-          "keyPlaceholder": "名稱",
-          "headerValue": "標頭值 {{index}}",
-          "variableValue": "變數值 {{index}}",
-          "savedPlaceholder": "已儲存的值 · 輸入以替換",
-          "valuePlaceholder": "值",
-          "removeHeader": "移除標頭 {{index}}",
-          "removeVariable": "移除變數 {{index}}",
-          "addHeader": "+ 新增標頭",
-          "addVariable": "+ 新增變數",
-          "secretsHint": "已儲存的值會保持私密。已儲存的值留空即保留，輸入新值即替換，移除該列即刪除。",
-          "unconfirmed": "未確認",
-          "checkAgain": "重新檢查",
-          "executionContextOnHost": "{{agent}} · {{host}}",
-          "commandWarningOnHost": "此命令會在 {{host}} 上這個機器人的主資料夾中執行。新增或儲存時，可能會在原生檢查期間啟動它。請只新增你信任的軟體。",
-          "hideValue": "隱藏值",
-          "showValue": "顯示值"
-        },
-        "hostMcpNone": "這台主機上還沒有",
-        "hostMcp": "你的 MCP 伺服器",
-        "hostMcpAndMore": "你的 MCP 伺服器，{{rest}}",
-        "hostMcpOffForAgent": "所有主機伺服器都已對 {{agent}} 關閉",
-        "hostMcpHostDefault": "使用此主機的 MCP 伺服器工作區設定",
-        "hostMcpWorkspaceOnly": "主機伺服器僅限特定工作區使用",
-        "hostMcpManage": "管理"
+        "title": "工具"
       },
       "editPicture": "編輯機器人圖片",
       "retry": "重試",
-      "edit": "編輯",
       "googleNotConnected": "尚未連線",
       "composioKey": "Composio 金鑰",
       "composioKeyDescription": "這台電腦上的所有機器人共用此金鑰。Composio 會儲存你的應用程式登入資訊。",
@@ -2577,96 +2456,7 @@
       "hostUnsupported": "{{host}} 需要較新版本的 Orca 才能發布成品。請更新 {{host}} 上的 Orca。"
     },
     "mcpServers": {
-      "custom": {
-        "noneChecked": "請勾選要新增的伺服器。",
-        "addMany": "新增 {{count}} 個伺服器",
-        "found": "找到 {{count}} 個伺服器",
-        "foundUrl": "URL · {{line}}",
-        "foundCommand": "指令 · {{line}}",
-        "title": "自訂伺服器",
-        "sourceLabel": "伺服器 URL、啟動指令或設定",
-        "sourceHint": "貼上伺服器 URL、啟動指令或設定，或自行輸入詳細資訊。",
-        "nameTaken": "已有名為 {{name}} 的伺服器。請選擇其他名稱。",
-        "line": "URL、啟動指令或設定",
-        "foundTaken": "已新增",
-        "addMany_other": "新增 {{count}} 個伺服器",
-        "found_other": "找到 {{count}} 個伺服器",
-        "addMany_one": "新增 {{count}} 個伺服器",
-        "found_one": "找到 {{count}} 個伺服器"
-      },
-      "empty": {
-        "copied": "已從 {{host}} 複製 {{count}} 個伺服器",
-        "title": "{{host}} 上沒有 MCP 伺服器",
-        "copyFrom": "從 {{host}} 複製",
-        "copying": "正在複製…",
-        "copyNote": "從 {{host}} 複製位址與指令。已儲存的金鑰與登入資訊不會被複製。",
-        "copied_other": "已從 {{host}} 複製 {{count}} 個伺服器",
-        "copiedPartial": "發生錯誤前已複製 {{copied}}/{{total}} 個伺服器：{{reason}}",
-        "copyProgress": "正在從 {{host}} 複製伺服器（{{done}}/{{total}}）… 已儲存的金鑰與登入資訊不會被複製。",
-        "copied_one": "已從 {{host}} 複製 {{count}} 個伺服器"
-      },
-      "addServer": "新增伺服器",
-      "toast": {
-        "allOn": "已為所有代理程式開啟 {{name}}",
-        "allOff": "已為所有代理程式關閉 {{name}}",
-        "agentOn": "已為 {{agent}} 開啟 {{name}}",
-        "agentOff": "已為 {{agent}} 關閉 {{name}}",
-        "saved": "已儲存 {{name}}",
-        "sharedOn": "{{name}} 改為共用單一行程",
-        "sharedOff": "{{name}} 改為每個工作階段各自執行",
-        "signedOut": "已登出 {{name}}",
-        "removed": "已移除 {{name}}",
-        "workspaces": "{{name}}：{{workspaces}}",
-        "added": "已新增 {{name}}",
-        "newSessions": "將套用至新的工作階段",
-        "restart_other": "重新啟動 {{count}} 個工作階段",
-        "staleTerminals_other": "{{count}} 個代理程式終端機使用的是舊的 MCP 設定",
-        "staleTerminalsOnHost_other": "{{host}} 上有 {{count}} 個代理程式終端機使用的是舊的 MCP 設定",
-        "staleTerminalsRestart_other": "重新啟動它們以重新連線 Orca 的 MCP 伺服器。",
-        "staleTerminalsRestartManual_other": "請手動重新啟動它們以重新連線 Orca 的 MCP 伺服器。",
-        "staleTerminalsRestartSome_other": "其中 {{restartable}} 個可在此繼續，其餘 {{count}} 個請手動重新啟動。",
-        "addedMany": "已新增 {{count}} 個伺服器",
-        "repoOn": "已在 {{repo}} 中開啟 {{name}}",
-        "repoOff": "已在 {{repo}} 中關閉 {{name}}",
-        "someOn_other": "{{name}} 已為 {{count}} 個代理程式開啟",
-        "someOff_other": "{{name}} 已為 {{count}} 個代理程式關閉",
-        "addedMany_other": "已新增 {{count}} 個伺服器",
-        "newSessionsAllBusy_other": "套用至新工作階段。{{count}} 個執行中的工作階段仍在運作。",
-        "newSessionsSomeBusy_other": "套用至新工作階段。{{count}} 個仍在運作。",
-        "staleTerminalsAllBusy_other": "{{count}} 個執行中的工作階段仍在運作。閒置後重新啟動即可重新連線 Orca 的 MCP 伺服器。",
-        "staleTerminalsRestartSomeAndBusy_other": "{{restartable}} 個閒置的可在此恢復，{{busy}} 個仍在運作，另有 {{count}} 個需要你手動重新啟動。",
-        "staleTerminalsRestartIdleBusy_other": "{{restartable}} 個閒置的可在此恢復。{{count}} 個仍在運作。",
-        "restarted_other": "已重新啟動 {{count}} 個工作階段",
-        "restartedSkippedDetail_other": "{{count}} 個工作階段被略過，因為它們仍在運作或無法恢復。",
-        "restartNone": "沒有工作階段被重新啟動",
-        "restartIdle_other": "重新啟動 {{count}} 個閒置工作階段",
-        "restart_one": "重新啟動 {{count}} 個工作階段",
-        "staleTerminals_one": "{{count}} 個代理程式終端機使用的是舊的 MCP 設定",
-        "staleTerminalsOnHost_one": "{{host}} 上有 {{count}} 個代理程式終端機使用的是舊的 MCP 設定",
-        "staleTerminalsRestart_one": "重新啟動它以重新連線 Orca 的 MCP 伺服器。",
-        "staleTerminalsRestartManual_one": "請手動重新啟動它以重新連線 Orca 的 MCP 伺服器。",
-        "staleTerminalsRestartSome_one": "其中 {{restartable}} 個可在此繼續，另一個請手動重新啟動。",
-        "someOn_one": "{{name}} 已為 {{count}} 個代理程式開啟",
-        "someOff_one": "{{name}} 已為 {{count}} 個代理程式關閉",
-        "addedMany_one": "已新增 {{count}} 個伺服器",
-        "newSessionsAllBusy_one": "套用至新工作階段。{{count}} 個執行中的工作階段仍在運作。",
-        "newSessionsSomeBusy_one": "套用至新工作階段。{{count}} 個仍在運作。",
-        "staleTerminalsAllBusy_one": "{{count}} 個執行中的工作階段仍在運作。閒置後重新啟動即可重新連線 Orca 的 MCP 伺服器。",
-        "staleTerminalsRestartSomeAndBusy_one": "{{restartable}} 個閒置的可在此恢復，{{busy}} 個仍在運作，另有 1 個需要你手動重新啟動。",
-        "staleTerminalsRestartIdleBusy_one": "{{restartable}} 個閒置的可在此恢復。{{count}} 個仍在運作。",
-        "restarted_one": "已重新啟動 {{count}} 個工作階段",
-        "restartedSkippedDetail_one": "{{count}} 個工作階段被略過，因為它仍在運作或無法恢復。",
-        "restartIdle_one": "重新啟動 {{count}} 個閒置工作階段"
-      },
-      "fileAgent": {
-        "title": "要讓 Orca 編輯 {{agent}} 的 MCP 檔案嗎？",
-        "line": "Orca 會在 {{agent}} 的設定（{{file}}）中管理其伺服器，並保留你的項目。",
-        "allow": "允許"
-      },
       "agents": {
-        "title": "代理程式",
-        "allOff": "全部關閉",
-        "allOn": "全部開啟",
         "all": "所有代理程式",
         "someOff": "已對 {{count}} 個代理程式停用",
         "none": "未對任何代理程式啟用",
@@ -2675,141 +2465,28 @@
         "someOff_other": "{{count}} 個代理程式已關閉",
         "someOff_one": "{{count}} 個代理程式已關閉"
       },
-      "stale": "此伺服器已在其他地方變更。目前顯示的是最新狀態。",
-      "launch": {
-        "title": "啟動",
-        "command": "指令",
-        "args": "引數",
-        "env": "環境",
-        "loading": "正在讀取伺服器詳細資訊…",
-        "argsFixedHint": "這些引數包含特殊字元或換行，無法在此直接編輯。",
-        "name": "名稱",
-        "argsInvalid": "請檢查是否有未閉合的引號或不支援的 shell 運算子。"
-      },
-      "connection": {
-        "title": "連線",
-        "url": "URL",
-        "headers": "標頭"
-      },
-      "shared": {
-        "title": "讓代理程式共用單一行程",
-        "line": "使用較少記憶體。伺服器會在工作區資料夾之外執行。"
-      },
       "status": {
         "needsSignIn": "需要登入",
         "signedIn": "已登入",
         "commandFailed": "在 {{host}} 上找不到指令",
         "unreachable": "無法連線至 {{host}}",
-        "ready": "連線已驗證",
-        "notChecked": "尚未檢查",
         "startFailed": "無法在 {{host}} 上啟動"
       },
-      "signIn": "登入",
-      "signInActions": "登入操作",
       "signInAgain": "重新登入",
-      "signOut": "登出",
-      "loading": "正在讀取 MCP 伺服器…",
-      "remove": {
-        "title": "要移除 {{name}} 嗎？",
-        "line": "{{host}} 上的新工作階段將無法使用它。它已儲存的值和登入資訊都會被刪除。",
-        "confirm": "移除",
-        "button": "移除伺服器",
-        "removing": "正在移除…"
-      },
-      "found": {
-        "onlyIn": "{{agents}} · 僅限 {{projects}}",
-        "move": "移至 Orca",
-        "actions": "{{name}} 的操作",
-        "copy": "複製到 Orca",
-        "open": "開啟",
-        "copied": "已將 {{name}} 複製到 Orca",
-        "title": "在你的代理程式中",
-        "summary": "在 {{agents}} 中找到 {{count}} 個伺服器",
-        "moveAll": "全部移至 Orca",
-        "moved": "已將 {{name}} 移至 Orca",
-        "movedMany_other": "已將 {{count}} 個伺服器移至 Orca",
-        "movedPartial": "發生錯誤前已移動 {{moved}}/{{total}} 個伺服器：{{reason}}",
-        "summary_other": "在 {{agents}} 中找到 {{count}} 個伺服器",
-        "movedMany_one": "已將 {{count}} 個伺服器移至 Orca",
-        "summary_one": "在 {{agents}} 中找到 {{count}} 個伺服器"
-      },
       "signedInToast": "已登入 {{name}}",
       "pasteRefused": "該位址並非來自這次登入。",
       "workspaces": {
-        "title": "工作區",
-        "later": "之後新增的工作區",
         "all": "所有工作區",
         "none": "未在任何工作區啟用",
         "allBut": "{{names}} 以外的所有工作區",
-        "only": "僅限 {{names}}",
-        "botsHint": "機器人還需在各自的工具設定中開啟「{{setting}}」。"
+        "only": "僅限 {{names}}"
       },
-      "catalog": {
-        "noMatch": "沒有符合「{{query}}」的伺服器。",
-        "search": "搜尋伺服器",
-        "caption": "伺服器"
-      },
-      "add": {
-        "title": "新增 MCP 伺服器"
-      },
-      "catalogLine": {
-        "github": "議題、PR 和程式碼搜尋",
-        "linear": "讀取和更新議題與專案"
-      },
-      "move": {
-        "title": "要將 {{name}} 移至 Orca 嗎？",
-        "allTitle": "要將 {{count}} 個伺服器移至 Orca 嗎？",
-        "line": "新增或沿用此主機的伺服器項目。Orca 會嘗試從 {{agents}} 的設定中移除符合條件的副本，並在編輯每個檔案前先備份該檔案。",
-        "allLine": "逐一移動伺服器，失敗時停止。Orca 會新增或沿用主機上的各個項目，嘗試從 {{agents}} 的設定中移除符合條件的副本，並在編輯每個檔案前先備份該檔案。",
-        "confirm": "移動",
-        "allTitle_other": "要將 {{count}} 個伺服器移至 Orca 嗎？",
-        "allTitle_one": "要將 {{count}} 個伺服器移至 Orca 嗎？"
-      },
-      "yours": "你的伺服器",
-      "fromPlugins": "來自外掛",
-      "unsupported": "{{host}} 上無法使用 MCP 伺服器。",
-      "title": "MCP 伺服器",
-      "description": "你的代理程式可使用的伺服器。變更會套用至新的工作階段。",
-      "retry": "重試",
-      "repo": {
-        "on": "已在此存放庫中開啟",
-        "add": "為此存放庫新增伺服器",
-        "files": "來自此存放庫的檔案",
-        "open": "開啟 {{file}}",
-        "inheritedDescription": "繼承 {{host}} 上為所有工作區啟用的伺服器。可在下方覆寫個別伺服器。",
-        "manageGlobal": "管理全域",
-        "scopeInherited": "已繼承",
-        "scopeOffHere": "在此關閉",
-        "scopeOnlyHere": "專案覆寫"
-      },
-      "refresh": "重新整理",
-      "unreadableOnHost": "無法在 {{host}} 上讀取已儲存的登入資訊或金鑰",
-      "checkingConnection": "正在檢查連線…",
-      "checkConnection": "檢查連線",
-      "serverFallbackTitle": "MCP 伺服器",
-      "backToList": "返回 MCP 伺服器清單",
-      "openServer": "開啟 {{name}}",
       "signInStarting": "正在啟動登入…",
-      "signInChecking": "正在檢查 {{app}}…",
-      "unreachable": "無法連線至 {{host}}。請確認它已上線並連線，然後再試一次。",
-      "folder": {
-        "on": "已在此資料夾中開啟",
-        "add": "為此資料夾新增伺服器",
-        "files": "來自此資料夾的檔案"
-      },
-      "search": {
-        "mcp": "MCP",
-        "protocol": "模型上下文協定",
-        "tools": "工具",
-        "servers": "伺服器"
-      }
+      "signInChecking": "正在檢查 {{app}}…"
     },
     "navigation": {
       "browse": "瀏覽設定",
-      "skip": "跳至設定內容",
-      "accounts": {
-        "description": "切換 AI 帳戶並追蹤供應商用量。"
-      }
+      "skip": "跳至設定內容"
     },
     "general": {
       "openInMenu": {
@@ -3311,8 +2988,6 @@
         "hooks": "掛鉤與清理",
         "worktrees": "工作樹與檔案",
         "hosts": "主機與執行環境",
-        "agents": "代理程式信任與瀏覽器",
-        "mcp": "MCP 伺服器",
         "sourceControl": "原始碼控制與 GitHub",
         "memberCount_one": "{{count}} 項",
         "memberCount_other": "{{count}} 項",
@@ -3322,16 +2997,13 @@
         "none": "無",
         "generalDesc": "顯示名稱、圖示、Jira 專案與側邊欄顯示狀態",
         "contextGroup": "專案上下文",
-        "contextGroupDesc": "提供給工作區、機器人與沙箱的程式碼、機密、MCP 伺服器與設定掛鉤。",
         "membersDesc": "此專案包含的 Git 存放庫與非 Git 資料夾",
         "secretsDesc": "已宣告的機密名稱與主機本機保險庫繫結",
-        "mcpDesc": "繼承全域 MCP 伺服器；切換此專案的覆寫設定",
         "hooksDesc": "設定與封存指令碼、orca.yaml 與工作區清理",
         "workspaceHostsGroup": "工作區與主機",
         "workspaceHostsGroupDesc": "各主機專屬的檢出、工作樹預設值與本機偏好設定。",
         "worktreesDesc": "共用路徑、稀疏檢出預設與格式化工具",
         "hostsDesc": "主機設定與本機執行環境偏好設定",
-        "agentsDesc": "資料夾信任原則與共用瀏覽器設定檔",
         "sourceControlDesc": "Fork 同步、GitHub 帳戶與 AI 提交設定"
       },
       "general": {
@@ -3927,53 +3599,10 @@
     "lib": {
       "agent": {
         "catalog": {
-          "5dff448636": "OpenClaw",
-          "8a9ba743cc": "Hermes",
-          "4e63c7b956": "Rovo Dev",
-          "bee242fe3d": "Qwen Code",
-          "ca73055bd0": "Mistral Vibe",
-          "28810273af": "Kimi",
-          "739a930554": "Droid",
-          "667c104cff": "Cursor",
-          "9e2a9bb87b": "Continue",
-          "6f8056a565": "Command Code",
-          "4238b771b5": "Codebuff",
-          "freebuff_label": "Freebuff",
-          "cbaf0c2e0b": "Cline",
-          "1f8a19e9ad": "Autohand Code",
-          "5e8eff11b3": "Auggie",
-          "9477377a2a": "Charm",
-          "e0247254f2": "Kiro",
-          "918ba4ffed": "Kilocode",
-          "c73c573939": "Amp",
-          "8da11d876c": "Goose",
-          "b32627f09b": "Aider",
           "691dd11789": "Antigravity",
-          "12e6baa4f7": "Gemini",
-          "09973b4d84": "OMP",
-          "302934c5d9": "Pi",
-          "e7a4ca5103": "OpenCode",
-          "706b0fe68b": "GitHub Copilot",
-          "0baad2d5d2": "Grok",
           "760bc6883d": "Codex",
-          "a5fc0cb622": "OpenClaude",
-          "bf53f09bf8": "Claude Agent Teams",
           "0708ed89f1": "Claude",
-          "fc80296033": "Devin",
-          "da41abbdd4": "Ante",
-          "060d152fb5": "Trae",
-          "muse_label": "Muse",
-          "dsh_label": "DeepSeek Harness",
-          "qoder_label": "Qoder CLI",
-          "zcode_label": "ZCode",
-          "d443a47995": "Prime Agent",
-          "mimo_code_label": "MiMo Code",
-          "opencode2_label": "OpenCode 2",
-          "codebuddy_label": "CodeBuddy",
-          "qoder_cn_label": "Qoder CLI China",
-          "jcode_label": "Jcode",
-          "minimax_code_label": "MiniMax Code",
-          "reasonix_label": "Reasonix"
+          "muse_label": "Muse"
         },
         "skill": {
           "cli": {
@@ -4834,7 +4463,6 @@
         "94a5afe910": "SSH 主機",
         "40d80bad8a": "Beta",
         "de0c2907a1": "遠端 Orca 伺服器",
-        "b351014180": "Orca 統計、Claude／Codex／OpenCode／Muse Token 分析及 Grok 訂閱用量。",
         "d72a58b5b9": "統計與用量",
         "dcd0d9b74f": "常見操作的鍵盤快速鍵。",
         "94295ebfb3": "快速鍵",
@@ -4873,7 +4501,6 @@
         "b35e92364b": "電腦控制",
         "cd50cec5d7": "透過 Orca 協調多個程式開發代理程式。",
         "58a868e8e4": "編排",
-        "f70ac54d38": "AI 供應商帳戶",
         "4121f7a0a2": "管理 AI 代理程式、設定預設值並自訂命令。",
         "b49abbd2f7": "代理程式",
         "dev": "開發工具",
@@ -4948,10 +4575,6 @@
         "noHostsMatch": "沒有符合的主機。",
         "moreHosts_one": "還有 {{count}} 台主機。請依名稱搜尋。",
         "moreHosts_other": "還有 {{count}} 台主機。請依名稱搜尋。"
-      },
-      "CodexRestartChip": {
-        "c72a5fb234": "重新啟動",
-        "6133594b12": "保留舊帳戶"
       },
       "FirstLaunchBanner": {
         "b9e1b966c7": "關閉通知",
@@ -7458,115 +7081,20 @@
           "StatusBar": {
             "9659e38343": "連接埠",
             "d1e1a7a6bf": "資源管理員",
-            "24ac89df1a": "遠端主機",
-            "5e59007df4": "Kimi 用量",
-            "8c86cd77b0": "OpenCode Go 用量",
-            "c1df0d67ec": "Gemini 用量",
-            "c0909c686e": "Codex 用量",
-            "3885eb74d8": "Claude 用量",
-            "c8857b40f7": "重新整理用量資料",
-            "75ded02687": "管理帳戶…",
-            "ff0fbe9311": "目前",
-            "38b5647724": "Codex 用量執行環境",
-            "ba55303942": "開啟 Codex 詳情和帳戶切換器",
-            "c35af53b73": "登入",
-            "f19a63e7cd": "登入檢視用量",
             "5c938d39ac": "週",
-            "54e8d6bb2d": "Fable",
             "a79c64f87e": "Fable",
-            "11e2354daf": "Claude 用量執行環境",
-            "3dd7ddfae1": "開啟 Claude 詳情和帳戶切換器",
-            "59c6e7b4e0": "可見工作階段將立即重新啟動。其他工作階段會在其工作樹變為作用中狀態時重新啟動。",
             "c676918adc": "系統預設",
             "3325d996cb": "重新整理速率限制",
-            "cd9d7b40ff": "重新啟動 {{value0}} 工作階段",
-            "6cd6650b4c": "重新啟動工作階段",
-            "25d8bbde69": "正在使用重設…",
-            "e159fc1fd7": "使用一次重設",
-            "972a1ff497": "重設 Codex 限額？",
-            "6d1042aa6f": "這會為目前帳戶使用一次 Codex 速率限制重設額度，並立即重設該帳戶目前的用量限額。",
-            "confirmHostReset": "這會為 {{host}} 上的 {{account}} 使用一次 Codex 速率限制重設額度，並立即重設該帳戶目前的用量限額。",
-            "f077f586db": "不再詢問",
-            "c0e972d726": "取消",
-            "3bbf140864": "MiniMax 用量",
-            "remoteServerLabel": "遠端伺服器",
-            "grokUsageMenu": "Grok 用量",
             "floatingTerminalNewActivity": "{{label}}，有新活動",
             "4fba7dc1e7": "餘額 {{value0}}",
             "4025a6f62f": "無限制",
             "a95969101f_one": "額度：{{value0}}",
             "a95969101f_other": "額度：{{value0}}",
-            "codexSignInSuccess": "已登入 Codex",
-            "codexSignInError": "Codex 登入失敗。請再試一次。",
-            "codexSignInSuccessOnRuntime": "已在 {{runtime}} 上登入 Codex",
-            "codexSignInFailedOnRuntime": "在 {{runtime}} 上登入 Codex 失敗。",
-            "cursorUsageMenu": "Cursor 用量",
-            "hiddenUsageProviders": "另有：{{value0}}",
-            "zcodeUsageMenu": "ZCode 用量",
-            "rateLimitResetsUnsupportedWsl_other": "可重設速率限制 {{count}} 次 · 尚不支援 WSL",
-            "rateLimitResetsAvailable_other": "可重設速率限制 {{count}} 次",
             "signedOutAccounts": "已登出",
-            "addAnotherAccount": "新增其他帳戶…",
-            "staleCodexSessions_other": "{{count}} 個 Codex 工作階段仍在使用舊帳戶。",
             "windowWeeks": "{{value0}} 週",
-            "museUsageMenu": "Muse 用量",
-            "antigravityUsageMenu": "Antigravity 用量",
-            "retryReset": "重試",
-            "retryResetTooltip": "重設未完成，重試不會再用掉一次重設。",
-            "useResetTooltip_one": "使用 {{count}} 次重設中的 1 次",
-            "useResetTooltip_other": "使用 {{count}} 次重設中的 1 次",
-            "rateLimitResetsUnsupportedAntigravity_one": "可重設 {{count}} 次 · 在 Antigravity 中領取",
-            "rateLimitResetsUnsupportedAntigravity_other": "可重設 {{count}} 次 · 在 Antigravity 中領取",
-            "rateLimitResetsUnsupportedWsl_one": "可重設速率限制 {{count}} 次 · 尚不支援 WSL",
-            "rateLimitResetsAvailable_one": "可重設速率限制 {{count}} 次",
-            "resetClaudeLimitTitle": "要重設 Claude 限制嗎？",
-            "claudeUseSingleKindTooltip": "使用 {{count}} 次{{kind}}中的 1 次",
-            "claudeResetKindSessionTitle": "5 小時重設",
-            "claudeResetKindWeeklyTitle": "每週重設",
-            "claudeResetKindFableTitle": "Fable 重設",
-            "claudeResetKindFullTitle": "完整重設",
-            "claudeResetKindSession_one": "5 小時重設",
-            "claudeResetKindSession_other": "5 小時重設",
-            "claudeResetKindWeekly_one": "每週重設",
-            "claudeResetKindWeekly_other": "每週重設",
-            "claudeResetKindFable_one": "Fable 重設",
-            "claudeResetKindFable_other": "Fable 重設",
-            "claudeResetKindFull_one": "完整重設",
-            "claudeResetKindFull_other": "完整重設",
-            "claudeResetEffectSession": "立即補滿 5 小時限額",
-            "claudeResetEffectWeekly": "立即補滿每週限額",
-            "claudeResetEffectFable": "將 Fable 的用量退還至每週限額",
-            "claudeResetEffectFull": "立即補滿 5 小時與每週限額",
-            "claudeResetOptionLeft": "剩餘 {{count}} 次",
-            "claudeResetOptionLeftUntil": "剩餘 {{count}} 次 · 有效期限至 {{date}}",
-            "claudeConfirmHostReset": "這將為 {{host}} 上的 {{account}} 使用 1 次{{kind}}，並{{effect}}。",
-            "claudeConfirmHostResetCount": "這將為 {{host}} 上的 {{account}} 使用 {{count}} 次{{kind}}中的 1 次，並{{effect}}。",
-            "claudeConfirmAccountReset": "這將為 {{account}} 使用 1 次{{kind}}，並{{effect}}。",
-            "claudeConfirmAccountResetCount": "這將為 {{account}} 使用 {{count}} 次{{kind}}中的 1 次，並{{effect}}。",
-            "claudeConfirmActiveReset": "這將為目前使用中的帳戶使用 1 次{{kind}}，並{{effect}}。",
-            "claudeConfirmActiveResetCount": "這將為目前使用中的帳戶使用 {{count}} 次{{kind}}中的 1 次，並{{effect}}。",
-            "staleCodexSessions_one": "{{count}} 個 Codex 工作階段仍在使用舊帳戶。",
-            "deepseekUsageMenu": "DeepSeek 餘額",
-            "copilotUsageMenu": "Copilot 用量",
             "resetMinuteSuffix": "分",
             "resetHourSuffix": "時",
-            "resetDaySuffix": "天",
-            "claudeRetryResetTooltip": "重設未完成，重試不會再用掉一次重設。",
-            "claudeUseMultiKindTooltip_one": "使用 {{count}} 次重設中的 1 次",
-            "claudeUseMultiKindTooltip_other": "使用 {{count}} 次重設中的 1 次",
-            "claudeLimitResetsAvailable_one": "可重設 {{count}} 次",
-            "claudeLimitResetsAvailable_other": "可重設 {{count}} 次"
-          },
-          "StatusBarUsageEmptyCta": {
-            "828c764a79": "連結帳戶",
-            "caa0f39811": "支援：",
-            "97957ad3a3": "連結 AI 供應商帳戶，即可即時檢視用量並在帳戶間快速切換。",
-            "9a542f46c7": "從狀態列隱藏",
-            "84c3b15dca": "代理程式用量限制",
-            "d663430cf9": "設定用量追蹤",
-            "remoteLabel": "{{host}} 上沒有用量資料",
-            "remoteNoUsageYet": "尚無用量。請在該主機上登入。",
-            "remoteAccounts": "帳戶"
+            "resetDaySuffix": "天"
           },
           "SkillUpdateStatusSegment": {
             "runningLabel": "正在更新技能",
@@ -7687,28 +7215,15 @@
               }
             }
           },
-          "provider": {
-            "extra": {
-              "usage": {
-                "section": {
-                  "135d51c19f": "限額 {{value0}}",
-                  "apiKeyBalanceUnavailable": "這次的用量回應未包含餘額。"
-                }
-              }
-            }
-          },
           "tooltip": {
             "zcode": {
               "mcp": "MCP"
             },
-            "6d6df77f41": "無可用資料",
             "7f7f208060": "每月",
             "252c096536": "每週",
             "a79c64f87e": "Fable",
             "94038ad2fa": "工作階段",
             "2c35eca8d4": "無法取得用量",
-            "1292d4f2ee": "不可用",
-            "a9a318b7a3": "重新整理失敗——顯示快取資料",
             "7ad719c4bf": "受限",
             "e740f92596": "重新整理失敗",
             "8418ec448d": "{{value0}} 用量無法重新整理。代理程式工作階段可能仍處於登入狀態。",
@@ -7721,8 +7236,6 @@
             "f8f0f9d8cc": "網路問題",
             "bf2e739f18": "登入不可用",
             "f8b8dbed85": "用量不可用",
-            "remoteOwnerUnreachable": "無法取得用量：無法連線至 {{server}}",
-            "remoteOwnerNoUsage": "無法取得用量：{{server}} 未回報用量。請更新該主機上的 Orca。",
             "remoteOwnerNotConfigured": "未設定",
             "claudeNoUsageFromHost": "沒有來自 {{server}} 的用量資料",
             "claudeUnknownOnHost": "無法從 {{server}} 取得 Claude 用量。可能尚未在該主機登入，或使用 API 金鑰計費。",
@@ -7736,15 +7249,6 @@
             "d1b7f509ac": "在執行 Orca 的電腦上的終端機中執行 grok，並等待其啟動。如有提示，請完成登入，然後重試用量檢查。你無需傳送聊天訊息。",
             "f90b3d7a16": "執行 Kimi 以重新整理",
             "a37e8c15d4": "在執行 Orca 的電腦上的終端機中執行 kimi，等待其啟動，然後重試用量檢查。",
-            "fbc80d8be2": "Zen 餘額",
-            "c03c61f53f": "餘額",
-            "f6a27a3c0a": "可用 {{value0}}",
-            "7404abbece": "用量額度",
-            "473d45cd0f": "餘額 {{value0}}",
-            "f21b2ba897": "額度",
-            "56c0d70577": "無限制",
-            "87b5bda4d3_one": "可用額度 {{value0}}",
-            "87b5bda4d3_other": "可用額度 {{value0}}",
             "minimax": {
               "expired": {
                 "label": "登入已過期",
@@ -7779,17 +7283,11 @@
             "justNow": "剛剛",
             "minutesAgo": "{{minutes}} 分鐘前",
             "hoursAgo": "{{hours}} 小時前",
-            "updatedAgo": "更新於 {{time}}",
-            "notYetUpdated": "尚未更新",
-            "rateLimitResetsAvailable_other": "可重設速率限制 {{count}} 次",
-            "unsupportedOwner": "{{server}} 無法取得用量",
             "deepseek": {
               "expired": {
                 "apiKey": "DeepSeek API 金鑰遭到拒絕。請在「設定」中更換。"
               }
-            },
-            "rateLimitResetsAvailable_one": "可重設速率限制 {{count}} 次",
-            "remoteOwnerManagedByDesktop": "{{server}} 的帳戶由其主機桌面版管理。"
+            }
           },
           "SshTargetStatusRow": {
             "sshHost": "SSH 主機"
@@ -7799,31 +7297,16 @@
             "remaining": "剩餘 {{value0}}%",
             "bare": "{{value0}}%"
           },
-          "UsagePercentageDisplayChangeNotice": {
-            "title": "用量現在顯示已用百分比",
-            "body": "更喜歡剩餘額度？請在設定中變更。",
-            "dismiss": "關閉",
-            "openSettings": "開啟設定",
-            "gotIt": "知道了"
-          },
           "UsageRosterPanel": {
-            "wslUsageNotShown": "尚未顯示 WSL 用量",
-            "title": "用量",
-            "openDetails": "開啟用量詳細資訊",
             "notSignedIn": "未登入",
-            "allAgents": "所有代理程式",
-            "usageDetails": "用量詳細資訊與歷程記錄",
             "loadingUsage": "正在載入用量…",
             "usageUnavailable": "無法取得用量",
             "noUsageData": "無用量資料",
             "detailed": "詳細",
             "compact": "精簡",
-            "notChecked": "尚無用量資料",
             "modelWeeklyLimit": "{{model}} 每週上限：{{usage}}",
             "resetsIn": "{{duration}}後重設",
             "resetsNow": "現在重設",
-            "refreshProvider": "重新整理 {{provider}} 用量",
-            "refreshing": "重新整理中…",
             "apiSpendTokens": "{{tokens}} token",
             "apiKeyEstimate": "API 金鑰 · 預估",
             "apiSpendToday": "今日 {{value}}"
@@ -7907,14 +7390,6 @@
             "checkLabelCount_one": "{{count}} 個代理程式待檢查",
             "labelCount_one": "{{count}} 個代理程式待恢復"
           },
-          "StatusBarUsageChangeNotices": {
-            "compactTitle": "用量顯示現已精簡",
-            "compactBody": "每個服務供應商顯示一個主要指標。在用量選單中選擇「<detailed>詳細</detailed>」即可檢視更多限額。"
-          },
-          "usageUnitLabel": {
-            "used": "已用",
-            "remaining": "剩餘"
-          },
           "mergeSnapshotAndSessions": {
             "unattributed": "歸屬不明"
           },
@@ -7924,9 +7399,6 @@
             "sessionPrefix": "工作階段 {{id}}",
             "unknownSession": "（未知工作階段）",
             "unknown": "未知"
-          },
-          "runtimeTargets": {
-            "wslDefault": "WSL 預設值"
           },
           "floatingWorkspace": {
             "minimize": "最小化浮動工作區",
@@ -7987,27 +7459,11 @@
           },
           "AccountSwitchList": {
             "used": "已用",
-            "left": "剩餘",
-            "accounts": "帳戶"
+            "left": "剩餘"
           },
           "InlineUsageBars": {
-            "now": "現在",
             "resetsNow": "現在重設",
             "resetsIn": "{{duration}}後重設"
-          },
-          "UsageDisplayToggle": {
-            "showRemaining": "顯示剩餘用量",
-            "showUsed": "顯示已用用量"
-          },
-          "prepaidBalance": {
-            "balanceTitle": "餘額",
-            "noBalanceEntries": "未回報餘額",
-            "insufficientBalance": "餘額不足，無法呼叫 API",
-            "currencyBalance": "餘額（{{currency}}）",
-            "toppedUp": "儲值 {{amount}}",
-            "granted": "贈送 {{amount}}",
-            "splitShort": "（儲值 {{toppedUp}} · 贈送 {{granted}}）",
-            "insufficientShort": "餘額不足"
           },
           "usageChipTitle": {
             "apiSpendTokens": "token",
@@ -8208,11 +7664,8 @@
           "1c96f433e2": "代理程式工作時間",
           "9dbec9e675": "已啟動代理程式",
           "73ed07859c": "啟動第一個代理程式以開始統計",
-          "1e696db2f6": "OpenCode",
           "7d26110cea": "Codex",
           "85457c02fe": "Claude",
-          "b2cf4310ce": "概覽",
-          "grokUsageTab": "Grok",
           "trackingSince": "自 {{value0}} 開始追蹤"
         },
         "UsageOverviewPane": {
@@ -8255,7 +7708,6 @@
           "search": {
             "cb6a9f0334": "快取",
             "eaf251e183": "Token",
-            "6953af58e6": "opencode",
             "b77826fca3": "codex",
             "e9dc37d889": "claude",
             "8efeae0b22": "追蹤",
@@ -8265,14 +7717,7 @@
             "0bba8ca244": "統計資料",
             "0e2a0b6431": "用量",
             "372debfac0": "統計資料",
-            "26bb901fcd": "Orca 統計、Claude／Codex／OpenCode／Muse Token 分析及 Grok 訂閱用量。",
-            "cb2430ae6a": "統計和用量",
-            "f8a1b2c3d4": "grok",
-            "e7f0a1b2c3": "訂閱",
-            "d6e9f0a1b2": "額度",
-            "a3b6c7d8e9": "grok 用量",
-            "9f2a3b4c5d": "xai",
-            "museKeyword": "muse"
+            "cb2430ae6a": "統計和用量"
           }
         },
         "usage": {
@@ -8317,17 +7762,6 @@
         "UsageBreakdownSection": {
           "7765a4c3e1": "不適用",
           "247c93ca92": "• 推估價格"
-        },
-        "GrokUsagePane": {
-          "g8h9i0j1k2": "Grok 用量",
-          "b2d3e4f5c6": "來自 Grok CLI OAuth（~/.grok/auth.json）的每週訂閱額度。與狀態列使用同一來源。",
-          "c3e4f5a6b7": "在帳戶中設定",
-          "h9i0j1k2l3": " • {{value0}}",
-          "i0j1k2l3m4": "重新整理 Grok 用量",
-          "d4f5a6b7c8": "重新整理",
-          "e5a6b7c8d9": "已用每週額度",
-          "f6b7c8d9e0": "計費週期重設",
-          "a7b8c9d0e1": "Grok 帳戶設定"
         },
         "MuseUsagePane": {
           "title": "Muse 用量追蹤",
@@ -10502,136 +9936,8 @@
           }
         },
         "AccountsPane": {
-          "locationSaveFailed": "無法儲存帳戶位置。請再試一次。",
-          "dbb9626ed1": "取消",
-          "63843e37e2": "移除 Claude 帳戶？",
-          "0d47394635": "移除 Codex 帳戶？",
-          "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
-          "51c9104e13": "登入 opencode.ai 後在 URL 中找到此內容（例如",
-          "b398b834c9": "清除",
-          "316ca4e610": "清除 Cookie",
-          "a122332371": "wrk_…（留空自動查詢）",
-          "dbdb0b0bd8": "工作區 ID 覆寫",
-          "d70a5287a4": "自動查詢失敗時，可選擇覆寫工作區 ID。",
-          "d5267cce63": "）。auth Cookie 仍可用於尋找工作區；僅有 auth 不足以取得用量。OpenCode Go 透過網頁進行身分驗證，並在 Windows 和 WSL 終端機之間共用驗證資訊。",
-          "62ab430f94": "從瀏覽器的開發人員工具 → 網路 → 任一 opencode.ai 請求貼上完整的 Cookie 標頭，包括 __Host-console_session（例如",
-          "37b4b4a3f7": "auth=…; __Host-console_session=…",
-          "67e3c33670": "OpenCode Go 工作階段 Cookie",
-          "0335bd31d5": "貼上完整的 opencode.ai Cookie 標頭，包括 __Host-console_session，以進行速率限制擷取。",
-          "ea631977b5": "設定 OpenCode Go 供應商設定。",
-          "4ac10b4d08": "OpenCode Go",
-          "c2aee76420": "Orca 會讀取本機核發給 Gemini CLI 的 OAuth 憑證，為 {{value0}} 登入 Google。CLI 更新可能導致登入失效。請自行承擔風險。",
-          "96f3649526": "使用 Gemini CLI 憑證（實驗）",
-          "d676c41fc6": "Orca 會讀取本機核發給 Gemini CLI 的 OAuth 憑證以登入 Google。CLI 更新可能導致登入失效。請自行承擔風險。",
-          "0c7f915b01": "使用 Gemini CLI 憑證",
-          "973741a871": "讓現有的 Gemini CLI 工作階段保持可用。Gemini 憑證不會讓你登入 Antigravity。",
-          "0c64dc2a64": "Gemini CLI（舊版）",
-          "3d245ef7d9": "Codex 報告此登入已過時",
-          "589eba1eee": "需要重新驗證",
-          "b4c9450319": "在你於此新增帳戶前，{{value0}} 會使用預設的 Codex 登入資訊。",
-          "93c47b333a": "需要登入",
-          "f2a265f8c7": "系統預設",
-          "94d351af4a": "AI 帳戶",
-          "ef91cfa06b": "Codex",
-          "3fe7862418": "在你於此新增帳戶前，{{value0}} 會使用預設的 Claude 登入資訊。",
-          "fcc4093fc1": "使用 {{value0}} 上的 Codex 登入資訊。",
-          "26ef4b55be": "Claude",
           "2743cdc0af": "Claude 帳戶更新失敗。",
-          "f921d32606": "Claude 帳戶已更新。",
-          "5bf8764953": "Codex 帳戶更新失敗。",
-          "9baf45d071": "目前裝置",
-          "2358ac71d2": "WSL 預設值",
-          "ad47a33f72": "正在載入 WSL",
-          "8619f9afa9": "WSL",
-          "46cf7e7495": "帳戶位置",
-          "0b4591ff93": "選擇查看及新增 Claude 和 Codex 帳戶的位置。",
-          "0c67a2a1aa": "WSL 在此電腦上不可用。",
-          "2cd197025c": "在 {{value0}} 或 WSL 中查看及新增帳戶。",
-          "fd62f37c24": "{{value0}} 上的 Codex 登入資訊已過期。",
-          "e4a28e8894": "開始新工作階段前，請先在 {{value0}} 上重新登入 Codex。",
-          "75ca9b718e": "Codex 報告目前使用的帳戶需要重新登入。請先重新進行身分驗證，再啟動新的 Codex 工作階段。",
-          "e05d0ff737": "使用 {{value0}} 上的 Claude 登入資訊。",
-          "8e6f0cb1d8": "MiniMax Cookie 未儲存。",
-          "8d61637a77": "MiniMax Cookie 已儲存。",
-          "b43e761fe5": "MiniMax Cookie 更新失敗。",
-          "5d63bbfbec": "MiniMax",
-          "33bba5ad83": "貼上 MiniMax 工作階段 Cookie 以在本機取得速率限制。",
-          "73ea15f24b": "已儲存",
-          "23afe8f226": "未儲存",
-          "f38b9cc4bd": "替換",
-          "590a3130f9": "儲存",
-          "9dd50d3f75": "進階",
-          "174fb408f9": "僅在 MiniMax 回報的工作區或模型用量錯誤時變更。",
-          "bf160bb6c0": "群組 ID 覆寫",
-          "b1e2743313": "可選。留空將使用 Cookie 中的 minimax_group_id_v2。",
-          "0747d6391a": "使用 Cookie 中的群組 ID",
-          "4ff2af7524": "用量模型名稱",
-          "5cf4b0f85f": "選填以逗號分隔的模型名稱。除非 MiniMax 回傳特定模型的錯誤，否則請保持為 general。",
-          "3c92b0d31c": "general",
-          "0d8e77bc40": "開啟控制檯",
-          "0b8c1c7e02": "已儲存在本機",
-          "43d7a45b97": "如何複製",
-          "b8a4f21c3e": "貼上來自 DevTools 的 Cookie 請求標頭",
-          "53f7b8c7a2": "上次重新整理：{{value0}}",
-          "31d24a4e87": "在瀏覽器中登出後，Cookie 將過期。",
-          "3a30aaf526": "剛剛",
-          "24560fe830": "開啟 DevTools。",
-          "4cab0fa42d": "轉到「網路」分頁並啟用「保留記錄」。",
-          "bee4e63e1c": "重新載入頁面。",
-          "87f814af6f": "按 remains 篩選並選擇 coding_plan/remains 或 token_plan/remains_percent 請求。",
-          "435df0ee51": "在請求標頭中，複製 Cookie 的值。",
-          "7492fb3bba": "在此貼上並點選儲存。",
-          "9fec52de4b": "如何複製 Cookie",
-          "remoteServerFallback": "遠端伺服器",
-          "loadAccountsFailed": "無法載入供應商帳戶。",
-          "accountScopeRemoteServerUnnamed": "遠端伺服器",
-          "remoteEmptyClaudeAccounts": "{{value0}} 使用預設的 Claude 登入資訊。請在該伺服器上新增帳戶。",
-          "remoteEmptyCodexAccounts": "{{value0}} 使用預設的 Codex 登入資訊。請在該伺服器上新增帳戶。",
-          "codexSystemDefaultCustomProvider": "自訂供應商 — 不追蹤用量。",
-          "codexSystemDefaultNeedsSignIn": "未找到 {{value0}} 的 Codex 登入資訊。",
-          "codexConfigSyncMissingSource": "由於缺少 {{value0}}，Codex 仍在使用上次同步的設定。請恢復該檔案以恢復同步。",
-          "codexConfigSyncBlankSource": "由於 {{value0}} 為空，Codex 仍在使用上次同步的設定。同步資料夾完成下載前出現這種情況是正常的。",
-          "codexConfigSyncManagedHomeUnavailable": "Orca 剛才無法讀取此帳戶的 Codex 檔案，因此設定可能無法同步。這種情況通常會自行恢復——防毒軟體或備份工具可能只是短暫鎖定了這些檔案。",
-          "codexConfigSyncUnreadableSource": "由於無法讀取 {{value0}}，Codex 仍在使用上次同步的設定。請檢查該檔案的權限。",
-          "codexLoginLinkPending": "請在要用來登入 Codex 的瀏覽器或設定檔中開啟此連結。",
-          "codexLoginLinkCopy": "複製連結",
-          "codexLoginLinkOpen": "開啟",
-          "7c5d8a4e1b": "MiniMax API 金鑰未儲存。",
-          "4d2c7b9e83": "MiniMax API 金鑰已儲存。",
-          "f8a4b9d210": "MiniMax 端點",
-          "0b3a9f6c2e": "選擇你的地區。海外（platform.minimax.io）與中國皆接受 Cookie 或 API 金鑰。",
-          "83b6a1f7c4": "MiniMax API 金鑰",
-          "4f2c8a7e1b": "貼上你的 MiniMax API 金鑰",
-          "a7b1e3c5d2": "忘記金鑰",
-          "usageTracking": "為你的帳戶設定 MiniMax 用量追蹤。",
-          "credentialsNotSet": "未設定憑證",
-          "selectedEndpointStorage": "儲存在本機，並傳送到所選的 MiniMax 端點以重新整理用量。",
-          "endpointOverseas": "海外（platform.minimax.io）",
-          "endpointChina": "中國（platform.minimax.cn / minimaxi.com）",
-          "openSelectedConsole": "在瀏覽器中開啟 {{url}} 並登入。",
-          "cookieSelectedEndpoint": "儲存在本機，並傳送到所選的 MiniMax 端點以重新整理用量。",
-          "copySelectedConsoleCookie": "開啟所選控制台並登入，再從 DevTools 複製 Cookie 請求標頭（「網路」→ 任一 remains 請求 → Cookie）。",
-          "apiKeySelectedEndpoint": "貼上 MiniMax 控制台 → API 金鑰中的金鑰。儲存在本機，並傳送到所選的 MiniMax 端點以重新整理用量。API 金鑰優先於 Cookie。",
-          "apiKeyInstructions": "從「MiniMax → API 金鑰」複製金鑰。它會覆寫 Cookie，直到你選擇「忘記金鑰」。",
-          "opencodeGo": {
-            "apiKey": {
-              "description": "選用的覆寫設定。Orca 會先檢查 /connect 儲存的金鑰，再檢查 OPENCODE_API_KEY。",
-              "label": "OpenCode Go API 金鑰",
-              "placeholder": "留空以使用 /connect 儲存的金鑰或 OPENCODE_API_KEY",
-              "help": "在狀態列顯示 OpenCode Go 用量。只有舊版 OpenCode Black 帳戶需要工作階段 Cookie。",
-              "checking": "檢查中…",
-              "unavailable": "無法取得狀態",
-              "9447604f08": "OpenCode Go API 金鑰"
-            }
-          },
-          "apiKeyUpdateFailed": "MiniMax API 金鑰更新失敗。",
-          "91a1b78e67": "帳戶位置",
-          "699680a328": "移除帳戶",
-          "89b9a151c3": "Claude 帳戶",
-          "bd16d363ed": "Codex 帳戶",
-          "4d274a02f0": "OpenCode Go 工作階段 Cookie",
-          "4d41177f74": "MiniMax 工作階段 Cookie",
-          "109431f707": "OpenCode Go 工作區 ID"
+          "accountScopeRemoteServerUnnamed": "遠端伺服器"
         },
         "AdvancedPane": {
           "40b29e0bf3": "重新啟動",
@@ -11336,24 +10642,6 @@
           "c535cbdd09": "無法載入工作階段。",
           "0e07cc838b": "管理工作階段"
         },
-        "McpConfigFileRow": {
-          "b145eb6009": "環境：",
-          "e720c139cd": "開啟"
-        },
-        "McpConfigSection": {
-          "4d16a0d9ac": "已檢查",
-          "b900cd6282": "未找到 MCP 設定檔。當你希望此存放庫定義其自己的 MCP 伺服器時，新增一個空的工作區設定檔。",
-          "f34c152dc0": "重新整理 MCP 設定檔",
-          "6bac9ddfc6": "SSH 存放庫是透過遠端檔案系統讀取的。僅能在工作區根目錄建立初始設定檔。",
-          "96f5609b04": "檢查代理程式在此專案中工作時可以使用的 MCP 伺服器定義。",
-          "9ee215caf6": ".mcp.json",
-          "1f3665e35a": "MCP 設定檔已建立",
-          "82436439eb": "新增 MCP 設定檔",
-          "0a5c1ead54": "建立空設定檔",
-          "detectedServers_one": "已偵測到 {{detected}} 個 · {{count}} 個伺服器",
-          "detectedServers_other": "已偵測到 {{detected}} 個 · {{count}} 個伺服器",
-          "283bebb198": "MCP 設定檔"
-        },
         "MobileEmulatorAgentControlRow": {
           "8af7a8bc38": "命令會作用於目前工作樹中使用中的模擬器。座標會正規化至 0..1 範圍。",
           "c7f3fe0a6e": "常用模擬器命令",
@@ -11967,7 +11255,6 @@
           "7118953f14": "使代理程式能夠控制你電腦上的任何應用程式。",
           "475980f53d": "透過 Orca 協調多個程式開發代理程式。",
           "00c3a7950d": "編排",
-          "21f09426ea": "Orca 會使用你現有的登入資訊。在此新增帳戶即可切換。",
           "ec1ba547f7": "管理 AI 代理程式、設定預設代理程式並自訂命令。",
           "8afa676615": "代理程式",
           "c7ad095d96": "正在載入設定...",
@@ -11987,7 +11274,6 @@
           "022effa46f": "遠端 Orca 伺服器",
           "d09b9d8f00": "Git 和原始碼控制",
           "3eac6fb97f": "開發工具",
-          "4198aae333": "AI 供應商帳戶",
           "3f3e11cb5d": "電腦控制",
           "084f34826d": "統計和用量",
           "742ca66ea6": "隱私與遙測",
@@ -12557,107 +11843,8 @@
         },
         "accounts": {
           "search": {
-            "86edc96bc9": "狀態列",
-            "e949b08ffb": "速率限制",
-            "7e67d7d1b6": "wrk",
-            "421c6be25e": "ID",
-            "be8b621bdc": "工作區",
-            "8dcbef1856": "opencode",
-            "38d22ff8d6": "如果自動查詢失敗，可選擇手動指定工作區 ID。",
-            "9c4e40cf6b": "工作階段",
-            "61f7d1fcbe": "cookies",
-            "37020a02c2": "主控台",
-            "25591bf95b": "貼上完整的 opencode.ai Cookie 標頭，包括 __Host-console_session，以擷取速率限制資訊。",
-            "b7c2cee442": "實驗性",
             "7118d2f908": "憑證",
-            "933deaf732": "OAuth",
-            "8630464352": "CLI",
-            "e8e1ff3887": "gemini",
-            "bada4a3218": "使用本機 Gemini CLI 的 OAuth 憑證登入 Google。",
-            "d819755b02": "使用 Gemini CLI 憑證",
-            "35b461d817": "登入",
-            "f2d666a886": "選用",
-            "8b06729e0f": "使用中",
-            "5b3f18ef4a": "切換",
-            "06662af91e": "帳戶",
-            "70d1b8def5": "codex",
-            "87a4a8584e": "選擇要查詢剩餘配額的帳戶。",
-            "042885c07c": "過時的",
-            "02c438bc7b": "已到期",
-            "77e32a2ad3": "重新驗證",
-            "c759741d77": "配額",
-            "b40d5b6570": "切換 Codex 帳戶並查看即時速率限制。",
-            "e14049e1a8": "claude",
-            "dd75a73991": "切換 Claude 帳戶並保留聊天記錄。",
-            "e02c136ad0": "授權",
-            "9f70aa706c": "提供者",
-            "488a7e9206": "Linux",
-            "0b4d948eb5": "wsl",
-            "bdbd1e668e": "Windows",
-            "593720c17f": "位置",
-            "b84a5b0c8a": "在此裝置或 WSL 中查看及新增帳戶。",
-            "f8374c3151": "選擇海外或中國端點，再新增工作階段 Cookie 或 API 金鑰。",
-            "f4a8c2e1b7": "Grok（xAI）用量",
-            "e3b7d1f9a2": "透過 Grok CLI（grok login）以 OAuth 登入，查看每週額度用量。",
-            "d2c6a0e8f1": "grok",
-            "c1b5f9d7e0": "xai",
-            "b0a4e8c6d9": "OAuth",
-            "a9f3d7b5c8": "登入",
-            "d16378a88f": "minimax",
-            "b2c4e7f1a8": "端點",
-            "3a9b6d2c4e": "API 金鑰",
-            "5d8f1a3b7c": "中國",
-            "7e2a4b8c1d": "海外",
-            "cursor": {
-              "description": "使用本機 Cursor 登入資訊（cursor-agent login）查看方案用量。",
-              "kw": {
-                "cursor": "cursor",
-                "usage": "用量",
-                "spend": "支出",
-                "rateLimit": "速率限制",
-                "statusBar": "狀態列"
-              },
-              "39bbdebe13": "Cursor 用量"
-            },
-            "zcodePlan": {
-              "description": "選擇 Z.AI 或 Zhipu（BigModel），並輸入 GLM Coding Plan API 金鑰。",
-              "kw": {
-                "glm": "glm",
-                "zai": "zai",
-                "zhipu": "zhipu",
-                "bigmodel": "bigmodel",
-                "codingPlan": "coding plan",
-                "rateLimit": "速率限制"
-              },
-              "0db9d0465f": "GLM Coding Plan"
-            },
-            "5e2101f61f": "帳戶位置",
-            "f0e6678f99": "OpenCode Go 工作階段 Cookie",
-            "8eef999193": "OpenCode Go 工作區 ID",
-            "54c541fc6e": "Codex 帳戶",
-            "4518496456": "使用中的 Codex 帳戶",
-            "be3a748ebb": "Claude 帳戶",
-            "9b6ce52c36": "MiniMax 用量",
-            "deepseek": {
-              "title": "DeepSeek API",
-              "description": "在狀態列和手機上追蹤你的 DeepSeek API 預付餘額。",
-              "kw": {
-                "deepseek": "deepseek",
-                "dsh": "dsh",
-                "balance": "餘額"
-              }
-            },
-            "copilot": {
-              "title": "GitHub Copilot 用量",
-              "description": "從這台電腦上的 Copilot CLI 登入狀態讀取 AI 額度。",
-              "kw": {
-                "copilot": "copilot",
-                "github": "github",
-                "aic": "aic",
-                "credits": "AI 額度"
-              }
-            },
-            "claudePolling": "輪詢"
+            "9f70aa706c": "提供者"
           }
         },
         "advanced": {
@@ -12822,30 +12009,12 @@
             "c690a15849": "資源",
             "81ef5abc2f": "從狀態列查看 CPU、記憶體、終端機與工作區磁碟用量。",
             "fe192b060e": "主機",
-            "f4997e0f8a": "連線",
-            "a278406ed5": "遠端",
-            "6ecad74eb3": "SSH",
-            "f17d66d0d2": "在狀態列顯示遠端主機連線狀態。",
-            "35565867cb": "moonshot",
             "de586def95": "訂閱",
             "00a028f25f": "用量",
-            "40e5c3c285": "kimi",
-            "c927a155d5": "在狀態列中顯示 Kimi 訂閱用量。",
             "25e51b62ee": "速率限制",
             "d9e7cef86f": "Cookie",
             "d16378a88f": "minimax",
             "e46178eb1b": "在狀態列中顯示 MiniMax 訂閱用量。",
-            "edbf0f63a0": "成本",
-            "afbb6a3767": "Token",
-            "d77537b580": "opencode-go",
-            "a9d56852eb": "opencode",
-            "7f72de7cbe": "在狀態列中顯示 OpenCode Go 的 token 用量和成本。",
-            "97957e374e": "openai",
-            "8dfd676c28": "codex",
-            "e9e4412545": "在狀態列中顯示 Codex 的 token 用量和成本。",
-            "dea0a9a665": "anthropic",
-            "c9fe3a7876": "claude",
-            "de50c6f516": "在狀態列中顯示 Claude 的 token 用量和成本。",
             "language": {
               "locale": "區域設定",
               "i18n": "國際化",
@@ -12917,22 +12086,16 @@
               "placeholder": "預留位置"
             },
             "37e6b58b0e": "使用者介面縮放",
-            "931c53cd16": "Claude 用量",
             "1b404ee6ad": "顯示 Orca Mobile 按鈕",
             "183e6b8ef9": "ZCode 用量",
             "d408ece868": "關閉時最小化到系統匣",
-            "585be839e9": "Gemini 用量",
-            "20e7d30150": "OpenCode Go 用量",
             "ca64c95969": "Grok 用量",
             "7f5d534f81": "顯示自動化按鈕",
             "fb2353b8dd": "標題列中的應用程式名稱",
             "4af9002a0c": "顯示 Git 忽略的檔案",
             "b8dc238d07": "資源管理員",
-            "20b33a61c8": "遠端主機",
-            "40c10c4deb": "Codex 用量",
             "19aa904233": "應用程式圖示",
             "9bc701a4d1": "顯示任務按鈕",
-            "c29089716e": "Kimi 用量",
             "96e32c1118": "MiniMax 用量",
             "e8d2710689": "Muse 用量",
             "aff6e6afdf": "介面字型",
@@ -12940,8 +12103,6 @@
             "antigravityUsageDescription": "在狀態列中顯示 Antigravity 訂閱用量。",
             "antigravityKeyword": "antigravity",
             "51b0ccd6a2": "google",
-            "2804a920ad": "gemini",
-            "9660c5b2f1": "在狀態列中顯示 Gemini 的 token 用量和成本。",
             "deepseekTitle": "DeepSeek 餘額",
             "deepseekDescription": "在狀態列中顯示你的 DeepSeek API 預付餘額。",
             "deepseek": "deepseek",
@@ -13886,13 +13047,6 @@
             "491b05d6e6": "設定命令",
             "a31b43a7f8": "設定指令碼",
             "5590388dfa": "設定",
-            "d73fb47b45": ".claude/mcp.json",
-            "db11b337c4": ".claude.json",
-            "26f42fe773": ".cursor/mcp.json",
-            "e760e3fae7": ".mcp.json",
-            "16dc7a4637": "模型上下文協定",
-            "343f0a508c": "MCP",
-            "3c31801626": "檢查專案級 MCP 伺服器設定檔。",
             "84da7fa2d7": "node_modules",
             "0a3a582794": "環境",
             "3c180a251c": "連結",
@@ -13980,7 +13134,6 @@
             "ea22e2187e": "工作樹共用路徑",
             "aced2fc1be": "自訂 GitHub 議題命令",
             "7a89e2dc09": "專案執行環境",
-            "b1b5a4139d": "MCP 設定檔",
             "7f380f89ea": "顯示名稱",
             "88d466b2e3": "預設工作樹基底",
             "1617bc353d": "封存指令碼",
@@ -14895,29 +14048,6 @@
             }
           }
         },
-        "GrokAccountsSection": {
-          "a1b2c3d4e5": "Grok (xAI)",
-          "f6e5d4c3b2": "顯示來自 Grok CLI 登入的每週額度用量（工作階段檔案 ~/.grok/auth.json）。",
-          "0d8e77bc40": "Grok CLI 文件",
-          "ad47a33f72": "正在載入…",
-          "b2c3d4e5f6": "已登入",
-          "e5f6a7b8c9": "未登入 Grok CLI",
-          "f6a7b8c9d0": "在終端機執行 grok login，然後點選此處的「重新整理用量」。",
-          "3325d996cb": "重新整理用量",
-          "a8f3e2c1b4": "每週額度",
-          "b7e2d9f0a3": "與終端機中 grok /usage 畫面顯示的每週額度百分比相同。",
-          "c6d1a8f4e2": "{{when}} 重設",
-          "e6dadc1e2b": "每月用量",
-          "75e396bf42": "Grok 統一計費帳戶內含的每月用量。",
-          "b36fa2c908": "已登入。Orca 讀取儲存在磁碟上的 Grok CLI 工作階段。",
-          "f08c41de73": "工作階段已過期 — 在執行 Orca 的電腦上執行 grok 並等待其啟動。如果出現提示，請完成登入，然後點選「重新整理用量」。無需傳送聊天訊息。",
-          "0bb18642b7": "用量",
-          "a8f4139350": "Grok 未提供此帳戶的用量百分比。"
-        },
-        "AppearanceWindowSidebarSection": {
-          "usagePercentageDisplayUsed": "已用",
-          "usagePercentageDisplayRemaining": "剩餘"
-        },
         "TerminalInteractionSection": {
           "567633ff50": "按右鍵貼上。Control+點選開啟選單。",
           "c64497148a": "右鍵點選貼上剪貼簿內容。按住 Control 鍵點選開啟快顯選單。"
@@ -15657,59 +14787,6 @@
           "fffab5890b": "在終端機中顯示 SIXEL、iTerm2（IIP）與 Kitty 圖形。",
           "08db7947d8": "內嵌影像"
         },
-        "CopilotAccountsSection": {
-          "statusLoadFailed": "無法讀取 Copilot CLI 登入資訊",
-          "signedIn": "已登入",
-          "signedInFrom": "已登入。Orca 會從 {{source}} 讀取 AI 額度。",
-          "signedInGeneric": "已在這台電腦透過 Copilot CLI 登入。",
-          "signedOut": "在這台電腦上找不到 GitHub Copilot CLI 登入資訊",
-          "source": {
-            "cliCache": "Copilot CLI 快取",
-            "ghCli": "GitHub CLI"
-          },
-          "title": "GitHub Copilot",
-          "subtitle": "從本機 Copilot CLI 登入資訊讀取額度。Orca 絕不使用或儲存你的 GitHub 權杖。",
-          "settingsLink": "Copilot 設定",
-          "loading": "載入中…",
-          "ghMismatch": "GitHub CLI 目前以 @{{ghLogin}} 身分登入；正在使用 @{{copilotLogin}} 的 Copilot CLI 快取。",
-          "signedOutHelp": "請在終端機中執行 copilot login，然後點選此處的「重新整理用量」。",
-          "refreshUsage": "重新整理用量",
-          "usageTitle": "AI 額度",
-          "usageDescription": "狀態列會顯示你剩餘的 AI 額度。Chat 和 Completions 會顯示在用量詳細資訊中。",
-          "aicRemaining": "剩餘 AI 額度",
-          "resets": "重設時間：{{when}}",
-          "staleUsage": "上次已知用量 — 最近一次重新整理失敗：{{reason}}",
-          "usageLabel": "用量",
-          "noAllowance": "Copilot 回報此帳戶沒有 AI 額度。",
-          "bucketChat": "聊天",
-          "bucketCompletions": "程式碼補全"
-        },
-        "CursorAccountsSection": {
-          "source": {
-            "keychain": "macOS 鑰匙圈（cursor-agent）",
-            "keyring": "Linux 鑰匙圈（cursor-agent）",
-            "cli": "Cursor CLI 認證檔案",
-            "desktop": "Cursor IDE"
-          },
-          "title": "Cursor",
-          "subtitle": "Orca 會讀取本機 Cursor 登入帳戶的方案用量，不會變更其登入狀態。",
-          "dashboardLink": "Cursor 儀表板",
-          "loading": "載入中…",
-          "signedIn": "已登入",
-          "signedInFrom": "已登入。Orca 讀取儲存在 {{source}} 中的工作階段。",
-          "signedInGeneric": "已登入。Orca 讀取儲存在此電腦上的 Cursor 工作階段。",
-          "expired": "登入已過期 — 請在執行 Orca 的電腦上執行 cursor-agent login，然後點選「重新整理用量」。",
-          "signedOut": "在此電腦上未找到 Cursor 登入",
-          "signedOutHelp": "請使用 Cursor IDE 登入，或在終端機中執行 cursor-agent login，然後在此點選「重新整理用量」。",
-          "refreshUsage": "重新整理用量",
-          "usageTitle": "方案用量",
-          "usageDescription": "Cursor 按兩個隨帳單週期重設的額度池計費，用完後按用量計費。",
-          "planTotal": "方案",
-          "resets": "重設日期：{{when}}",
-          "usageLabel": "用量",
-          "noAllowance": "Cursor 報告此帳戶沒有可用額度。",
-          "staleUsage": "上次已知用量 — 最近一次重新整理失敗：{{reason}}"
-        },
         "UnsealedCredentialNotice": {
           "body": "{{credential}} 未加密儲存 — 此系統沒有 Orca 可使用的作業系統金鑰圈。任何能讀取你的磁碟或其備份的人都能讀取此憑證。請安裝並解鎖 gnome-keyring 或 kwallet，然後再次儲存以加密保護憑證。"
         },
@@ -15890,69 +14967,6 @@
           "linkedProjects": "此主機的 Orca 伺服器已有 {{paths}}，因此此桌面現在使用伺服器的副本。此桌面在那裡的分頁和 {{count}} 個自動化未被遷移，它在那裡建立的工作樹會顯示為外部工作樹。",
           "olderTerminals": "由舊版本 Orca 啟動的 {{count}} 個終端機仍在此主機上執行，且不會自行停止。請在該版本的 Orca 中關閉它們，或在主機上結束它們，然後重新連線。"
         },
-        "ZcodeCliSetupSection": {
-          "title": "透過 ZCode 使用 GLM",
-          "description": "登入 ZCode 以使用 GLM。配額金鑰僅用於追蹤用量。",
-          "help": "透過瀏覽器或 ZCode 的遮蔽式 API 金鑰提示登入。在 ZCode 中執行 /model 以選擇 GLM 模型。",
-          "zai": "Z.AI 瀏覽器登入",
-          "bigmodel": "BigModel 瀏覽器登入",
-          "apiKey": "ZCode API 金鑰設定",
-          "close": "關閉設定終端機",
-          "loading": "正在載入登入終端機…",
-          "terminalTitle": "ZCode 登入",
-          "terminalLabel": "ZCode 登入終端機",
-          "apiKeyInstructions": "按 Enter 啟動 ZCode，然後輸入 /login 並選擇方案網站的 API 金鑰選項。依照 ZCode 的提示詞輸入金鑰，輸入內容會隱藏。",
-          "oauthInstructions": "按 Enter 執行登入命令，然後開啟 ZCode 輸出的授權網址。登入資訊儲存在此終端機的執行主機上。"
-        },
-        "ZcodePlanAccountsSection": {
-          "site": {
-            "bigmodel": "Zhipu · BigModel（open.bigmodel.cn）",
-            "zai": "Z.AI（z.ai）"
-          },
-          "window": {
-            "session": "5 小時",
-            "weekly": "每週",
-            "mcp": "MCP 每月"
-          },
-          "resetIn": " — {{value0}} 後重設",
-          "keySaved": "GLM Coding Plan API 金鑰已儲存。",
-          "keySaveFailed": "GLM Coding Plan 憑證更新失敗。",
-          "title": "GLM Coding Plan",
-          "subtitle": "使用 Z.AI 或 Zhipu API 金鑰在狀態列顯示 GLM Coding Plan 用量。無需 ZCode CLI。",
-          "consoleLink": "取得 API 金鑰",
-          "keyStored": "API 金鑰已儲存 · {{value0}}",
-          "keyStoredHelp": "僅儲存在本機，並只在重新整理用量時傳送到所選網站。優先順序高於 ZCode CLI 登入。",
-          "usingCli": "正在使用 ZCode CLI 登入",
-          "usingCliHelp": "Orca 會從此電腦上的 ZCode CLI 憑證儲存區中讀取所選的 Coding Plan。在下方儲存 API 金鑰，即可改為在此連結方案。",
-          "notConfigured": "尚未關聯 GLM Coding Plan",
-          "notConfiguredHelp": "在下方儲存方案 API 金鑰，或在這臺電腦上透過 ZCode CLI 登入。",
-          "refreshUsage": "重新整理用量",
-          "siteTitle": "方案網站",
-          "siteDescription": "國際方案請選 Z.AI，中國大陸方案請選 Zhipu BigModel。",
-          "keyTitle": "API 金鑰",
-          "keyDescription": "貼上所選主控台「API 金鑰」頁面中的 API 金鑰。儲存在本機，系統支援時會加密儲存，並只在重新整理用量時傳送到該網站。",
-          "saved": "已儲存",
-          "notSaved": "未儲存",
-          "keyPlaceholder": "貼上你的 GLM Coding Plan API 金鑰",
-          "replace": "替換",
-          "save": "儲存",
-          "forgetKey": "清除金鑰",
-          "keyHelp": "使用程式設計工具的方案金鑰。變更網站會改變 Orca 傳送金鑰的目的地。",
-          "usageTitle": "方案用量",
-          "usageDescription": "顯示已連結 Coding Plan 各配額週期的即時資訊，並隨狀態列用量週期重新整理。",
-          "planLevel": "方案：{{value0}}",
-          "hostOnly": "請在執行 Orca 的電腦上的桌面應用程式中更改方案網站和 API 金鑰。",
-          "detailsUnavailable": "方案憑證的詳細資訊只能在執行 Orca 的電腦上讀取。",
-          "siteUnavailable": "主機的方案網站無法使用",
-          "keyStoredOnHostHelp": "儲存在 {{host}} 上，僅會從該主機傳送至所選網站以重新整理用量，並優先於 ZCode CLI 的登入狀態使用。",
-          "usingCliOnHostHelp": "Orca 會從 {{host}} 上的 ZCode CLI 憑證儲存區讀取所選的 Coding Plan。也可在下方儲存 API 金鑰，改以此方式在該主機上連結方案。",
-          "notConfiguredOnHostHelp": "在下方儲存方案的 API 金鑰，或在 {{host}} 上使用 ZCode CLI 登入。",
-          "keyOnHostDescription": "貼上所選主控台「API 金鑰」頁面中的 API 金鑰。儲存在 {{host}} 上，僅會從該主機傳送至該網站以重新整理用量。",
-          "keyStoredOnHostHelpNoName": "儲存在遠端伺服器上，僅會從該伺服器傳送至所選網站以重新整理用量，並優先於 ZCode CLI 的登入狀態使用。",
-          "usingCliOnHostHelpNoName": "Orca 會從遠端伺服器上的 ZCode CLI 憑證儲存區讀取所選的 Coding Plan。也可在下方儲存 API 金鑰，改以此方式在該伺服器上連結方案。",
-          "notConfiguredOnHostHelpNoName": "在下方儲存方案的 API 金鑰，或在遠端伺服器上使用 ZCode CLI 登入。",
-          "keyOnHostDescriptionNoName": "貼上所選主控台「API 金鑰」頁面中的 API 金鑰。儲存在遠端伺服器上，僅會從該伺服器傳送至該網站以重新整理用量。"
-        },
         "deltaMove": {
           "action": "遷移新專案…",
           "title": "遷移新專案",
@@ -16043,31 +15057,6 @@
           "failed": "重新配對失敗",
           "descriptionShareComputer": "{{name}} 已不再接受這臺電腦連線。請在 {{name}} 上開啟「設定 → 遠端 Orca 伺服器 → 共用這臺電腦」，建立供另一個 Orca 使用的連結，再貼到這裡。",
           "accessLinkHelp": "在沒有螢幕的伺服器上，請在該伺服器上執行 `orca pair` 以取得連結。"
-        },
-        "usageCredentialHost": {
-          "outdated": "請更新 {{host}} 上的 Orca，才能將此金鑰儲存在該主機上。",
-          "unreachable": "無法連線至 {{host}}，因此無法確認該主機是否已儲存金鑰。",
-          "storedOnHost": "已儲存在 {{host}}",
-          "miniMaxStorage": "儲存在 {{host}}，更新用量時會從該主機傳送至所選的 MiniMax 端點。",
-          "cookieNeedsDesktop": "{{host}} 上沒有可傳送工作階段 Cookie 的 Orca 桌面應用程式。請改為儲存 API 金鑰。",
-          "checking": "正在檢查 {{host}}…",
-          "sealedElsewhereForgettable": "由 {{host}} 上的另一個 Orca 應用程式儲存，目前的應用程式無法讀取。請在該應用程式中變更，或在此移除。",
-          "unreadableKey": "{{host}} 上的 Orca 無法讀取已儲存的金鑰。請更換或移除此金鑰。",
-          "checkingNoName": "正在檢查遠端伺服器…",
-          "outdatedNoName": "請更新遠端伺服器上的 Orca，才能將此金鑰儲存在該伺服器上。",
-          "unreachableNoName": "無法連線至遠端伺服器，因此無法確認該伺服器是否已儲存金鑰。",
-          "sealedElsewhereForgettableNoName": "由遠端伺服器上的另一個 Orca 應用程式儲存，目前的應用程式無法讀取。請在該應用程式中變更，或在此移除。",
-          "unreadableKeyNoName": "遠端伺服器上的 Orca 無法讀取已儲存的金鑰。請更換或移除此金鑰。",
-          "miniMaxApiKeyDescription": "請貼上 MiniMax 主控台 → API keys 中的 API 金鑰。金鑰會儲存在 {{host}}，更新用量時會從該主機傳送至所選的 MiniMax 端點。API 金鑰的優先順序高於 Cookie。",
-          "storedOnHostNoName": "已儲存在遠端伺服器上",
-          "miniMaxStorageNoName": "儲存在遠端伺服器上，更新用量時會從該伺服器傳送至所選的 MiniMax 端點。",
-          "cookieNeedsDesktopNoName": "遠端伺服器上沒有可傳送工作階段 Cookie 的 Orca 桌面應用程式。請改為儲存 API 金鑰。",
-          "cookieNeedsDesktopLocal": "工作階段 Cookie 只能從 Orca 桌面應用程式傳送。請改為儲存 API 金鑰。",
-          "miniMaxApiKeyDescriptionNoName": "請貼上 MiniMax 主控台 → API keys 中的 API 金鑰。金鑰會儲存在遠端伺服器上，更新用量時會從該伺服器傳送至所選的 MiniMax 端點。API 金鑰的優先順序高於 Cookie。"
-        },
-        "useUsageHostSettings": {
-          "updateFailed": "無法更新 {{host}} 上的設定。",
-          "updateFailedNoName": "無法更新遠端伺服器上的設定。"
         },
         "nodeDistMirrorDialog": {
           "action": "使用 Node.js 鏡像站…",
@@ -16755,12 +15744,6 @@
           "searchHosts": "搜尋主機…",
           "searchLanguages": "搜尋語言…"
         },
-        "accountsPaneActionErrors": {
-          "codexSignInTimedOut": "Codex 登入花費太久，未能完成。請再試一次。",
-          "codexSignInUnavailable": "Codex 登入暫時無法使用。請過一分鐘再試一次。",
-          "claudeSignInFailed": "Claude 登入失敗。請再試一次。",
-          "claudeCliNotFound": "找不到 Claude Code CLI。請安裝 Claude Code，並確認 `{{command}}` 在你的 {{pathVariable}} 中（若剛安裝完畢，請重新啟動 Orca），然後再試一次。"
-        },
         "StatusBarUsageFormatSetting": {
           "reset": "重設",
           "previewLabel": "預覽",
@@ -16803,53 +15786,6 @@
           "shownPluginCount_one": "顯示 {{count}} 個符合的外掛，包括此外掛",
           "shownPluginCount_other": "顯示 {{count}} 個符合的外掛，包括此外掛",
           "samePublisher": "更多列為 {{value0}} 的外掛"
-        },
-        "DeepSeekAccountsSection": {
-          "usingEnvOnHostHelp": "Orca 會讀取 {{host}} 環境中的 DEEPSEEK_API_KEY。在下方儲存金鑰即可改用該金鑰。",
-          "keyStoredOnHostHelpNoName": "金鑰儲存在遠端伺服器上，且只會從該伺服器傳送至 api.deepseek.com 以查詢餘額。已儲存的金鑰優先於 DEEPSEEK_API_KEY。",
-          "usingEnvOnHostHelpNoName": "Orca 會讀取遠端伺服器環境中的 DEEPSEEK_API_KEY。在下方儲存金鑰即可改用該金鑰。",
-          "notConfiguredOnHostHelpNoName": "在下方儲存 DeepSeek API 金鑰，或在遠端伺服器上設定 DEEPSEEK_API_KEY。",
-          "keySaveFailed": "DeepSeek API 金鑰更新失敗。",
-          "subtitle": "在狀態列與行動裝置上追蹤你的 DeepSeek API 預付餘額。",
-          "title": "DeepSeek API",
-          "consoleLink": "取得 API 金鑰",
-          "detailsUnavailable": "DeepSeek API 金鑰詳細資訊僅可在執行 Orca 的電腦上讀取。",
-          "keyStored": "API 金鑰已儲存",
-          "keyStoredHelp": "金鑰儲存在本機。查詢餘額時，金鑰只會傳送至 api.deepseek.com。此金鑰的優先順序高於 DEEPSEEK_API_KEY。",
-          "keyStoredOnHostHelp": "儲存在 {{host}} 上，並僅會從該主機傳送至 api.deepseek.com 以查詢餘額。優先順序高於 DEEPSEEK_API_KEY。",
-          "usingEnv": "正在使用環境變數中的 DEEPSEEK_API_KEY",
-          "usingEnvHelp": "Orca 會從此電腦的環境變數讀取 DEEPSEEK_API_KEY。在下方儲存金鑰即可覆寫它。",
-          "notConfigured": "尚未連結 DeepSeek API 金鑰",
-          "notConfiguredHelp": "在下方儲存 DeepSeek API 金鑰，或在環境變數中設定 DEEPSEEK_API_KEY。",
-          "notConfiguredOnHostHelp": "在下方儲存 DeepSeek API 金鑰，或在 {{host}} 上設定 DEEPSEEK_API_KEY。",
-          "refreshBalance": "重新整理餘額",
-          "hostOnly": "請在執行 Orca 的電腦上的桌面應用程式中變更 DeepSeek API 金鑰。",
-          "keyTitle": "API 金鑰",
-          "saved": "已儲存",
-          "notSaved": "未儲存",
-          "keyPlaceholder": "貼上你的 DeepSeek API 金鑰（sk-...）",
-          "replace": "替換",
-          "save": "儲存",
-          "forgetKey": "移除金鑰",
-          "keyHelp": "僅以唯讀方式請求 GET api.deepseek.com/user/balance，以顯示你剩餘的美元或人民幣餘額。",
-          "balanceTitle": "帳戶餘額",
-          "balanceDescription": "已連結 DeepSeek API 帳戶的即時預付餘額。",
-          "keyDescription": "貼上來自 platform.deepseek.com 的 API 金鑰。金鑰會儲存在本機，作業系統支援時會加密儲存。查詢餘額時，金鑰只會傳送至 api.deepseek.com。",
-          "keyOnHostDescription": "貼上來自 platform.deepseek.com 的 API 金鑰。儲存在 {{host}} 上，並僅會從該主機傳送至 api.deepseek.com 以查詢餘額。",
-          "keyOnHostDescriptionNoName": "貼上來自 platform.deepseek.com 的 API 金鑰。儲存在遠端伺服器上，並僅會從該伺服器傳送至 api.deepseek.com 以查詢餘額。",
-          "keySaved": "DeepSeek API 金鑰已儲存。"
-        },
-        "RemoteCliUsageAccountsSection": {
-          "signedInOnHost": "已在 {{server}} 上登入",
-          "grokSubtitle": "顯示 {{server}} 回報的 Grok CLI 用量。",
-          "cursorSubtitle": "顯示 {{server}} 回報的 Cursor 方案用量。",
-          "copilotSubtitle": "顯示 {{server}} 回報的 GitHub Copilot AI 額度用量。",
-          "grokSignedOut": "尚未在 {{server}} 上登入 Grok CLI",
-          "grokSignedOutHelp": "請在 {{server}} 上執行 grok login，然後點選此處的「重新整理用量」。",
-          "cursorSignedOut": "在 {{server}} 上找不到 Cursor 登入資訊",
-          "cursorSignedOutHelp": "請在 {{server}} 上使用 Cursor IDE 登入或執行 cursor-agent login，然後點選此處的「重新整理用量」。",
-          "copilotSignedOut": "在 {{server}} 上找不到 GitHub Copilot CLI 登入資訊",
-          "copilotSignedOutHelp": "請在 {{server}} 上執行 copilot login，然後點選此處的「重新整理用量」。"
         },
         "TerminalConfigImport": {
           "applyFailed": "無法套用設定"
@@ -19416,15 +18352,7 @@
                 "msgTypecheckPasses": "型別檢查通過。接下來處理登入路由。"
               },
               "UsageAccountsCard": {
-                "6986b36708": "顯示速率限制，並在同一介面切換帳戶。",
-                "d90d2e1f6d": "追蹤工作階段和每週用量。",
-                "8919321417": "Codex 登入失敗。",
-                "c7b90c140b": "新增了 Codex 帳戶。",
-                "9ddeb558f9": "已新增 Claude 帳戶。",
-                "29d0653961": "登入",
-                "945865332e": "登入中",
-                "accountStatusUnknown": "帳戶狀態未知",
-                "4e71d72912": "Claude 登入失敗。"
+                "accountStatusUnknown": "帳戶狀態未知"
               },
               "UsagePage": {
                 "64265cb295": "5 小時內已用 29%",
@@ -22198,8 +21126,7 @@
         },
         "PluginListRow": {
           "official": "官方"
-        },
-        "PluginListGroup": {}
+        }
       },
       "terminalPane": {
         "useManualTerminalWorktreeParking": {
@@ -24701,23 +23628,7 @@
       },
       "usage": {
         "description": "顯示此聊天的帳戶和用量",
-        "loading": "正在載入 {{provider}} 用量…",
-        "failed": "無法載入 {{provider}} 用量。",
-        "codexVersion": "此版本的 Codex 不會回報用量。請更新 Codex。",
-        "apiKeyAuth": "使用 API 金鑰時無法查看 Codex 用量。請使用 ChatGPT 帳戶登入 Codex 以查看用量。",
-        "title": "{{provider}} 用量",
-        "account": "此聊天使用的帳戶",
-        "retry": "再試一次",
-        "resetFailed": "無法重設 Codex 上限。請再試一次。",
-        "confirmReset": "這會為 {{account}} 使用一次 Codex 速率限制重設額度，並立即重設該帳戶目前的用量限額。",
         "sharedAccount": "目前共用的帳戶",
-        "outcome": {
-          "reset": "Codex 上限已重設。",
-          "nothingToReset": "目前沒有需要重設的項目。",
-          "noCredit": "此帳戶已沒有 Codex 重設額度。",
-          "alreadyRedeemed": "該重設額度已被使用。"
-        },
-        "noQuota": "無法取得此帳戶的配額。",
         "claudeAccount": "Claude 帳戶",
         "googleAccount": "已儲存的 Google 帳戶",
         "customAuth": "API 金鑰或自訂端點",
@@ -25196,9 +24107,6 @@
         "added": "已新增"
       },
       "usageLimitActions": {
-        "switchAccount": "切換帳戶",
-        "addAccount": "新增帳戶…",
-        "accountUnavailable": "此聊天無法移到其他帳戶。請改為交接給其他代理程式。",
         "copyTruncated": "複製的文字已縮短至 {{count}} 個字元。",
         "copyFailed": "無法複製錯誤。",
         "cancelAt": "不要在 {{time}} 繼續",
@@ -25239,13 +24147,7 @@
         "statusHasUsageAutoScheduled": "{{agent}} 又有用量了。已排程自動繼續；開啟「更多動作」即可取消。",
         "statusCanContinueNowAutoScheduled": "{{agent}} 現在可以繼續。已排程自動繼續；開啟「更多動作」即可取消。",
         "statusAccountOutOfQuotaAuto": "{{account}} 的配額已用完，將於 {{time}} 恢復。Orca 將在 {{autoTime}} 繼續此聊天。",
-        "statusUnnamedAccountOutOfQuotaAuto": "該帳戶的配額已用完，將於 {{time}} 恢復。Orca 將在 {{autoTime}} 繼續此聊天。",
-        "continueAutomatically": "自動繼續",
-        "switchingAutomatically": "正在自動切換帳戶",
-        "continuesAt": "將於 {{time}} 繼續",
-        "switchAccountsAutomatically": "自動切換帳戶",
-        "resumeOnReset": "用量重設時繼續",
-        "resumeOnResetAt": "用量重設時繼續（{{time}}）"
+        "statusUnnamedAccountOutOfQuotaAuto": "該帳戶的配額已用完，將於 {{time}} 恢復。Orca 將在 {{autoTime}} 繼續此聊天。"
       },
       "usageLimitAutoContinue": {
         "cancelFailed": "無法取消自動繼續。請再試一次。",
@@ -25918,7 +24820,6 @@
         "promptSuggestionsCopy": "按 Tab 接受。每個建議都算一次額外的 Claude 或 Codex 請求。",
         "promptSuggestionsSearchNext": "下一個提示詞",
         "promptSuggestionsSearchGhost": "幽靈文字",
-        "usageLimitContinueForcedBySwitching": "開啟「自動切換帳戶」時一律啟用。",
         "idleCompactionTitle": "壓縮閒置的 Claude 聊天",
         "idleCompactionCopy": "當超過 200k token 的 Claude 聊天閒置近一小時時，在 Claude 的提示詞快取到期前先行壓縮，大幅降低你下一則訊息的用量。Claude Code 在終端機中也會執行相同操作。",
         "idleCompactionSearchCompact": "壓縮",
@@ -26575,10 +25476,6 @@
         "styleUnderline": "底線",
         "styleDim": "淡化",
         "styleNone": "無"
-      },
-      "accounts": {
-        "hostBadgeShowing": "正在顯示來自 {{value0}} 的帳戶。",
-        "hostBadgeLocalUnchanged": "這台電腦上的帳戶保持不變。"
       },
       "integrations": {
         "hostBadgeShowing": "正在顯示來自 {{value0}} 的整合。",
@@ -27910,8 +26807,6 @@
       "scannerStopped": "工作階段掃描器意外停止。請重新整理以重試。",
       "invalidResultsSkipped_one": "已跳過代理程式工作階段歷史中的 {{count}} 筆無效結果項目。"
     },
-    "sessionAccount": "帳戶",
-    "sessionAccountUnknown": "未知",
     "errors": {
       "runtimeHostsUnavailable": "無法使用執行環境主機。"
     }
@@ -27931,27 +26826,7 @@
   },
   "terminal": {
     "codexRestart": {
-      "sharedWindowsHistory": "在 Windows 上共用歷史記錄時，Orca 無法安全地重新啟動 Codex。請再試一次「重新啟動」，或用選取的帳號開啟新的 Codex 窗格。",
-      "title": "已切換 Codex 帳戶",
-      "keepOld": "保留舊帳戶",
-      "cancel": "取消",
-      "restarting": "正在重新啟動…",
-      "restartAllCount": "全部重新啟動 ({{count}})",
-      "confirmTitle_one": "重新啟動 {{count}} 個 Codex 工作階段？",
-      "confirmTitle_other": "重新啟動 {{count}} 個 Codex 工作階段？",
-      "confirmWorkspaces_one": "{{count}} 個工作區",
-      "confirmWorkspaces_other": "{{count}} 個工作區",
-      "confirmFreshSessions_one": "{{count}} 個將開始新聊天",
-      "confirmFreshSessions_other": "{{count}} 個將開始新聊天",
-      "confirmBusySessions": "{{count}} 個忙碌中",
-      "confirmActivityUnverified": "活動狀態未驗證",
-      "confirmRunningTasksMayStop": "執行中的工作可能會停止",
-      "bulkRestarting_one": "正在使用 {{account}} 重新啟動 {{count}} 個 Codex 工作階段。",
-      "bulkRestarting_other": "正在使用 {{account}} 重新啟動 {{count}} 個 Codex 工作階段。",
-      "bulkDeferredRemoteNote_one": "{{count}} 個遠端工作階段將在開啟時重新啟動。",
-      "bulkDeferredRemoteNote_other": "{{count}} 個遠端工作階段將在開啟時重新啟動。",
-      "bulkQueuedRemote_one": "已將 {{count}} 個遠端 Codex 工作階段加入佇列，開啟時將使用 {{account}} 重新啟動。",
-      "bulkQueuedRemote_other": "已將 {{count}} 個遠端 Codex 工作階段加入佇列，開啟時將使用 {{account}} 重新啟動。"
+      "sharedWindowsHistory": "在 Windows 上共用歷史記錄時，Orca 無法安全地重新啟動 Codex。請再試一次「重新啟動」，或用選取的帳號開啟新的 Codex 窗格。"
     },
     "recentImages": {
       "pasted": "貼上的圖片",
@@ -28003,12 +26878,6 @@
     },
     "paneMove": {
       "failed": "無法將窗格移動到新分頁。"
-    },
-    "claudeOldTerminalBanner": {
-      "title": "此終端機是在 Orca 的 Claude 帳戶更新之前開啟的，因此這裡的 claude 使用系統預設的登入資訊。",
-      "dialogTitle": "為何這裡的 claude 不使用所選帳戶",
-      "dialogDescription": "Orca 現在將每個 Claude 帳戶儲存在各自的資料夾中，新終端機中的 claude 會使用你選擇的帳戶。",
-      "dialogCause": "在此更新之前開啟的終端機不會如此，因此這裡的 claude 使用系統預設的登入資訊登入。請開啟新終端機以使用所選帳戶。"
     },
     "claudeDiffPanelNotice": {
       "title": "終端機較寬時，Claude Code 可在聊天旁開啟自己的差異面板。此面板屬於 Claude，並非 Orca。",
@@ -28198,7 +27067,6 @@
       "description": "在 WSL 中的 Orca 更新之前，那裡的代理程式將使用該發行版預設的 Claude 和 Codex 帳戶。"
     },
     "antigravity": {
-      "chatCancel": "取消",
       "chatCopyLink": "複製登入連結",
       "chatCopyFailed": "無法複製連結。",
       "chatStarting": "正在啟動登入…",
@@ -28209,77 +27077,20 @@
       "chatExpired": "登入逾時。請再試一次。",
       "chatFailed": "登入失敗。請再試一次。",
       "chatReadFailed": "無法檢查 {{host}} 上的登入狀態。",
-      "retry": "重試",
-      "changed": "原生帳戶已變更。請在啟動 agy 前重新選擇已儲存的帳戶。",
-      "refresh": "重新整理帳戶",
       "saved": "已儲存的 Google 帳戶",
-      "remove": "移除",
-      "searchDescription": "在執行主機上儲存並選擇 agy 的原生 Google 帳戶。",
-      "title": "Antigravity",
-      "keyword": {
-        "antigravity": "antigravity",
-        "agy": "agy",
-        "google": "google",
-        "accounts": "帳戶"
-      },
-      "windowsChanged": "主機的預設帳戶已變更。請選擇已儲存的帳戶以重新套用。",
       "switched": "已切換至 {{account}}",
       "switchedDescription": "新聊天現在就會使用此帳戶。正在執行回合的聊天會在下一則訊息時切換。",
       "switchFailedToast": "Antigravity 帳戶更新失敗。",
       "personal": "Google 帳戶",
       "enterprise": "Gemini Enterprise",
-      "gcpProject": "Google Cloud 專案",
-      "projectPlaceholder": "my-project-id",
-      "locationPlaceholder": "us-central1",
-      "settingsIncomplete": "請選擇 Antigravity 帳戶類型並輸入其 Google Cloud 專案和位置。",
-      "settingsLoadFailed": "Orca 無法載入 Antigravity 登入設定。請再試一次。",
-      "settingsSaveFailed": "Orca 無法儲存 Antigravity 登入設定。請再試一次。",
-      "fd47b5a5dd": "Antigravity 帳戶",
       "personalOption": "你的個人 Google AI 方案",
       "enterpriseOption": "你所屬組織的授權",
       "apiKeyOption": "來自 Google AI Studio 的金鑰",
       "agentPlatformOption": "你的 gcloud 登入（ADC）",
       "apiKey": "Gemini API 金鑰",
       "agentPlatform": "Google Agent Platform",
-      "projectFromGcloud": "取自 gcloud",
-      "locationGlobal": "global",
-      "adcHint": "選填。Orca 會使用你的 gcloud 專案和 global 位置。請先執行一次 gcloud auth application-default login。",
-      "apiKeySaveFailed": "Orca 無法儲存金鑰。請再試一次。",
-      "apiKeySaved": "金鑰已加密儲存在此主機上。",
-      "apiKeyFromEnvironment": "正在使用你環境中的 GEMINI_API_KEY。貼上金鑰即可改用其他金鑰。",
-      "apiKeyLabel": "Gemini API 金鑰",
-      "apiKeyPlaceholder": "貼上你的 API 金鑰",
-      "apiKeySave": "儲存",
-      "apiKeyReplace": "更換金鑰",
-      "apiKeyRemove": "移除",
-      "apiKeyGet": "取得 API 金鑰",
-      "location": "位置",
       "signInEllipsis": "登入…",
-      "loadFailed": "無法載入 agy 帳戶",
-      "loading": "正在載入帳戶…",
-      "notSignedIn": "尚未登入",
-      "runAgy": "在此主機上執行 agy 以登入",
-      "signInHelp": "登入說明",
-      "currentLogin": "目前的 agy 登入帳戶",
-      "currentNotSaved": "目前的 agy 登入帳戶 · 尚未儲存",
-      "noEmailNotSaved": "agy 未提供電子郵件地址 · 尚未儲存",
-      "adcAuth": "已設定 AGY_ADC_AUTH，因此 agy 和聊天使用 gcloud · 取消設定即可使用 Google 帳戶",
-      "adcAuthTerminal": "已設定 AGY_ADC_AUTH，因此終端機中的 agy 使用 gcloud · 取消設定即可使用 Google 帳戶",
-      "adcTitle": "gcloud 憑證",
-      "environment": "環境變數",
-      "googleLogin": "Google 登入",
-      "expired": "已過期",
-      "expiredUnused": "已於 {{date}} 過期 · 未儲存",
-      "expiredOn": "已於 {{date}} 過期",
       "signInAgain": "重新登入",
-      "saveShort": "儲存",
-      "chatTitle": "Antigravity 聊天",
-      "terminalTitle": "終端機中的 agy",
-      "terminalDescription": "使用 agy 本身已儲存的帳戶。切換後會套用至新的 agy 工作階段。",
-      "addAccountHelp": "若要新增帳戶，請在 agy 中執行 /logout 並重新登入，然後在這裡儲存。",
-      "description": "聊天與 agy 共用 Google 帳戶。聊天也可使用 Gemini API 金鑰或 gcloud。",
-      "descriptionWindows": "聊天與 agy 共用 Google 帳戶。切換會變更主機的預設 agy 登入。聊天也可使用 Gemini API 金鑰或 gcloud。",
-      "signInGoogle": "使用 Google 登入",
       "chatCancelSignIn": "取消登入",
       "chatCopied": "已複製",
       "chatCopySignInLink": "複製登入連結",
@@ -28287,17 +27098,8 @@
       "chatOtherWindow": "另一個視窗正在進行登入。",
       "chatPasteCode": "貼上代碼",
       "chatPasteCodeLabel": "登入後 Google 顯示的代碼，或該頁面的網址",
-      "launchesUse": "新啟動的 agy 將使用此帳戶",
       "chatBillingDetail": "依用量計費",
       "chatBillingShort": "GCP",
-      "loginNow": "agy 目前登入的帳戶",
-      "signedInUnread": "agy 已登入",
-      "unreadDetail": "顯示帳戶以查看是哪一個。macOS 可能會要求你允許存取鑰匙圈。",
-      "showAccount": "顯示帳戶",
-      "agyCli": "agy CLI",
-      "agyUpdateAvailable": "v{{installed}} · 可更新至 v{{latest}}",
-      "agyNotInstalled": "此主機上尚未安裝。",
-      "agyInstallLink": "使用 Google 的安裝程式安裝",
       "switchSessions": {
         "bodyFresh": "1 個 Antigravity 工作階段仍使用 {{previous}} 執行。Orca 不知道它的對話，因此重新啟動後會使用 {{next}} 開始新的對話。忙碌的工作階段會中斷目前的工作並立即重新啟動。",
         "body_other": "{{count}} 個 Antigravity 工作階段仍使用 {{previous}} 執行。重新啟動後，各對話將使用 {{next}} 繼續。忙碌的工作階段會中斷目前的工作並立即重新啟動。",
@@ -28321,31 +27123,12 @@
         "reviewBody_one": "{{count}} 個 Antigravity 工作階段未移至 {{next}}。",
         "freshRestarts_one": "{{count}} 個會開始新的對話，因為 Orca 不知道它原本的對話。"
       },
-      "openSwitcherAria": "開啟 Antigravity 詳細資訊與帳戶切換器",
-      "lastReadAgo": "上次讀取 {{time}}",
       "gateway": "已設定的閘道",
       "gatewayOption": "已設定的 Antigravity 閘道",
       "selectedAccount": "所選帳戶",
       "terminalAccountFallbackActual": "Antigravity 已使用 {{account}} 開啟",
       "terminalAccountFallbackCurrent": "Antigravity 已開啟，帳戶未切換",
       "terminalAccountFallbackDescription": "無法使用 {{selected}}：{{reason}}",
-      "errors": {
-        "accountsLoadFailed": "無法載入 Antigravity 帳戶。",
-        "missingGcpFields": "請輸入 Google Cloud 專案與位置。"
-      },
-      "addAdc": "此主機使用 gcloud。取消設定 AGY_ADC_AUTH 即可新增 Google 帳戶。",
-      "addCheck": "正在檢查 Antigravity 登入可用性…",
-      "addExpired": "請先重新登入已過期的帳戶。",
-      "addInstall": "請在此主機上安裝 agy CLI 以新增帳戶。",
-      "addPlatform": "請在終端機中使用 agy 在此主機上登入。",
-      "addWsl": "請在 WSL 終端機中使用 agy 登入以新增帳戶。",
-      "replaceKeyMenu": "更換金鑰…",
-      "editSettingsMenu": "編輯設定…",
-      "useGoogleInstead": "改用 Google 帳戶",
-      "chatsUseKey": "新聊天會使用此金鑰",
-      "chatsUseLogin": "新聊天會使用此登入身分",
-      "terminalUses": "終端機中的 agy 會使用此帳戶",
-      "chatsUseActive": "新聊天會使用目前的帳戶",
       "verificationTitle": "需要驗證帳戶",
       "verificationOpenedBody": "已在瀏覽器中完成驗證了嗎？請重新登入以完成設定，或要求新的連結。",
       "verificationBody": "Google 要求驗證才能使用此 Antigravity 方案。請在瀏覽器中完成 Google 的驗證，然後重新登入。",
@@ -28358,23 +27141,12 @@
       "dismissVerification": "關閉"
     },
     "claude": {
-      "added": "已新增帳戶。選擇它即可將其用於你下次啟動的 Claude。",
-      "nextLaunch": "{{value0}} → {{value1}}。你下次啟動的 Claude 終端機將使用它。正在執行的 Claude 終端機會保留其帳戶。",
       "systemDefault": "系統預設",
       "unnamedAccount": "Claude 帳戶",
-      "systemDefaultNamed": "系統預設：{{value0}}",
-      "systemDefaultMissingSignIn": "未找到 {{value0}} 的 Claude 登入資訊。",
-      "systemDefaultExpiredSignIn": "{{value0}} 的 Claude 登入需要重新登入。",
-      "systemDefaultIsSaved": "系統預設已登入為 {{value0}}，它同時也是一個已儲存的帳戶。較早版本的 Orca 可能已將那個登入資訊複製到那裡。如果它不是你自己的登入資訊，請選擇系統預設並執行 claude /login。",
-      "systemDefaultIsSavedDismiss": "關閉",
       "signInRequired": "請重新登入以使用此帳戶",
-      "signInAgain": "重新登入",
       "usageSignInLabel": "重新登入",
       "usageSignInMessage": "此帳戶需要你重新登入。",
       "signIn": "登入",
-      "moreSignInOptions": "更多登入選項",
-      "copySignInLink": "改為複製登入連結",
-      "signInLinkCopyFailed": "無法複製連結。",
       "switchSessions": {
         "title": "已切換至 {{account}}",
         "dontAskAgain": "不再詢問（自動重新啟動）",
@@ -28387,13 +27159,6 @@
         "idle": "閒置",
         "settingTitle": "執行中的 Claude 終端機",
         "settingDescription": "閒置工作階段會在新帳戶上繼續。忙碌中的工作階段可手動重新啟動。",
-        "keyword": {
-          "restart": "重新啟動",
-          "running": "執行中"
-        },
-        "settingAsk": "重新啟動閒置工作階段",
-        "settingRestart": "一律重新啟動",
-        "settingKeep": "永不重新啟動",
         "restartingOne": "正在使用 {{account}} 帳戶重新啟動 1 個 Claude 工作階段",
         "restartingOther": "正在使用 {{account}} 帳戶重新啟動 {{count}} 個 Claude 工作階段",
         "uncheckedOne": "無法確認 1 個終端機是否正在執行 Claude。若 Claude 正在其中執行，會繼續使用 {{previous}} 帳戶，直到重新啟動。",
@@ -28433,84 +27198,16 @@
         "body_one": "{{count}} 個 Claude 工作階段仍在 {{previous}} 上執行。重新啟動後，對話將在 {{next}} 上繼續。忙碌的工作階段會中斷目前的工作並立即重新啟動。",
         "restartCount_one": "重新啟動 {{count}} 個工作階段"
       },
-      "oauthUsage": {
-        "title": "檢查 Claude 用量",
-        "description": "使用 Claude Code 登入資訊檢查用量、額度與非使用中的帳戶。關閉後僅顯示終端機提供的用量。",
-        "about": "關於 Claude 用量檢查"
-      },
       "organizationSuffix": "組織 ···{{suffix}}",
-      "personalOrganization": "個人",
       "signedInAsOther": "目前登入的是 {{value0}}。請重新登入以使用此帳戶",
-      "signedInAsOtherInfo": "需要注意 · 目前登入的是 {{value0}}",
       "signedInAsOtherShort": "目前登入的是 {{value0}}"
     },
     "codex": {
-      "usageSignInLabel": "已登出",
-      "usageSignInMessage": "登入即可查看用量。",
-      "usageSignInSettingsMessage": "開啟「設定 → 帳戶」進行登入。",
-      "signInAgain": "重新登入"
-    },
-    "managedData": {
-      "description": "在 Orca 主機上執行此命令。你的選擇適用於該主機上明確發起的新啟動。直接 SSH 轉送與 Windows 主機上的 WSL 啟動使用各自的憑證。",
-      "copied": "已複製",
-      "add": "複製設定指令",
-      "refresh": "重新整理帳戶",
-      "upgrade": "如果帳戶未顯示，請更新或重新啟動 Orca 主機。",
-      "system": "系統預設",
-      "remove": "移除",
-      "removeTitle": "移除受管理的帳戶？",
-      "removeDescription": "請先停止使用此設定檔的代理程式。移除將刪除其儲存的憑證和對話資料。系統登入不受影響。",
-      "cancel": "取消"
-    },
-    "hostSignIn": {
-      "pasteCodeHelp": "登入後，頁面會顯示一組代碼。請在此貼上。",
-      "continue": "繼續",
-      "starting": "正在 {{host}} 上啟動登入…",
-      "verifying": "正在 {{host}} 上完成登入…",
-      "waiting": "在此裝置上開啟此頁面並登入。帳戶會儲存在 {{host}} 上。",
-      "copyLink": "複製連結",
-      "open": "開啟",
-      "enterCode": "請在該頁面輸入此代碼：",
-      "copyCode": "複製代碼",
-      "cancelFailed": "暫時無法連線至伺服器以取消操作。",
-      "cancel": "取消",
-      "errors": {
-        "ownerSilent": "發起這次登入的裝置已停止回應。",
-        "superseded": "此主機上的帳戶變更中斷了登入。請重新開始。",
-        "noPrompt": "伺服器的登入命令在一分鐘內沒有顯示登入連結。請更新伺服器上的 Orca，然後再試一次。",
-        "failed": "登入失敗。請再試一次。"
-      }
-    },
-    "remoteCodexAddFailed": "無法在 {{value0}} 上新增 Codex 帳戶。",
-    "selection": {
-      "claudeRemoteWslDefaultUnavailable": "目前還無法從這裡將此主機的 WSL 帳戶切回系統預設。",
-      "claudeSwitchesHostOnly": "僅切換主機。WSL 會保留目前的 Claude 帳戶。",
-      "claudeWslLanesNotReset": "目前還無法從這裡將 WSL 的 Claude 帳戶切回系統預設。",
-      "codexSystemDefaultIncludingWsl": "使用 {{value0}} 上的 Codex 登入資訊（包含 WSL）。",
-      "systemDefaultIncludingWsl": "{{value0}} · WSL 也會切回系統預設"
+      "usageSignInLabel": "已登出"
     },
     "rename": {
-      "action": "重新命名",
       "unsupportedHost": "請更新 {{host}} 上的 Orca，才能在那裡變更此設定。",
-      "inputLabel": "帳戶名稱",
       "unsupportedHostNoName": "請先更新遠端伺服器上的 Orca，再變更此設定。"
-    },
-    "lastSignedInTooltip": "上次登入：{{value0}}",
-    "search": {
-      "noMatches": "沒有符合「{{value0}}」的帳戶",
-      "clear": "清除搜尋",
-      "clearButton": "清除",
-      "resultsStatus": "{{value1}} 個帳戶中的 {{value0}} 個"
-    },
-    "order": {
-      "handle": "調整 {{account}} 的順序",
-      "moveDown": "向下移動",
-      "moveUp": "向上移動",
-      "saveFailed": "無法儲存帳戶順序"
-    },
-    "automaticSwitch": {
-      "saveFailed": "無法儲存自動切換帳戶設定",
-      "title": "自動切換帳戶"
     },
     "automaticSwitchReason": {
       "noOtherAccount": "{{agent}} 用量已用完。你只儲存了一個 {{agent}} 帳戶，因此沒有可切換的其他帳戶。",
@@ -28524,62 +27221,6 @@
       "onwardMoved": "{{from}} 尚未登入，已切換至 {{to}}。",
       "onwardStopped": "{{from}} 尚未登入，且沒有其他可用的 {{agent}} 帳戶。請登入 {{from}} 以繼續。",
       "staysOnProfile": "此對話會繼續使用 {{from}}。新對話將使用 {{to}}。"
-    },
-    "pause": {
-      "pause": "自動切換時略過此帳戶",
-      "resume": "允許自動切換至此帳戶",
-      "badge": "已暫停",
-      "badgeTooltip": "自動切換時會略過此帳戶"
-    },
-    "rowMenu": {
-      "moreActions": "更多操作",
-      "moreActionsFor": "{{label}} 的更多操作",
-      "remove": "移除…"
-    },
-    "usageRead": {
-      "updatesOnRun": "下次執行 {{agent}} 時更新。",
-      "reading": "正在讀取用量…",
-      "failed": "Orca 無法讀取此帳號的用量",
-      "signInHold": "請重新登入此帳號以讀取其用量",
-      "unsupportedSignIn": "僅 Google 登入會顯示用量",
-      "oldAgy": "請更新 agy 以讀取此帳號的用量",
-      "notReadInactive": "此帳號處於使用中狀態時更新"
-    },
-    "directory": {
-      "active": "使用中",
-      "addProvider": "新增 {{provider}} 帳戶",
-      "auto": "達到用量上限時嘗試下一個符合條件的帳戶。",
-      "autoShort": "自動切換",
-      "busy": "請等待帳戶更新完成。",
-      "checkWsl": "正在檢查 WSL 可用性…",
-      "codexSessions": "只有新的 Codex 工作階段會使用所選帳戶。",
-      "details": "詳細資訊",
-      "done": "完成",
-      "include": "納入自動切換",
-      "keep": "執行中的工作階段會留在原本的帳戶上。",
-      "loadError": "無法載入帳戶",
-      "loading": "正在載入帳戶…",
-      "more": "更多提供者",
-      "multiple": "{{value0}} 個使用中",
-      "noWsl": "此主機上無法使用 WSL。",
-      "order": "拖曳以設定優先順序。仍可手動切換至已暫停的帳戶。",
-      "pending": "請先完成或取消目前的登入。",
-      "reapply": "重新套用帳戶",
-      "refresh": "重新整理 Claude 與 Codex 用量",
-      "restart": "符合條件的工作階段會以新帳戶重新啟動，並中斷進行中的工作。",
-      "restartAgy": "忙碌中的工作階段會停止工作並重新啟動。沒有已儲存聊天的工作階段會開始新聊天。",
-      "retry": "重試",
-      "search": "搜尋所有提供者與帳戶",
-      "searchShort": "搜尋帳戶",
-      "selected": "目前帳戶",
-      "settings": "{{provider}} 設定",
-      "signInClaude": "使用 Claude 登入",
-      "signInCodex": "使用 Codex 登入",
-      "switch": "切換",
-      "usageOnly": "僅用量",
-      "openBrowser": "開啟瀏覽器",
-      "approveAccess": "授權後，Orca 會自動新增此帳戶。",
-      "googleCode": "輸入 Google 提供的代碼"
     }
   },
   "fileSearch": {
@@ -31095,7 +29736,6 @@
         "cancel": "取消",
         "cancelRunning": "取消產生",
         "signedOut": "{{agent}} 尚未登入。請先登入，然後再試一次。",
-        "signIn": "登入",
         "signInAgent": "登入 {{agent}}",
         "usageLimit": "{{agent}} 已達使用上限。請稍後再試。",
         "noImage": "{{agent}} 沒有產生圖片。請試著換個方式描述。",
@@ -31104,7 +29744,6 @@
         "failed": "{{agent}} 無法產生圖片。請再試一次。",
         "face": "產生圖片",
         "agent": "使用 {{agent}} 產生",
-        "setupAgents": "設定 Codex、Grok 或 Antigravity 以產生圖片。",
         "signInForPicture": "登入以產生圖片"
       }
     },
@@ -31327,34 +29966,18 @@
       "tidyEveryWeekAfter": "每 7 天 {{time}} 之後"
     },
     "toolApp": {
-      "address": "位址",
-      "checkAgain": "重新檢查",
       "needsSignIn": "需要登入",
-      "people": "人員",
-      "peopleNote": "任何可以向 {{bot}} 提問的人都能使用",
-      "remove": "移除",
-      "removeNamed": "移除 {{app}}",
-      "removeNote": "{{bot}} 將無法再使用 {{app}}。你隨時可以重新新增。",
-      "removeTitle": "要移除 {{app}} 嗎？",
       "signIn": "登入",
       "signInAgain": "重新登入",
-      "signInHeld": "由 {{agent}} 保管",
-      "signInLabel": "登入資訊",
-      "signInMissing": "{{agent}} 未登入",
       "signedIn": "已登入",
-      "unconfirmed": "未確認",
-      "uses": "用途",
-      "wontStart": "無法啟動",
       "finishInBrowser": "在瀏覽器中完成",
       "cantReach": "無法連線",
-      "signInOrca": "適用於 Claude 和 Codex",
       "finishing": "正在完成登入…",
       "updateHost": "請更新 {{host}} 上的 Orca 以登入應用程式",
       "updateServer": "請更新伺服器上的 Orca 以登入應用程式",
       "updateHostShort": "更新 {{host}} 上的 Orca",
       "updateServerShort": "更新伺服器上的 Orca",
-      "keyMissing": "找不到已儲存的金鑰",
-      "enterKey": "輸入金鑰"
+      "keyMissing": "找不到已儲存的金鑰"
     },
     "handToBot": {
       "cantMove": "無法從這裡把 {{name}} 移到 {{bot}} 之下。",
@@ -32017,11 +30640,6 @@
       "close": "關閉",
       "signingIn": "正在登入",
       "add": "新增",
-      "paste": {
-        "title": "要在另一台電腦上登入嗎？",
-        "line": "請在那裡登入 {{app}}，然後複製未載入頁面的位址。",
-        "remoteSignIn": "遠端登入"
-      },
       "signInAllow": "登入 {{app}} 並允許存取。",
       "viaComposio": "透過 Composio",
       "appsCaption": "應用程式",
@@ -32030,7 +30648,6 @@
       "search": "搜尋應用程式",
       "filters": "應用程式篩選器",
       "categories": "類別",
-      "addByUrl": "透過 URL 新增",
       "noMatch": "沒有與「{{query}}」符合的應用程式。",
       "noMatchMine": "{{bot}} 上沒有與「{{query}}」符合的項目。",
       "noMatchCategory": "{{category}} 中沒有與「{{query}}」符合的項目。",
@@ -32064,39 +30681,7 @@
       },
       "closeKeepsSigningIn": "登入會在你的瀏覽器中繼續",
       "openPageAgain": "再次開啟頁面",
-      "mcp": {
-        "adding": "正在新增 {{app}}…",
-        "addTitle": "新增 {{app}}",
-        "advanced": "進階",
-        "hostInvalid": "請輸入主機名稱，例如 {{example}}。",
-        "datadog": {
-          "siteLabel": "Datadog 站台"
-        },
-        "gitlab": {
-          "hostLabel": "GitLab 位址（選填）",
-          "hostHint": "適用於自主管理版本或 Dedicated。使用 GitLab.com 時請留空。"
-        },
-        "intercom": {
-          "siteLabel": "Intercom 區域"
-        },
-        "place": {
-          "unitedStates": "美國",
-          "usEast": "美國東部",
-          "usWest": "美國西部",
-          "usCentral": "美國中部",
-          "europe": "歐洲",
-          "japan": "日本",
-          "australia": "澳洲",
-          "unitedKingdom": "英國"
-        },
-        "elsewhereTitle": "{{app}} 已在 {{bot}} 上",
-        "elsewhereLine": "已新增於 {{place}}。請先在「管理」中移除，才能新增另一個。",
-        "elsewhereOther": "請先在「管理」中移除，才能新增另一個。"
-      },
       "unsupported": "暫不支援此應用程式",
-      "cantReach": "無法連線至 {{app}}",
-      "accessNotAllowed": "未獲准存取。",
-      "signInExpired": "登入已過期。",
       "line": {
         "vercel": "查看部署並閱讀其記錄",
         "sentry": "調查錯誤及其背後的事件",
@@ -32168,16 +30753,9 @@
         "how": "{{bot}} 會在聊天中和你一起設定：它會先問你要由什麼來觸發它，再給你要呼叫的位址。"
       },
       "custom": {
-        "title": "透過 URL 新增應用程式",
-        "line": "{{bot}} 應使用的任何 MCP 伺服器",
-        "failedLine": "{{app}} 已加入 {{bot}}，但尚未登入。請重試，或在「設定 › 工具」中移除。",
-        "done": "{{app}} 已加入 {{bot}}",
-        "doneLine": "{{bot}} 從下一輪起即可使用它的工具。",
-        "name": "自訂",
-        "rowLine": "任何 MCP 伺服器"
+        "name": "自訂"
       },
       "couldNotSignIn": "無法登入 {{app}}",
-      "done": "完成",
       "back": "返回",
       "startupFailedTag": "失敗"
     },
@@ -34307,7 +32885,6 @@
       "notDelivered": "「{{automation}}」無法送達結果。"
     },
     "tools": {
-      "pasteInvalid": "貼上的內容無效。",
       "checkUnfinished": "檢查未完成。請再檢查一次以重試。",
       "signIn": {
         "notThisSignIn": "這個網址不屬於此次登入。請貼上你最後停留的頁面網址。"
@@ -35782,8 +34359,6 @@
       "busyOn": "忙碌中：{{names}}"
     },
     "usage": {
-      "blockedUntilReset": "已封鎖，{{window}} 限額將在 {{duration}} 後重設",
-      "blockedUntilResetUnknown": "已封鎖，直到 {{window}} 限額重設",
       "cursorModelsPool": "Cursor 模型"
     }
   },

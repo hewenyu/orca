@@ -8,7 +8,6 @@ import type {
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { SettingsSectionStack } from '../section-layout/SettingsSectionStack'
 import { BotSkillsSection } from './BotSkillsSection'
-import { BotToolsSection } from './BotToolsSection'
 
 const ORCA_SKILLS = [
   ['electron', 'Launch and validate Electron apps over CDP'],
@@ -107,36 +106,8 @@ function atlas(extra: Partial<Bot> = {}): Bot {
   }
 }
 
-const HOST_SERVERS = ['linear', 'sentry', 'postgres', 'context7'].map((name, index) => ({
-  id: `server-0000000${index}`,
-  name,
-  detail: `https://mcp.${name}.dev/mcp`,
-  transport: 'http',
-  remote: false,
-  agentsOff: [],
-  workspaces: { later: true, on: [], off: [] },
-  sharedProcess: false
-}))
-
-function stubRuntime(hostMcpServers?: boolean): void {
+function stubRuntime(): void {
   const answers: Record<string, (params: Record<string, unknown>) => unknown> = {
-    'mcpServers.list': () => ({
-      servers: HOST_SERVERS,
-      agentFiles: { grok: false, cursor: false, droid: false, antigravity: false }
-    }),
-    'bots.tools.list': () => ({
-      ...(hostMcpServers === undefined
-        ? {}
-        : { hostMcpServers, hostMcpWorkspaceKey: 'folder:atlas' }),
-      agent: 'claude',
-      own: [
-        { name: 'sentry', detail: 'https://mcp.sentry.dev/mcp', remote: true },
-        { name: 'design', detail: 'https://mcp.figma.com/mcp', remote: true },
-        { name: 'local-search', detail: 'npx local-search-mcp', remote: false }
-      ],
-      inherited: [{ name: 'linear' }, { name: 'notion' }, { name: 'playwright', plugin: true }]
-    }),
-    'bots.tools.problems': () => ({ problems: {} }),
     'bots.list': () => ({ bots: [] }),
     'bots.skillProjects.scan': (params) => ({
       projects: Array.isArray(params.repoIds) ? params.repoIds.map((id) => VIEWS[String(id)]) : [],
@@ -155,14 +126,11 @@ function stubRuntime(hostMcpServers?: boolean): void {
   })
 }
 
-function Page({ bot, skills }: { bot: Bot; skills: boolean }): React.JSX.Element {
+function Page({ bot }: { bot: Bot }): React.JSX.Element {
   return (
     <div className="p-6">
       <SettingsSectionStack
-        sections={[
-          <BotToolsSection key="tools" bot={bot} />,
-          skills ? <BotSkillsSection key="skills" bot={bot} onChange={() => {}} /> : null
-        ]}
+        sections={[<BotSkillsSection key="skills" bot={bot} onChange={() => {}} />]}
       />
     </div>
   )
@@ -170,26 +138,11 @@ function Page({ bot, skills }: { bot: Bot; skills: boolean }): React.JSX.Element
 
 const linked = atlas({ skillProjects: ['orca', 'api', 'website'] })
 
-export const before = defineFixture({
-  width: 720,
-  store: { repos: REPOS },
-  setup: () => stubRuntime(),
-  render: () => <Page bot={linked} skills={false} />
-})
-
-/** A host that serves MCP servers: the bot can take them with one switch (d13). */
-export const hostMcpServersOn = defineFixture({
-  width: 720,
-  store: { repos: REPOS },
-  setup: () => stubRuntime(true),
-  render: () => <Page bot={linked} skills={false} />
-})
-
 export const projectsLinked = defineFixture({
   width: 720,
   store: { repos: REPOS },
   setup: () => stubRuntime(),
-  render: () => <Page bot={linked} skills />,
+  render: () => <Page bot={linked} />,
   interact: async (frame) => {
     await new Promise((resolve) => setTimeout(resolve, 100))
     const rows = Array.from(frame.querySelectorAll<HTMLButtonElement>('button[aria-expanded]'))
@@ -201,7 +154,7 @@ export const linkPicker = defineFixture({
   width: 720,
   store: { repos: REPOS },
   setup: () => stubRuntime(),
-  render: () => <Page bot={atlas({ skillProjects: ['orca'] })} skills />,
+  render: () => <Page bot={atlas({ skillProjects: ['orca'] })} />,
   interact: async (frame) => {
     const link = Array.from(frame.querySelectorAll<HTMLButtonElement>('button')).find(
       (button) => button.textContent === 'Link a project'
@@ -211,16 +164,9 @@ export const linkPicker = defineFixture({
   }
 })
 
-export const listedForGrok = defineFixture({
-  width: 720,
-  store: { repos: REPOS },
-  setup: () => stubRuntime(),
-  render: () => <Page bot={atlas({ agent: 'grok', skillProjects: ['orca'] })} skills />
-})
-
 export const noneLinked = defineFixture({
   width: 720,
   store: { repos: REPOS },
   setup: () => stubRuntime(),
-  render: () => <Page bot={atlas()} skills />
+  render: () => <Page bot={atlas()} />
 })

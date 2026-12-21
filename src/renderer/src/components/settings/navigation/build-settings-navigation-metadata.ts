@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import {
   getRuntimeEnvironmentsSearchEntry,
   getWebRuntimeEnvironmentsSearchEntry
@@ -24,6 +25,8 @@ import {
 } from './settings-navigation-remote-sections'
 import { buildWorkflowSettingsSections } from './settings-navigation-workflow-sections'
 
+const excludedSections = new Set(['ssh', 'servers', 'browser', 'mobile', 'orchestration'])
+
 export function buildSettingsNavigationMetadata(
   {
     isMac,
@@ -47,10 +50,8 @@ export function buildSettingsNavigationMetadata(
     showAgentDashboardExperiment = false,
     isLinearConnected = false,
     accountSelfDeleteAvailable = false,
-    mcpServersAvailable = false,
     defaultWorktreeHostAvailable = false,
     promptCacheTimerEnabled = false,
-    showZcodeCliSetup = !isWebClient,
     showLocalNotifications = !isWebClient,
     showUpdateDelay = true,
     showRemoteServerUpdates = false,
@@ -102,10 +103,8 @@ export function buildSettingsNavigationMetadata(
     },
     isLinearConnected,
     accountSelfDeleteAvailable,
-    mcpServersAvailable,
     defaultWorktreeHostAvailable,
     promptCacheTimerEnabled,
-    showZcodeCliSetup,
     showLocalNotifications,
     showUpdateDelay,
     showRemoteServerUpdates,
@@ -125,14 +124,16 @@ export function buildSettingsNavigationMetadata(
     // Directly above Projects, as bots sit above the projects in the sidebar.
     ...buildBotSettingsSections(options),
     ...buildProjectSettingsSections(options, reposById, t)
-  ].map((section) => {
-    const page = getSettingsPageDefinition(section.id)
-    const pageTitle =
-      page &&
-      (page.id !== 'skills-mcp' || skillsPageAvailable) &&
-      t(page.titleKey, page.titleDefault)
-    return pageTitle && pageTitle !== section.title
-      ? { ...section, searchKeywords: [...(section.searchKeywords ?? []), pageTitle] }
-      : section
-  })
+  ]
+    .filter((section) => !isLocalDirectorDesktop() || !excludedSections.has(section.id))
+    .map((section) => {
+      const page = getSettingsPageDefinition(section.id)
+      const pageTitle =
+        page &&
+        (page.id !== 'skills-mcp' || skillsPageAvailable) &&
+        t(page.titleKey, page.titleDefault)
+      return pageTitle && pageTitle !== section.title
+        ? { ...section, searchKeywords: [...(section.searchKeywords ?? []), pageTitle] }
+        : section
+    })
 }

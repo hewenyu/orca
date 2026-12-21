@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import { useCallback, useMemo, useState } from 'react'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -98,15 +99,17 @@ export function useAddRepoHostSelection({
     focusedHost,
     isWindowsDesktopClient()
   )
-  const openTargetHostId = addRepoOpenTargetHostId({
-    preferredHost,
-    defaultHost,
-    defaultWslHost,
-    focusedHost,
-    pairedWebRuntimeHost,
-    selectableHosts: selectableHostOptions,
-    isWebClient
-  })
+  const openTargetHostId = isLocalDirectorDesktop()
+    ? LOCAL_EXECUTION_HOST_ID
+    : addRepoOpenTargetHostId({
+        preferredHost,
+        defaultHost,
+        defaultWslHost,
+        focusedHost,
+        pairedWebRuntimeHost,
+        selectableHosts: selectableHostOptions,
+        isWebClient
+      })
   // Seeded once per open: a WSL host that comes up later does not move a selection the user may be using.
   const activeOpenToken = isOpen ? (openKey ?? 'open') : null
   const [lastOpenToken, setLastOpenToken] = useState<number | string | null>(activeOpenToken)

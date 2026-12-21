@@ -1,8 +1,5 @@
 import { createPortal } from 'react-dom'
-import { focusTerminalTabSurface } from '../input/focus/focus-terminal-tab-surface'
-import CodexRestartChip from '../account-restart/CodexRestartChip'
 import { CodexSharedServerBanner } from '../provider-notices/codex-server-isolation/CodexSharedServerBanner'
-import { ClaudeOldTerminalBanner } from '../provider-notices/claude-account-shell/ClaudeOldTerminalBanner'
 import { ClaudeDiffPanelNoticeBanner } from '../provider-notices/claude-diff-panel/ClaudeDiffPanelNoticeBanner'
 import { NewerDaemonHoldBanner } from '../session-restore/newer-daemon/NewerDaemonHoldBanner'
 import { WorkerAutoCloseBanner } from '../worker-lifetime/WorkerAutoCloseBanner'
@@ -14,17 +11,7 @@ export function TerminalPaneCodexRestartPortals({
 }: {
   controller: TerminalPaneController
 }): React.JSX.Element {
-  const {
-    activePane,
-    isActive,
-    isVisible,
-    managedPanes,
-    managerRef,
-    paneTransportsRef,
-    savedLayout,
-    tabId,
-    worktreeId
-  } = controller
+  const { isVisible, managedPanes, paneTransportsRef, savedLayout, tabId, worktreeId } = controller
   return (
     <>
       {managedPanes.map((pane) => {
@@ -52,24 +39,8 @@ export function TerminalPaneCodexRestartPortals({
         }
         return createPortal(
           <>
-            <CodexRestartChip
-              key={`codex-restart-${pane.id}-${ptyId}`}
-              isVisible={isVisible}
-              ptyId={ptyId}
-              onReturnFocus={() => {
-                managerRef.current?.setActivePane(pane.id, { focus: false })
-                focusTerminalTabSurface(tabId, pane.leafId)
-              }}
-              shouldFocus={isActive && isVisible && activePane?.id === pane.id}
-            />
             <CodexSharedServerBanner
               key={`codex-shared-server-${pane.id}-${ptyId}`}
-              ptyId={ptyId}
-              tabId={tabId}
-              leafId={pane.leafId}
-            />
-            <ClaudeOldTerminalBanner
-              key={`claude-old-terminal-${pane.id}-${ptyId}`}
               ptyId={ptyId}
               tabId={tabId}
               leafId={pane.leafId}

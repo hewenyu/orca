@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import {
   isRemoteLoopbackHttpLink,
   openOwnedSystemHttpLink,
@@ -120,6 +121,7 @@ export function canHttpLinkOpenInSourceGroup(
   const state = storeAccessor?.()
   // A plain click already opens in the source group, so the explicit action would repeat it.
   if (
+    isLocalDirectorDesktop() ||
     opensLinksAsTab(state?.settings) ||
     (groupActionAvailability &&
       !groupActionAvailability({ workspaceId, sourceTabId, url, sourceOwner }))
@@ -192,6 +194,7 @@ function executeHttpLink(
     state?.settings?.openLinksInAppModifierInverts === true
   )
   const wantsOrca =
+    !isLocalDirectorDesktop() &&
     !forceSystemBrowser &&
     !modifier.wantsSystemBrowser &&
     Boolean(worktreeId) &&

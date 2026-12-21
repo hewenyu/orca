@@ -56,8 +56,7 @@ describe('parseArgs', () => {
     [['bot', 'look-around', 'set', '--on=true'], 'on'],
     [['bot', 'look-around', 'set', '--off=true'], 'off'],
     [['bot', 'look-around', 'set', '--every-day=true'], 'every-day'],
-    [['bot', 'item', 'list', '--everyone=false'], 'everyone'],
-    [['mcp', 'exec', '--agent', 'codex', '--outside-workspace=true'], 'outside-workspace']
+    [['bot', 'item', 'list', '--everyone=false'], 'everyone']
   ])('refuses a value for the switch in %j', (argv, flag) => {
     const paths = COMMAND_SPECS.map((spec) => spec.path)
     const parsed = parseArgs(argv, paths, COMMAND_SPECS)
@@ -135,7 +134,6 @@ describe('parseArgs', () => {
 
   it.each([
     [['tab', 'profile', 'create', '--label', 'A', '--label', 'B'], 'label', ['B']],
-    [['account', 'add', '--label', 'A', '--label', 'B'], 'label', ['B']],
     [['linear', 'list-issues', '--label', 'A', '--label', 'B'], 'label', ['B']],
     [['linear', 'create', '--title', 'x', '--label', 'A', '--label', 'B'], 'label', ['A', 'B']],
     [['linear', 'save-issue', '--label', 'A', '--label', 'B'], 'label', ['A', 'B']],

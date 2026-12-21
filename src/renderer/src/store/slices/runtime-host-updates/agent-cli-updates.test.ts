@@ -1,9 +1,8 @@
 import { createGlobalSettingsFixture } from '../../../../../shared/settings/global-settings-test-fixture'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  AGENT_CLI_UPDATE_AGENTS,
-  type AgentCliChannelLag,
-  type AgentCliUpdate
+import type {
+  AgentCliChannelLag,
+  AgentCliUpdate
 } from '../../../../../shared/agent-launch/installation/agent-cli-update'
 import type { RuntimeEnvironmentStatus } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
@@ -94,7 +93,7 @@ describe('checkAgentCliUpdatesOnOpen', () => {
     expect(callRuntimeRpc).toHaveBeenLastCalledWith(
       LOCAL,
       'agentCliUpdate.check',
-      { agents: AGENT_CLI_UPDATE_AGENTS },
+      { agents: ['claude', 'codex', 'antigravity'] },
       expect.anything()
     )
     expect(store.getState().agentCliUpdates.get('')?.updates).toEqual([])

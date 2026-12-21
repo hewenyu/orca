@@ -147,6 +147,8 @@ it('blocks a local Item URL before it reaches a selected paired twin of the bot 
   const call = vi.fn().mockRejectedValue(new Error('Unexpected paired request'))
   vi.stubGlobal('api', {
     ...window.api,
+    // The paired client does not have the local desktop's director bridge.
+    director: undefined,
     runtimeEnvironments: {
       call,
       prepareBrowserClientHostPlacement: async () => ({ kind: 'server' })

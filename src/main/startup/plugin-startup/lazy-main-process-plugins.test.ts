@@ -10,7 +10,6 @@ import {
   setAppEnvironment,
   type AppEnvironment
 } from '../../../shared/app-lifecycle/app-environment'
-import type * as DisabledPluginReconciliation from './disabled-plugin-reconciliation'
 import { hasPluginMarkedHostEntries } from './disabled-plugin-reconciliation'
 import type { RuntimeAutomationBatchUpdate } from '../../runtime/integrations/automations/runtime-automation-batch-update'
 import type * as IdlePluginInventory from './idle-plugin-inventory'
@@ -55,7 +54,6 @@ const mocks = vi.hoisted(() => {
           options?: InitializeMainProcessPluginsOptions
         ) => Promise<void>
       >(),
-    startDisabledPluginMcpServerReconciliation: vi.fn(),
     teamPolicyListeners: new Set<() => void>(),
     activeTeamCapabilities,
     listIdlePluginsWhileDisabled: vi.fn()
@@ -69,15 +67,6 @@ vi.mock('./main-process-plugins', () => ({
     options?: InitializeMainProcessPluginsOptions
   ) => mocks.initializeMainProcessPlugins(core, store, options)
 }))
-
-vi.mock('./disabled-plugin-reconciliation', async (actual) => {
-  const real = await actual<typeof DisabledPluginReconciliation>()
-  return {
-    ...real,
-    startDisabledPluginMcpServerReconciliation: (...args: unknown[]) =>
-      mocks.startDisabledPluginMcpServerReconciliation(...args)
-  }
-})
 
 vi.mock('./idle-plugin-inventory', async (actual) => {
   const real = await actual<typeof IdlePluginInventory>()
@@ -316,7 +305,7 @@ describe('lazy main-process plugin startup invariants', () => {
     core.stopLazyPluginWatchers?.()
   })
 
-  it('rolls back cold enable on loader failure (including concurrent enables) and restarts disabled MCP cleanup', async () => {
+  it('rolls back cold enable on loader failure (including concurrent enables)', async () => {
     const core = createTestCore()
     const store = createTestStore()
     const initGate = Promise.withResolvers<void>()
@@ -326,7 +315,6 @@ describe('lazy main-process plugin startup invariants', () => {
     })
 
     await setupMainProcessPlugins(core, store)
-    expect(mocks.startDisabledPluginMcpServerReconciliation).toHaveBeenCalledTimes(1)
 
     const enableA = rpcMethod('plugins.setSystemEnabled').handler({ enabled: true }, rpcContext)
     const enableB = rpcMethod('plugins.setSystemEnabled').handler({ enabled: true }, rpcContext)
@@ -334,7 +322,6 @@ describe('lazy main-process plugin startup invariants', () => {
     await expect(enableA).rejects.toThrow('protocol register failed')
     await expect(enableB).rejects.toThrow('protocol register failed')
     expect(store.getSettings().pluginSystemEnabled).toBe(false)
-    expect(mocks.startDisabledPluginMcpServerReconciliation).toHaveBeenCalledTimes(2)
     core.stopLazyPluginWatchers?.()
   })
 

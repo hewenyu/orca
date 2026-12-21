@@ -17,10 +17,7 @@ import type {
 } from '../installation/structured-agent-runtime-registration-types'
 import type { StructuredAgentRegistry } from '../../../native-chat/agent-session-wire/providers/structured-agent-registry'
 import { createStructuredAgentEnvironmentResolvers } from '../environment/structured-agent-shell-environment'
-import {
-  STRUCTURED_AGENT_RUNTIME_METADATA,
-  structuredAgentRuntimeMetadata
-} from '../installation/structured-agent-runtime-metadata'
+import { LOCAL_AGENT_METADATA, localAgentMetadata } from '../installation/local-agent-metadata'
 
 // The store is process-global; hydrate it from disk at most once per process.
 let persistenceAttached: Promise<void> | null = null
@@ -165,19 +162,19 @@ async function constructCatalogOwner(
   await attachAgentModelCatalogPersistenceOnce(deps.stateDirectory)
   const environment = createStructuredAgentEnvironmentResolvers(deps)
   const unbind = environment.bindCatalogSources(
-    STRUCTURED_AGENT_RUNTIME_METADATA.map(({ definition }) => definition.agent)
+    LOCAL_AGENT_METADATA.map(({ definition }) => definition.agent)
   )
   let access: SessionAccess | null = null
   let stopped = false
   try {
     const agents: Pick<StructuredAgentRegistry, 'definition'> = {
-      definition: (agent) => structuredAgentRuntimeMetadata(agent)?.definition ?? null
+      definition: (agent) => localAgentMetadata(agent)?.definition ?? null
     }
     const { modelCatalog } = await modelCatalogHostDeps({
       deps,
       environment,
       agents,
-      registrations: STRUCTURED_AGENT_RUNTIME_METADATA,
+      registrations: LOCAL_AGENT_METADATA,
       host: () => access?.host ?? null,
       store: {
         getConversation: (id) => access?.store.getConversation(id) ?? null,

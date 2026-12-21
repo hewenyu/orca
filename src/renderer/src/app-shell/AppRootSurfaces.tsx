@@ -15,7 +15,6 @@ import {
   SecondaryStarNagRunObserver,
   StarNagAgentValueMomentObserver
 } from '../components/star-nag/StarNagAgentValueMomentObserver'
-import { McpStaleTerminalsStartupOffer } from '../components/settings/mcp-servers/McpStaleTerminalsStartupOffer'
 import { LanguagePackDiscoveryHost } from '../components/languages/LanguagePackDiscoveryHost'
 import { PluginInstallTrustDialogHost } from '../components/plugins/dialogs/PluginInstallTrustDialogHost'
 import { TelemetryFirstLaunchSurface } from '../components/onboarding/telemetry/TelemetryFirstLaunchSurface'
@@ -57,7 +56,6 @@ import {
   FeatureTipsModal,
   FeatureWallModal,
   FloatingTerminalPanel,
-  NativeChatAccountUsageDialog,
   NodeDistMirrorDialog,
   NonGitFolderDialog,
   OnboardingFlow,
@@ -187,11 +185,6 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
             <AiVaultSessionHistoryDialog />
           </ModalBoundary>
         ) : null}
-        {activeModal === 'chat-account-usage' ? (
-          <ModalBoundary boundaryId="modal.chat-account-usage" resetKey>
-            <NativeChatAccountUsageDialog />
-          </ModalBoundary>
-        ) : null}
         {/* Own store, not activeModal: another modal must never evict a running move. */}
         <WslMoveDialogHost />
         {/* Opened by toast, SSH host row and terminal pane. */}
@@ -287,7 +280,6 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
         >
           <NativeChatResumeToasts />
         </LazyBackgroundService>
-        <McpStaleTerminalsStartupOffer />
       </OverlayBoundary>
       {isSecondaryAppWindow() ? (
         <SecondaryStarNagRunObserver />

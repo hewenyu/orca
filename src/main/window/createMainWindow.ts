@@ -228,7 +228,7 @@ export function createMainWindow(
     savedFullScreen,
     nativeSettings
   })
-  installMainWindowWebviewSecurity(mainWindow)
+  installMainWindowWebviewSecurity(mainWindow, { allowBrowsing: false })
   installWebviewHtmlFullscreenEscape(mainWindow)
   installNativeUnloadCoordinator(mainWindow, opts?.onBeforeReload)
   const activity = installMainWindowActivityRelay(mainWindow, initiallyShown)

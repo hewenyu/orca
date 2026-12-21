@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
 import '../../../../../../shared/remote-runtime/protocol/protocol-version'
 import { BROWSER_SCREENCAST_RUNTIME_CAPABILITY } from '../../../../../../shared/browser/runtime/browser-runtime-capabilities'
@@ -153,7 +154,7 @@ function creationPolicyForRuntime(
 ): ClientCreationActionPolicy {
   const runtimeStatus = runtimeEnvironmentId ? hostStatusOf(statuses, runtimeEnvironmentId) : null
 
-  return resolveClientCreationActionPolicy({
+  const policy = resolveClientCreationActionPolicy({
     surface: isPairedWebClientWindow() ? 'paired-web' : 'electron',
     runtimeStatus,
     floatingWorkspace,
@@ -164,6 +165,14 @@ function creationPolicyForRuntime(
       runtimeEnvironmentId !== null &&
       sharedBotHostFor({ kind: 'environment', environmentId: runtimeEnvironmentId }) !== null
   })
+  if (isLocalDirectorDesktop()) {
+    policy['managed-browser'] = { state: 'hidden', reason: getDesktopBrowserUnavailableMessage() }
+  }
+  return policy
+}
+
+function getDesktopBrowserUnavailableMessage(): string {
+  return translate('director.external', 'Open web links in the system browser.')
 }
 
 type RuntimeBrowserHostingStatuses = ReadonlyMap<
@@ -237,6 +246,9 @@ export function assertManagedBrowserMaterializationAllowed(
   state: AppState,
   browserRuntimeEnvironmentId: string | null | undefined
 ): void {
+  if (isLocalDirectorDesktop()) {
+    throw new Error(getDesktopBrowserUnavailableMessage())
+  }
   if (!isPairedWebClientWindow()) {
     return
   }

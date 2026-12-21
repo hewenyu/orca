@@ -4,6 +4,7 @@ import { installHiddenWindowFramePump } from './renderer/hidden-window-frame-pum
 import type { PreloadApi } from './api-types'
 import { installBrowserFindListener } from './renderer/renderer-runtime'
 import { installHistorySwipeWheel } from './history-swipe/history-swipe-wheel'
+import { directorApi } from './api/director-bridge'
 import { appApi } from './api/app-bridge'
 import { orcaProfilesApi } from './api/profiles/orca-profiles-bridge'
 import { platformApi } from './api/platform-bridge'
@@ -40,12 +41,8 @@ import { agentCliAutoUpdateApi, settingsApi } from './api/preferences/settings-b
 import { agentAwakeApi } from './api/agent-status/agent-awake-bridge'
 import { localhostWorktreeLabelsApi } from './api/workspaces/localhost-worktree-labels-bridge'
 import { keybindingsApi } from './api/preferences/keybindings-bridge'
-import { codexAccountsApi } from './api/agent-accounts/codex-accounts-bridge'
-import { claudeAccountsApi } from './api/agent-accounts/claude-accounts-bridge'
-import { antigravityAccountsApi } from './api/agent-accounts/antigravity-accounts-bridge'
 import { cliApi } from './api/cli-install/cli-bridge'
 import { orcaUninstallApi } from './api/orca-uninstall/orca-uninstall-bridge'
-import { codexConfigSyncApi } from './api/agent-accounts/codex-config-sync-bridge'
 import { preflightApi } from './api/preflight/preflight-bridge'
 import { backgroundWorkerApi } from './api/diagnostics/background-worker-bridge'
 import { notificationsApi } from './api/notifications/notifications-bridge'
@@ -83,20 +80,10 @@ import { statsApi } from './api/diagnostics/stats-bridge'
 import { memoryApi } from './api/diagnostics/memory-bridge'
 import { claudeUsageApi } from './api/agent-usage/claude-usage-bridge'
 import { codexUsageApi } from './api/agent-usage/codex-usage-bridge'
-import { openCodeUsageApi } from './api/agent-usage/open-code-usage-bridge'
-import { museUsageApi } from './api/agent-usage/muse-usage-bridge'
 import { aiVaultApi } from './api/ai-vault/ai-vault-bridge'
 import { nativeChatApi } from './api/native-chat/native-chat-bridge'
 import { runtimeApi } from './api/runtime/runtime-bridge'
 import { runtimeEnvironmentsApi } from './api/runtime/runtime-environments-bridge'
-import { rateLimitsApi } from './api/agent-usage/rate-limits-bridge'
-import { opencodeGoCredentialsApi } from './api/agent-accounts/opencode-go-credentials-bridge'
-import { minimaxCredentialsApi } from './api/agent-accounts/minimax-credentials-bridge'
-import { zcodePlanCredentialsApi } from './api/agent-accounts/zcode-plan-credentials-bridge'
-import { deepseekCredentialsApi } from './api/agent-accounts/deepseek-credentials-bridge'
-import { grokAccountsApi } from './api/agent-accounts/grok-accounts-bridge'
-import { cursorAccountsApi } from './api/agent-accounts/cursor-accounts-bridge'
-import { copilotAccountsApi } from './api/agent-accounts/copilot-accounts-bridge'
 import { sshApi } from './api/ssh/ssh-bridge'
 import { plainSshTerminalApi } from './api/terminal/plain-ssh-terminal-bridge'
 import { legacyRelayBridgeApi } from './api/mobile/legacy-relay-bridge-api'
@@ -120,6 +107,7 @@ const telemetryGetConsentStateApi: PreloadApi['telemetryGetConsentState'] = () =
   ipcRenderer.invoke('telemetry:getConsentState')
 
 const api = {
+  director: directorApi,
   app: appApi,
   orcaProfiles: orcaProfilesApi,
   platform: platformApi,
@@ -162,12 +150,8 @@ const api = {
   agentAwake: agentAwakeApi,
   localhostWorktreeLabels: localhostWorktreeLabelsApi,
   keybindings: keybindingsApi,
-  codexAccounts: codexAccountsApi,
-  claudeAccounts: claudeAccountsApi,
-  antigravityAccounts: antigravityAccountsApi,
   cli: cliApi,
   orcaUninstall: orcaUninstallApi,
-  codexConfigSync: codexConfigSyncApi,
   preflight: preflightApi,
   backgroundWorker: backgroundWorkerApi,
   notifications: notificationsApi,
@@ -205,20 +189,10 @@ const api = {
   memory: memoryApi,
   claudeUsage: claudeUsageApi,
   codexUsage: codexUsageApi,
-  openCodeUsage: openCodeUsageApi,
-  museUsage: museUsageApi,
   aiVault: aiVaultApi,
   nativeChat: nativeChatApi,
   runtime: runtimeApi,
   runtimeEnvironments: runtimeEnvironmentsApi,
-  rateLimits: rateLimitsApi,
-  opencodeGoCredentials: opencodeGoCredentialsApi,
-  minimaxCredentials: minimaxCredentialsApi,
-  zcodePlanCredentials: zcodePlanCredentialsApi,
-  deepseekCredentials: deepseekCredentialsApi,
-  grokAccounts: grokAccountsApi,
-  cursorAccounts: cursorAccountsApi,
-  copilotAccounts: copilotAccountsApi,
   ssh: sshApi,
   plainSsh: plainSshTerminalApi,
   legacyRelayBridge: legacyRelayBridgeApi,

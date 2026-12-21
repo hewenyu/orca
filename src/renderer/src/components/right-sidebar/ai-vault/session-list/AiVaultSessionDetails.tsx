@@ -37,8 +37,6 @@ import {
   SessionSubagentsSection
 } from './AiVaultSessionSubagents'
 import { SessionUnsavedConversationNotice } from './AiVaultSessionUnsavedNotice'
-import { useAiVaultSessionAccount } from '../accounts/ai-vault-session-account'
-import { SessionAccountSection } from '../accounts/AiVaultSessionAccount'
 import { SessionReceiptSection } from './AiVaultSessionReceiptSection'
 import { ResumeInNewChatButton } from './AiVaultResumeInNewChatButton'
 import './ai-vault-session-worktree'
@@ -103,7 +101,6 @@ export function SessionInlineDetails({
     resumeActions.worktree.disabled && (!session.structuredSession || resumeActions.newTab.disabled)
   const promptPreview = sessionPromptPreview(session)
   const detailTurns = sessionDetailConversationTurns(session, 3)
-  const accountLabel = useAiVaultSessionAccount(session)
   // Chat first where chat is the default for a chat that can take the row over; buttons keep their surface.
   const adopters = adoptsCliConversations(session.agent)
     ? CLI_CONVERSATION_ADOPTING_AGENTS[session.agent]
@@ -297,7 +294,6 @@ export function SessionInlineDetails({
             <WorktreeMetadataLines worktreeInfo={worktreeInfo} vaultScope={vaultScope} />
           </SessionReceiptSection>
         ) : null}
-        <SessionAccountSection accountLabel={accountLabel} />
       </div>
     </div>
   )

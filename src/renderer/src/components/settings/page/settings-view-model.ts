@@ -20,7 +20,6 @@ export function useSettingsNavigationActions(
     | 'setHighlightedSettingsTarget'
     | 'generalSubPage'
     | 'setGeneralSubPage'
-    | 'setMcpServerSubPage'
     | 'setProjectSubPage'
     | 'activeSectionId'
     | 'setActiveSectionId'
@@ -38,7 +37,6 @@ export function useSettingsNavigationActions(
     activeSectionId,
     setHighlightedSettingsTarget,
     setGeneralSubPage,
-    setMcpServerSubPage,
     setProjectSubPage,
     setActiveSectionId,
     settingsNavigationTarget,
@@ -101,7 +99,6 @@ export function useSettingsNavigationActions(
       cancelPendingSettingsTargetFocus({ pendingFocusTargetRef, pendingFocusWatchRef })
       setHighlightedSettingsTarget(null)
       setGeneralSubPage(null)
-      setMcpServerSubPage(null)
       if (!(checkout && sectionId === activeSectionId)) {
         setProjectSubPage(null)
       }
@@ -124,7 +121,6 @@ export function useSettingsNavigationActions(
       setActiveSectionId,
       setSettingsProjectHostSelection,
       setGeneralSubPage,
-      setMcpServerSubPage,
       setProjectSubPage,
       setHighlightedSettingsTarget,
       setSettingsSearchQuery,
@@ -142,7 +138,6 @@ export function useSettingsNavigationActions(
         releaseNativeAccounts()
       }
       setProjectSubPage(result.entry.projectSubPage ?? null)
-      setMcpServerSubPage(null)
       cancelSettingsListReveal()
       setHighlightedSettingsTarget(null)
       cancelPendingSettingsTargetFocus({ pendingFocusTargetRef, pendingFocusWatchRef })
@@ -161,7 +156,6 @@ export function useSettingsNavigationActions(
       releaseNativeAccounts,
       setHighlightedSettingsTarget,
       setProjectSubPage,
-      setMcpServerSubPage,
       setPendingNavRequestTick
     ]
   )

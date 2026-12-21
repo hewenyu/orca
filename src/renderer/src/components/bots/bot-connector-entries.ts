@@ -23,12 +23,7 @@ import type { BotSlackView } from '@/lib/bot-slack-state'
 import type { GoogleHostView } from './google/google-connect-client'
 import type { ComposioBotView } from './composio/composio-client'
 import { readComposioBot, useComposioBot } from './composio/composio-client'
-import {
-  readFinishedTools,
-  useBotTools,
-  type BotToolsCheck,
-  type BotToolsView
-} from './bot-tool-checks'
+import type { BotToolsCheck, BotToolsView } from './bot-tool-checks'
 import { discordCardFace } from './discord/use-discord-who-can-ask'
 import { gitHubCardFace } from './github/bot-github-card-face'
 import { readGoogleHost, useGoogleHost } from './google/google-connect-client'
@@ -55,7 +50,7 @@ export type BotConnectorSources = {
   google: GoogleHostView
   composio: ComposioBotView
   imessage?: IMessageCard | null
-  tools: BotToolsView
+  tools?: BotToolsView
 }
 
 type BotConnectorInventory = {
@@ -79,7 +74,7 @@ export function useBotConnectorEntries(
 
 export function useBotConnectorInventory(
   bot: Bot | null,
-  appsCheck: Extract<BotToolsCheck, 'apps' | 'finished'>
+  _appsCheck: Extract<BotToolsCheck, 'apps' | 'finished'>
 ): BotConnectorInventory {
   const shown = bot !== null
   const slack = useBotSlack(bot)
@@ -95,7 +90,6 @@ export function useBotConnectorInventory(
   // No bot shown (or one without Google) reads nothing, so the host it would read is only a placeholder.
   const google = useGoogleHost(bot ? botTarget(bot) : ownBotHost().target, bot?.google === true)
   const composio = useComposioBot(bot)
-  const { view: tools } = useBotTools(bot, appsCheck)
   // Changes with the UI language, so the translated titles follow a switch.
   const t = useTranslate()
   // The panel header, tab and toggle all read it, so one list per change of its sources.
@@ -113,16 +107,13 @@ export function useBotConnectorInventory(
     if (!composio.status || (composio.status.key !== 'none' && !composio.connections)) {
       unresolved.push('composio')
     }
-    if (tools.status !== 'ready') {
-      unresolved.push('app')
-    }
     const entries = botConnectorEntries(
       bot,
-      { slack, linear, discord, telegram, lark, github, google, composio, tools, imessage },
+      { slack, linear, discord, telegram, lark, github, google, composio, imessage },
       t
     )
     return { entries, unresolved }
-  }, [bot, imessage, slack, linear, discord, telegram, lark, github, google, composio, tools, t])
+  }, [bot, imessage, slack, linear, discord, telegram, lark, github, google, composio, t])
 }
 
 /** The list itself, from the bot and its sources. */
@@ -177,7 +168,7 @@ export function botConnectorEntries(
       connections: composio.connections?.connections ?? []
     },
     tools:
-      tools.status === 'ready' && 'own' in tools.tools
+      tools?.status === 'ready' && 'own' in tools.tools
         ? { own: tools.tools.own, problems: tools.problems }
         : null,
     words: {
@@ -211,8 +202,7 @@ export function readBotConnectorsNeedingOwner(bot: Bot): BotConnectorEntry[] {
     telegram: readBotTelegram(hostId),
     github: readBotGitHub(hostId),
     google: readGoogleHost(botTarget(bot)),
-    composio: readComposioBot(bot),
-    tools: readFinishedTools(bot)
+    composio: readComposioBot(bot)
   })
   return entries.filter((entry) => entry.needsOwner)
 }

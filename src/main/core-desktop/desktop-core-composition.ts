@@ -1,19 +1,8 @@
 import { registerAgentCliConsent } from '../runtime/host-runtime-capabilities'
-import { randomUUID } from 'node:crypto'
-import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { getOwnedAgentBrowserSocketDirectory } from '../browser/agent-browser/helper-process/agent-browser-process-environment'
 import type { DesktopCore } from './desktop-core'
 import type { Store } from '../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
-import type { AgentBrowserBridge } from '../browser/agent-browser/agent-browser-bridge'
-import type { RpcDispatcher } from '../runtime/rpc/dispatcher'
-import {
-  DESKTOP_RPC_CALLER,
-  LOCAL_CLI_RPC_CALLER
-} from '../runtime/rpc/callers/rpc-caller-identity'
-import { BrowserExpectedUrlMismatch } from '../../shared/browser/client-hosting/browser-expected-url'
-import { BrowserClientPageCommandError } from '../browser/client-pages/execution/browser-client-page-command-failure'
 import { startDesktopAgentHooks } from '../agent-hooks/installation/managed-agent-hook-startup'
 import { shouldInstallManagedHooks } from '../startup/configure-process'
 import { installFirstWorkRenameHookSubscription } from '../agent-hooks/first-work/first-work-rename-hook-subscription'
@@ -24,7 +13,6 @@ import {
   initializeMainProcessRuntime,
   configureRuntimeServices
 } from '../startup/runtime-startup/main-process-runtime-service'
-import { loadStoredBotGroups } from '../bots/bot-group-runtime-registry'
 import { desktopAutomationService, loadBotSubsystemsForProfile } from './bot-subsystems-demand'
 import { createRendererShutdownCheckpointService } from './renderer-shutdown-checkpoint-service'
 import { setupMainProcessPlugins } from '../startup/plugin-startup/lazy-main-process-plugins'
@@ -108,97 +96,7 @@ function startCoreObservers(core: DesktopCore, store: Store, deps: DesktopCoreCo
   core.codexUsage = usage.codexUsage
 }
 
-async function sweepOrphanedAgentBrowserSessionsIfPresent(
-  userDataPath: string,
-  ensureBridge: () => Promise<AgentBrowserBridge | null>
-): Promise<void> {
-  if (process.env.ORCA_DISABLE_AGENT_BROWSER_SWEEP === '1') {
-    return
-  }
-  const socketDir = getOwnedAgentBrowserSocketDirectory({
-    inheritedEnv: process.env,
-    platform: process.platform,
-    userDataPath
-  })
-  if (!socketDir) {
-    return
-  }
-  try {
-    if ((await readdir(socketDir)).length === 0) {
-      return
-    }
-    await (await ensureBridge())?.sweepOrphanedSessions()
-  } catch {
-    // Missing socket directory or transient sweep failure: nothing to reclaim on startup.
-  }
-}
-
-function startBrowserAutomation(
-  core: DesktopCore,
-  runtime: OrcaRuntimeService,
-  native: DesktopCoreNative,
-  userDataPath: string
-): void {
-  runtime.setAgentBrowserBridgeLoader(() =>
-    native.createAgentBrowserBridge((worktreeId) =>
-      runtime.notifyMobileSessionTabsChanged(worktreeId)
-    )
-  )
-  // Reclaim browser daemons orphaned by prior crashes/SIGKILL without loading the bridge when empty.
-  void sweepOrphanedAgentBrowserSessionsIfPresent(userDataPath, () =>
-    runtime.ensureAgentBrowserBridge()
-  )
-  let dispatcherPromise: Promise<RpcDispatcher> | null = null
-  const getDispatcher = (): Promise<RpcDispatcher> => {
-    if (!dispatcherPromise) {
-      dispatcherPromise = Promise.all([
-        import('../runtime/rpc/dispatcher'),
-        import('../runtime/rpc/methods/eager-rpc-method-registry')
-      ])
-        .then(
-          ([{ RpcDispatcher: Ctor }, { DEFAULT_RPC_DISPATCH_CONFIG }]) =>
-            new Ctor({ runtime, ...DEFAULT_RPC_DISPATCH_CONFIG })
-        )
-        .catch((error) => {
-          dispatcherPromise = null
-          throw error
-        })
-    }
-    return dispatcherPromise
-  }
-  native.configureBrowserAutomation(async (method, params, agent, signal, beforeInvoke) => {
-    let guardError: unknown = null
-    const runGuard = (): void => {
-      try {
-        if (signal.aborted) {
-          throw new BrowserClientPageCommandError('browser_client_page_command_aborted')
-        }
-        beforeInvoke?.()
-      } catch (error) {
-        guardError = error
-        throw error
-      }
-    }
-    runGuard()
-    const dispatcher = await getDispatcher()
-    runGuard()
-    const response = await dispatcher.dispatch(
-      { id: randomUUID(), authToken: 'local-browser-client-automation', method, params },
-      // Why: the cursor, glow and tab badge key off an agent caller; relayed people are not one.
-      { signal, caller: agent ? LOCAL_CLI_RPC_CALLER : DESKTOP_RPC_CALLER, beforeInvoke: runGuard }
-    )
-    if (guardError !== null) {
-      throw guardError
-    }
-    if (!response.ok) {
-      const mismatch = BrowserExpectedUrlMismatch.safeParse(response.error.data)
-      throw new BrowserClientPageCommandError(response.error.code, {
-        expectedUrlMismatch: mismatch.success ? mismatch.data : undefined,
-        detail: response.error.message
-      })
-    }
-    return response.result
-  })
+function startEmulatorBridge(core: DesktopCore, runtime: OrcaRuntimeService): void {
   // Only Orca-managed emulator helpers belong to workspaces; external serve-sim stays independent. macOS capability gates live in CLI/runtime.
   runtime.setEmulatorBridgeLoader(async () => {
     const { EmulatorBridge } = await import('../emulator/emulator-bridge')
@@ -218,10 +116,9 @@ export async function composeDesktopCore(
   await prepareWorktreeRemovalsForStore(store)
   native.startObservers()
   startCoreObservers(core, store, deps)
-  await initializeMainProcessAccountServices(core, {
+  initializeMainProcessAccountServices(core, {
     store,
     homePath: paths.home,
-    isQuitting: native.isQuitting,
     openExternal: native.openExternal
   })
   // Serve answers phones and paired desktops at once; a desktop profile without them loads them on demand.
@@ -240,7 +137,6 @@ export async function composeDesktopCore(
     awaitLocalPtyProviderStartup: deps.awaitLocalPtyProviderStartup,
     registerCleanup: deps.registerCleanup
   })
-  await loadStoredBotGroups(runtime)
   if (!native.isServeMode()) {
     // Converted only by the desktop quit.
     runtime.allowOrchestrationDbConversion()
@@ -267,7 +163,7 @@ export async function composeDesktopCore(
     // A macOS update closes windows long before will-quit.
     isHostQuitting: () => native.isQuitting() || native.isNativeUpdateInstallUnderWay()
   })
-  configureRuntimeServices(core, runtime, {
+  configureRuntimeServices(runtime, {
     store,
     userDataPath: paths.userData,
     isPackaged: paths.isPackaged
@@ -275,7 +171,7 @@ export async function composeDesktopCore(
   installFirstWorkRenameHookSubscription(firstWorkRenameDeps(store, runtime))
   installAgentTurnWorktreeActivity()
   await setupMainProcessPlugins(core, store)
-  startBrowserAutomation(core, runtime, native, paths.userData)
+  startEmulatorBridge(core, runtime)
   const { promise: providerMaintenanceReady, resolve: releaseProviderMaintenance } =
     Promise.withResolvers<void>()
   registerDeferredDesktopCoreServices(
@@ -295,14 +191,8 @@ export async function composeDesktopCore(
     isPackaged: paths.isPackaged,
     installManagedHooks: shouldInstallManagedHooks(!paths.isPackaged),
     isQuitting: native.isQuitting,
-    resolveCodexAccountHomes: () =>
-      core.codexRuntimeHome?.getManagedHostAccountHomesForSessionDiscovery() ?? [],
-    resolveCodexLaunchHome: () => {
-      if (!core.codexRuntimeHome) {
-        throw new Error('Codex runtime home service is not initialized')
-      }
-      return core.codexRuntimeHome.resolveHostCodexHomePathForLaunchReadOnly()
-    }
+    resolveCodexAccountHomes: () => [],
+    resolveCodexLaunchHome: () => null
   })
   native.startCrashObservers()
   // Await duplicate-pane repair behind queued writes; all later phases must read the repaired tree.

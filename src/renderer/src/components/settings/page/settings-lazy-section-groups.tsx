@@ -21,15 +21,7 @@ type SettingsSectionGroupId =
   | 'project'
   | 'bots'
 
-const CAPABILITY_SECTIONS = new Set([
-  'agents',
-  'mcp-servers',
-  'accounts',
-  'orchestration',
-  'linear',
-  'computer-use',
-  'voice'
-])
+const CAPABILITY_SECTIONS = new Set(['agents', 'orchestration', 'linear', 'computer-use', 'voice'])
 
 const SETUP_WORKFLOW_SECTIONS = new Set([
   'orca-account',
@@ -72,8 +64,6 @@ const LazyCapabilityGroup = lazyWithPreload(() =>
       return (
         <>
           {m.renderAgentsSettingsSection(context, t)}
-          {m.renderMcpServersSettingsSection(context, t)}
-          {m.renderAccountsSettingsSection(context, t)}
           {m.renderOrchestrationSettingsSection(context, t)}
           {m.renderLinearSettingsSection(context, t)}
           {m.renderDesktopCapabilitySettingsSections(context, t)}

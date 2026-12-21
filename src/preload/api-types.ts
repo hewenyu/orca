@@ -1,3 +1,4 @@
+import type { DirectorApi } from '../shared/director/contract'
 import type {
   AntigravityAccountsApi,
   ClaudeAccountsApi,
@@ -106,6 +107,7 @@ import type {
 type Merged<T> = { [K in keyof T]: T[K] }
 
 export type PreloadApi = {
+  director?: DirectorApi
   app: AppApi
   orcaProfiles: OrcaProfileApi
   platform: PlatformApi
@@ -142,13 +144,13 @@ export type PreloadApi = {
   agentAwake: AgentAwakeApi
   localhostWorktreeLabels: LocalhostWorktreeLabelsApi
   keybindings: KeybindingsApi
-  codexAccounts: CodexAccountsApi
-  claudeAccounts: ClaudeAccountsApi
+  codexAccounts?: CodexAccountsApi
+  claudeAccounts?: ClaudeAccountsApi
   /** Absent from the web client, whose host's own window moves the host's terminals. */
   antigravityAccounts?: AntigravityAccountsApi
   cli: CliApi
   orcaUninstall: OrcaUninstallApi
-  codexConfigSync: CodexConfigSyncApi
+  codexConfigSync?: CodexConfigSyncApi
   preflight: PreflightApi
   notifications: NotificationsApi
   onboarding: OnboardingApi
@@ -182,8 +184,8 @@ export type PreloadApi = {
   memory: MemoryApi
   claudeUsage: ClaudeUsageApi
   codexUsage: CodexUsageApi
-  openCodeUsage: OpenCodeUsageApi
-  museUsage: MuseUsageApi
+  openCodeUsage?: OpenCodeUsageApi
+  museUsage?: MuseUsageApi
   aiVault: AiVaultApi
   nativeChat: NativeChatApi
   fs: FilesystemApi['fs']
@@ -193,18 +195,18 @@ export type PreloadApi = {
   >
   runtime: RuntimeApi['runtime']
   runtimeEnvironments: RuntimeApi['runtimeEnvironments']
-  rateLimits: RateLimitsApi
-  opencodeGoCredentials: {
+  rateLimits?: RateLimitsApi
+  opencodeGoCredentials?: {
     getStatus: () => Promise<{ apiKeyConfigured: boolean }>
     saveApiKey: (key: string) => Promise<{ apiKeyConfigured: boolean }>
     clearApiKey: () => Promise<{ apiKeyConfigured: boolean }>
   }
-  minimaxCredentials: MinimaxCredentialsApi
-  zcodePlanCredentials: ZcodePlanCredentialsApi
-  deepseekCredentials: DeepSeekCredentialsApi
-  grokAccounts: GrokAccountsApi
-  cursorAccounts: CursorAccountsApi
-  copilotAccounts: CopilotAccountsApi
+  minimaxCredentials?: MinimaxCredentialsApi
+  zcodePlanCredentials?: ZcodePlanCredentialsApi
+  deepseekCredentials?: DeepSeekCredentialsApi
+  grokAccounts?: GrokAccountsApi
+  cursorAccounts?: CursorAccountsApi
+  copilotAccounts?: CopilotAccountsApi
   ssh: SshApi
   /** Desktop only: an unmanaged ssh login to a host whose move is blocked. */
   plainSsh?: PlainSshTerminalApi

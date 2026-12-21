@@ -25,13 +25,6 @@
         "reviewBody_one": "{{count}} Claude session wasn't moved to {{next}}.",
         "reviewBody_other": "{{count}} Claude sessions weren't moved to {{next}}."
       }
-    },
-    "hostSignIn": {
-      "errors": {
-        "noPrompt": "The server's login command didn't show a sign-in link within a minute. Update Orca on the server, then try again.",
-        "ownerSilent": "The device that started this sign-in stopped answering.",
-        "superseded": "An account change on this host stopped the sign-in. Start it again."
-      }
     }
   },
   "activityInbox": {
@@ -762,10 +755,6 @@
           "4d03dec2d0": "Read app interface trees and perform requested actions.",
           "6b5a2cd3a5": "Accessibility"
         },
-        "McpConfigSection": {
-          "detectedServers_one": "{{detected}} detected · {{count}} server",
-          "detectedServers_other": "{{detected}} detected · {{count}} servers"
-        },
         "OrchestrationSkillAgentCoverage": {
           "fullCoverage_one": "All 1 detected agent has the skill.",
           "fullCoverage_other": "All {{value0}} detected agents have the skill."
@@ -1213,30 +1202,7 @@
           },
           "StatusBar": {
             "a95969101f_one": "{{value0}} credit",
-            "a95969101f_other": "{{value0}} credits",
-            "claudeLimitResetsAvailable_one": "{{count}} reset available",
-            "claudeLimitResetsAvailable_other": "{{count}} resets available",
-            "claudeResetKindFable_one": "Fable reset",
-            "claudeResetKindFable_other": "Fable resets",
-            "claudeResetKindFull_one": "full reset",
-            "claudeResetKindFull_other": "full resets",
-            "claudeResetKindSession_one": "5-hour reset",
-            "claudeResetKindSession_other": "5-hour resets",
-            "claudeResetKindWeekly_one": "weekly reset",
-            "claudeResetKindWeekly_other": "weekly resets",
-            "claudeUseMultiKindTooltip_one": "Uses 1 of {{count}} reset",
-            "claudeUseMultiKindTooltip_other": "Uses 1 of {{count}} resets",
-            "codexSignInError": "Codex sign-in failed. Please try again.",
-            "rateLimitResetsAvailable_one": "{{count}} reset available",
-            "rateLimitResetsAvailable_other": "{{count}} resets available",
-            "rateLimitResetsUnsupportedAntigravity_one": "{{count}} reset available · claim in Antigravity",
-            "rateLimitResetsUnsupportedAntigravity_other": "{{count}} resets available · claim in Antigravity",
-            "rateLimitResetsUnsupportedWsl_one": "{{count}} reset available · not in WSL yet",
-            "rateLimitResetsUnsupportedWsl_other": "{{count}} resets available · not in WSL yet",
-            "staleCodexSessions_one": "{{count}} Codex session is still on the old account.",
-            "staleCodexSessions_other": "{{count}} Codex sessions are still on the old account.",
-            "useResetTooltip_one": "Uses 1 of {{count}} reset",
-            "useResetTooltip_other": "Uses 1 of {{count}} resets"
+            "a95969101f_other": "{{value0}} credits"
           },
           "WorkspaceSpaceManagerPanel": {
             "removedFromSpace_one": "{{count}} workspace removed from Space.",
@@ -1255,12 +1221,6 @@
                 }
               }
             }
-          },
-          "tooltip": {
-            "87b5bda4d3_one": "{{value0}} credit available",
-            "87b5bda4d3_other": "{{value0}} credits available",
-            "rateLimitResetsAvailable_one": "{{count}} reset available",
-            "rateLimitResetsAvailable_other": "{{count}} resets available"
           },
           "workspaceSpaceDecision": {
             "activeAgents_one": "{{count}} active agent",
@@ -1487,6 +1447,7 @@
           "grokCapabilityCheckFailed": "Grok CLI capability check failed",
           "grokNotSignedIn": "Not signed in to Grok — run grok login",
           "grokRefreshCancelled": "Grok usage refresh was cancelled.",
+          "grokSignInExpired": "Grok sign-in expired — run grok on the computer running Orca; sign in if prompted. No chat message is needed.",
           "grokUsageFailedHttp": "Grok usage request failed (HTTP {{status}})",
           "grokUsageRequestFailed": "Grok usage request failed",
           "grokUsageTimedOut": "Grok usage request timed out",
@@ -3357,6 +3318,9 @@
       "subagents_other": "{{count}} subagents"
     }
   },
+  "director": {
+    "statsAndOrca": "Stats & Orca account"
+  },
   "editor": {
     "pdfExport": {
       "errors": {
@@ -3760,79 +3724,13 @@
         "sendingNotConfigured": "sending diagnostics is not configured for this build"
       }
     },
-    "mcp": {
-      "serverCount_one": "{{count}} server",
-      "serverCount_other": "{{count}} servers"
-    },
     "mcpServers": {
       "agents": {
         "someOff": "{{count}} agents off",
         "someOff_one": "{{count}} agent off",
         "someOff_other": "{{count}} agents off"
       },
-      "custom": {
-        "addMany": "Add {{count}} servers",
-        "addMany_one": "Add {{count}} server",
-        "addMany_other": "Add {{count}} servers",
-        "found": "Found {{count}} servers",
-        "found_one": "Found {{count}} server",
-        "found_other": "Found {{count}} servers"
-      },
-      "empty": {
-        "copied": "Copied {{count}} servers from {{host}}",
-        "copied_one": "Copied {{count}} server from {{host}}",
-        "copied_other": "Copied {{count}} servers from {{host}}"
-      },
-      "found": {
-        "movedMany_one": "Moved {{count}} server to Orca",
-        "movedMany_other": "Moved {{count}} servers to Orca",
-        "summary": "Found {{count}} servers in {{agents}}",
-        "summary_one": "Found {{count}} server in {{agents}}",
-        "summary_other": "Found {{count}} servers in {{agents}}"
-      },
-      "move": {
-        "allTitle": "Move {{count}} servers to Orca?",
-        "allTitle_one": "Move {{count}} server to Orca?",
-        "allTitle_other": "Move {{count}} servers to Orca?"
-      },
-      "signedInToast": "Signed in to {{name}}",
-      "toast": {
-        "addedMany": "{{count}} servers added",
-        "addedMany_one": "{{count}} server added",
-        "addedMany_other": "{{count}} servers added",
-        "newSessionsAllBusy_one": "Applies to new sessions. {{count}} running session is still working.",
-        "newSessionsAllBusy_other": "Applies to new sessions. {{count}} running sessions are still working.",
-        "newSessionsSomeBusy_one": "Applies to new sessions. {{count}} is still working.",
-        "newSessionsSomeBusy_other": "Applies to new sessions. {{count}} are still working.",
-        "restartIdle_one": "Restart {{count}} idle session",
-        "restartIdle_other": "Restart {{count}} idle sessions",
-        "restart_one": "Restart {{count}} session",
-        "restart_other": "Restart {{count}} sessions",
-        "restartedSkippedDetail_one": "{{count}} session was skipped because it is still working or can’t be resumed.",
-        "restartedSkippedDetail_other": "{{count}} sessions were skipped because they are still working or can’t be resumed.",
-        "restarted_one": "Restarted {{count}} session",
-        "restarted_other": "Restarted {{count}} sessions",
-        "someOff_one": "{{name}} turned off for {{count}} agent",
-        "someOff_other": "{{name}} turned off for {{count}} agents",
-        "someOn_one": "{{name}} turned on for {{count}} agent",
-        "someOn_other": "{{name}} turned on for {{count}} agents",
-        "staleTerminalsAllBusy_one": "{{count}} running session is still working. Restart it when idle to reconnect Orca’s MCP servers.",
-        "staleTerminalsAllBusy_other": "{{count}} running sessions are still working. Restart them when idle to reconnect Orca’s MCP servers.",
-        "staleTerminalsOnHost_one": "{{count}} agent terminal on {{host}} uses an older MCP setup",
-        "staleTerminalsOnHost_other": "{{count}} agent terminals on {{host}} use an older MCP setup",
-        "staleTerminalsRestartIdleBusy_one": "{{restartable}} idle can be resumed here. {{count}} is still working.",
-        "staleTerminalsRestartIdleBusy_other": "{{restartable}} idle can be resumed here. {{count}} are still working.",
-        "staleTerminalsRestartManual_one": "Restart it yourself to reconnect Orca’s MCP servers.",
-        "staleTerminalsRestartManual_other": "Restart them yourself to reconnect Orca’s MCP servers.",
-        "staleTerminalsRestartSomeAndBusy_one": "{{restartable}} idle can be resumed here, {{busy}} still working, and 1 to restart yourself.",
-        "staleTerminalsRestartSomeAndBusy_other": "{{restartable}} idle can be resumed here, {{busy}} still working, and {{count}} to restart yourself.",
-        "staleTerminalsRestartSome_one": "{{restartable}} can be resumed here. Restart the other one yourself.",
-        "staleTerminalsRestartSome_other": "{{restartable}} can be resumed here. Restart the other {{count}} yourself.",
-        "staleTerminalsRestart_one": "Restart it to reconnect Orca’s MCP servers.",
-        "staleTerminalsRestart_other": "Restart them to reconnect Orca’s MCP servers.",
-        "staleTerminals_one": "{{count}} agent terminal uses an older MCP setup",
-        "staleTerminals_other": "{{count}} agent terminals use an older MCP setup"
-      }
+      "signedInToast": "Signed in to {{name}}"
     },
     "network": {
       "proxyUrlErrors": {
@@ -3866,9 +3764,7 @@
       "privacySecurity": "Privacy & security",
       "remoteHosts": "Remote hosts",
       "sharing": "Sharing",
-      "skillsMcp": "Skills & MCP",
       "terminal": "Terminal",
-      "usageAccounts": "Usage & accounts",
       "workspacesInput": "Workspaces & input"
     },
     "project": {
@@ -4253,20 +4149,6 @@
     }
   },
   "terminal": {
-    "codexRestart": {
-      "bulkDeferredRemoteNote_one": "{{count}} remote session will restart when opened.",
-      "bulkDeferredRemoteNote_other": "{{count}} remote sessions will restart when opened.",
-      "bulkQueuedRemote_one": "Queued {{count}} remote Codex session to restart on {{account}} when opened.",
-      "bulkQueuedRemote_other": "Queued {{count}} remote Codex sessions to restart on {{account}} when opened.",
-      "bulkRestarting_one": "Restarting {{count}} Codex session on {{account}}.",
-      "bulkRestarting_other": "Restarting {{count}} Codex sessions on {{account}}.",
-      "confirmFreshSessions_one": "{{count}} starts a new chat",
-      "confirmFreshSessions_other": "{{count}} start a new chat",
-      "confirmTitle_one": "Restart {{count}} Codex session?",
-      "confirmTitle_other": "Restart {{count}} Codex sessions?",
-      "confirmWorkspaces_one": "{{count}} workspace",
-      "confirmWorkspaces_other": "{{count}} workspaces"
-    },
     "newerDaemonBanner": {
       "reopenTerminal": "Reopen {{count}} terminals",
       "reopenTerminal_one": "Reopen terminal",

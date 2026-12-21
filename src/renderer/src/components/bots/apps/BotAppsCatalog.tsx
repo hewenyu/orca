@@ -1,8 +1,6 @@
 // Add apps' body: the header, the search, the chips and the list they filter, or the step an Add opened.
 import React, { useCallback, useRef, useState } from 'react'
-import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotLark } from '@/lib/bot-lark-state'
 import { useBotTelegram } from '@/lib/bot-telegram-state'
@@ -12,7 +10,6 @@ import { composioAppName } from '../../../../../shared/composio/composio-curated
 import { localConnectorStartupError } from '../bot-connector-status'
 import { type BotConnector, useBotConnectorState } from '../bot-connectors'
 import { botToolErrorMessage } from '../bot-tools-client'
-import { useBotTools } from '../bot-tool-checks'
 import {
   addComposioTool,
   connectComposioApp,
@@ -28,28 +25,20 @@ import {
   BOT_APP_CATEGORIES,
   botAppCategoryName,
   DIRECT_APPS,
-  type BotAppCategory,
-  type BotDirectApp
+  type BotAppCategory
 } from './bot-app-catalog'
-import { BotAppBrandLogo } from './BotAppBrandLogo'
 import { BotAppStepHeader } from './BotAppStepParts'
 import { ComposioAccountStep, WebhooksStep } from './BotAppSteps'
-import { CustomAppStep } from './BotAppUrlStep'
 import { composioSignedIn, type ComposioActions, type ComposioPick } from './BotAppComposio'
 import { BotAppsAddedButton, type BotAddedSources } from './BotAppsAdded'
 import { BotAppsChips, type BotAppsView } from './BotAppsChips'
 import { BotAppsList } from './BotAppsList'
 import { AppsCatalogFrame } from './AppsCatalogFrame'
 import { BotAppsNoMatch, DirectAppRow, useCustomApps, type DirectRow } from './BotAppsRows'
-import { botMcpAppUrlTag } from '../../../../../shared/bots/bot-mcp-apps'
-import { botToolApps } from './bot-tool-apps'
-import { botMcpAppLine } from '../../../../../shared/bots/bot-app-lines'
 
 /** Where Add leads when it isn't Orca's own connector setup, which opens in its own dialog. */
 export type BotAppsStep =
   | { kind: 'webhooks' }
-  | { kind: 'mcp'; app: Extract<BotDirectApp, { route: 'mcp' }> }
-  | { kind: 'custom' }
   | { kind: 'composio-account'; app?: ComposioPick; replacing?: ComposioKeyScope }
   | {
       kind: 'composio-wait'
@@ -98,14 +87,10 @@ export function BotAppsCatalog({
   const close = useCallback(() => onOpenChange(false), [onOpenChange])
   const manage = onManage
   const webhooks = state.catalog.find((connector) => connector.id === 'webhooks')
-  // Which apps the bot has, from its tools alone: no check starts its servers.
-  const toolApps = botToolApps(useBotTools(bot, 'none').view)
   // A connector shows once it can be added or when the bot already has it.
   const direct: DirectRow[] = DIRECT_APPS.flatMap((app): DirectRow[] => {
     if (app.route === 'mcp') {
-      const tool = toolApps.find((entry) => entry.app?.id === app.id)?.tool
-      const tag = tool && botMcpAppUrlTag(app, tool.detail)
-      return [{ app, name: app.name, added: tool !== undefined, tag: tag ?? undefined }]
+      return []
     }
     const connector = state.catalog.find((entry) => entry.id === app.connector)
     if (!connector) {
@@ -127,7 +112,6 @@ export function BotAppsCatalog({
   })
   const signedIn = composioSignedIn(composio)
   const mineDirect = direct.filter((row) => row.added)
-  const byUrl = toolApps.filter((entry) => entry.app === null)
   const webhooksAdded = webhooks !== undefined && state.added(webhooks)
   const categories = BOT_APP_CATEGORIES.filter((category) =>
     direct.some((row) => row.app.category === category)
@@ -195,28 +179,6 @@ export function BotAppsCatalog({
       />
     )
   }
-  if (step?.kind === 'mcp') {
-    const { app } = step
-    return (
-      <CustomAppStep
-        bot={bot}
-        preset={{
-          name: app.id,
-          title: app.name,
-          line: botMcpAppLine(app, t),
-          url: app.url,
-          variable: app.variable,
-          logo: <BotAppBrandLogo app={app} size="lg" />
-        }}
-        onBack={back}
-        onClose={close}
-        onManage={manage}
-      />
-    )
-  }
-  if (step?.kind === 'custom') {
-    return <CustomAppStep bot={bot} onBack={back} onClose={close} onManage={manage} />
-  }
   if (step?.kind === 'composio-account') {
     const { app } = step
     return (
@@ -265,18 +227,18 @@ export function BotAppsCatalog({
       key={row.name}
       bot={bot}
       row={row}
-      onAdd={(picked) =>
-        'connector' in picked
-          ? onAdd(picked.connector.id)
-          : setStep({ kind: 'mcp', app: picked.app })
-      }
+      onAdd={(picked) => {
+        if ('connector' in picked) {
+          onAdd(picked.connector.id)
+        }
+      }}
       onAnother={onAdd}
       onManage={manage}
     />
   )
   const added: BotAddedSources = {
     direct: mineDirect,
-    byUrl,
+    byUrl: [],
     webhooks: webhooksAdded,
     composio: [...signedIn].map(([slug, label]) => ({
       slug,
@@ -287,7 +249,6 @@ export function BotAppsCatalog({
       line: label ?? ''
     }))
   }
-  const addByUrl = (): void => setStep({ kind: 'custom' })
   const noMatch = (where: 'all' | 'mine' | BotAppCategory): React.JSX.Element => (
     <BotAppsNoMatch
       where={where}
@@ -301,7 +262,6 @@ export function BotAppsCatalog({
         switchView('all')
         searchRef.current?.focus()
       }}
-      onAddByUrl={addByUrl}
     />
   )
   const pickView = (next: BotAppsView): void => {
@@ -329,12 +289,7 @@ export function BotAppsCatalog({
       onQuery={setQuery}
       searchLabel={searchLabel}
       searchRef={searchRef}
-      custom={
-        <Button variant="outline" className="h-9.5 max-w-1/2" onClick={addByUrl}>
-          <Plus />
-          <span className="truncate">{t('bots.apps.addByUrl', 'Add by URL')}</span>
-        </Button>
-      }
+      custom={null}
       chips={
         <BotAppsChips
           view={view}
@@ -352,7 +307,7 @@ export function BotAppsCatalog({
         direct={direct}
         renderDirect={directRow}
         custom={custom}
-        onCustom={(id) => setStep({ kind: id === 'url' ? 'custom' : 'webhooks' })}
+        onCustom={() => setStep({ kind: 'webhooks' })}
         added={added}
         onManage={manage}
         composio={composio}

@@ -26,7 +26,6 @@ import {
 import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { usePluginIconThemeStore } from '@/store/plugins/appearance/plugin-icon-themes'
-import { useMcpServersAvailable } from './use-mcp-servers-available'
 import {
   getOptInOnlyExperimentVisibility,
   type OptInOnlyExperimentVisibility
@@ -34,7 +33,6 @@ import {
 import { isOrcaAccountSelfDeleteAvailable } from '../../../../../shared/orca-profiles/account-deletion'
 import { getOrcaCloudTeamCapabilities } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
 import { isUpdateDelaySettingVisible } from '../updates/updates-search'
-import { isZcodeCliSetupVisible } from '../agents/launch/zcode-cli-setup-search'
 import { isLocalNotificationsPaneVisible } from '../notifications/notifications-search'
 import { isFloatingWorkspaceInSettings } from '../../../../../shared/settings/floating-workspace-cohort'
 import { isWorkspaceBoardAvailable } from '../../../../../shared/settings/workspace-board-availability'
@@ -48,8 +46,6 @@ export { buildSettingsNavigationMetadata }
 
 const NO_SETTINGS_NAV_SECTIONS: SettingsNavSection[] = []
 
-/** `pickedHost`: Settings' own host picker, which can show MCP servers on a host the default isn't.
- *  `optInOnlyExperimentRows`: the Settings page's per-visit rows; elsewhere the live settings decide. */
 export function useSettingsNavigationMetadata(
   pickedHost?: RuntimeClientTarget,
   enabled = true,
@@ -104,14 +100,6 @@ export function useSettingsNavigationMetadata(
   // Why: navigation is shared with the palette, which has no host picker.
   const runtimeTarget = defaultScopeHost(settings)
   const promptCacheTimerEnabled = settings?.promptCacheTimerEnabled === true
-  const showZcodeCliSetup = useAppStoreKey('runtimeEnvironments', (fieldValue) =>
-    isZcodeCliSetupVisible({
-      isWebClient,
-      pickedHost,
-      defaultHost: runtimeTarget,
-      runtimeEnvironments: fieldValue
-    })
-  )
   const showLocalNotifications = isLocalNotificationsPaneVisible({
     isWebClient,
     pickedHost,
@@ -126,10 +114,6 @@ export function useSettingsNavigationMetadata(
   const showRemoteServerUpdates = useAppStoreKey(
     'remoteServerUpdates',
     (remoteServerUpdates) => remoteServerUpdates.size > 0
-  )
-  const mcpServersAvailable = useMcpServersAvailable(
-    isWebClient ? { kind: 'local' } : runtimeTarget,
-    isWebClient ? undefined : pickedHost
   )
   const { isLocalWindowsHost, isWindowsTerminalHost } = useSettingsNavigationWindowsHost({
     isWindows,
@@ -166,10 +150,8 @@ export function useSettingsNavigationMetadata(
               showAgentDashboardExperiment: optInOnlyExperiments.agentDashboard,
               isLinearConnected,
               accountSelfDeleteAvailable,
-              mcpServersAvailable,
               defaultWorktreeHostAvailable,
               promptCacheTimerEnabled,
-              showZcodeCliSetup,
               showLocalNotifications,
               showUpdateDelay,
               showRemoteServerUpdates,
@@ -207,10 +189,8 @@ export function useSettingsNavigationMetadata(
       optInOnlyExperiments.agentDashboard,
       isLinearConnected,
       accountSelfDeleteAvailable,
-      mcpServersAvailable,
       defaultWorktreeHostAvailable,
       promptCacheTimerEnabled,
-      showZcodeCliSetup,
       showLocalNotifications,
       showUpdateDelay,
       showRemoteServerUpdates,

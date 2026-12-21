@@ -1,3 +1,4 @@
+import { isLocalAgent, LOCAL_AGENTS } from '../../../shared/agent-launch/catalog/local-agents'
 import { readAgentHookAdmissionPhase } from '../../../shared/agent-hook-listener/configuration/agent-hook-consent'
 import type {
   AgentHookInstallStatus,
@@ -122,12 +123,9 @@ async function refreshScripts(
   options: RefreshOptions,
   settings: ManagedHookSettings
 ): Promise<void> {
-  const allowed = options.agents ? new Set(options.agents) : null
+  const allowed = new Set<AgentHookTarget>(options.agents ?? LOCAL_AGENTS)
   for (const [agent, refresh] of MANAGED_AGENT_HOOK_SCRIPT_REFRESHERS) {
-    if (
-      (allowed !== null && !allowed.has(agent)) ||
-      !eligibleForInstall(settings, options, agent)
-    ) {
+    if (!allowed.has(agent) || !eligibleForInstall(settings, options, agent)) {
       continue
     }
     try {
@@ -152,7 +150,7 @@ async function installHooks(
   await refreshScripts(options, settings)
   const disabled = new Set(normalizeDisabledTuiAgents(settings?.disabledTuiAgents))
   const admitted = readAgentHookAdmissionPhase(settings) !== null
-  const requested = selectedInstallers(options)
+  const requested = selectedInstallers({ agents: options.agents ?? LOCAL_AGENTS })
   const installers = admitted
     ? requested.filter(
         ([agent]) => disabled.has(agent) || eligibleForInstall(settings, options, agent)
@@ -237,10 +235,10 @@ export function removeManagedAgentHooks(
 
 async function removeHooks(options: RemoveOptions): Promise<AgentHookInstallStatus[]> {
   clearManagedAgentHookOutcomes(options.agents)
-  const allowed = options.agents ? new Set(options.agents) : null
+  const allowed = new Set<AgentHookTarget>(options.agents ?? LOCAL_AGENTS)
   const results: AgentHookInstallStatus[] = []
   for (const [agent, remove] of MANAGED_AGENT_HOOK_REMOVERS) {
-    if (allowed !== null && !allowed.has(agent)) {
+    if (!allowed.has(agent)) {
       continue
     }
     try {
@@ -255,29 +253,31 @@ async function removeHooks(options: RemoveOptions): Promise<AgentHookInstallStat
 export async function removeManagedAgentHooksAsync(
   options: RemoveOptions = {}
 ): Promise<AgentHookInstallStatus[]> {
-  const allowed = options.agents ? new Set(options.agents) : null
+  const allowed = new Set<AgentHookTarget>(options.agents ?? LOCAL_AGENTS)
   return await Promise.all(
-    MANAGED_AGENT_HOOK_ASYNC_REMOVERS.filter(
-      ([agent]) => allowed === null || allowed.has(agent)
-    ).map(async ([agent, remove]) => {
-      try {
-        return await remove()
-      } catch (error) {
-        return errorStatus(agent, error)
+    MANAGED_AGENT_HOOK_ASYNC_REMOVERS.filter(([agent]) => allowed.has(agent)).map(
+      async ([agent, remove]) => {
+        try {
+          return await remove()
+        } catch (error) {
+          return errorStatus(agent, error)
+        }
       }
-    })
+    )
   )
 }
 
 export async function getManagedAgentHookStatuses(): Promise<AgentHookInstallStatus[]> {
   return await Promise.all(
-    MANAGED_AGENT_HOOK_STATUS_READERS.map(async ([agent, getStatus]) => {
-      try {
-        return await getStatus()
-      } catch (error) {
-        return errorStatus(agent, error)
+    MANAGED_AGENT_HOOK_STATUS_READERS.filter(([agent]) => isLocalAgent(agent)).map(
+      async ([agent, getStatus]) => {
+        try {
+          return await getStatus()
+        } catch (error) {
+          return errorStatus(agent, error)
+        }
       }
-    })
+    )
   )
 }
 
@@ -304,7 +304,7 @@ async function applyHooks(
   }
   const disabled = normalizeDisabledTuiAgents(settings?.disabledTuiAgents)
     .filter(isManagedAgentHookTarget)
-    .filter((agent) => !options.agents || options.agents.includes(agent))
+    .filter((agent) => (options.agents ? options.agents.includes(agent) : isLocalAgent(agent)))
   const installed = options.cleanupOnly ? [] : await installHooks(settings, options)
   const disabledToRemove = options.shouldContinue
     ? disabled.filter((agent) => !options.shouldContinue?.(agent))

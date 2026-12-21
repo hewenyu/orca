@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import React, { useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useRemoteRepo } from './AddRepoSteps'
@@ -339,10 +340,12 @@ export default React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps)
         createError={createRepo.createError}
         isCreating={createRepo.isCreating}
         hostSelector={
-          <AddRepoHostSelectorSlot
-            hostSelection={hostSelection}
-            onManageHosts={handleManageHosts}
-          />
+          isLocalDirectorDesktop() ? undefined : (
+            <AddRepoHostSelectorSlot
+              hostSelection={hostSelection}
+              onManageHosts={handleManageHosts}
+            />
+          )
         }
         windowsDriveNotice={startStepNotice}
         actionsDisabled={!hostSelection.selectedHostId}

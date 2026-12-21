@@ -231,7 +231,6 @@ export const generateAgentPickerSignedOut = defineFixture({
     {
       agents: [
         { agent: 'codex', status: 'ready' },
-        { agent: 'grok', status: 'ready' },
         { agent: 'antigravity', status: 'signed-out' }
       ]
     },
@@ -252,7 +251,6 @@ export const generateSignedOutSwitched = defineFixture({
     {
       agents: [
         { agent: 'codex', status: 'ready' },
-        { agent: 'grok', status: 'ready' },
         { agent: 'antigravity', status: 'signed-out' }
       ]
     },

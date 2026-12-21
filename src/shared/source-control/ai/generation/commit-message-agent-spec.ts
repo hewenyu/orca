@@ -1,3 +1,4 @@
+import { LOCAL_AGENTS } from '../../../agent-launch/catalog/local-agents'
 import type { GenerationArgument } from './generation-argument'
 import {
   OMP_MODEL_LIST_ARGS,
@@ -253,7 +254,7 @@ export function getCommitMessageAgentCapability(
 
 /** Ordered list of agents that have a non-interactive mode wired up. */
 export function listCommitMessageAgentIds(): TuiAgent[] {
-  return Object.keys(COMMIT_MESSAGE_AGENT_SPECS) as TuiAgent[]
+  return LOCAL_AGENTS.filter((id) => COMMIT_MESSAGE_AGENT_SPECS[id] !== undefined)
 }
 
 export function listCommitMessageAgentCapabilities(

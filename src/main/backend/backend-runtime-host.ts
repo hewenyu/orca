@@ -38,7 +38,7 @@ import { setNetworkProxySettingsSource } from '../browser/network/execution-rout
 import { desktopRuntimeDispatchOptions } from '../ipc/runtime-client/desktop-renderer-runtime-capabilities'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { RpcDispatcher } from '../runtime/rpc/dispatcher'
-import { DEFAULT_RPC_DISPATCH_CONFIG } from '../runtime/rpc/methods/eager-rpc-method-registry'
+import { LOCAL_DESKTOP_RPC_CONFIG } from '../runtime/rpc/methods/local-desktop-rpc'
 import { invokeHostUsageAnalytics } from '../usage/host-usage-analytics'
 import { acquireProfileStateRuntimeAdmission } from '../persistence/profile-state/access/profile-state-access'
 import type { Store } from '../persistence/loading-store/store'
@@ -194,7 +194,7 @@ export async function startDesktopBackendRuntimeHost(args: {
     ...ipcOptions,
     hasLiveSender: (senderId) => coreIpcHost.hasLiveSender(senderId)
   })
-  const dispatcher = new RpcDispatcher({ runtime, ...DEFAULT_RPC_DISPATCH_CONFIG })
+  const dispatcher = new RpcDispatcher({ runtime, ...LOCAL_DESKTOP_RPC_CONFIG })
 
   return {
     terminal: previews.withPty(terminalIpcHost.direct),

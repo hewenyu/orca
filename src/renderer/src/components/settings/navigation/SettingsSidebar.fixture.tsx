@@ -168,7 +168,7 @@ function SidebarShell({
   const t = useTranslate()
   const sections = [
     ...buildSettingsNavigationMetadata(
-      { repos: [], isMac: true, isWindows: false, isWebClient: false, mcpServersAvailable: true },
+      { repos: [], isMac: true, isWindows: false, isWebClient: false },
       t
     ),
     ...(withBots ? MOCK_BOT_SECTIONS : [])

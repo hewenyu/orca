@@ -15,10 +15,7 @@ import {
   structuredAgentHostAlternativeReady,
   type LaunchEnvironmentSettings
 } from './structured-agent-launch-support'
-import {
-  STRUCTURED_AGENT_RUNTIME_METADATA,
-  structuredAgentRuntimeMetadata
-} from '../installation/structured-agent-runtime-metadata'
+import { LOCAL_AGENT_METADATA, localAgentMetadata } from '../installation/local-agent-metadata'
 import type { StructuredAgentRuntimeMetadata } from '../installation/structured-agent-runtime-registration-types'
 import { recaptureHostShellEnvironment } from '../environment/structured-agent-shell-environment'
 import { readWindowsDiscoveryPath } from '../../../pty/environment/windows-app-path'
@@ -134,7 +131,7 @@ export async function structuredAgentChatProgramNeedsInstall(
   agent: string,
   runtime: HealthRuntime
 ): Promise<boolean> {
-  const metadata = structuredAgentRuntimeMetadata(agent)
+  const metadata = localAgentMetadata(agent)
   return Boolean(
     metadata?.chatProgram?.installable &&
     (await observeChatProgram(metadata, runtime)) === 'installable'
@@ -171,7 +168,7 @@ export async function structuredAgentChatProgramInstalled(
   agent: string,
   runtime: HealthRuntime
 ): Promise<boolean> {
-  const metadata = structuredAgentRuntimeMetadata(agent)
+  const metadata = localAgentMetadata(agent)
   return metadata ? isChatProgramAvailableOnHost(metadata, runtime) : false
 }
 
@@ -181,13 +178,11 @@ export async function installedStructuredChatAgents(
   options?: { onlyAgent?: string; skipAgents?: ReadonlySet<string> }
 ): Promise<string[]> {
   const candidates = options?.onlyAgent
-    ? [structuredAgentRuntimeMetadata(options.onlyAgent)].filter(
+    ? [localAgentMetadata(options.onlyAgent)].filter(
         (entry): entry is StructuredAgentRuntimeMetadata =>
           entry !== null && !options.skipAgents?.has(entry.definition.agent)
       )
-    : STRUCTURED_AGENT_RUNTIME_METADATA.filter(
-        (entry) => !options?.skipAgents?.has(entry.definition.agent)
-      )
+    : LOCAL_AGENT_METADATA.filter((entry) => !options?.skipAgents?.has(entry.definition.agent))
   if (candidates.length === 0) {
     return []
   }
@@ -217,15 +212,13 @@ export function installStructuredAgentAvailability(
       .then(() =>
         withCliCommandLookupPass(() =>
           Promise.all(
-            STRUCTURED_AGENT_RUNTIME_METADATA.map(
-              async (agent): Promise<AgentSessionAgentAvailability> => {
-                const [host, chatProgram] = await Promise.all([
-                  observeHostAgent(agent, runtime),
-                  observeChatProgram(agent, runtime)
-                ])
-                return { ...host, chatProgram }
-              }
-            )
+            LOCAL_AGENT_METADATA.map(async (agent): Promise<AgentSessionAgentAvailability> => {
+              const [host, chatProgram] = await Promise.all([
+                observeHostAgent(agent, runtime),
+                observeChatProgram(agent, runtime)
+              ])
+              return { ...host, chatProgram }
+            })
           )
         )
       )

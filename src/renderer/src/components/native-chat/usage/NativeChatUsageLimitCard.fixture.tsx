@@ -1,4 +1,3 @@
-import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
 import { useRef, useState, type ReactNode } from 'react'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { RealComposer } from '../tools/tasks/dock/worker-dock-stack-fixture'
@@ -73,18 +72,6 @@ export const codexSession = fixture({
   resetIn: 134,
   frame: true
 })
-export const claudeSwitch = fixture({
-  agent: 'Claude',
-  window: 'session',
-  resetIn: 134,
-  account: 'switch'
-})
-export const claudeAccountLoading = fixture({
-  agent: 'Claude',
-  window: 'session',
-  resetIn: 134,
-  account: 'loading'
-})
 export const weekly = fixture({ agent: 'Codex', window: 'weekly', resetIn: 2 * 24 * 60 + 90 })
 export const noResetTime = fixture({ agent: 'Codex' })
 export const autoOff = fixture({ agent: 'Codex', window: 'session', resetIn: 134, auto: 'off' })
@@ -92,8 +79,7 @@ export const autoScheduled = fixture({
   agent: 'Claude',
   window: 'session',
   resetIn: 134,
-  auto: 'scheduled',
-  account: 'switch'
+  auto: 'scheduled'
 })
 export const autoScheduledLater = fixture({
   agent: 'Codex',
@@ -127,7 +113,6 @@ export const extraUsageAllTools = fixture({
   window: 'credits',
   resetIn: 134,
   auto: 'off',
-  account: 'switch',
   frame: true
 })
 // The chat continued: the card is gone and nothing else changes.
@@ -138,7 +123,7 @@ export const resumed = fixture(
 
 // The narrowest and widest panes the row must hold, with every tool showing.
 export const allToolsExtremes = fixture(
-  { agent: 'Claude', window: 'weeklyModel', resetIn: 134, auto: 'scheduled', account: 'switch' },
+  { agent: 'Claude', window: 'weeklyModel', resetIn: 134, auto: 'scheduled' },
   { widths: [220, 800] }
 )
 
@@ -171,7 +156,6 @@ export const antigravityAccountOutOfQuota = fixture({
   agent: 'Antigravity',
   window: 'session',
   resetIn: 40,
-  account: 'switch',
   limitedAccount: { email: 'personal@example.com', resetIn: 190 }
 })
 
@@ -180,7 +164,6 @@ export const antigravityUnnamedAccountOutOfQuota = fixture({
   agent: 'Antigravity',
   window: 'session',
   resetIn: 40,
-  account: 'switch',
   limitedAccount: { email: '', resetIn: 190 }
 })
 
@@ -339,16 +322,3 @@ export const mixedAndHistoricalRows = defineFixture({
     )
   }
 })
-
-const codexLimit = { agent: 'Codex', window: 'session', resetIn: 134, autoSwitch: true } as const
-const widths = [280, 520]
-export const codexAutoSwitch = fixture({ ...codexLimit, auto: 'off' }, { widths })
-export const codexAutoSwitchOn = defineFixture({
-  ...fixture({ ...codexLimit, auto: 'scheduled' }, { widths }),
-  store: { settings: { ...getDefaultSettings('/home/fixture'), automaticAccountSwitching: true } }
-})
-export const codexAutoSwitchReady = fixture({ ...codexLimit, resetIn: -1 }, { widths })
-export const codexAutoSwitchUnavailable = fixture(
-  { ...codexLimit, autoSwitch: false, auto: 'off' },
-  { widths }
-)

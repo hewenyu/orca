@@ -12,10 +12,9 @@ describe('pickAvatarAgent', () => {
 
     const allReady = [
       { agent: 'codex', status: 'ready' },
-      { agent: 'grok', status: 'ready' },
       { agent: 'antigravity', status: 'ready' }
     ] as const
-    expect(pickAvatarAgent(allReady, 'grok', 'antigravity')).toBe('grok')
+    expect(pickAvatarAgent(allReady, 'codex', 'antigravity')).toBe('codex')
     expect(pickAvatarAgent(allReady, null, 'antigravity')).toBe('antigravity')
     expect(pickAvatarAgent(allReady, null, null)).toBe('codex')
 

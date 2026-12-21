@@ -14,12 +14,20 @@ export function usageHostKey(target: RuntimeClientTarget): string {
 export function usageApiForHost<Key extends UsageProviderKey>(
   target: RuntimeClientTarget,
   key: Key
-): PreloadApi[Key] {
+): NonNullable<PreloadApi[Key]> {
   if (target.kind === 'local') {
-    return window.api[key]
+    const api = window.api[key]
+    if (!api) {
+      throw new Error('This provider has no local usage statistics.')
+    }
+    return api
   }
-  return createRuntimeUsageProviderApi(
+  const runtimeApi = createRuntimeUsageProviderApi(
     (method, params, timeoutMs) => callRuntimeRpc(target, method, params, { timeoutMs }),
     key
   )
+  if (!runtimeApi) {
+    throw new Error('No usage statistics for this agent.')
+  }
+  return runtimeApi
 }

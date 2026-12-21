@@ -1,3 +1,4 @@
+import { isLocalAgent } from '../../shared/agent-launch/catalog/local-agents'
 // orca skills loads detection outside Electron; exclude integration-client dependencies.
 import { homedir } from 'node:os'
 import path from 'node:path'
@@ -37,12 +38,10 @@ function activeDetectionCommands(
 ): TuiAgentDetectionCommand[] {
   const disabled = new Set(normalizeDisabledTuiAgents(options?.disabledTuiAgents))
   const only = options?.onlyTuiAgent
-  if (disabled.size === 0 && !only) {
-    return KNOWN_TUI_AGENT_DETECTION_COMMANDS
-  }
   // A disabled agent is not a detection result even when another agent probes the same command.
   return KNOWN_TUI_AGENT_DETECTION_COMMANDS.filter(
-    (command) => !disabled.has(command.id) && (!only || command.id === only)
+    (command) =>
+      isLocalAgent(command.id) && !disabled.has(command.id) && (!only || command.id === only)
   )
 }
 

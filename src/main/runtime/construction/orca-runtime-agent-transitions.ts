@@ -54,7 +54,7 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
     now: Date.now
   })
   protected readonly terminalUsageLimit = new TerminalUsageLimit({
-    isSwitchingEnabled: () => this.store?.getSettings().automaticAccountSwitching === true,
+    isSwitchingEnabled: () => false,
     adapters: () => this.getAutomaticSwitchRuntime().adapters,
     paneMover: () => this.getAutomaticSwitchRuntime().paneMover,
     hostLaunchHome: (provider) => this.resolveStructuredAgentAccountHome(provider, 'read'),

@@ -15,22 +15,17 @@ import {
 import { RpcDispatcher } from '../runtime/rpc/dispatcher'
 import { DESKTOP_RPC_CALLER } from '../runtime/rpc/callers/rpc-caller-identity'
 import { ORCHESTRATION_CONTRACT_VERSION } from '../../shared/orchestration/orchestration-runtime-capabilities'
-import {
-  DEFAULT_LAZY_RPC_METHOD_GROUPS,
-  EAGER_RPC_METHODS
-} from '../runtime/rpc/methods/eager-rpc-method-registry'
+import { LOCAL_DESKTOP_RPC_CONFIG } from '../runtime/rpc/methods/local-desktop-rpc'
 import { DesktopRuntimeSenderLifecycle } from './runtime-client/desktop-runtime-sender-lifecycle'
 import { windowOfSender } from '../window/app-window-registry'
 import { runWithWindowWriteAttribution } from '../observability/window-write-attribution'
 import { publishMobileProjectSections } from '../runtime/sidebar-inputs/catalog/mobile-project-sections-snapshot'
 import { setTeammateViewHost } from './runtime-environments/teammate-view/teammate-view-channel'
-import { ensureBundledMobileWebBundleCheckedAsync } from '../runtime/rpc/methods/mobile-delivery/bundled-mobile-web-bundle'
 import { warmGitBashAvailabilityWithin } from '../pty/shell-startup/git-bash'
 import { MACHINE_NAME_PUBLISH_WAIT_MS } from '../runtime/hosts/platform-probe/runtime-machine-name'
 import { WindowAgentSenderDeltaEncoder } from '../../shared/orchestration/mailbox/agent-sender-publication-delta'
 
 export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
-  void ensureBundledMobileWebBundleCheckedAsync().catch(() => {})
   const terminalFitHandlers = createRuntimeTerminalFitHandlers(runtime)
   const senderDeltaEncoder = new WindowAgentSenderDeltaEncoder()
   const trackedSenderWindowIds = new Set<number>()
@@ -44,22 +39,6 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
   ipcMain.removeHandler('runtime:call')
   ipcMain.removeHandler('runtime:subscribe')
   ipcMain.removeAllListeners('runtime:unsubscribe')
-
-  // The window's wake shares the runtime's single VM wake path with its sleep's suspend.
-  replaceHandler('ephemeralVm:resumeWorkspace', async (_event, args: { workspaceId: string }) => {
-    const { toWorkspaceLifecycleResult } =
-      await import('../ephemeral-vm/workspace-lifecycle-result')
-    return toWorkspaceLifecycleResult(() => runtime.wakeWorkspaceVm(args.workspaceId))
-  })
-  // Suspend VM with nothing open; a workspace with open panels sleeps, which suspends it after.
-  replaceHandler('ephemeralVm:suspendWorkspace', async (_event, args: { workspaceId: string }) => {
-    const { toWorkspaceLifecycleResult } =
-      await import('../ephemeral-vm/workspace-lifecycle-result')
-    return toWorkspaceLifecycleResult(async () => {
-      await runtime.suspendWorkspaceVm(args.workspaceId)
-      return null
-    })
-  })
 
   ipcMain.handle(
     'runtime:syncWindowGraph',
@@ -129,8 +108,7 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
     // Match status.get's capped name wait; later reads pick up a lookup that is still running.
     await Promise.all([
       runtime.machineNameReady(),
-      warmGitBashAvailabilityWithin(MACHINE_NAME_PUBLISH_WAIT_MS),
-      ensureBundledMobileWebBundleCheckedAsync()
+      warmGitBashAvailabilityWithin(MACHINE_NAME_PUBLISH_WAIT_MS)
     ])
     return runtime.getStatus()
   })
@@ -138,8 +116,7 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
   // Registry build walks every method; do it once, not per IPC call.
   const dispatcher = new RpcDispatcher({
     runtime,
-    methods: EAGER_RPC_METHODS,
-    lazyGroups: DEFAULT_LAZY_RPC_METHOD_GROUPS
+    ...LOCAL_DESKTOP_RPC_CONFIG
   })
   // The window's views of teammates' workspaces are answered by the same dispatcher.
   setTeammateViewHost({ runtime, dispatcher })
@@ -249,31 +226,8 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
 
   replaceHandler('runtime:getTerminalDrivers', () => terminalFitHandlers.getTerminalDrivers())
 
-  replaceHandler('runtime:getBrowserDrivers', () =>
-    Array.from(runtime.getAllBrowserDrivers().entries()).map(([browserPageId, driver]) => ({
-      browserPageId,
-      driver
-    }))
-  )
-
-  replaceHandler('runtime:getBrowserRemoteViewerPages', () => runtime.getBrowserRemoteViewerPages())
-
-  // In-memory renderer rows need a main-owned source for reload restoration.
-  replaceHandler('runtime:getClientHostedBrowserRows', () => runtime.listClientHostedBrowserRows())
-
   // Restore desktop dimensions through the mobile display-mode path so subscribers receive resize events.
   replaceHandler('runtime:restoreTerminalFit', (_event, args: { ptyId: string }) =>
     terminalFitHandlers.restoreTerminalFit(args)
-  )
-
-  replaceHandler(
-    'runtime:reclaimBrowserForDesktop',
-    (_event, args: { browserPageId: string }): { reclaimed: boolean } => {
-      try {
-        return { reclaimed: runtime.reclaimBrowserForDesktop(args.browserPageId) }
-      } catch {
-        return { reclaimed: false }
-      }
-    }
   )
 }

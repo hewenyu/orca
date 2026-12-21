@@ -176,7 +176,7 @@
 1 src/renderer/src/components/native-chat/composer/controls/NativeChatComposerWorkspace.tsx:wildcard
 1 src/renderer/src/components/native-chat/composer/pickers/use-native-chat-skills.ts:wildcard
 1 src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-image-check.ts:wildcard
-4 src/renderer/src/components/native-chat/host-access/native-chat-host-setup.ts:wildcard
+3 src/renderer/src/components/native-chat/host-access/native-chat-host-setup.ts:wildcard
 1 src/renderer/src/components/native-chat/host-access/use-native-chat-host-outage.ts:wildcard
 1 src/renderer/src/components/native-chat/links/actions/use-native-chat-file-link-context.ts:wildcard
 1 src/renderer/src/components/native-chat/links/actions/use-native-chat-file-link-existence.tsx:wildcard
@@ -219,8 +219,6 @@
 2 src/renderer/src/components/right-sidebar/RightSidebar.tsx:wildcard
 5 src/renderer/src/components/right-sidebar/activity-bar/use-right-sidebar-activity-items.ts:wildcard
 1 src/renderer/src/components/right-sidebar/activity-bar/use-right-sidebar-tab-routing.ts:wildcard
-1 src/renderer/src/components/right-sidebar/ai-vault/accounts/ai-vault-account-directory.ts:wildcard
-2 src/renderer/src/components/right-sidebar/ai-vault/accounts/ai-vault-account-work-test-fixture.ts:wildcard
 1 src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanel.tsx:wildcard
 1 src/renderer/src/components/right-sidebar/ai-vault/panel/use-ai-vault-group-room-rows.ts:wildcard
 1 src/renderer/src/components/right-sidebar/ai-vault/scanning/ai-vault-saved-session-lists.ts:wildcard
@@ -292,7 +290,6 @@
 1 src/renderer/src/components/settings/general/project-runtime/use-wsl-runtime-retired.ts:wildcard
 2 src/renderer/src/components/settings/host-scope/SettingsProjectHostPicker.tsx:wildcard
 1 src/renderer/src/components/settings/host-scope/use-host-setting.ts:wildcard
-3 src/renderer/src/components/settings/mcp-servers/use-mcp-host-workspaces.ts:wildcard
 2 src/renderer/src/components/settings/mobile/pairing/mobile-qr-auto-generate.ts:wildcard
 3 src/renderer/src/components/settings/navigation/SettingsProjectGroupNav.tsx:wildcard
 1 src/renderer/src/components/settings/navigation/SettingsProjectNavRow.tsx:wildcard
@@ -304,7 +301,6 @@
 2 src/renderer/src/components/settings/repository/RepositoryRemoveProjectSection.tsx:wildcard
 1 src/renderer/src/components/settings/repository/hooks/ProjectGroupHooksSection.tsx:wildcard
 1 src/renderer/src/components/settings/repository/hooks/use-supported-group-hook-settings.ts:wildcard
-2 src/renderer/src/components/settings/repository/mcp/use-repo-mcp-configs.ts:wildcard
 1 src/renderer/src/components/settings/repository/project/ProjectSettingsOverviewPane.tsx:wildcard
 1 src/renderer/src/components/settings/repository/source-control/use-repository-action-picker-inputs.ts:wildcard
 1 src/renderer/src/components/settings/section-layout/SearchableSetting.tsx:wildcard
@@ -388,12 +384,9 @@
 2 src/renderer/src/components/skills/installation/SkillInstallDialog.tsx:wildcard
 1 src/renderer/src/components/source-control/BaseRefPicker.tsx:wildcard
 1 src/renderer/src/components/status-bar/attention/use-status-bar-attention.ts:wildcard
-1 src/renderer/src/components/status-bar/composition/StatusBarAccountControls.tsx:wildcard
 1 src/renderer/src/components/status-bar/composition/use-status-bar-controller.ts:wildcard
 2 src/renderer/src/components/status-bar/plugins/PluginStatusBarItems.tsx:wildcard
 13 src/renderer/src/components/status-bar/resources/use-resource-usage-status-controller.ts:wildcard
-2 src/renderer/src/components/status-bar/usage/UsageMachine.fixture.tsx:wildcard
-1 src/renderer/src/components/status-bar/usage/use-owner-usage-rate-limits.ts:wildcard
 4 src/renderer/src/components/status-bar/usage/use-usage-host-options.ts:wildcard
 1 src/renderer/src/components/status-bar/workspace-storage/manager/use-workspace-space-manager-bindings.ts:agentStatusByPaneKey
 1 src/renderer/src/components/status-bar/workspace-storage/manager/use-workspace-space-manager-bindings.ts:browserTabsByWorktree
@@ -431,8 +424,6 @@
 1 src/renderer/src/components/task-page/linear/use-task-page-linear-view-state.ts:wildcard
 1 src/renderer/src/components/task-page/use-task-page-detail-routing.ts:wildcard
 2 src/renderer/src/components/task-page/use-task-page-store-bindings.ts:wildcard
-1 src/renderer/src/components/terminal-pane/account-restart/CodexRestartChip.tsx:wildcard
-1 src/renderer/src/components/terminal-pane/account-restart/detached/codex-detached-pane-restart-scheduler.ts:wildcard
 1 src/renderer/src/components/terminal-pane/account-restart/use-ready-pane-account-restarts.ts:wildcard
 1 src/renderer/src/components/terminal-pane/chat/TerminalPaneNativeChatPortal.tsx:wildcard
 1 src/renderer/src/components/terminal-pane/chat/TerminalPaneResumeInChatButton.tsx:wildcard
@@ -441,7 +432,6 @@
 1 src/renderer/src/components/terminal-pane/controller/use-terminal-pane-foundation.ts:wildcard
 1 src/renderer/src/components/terminal-pane/parking/lifecycle/use-terminal-tab-cold-parking.ts:wildcard
 1 src/renderer/src/components/terminal-pane/provider-notices/agent-presence/agent-terminal-presence.ts:wildcard
-1 src/renderer/src/components/terminal-pane/provider-notices/claude-account-shell/ClaudeOldTerminalBanner.tsx:wildcard
 1 src/renderer/src/components/terminal-pane/provider-notices/codex-server-isolation/codex-terminal-server-isolation-notice.ts:wildcard
 1 src/renderer/src/components/terminal-pane/pty-connection/attach/main-pane-attach-miss.ts:wildcard
 1 src/renderer/src/components/terminal-pane/pty-connection/emulation/native-windows-pane-policy.ts:wildcard
@@ -579,7 +569,6 @@
 1 src/renderer/src/runtime/native-chat/model-catalogs/model-menu-invalidation.ts:wildcard
 1 src/renderer/src/runtime/native-chat/naming/legacy-chat-rename-migration.ts:wildcard
 3 src/renderer/src/runtime/native-chat/naming/structured-conversation-name.ts:wildcard
-1 src/renderer/src/runtime/provider-accounts/ownership/use-active-account-owner.ts:wildcard
 3 src/renderer/src/runtime/rpc/targets/use-worktree-runtime-target.ts:wildcard
 3 src/renderer/src/runtime/sync-runtime-graph/use-runtime-graph-sync.ts:wildcard
 1 src/renderer/src/runtime/web-session-tabs-sync/navigation/web-session-visible-tab-pick-report.ts:wildcard

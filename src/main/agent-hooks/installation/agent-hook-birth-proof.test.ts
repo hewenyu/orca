@@ -62,7 +62,7 @@ vi.mock('../../claude/agent-view/agent-view-service', () => ({
 }))
 const removed = vi.hoisted((): string[] => [])
 vi.mock('./managed-agent-hook-registry', () => ({
-  MANAGED_AGENT_HOOK_REMOVERS: [['hermes', () => removed.push('hermes')]]
+  MANAGED_AGENT_HOOK_REMOVERS: [['antigravity', () => removed.push('antigravity')]]
 }))
 vi.mock(import('./managed-agent-hook-controls'), (importOriginal) => ({
   applyAgentStatusHooksEnabled: async (enabled, settings, options) => {
@@ -440,7 +440,7 @@ it('drops superseded hook directions held behind birth proof, preserves repairs,
   expect(hookDispatches).toEqual([])
   expect(agentViewReconciles).toEqual([])
 
-  const disable: Partial<GlobalSettings> = { disabledTuiAgents: ['hermes'] }
+  const disable: Partial<GlobalSettings> = { disabledTuiAgents: ['antigravity'] }
   const off = { agentStatusHooksEnabled: false }
   for (const update of [
     (patch: Partial<GlobalSettings>) => applyUpdate(store, patch),
@@ -450,12 +450,12 @@ it('drops superseded hook directions held behind birth proof, preserves repairs,
     await runHeld(store, () => [update(disable)])
     await runHeld(store, () => [update(off)])
   }
-  expect(removed).toEqual(['hermes', 'hermes'])
+  expect(removed).toEqual(['antigravity', 'antigravity'])
   expect(hookDispatches.map((entry) => entry.enabled)).toEqual([false, false])
   expect(agentViewReconciles).toEqual([false, false])
 })
 
-it('keeps and coalesces held Hermes plugin repairs across IPC and runtime settings updates', async () => {
+it('keeps retired plugin repairs inactive across IPC and runtime settings updates', async () => {
   const dir = makeTempDir('orca-birth-hermes-env-')
   const store = createAsyncTestStore(dir)
   const [homeB, homeC] = [join(dir, 'hermes-b'), join(dir, 'hermes-c')]
@@ -466,7 +466,7 @@ it('keeps and coalesces held Hermes plugin repairs across IPC and runtime settin
     applyUpdate(store, hermesEnvPatch(homeB)),
     applyUpdate(store, hermesEnvPatch(homeB, { UNRELATED_VAR: '1' }))
   ])
-  expect(hookDispatches).toEqual([{ enabled: true, agents: ['hermes'], hermesHome: homeB }])
+  expect(hookDispatches).toEqual([])
 
   hookDispatches.length = 0
   const controller = new RuntimeClientSettingsController(store)
@@ -474,10 +474,10 @@ it('keeps and coalesces held Hermes plugin repairs across IPC and runtime settin
     controller.update(hermesEnvPatch(join(dir, 'hermes-a'))),
     controller.update(hermesEnvPatch(homeC))
   ])
-  expect(hookDispatches).toEqual([{ enabled: true, agents: ['hermes'], hermesHome: homeC }])
+  expect(hookDispatches).toEqual([])
 })
 
-it('repairs a queued durable Hermes home change after the held repair dispatched', async () => {
+it('does not reactivate a retired plugin on a queued durable home change', async () => {
   const dir = makeTempDir('orca-birth-queued-')
   const gate = gateFirstWrite()
   const store = createAsyncTestStore(dir, undefined, gate.writeDomains)
@@ -498,7 +498,7 @@ it('repairs a queued durable Hermes home change after the held repair dispatched
   gate.release()
   await Promise.all([blocked, queued])
   await controller['reconciliationTail']
-  expect(hookDispatches.map((entry) => entry.hermesHome)).toEqual([join(dir, 'B'), value])
+  expect(hookDispatches).toEqual([])
 })
 
 it('parses login-shell printenv results and requires the completion marker while rejecting stderr, CR, errors, or truncation', () => {

@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import type {
   BrowserPage,
   BrowserWorkspace
@@ -38,7 +39,9 @@ export function projectHydratedBrowserSession(
     skipsHostedTabs?: true
   } = {}
 ) {
-  const persistedTabsByWorktree = session.browserTabsByWorktree ?? {}
+  const persistedTabsByWorktree = isLocalDirectorDesktop()
+    ? {}
+    : (session.browserTabsByWorktree ?? {})
   const persistedPagesByWorkspace = session.browserPagesByWorkspace ?? {}
   const persistedActiveBrowserTabIdByWorktree = session.activeBrowserTabIdByWorktree ?? {}
   const persistedActiveTabTypeByWorktree = session.activeTabTypeByWorktree ?? {}

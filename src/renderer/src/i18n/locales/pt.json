@@ -464,8 +464,6 @@
       "scannerMissing": "O verificador de sessões está ausente nesta instalação do Orca. Reinstalar o Orca o restaura.",
       "scannerStopped": "O verificador de sessões parou inesperadamente. Atualize para tentar novamente."
     },
-    "sessionAccount": "Conta",
-    "sessionAccountUnknown": "Desconhecido",
     "antigravityChatToCli": "Bate-papo → CLI",
     "errors": {
       "runtimeHostsUnavailable": "Os hosts de runtime estão indisponíveis."
@@ -2181,7 +2179,6 @@
       "orchestration": "Orquestração",
       "automations": "Automações",
       "browserComputerUse": "Navegador e uso do computador",
-      "skillsMcp": "Skills e MCP",
       "remoteHosts": "Hosts remotos",
       "mobile": "Celular",
       "integrations": "Integrações",
@@ -2192,8 +2189,7 @@
       "appearance": "Aparência",
       "notifications": "Notificações",
       "keyboardShortcuts": "Atalhos de teclado",
-      "privacySecurity": "Privacidade e segurança",
-      "usageAccounts": "Uso e contas"
+      "privacySecurity": "Privacidade e segurança"
     },
     "appearance": {
       "language": {
@@ -2213,13 +2209,7 @@
         "german": "Deutsch"
       },
       "statusBar": {
-        "claudeToggleDescription": "Tokens e custo do espaço de trabalho ativo.",
-        "codexToggleDescription": "Tokens e custo do espaço de trabalho ativo.",
-        "geminiToggleDescription": "Tokens e custo do espaço de trabalho ativo.",
-        "opencodeGoToggleDescription": "Tokens e custo do espaço de trabalho ativo.",
-        "kimiToggleDescription": "Uso da assinatura no espaço de trabalho ativo.",
         "minimaxToggleDescription": "Uso da assinatura no espaço de trabalho ativo.",
-        "sshToggleDescription": "Status da conexão de hosts SSH e Orca remotos.",
         "resourceUsageToggleDescription": "Abra o Gerenciador de Recursos para ver CPU, memória, sessões, controles do daemon e análises de disco.",
         "portsToggleDescription": "Veja portas do espaço de trabalho e serviços externos escutando.",
         "grokToggleDescription": "Créditos semanais usados pela sua conta da Grok CLI.",
@@ -2774,12 +2764,6 @@
       "permissionOverrideMore_many": "e mais {{count}}",
       "permissionOverridesUse": "Usar {{mode}}",
       "approveForMe": "aprovar por mim",
-      "codexHistorySharing": {
-        "title": "Compartilhar o histórico do Codex entre contas",
-        "description": "Retome chats entre contas do Codex, incluindo ~/.codex. Desativar mantém o histórico compartilhado intacto.",
-        "unsupported": "Atualize o Orca em {{host}} para alterar essa configuração lá.",
-        "updateFailed": "Não foi possível atualizar a configuração em {{host}}."
-      },
       "installCliForTerminal": "Instale a CLI do {{value0}} para abri-lo em um terminal.",
       "chatRuntime": "Runtime de chat",
       "chatChoiceTitle": "Abrir como chat ou CLI",
@@ -2838,14 +2822,6 @@
     },
     "followSymlinkedDirectories": "Seguir diretórios com links simbólicos",
     "followSymlinkedDirectoriesDescription": "Inclua pastas vinculadas na Abertura Rápida e expanda links locais no Explorador de Arquivos.",
-    "accounts": {
-      "codexRemoveHome": "O Orca exclui a pasta do Codex desta conta em {{host}}, incluindo o login e os logins de MCP. Isso não pode ser desfeito. Se ela estiver selecionada, o próximo Codex que você iniciar usará o Padrão do sistema.",
-      "claudeRemoveProfile": "O Orca exclui a pasta do Claude desta conta e o login salvo nela em {{host}}. Seu login do Padrão do sistema e o histórico de chats compartilhado com ele permanecem. Se ela estiver selecionada, o próximo Claude que você iniciar usará o Padrão do sistema.",
-      "search": {
-        "region": "região",
-        "group": "grupo"
-      }
-    },
     "sourceControl": {
       "gitOperationInAnotherWorkspace": "Operação do Git em outro lugar",
       "remoteOperationInAnotherWorkspace": "Outro espaço de trabalho está executando uma operação do Git, como push, pull ou force push. Aguarde a conclusão antes de usar esta ação para que as operações não se sobreponham.",
@@ -2896,35 +2872,7 @@
       }
     },
     "mcp": {
-      "workspace": "Espaço de Trabalho",
-      "inspectFailed": "Não foi possível inspecionar {{directory}}.",
-      "unreadable": "Não foi possível ler",
-      "notFound": "Não encontrado",
-      "invalidJson": "JSON inválido",
-      "noServers": "Nenhum servidor",
-      "httpServer": "Servidor HTTP",
-      "stdioServer": "Servidor stdio",
-      "invalidServer": "Servidor inválido",
-      "serverCount_one": "{{count}} servidor",
-      "serverCount_other": "{{count}} servidores",
-      "serverCount_many": "{{count}} servidores",
-      "claudeWorkspace": "Espaço de trabalho do Claude",
-      "inspectConfigsFailed": "Não foi possível inspecionar as configurações de MCP.",
-      "createConfigFailed": "Falha ao criar a configuração de MCP.",
-      "connectSshToInspect": "Conecte este repositório SSH para inspecionar ou adicionar configurações de MCP.",
-      "workspacePathUnavailable": "Este caminho do espaço de trabalho não está disponível a partir deste host.",
-      "workspacePathMissing": "Este caminho do espaço de trabalho não está disponível no disco.",
-      "errors": {
-        "collectionTooLarge": "A coleção de servidores MCP excede os limites de inspeção.",
-        "commandTooLong": "O comando excede o limite de campo da inspeção MCP.",
-        "configTooLarge": "A configuração MCP excede o limite de tamanho da inspeção.",
-        "entryNotObject": "A entrada do servidor deve ser um objeto.",
-        "envTooLarge": "As variáveis de ambiente excedem os limites de campo da inspeção MCP.",
-        "missingCommand": "Comando ausente.",
-        "missingCommandOrUrl": "Comando ou URL ausente.",
-        "missingUrl": "URL ausente.",
-        "urlTooLong": "A URL excede o limite de campo da inspeção MCP."
-      }
+      "inspectFailed": "Não foi possível inspecionar {{directory}}."
     },
     "shortcuts": {
       "parseFailed": "Não foi possível interpretar o atalho.",
@@ -3503,78 +3451,7 @@
         "looking": "Olhando…"
       },
       "tools": {
-        "hostMcpNone": "Nenhum neste host ainda",
-        "hostMcp": "Seus servidores MCP",
-        "hostMcpAndMore": "Seus servidores MCP, {{rest}}",
-        "add": "Adicionar uma ferramenta",
-        "sourcePlaceholder": "https://… ou npx …",
-        "addButton": "Adicionar",
-        "wontStart": "Não vai iniciar",
-        "remove": "Remover",
-        "fromYoursOpen": "{{count}} do seu {{agent}}",
-        "fromYours": "{{count}} a mais do seu {{agent}}",
-        "readOnly": "Somente leitura aqui. Altere-os no {{agent}}.",
-        "plugin": "Plugin",
-        "title": "Ferramentas",
-        "details": {
-          "reading": "Lendo detalhes da ferramenta…",
-          "editTitle": "Editar ferramenta",
-          "scope": "Só {{name}} recebe, além das suas próprias ferramentas.",
-          "serverType": "Tipo de servidor",
-          "urlMode": "Conectar a uma URL",
-          "commandMode": "Executar um comando",
-          "serverName": "Nome do servidor",
-          "url": "URL do servidor",
-          "urlPlaceholder": "https://example.com/mcp",
-          "transport": "HTTP Streamable · localhost significa o computador deste bot.",
-          "headers": "Cabeçalhos",
-          "authHint": "Se o servidor precisa de login no navegador, o botão “Entrar” aparece após sua verificação nativa.",
-          "executable": "Executável",
-          "commandPlaceholder": "npx",
-          "args": "Argumentos",
-          "argumentLabel": "Argumento {{index}}",
-          "removeArgumentLabel": "Remover argumento {{index}}",
-          "remove": "Remover",
-          "addArg": "+ Adicionar argumento",
-          "argsHint": "Um argumento exato por linha. Espaços e argumentos vazios são preservados.",
-          "env": "Variáveis de ambiente",
-          "executionContext": "{{agent}} · Este computador",
-          "workingFolder": "Pasta de trabalho:",
-          "sourceLabel": "URL do servidor ou comando de início",
-          "sourceHint": "Cole uma URL de servidor ou comando de início, ou insira os detalhes manualmente.",
-          "pasteDecision": "Você editou os detalhes. Aplicar esta colagem substituirá essas edições.",
-          "usePaste": "Usar esta colagem",
-          "keepDetails": "Manter meus detalhes",
-          "disclosure": "Editar detalhes",
-          "nameTaken": "Uma ferramenta chamada {{name}} já existe. Escolha outro nome.",
-          "useName": "Usar {{name}}",
-          "commandWarning": "O comando é executado na pasta home deste bot neste computador. Adicionar ou salvar pode iniciá-lo durante a verificação nativa. Adicione apenas software em que você confia.",
-          "cancel": "Cancelar",
-          "saving": "Salvando…",
-          "save": "Salvar alterações",
-          "headerName": "nome do cabeçalho {{index}}",
-          "variableName": "nome da variável {{index}}",
-          "keyPlaceholder": "Nome",
-          "headerValue": "valor do cabeçalho {{index}}",
-          "variableValue": "valor da variável {{index}}",
-          "savedPlaceholder": "Valor salvo · digite para substituir",
-          "valuePlaceholder": "Valor",
-          "removeHeader": "Remover cabeçalho {{index}}",
-          "removeVariable": "Remover variável {{index}}",
-          "addHeader": "+ Adicionar cabeçalho",
-          "addVariable": "+ Adicionar variável",
-          "secretsHint": "Valores salvos ficam privados. Deixe um valor salvo em branco para mantê-lo, digite um valor para substituí-lo, ou remova a linha para excluí-lo.",
-          "unconfirmed": "Não confirmado",
-          "checkAgain": "Verificar novamente",
-          "executionContextOnHost": "{{agent}} · {{host}}",
-          "commandWarningOnHost": "O comando é executado na pasta home deste bot em {{host}}. Adicionar ou salvar pode iniciá-lo durante a verificação nativa. Adicione apenas software em que você confia.",
-          "hideValue": "Ocultar valor",
-          "showValue": "Mostrar valor"
-        },
-        "hostMcpOffForAgent": "Todos os servidores do host estão desativados para {{agent}}",
-        "hostMcpHostDefault": "Usa as configurações de espaço de trabalho dos servidores MCP deste host",
-        "hostMcpWorkspaceOnly": "Os servidores do host estão limitados a espaços de trabalho específicos",
-        "hostMcpManage": "Gerenciar"
+        "title": "Ferramentas"
       },
       "skills": {
         "claudeOnly": "Somente Claude",
@@ -3706,7 +3583,6 @@
       "memorySource": "De {{source}}",
       "editPicture": "Editar imagem do bot",
       "retry": "Tentar novamente",
-      "edit": "Editar",
       "googleNotConnected": "Ainda não conectado",
       "composioKey": "Chave Composio",
       "composioKeyDescription": "Todos os bots deste computador compartilham esta chave. O Composio armazena seus logins de apps.",
@@ -3826,123 +3702,11 @@
     },
     "navigation": {
       "browse": "Explorar configurações",
-      "skip": "Pular para o conteúdo das configurações",
-      "accounts": {
-        "description": "Troque contas de IA e acompanhe o uso dos provedores."
-      }
+      "skip": "Pular para o conteúdo das configurações"
     },
     "mcpServers": {
-      "custom": {
-        "noneChecked": "Marque um servidor para adicionar.",
-        "addMany": "Adicionar ({{count}})",
-        "found": "{{count}} servidores encontrados",
-        "foundUrl": "URL · {{line}}",
-        "foundCommand": "Comando · {{line}}",
-        "title": "Servidor personalizado",
-        "sourceLabel": "URL do servidor, comando de inicialização ou configuração",
-        "sourceHint": "Cole a URL do servidor, o comando de inicialização ou a configuração, ou insira os detalhes você mesmo.",
-        "nameTaken": "Já existe um servidor chamado {{name}}. Escolha outro nome.",
-        "line": "Uma URL, um comando de inicialização ou uma configuração",
-        "foundTaken": "Já adicionado",
-        "addMany_one": "Adicionar {{count}} servidor",
-        "addMany_other": "Adicionar {{count}} servidores",
-        "found_one": "{{count}} servidor encontrado",
-        "found_other": "{{count}} servidores encontrados",
-        "addMany_many": "Adicionar {{count}} servidores",
-        "found_many": "{{count}} servidores encontrados"
-      },
-      "empty": {
-        "copied": "Servidores copiados de {{host}}: {{count}}",
-        "title": "Nenhum servidor MCP em {{host}}",
-        "copyFrom": "Copiar de {{host}}",
-        "copying": "Copiando…",
-        "copyNote": "Copia endereços e comandos de {{host}}. Chaves salvas e logins não são copiados.",
-        "copied_one": "{{count}} servidor copiado de {{host}}",
-        "copied_other": "{{count}} servidores copiados de {{host}}",
-        "copiedPartial": "{{copied}} de {{total}} servidores copiados antes de um erro: {{reason}}",
-        "copyProgress": "Copiando servidores de {{host}} ({{done}} de {{total}})… Chaves salvas e logins não são copiados.",
-        "copied_many": "{{count}} servidores copiados de {{host}}"
-      },
-      "addServer": "Adicionar um servidor",
-      "toast": {
-        "allOn": "{{name}} ativado para todos os agentes",
-        "allOff": "{{name}} desativado para todos os agentes",
-        "agentOn": "{{name}} ativado para {{agent}}",
-        "agentOff": "{{name}} desativado para {{agent}}",
-        "saved": "{{name}} salvo",
-        "sharedOn": "{{name}} compartilha um único processo",
-        "sharedOff": "{{name}} é executado uma vez por sessão",
-        "signedOut": "Você saiu de {{name}}",
-        "removed": "{{name}} removido",
-        "workspaces": "{{name}}: {{workspaces}}",
-        "added": "{{name}} adicionado",
-        "newSessions": "Vale para novas sessões",
-        "restart_one": "Reiniciar {{count}} sessão",
-        "restart_other": "Reiniciar {{count}} sessões",
-        "restart_many": "Reiniciar {{count}} sessões",
-        "staleTerminals_one": "{{count}} terminal de agente usa uma configuração de MCP mais antiga",
-        "staleTerminals_other": "{{count}} terminais de agente usam uma configuração de MCP mais antiga",
-        "staleTerminals_many": "{{count}} terminais de agente usam uma configuração de MCP mais antiga",
-        "staleTerminalsOnHost_one": "{{count}} terminal de agente em {{host}} usa uma configuração de MCP mais antiga",
-        "staleTerminalsOnHost_other": "{{count}} terminais de agente em {{host}} usam uma configuração de MCP mais antiga",
-        "staleTerminalsOnHost_many": "{{count}} terminais de agente em {{host}} usam uma configuração de MCP mais antiga",
-        "staleTerminalsRestart_one": "Reinicie-o para reconectar os servidores MCP do Orca.",
-        "staleTerminalsRestart_other": "Reinicie-os para reconectar os servidores MCP do Orca.",
-        "staleTerminalsRestart_many": "Reinicie-os para reconectar os servidores MCP do Orca.",
-        "staleTerminalsRestartManual_one": "Reinicie-o você mesmo para reconectar os servidores MCP do Orca.",
-        "staleTerminalsRestartManual_other": "Reinicie-os você mesmo para reconectar os servidores MCP do Orca.",
-        "staleTerminalsRestartManual_many": "Reinicie-os você mesmo para reconectar os servidores MCP do Orca.",
-        "staleTerminalsRestartSome_one": "É possível retomar {{restartable}} aqui. Reinicie manualmente o terminal restante.",
-        "staleTerminalsRestartSome_other": "É possível retomar {{restartable}} aqui. Reinicie manualmente os {{count}} terminais restantes.",
-        "staleTerminalsRestartSome_many": "É possível retomar {{restartable}} aqui. Reinicie manualmente os {{count}} terminais restantes.",
-        "addedMany": "{{count}} servidores adicionados",
-        "repoOn": "{{name}} ativado em {{repo}}",
-        "repoOff": "{{name}} desativado em {{repo}}",
-        "someOn_one": "{{name}} ativado para {{count}} agente",
-        "someOn_other": "{{name}} ativado para {{count}} agentes",
-        "someOff_one": "{{name}} desativado para {{count}} agente",
-        "someOff_other": "{{name}} desativado para {{count}} agentes",
-        "addedMany_one": "{{count}} servidor adicionado",
-        "addedMany_other": "{{count}} servidores adicionados",
-        "newSessionsAllBusy_one": "Vale para novas sessões. {{count}} sessão em execução ainda está trabalhando.",
-        "newSessionsAllBusy_other": "Vale para novas sessões. {{count}} sessões em execução ainda estão trabalhando.",
-        "newSessionsSomeBusy_one": "Vale para novas sessões. {{count}} ainda está trabalhando.",
-        "newSessionsSomeBusy_other": "Vale para novas sessões. {{count}} ainda estão trabalhando.",
-        "staleTerminalsAllBusy_one": "{{count}} sessão em execução ainda está trabalhando. Reinicie-a quando estiver ociosa para reconectar os servidores MCP do Orca.",
-        "staleTerminalsAllBusy_other": "{{count}} sessões em execução ainda estão trabalhando. Reinicie-as quando estiverem ociosas para reconectar os servidores MCP do Orca.",
-        "staleTerminalsRestartSomeAndBusy_one": "{{restartable}} ociosa(s) pode(m) ser retomada(s) aqui, {{busy}} ainda trabalhando e 1 para você reiniciar.",
-        "staleTerminalsRestartSomeAndBusy_other": "{{restartable}} ociosa(s) pode(m) ser retomada(s) aqui, {{busy}} ainda trabalhando e {{count}} para você reiniciar.",
-        "staleTerminalsRestartIdleBusy_one": "{{restartable}} ociosa(s) pode(m) ser retomada(s) aqui. {{count}} ainda está trabalhando.",
-        "staleTerminalsRestartIdleBusy_other": "{{restartable}} ociosa(s) pode(m) ser retomada(s) aqui. {{count}} ainda estão trabalhando.",
-        "restarted_one": "{{count}} sessão reiniciada",
-        "restarted_other": "{{count}} sessões reiniciadas",
-        "restartedSkippedDetail_one": "{{count}} sessão foi ignorada porque ainda está trabalhando ou não pode ser retomada.",
-        "restartedSkippedDetail_other": "{{count}} sessões foram ignoradas porque ainda estão trabalhando ou não podem ser retomadas.",
-        "restartNone": "Nenhuma sessão foi reiniciada",
-        "restartIdle_one": "Reiniciar {{count}} sessão ociosa",
-        "restartIdle_other": "Reiniciar {{count}} sessões ociosas",
-        "someOn_many": "{{name}} ativado para {{count}} agentes",
-        "someOff_many": "{{name}} desativado para {{count}} agentes",
-        "addedMany_many": "{{count}} servidores adicionados",
-        "newSessionsAllBusy_many": "Vale para novas sessões. {{count}} sessões em execução ainda estão trabalhando.",
-        "newSessionsSomeBusy_many": "Vale para novas sessões. {{count}} ainda estão trabalhando.",
-        "staleTerminalsAllBusy_many": "{{count}} sessões em execução ainda estão trabalhando. Reinicie-as quando estiverem ociosas para reconectar os servidores MCP do Orca.",
-        "staleTerminalsRestartSomeAndBusy_many": "{{restartable}} ociosa(s) pode(m) ser retomada(s) aqui, {{busy}} ainda trabalhando e {{count}} para você reiniciar.",
-        "staleTerminalsRestartIdleBusy_many": "{{restartable}} ociosa(s) pode(m) ser retomada(s) aqui. {{count}} ainda estão trabalhando.",
-        "restarted_many": "{{count}} sessões reiniciadas",
-        "restartedSkippedDetail_many": "{{count}} sessões foram ignoradas porque ainda estão trabalhando ou não podem ser retomadas.",
-        "restartIdle_many": "Reiniciar {{count}} sessões ociosas"
-      },
-      "fileAgent": {
-        "title": "Permitir que o Orca edite o arquivo de MCP de {{agent}}?",
-        "line": "O Orca gerencia seus servidores nas configurações de {{agent}} ({{file}}) e mantém suas entradas intactas.",
-        "allow": "Permitir"
-      },
       "agents": {
         "blocked": "Bloqueado pelas configurações do Claude da sua organização",
-        "title": "Agentes",
-        "allOff": "Desativar todos",
-        "allOn": "Ativar todos",
         "all": "Todos os agentes",
         "someOff": "Agentes desativados: {{count}}",
         "none": "Nenhum agente",
@@ -3951,137 +3715,24 @@
         "someOff_other": "{{count}} agentes desativados",
         "someOff_many": "{{count}} agentes desativados"
       },
-      "stale": "Este servidor foi alterado em outro lugar. Mostrando-o como está agora.",
-      "launch": {
-        "title": "Inicialização",
-        "command": "Comando",
-        "args": "Argumentos",
-        "env": "Ambiente",
-        "loading": "Lendo detalhes do servidor…",
-        "argsFixedHint": "Estes argumentos contêm caracteres especiais ou quebras de linha e não podem ser editados diretamente.",
-        "name": "Nome",
-        "argsInvalid": "Verifique se há aspas não fechadas ou operadores de shell não suportados."
-      },
-      "connection": {
-        "title": "Conexão",
-        "url": "URL",
-        "headers": "Cabeçalhos"
-      },
-      "shared": {
-        "title": "Compartilhar um único processo entre agentes",
-        "line": "Usa menos memória. O servidor é executado fora da pasta do espaço de trabalho."
-      },
       "status": {
         "needsSignIn": "Login necessário",
         "signedIn": "Conectado",
         "commandFailed": "Comando não encontrado em {{host}}",
         "unreachable": "Não é possível alcançar {{host}}",
-        "ready": "Conexão verificada",
-        "notChecked": "Ainda não verificada",
         "startFailed": "Não foi possível iniciar em {{host}}"
       },
-      "signIn": "Entrar",
-      "signInActions": "Ações de login",
       "signInAgain": "Entrar novamente",
-      "signOut": "Sair",
-      "loading": "Lendo servidores MCP…",
-      "remove": {
-        "title": "Remover {{name}}?",
-        "line": "As novas sessões em {{host}} não vão tê-lo. Os valores salvos e o login dele são excluídos.",
-        "confirm": "Remover",
-        "button": "Remover servidor",
-        "removing": "Removendo…"
-      },
-      "found": {
-        "onlyIn": "{{agents}} · somente {{projects}}",
-        "move": "Mover para o Orca",
-        "actions": "Ações de {{name}}",
-        "copy": "Copiar para o Orca",
-        "open": "Abrir",
-        "copied": "{{name}} copiado para o Orca",
-        "title": "Nos seus agentes",
-        "summary": "Servidores encontrados em {{agents}}: {{count}}",
-        "moveAll": "Mover todos para o Orca",
-        "moved": "{{name}} movido para o Orca",
-        "movedMany_one": "{{count}} servidor movido para o Orca",
-        "movedMany_other": "{{count}} servidores movidos para o Orca",
-        "movedPartial": "{{moved}} de {{total}} servidores movidos antes de um erro: {{reason}}",
-        "summary_one": "{{count}} servidor encontrado em {{agents}}",
-        "summary_other": "{{count}} servidores encontrados em {{agents}}",
-        "movedMany_many": "{{count}} servidores movidos para o Orca",
-        "summary_many": "{{count}} servidores encontrados em {{agents}}"
-      },
       "signedInToast": "Conectado a {{name}}",
       "pasteRefused": "Esse endereço não é deste login.",
       "workspaces": {
-        "title": "Espaços de Trabalho",
-        "later": "Espaços de trabalho adicionados depois",
         "all": "Todos os espaços de trabalho",
         "none": "Nenhum espaço de trabalho",
         "allBut": "Todos, exceto {{names}}",
-        "only": "Somente {{names}}",
-        "botsHint": "Para bots, ative também “{{setting}}” nas configurações de Ferramentas de cada bot."
+        "only": "Somente {{names}}"
       },
-      "catalog": {
-        "noMatch": "Nenhum servidor corresponde a “{{query}}”.",
-        "search": "Pesquisar servidores",
-        "caption": "Servidores"
-      },
-      "add": {
-        "title": "Adicionar um servidor MCP"
-      },
-      "catalogLine": {
-        "github": "Issues, pull requests e pesquisa de código",
-        "linear": "Ler e atualizar issues e projetos"
-      },
-      "move": {
-        "title": "Mover {{name}} para o Orca?",
-        "allTitle": "Mover {{count}} servidores para o Orca?",
-        "line": "Adicione ou reutilize a entrada de servidor deste host. O Orca tenta remover cópias elegíveis das configurações de {{agents}}. Antes de editar cada arquivo, o Orca faz backup dele.",
-        "allLine": "Mova um servidor por vez, parando se houver falha. O Orca adiciona ou reutiliza cada entrada de host e tenta remover cópias elegíveis das configurações de {{agents}}. Antes de editar cada arquivo, o Orca faz backup dele.",
-        "confirm": "Mover",
-        "allTitle_one": "Mover {{count}} servidor para o Orca?",
-        "allTitle_other": "Mover {{count}} servidores para o Orca?",
-        "allTitle_many": "Mover {{count}} servidores para o Orca?"
-      },
-      "yours": "Seus",
-      "fromPlugins": "De plugins",
-      "unsupported": "Os servidores MCP não estão disponíveis em {{host}}.",
-      "title": "Servidores MCP",
-      "description": "Servidores que seus agentes podem usar. As alterações valem para novas sessões.",
-      "retry": "Tentar novamente",
-      "repo": {
-        "on": "Ativado neste repositório",
-        "add": "Adicionar um servidor para este repositório",
-        "files": "Dos arquivos deste repositório",
-        "open": "Abrir {{file}}",
-        "inheritedDescription": "Herde servidores ativados para todos os espaços de trabalho em {{host}}. Personalize cada servidor abaixo.",
-        "manageGlobal": "Gerenciar globais",
-        "scopeInherited": "Herdado",
-        "scopeOffHere": "Desativado aqui",
-        "scopeOnlyHere": "Sobrescrita do projeto"
-      },
-      "refresh": "Atualizar",
-      "unreadableOnHost": "Não é possível abrir o login ou a chave salvos em {{host}}",
-      "checkingConnection": "Verificando conexão…",
-      "checkConnection": "Verificar conexão",
-      "serverFallbackTitle": "Servidor MCP",
-      "backToList": "Voltar para servidores MCP",
-      "openServer": "Abrir {{name}}",
       "signInStarting": "Iniciando login…",
-      "signInChecking": "Verificando {{app}}…",
-      "unreachable": "Não é possível alcançar {{host}}. Verifique se ele está online e conectado e tente novamente.",
-      "folder": {
-        "on": "Ativados nesta pasta",
-        "add": "Adicionar um servidor para esta pasta",
-        "files": "Dos arquivos desta pasta"
-      },
-      "search": {
-        "mcp": "mcp",
-        "protocol": "protocolo de contexto de modelo",
-        "tools": "ferramentas",
-        "servers": "servidores"
-      }
+      "signInChecking": "Verificando {{app}}…"
     },
     "pairedServerAccess": {
       "thisServer": "este servidor",
@@ -4419,8 +4070,6 @@
         "hooks": "Hooks e limpeza",
         "worktrees": "Worktrees e arquivos",
         "hosts": "Hosts e runtime",
-        "agents": "Confiança de agentes e navegador",
-        "mcp": "Servidores MCP",
         "sourceControl": "Controle de código-fonte e GitHub",
         "memberCount_one": "{{count}} membro",
         "memberCount_other": "{{count}} membros",
@@ -4430,16 +4079,13 @@
         "none": "Nenhum",
         "generalDesc": "Nome de exibição, ícone, projeto do Jira e visibilidade na barra lateral",
         "contextGroup": "Contexto do projeto",
-        "contextGroupDesc": "Código, segredos, servidores MCP e hooks de configuração fornecidos a espaços de trabalho, bots e sandboxes.",
         "membersDesc": "Repositórios Git e pastas sem Git incluídos neste projeto",
         "secretsDesc": "Nomes de segredos declarados e vínculos locais do cofre no host",
-        "mcpDesc": "Herda servidores MCP globais; alterne sobrescritas para este projeto",
         "hooksDesc": "Scripts de configuração e arquivamento, orca.yaml e limpeza de espaços de trabalho",
         "workspaceHostsGroup": "Espaço de trabalho e hosts",
         "workspaceHostsGroupDesc": "Checkouts específicos do host, padrões de worktree e preferências locais.",
         "worktreesDesc": "Caminhos compartilhados, predefinições de sparse checkout e formatador",
         "hostsDesc": "Configurações de host e preferências de runtime local",
-        "agentsDesc": "Política de confiança de pasta e perfil compartilhado do navegador",
         "sourceControlDesc": "Sincronização de fork, conta do GitHub e configurações de commit com IA",
         "memberCount_many": "{{count}} membros",
         "secretCount_many": "{{count}} segredos"
@@ -5129,7 +4775,6 @@
         "94a5afe910": "Hosts SSH",
         "40d80bad8a": "Beta",
         "de0c2907a1": "Servidores Orca Remotos",
-        "b351014180": "Estatísticas do Orca, além de análises de tokens do Claude, Codex, OpenCode e uso da assinatura do Grok.",
         "d72a58b5b9": "Estatísticas e Uso",
         "dcd0d9b74f": "Atalhos de teclado para ações comuns.",
         "94295ebfb3": "Atalhos",
@@ -5168,7 +4813,6 @@
         "b35e92364b": "Uso do Computador",
         "cd50cec5d7": "Coordene vários agentes de código através do Orca.",
         "58a868e8e4": "Orquestração",
-        "f70ac54d38": "Contas de Provedores de IA",
         "4121f7a0a2": "Gerencie agentes de IA, defina um padrão e personalize comandos.",
         "b49abbd2f7": "Agentes",
         "dev": "Ferramentas de Dev",
@@ -5237,53 +4881,10 @@
     "lib": {
       "agent": {
         "catalog": {
-          "5dff448636": "OpenClaw",
-          "8a9ba743cc": "Hermes",
-          "4e63c7b956": "Rovo Dev",
-          "bee242fe3d": "Qwen Code",
-          "ca73055bd0": "Mistral Vibe",
-          "28810273af": "Kimi",
-          "739a930554": "Droid",
-          "667c104cff": "Cursor",
-          "9e2a9bb87b": "Continue",
-          "6f8056a565": "Command Code",
-          "4238b771b5": "Codebuff",
-          "cbaf0c2e0b": "Cline",
-          "1f8a19e9ad": "Autohand Code",
-          "5e8eff11b3": "Auggie",
-          "9477377a2a": "Charm",
-          "e0247254f2": "Kiro",
-          "918ba4ffed": "Kilocode",
-          "c73c573939": "Amp",
-          "8da11d876c": "Goose",
-          "b32627f09b": "Aider",
           "691dd11789": "Antigravity",
-          "12e6baa4f7": "Gemini",
-          "09973b4d84": "OMP",
-          "302934c5d9": "Pi",
-          "e7a4ca5103": "OpenCode",
-          "706b0fe68b": "GitHub Copilot",
-          "0baad2d5d2": "Grok",
           "760bc6883d": "Codex",
-          "a5fc0cb622": "OpenClaude",
-          "bf53f09bf8": "Claude Agent Teams",
           "0708ed89f1": "Claude",
-          "fc80296033": "Devin",
-          "da41abbdd4": "Ante",
-          "060d152fb5": "Trae",
-          "d443a47995": "Prime Agent",
-          "mimo_code_label": "MiMo Code",
-          "opencode2_label": "OpenCode 2",
-          "freebuff_label": "Freebuff",
-          "muse_label": "Muse",
-          "dsh_label": "DeepSeek Harness",
-          "qoder_label": "Qoder CLI",
-          "zcode_label": "ZCode",
-          "codebuddy_label": "CodeBuddy",
-          "qoder_cn_label": "Qoder CLI China",
-          "jcode_label": "Jcode",
-          "minimax_code_label": "MiniMax Code",
-          "reasonix_label": "Reasonix"
+          "muse_label": "Muse"
         },
         "skill": {
           "cli": {
@@ -6341,128 +5942,22 @@
           "StatusBar": {
             "9659e38343": "Portas",
             "d1e1a7a6bf": "Gerenciador de Recursos",
-            "24ac89df1a": "Hosts Remotos",
-            "5e59007df4": "Uso do Kimi",
-            "8c86cd77b0": "Uso do OpenCode Go",
-            "c1df0d67ec": "Uso do Gemini",
-            "c0909c686e": "Uso do Codex",
-            "3885eb74d8": "Uso do Claude",
-            "c8857b40f7": "Atualizar dados de uso",
-            "75ded02687": "Gerenciar Contas…",
-            "ff0fbe9311": "Ativo",
-            "38b5647724": "Runtime de uso do Codex",
-            "ba55303942": "Abrir detalhes do Codex e alternador de conta",
-            "c35af53b73": "Entrar",
-            "f19a63e7cd": "Entre para ver o uso",
             "5c938d39ac": "sem",
-            "54e8d6bb2d": "Fable",
             "a79c64f87e": "Fable",
-            "11e2354daf": "Runtime de uso do Claude",
-            "3dd7ddfae1": "Abrir detalhes do Claude e alternador de conta",
-            "59c6e7b4e0": "As sessões visíveis reiniciam agora. As outras reiniciam quando sua worktree se tornar ativa.",
             "c676918adc": "Padrão do sistema",
             "3325d996cb": "Atualizar limites de taxa",
-            "cd9d7b40ff": "Reiniciar {{value0}} Sessões",
-            "6cd6650b4c": "Reiniciar Sessão",
-            "25d8bbde69": "Usando redefinição…",
-            "e159fc1fd7": "Usar uma redefinição",
-            "972a1ff497": "Redefinir o limite do Codex?",
-            "6d1042aa6f": "Isso usa um crédito de redefinição do limite de taxa do Codex para a conta ativa e redefine imediatamente o limite de uso atual da conta.",
-            "f077f586db": "Não perguntar novamente",
-            "c0e972d726": "Cancelar",
-            "3bbf140864": "Uso do MiniMax",
-            "remoteServerLabel": "Servidor remoto",
-            "grokUsageMenu": "Uso do Grok",
             "floatingTerminalNewActivity": "{{label}}, nova atividade",
-            "codexSignInSuccess": "Login realizado no Codex",
-            "codexSignInError": "Falha no login do Codex. Tente novamente.",
-            "codexSignInSuccessOnRuntime": "Login realizado no Codex em {{runtime}}",
-            "codexSignInFailedOnRuntime": "Falha no login do Codex em {{runtime}}.",
             "4fba7dc1e7": "Saldo {{value0}}",
             "4025a6f62f": "Ilimitado",
             "a95969101f_zero": "{{value0}} créditos",
             "a95969101f_one": "{{value0}} crédito",
             "a95969101f_many": "{{value0}} créditos",
             "a95969101f_other": "{{value0}} créditos",
-            "cursorUsageMenu": "Uso do Cursor",
-            "hiddenUsageProviders": "Também: {{value0}}",
-            "zcodeUsageMenu": "Uso do ZCode",
-            "rateLimitResetsUnsupportedWsl_one": "{{count}} redefinição disponível · ainda não no WSL",
-            "rateLimitResetsUnsupportedWsl_other": "{{count}} redefinições disponíveis · ainda não no WSL",
-            "rateLimitResetsUnsupportedWsl_many": "{{count}} redefinições disponíveis · ainda não no WSL",
-            "rateLimitResetsAvailable_one": "{{count}} redefinição de limite de taxa disponível",
-            "rateLimitResetsAvailable_other": "{{count}} redefinições de limite de taxa disponíveis",
-            "rateLimitResetsAvailable_many": "{{count}} redefinições de limite de taxa disponíveis",
-            "staleCodexSessions_one": "{{count}} sessão do Codex ainda está na conta antiga.",
-            "staleCodexSessions_other": "{{count}} sessões do Codex ainda estão na conta antiga.",
-            "staleCodexSessions_many": "{{count}} sessões do Codex ainda estão na conta antiga.",
             "signedOutAccounts": "Desconectado",
-            "addAnotherAccount": "Adicionar outra conta…",
-            "confirmHostReset": "Isso usa um crédito de redefinição do limite de taxa do Codex para {{account}} em {{host}} e redefine imediatamente o limite de uso atual da conta.",
             "windowWeeks": "{{value0}}sem",
-            "museUsageMenu": "Uso do Muse",
-            "antigravityUsageMenu": "Uso do Antigravity",
-            "copilotUsageMenu": "Uso do Copilot",
-            "deepseekUsageMenu": "Saldo do DeepSeek",
-            "retryReset": "Tentar novamente",
-            "retryResetTooltip": "A redefinição não foi concluída. Tentar novamente não vai consumir uma segunda redefinição",
-            "useResetTooltip_one": "Usa 1 de {{count}} redefinição",
-            "useResetTooltip_other": "Usa 1 de {{count}} redefinições",
-            "rateLimitResetsUnsupportedAntigravity_one": "{{count}} redefinição disponível · resgate no Antigravity",
-            "rateLimitResetsUnsupportedAntigravity_other": "{{count}} redefinições disponíveis · resgate no Antigravity",
-            "resetClaudeLimitTitle": "Redefinir limite do Claude?",
-            "claudeUseSingleKindTooltip": "Usa 1 de {{count}} {{kind}}",
-            "claudeResetKindSessionTitle": "Redefinição de 5 horas",
-            "claudeResetKindWeeklyTitle": "Redefinição semanal",
-            "claudeResetKindFableTitle": "Redefinição do Fable",
-            "claudeResetKindFullTitle": "Redefinição completa",
-            "claudeResetKindSession_one": "redefinição de 5 horas",
-            "claudeResetKindSession_other": "redefinições de 5 horas",
-            "claudeResetKindWeekly_one": "redefinição semanal",
-            "claudeResetKindWeekly_other": "redefinições semanais",
-            "claudeResetKindFable_one": "redefinição do Fable",
-            "claudeResetKindFable_other": "redefinições do Fable",
-            "claudeResetKindFull_one": "redefinição completa",
-            "claudeResetKindFull_other": "redefinições completas",
-            "claudeResetEffectSession": "reabastece seu limite de 5 horas agora",
-            "claudeResetEffectWeekly": "reabastece seu limite semanal agora",
-            "claudeResetEffectFable": "devolve o que o Fable usou ao limite semanal",
-            "claudeResetEffectFull": "reabastece seus limites de 5 horas e semanal agora",
-            "claudeResetOptionLeft": "{{count}} restante(s)",
-            "claudeResetOptionLeftUntil": "{{count}} restante(s) · usar até {{date}}",
-            "claudeConfirmHostReset": "Isso usa uma {{kind}} para {{account}} em {{host}} e {{effect}}.",
-            "claudeConfirmHostResetCount": "Isso usa uma de {{count}} {{kind}} para {{account}} em {{host}} e {{effect}}.",
-            "claudeConfirmAccountReset": "Isso usa uma {{kind}} para {{account}} e {{effect}}.",
-            "claudeConfirmAccountResetCount": "Isso usa uma de {{count}} {{kind}} para {{account}} e {{effect}}.",
-            "claudeConfirmActiveReset": "Isso usa uma {{kind}} para a conta ativa e {{effect}}.",
-            "claudeConfirmActiveResetCount": "Isso usa uma de {{count}} {{kind}} para a conta ativa e {{effect}}.",
             "resetMinuteSuffix": "min",
             "resetHourSuffix": "h",
-            "resetDaySuffix": "d",
-            "claudeRetryResetTooltip": "A redefinição não foi concluída. Tentar novamente não vai consumir uma segunda redefinição",
-            "claudeUseMultiKindTooltip_one": "Usa 1 de {{count}} redefinição",
-            "claudeUseMultiKindTooltip_other": "Usa 1 de {{count}} redefinições",
-            "claudeLimitResetsAvailable_one": "{{count}} redefinição disponível",
-            "claudeLimitResetsAvailable_other": "{{count}} redefinições disponíveis",
-            "useResetTooltip_many": "Usa 1 de {{count}} redefinições",
-            "rateLimitResetsUnsupportedAntigravity_many": "{{count}} redefinições disponíveis · resgate no Antigravity",
-            "claudeResetKindSession_many": "redefinições de 5 horas",
-            "claudeResetKindWeekly_many": "redefinições semanais",
-            "claudeResetKindFable_many": "redefinições do Fable",
-            "claudeResetKindFull_many": "redefinições completas",
-            "claudeUseMultiKindTooltip_many": "Usa 1 de {{count}} redefinições",
-            "claudeLimitResetsAvailable_many": "{{count}} redefinições disponíveis"
-          },
-          "StatusBarUsageEmptyCta": {
-            "828c764a79": "Conectar uma conta",
-            "caa0f39811": "Suporta:",
-            "97957ad3a3": "Conecte suas contas de provedores de IA para ver o uso em tempo real e alternar facilmente entre contas.",
-            "9a542f46c7": "Ocultar da barra de status",
-            "84c3b15dca": "Limites de uso do agente",
-            "d663430cf9": "Configurar acompanhamento de uso",
-            "remoteLabel": "Sem dados de uso em {{host}}",
-            "remoteNoUsageYet": "Ainda sem uso. Entre lá.",
-            "remoteAccounts": "Contas"
+            "resetDaySuffix": "d"
           },
           "SkillUpdateStatusSegment": {
             "runningLabel": "Atualizando skills",
@@ -6588,14 +6083,11 @@
             }
           },
           "tooltip": {
-            "6d6df77f41": "Nenhum dado disponível",
             "7f7f208060": "Mensal",
             "252c096536": "Semanal",
             "a79c64f87e": "Fable",
             "94038ad2fa": "Sessão",
             "2c35eca8d4": "Não foi possível obter o uso",
-            "1292d4f2ee": "Indisponível",
-            "a9a318b7a3": "Falha ao atualizar — exibindo dados em cache",
             "7ad719c4bf": "Limitado",
             "e740f92596": "Falha ao atualizar",
             "8418ec448d": "Não foi possível atualizar o uso de {{value0}}. As sessões de agente podem continuar conectadas.",
@@ -6627,23 +6119,10 @@
             "zcode": {
               "mcp": "MCP"
             },
-            "remoteOwnerUnreachable": "Uso indisponível — não foi possível acessar {{server}}",
-            "remoteOwnerNoUsage": "Uso indisponível — {{server}} não informa dados de uso. Atualize o Orca nesse host.",
             "remoteOwnerNotConfigured": "Não configurado",
             "claudeNoUsageFromHost": "Sem dados de uso de {{server}}",
             "claudeUnknownOnHost": "O uso do Claude não está disponível em {{server}}. Talvez não haja uma sessão iniciada lá ou a cobrança seja por chave de API.",
             "remoteOwnerSignInSavedHere": "O login dele está salvo apenas neste computador.",
-            "fbc80d8be2": "Saldo do Zen",
-            "c03c61f53f": "Saldo",
-            "f6a27a3c0a": "{{value0}} disponíveis",
-            "7404abbece": "Créditos de uso",
-            "473d45cd0f": "Saldo {{value0}}",
-            "f21b2ba897": "Créditos",
-            "56c0d70577": "Ilimitado",
-            "87b5bda4d3_zero": "{{value0}} créditos disponíveis",
-            "87b5bda4d3_one": "{{value0}} crédito disponível",
-            "87b5bda4d3_many": "{{value0}} créditos disponíveis",
-            "87b5bda4d3_other": "{{value0}} créditos disponíveis",
             "usage": {
               "noSubscription": {
                 "label": "Sem assinatura"
@@ -6671,18 +6150,11 @@
             "justNow": "agora mesmo",
             "minutesAgo": "há {{minutes}} min",
             "hoursAgo": "há {{hours}} h",
-            "updatedAgo": "Atualizado {{time}}",
-            "notYetUpdated": "Ainda não atualizado",
-            "rateLimitResetsAvailable_one": "{{count}} redefinição de limite de taxa disponível",
-            "rateLimitResetsAvailable_other": "{{count}} redefinições de limite de taxa disponíveis",
-            "rateLimitResetsAvailable_many": "{{count}} redefinições de limite de taxa disponíveis",
-            "unsupportedOwner": "Uso indisponível para {{server}}",
             "deepseek": {
               "expired": {
                 "apiKey": "A chave de API do DeepSeek foi rejeitada. Substitua-a em Configurações."
               }
-            },
-            "remoteOwnerManagedByDesktop": "As contas de {{server}} são gerenciadas pelo computador host."
+            }
           },
           "SshTargetStatusRow": {
             "sshHost": "Host SSH"
@@ -6692,31 +6164,16 @@
             "remaining": "{{value0}}% restante",
             "bare": "{{value0}}%"
           },
-          "UsagePercentageDisplayChangeNotice": {
-            "title": "O uso agora mostra % usado",
-            "body": "Prefere ver o restante? Altere isso em Configurações.",
-            "dismiss": "Descartar",
-            "openSettings": "Abrir Configurações",
-            "gotIt": "Entendi"
-          },
           "UsageRosterPanel": {
-            "wslUsageNotShown": "O uso do WSL ainda não é exibido",
-            "title": "Uso",
-            "openDetails": "Abrir detalhes de uso",
             "notSignedIn": "não conectado",
-            "allAgents": "todos os agentes",
-            "usageDetails": "Detalhes e histórico de uso",
             "loadingUsage": "Carregando uso…",
             "usageUnavailable": "Uso indisponível",
             "noUsageData": "Nenhum dado de uso",
             "detailed": "Detalhado",
             "compact": "Compacto",
-            "notChecked": "Ainda sem dados de uso",
             "modelWeeklyLimit": "Limite semanal do {{model}}: {{usage}}",
             "resetsIn": "Redefinição em {{duration}}",
             "resetsNow": "Redefinição agora",
-            "refreshProvider": "Atualizar uso de {{provider}}",
-            "refreshing": "Atualizando…",
             "apiSpendTokens": "{{tokens}} tok",
             "apiKeyEstimate": "Chave de API · est.",
             "apiSpendToday": "hoje {{value}}"
@@ -6792,16 +6249,6 @@
             "server_replaced_summary": "Este host agora executa um servidor Orca diferente daquele pareado com este computador",
             "server_replaced_explanation": "O Orca se conecta ao host como outro usuário SSH ou o servidor foi reinstalado. Em Configurações › Servidores Orca Remotos, abra o menu ⋯ deste servidor e escolha Esquecer…; depois conecte o host SSH para parear com o servidor atual."
           },
-          "provider": {
-            "extra": {
-              "usage": {
-                "section": {
-                  "135d51c19f": "Limite {{value0}}",
-                  "apiKeyBalanceUnavailable": "O saldo não está incluído nesta resposta de uso."
-                }
-              }
-            }
-          },
           "NativeChatResumeStatusSegment": {
             "resumingProgressLabel": "Retomando agentes {{value0}}/{{value1}}",
             "chatsFailedLabel_one": "Não foi possível retomar {{count}} agente",
@@ -6817,14 +6264,6 @@
             "checkLabelCount_other": "{{count}} agentes para verificar",
             "checkLabelCount_many": "{{count}} agentes para verificar"
           },
-          "StatusBarUsageChangeNotices": {
-            "compactTitle": "A exibição de uso agora é compacta",
-            "compactBody": "Uma métrica principal por provedor. Escolha <detailed>Detalhado</detailed> no menu Uso para mostrar mais limites."
-          },
-          "usageUnitLabel": {
-            "used": "Usado",
-            "remaining": "Restante"
-          },
           "mergeSnapshotAndSessions": {
             "unattributed": "Sem atribuição"
           },
@@ -6834,9 +6273,6 @@
             "sessionPrefix": "sessão {{id}}",
             "unknownSession": "(sessão desconhecida)",
             "unknown": "desconhecido"
-          },
-          "runtimeTargets": {
-            "wslDefault": "WSL padrão"
           },
           "floatingWorkspace": {
             "minimize": "Minimizar espaço de trabalho flutuante",
@@ -6905,27 +6341,11 @@
           },
           "AccountSwitchList": {
             "used": "Usado",
-            "left": "Restante",
-            "accounts": "Contas"
+            "left": "Restante"
           },
           "InlineUsageBars": {
-            "now": "agora",
             "resetsNow": "redefinição agora",
             "resetsIn": "redefinição em {{duration}}"
-          },
-          "UsageDisplayToggle": {
-            "showRemaining": "Mostrar uso restante",
-            "showUsed": "Mostrar uso consumido"
-          },
-          "prepaidBalance": {
-            "balanceTitle": "Saldo",
-            "currencyBalance": "Saldo ({{currency}})",
-            "granted": "Concedido: {{amount}}",
-            "insufficientBalance": "Saldo insuficiente para chamadas de API",
-            "insufficientShort": "Saldo insuficiente",
-            "noBalanceEntries": "Saldo não informado",
-            "splitShort": "(Recarregado: {{toppedUp}} · Concedido: {{granted}})",
-            "toppedUp": "Recarregado: {{amount}}"
           },
           "usageChipTitle": {
             "apiSpendTokens": "tok",
@@ -7420,136 +6840,8 @@
           }
         },
         "AccountsPane": {
-          "locationSaveFailed": "Não foi possível salvar o local das contas. Tente novamente.",
-          "dbb9626ed1": "Cancelar",
-          "63843e37e2": "Remover Conta do Claude?",
-          "0d47394635": "Remover Conta do Codex?",
-          "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
-          "51c9104e13": "Encontre isso na URL depois de fazer login em opencode.ai (ex.:",
-          "b398b834c9": "Limpar",
-          "316ca4e610": "Esquecer cookie",
-          "a122332371": "wrk_… (deixe em branco para busca automática)",
-          "dbdb0b0bd8": "Substituição do ID do Espaço de Trabalho",
-          "d70a5287a4": "Substituição opcional do ID do espaço de trabalho se a busca automática falhar.",
-          "67e3c33670": "Cookie de sessão do OpenCode Go",
-          "ea631977b5": "Configure as opções do provedor OpenCode Go.",
-          "4ac10b4d08": "OpenCode Go",
-          "c2aee76420": "O Orca lê credenciais OAuth locais emitidas para a Gemini CLI para entrar no Google para {{value0}}. Atualizações da CLI podem impedir o login. Use por sua conta e risco.",
-          "96f3649526": "Usar credenciais da Gemini CLI (experimental)",
-          "d676c41fc6": "O Orca lê credenciais OAuth locais emitidas para a Gemini CLI para entrar no Google. Atualizações da CLI podem impedir o login. Use por sua conta e risco.",
-          "0c7f915b01": "Usar credenciais da Gemini CLI",
-          "973741a871": "Mantenha as sessões existentes da Gemini CLI disponíveis. As credenciais do Gemini não permitem entrar no Antigravity.",
-          "0c64dc2a64": "Gemini CLI (versão legada)",
-          "3d245ef7d9": "O Codex informou que este login está desatualizado",
-          "589eba1eee": "Precisa reautenticar",
-          "b4c9450319": "{{value0}} usa seu login padrão do Codex até você adicionar uma conta aqui.",
-          "93c47b333a": "Precisa entrar",
-          "f2a265f8c7": "Padrão do sistema",
-          "94d351af4a": "Contas de IA",
-          "ef91cfa06b": "Codex",
-          "3fe7862418": "{{value0}} usa seu login padrão do Claude até você adicionar uma conta aqui.",
-          "fcc4093fc1": "Usar o login do Codex em {{value0}}.",
-          "26ef4b55be": "Claude",
           "2743cdc0af": "Falha ao atualizar a conta do Claude.",
-          "f921d32606": "Conta do Claude atualizada.",
-          "5bf8764953": "Falha ao atualizar a conta do Codex.",
-          "9baf45d071": "Este dispositivo",
-          "2358ac71d2": "Padrão do WSL",
-          "ad47a33f72": "Carregando WSL",
-          "8619f9afa9": "WSL",
-          "46cf7e7495": "Local da conta",
-          "0b4591ff93": "Escolha onde ver e adicionar contas do Claude e do Codex.",
-          "0c67a2a1aa": "O WSL não está disponível nesta máquina.",
-          "2cd197025c": "Veja e adicione contas em {{value0}} ou no WSL.",
-          "fd62f37c24": "O login do Codex em {{value0}} está desatualizado.",
-          "e4a28e8894": "Faça login novamente no Codex em {{value0}} antes de iniciar novas sessões.",
-          "75ca9b718e": "O Codex informou que a conta ativa precisa de um novo login. Reautentique-a antes de iniciar novas sessões do Codex.",
-          "e05d0ff737": "Usar o login do Claude em {{value0}}.",
-          "8e6f0cb1d8": "O cookie do MiniMax não foi salvo.",
-          "8d61637a77": "Cookie do MiniMax salvo.",
-          "b43e761fe5": "Falha ao atualizar o cookie do MiniMax.",
-          "5d63bbfbec": "MiniMax",
-          "33bba5ad83": "Cole seu cookie de sessão do MiniMax para obter o limite de taxa localmente.",
-          "73ea15f24b": "Salvo",
-          "23afe8f226": "Não salvo",
-          "f38b9cc4bd": "Substituir",
-          "590a3130f9": "Salvar",
-          "9dd50d3f75": "Avançado",
-          "174fb408f9": "Altere apenas se o MiniMax informar uso do espaço de trabalho ou modelo errado.",
-          "bf160bb6c0": "Substituição do ID do Grupo",
-          "b1e2743313": "Opcional. Deixe em branco para usar o minimax_group_id_v2 do cookie.",
-          "0747d6391a": "Usar ID do grupo do cookie",
-          "4ff2af7524": "Nomes de modelo para uso",
-          "5cf4b0f85f": "Nomes de modelo opcionais separados por vírgula. Deixe como general, a menos que o MiniMax retorne um erro específico de modelo.",
-          "3c92b0d31c": "general",
-          "0d8e77bc40": "Abrir console",
-          "0b8c1c7e02": "Armazenado localmente",
-          "43d7a45b97": "Como copiar",
-          "b8a4f21c3e": "Cole o cabeçalho Cookie do DevTools",
-          "53f7b8c7a2": "Última atualização: {{value0}}",
-          "31d24a4e87": "O cookie expira quando você sai no navegador.",
-          "3a30aaf526": "agora mesmo",
-          "24560fe830": "Abra o DevTools.",
-          "4cab0fa42d": "Vá para a aba Network e ative Preserve log.",
-          "bee4e63e1c": "Recarregue a página.",
-          "87f814af6f": "Filtre por remains e selecione a requisição coding_plan/remains ou token_plan/remains_percent.",
-          "435df0ee51": "Em Request Headers, copie o valor de Cookie.",
-          "7492fb3bba": "Cole aqui e clique em Salvar.",
-          "9fec52de4b": "Como copiar o cookie",
-          "remoteServerFallback": "o servidor remoto",
-          "loadAccountsFailed": "Não foi possível carregar as contas de provedor.",
-          "accountScopeRemoteServerUnnamed": "Servidor remoto",
-          "remoteEmptyClaudeAccounts": "{{value0}} usa seu login padrão do Claude. Adicione contas nesse servidor.",
-          "remoteEmptyCodexAccounts": "{{value0}} usa seu login padrão do Codex. Adicione contas nesse servidor.",
-          "codexSystemDefaultCustomProvider": "Provedor personalizado — nenhum uso rastreado.",
-          "codexSystemDefaultNeedsSignIn": "Nenhum login do Codex foi encontrado para {{value0}}.",
-          "codexConfigSyncMissingSource": "O Codex ainda está usando as configurações da última sincronização porque {{value0}} está ausente. Restaure esse arquivo para retomar a sincronização.",
-          "codexConfigSyncBlankSource": "O Codex ainda está usando as configurações da última sincronização porque {{value0}} está vazio. Isso é esperado enquanto uma pasta sincronizada termina de ser baixada.",
-          "codexConfigSyncManagedHomeUnavailable": "O Orca não conseguiu ler os arquivos do Codex desta conta agora, então as configurações podem não estar sincronizando. Isso normalmente se resolve por conta própria — um antivírus ou ferramenta de backup os bloqueia brevemente.",
-          "codexConfigSyncUnreadableSource": "O Codex ainda está usando as configurações da última sincronização porque {{value0}} não pôde ser lido. Verifique as permissões desse arquivo.",
-          "codexLoginLinkPending": "Abra este link no navegador ou perfil que você quer usar para entrar no Codex.",
-          "codexLoginLinkCopy": "Copiar link",
-          "codexLoginLinkOpen": "Abrir",
-          "7c5d8a4e1b": "A chave de API do MiniMax não foi salva.",
-          "4d2c7b9e83": "Chave de API do MiniMax salva.",
-          "f8a4b9d210": "Endpoint do MiniMax",
-          "0b3a9f6c2e": "Escolha sua região. Tanto Internacional (platform.minimax.io) quanto China aceitam cookies ou chaves de API.",
-          "83b6a1f7c4": "Chave de API do MiniMax",
-          "4f2c8a7e1b": "Cole sua chave de API do MiniMax",
-          "a7b1e3c5d2": "Esquecer chave",
-          "usageTracking": "Configure o acompanhamento de uso do MiniMax para sua conta.",
-          "credentialsNotSet": "Credenciais não definidas",
-          "selectedEndpointStorage": "Armazenado localmente e enviado ao endpoint do MiniMax selecionado para atualizações de uso.",
-          "endpointOverseas": "Internacional (platform.minimax.io)",
-          "endpointChina": "China (platform.minimax.cn / minimaxi.com)",
-          "openSelectedConsole": "Abra {{url}} no seu navegador e entre.",
-          "cookieSelectedEndpoint": "Armazenado localmente e enviado ao endpoint do MiniMax selecionado para atualizações de uso.",
-          "copySelectedConsoleCookie": "Abra o console selecionado, entre e depois copie o cabeçalho de requisição Cookie do DevTools (Network → qualquer requisição remains → Cookie).",
-          "apiKeySelectedEndpoint": "Cole a chave de API do seu console do MiniMax → API keys. Armazenada localmente e enviada ao endpoint do MiniMax selecionado para atualizações de uso. A chave de API tem prioridade sobre o cookie.",
-          "apiKeyInstructions": "Copie a chave de MiniMax → Chaves de API. Ela substitui o cookie até você selecionar Esquecer chave.",
-          "d5267cce63": "). O cookie auth ainda permite a descoberta de espaços de trabalho; auth sozinho não é suficiente para o uso. A autenticação do OpenCode Go é feita pela web e compartilhada entre terminais Windows e WSL.",
-          "62ab430f94": "Cole o cabeçalho Cookie completo de DevTools → Network → qualquer solicitação a opencode.ai no seu navegador, incluindo __Host-console_session (por exemplo,",
-          "37b4b4a3f7": "auth=…; __Host-console_session=…",
-          "0335bd31d5": "Cole o cabeçalho Cookie completo de opencode.ai, incluindo __Host-console_session, para consultar os limites de uso.",
-          "opencodeGo": {
-            "apiKey": {
-              "description": "Substituição opcional. O Orca verifica primeiro a chave salva por /connect e depois OPENCODE_API_KEY.",
-              "label": "Chave de API do OpenCode Go",
-              "placeholder": "Deixe em branco para usar a chave salva por /connect ou OPENCODE_API_KEY",
-              "help": "Mostre o uso do OpenCode Go na barra de status. Apenas contas antigas do OpenCode Black precisam de cookie de sessão.",
-              "checking": "Verificando…",
-              "unavailable": "Status indisponível",
-              "9447604f08": "Chave de API do OpenCode Go"
-            }
-          },
-          "apiKeyUpdateFailed": "Falha ao atualizar a chave de API do MiniMax.",
-          "91a1b78e67": "Local da Conta",
-          "699680a328": "Remover Conta",
-          "89b9a151c3": "Contas do Claude",
-          "bd16d363ed": "Contas do Codex",
-          "4d274a02f0": "Cookie de Sessão do OpenCode Go",
-          "4d41177f74": "Cookie de Sessão do MiniMax",
-          "109431f707": "ID do espaço de trabalho do OpenCode Go"
+          "accountScopeRemoteServerUnnamed": "Servidor remoto"
         },
         "appearance": {
           "search": {
@@ -7620,30 +6912,12 @@
             "c690a15849": "recurso",
             "81ef5abc2f": "Veja CPU, memória, terminais e uso de disco dos espaços de trabalho na barra de status.",
             "fe192b060e": "host",
-            "f4997e0f8a": "conexão",
-            "a278406ed5": "remoto",
-            "6ecad74eb3": "ssh",
-            "f17d66d0d2": "Mostra o status de conexão do host remoto na barra de status.",
-            "35565867cb": "moonshot",
             "de586def95": "assinatura",
             "00a028f25f": "uso",
-            "40e5c3c285": "kimi",
-            "c927a155d5": "Mostra o uso da assinatura do Kimi na barra de status.",
             "25e51b62ee": "limite de taxa",
             "d9e7cef86f": "cookie",
             "d16378a88f": "minimax",
             "e46178eb1b": "Mostra o uso da assinatura do MiniMax na barra de status.",
-            "edbf0f63a0": "custo",
-            "afbb6a3767": "tokens",
-            "d77537b580": "opencode-go",
-            "a9d56852eb": "opencode",
-            "7f72de7cbe": "Mostra o uso de tokens e custo do OpenCode Go na barra de status.",
-            "97957e374e": "openai",
-            "8dfd676c28": "codex",
-            "e9e4412545": "Mostra o uso de tokens e custo do Codex na barra de status.",
-            "dea0a9a665": "anthropic",
-            "c9fe3a7876": "claude",
-            "de50c6f516": "Mostra o uso de tokens e custo do Claude na barra de status.",
             "language": {
               "locale": "locale",
               "i18n": "i18n",
@@ -7708,22 +6982,16 @@
             "muse": "muse",
             "meta": "meta",
             "37e6b58b0e": "Zoom da Interface",
-            "931c53cd16": "Uso do Claude",
             "1b404ee6ad": "Mostrar Botão do Orca Mobile",
             "183e6b8ef9": "Uso do ZCode",
             "d408ece868": "Minimizar para a Bandeja ao Fechar",
-            "585be839e9": "Uso do Gemini",
-            "20e7d30150": "Uso do OpenCode Go",
             "ca64c95969": "Uso do Grok",
             "7f5d534f81": "Mostrar botão Automações",
             "fb2353b8dd": "Nome do app na barra de título",
             "4af9002a0c": "Mostrar Arquivos Ignorados pelo Git",
             "b8dc238d07": "Gerenciador de Recursos",
-            "20b33a61c8": "Hosts Remotos",
-            "40c10c4deb": "Uso do Codex",
             "19aa904233": "Ícone do App",
             "9bc701a4d1": "Mostrar botão Tarefas",
-            "c29089716e": "Uso do Kimi",
             "96e32c1118": "Uso do MiniMax",
             "e8d2710689": "Uso do Muse",
             "aff6e6afdf": "Fonte da interface",
@@ -7738,8 +7006,6 @@
             "antigravityUsageDescription": "Mostra o uso da assinatura do Antigravity na barra de status.",
             "antigravityKeyword": "antigravity",
             "51b0ccd6a2": "google",
-            "2804a920ad": "gemini",
-            "9660c5b2f1": "Mostra o uso de tokens e custo do Gemini na barra de status.",
             "copilot": {
               "description": "Mostrar os créditos de IA do GitHub Copilot CLI na barra de status.",
               "title": "Uso do GitHub Copilot",
@@ -7788,13 +7054,6 @@
             "491b05d6e6": "comando de configuração",
             "a31b43a7f8": "script de configuração",
             "5590388dfa": "configuração",
-            "d73fb47b45": ".claude/mcp.json",
-            "db11b337c4": ".claude.json",
-            "26f42fe773": ".cursor/mcp.json",
-            "e760e3fae7": ".mcp.json",
-            "16dc7a4637": "model context protocol",
-            "343f0a508c": "mcp",
-            "3c31801626": "Inspeciona os arquivos de configuração de servidor MCP no nível do projeto.",
             "84da7fa2d7": "node_modules",
             "0a3a582794": "env",
             "3c180a251c": "vincular",
@@ -7882,7 +7141,6 @@
             "ea22e2187e": "Caminhos Compartilhados de Worktree",
             "aced2fc1be": "Comando Personalizado de Issue do GitHub",
             "7a89e2dc09": "Runtime do Projeto",
-            "b1b5a4139d": "Configurações MCP",
             "7f380f89ea": "Nome de Exibição",
             "88d466b2e3": "Base Padrão da Worktree",
             "1617bc353d": "Script de Arquivamento",
@@ -8468,7 +7726,6 @@
           "7118953f14": "Permita que agentes controlem qualquer aplicativo no seu computador.",
           "475980f53d": "Coordene vários agentes de código através do Orca.",
           "00c3a7950d": "Orquestração",
-          "21f09426ea": "O Orca usa seus logins existentes. Adicione contas aqui para alternar entre elas.",
           "ec1ba547f7": "Gerencie agentes de IA, defina um padrão e personalize comandos.",
           "8afa676615": "Agentes",
           "c7ad095d96": "Carregando configurações...",
@@ -8488,7 +7745,6 @@
           "022effa46f": "Servidores Orca Remotos",
           "d09b9d8f00": "Git e Controle de Versão",
           "3eac6fb97f": "Ferramentas de Dev",
-          "4198aae333": "Contas de Provedores de IA",
           "3f3e11cb5d": "Uso do Computador",
           "084f34826d": "Estatísticas e Uso",
           "742ca66ea6": "Privacidade e Telemetria",
@@ -8782,107 +8038,8 @@
         },
         "accounts": {
           "search": {
-            "86edc96bc9": "barra de status",
-            "e949b08ffb": "limite de taxa",
-            "7e67d7d1b6": "wrk",
-            "421c6be25e": "id",
-            "be8b621bdc": "espaço de trabalho",
-            "8dcbef1856": "opencode",
-            "38d22ff8d6": "Substituição opcional do ID do espaço de trabalho se a busca automática falhar.",
-            "9c4e40cf6b": "sessão",
-            "61f7d1fcbe": "cookie",
-            "b7c2cee442": "experimental",
             "7118d2f908": "credenciais",
-            "933deaf732": "oauth",
-            "8630464352": "cli",
-            "e8e1ff3887": "gemini",
-            "bada4a3218": "Entre no Google com credenciais OAuth da sua Gemini CLI local.",
-            "d819755b02": "Usar credenciais da Gemini CLI",
-            "35b461d817": "entrar",
-            "f2d666a886": "opcional",
-            "8b06729e0f": "ativo",
-            "5b3f18ef4a": "alternar",
-            "06662af91e": "conta",
-            "70d1b8def5": "codex",
-            "87a4a8584e": "Selecione a conta para verificar a cota restante.",
-            "042885c07c": "desatualizado",
-            "02c438bc7b": "expirado",
-            "77e32a2ad3": "reautenticar",
-            "c759741d77": "cota",
-            "b40d5b6570": "Troque contas do Codex e veja limites de uso em tempo real.",
-            "e14049e1a8": "claude",
-            "dd75a73991": "Troque contas do Claude e mantenha seu histórico de chats.",
-            "e02c136ad0": "autenticação",
-            "9f70aa706c": "provedor",
-            "488a7e9206": "linux",
-            "0b4d948eb5": "wsl",
-            "bdbd1e668e": "windows",
-            "593720c17f": "local",
-            "b84a5b0c8a": "Veja e adicione contas neste dispositivo ou no WSL.",
-            "f8374c3151": "Escolha o endpoint internacional ou da China e adicione um cookie de sessão ou chave de API.",
-            "f4a8c2e1b7": "Uso do Grok (xAI)",
-            "e3b7d1f9a2": "Login OAuth via Grok CLI (grok login) para uso semanal de créditos.",
-            "d2c6a0e8f1": "grok",
-            "c1b5f9d7e0": "xai",
-            "b0a4e8c6d9": "oauth",
-            "a9f3d7b5c8": "login",
-            "d16378a88f": "minimax",
-            "b2c4e7f1a8": "endpoint",
-            "3a9b6d2c4e": "chave de api",
-            "5d8f1a3b7c": "china",
-            "7e2a4b8c1d": "internacional",
-            "37020a02c2": "console",
-            "25591bf95b": "Cole o cabeçalho Cookie completo de opencode.ai, incluindo __Host-console_session, para consultar os limites de uso.",
-            "cursor": {
-              "description": "Consulte o uso do plano com seu login local do Cursor (cursor-agent login).",
-              "kw": {
-                "cursor": "cursor",
-                "usage": "uso",
-                "spend": "gastos",
-                "rateLimit": "limite de uso",
-                "statusBar": "barra de status"
-              },
-              "39bbdebe13": "Uso do Cursor"
-            },
-            "zcodePlan": {
-              "description": "Escolha Z.AI ou Zhipu (BigModel) e informe sua chave de API do GLM Coding Plan.",
-              "kw": {
-                "glm": "glm",
-                "zai": "zai",
-                "zhipu": "zhipu",
-                "bigmodel": "bigmodel",
-                "codingPlan": "plano de programação",
-                "rateLimit": "limite de uso"
-              },
-              "0db9d0465f": "GLM Coding Plan"
-            },
-            "5e2101f61f": "Local da Conta",
-            "f0e6678f99": "Cookie de Sessão do OpenCode Go",
-            "8eef999193": "ID do espaço de trabalho do OpenCode Go",
-            "54c541fc6e": "Contas do Codex",
-            "4518496456": "Conta Ativa do Codex",
-            "be3a748ebb": "Contas do Claude",
-            "9b6ce52c36": "Uso do MiniMax",
-            "copilot": {
-              "description": "Créditos de IA consultados na sessão do Copilot CLI neste computador.",
-              "kw": {
-                "credits": "Créditos de IA",
-                "copilot": "copilot",
-                "github": "github",
-                "aic": "aic"
-              },
-              "title": "Uso do GitHub Copilot"
-            },
-            "deepseek": {
-              "title": "API do DeepSeek",
-              "description": "Acompanhe seu saldo pré-pago da API do DeepSeek na barra de status e no celular.",
-              "kw": {
-                "deepseek": "deepseek",
-                "dsh": "dsh",
-                "balance": "saldo"
-              }
-            },
-            "claudePolling": "consulta periódica"
+            "9f70aa706c": "provedor"
           }
         },
         "AppearancePane": {
@@ -10580,25 +9737,6 @@
           "4c05b9d7cb": "Preparando o terminal de configuração.",
           "setupCommandFailed": "O comando de configuração terminou com o código {{value0}}. Este erro será removido após uma nova tentativa bem-sucedida."
         },
-        "GrokAccountsSection": {
-          "a1b2c3d4e5": "Grok (xAI)",
-          "f6e5d4c3b2": "Mostra o uso semanal de créditos a partir do seu login na Grok CLI (arquivo de sessão ~/.grok/auth.json).",
-          "0d8e77bc40": "Documentação da Grok CLI",
-          "ad47a33f72": "Carregando…",
-          "b2c3d4e5f6": "Conectado",
-          "e5f6a7b8c9": "Não conectado à Grok CLI",
-          "f6a7b8c9d0": "Em um terminal, execute grok login e depois clique em Atualizar uso aqui.",
-          "3325d996cb": "Atualizar uso",
-          "a8f3e2c1b4": "Créditos semanais",
-          "b7e2d9f0a3": "Mesma % de créditos semanais da tela grok /usage no terminal.",
-          "c6d1a8f4e2": "Reinicia {{when}}",
-          "e6dadc1e2b": "Uso mensal",
-          "75e396bf42": "Uso mensal incluído para contas Grok com cobrança unificada.",
-          "b36fa2c908": "Conectado. O Orca lê a sessão da Grok CLI armazenada no disco.",
-          "f08c41de73": "Sessão expirada — execute grok no computador que está executando o Orca e espere ele iniciar. Se solicitado, conclua o login e depois clique em Atualizar uso. Não é necessário enviar uma mensagem de chat.",
-          "0bb18642b7": "Uso",
-          "a8f4139350": "O Grok não relatou uma porcentagem de uso para esta conta."
-        },
         "RemoteServerUpdateDialog": {
           "versionUnavailable": "Versão indisponível",
           "offlineHelp": "O Orca não conseguiu se conectar a este servidor.",
@@ -11268,21 +10406,6 @@
           "nodeDistMirrorDescription": "Espelho opcional do Node para instalações SSH e WSL. O Orca verifica os arquivos em relação à versão esperada.",
           "f8ec545b7c": "Proxy HTTP",
           "abbc3efa4a": "Regras de Exceção do Proxy"
-        },
-        "McpConfigSection": {
-          "4d16a0d9ac": "Verificado",
-          "b900cd6282": "Nenhuma configuração MCP encontrada. Adicione uma configuração de espaço de trabalho vazia quando quiser que este repositório defina seus próprios servidores MCP.",
-          "f34c152dc0": "Atualizar configurações MCP",
-          "6bac9ddfc6": "Repositórios SSH são lidos através do sistema de arquivos remoto. A criação inicial é limitada à configuração raiz do espaço de trabalho.",
-          "96f5609b04": "Inspecione as definições de servidor MCP que os agentes podem usar ao trabalhar neste projeto.",
-          "9ee215caf6": ".mcp.json",
-          "1f3665e35a": "Configuração MCP criada",
-          "82436439eb": "Adicionar configuração MCP",
-          "0a5c1ead54": "Criar configuração vazia",
-          "detectedServers_one": "Detectados: {{detected}} · {{count}} servidor",
-          "detectedServers_other": "Detectados: {{detected}} · {{count}} servidores",
-          "detectedServers_many": "Detectados: {{detected}} · {{count}} servidores",
-          "283bebb198": "Configurações MCP"
         },
         "MobileSettingsPane": {
           "b5a2ed83ff": "App Store",
@@ -11963,10 +11086,6 @@
           "b09f24a51d": "Diagnósticos de renderização do terminal",
           "f2c81d904a": "Configurações experimentais ocultas"
         },
-        "McpConfigFileRow": {
-          "b145eb6009": "env:",
-          "e720c139cd": "Abrir"
-        },
         "TerminalFontSizeSetting": {
           "9b5252c85a": "px",
           "0f4c92e595": "Tamanho de fonte padrão do terminal para novos painéis e atualizações em tempo real.",
@@ -12031,10 +11150,6 @@
         "ephemeralVmsExperimentalSetting": {
           "description": "Configure ambientes sob demanda pelo repositório e use-os nos espaços de trabalho.",
           "cloudVmToggleLabel": "Alternar VM na Nuvem"
-        },
-        "AppearanceWindowSidebarSection": {
-          "usagePercentageDisplayUsed": "Usado",
-          "usagePercentageDisplayRemaining": "Restante"
         },
         "TerminalInteractionSection": {
           "567633ff50": "O botão direito cola. Control+clique abre o menu.",
@@ -12130,59 +11245,6 @@
           "description": "Outros dispositivos e hosts veem “{{name}}”. Deixe em branco para usar o nome do próprio computador.",
           "pending": "Outros dispositivos e hosts veem este nome. Deixe em branco para usar o nome detectado do computador.",
           "placeholder": "Detectado automaticamente"
-        },
-        "CopilotAccountsSection": {
-          "statusLoadFailed": "Não foi possível ler as informações de login do Copilot CLI",
-          "aicRemaining": "Créditos de IA restantes",
-          "noAllowance": "O Copilot não informou uma cota de créditos de IA para esta conta.",
-          "refreshUsage": "Atualizar uso",
-          "resets": "Redefinição: {{when}}",
-          "usageDescription": "A barra de status mostra os créditos de IA restantes. Chat e Completions aparecem nos detalhes de uso.",
-          "usageLabel": "Uso",
-          "usageTitle": "Créditos de IA",
-          "ghMismatch": "O GitHub CLI está conectado como @{{ghLogin}}. O cache do Copilot CLI de @{{copilotLogin}} está sendo usado.",
-          "staleUsage": "Último uso conhecido. A atualização mais recente falhou ({{reason}})",
-          "signedIn": "Conectado",
-          "signedInFrom": "Conectado. O Orca consulta os créditos de IA na fonte “{{source}}”.",
-          "signedInGeneric": "Conectado pelo Copilot CLI neste computador.",
-          "signedOut": "Nenhuma sessão do GitHub Copilot CLI foi encontrada neste computador",
-          "source": {
-            "cliCache": "Cache do Copilot CLI",
-            "ghCli": "GitHub CLI"
-          },
-          "loading": "Carregando…",
-          "settingsLink": "Configurações do Copilot",
-          "title": "GitHub Copilot",
-          "subtitle": "Leia créditos do seu login local na Copilot CLI. O Orca nunca usa nem armazena seu token do GitHub.",
-          "signedOutHelp": "Execute copilot login em um terminal e clique em Atualizar uso aqui.",
-          "bucketChat": "Chat",
-          "bucketCompletions": "Autocompletar"
-        },
-        "CursorAccountsSection": {
-          "source": {
-            "keychain": "Chaves do macOS (cursor-agent)",
-            "keyring": "Chaveiro do Linux (cursor-agent)",
-            "cli": "Arquivo de autenticação da CLI do Cursor",
-            "desktop": "Cursor IDE"
-          },
-          "title": "Cursor",
-          "subtitle": "O Orca lê o uso do plano pelo seu login local do Cursor sem alterá-lo.",
-          "dashboardLink": "Painel do Cursor",
-          "loading": "Carregando…",
-          "signedIn": "Conectado",
-          "signedInFrom": "Conectado. O Orca lê a sessão armazenada em {{source}}.",
-          "signedInGeneric": "Conectado. O Orca lê a sessão do Cursor armazenada neste computador.",
-          "expired": "Sessão expirada — execute cursor-agent login no computador que executa o Orca e clique em Atualizar uso.",
-          "signedOut": "Nenhuma sessão do Cursor encontrada neste computador",
-          "signedOutHelp": "Entre no Cursor IDE ou execute cursor-agent login em um terminal e clique em Atualizar uso aqui.",
-          "refreshUsage": "Atualizar uso",
-          "usageTitle": "Uso do plano",
-          "usageDescription": "O Cursor cobra dois saldos que são renovados a cada ciclo de cobrança, além de gastos sob demanda quando eles se esgotam.",
-          "planTotal": "Plano",
-          "resets": "Renova {{when}}",
-          "usageLabel": "Uso",
-          "noAllowance": "O Cursor não informou uma franquia de uso para esta conta.",
-          "staleUsage": "Último uso conhecido — a atualização mais recente falhou: {{reason}}"
         },
         "UnsealedCredentialNotice": {
           "body": "{{credential}} está armazenado sem criptografia — este sistema não tem um chaveiro do sistema operacional que o Orca possa usar. Qualquer pessoa que consiga ler seu disco ou um backup dele pode ler a credencial. Instale e desbloqueie o gnome-keyring ou kwallet e salve a credencial novamente para protegê-la."
@@ -12367,69 +11429,6 @@
           "linkedProjects": "O servidor Orca deste host já tinha {{paths}}, então este computador agora usa a cópia do servidor. As abas e {{count}} automações deste computador nesse host não foram movidas, e os worktrees que ele criou lá aparecem como worktrees externos.",
           "olderTerminals": "{{count}} terminais iniciados por uma versão anterior do Orca ainda estão em execução neste host e não param sozinhos. Feche-os naquela versão do Orca ou encerre-os no host e conecte novamente."
         },
-        "ZcodeCliSetupSection": {
-          "title": "Usar GLM com ZCode",
-          "description": "Entre no ZCode para usar o GLM. A chave de cota apenas acompanha o uso.",
-          "help": "Entre pelo navegador ou pelo campo de chave de API com entrada oculta do ZCode. Execute /model no ZCode para escolher um modelo GLM.",
-          "zai": "Login da Z.AI pelo navegador",
-          "bigmodel": "Login do BigModel pelo navegador",
-          "apiKey": "Configuração de chave de API do ZCode",
-          "close": "Fechar terminal de configuração",
-          "loading": "Carregando terminal de login…",
-          "terminalTitle": "Login do ZCode",
-          "terminalLabel": "Terminal de login do ZCode",
-          "apiKeyInstructions": "Pressione Enter para iniciar o ZCode, digite /login e escolha a opção de chave de API do site do seu plano. Digite a chave no campo oculto do ZCode.",
-          "oauthInstructions": "Pressione Enter para executar o comando de login e abra a URL de autorização exibida pelo ZCode. O login é salvo no host de execução deste terminal."
-        },
-        "ZcodePlanAccountsSection": {
-          "site": {
-            "bigmodel": "Zhipu · BigModel (open.bigmodel.cn)",
-            "zai": "Z.AI (z.ai)"
-          },
-          "window": {
-            "session": "5 horas",
-            "weekly": "Semanal",
-            "mcp": "MCP mensal"
-          },
-          "resetIn": " — reinicia em {{value0}}",
-          "keySaved": "Chave de API do GLM Coding Plan salva.",
-          "keySaveFailed": "Falha ao atualizar a credencial do GLM Coding Plan.",
-          "title": "GLM Coding Plan",
-          "subtitle": "Mostre o uso do GLM Coding Plan na barra de status com uma chave de API Z.AI ou Zhipu. Não requer a CLI do ZCode.",
-          "consoleLink": "Obter chave de API",
-          "keyStored": "Chave de API salva · {{value0}}",
-          "keyStoredHelp": "Armazenada localmente e enviada apenas ao site selecionado para atualizar o uso. Tem prioridade sobre o login da CLI do ZCode.",
-          "usingCli": "Usando o login da CLI do ZCode",
-          "usingCliHelp": "O Orca lê o Coding Plan selecionado no armazenamento de credenciais da CLI do ZCode neste computador. Salve uma chave de API abaixo para vincular o plano aqui.",
-          "notConfigured": "Nenhum GLM Coding Plan vinculado",
-          "notConfiguredHelp": "Salve a chave de API do plano abaixo ou entre com a CLI do ZCode neste computador.",
-          "refreshUsage": "Atualizar uso",
-          "siteTitle": "Site do plano",
-          "siteDescription": "Escolha Z.AI para planos internacionais ou Zhipu BigModel para a China continental.",
-          "keyTitle": "Chave de API",
-          "keyDescription": "Cole a chave de API da página API Keys do console selecionado. Armazenada localmente, criptografada quando o sistema operacional permite e enviada apenas a esse site para atualizar o uso.",
-          "saved": "Salva",
-          "notSaved": "Não salva",
-          "keyPlaceholder": "Cole sua chave de API do GLM Coding Plan",
-          "replace": "Substituir",
-          "save": "Salvar",
-          "forgetKey": "Esquecer chave",
-          "keyHelp": "Use a chave do plano da sua ferramenta de programação. Trocar o site muda para onde o Orca a envia.",
-          "usageTitle": "Uso do plano",
-          "usageDescription": "Janelas de cota em tempo real do Coding Plan vinculado, atualizadas no ciclo de uso da barra de status.",
-          "planLevel": "Plano: {{value0}}",
-          "hostOnly": "Altere o site do plano e a chave de API no aplicativo para desktop do computador que executa o Orca.",
-          "detailsUnavailable": "Os detalhes da credencial do plano só podem ser lidos no computador que executa o Orca.",
-          "siteUnavailable": "Site do plano do host indisponível",
-          "keyStoredOnHostHelp": "Armazenada em {{host}} e enviada de lá apenas ao site selecionado para atualizar o uso. Tem prioridade sobre o login da CLI do ZCode.",
-          "usingCliOnHostHelp": "O Orca lê o Coding Plan selecionado no armazenamento de credenciais da CLI do ZCode em {{host}}. Salve uma chave de API abaixo para vincular o plano lá.",
-          "notConfiguredOnHostHelp": "Salve a chave de API do plano abaixo ou entre com a CLI do ZCode em {{host}}.",
-          "keyOnHostDescription": "Cole a chave de API da página API Keys do console selecionado. Armazenada em {{host}} e enviada de lá apenas a esse site para atualizar o uso.",
-          "keyStoredOnHostHelpNoName": "Armazenada no servidor remoto e enviada de lá apenas ao site selecionado para atualizar o uso. Tem prioridade sobre o login da CLI do ZCode.",
-          "usingCliOnHostHelpNoName": "O Orca lê o Coding Plan selecionado no armazenamento de credenciais da CLI do ZCode no servidor remoto. Salve uma chave de API abaixo para vincular o plano lá.",
-          "notConfiguredOnHostHelpNoName": "Salve a chave de API do plano abaixo ou entre com a CLI do ZCode no servidor remoto.",
-          "keyOnHostDescriptionNoName": "Cole a chave de API da página API Keys do console selecionado. Armazenada no servidor remoto e enviada de lá apenas a esse site para atualizar o uso."
-        },
         "deltaMove": {
           "action": "Mover os novos projetos…",
           "title": "Mover os novos projetos",
@@ -12521,31 +11520,6 @@
           "failed": "Falha ao parear novamente",
           "descriptionShareComputer": "{{name}} não aceita mais este computador. Em {{name}}, abra Configurações → Servidores Orca remotos → Compartilhar este computador, crie um link para outro Orca e cole-o aqui.",
           "accessLinkHelp": "Em um servidor sem tela, execute `orca pair` lá para obter um link."
-        },
-        "usageCredentialHost": {
-          "outdated": "Atualize o Orca em {{host}} para salvar esta chave lá.",
-          "unreachable": "Não foi possível acessar {{host}}, então não se sabe se há uma chave salva lá.",
-          "storedOnHost": "Armazenada em {{host}}",
-          "miniMaxStorage": "Armazenada em {{host}} e enviada de lá ao endpoint MiniMax selecionado para atualizar o uso.",
-          "cookieNeedsDesktop": "{{host}} não tem um aplicativo Orca para desktop de onde enviar um cookie de sessão. Salve uma chave de API.",
-          "checking": "Verificando {{host}}…",
-          "sealedElsewhereForgettable": "Salva por outro aplicativo Orca em {{host}}, que este não consegue ler. Altere-a naquele aplicativo ou esqueça-a aqui.",
-          "unreadableKey": "O Orca em {{host}} não consegue ler a chave salva. Substitua-a ou esqueça-a.",
-          "checkingNoName": "Verificando o servidor remoto…",
-          "outdatedNoName": "Atualize o Orca no servidor remoto para salvar esta chave lá.",
-          "unreachableNoName": "Não foi possível acessar o servidor remoto, então não se sabe se há uma chave salva lá.",
-          "sealedElsewhereForgettableNoName": "Salva por outro aplicativo Orca no servidor remoto, que este não consegue ler. Altere-a naquele aplicativo ou esqueça-a aqui.",
-          "unreadableKeyNoName": "O Orca no servidor remoto não consegue ler a chave salva. Substitua-a ou esqueça-a.",
-          "miniMaxApiKeyDescription": "Cole a chave de API do seu console MiniMax → API keys. Armazenada em {{host}} e enviada de lá ao endpoint MiniMax selecionado para atualizar o uso. A chave de API tem prioridade sobre o cookie.",
-          "storedOnHostNoName": "Armazenada no servidor remoto",
-          "miniMaxStorageNoName": "Armazenada no servidor remoto e enviada de lá ao endpoint MiniMax selecionado para atualizar o uso.",
-          "cookieNeedsDesktopNoName": "O servidor remoto não tem um aplicativo Orca para desktop de onde enviar um cookie de sessão. Salve uma chave de API.",
-          "cookieNeedsDesktopLocal": "Cookies de sessão só podem ser enviados pelo aplicativo Orca para desktop. Salve uma chave de API.",
-          "miniMaxApiKeyDescriptionNoName": "Cole a chave de API do seu console MiniMax → API keys. Armazenada no servidor remoto e enviada de lá ao endpoint MiniMax selecionado para atualizar o uso. A chave de API tem prioridade sobre o cookie."
-        },
-        "useUsageHostSettings": {
-          "updateFailed": "Não foi possível atualizar a configuração em {{host}}.",
-          "updateFailedNoName": "Não foi possível atualizar a configuração no servidor remoto."
         },
         "nodeDistMirrorDialog": {
           "action": "Usar um espelho do Node.js…",
@@ -13197,12 +12171,6 @@
           "searchHosts": "Pesquisar hosts…",
           "searchLanguages": "Pesquisar idiomas…"
         },
-        "accountsPaneActionErrors": {
-          "codexSignInTimedOut": "O login do Codex demorou demais para concluir. Tente novamente.",
-          "codexSignInUnavailable": "O login do Codex está temporariamente indisponível. Tente novamente em um minuto.",
-          "claudeSignInFailed": "Falha no login do Claude. Tente novamente.",
-          "claudeCliNotFound": "CLI do Claude Code não encontrada. Instale o Claude Code e verifique se `{{command}}` está no seu {{pathVariable}} (reinicie o Orca se você acabou de instalá-lo) e tente novamente."
-        },
         "PluginAuthor": {
           "catalogClaim": "Publicador listado por {{catalog}}. A autoria não foi verificada.",
           "unnamedCatalogClaim": "Publicador listado pelo catálogo. A autoria não foi verificada.",
@@ -13295,53 +12263,6 @@
           "cancel": "Cancelar",
           "confirm": "Remover",
           "unknownHost": "Host desconhecido"
-        },
-        "DeepSeekAccountsSection": {
-          "usingEnvOnHostHelp": "O Orca lê DEEPSEEK_API_KEY do ambiente do host “{{host}}”. Salve uma chave abaixo para usá-la no lugar da chave do ambiente.",
-          "keyStoredOnHostHelpNoName": "A chave fica armazenada no servidor remoto. Para consultar o saldo, esse servidor só envia a chave para api.deepseek.com. A chave salva tem prioridade sobre DEEPSEEK_API_KEY.",
-          "usingEnvOnHostHelpNoName": "O Orca lê DEEPSEEK_API_KEY do ambiente do servidor remoto. Salve uma chave abaixo para usá-la no lugar da chave do ambiente.",
-          "notConfiguredOnHostHelpNoName": "Salve uma chave de API do DeepSeek abaixo ou defina DEEPSEEK_API_KEY no servidor remoto.",
-          "keyPlaceholder": "Cole sua chave de API do DeepSeek (sk-...)",
-          "usingEnv": "Usando a variável de ambiente DEEPSEEK_API_KEY",
-          "notConfiguredHelp": "Salve uma chave de API do DeepSeek abaixo ou defina DEEPSEEK_API_KEY no seu ambiente.",
-          "usingEnvHelp": "O Orca lê DEEPSEEK_API_KEY do ambiente deste computador. Salve uma chave abaixo para usá-la no lugar da chave do ambiente.",
-          "keySaveFailed": "Não foi possível atualizar a chave de API do DeepSeek.",
-          "subtitle": "Acompanhe o saldo pré-pago da API DeepSeek na barra de status e no celular.",
-          "title": "API do DeepSeek",
-          "consoleLink": "Obter chave de API",
-          "detailsUnavailable": "Os detalhes da chave de API do DeepSeek só podem ser lidos no computador que executa o Orca.",
-          "keyStored": "Chave de API salva",
-          "keyStoredHelp": "Armazenada localmente e enviada apenas para api.deepseek.com para verificações de saldo. Tem prioridade sobre DEEPSEEK_API_KEY.",
-          "keyStoredOnHostHelp": "Armazenada em {{host}} e enviada de lá apenas para api.deepseek.com para verificações de saldo. Tem prioridade sobre DEEPSEEK_API_KEY.",
-          "notConfigured": "Nenhuma chave de API do DeepSeek vinculada",
-          "notConfiguredOnHostHelp": "Salve uma chave de API do DeepSeek abaixo ou defina DEEPSEEK_API_KEY em {{host}}.",
-          "refreshBalance": "Atualizar saldo",
-          "hostOnly": "Altere a chave de API do DeepSeek no aplicativo desktop no computador que executa o Orca.",
-          "keyTitle": "Chave de API",
-          "saved": "Salva",
-          "notSaved": "Não salva",
-          "replace": "Substituir",
-          "save": "Salvar",
-          "forgetKey": "Esquecer chave",
-          "keyHelp": "Usada somente para leitura em GET api.deepseek.com/user/balance para mostrar seu saldo restante em USD ou CNY.",
-          "balanceTitle": "Saldo da conta",
-          "balanceDescription": "Saldo pré-pago ao vivo da conta vinculada da API do DeepSeek.",
-          "keyDescription": "Cole uma chave de API de platform.deepseek.com. Armazenada localmente, criptografada quando o sistema operacional oferece suporte e enviada apenas para api.deepseek.com para verificações de saldo.",
-          "keyOnHostDescription": "Cole uma chave de API de platform.deepseek.com. Armazenada em {{host}} e enviada de lá apenas para api.deepseek.com para verificações de saldo.",
-          "keyOnHostDescriptionNoName": "Cole uma chave de API de platform.deepseek.com. Armazenada no servidor remoto e enviada de lá apenas para api.deepseek.com para verificações de saldo.",
-          "keySaved": "Chave de API do DeepSeek salva."
-        },
-        "RemoteCliUsageAccountsSection": {
-          "signedInOnHost": "Conectado em {{server}}",
-          "grokSubtitle": "Mostra o uso da Grok CLI reportado por {{server}}.",
-          "cursorSubtitle": "Mostra o uso do plano do Cursor reportado por {{server}}.",
-          "copilotSubtitle": "Mostra o uso de créditos de IA do GitHub Copilot reportado por {{server}}.",
-          "grokSignedOut": "Não conectado à Grok CLI em {{server}}",
-          "grokSignedOutHelp": "Execute grok login em {{server}} e clique em Atualizar uso aqui.",
-          "cursorSignedOut": "Nenhum login do Cursor encontrado em {{server}}",
-          "cursorSignedOutHelp": "Entre com o Cursor IDE ou execute cursor-agent login em {{server}} e clique em Atualizar uso aqui.",
-          "copilotSignedOut": "Nenhum login da GitHub Copilot CLI encontrado em {{server}}",
-          "copilotSignedOutHelp": "Execute copilot login em {{server}} e clique em Atualizar uso aqui."
         },
         "TerminalConfigImport": {
           "applyFailed": "Falha ao aplicar configurações"
@@ -19053,14 +17974,6 @@
                 "msgTypecheckPasses": "O typecheck passou. Seguindo agora para a rota de login."
               },
               "UsageAccountsCard": {
-                "6986b36708": "Exiba limites de taxa e troque de conta em linha.",
-                "d90d2e1f6d": "Acompanhe o uso da sessão e semanal.",
-                "8919321417": "Falha ao entrar no Codex.",
-                "c7b90c140b": "Conta do Codex adicionada.",
-                "4e71d72912": "Falha ao entrar no Claude.",
-                "9ddeb558f9": "Conta do Claude adicionada.",
-                "29d0653961": "Entrar",
-                "945865332e": "Entrando",
                 "accountStatusUnknown": "Status da conta desconhecido"
               },
               "UsagePage": {
@@ -19604,17 +18517,6 @@
           "rangeLast90Days": "Últimos 90 dias",
           "rangeAllTime": "Todo o período"
         },
-        "GrokUsagePane": {
-          "g8h9i0j1k2": "Uso do Grok",
-          "b2d3e4f5c6": "Créditos de assinatura semanal do OAuth da CLI do Grok (~/.grok/auth.json). Mesma origem da barra de status.",
-          "c3e4f5a6b7": "Configurar em Contas",
-          "h9i0j1k2l3": " • {{value0}}",
-          "i0j1k2l3m4": "Atualizar uso do Grok",
-          "d4f5a6b7c8": "Atualizar",
-          "e5a6b7c8d9": "Créditos semanais usados",
-          "f6b7c8d9e0": "Reinício do período de faturamento",
-          "a7b8c9d0e1": "Configurações da conta do Grok"
-        },
         "usage": {
           "overview": {
             "model": {
@@ -19661,7 +18563,6 @@
           "search": {
             "cb6a9f0334": "cache",
             "eaf251e183": "tokens",
-            "6953af58e6": "opencode",
             "b77826fca3": "codex",
             "e9dc37d889": "claude",
             "8efeae0b22": "rastreamento",
@@ -19671,14 +18572,7 @@
             "0bba8ca244": "estatísticas",
             "0e2a0b6431": "uso",
             "372debfac0": "estatísticas",
-            "26bb901fcd": "Estatísticas do Orca, além de análise de tokens do Claude, Codex, OpenCode e uso de assinatura do Grok.",
-            "cb2430ae6a": "Estatísticas e Uso",
-            "f8a1b2c3d4": "grok",
-            "e7f0a1b2c3": "assinatura",
-            "d6e9f0a1b2": "créditos",
-            "a3b6c7d8e9": "uso do grok",
-            "9f2a3b4c5d": "xai",
-            "museKeyword": "muse"
+            "cb2430ae6a": "Estatísticas e Uso"
           }
         },
         "UsageOverviewPane": {
@@ -19710,11 +18604,8 @@
           "1c96f433e2": "Tempo que os agentes trabalharam",
           "9dbec9e675": "Agentes iniciados",
           "73ed07859c": "Inicie seu primeiro agente para começar a rastrear",
-          "1e696db2f6": "OpenCode",
           "7d26110cea": "Codex",
           "85457c02fe": "Claude",
-          "b2cf4310ce": "Visão Geral",
-          "grokUsageTab": "Grok",
           "trackingSince": "Rastreando desde {{value0}}"
         },
         "ShareUsageCard": {
@@ -23454,10 +22345,6 @@
           "1ec01cef03": "Interrompido pelo usuário"
         }
       },
-      "CodexRestartChip": {
-        "c72a5fb234": "Reiniciar",
-        "6133594b12": "Manter conta antiga"
-      },
       "notification": {
         "sound": {
           "options": {
@@ -23657,8 +22544,7 @@
         },
         "PluginListRow": {
           "official": "Oficial"
-        },
-        "PluginListGroup": {}
+        }
       },
       "native": {
         "chat": {
@@ -26343,9 +25229,6 @@
         "you": "Você"
       },
       "usageLimitActions": {
-        "switchAccount": "Trocar de conta",
-        "addAccount": "Adicionar conta…",
-        "accountUnavailable": "Este chat não pode ser transferido para outra conta. Passe-o para outro agente.",
         "copyTruncated": "O texto copiado foi encurtado para caber em {{count}} caracteres.",
         "copyFailed": "Não foi possível copiar o erro.",
         "cancelAt": "Não continuar em {{time}}",
@@ -26386,13 +25269,7 @@
         "statusHasUsageAutoScheduled": "{{agent}} tem cota de uso novamente. A continuação automática está agendada. Abra “Mais ações” para cancelá-la.",
         "statusCanContinueNowAutoScheduled": "{{agent}} pode continuar agora. A continuação automática está agendada. Abra “Mais ações” para cancelá-la.",
         "statusAccountOutOfQuotaAuto": "{{account}} está sem cota até {{time}}. O Orca programou a continuação deste chat para {{autoTime}}.",
-        "statusUnnamedAccountOutOfQuotaAuto": "Essa conta está sem cota até {{time}}. O Orca programou a continuação deste chat para {{autoTime}}.",
-        "continueAutomatically": "Continuar automaticamente",
-        "switchingAutomatically": "Trocando de conta automaticamente",
-        "continuesAt": "Continua às {{time}}",
-        "switchAccountsAutomatically": "Trocar de conta automaticamente",
-        "resumeOnReset": "Retomar quando o uso redefinir",
-        "resumeOnResetAt": "Retomar quando o uso redefinir ({{time}})"
+        "statusUnnamedAccountOutOfQuotaAuto": "Essa conta está sem cota até {{time}}. O Orca programou a continuação deste chat para {{autoTime}}."
       },
       "usageLimitAutoContinue": {
         "cancelFailed": "Não foi possível cancelar a continuação automática. Tente novamente.",
@@ -26402,23 +25279,7 @@
       "creationChatNotOpened": "O worktree está pronto, mas o chat não pôde ser aberto. Tente abri-lo novamente com sua mensagem.",
       "usage": {
         "description": "Mostrar a conta e o uso deste chat",
-        "loading": "Carregando o uso de {{provider}}…",
-        "failed": "Não foi possível carregar o uso de {{provider}}.",
-        "codexVersion": "Esta versão do Codex não informa o uso. Atualize o Codex.",
-        "apiKeyAuth": "O uso do Codex não está disponível com uma chave de API. Faça login no Codex com uma conta ChatGPT para visualizar o uso.",
-        "title": "Uso de {{provider}}",
-        "account": "Conta usada por este chat",
-        "retry": "Tentar novamente",
-        "resetFailed": "Os limites do Codex não puderam ser redefinidos. Tente novamente.",
-        "confirmReset": "Isso usa um crédito de redefinição do limite de taxa do Codex para {{account}} e redefine imediatamente o limite de uso atual da conta.",
         "sharedAccount": "Conta compartilhada atual",
-        "outcome": {
-          "reset": "Os limites do Codex foram redefinidos.",
-          "nothingToReset": "Nada para redefinir agora.",
-          "noCredit": "Não há créditos de redefinição do Codex nesta conta.",
-          "alreadyRedeemed": "Esse crédito de redefinição já foi usado."
-        },
-        "noQuota": "A cota não está disponível para esta conta.",
         "claudeAccount": "Conta do Claude",
         "googleAccount": "Conta do Google salva",
         "customAuth": "Chave de API ou endpoint personalizado",
@@ -27288,7 +26149,6 @@
         "composerSpellcheckSearchAutocorrect": "correção automática",
         "usageLimitContinueUnsupported": "Atualize o Orca em {{host}} para alterar esta configuração lá.",
         "usageLimitContinueUpdateFailed": "Não foi possível atualizar a configuração em {{host}}.",
-        "usageLimitContinueForcedBySwitching": "Sempre ativado enquanto Trocar de conta automaticamente estiver ativado.",
         "idleCompactionTitle": "Compactar chats ociosos do Claude",
         "idleCompactionCopy": "Quando um chat do Claude com mais de 200 mil tokens fica ocioso por quase uma hora, ele é compactado antes que o cache de prompt do Claude expire, reduzindo bastante o custo de uso na sua próxima mensagem. O Claude Code faz o mesmo no terminal.",
         "idleCompactionSearchCompact": "compactar",
@@ -27961,10 +26821,6 @@
         "styleDim": "Esmaecido",
         "styleNone": "Nenhum"
       },
-      "accounts": {
-        "hostBadgeShowing": "Mostrando contas de {{value0}}.",
-        "hostBadgeLocalUnchanged": "As contas neste computador permanecem inalteradas."
-      },
       "integrations": {
         "hostBadgeShowing": "Mostrando integrações de {{value0}}.",
         "hostBadgeLocalUnchanged": "Os logins neste computador permanecem inalterados."
@@ -28479,33 +27335,7 @@
   },
   "terminal": {
     "codexRestart": {
-      "sharedWindowsHistory": "O Orca não pode reiniciar o Codex com segurança no Windows quando o histórico é compartilhado. Tente usar “Reiniciar” novamente ou abra um novo painel do Codex com a conta selecionada.",
-      "title": "Conta do Codex alterada",
-      "keepOld": "Manter antiga",
-      "cancel": "Cancelar",
-      "restarting": "Reiniciando…",
-      "restartAllCount": "Reiniciar tudo ({{count}})",
-      "confirmTitle_one": "Reiniciar {{count}} sessão do Codex?",
-      "confirmTitle_many": "Reiniciar {{count}} sessões do Codex?",
-      "confirmTitle_other": "Reiniciar {{count}} sessões do Codex?",
-      "confirmWorkspaces_one": "{{count}} espaço de trabalho",
-      "confirmWorkspaces_many": "{{count}} espaços de trabalho",
-      "confirmWorkspaces_other": "{{count}} espaços de trabalho",
-      "confirmFreshSessions_one": "{{count}} inicia um novo chat",
-      "confirmFreshSessions_many": "{{count}} iniciam um novo chat",
-      "confirmFreshSessions_other": "{{count}} iniciam um novo chat",
-      "confirmBusySessions": "{{count}} em uso",
-      "confirmActivityUnverified": "Atividade não verificada",
-      "confirmRunningTasksMayStop": "Tarefas em execução podem parar",
-      "bulkRestarting_one": "Reiniciando {{count}} sessão do Codex em {{account}}.",
-      "bulkRestarting_many": "Reiniciando {{count}} sessões do Codex em {{account}}.",
-      "bulkRestarting_other": "Reiniciando {{count}} sessões do Codex em {{account}}.",
-      "bulkDeferredRemoteNote_one": "{{count}} sessão remota será reiniciada ao ser aberta.",
-      "bulkDeferredRemoteNote_many": "{{count}} sessões remotas serão reiniciadas ao serem abertas.",
-      "bulkDeferredRemoteNote_other": "{{count}} sessões remotas serão reiniciadas ao serem abertas.",
-      "bulkQueuedRemote_one": "{{count}} sessão remota do Codex na fila para reiniciar em {{account}} ao ser aberta.",
-      "bulkQueuedRemote_many": "{{count}} sessões remotas do Codex na fila para reiniciar em {{account}} ao serem abertas.",
-      "bulkQueuedRemote_other": "{{count}} sessões remotas do Codex na fila para reiniciar em {{account}} ao serem abertas."
+      "sharedWindowsHistory": "O Orca não pode reiniciar o Codex com segurança no Windows quando o histórico é compartilhado. Tente usar “Reiniciar” novamente ou abra um novo painel do Codex com a conta selecionada."
     },
     "recentImages": {
       "pasted": "Imagem colada",
@@ -28557,12 +27387,6 @@
     },
     "paneMove": {
       "failed": "Não foi possível mover o painel para uma nova aba."
-    },
-    "claudeOldTerminalBanner": {
-      "title": "Este terminal foi aberto antes da atualização de contas do Claude no Orca, então o claude aqui usa o login do Padrão do sistema.",
-      "dialogTitle": "Por que o claude aqui não usa a conta selecionada",
-      "dialogDescription": "O Orca agora mantém cada conta do Claude em sua própria pasta, e o claude em um novo terminal usa a conta que você selecionar.",
-      "dialogCause": "Terminais abertos antes desta atualização não fazem isso, então o claude aqui usa o login do Padrão do sistema. Abra um novo terminal para usar a conta selecionada."
     },
     "claudeDiffPanelNotice": {
       "title": "O Claude Code pode abrir seu próprio painel de diferenças ao lado do chat em terminais largos. Esse painel pertence ao Claude, não ao Orca.",
@@ -28761,7 +27585,6 @@
       "description": "Os agentes lá usam as contas padrão do Claude e do Codex da distribuição até que o Orca no WSL seja atualizado."
     },
     "antigravity": {
-      "chatCancel": "Cancelar",
       "chatCopyLink": "Copiar link de login",
       "chatCopyFailed": "Não foi possível copiar o link.",
       "chatStarting": "Iniciando login…",
@@ -28772,77 +27595,20 @@
       "chatExpired": "O tempo para entrar esgotou. Tente novamente.",
       "chatFailed": "Falha ao entrar. Tente novamente.",
       "chatReadFailed": "Não foi possível verificar o login em {{host}}.",
-      "retry": "Tentar novamente",
-      "changed": "A conta nativa mudou. Selecione uma conta salva novamente antes de iniciar o agy.",
-      "refresh": "Atualizar contas",
       "saved": "Conta Google salva",
-      "remove": "Remover",
-      "searchDescription": "Salve e selecione contas Google nativas do agy no host de execução.",
-      "title": "Antigravity",
-      "keyword": {
-        "antigravity": "antigravity",
-        "agy": "agy",
-        "google": "google",
-        "accounts": "contas"
-      },
       "personal": "Conta Google",
       "enterprise": "Gemini Enterprise",
-      "gcpProject": "Projeto do Google Cloud",
-      "projectPlaceholder": "meu-id-de-projeto",
-      "locationPlaceholder": "us-central1",
-      "settingsIncomplete": "Escolha um tipo de conta Antigravity e informe seu projeto e local do Google Cloud.",
-      "settingsLoadFailed": "O Orca não conseguiu carregar suas configurações de login do Antigravity. Tente novamente.",
-      "settingsSaveFailed": "O Orca não conseguiu salvar suas configurações de login do Antigravity. Tente novamente.",
-      "windowsChanged": "A conta padrão do host foi alterada. Selecione uma conta salva para aplicá-la novamente.",
       "switched": "Conta alterada para {{account}}",
       "switchedDescription": "Novos chats já usam essa conta. Os chats com um turno em andamento mudam de conta na próxima mensagem.",
       "switchFailedToast": "Falha ao atualizar a conta do Antigravity.",
-      "fd47b5a5dd": "Contas do Antigravity",
       "personalOption": "Seu plano pessoal do Google AI",
       "enterpriseOption": "Licença da sua organização",
       "apiKeyOption": "Uma chave do Google AI Studio",
       "agentPlatformOption": "Seu login do gcloud (ADC)",
       "apiKey": "Chave de API do Gemini",
       "agentPlatform": "Google Agent Platform",
-      "projectFromGcloud": "Do gcloud",
-      "locationGlobal": "global",
-      "adcHint": "Opcional. O Orca usa seu projeto do gcloud e o local global. Execute gcloud auth application-default login uma vez antes.",
-      "apiKeySaveFailed": "O Orca não conseguiu salvar a chave. Tente novamente.",
-      "apiKeySaved": "Chave salva neste host, criptografada.",
-      "apiKeyFromEnvironment": "Usando GEMINI_API_KEY do seu ambiente. Cole uma chave para usar outra.",
-      "apiKeyLabel": "Chave de API do Gemini",
-      "apiKeyPlaceholder": "Cole sua chave de API",
-      "apiKeySave": "Salvar",
-      "apiKeyReplace": "Substituir chave",
-      "apiKeyRemove": "Remover",
-      "apiKeyGet": "Obter chave de API",
-      "location": "Localização",
       "signInEllipsis": "Entrar…",
-      "loadFailed": "Não foi possível carregar as contas do agy",
-      "loading": "Carregando contas…",
-      "notSignedIn": "Não conectado",
-      "runAgy": "Execute agy neste host para entrar",
-      "signInHelp": "Ajuda para entrar",
-      "currentLogin": "Login atual do agy",
-      "currentNotSaved": "Login atual do agy · não salvo",
-      "noEmailNotSaved": "agy não informou um e-mail · não salvo",
-      "adcAuth": "AGY_ADC_AUTH está definido, então o agy e os chats usam o gcloud · remova-o para usar uma conta Google",
-      "adcAuthTerminal": "AGY_ADC_AUTH está definido, então o agy no terminal usa o gcloud · remova-o para usar uma conta Google",
-      "adcTitle": "Credenciais do gcloud",
-      "environment": "Ambiente",
-      "googleLogin": "Login do Google",
-      "expired": "Expirado",
-      "expiredUnused": "Expirou em {{date}} · não salvo",
-      "expiredOn": "Expirou em {{date}}",
       "signInAgain": "Entrar novamente",
-      "saveShort": "Salvar",
-      "chatTitle": "Chat do Antigravity",
-      "terminalTitle": "agy no terminal",
-      "terminalDescription": "Usa as contas salvas do próprio agy. A troca vale para novas sessões do agy.",
-      "addAccountHelp": "Para adicionar uma conta, execute /logout no agy, entre novamente e depois salve-a aqui.",
-      "description": "Chats e agy compartilham contas Google. Chats também podem usar uma chave de API Gemini ou gcloud.",
-      "descriptionWindows": "Chats e agy compartilham contas Google. A troca altera o login padrão do agy no host. Chats também podem usar uma chave de API Gemini ou gcloud.",
-      "signInGoogle": "Entrar com Google",
       "chatCancelSignIn": "Cancelar login",
       "chatCopied": "Copiado",
       "chatCopySignInLink": "Copiar o link de login",
@@ -28850,17 +27616,8 @@
       "chatOtherWindow": "O login está em andamento em outra janela.",
       "chatPasteCode": "Cole o código",
       "chatPasteCodeLabel": "O código que o Google mostra depois que você entra, ou o endereço dessa página",
-      "launchesUse": "Novas execuções do agy usam esta conta",
       "chatBillingDetail": "pagamento por uso",
       "chatBillingShort": "GCP",
-      "loginNow": "Login atual do agy",
-      "signedInUnread": "O agy está conectado",
-      "unreadDetail": "Mostre a conta para ver qual é. O macOS pode pedir que você permita o acesso às Chaves.",
-      "showAccount": "Mostrar conta",
-      "agyCli": "agy CLI",
-      "agyUpdateAvailable": "v{{installed}} · v{{latest}} disponível",
-      "agyNotInstalled": "Não instalada neste host.",
-      "agyInstallLink": "Instale com o instalador do Google",
       "switchSessions": {
         "bodyFresh": "1 sessão do Antigravity ainda está em execução em {{previous}}. O Orca não sabe qual é a conversa dela, então reiniciar inicia uma nova em {{next}}. Uma sessão ocupada interrompe o que está fazendo e reinicia agora.",
         "body_one": "{{count}} sessão do Antigravity ainda está em execução em {{previous}}. Ao reiniciar, a conversa continua em {{next}}. As sessões ocupadas interrompem o que estão fazendo e reiniciam agora.",
@@ -28888,27 +27645,12 @@
         "freshRestarts_other": "{{count}} sessões iniciam novas conversas, porque o Orca não sabe em quais elas estavam.",
         "freshRestarts_many": "{{count}} sessões iniciam novas conversas, porque o Orca não sabe em quais elas estavam."
       },
-      "openSwitcherAria": "Abrir detalhes do Antigravity e alternador de contas",
-      "lastReadAgo": "Última leitura {{time}}",
       "gateway": "Gateway configurado",
       "gatewayOption": "Seu gateway Antigravity configurado",
       "selectedAccount": "a conta selecionada",
       "terminalAccountFallbackActual": "O Antigravity abriu com {{account}}",
       "terminalAccountFallbackCurrent": "O Antigravity abriu sem trocar de conta",
       "terminalAccountFallbackDescription": "Não foi possível usar {{selected}}: {{reason}}",
-      "errors": {
-        "accountsLoadFailed": "Não foi possível carregar as contas do Antigravity.",
-        "missingGcpFields": "Insira um projeto e uma localização do Google Cloud."
-      },
-      "addAdc": "Este host usa gcloud. Remova a variável AGY_ADC_AUTH para adicionar uma conta do Google.",
-      "addCheck": "Verificando disponibilidade de login do Antigravity…",
-      "replaceKeyMenu": "Substituir chave…",
-      "editSettingsMenu": "Editar configurações…",
-      "useGoogleInstead": "Usar conta do Google em vez disso",
-      "chatsUseKey": "Novos chats usam esta chave",
-      "chatsUseLogin": "Novos chats usam este login",
-      "terminalUses": "O agy no terminal usa esta conta",
-      "chatsUseActive": "Novos chats usam a conta ativa",
       "verificationTitle": "Verificação da conta necessária",
       "verificationOpenedBody": "Terminou a verificação no navegador? Entre novamente para concluir a configuração ou solicite um novo link.",
       "verificationBody": "O Google exige verificação para este plano do Antigravity. Conclua a verificação do Google no navegador e entre novamente.",
@@ -28918,30 +27660,15 @@
       "googleVerificationHelp": "Ajuda com a verificação do Google",
       "copyVerificationLink": "Copiar link",
       "verificationLinkMeta": "{{host}} · Os links de verificação expiram após alguns minutos.",
-      "dismissVerification": "Dispensar",
-      "addExpired": "Faça login novamente na conta expirada primeiro.",
-      "addInstall": "Instale a CLI agy neste host para adicionar uma conta.",
-      "addPlatform": "Use agy em um terminal para fazer login neste host.",
-      "addWsl": "Faça login com agy no seu terminal WSL para adicionar uma conta."
+      "dismissVerification": "Dispensar"
     },
     "claude": {
-      "added": "Conta adicionada. Selecione-a para usar no próximo Claude que iniciar.",
-      "nextLaunch": "{{value0}} → {{value1}}. O próximo Claude que você iniciar usará essa conta. Sessões em execução mantêm suas contas.",
       "systemDefault": "Padrão do sistema",
       "unnamedAccount": "Conta do Claude",
-      "systemDefaultNamed": "Padrão do sistema: {{value0}}",
-      "systemDefaultMissingSignIn": "Nenhum login do Claude foi encontrado para {{value0}}.",
-      "systemDefaultExpiredSignIn": "O login do Claude para {{value0}} precisa de um novo login.",
-      "systemDefaultIsSaved": "O Padrão do sistema está conectado como {{value0}}, que também é uma conta salva. Uma versão anterior do Orca pode ter copiado esse login para lá. Se não for seu próprio login, selecione Padrão do sistema e execute claude /login.",
-      "systemDefaultIsSavedDismiss": "Dispensar",
       "signInRequired": "Entre novamente para usar esta conta",
-      "signInAgain": "Entrar novamente",
       "usageSignInLabel": "Entrar novamente",
       "usageSignInMessage": "Esta conta precisa de um novo login.",
       "signIn": "Entrar",
-      "moreSignInOptions": "Mais opções de login",
-      "copySignInLink": "Copiar link de login",
-      "signInLinkCopyFailed": "Não foi possível copiar o link.",
       "switchSessions": {
         "title": "Conta alterada para {{account}}",
         "dontAskAgain": "Não perguntar novamente (reiniciar automaticamente)",
@@ -28954,13 +27681,6 @@
         "idle": "Ociosa",
         "settingTitle": "Terminais do Claude em execução",
         "settingDescription": "Sessões ociosas retomam na nova conta. Você pode reiniciar sessões ocupadas manualmente.",
-        "keyword": {
-          "restart": "reiniciar",
-          "running": "em execução"
-        },
-        "settingAsk": "Reiniciar sessões inativas",
-        "settingRestart": "Sempre reiniciar",
-        "settingKeep": "Nunca reiniciar",
         "restartingOne": "Reiniciando 1 sessão do Claude em {{account}}",
         "restartingOther": "Reiniciando {{count}} sessões do Claude em {{account}}",
         "groupOnAccount": "Em execução em {{account}}",
@@ -29003,80 +27723,16 @@
         "restartNowOther": "Reiniciar {{count}}",
         "reasonHooksOff": "Os hooks de status do Claude estão desativados"
       },
-      "oauthUsage": {
-        "title": "Verificar uso do Claude",
-        "description": "Use seu login do Claude Code para consultar uso, créditos e contas inativas. Desative para usar apenas leituras do terminal.",
-        "about": "Sobre a verificação de uso do Claude"
-      },
       "organizationSuffix": "Organização ···{{suffix}}",
-      "personalOrganization": "Pessoal",
       "signedInAsOther": "Conectado como {{value0}} em vez desta conta. Entre novamente para usar esta conta",
-      "signedInAsOtherInfo": "Atenção necessária · Conectado como {{value0}} em vez desta conta",
       "signedInAsOtherShort": "Conectado como {{value0}} em vez desta conta"
     },
     "codex": {
-      "usageSignInLabel": "Desconectado",
-      "usageSignInMessage": "Entre para ver o uso.",
-      "usageSignInSettingsMessage": "Abra Configurações → Contas para entrar.",
-      "signInAgain": "Entrar novamente"
-    },
-    "managedData": {
-      "description": "Execute este comando no host do Orca. Sua escolha vale para novas inicializações explícitas nele. Relay SSH direto e inicializações no WSL hospedado no Windows usam suas próprias credenciais.",
-      "copied": "Copiado",
-      "add": "Copiar comando de configuração",
-      "refresh": "Atualizar contas",
-      "upgrade": "Se as contas não aparecerem, atualize ou reinicie o host do Orca.",
-      "system": "Padrão do sistema",
-      "remove": "Remover",
-      "removeTitle": "Remover conta gerenciada?",
-      "removeDescription": "Primeiro, pare os agentes que usam este perfil. A remoção exclui as credenciais salvas e os dados de conversas. Seu login do sistema permanece igual.",
-      "cancel": "Cancelar"
-    },
-    "hostSignIn": {
-      "pasteCodeHelp": "Após entrar, a página mostra um código. Cole-o aqui.",
-      "continue": "Continuar",
-      "starting": "Iniciando login em {{host}}…",
-      "verifying": "Concluindo login em {{host}}…",
-      "waiting": "Abra esta página neste dispositivo e entre. A conta é salva em {{host}}.",
-      "copyLink": "Copiar link",
-      "open": "Abrir",
-      "enterCode": "Insira este código nessa página:",
-      "copyCode": "Copiar código",
-      "cancelFailed": "Ainda não foi possível contatar o servidor para cancelar.",
-      "cancel": "Cancelar",
-      "errors": {
-        "ownerSilent": "O dispositivo que iniciou este login parou de responder.",
-        "superseded": "Uma alteração de conta neste host interrompeu o login. Inicie novamente.",
-        "noPrompt": "O comando de login do servidor não mostrou um link de login em um minuto. Atualize o Orca no servidor e tente novamente.",
-        "failed": "Falha no login. Tente novamente."
-      }
-    },
-    "remoteCodexAddFailed": "Não foi possível adicionar uma conta do Codex em {{value0}}.",
-    "selection": {
-      "claudeRemoteWslDefaultUnavailable": "Ainda não é possível voltar a usar a conta padrão do sistema para o Claude no WSL deste host por aqui.",
-      "claudeSwitchesHostOnly": "Alterna apenas o host. O WSL mantém sua conta Claude atual.",
-      "claudeWslLanesNotReset": "As contas Claude do WSL ainda não podem ser redefinidas aqui.",
-      "codexSystemDefaultIncludingWsl": "Usar o login do Codex em {{value0}}, incluindo o WSL.",
-      "systemDefaultIncludingWsl": "{{value0}} · incluindo o WSL"
+      "usageSignInLabel": "Desconectado"
     },
     "rename": {
-      "action": "Renomear",
       "unsupportedHost": "Atualize o Orca em {{host}} para alterar esta configuração lá.",
-      "inputLabel": "Nome da conta",
       "unsupportedHostNoName": "Atualize o Orca no servidor remoto para alterar essa configuração lá."
-    },
-    "lastSignedInTooltip": "Último login: {{value0}}",
-    "search": {
-      "noMatches": "Nenhuma conta corresponde a “{{value0}}”",
-      "clear": "Limpar busca",
-      "clearButton": "Limpar",
-      "resultsStatus": "{{value0}} de {{value1}} contas"
-    },
-    "order": {
-      "handle": "Reordenar {{account}}",
-      "moveDown": "Mover para baixo",
-      "moveUp": "Mover para cima",
-      "saveFailed": "Não foi possível salvar a ordem das contas"
     },
     "automaticSwitchReason": {
       "noOtherAccount": "{{agent}} ficou sem uso disponível. Você só tem uma conta {{agent}} salva, portanto não há outra conta para alternar.",
@@ -29090,66 +27746,6 @@
       "onwardMoved": "{{from}} não está conectado. Alternado para {{to}}.",
       "onwardStopped": "{{from}} não está conectado e nenhuma outra conta de {{agent}} está pronta. Entre em {{from}} para continuar.",
       "staysOnProfile": "Este chat permanece em {{from}}. Novos chats usam {{to}}."
-    },
-    "automaticSwitch": {
-      "saveFailed": "Não foi possível salvar a troca automática de contas",
-      "title": "Trocar de conta automaticamente"
-    },
-    "pause": {
-      "pause": "Pausar conta na troca automática",
-      "resume": "Retomar conta na troca automática",
-      "badge": "Pausada",
-      "badgeTooltip": "Pausada na troca automática"
-    },
-    "rowMenu": {
-      "moreActions": "Mais ações",
-      "moreActionsFor": "Mais ações para {{label}}",
-      "remove": "Remover…"
-    },
-    "usageRead": {
-      "updatesOnRun": "Atualiza na próxima vez que {{agent}} for executado.",
-      "reading": "Lendo uso…",
-      "failed": "O Orca não conseguiu ler o uso desta conta",
-      "signInHold": "Entre nesta conta novamente para ler o uso",
-      "unsupportedSignIn": "O uso aparece apenas para logins do Google",
-      "oldAgy": "Atualize o agy para ler o uso desta conta",
-      "notReadInactive": "Atualiza quando esta conta está ativa"
-    },
-    "directory": {
-      "active": "Ativa",
-      "addProvider": "Adicionar conta {{provider}}",
-      "auto": "Tentar a próxima conta elegível quando um limite de uso for atingido.",
-      "autoShort": "Troca automática",
-      "busy": "Aguarde a conclusão da atualização da conta.",
-      "checkWsl": "Verificando disponibilidade do WSL…",
-      "codexSessions": "Apenas novas sessões do Codex usam a conta selecionada.",
-      "details": "Detalhes",
-      "done": "Concluído",
-      "include": "Incluir na troca automática",
-      "keep": "As sessões em execução permanecem na conta anterior.",
-      "loadError": "Não foi possível carregar as contas",
-      "loading": "Carregando contas…",
-      "more": "Mais provedores",
-      "multiple": "{{value0}} ativas",
-      "noWsl": "O WSL não está disponível neste host.",
-      "order": "Arraste para definir a prioridade. Você ainda pode trocar para contas pausadas manualmente.",
-      "pending": "Conclua ou cancele o login atual primeiro.",
-      "reapply": "Reaplicar conta",
-      "refresh": "Atualizar uso do Claude e do Codex",
-      "restart": "As sessões elegíveis são reiniciadas na nova conta, interrompendo qualquer trabalho em andamento.",
-      "restartAgy": "Sessões ocupadas interrompem o trabalho e reiniciam. Sessões sem um chat salvo iniciam um novo.",
-      "retry": "Tentar novamente",
-      "search": "Pesquisar todos os provedores e contas",
-      "searchShort": "Pesquisar contas",
-      "selected": "Contas atuais",
-      "settings": "Configurações de {{provider}}",
-      "signInClaude": "Entrar com Claude",
-      "signInCodex": "Entrar com Codex",
-      "switch": "Trocar",
-      "usageOnly": "Somente uso",
-      "openBrowser": "Abrir navegador",
-      "approveAccess": "O Orca adiciona a conta após você autorizar o acesso.",
-      "googleCode": "Digite o código do Google"
     }
   },
   "fileSearch": {
@@ -31648,7 +30244,6 @@
         "cancel": "Cancelar",
         "cancelRunning": "Cancelar geração",
         "signedOut": "{{agent}} não está conectado. Entre nele e tente de novo.",
-        "signIn": "Entrar",
         "signInAgent": "Entrar em {{agent}}",
         "usageLimit": "{{agent}} atingiu o limite de uso. Tente mais tarde.",
         "noImage": "{{agent}} não gerou uma imagem. Tente reformular a descrição.",
@@ -31657,7 +30252,6 @@
         "failed": "{{agent}} não conseguiu gerar uma imagem. Tente de novo.",
         "face": "Gerar uma imagem",
         "agent": "Gerar com {{agent}}",
-        "setupAgents": "Configure o Codex, o Grok ou o Antigravity para gerar imagens.",
         "signInForPicture": "Entre para gerar uma imagem"
       },
       "intake": {
@@ -32525,11 +31119,6 @@
       "importSetupFile": "Importar arquivo de configuração"
     },
     "apps": {
-      "paste": {
-        "remoteSignIn": "Login remoto",
-        "title": "Entrando em outro computador?",
-        "line": "Entre no {{app}} lá, depois copie o endereço da página que não carregou."
-      },
       "searchAdded": "Pesquisar apps adicionados",
       "filters": "Filtros de apps",
       "composio": {
@@ -32549,35 +31138,6 @@
         "keyStored": "Guardada neste computador; os bots nunca a veem. O Composio guarda seus logins nos apps.",
         "addKey": "Adicionar chave e continuar",
         "keyStoredOnHost": "Guardada em {{host}}; os bots nunca a veem. O Composio guarda seus logins nos apps."
-      },
-      "mcp": {
-        "addTitle": "Adicionar {{app}}",
-        "advanced": "Avançado",
-        "datadog": {
-          "siteLabel": "Site do Datadog"
-        },
-        "elsewhereLine": "Foi adicionado em {{place}}. Remova-o em Gerenciar para adicionar outro.",
-        "elsewhereOther": "Remova-o em Gerenciar para adicionar outro.",
-        "elsewhereTitle": "{{app}} já está em {{bot}}",
-        "gitlab": {
-          "hostHint": "Para instalações autogerenciadas ou Dedicated. Deixe em branco para GitLab.com.",
-          "hostLabel": "Endereço do GitLab (opcional)"
-        },
-        "intercom": {
-          "siteLabel": "Região do Intercom"
-        },
-        "hostInvalid": "Digite um nome de host, como {{example}}.",
-        "place": {
-          "unitedStates": "Estados Unidos",
-          "australia": "Austrália",
-          "europe": "Europa",
-          "japan": "Japão",
-          "unitedKingdom": "Reino Unido",
-          "usCentral": "Centro dos EUA",
-          "usEast": "Leste dos EUA",
-          "usWest": "Oeste dos EUA"
-        },
-        "adding": "Adicionando {{app}}…"
       },
       "line": {
         "vercel": "Verifique implantações e leia os logs delas",
@@ -32650,13 +31210,7 @@
         "how": "{{bot}} configura isso com você no chat: pergunta o que deve iniciá-lo, depois dá o endereço para chamar."
       },
       "custom": {
-        "name": "Personalizado",
-        "rowLine": "Qualquer servidor MCP",
-        "title": "Adicionar um app por URL",
-        "line": "Qualquer servidor MCP que o {{bot}} deva usar",
-        "failedLine": "{{app}} está em {{bot}}, mas o login não foi feito. Tente novamente ou remova-o em Configurações › Ferramentas.",
-        "done": "{{app}} está em {{bot}}",
-        "doneLine": "{{bot}} pode usar as ferramentas dele a partir do próximo turno."
+        "name": "Personalizado"
       },
       "category": {
         "coding": "Programação",
@@ -32673,7 +31227,6 @@
       "closeKeepsSigningIn": "O login continua no seu navegador",
       "openPageAgain": "Abrir a página novamente",
       "couldNotSignIn": "Não foi possível entrar no {{app}}",
-      "done": "Pronto",
       "back": "Voltar",
       "signInAllow": "Entre no {{app}} e permita o acesso.",
       "viaComposio": "via Composio",
@@ -32681,15 +31234,11 @@
       "searchComposio": "Buscar apps do Composio",
       "search": "Buscar apps",
       "categories": "Categorias",
-      "addByUrl": "Adicionar por URL",
       "noMatch": "Nenhum app corresponde a “{{query}}”.",
       "noMatchMine": "Nada em {{bot}} corresponde a “{{query}}”.",
       "noMatchCategory": "Nada em {{category}} corresponde a “{{query}}”.",
       "searchAll": "Buscar todos os apps",
       "unsupported": "Este app ainda não é compatível",
-      "cantReach": "Não é possível acessar {{app}}",
-      "accessNotAllowed": "O acesso não foi permitido.",
-      "signInExpired": "O login expirou.",
       "startupFailedTag": "Falhou"
     },
     "row": {
@@ -34619,7 +33168,6 @@
       "notDelivered": "\"{{automation}}\" não conseguiu entregar o resultado."
     },
     "tools": {
-      "pasteInvalid": "O conteúdo colado é inválido.",
       "checkUnfinished": "A verificação não terminou. Verifique de novo para tentar outra vez.",
       "signIn": {
         "notThisSignIn": "Esse endereço não corresponde a este login. Cole o endereço da página em que você chegou."
@@ -34818,34 +33366,18 @@
       "copyDetails": "Copiar detalhes"
     },
     "toolApp": {
-      "address": "Endereço",
-      "checkAgain": "Verificar novamente",
       "needsSignIn": "Precisa de login",
-      "people": "Pessoas",
-      "peopleNote": "Qualquer pessoa que puder pedir algo a {{bot}} pode usá-lo",
-      "remove": "Remover",
-      "removeNamed": "Remover {{app}}",
-      "removeNote": "{{bot}} não pode mais usar {{app}}. Você pode adicionar de novo a qualquer momento.",
-      "removeTitle": "Remover {{app}}?",
       "signIn": "Entrar",
       "signInAgain": "Entrar novamente",
-      "signInHeld": "Guardado pelo {{agent}}",
-      "signInLabel": "Login",
-      "signInMissing": "{{agent}} não está conectado",
       "signedIn": "Conectado",
-      "unconfirmed": "Não confirmado",
-      "uses": "Usa",
-      "wontStart": "Não vai iniciar",
       "finishInBrowser": "Finalizar no navegador",
       "cantReach": "Inacessível",
-      "signInOrca": "Funciona com Claude e Codex",
       "finishing": "Finalizando login…",
       "updateHost": "Atualize o Orca em {{host}} para entrar em apps",
       "updateServer": "Atualize o Orca no servidor para entrar em apps",
       "updateHostShort": "Atualize o Orca em {{host}}",
       "updateServerShort": "Atualize o Orca no servidor",
-      "keyMissing": "A chave salva está faltando",
-      "enterKey": "Inserir chave"
+      "keyMissing": "A chave salva está faltando"
     },
     "workspaces": {
       "showMore": "Mostrar mais {{count}}",
@@ -36342,8 +34874,6 @@
       "unavailableOnPage": "Não disponível nesta página"
     },
     "usage": {
-      "blockedUntilReset": "Bloqueado até o limite {{window}} ser redefinido em {{duration}}",
-      "blockedUntilResetUnknown": "Bloqueado até o limite {{window}} ser redefinido",
       "cursorModelsPool": "Modelos do Cursor"
     }
   },

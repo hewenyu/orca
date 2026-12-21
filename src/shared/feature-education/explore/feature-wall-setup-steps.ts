@@ -16,8 +16,7 @@ export type FeatureWallSetupStep = {
 }
 
 export const FEATURE_WALL_SETUP_PARALLEL_WORK_STEP_IDS = [
-  'two-worktrees',
-  'browser'
+  'two-worktrees'
 ] as const satisfies readonly FeatureWallSetupStepId[]
 
 export type FeatureWallSetupSectionId = 'parallel-work' | 'setup'
@@ -29,13 +28,6 @@ export const FEATURE_WALL_SETUP_STEPS: readonly FeatureWallSetupStep[] = [
     subtitle: 'Work on two tasks at once',
     description:
       'Work in 2 different worktrees at once. Each one is isolated (even in the same project). Perfect for working on 2 features at once.'
-  },
-  {
-    id: 'browser',
-    name: "Use Orca's browser",
-    subtitle: "Use Orca's browser",
-    description:
-      'Browse your web app without leaving Orca. Grab any element and send its exact source and styles to an agent with one click.'
   },
   {
     id: 'notifications',
@@ -53,8 +45,7 @@ export const FEATURE_WALL_SETUP_STEPS: readonly FeatureWallSetupStep[] = [
     id: 'agent-capabilities',
     name: 'Give agents Orca skills',
     subtitle: 'Give agents Orca skills',
-    description:
-      "Install the skills agents use to drive Orca's browser, control your computer, and coordinate multi-step work."
+    description: 'Choose which local skills to install for agents.'
   },
   {
     id: 'task-sources',

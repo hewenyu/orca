@@ -39,11 +39,6 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     keys: ['serve service install', 'serve service status', 'serve service uninstall'],
     load: async () => (await import('../server/serve-service.js')).SERVE_SERVICE_HANDLERS
   },
-  {
-    name: 'account',
-    keys: ['account add', 'account list', 'account select', 'account rm'],
-    load: async () => (await import('../accounts/account.js')).ACCOUNT_HANDLERS
-  },
   AUTH_HANDLER_GROUP,
   {
     name: 'artifacts',
@@ -205,21 +200,6 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
       'computer set-value'
     ],
     load: async () => (await import('../computer/computer.js')).COMPUTER_HANDLERS
-  },
-  {
-    name: 'mcp-list',
-    keys: ['mcp list'],
-    load: async () => (await import('../mcp/mcp-list.js')).MCP_LIST_HANDLERS
-  },
-  {
-    name: 'mcp',
-    keys: ['mcp connect'],
-    load: async () => (await import('../mcp/mcp-connect.js')).MCP_HANDLERS
-  },
-  {
-    name: 'mcp-exec',
-    keys: ['mcp exec', 'mcp env'],
-    load: async () => (await import('../mcp/mcp-exec.js')).MCP_EXEC_HANDLERS
   },
   ...AGENT_HANDLER_GROUPS,
   ...BOT_HANDLER_GROUPS,

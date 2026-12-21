@@ -4,11 +4,6 @@ import { initializeSharedCodexServerRollout } from '../codex/app-server/shared-s
 import { prepareBunAotRuntimeForBoot, startBunAotRuntimeLifecycle } from '../ipc/bun-aot-runtime'
 import { shouldLoadRealtimeSchedulingGuard } from './linux-runtime/linux-rttime-limit'
 import {
-  attachRuntimeBrowserHost,
-  configureBrowserAutomationWhenHubLoads,
-  createAgentBrowserBridgeWithHub
-} from './browser-hub-startup'
-import {
   readLiveProcessMetricDetails,
   startPreGoneCrashSampling
 } from '../crash-reporting/process-exits/process-gone-diagnostics'
@@ -187,11 +182,8 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
           batch
         )
       },
-      attachBrowserHost: attachRuntimeBrowserHost,
       headlessServer: state.isServeMode
     }),
-    createAgentBrowserBridge: createAgentBrowserBridgeWithHub,
-    configureBrowserAutomation: configureBrowserAutomationWhenHubLoads,
     afterFirstWindowShown: runAfterFirstWindowShown,
     startThemeAndSpeech: (fallbackMs) => startThemeAndSpeech(store, fallbackMs),
     startCrashObservers: startProcessCrashObservers

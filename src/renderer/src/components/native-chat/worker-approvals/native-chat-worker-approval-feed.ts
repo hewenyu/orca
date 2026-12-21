@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { subscribeRuntimeRpc } from '@/runtime/rpc/subscriptions/runtime-rpc-subscribe'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
@@ -226,7 +227,7 @@ function useFeedPart(
   const environmentId = target.kind === 'environment' ? target.environmentId : null
   const subscribe = useCallback(
     (listener: () => void) =>
-      party
+      party && !isLocalDirectorDesktop()
         ? observeWorkerApprovals(
             environmentId === null ? { kind: 'local' } : { kind: 'environment', environmentId },
             party,

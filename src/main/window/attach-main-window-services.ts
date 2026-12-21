@@ -25,7 +25,6 @@ import type {
   PrepareCodexSessionResume
 } from '../ipc/pty/host-env/types'
 import { registerLazyDaemonManagementHandlers } from '../ipc/pty/ipc/lazy-pty-management-ipc'
-import { registerSshHandlers } from '../ipc/ssh/ssh'
 import { getLoadedBrowserHub } from '../browser/hub/browser-hub-loader'
 import {
   hasSystemMediaAccess,
@@ -57,9 +56,6 @@ import { registerAppReloadHandler } from './app-reload-ipc'
 
 let tccPromptHandlerTokenCounter = 0
 let activeTccPromptHandlerToken: number | null = null
-
-const OPENCODE_CONFIG_DIR_GC_DELAY_MS = 3 * 60_000
-let openCodeConfigDirGcScheduled = false
 
 export async function attachMainWindowServices(
   mainWindow: BrowserWindow,
@@ -147,19 +143,6 @@ export async function attachMainWindowServices(
       }
     })
   })
-  if (!openCodeConfigDirGcScheduled) {
-    openCodeConfigDirGcScheduled = true
-    // Defer loading opencode hook service until the 3-minute overlay GC delay actually elapses.
-    const openCodeGcTimer = setTimeout(() => {
-      void import('../opencode/status-hooks/hook-service').then(
-        ({ openCodeHookService, openCode2HookService }) => {
-          openCodeHookService.configDirGc.schedule(listLiveDaemonPtyIds, 0)
-          openCode2HookService.configDirGc.schedule(listLiveDaemonPtyIds, 0)
-        }
-      )
-    }, OPENCODE_CONFIG_DIR_GC_DELAY_MS)
-    openCodeGcTimer.unref()
-  }
   const localPtyProviderStartupReady = options?.awaitLocalPtyProviderStartup?.()
   const hydrateLocalPty = (): Promise<void> =>
     import('../memory/hydrate-local-pty-registry').then(({ hydrateLocalPtyRegistryAtBoot }) =>
@@ -179,19 +162,6 @@ export async function attachMainWindowServices(
     })
   } else {
     void hydrateLocalPty()
-  }
-  const sshReady = registerSshHandlers(
-    store,
-    () => mainWindow,
-    runtime,
-    options?.hostInitialization
-  )
-  if (options?.deferSshInitialization) {
-    void sshReady.catch((error: unknown) =>
-      console.warn('[startup] SSH initialization failed:', error)
-    )
-  } else {
-    await sshReady
   }
   registerDroppedPathPreparation(async () => {
     const [{ ensureStructuredAgentSessionHostUnlessRefused }, { getAgentSessionAttachmentStore }] =

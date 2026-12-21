@@ -1,23 +1,33 @@
+import { LOCAL_AGENTS, type LocalAgent } from '../../../../shared/agent-launch/catalog/local-agents'
 import { TUI_AGENT_FAVICON_DOMAINS } from '../../../../shared/agent-launch/catalog/tui-agent-favicon-domains'
-import { TUI_AGENT_AUTO_PICK_ORDER } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
-import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
-import { primaryAgentCatalogEntries } from './agent-catalog-entries-primary'
-import { secondaryAgentCatalogEntries } from './agent-catalog-entries-secondary'
+import { translate } from '@/i18n/i18n'
 import type { AgentCatalogEntry } from './agent-catalog'
 
-const AGENT_ORDER_RANK = new Map<TuiAgent, number>(
-  TUI_AGENT_AUTO_PICK_ORDER.map((agent, index) => [agent, index])
-)
-
-function agentOrderRank(agent: TuiAgent): number {
-  return AGENT_ORDER_RANK.get(agent) ?? AGENT_ORDER_RANK.size
-}
-
 export function buildAgentCatalogEntries(): AgentCatalogEntry[] {
-  return [...primaryAgentCatalogEntries(), ...secondaryAgentCatalogEntries()]
-    .sort((a, b) => agentOrderRank(a.id) - agentOrderRank(b.id))
-    .map((entry) => {
-      const faviconDomain = TUI_AGENT_FAVICON_DOMAINS[entry.id]
-      return faviconDomain ? { ...entry, faviconDomain } : entry
-    })
+  const entries: Record<LocalAgent, AgentCatalogEntry> = {
+    claude: {
+      id: 'claude',
+      label: translate('auto.lib.agent.catalog.0708ed89f1', 'Claude'),
+      cmd: 'claude',
+      homepageUrl: 'https://code.claude.com/docs'
+    },
+    codex: {
+      id: 'codex',
+      label: translate('auto.lib.agent.catalog.760bc6883d', 'Codex'),
+      cmd: 'codex',
+      homepageUrl: 'https://github.com/openai/codex'
+    },
+    antigravity: {
+      id: 'antigravity',
+      label: translate('auto.lib.agent.catalog.691dd11789', 'Antigravity'),
+      cmd: 'agy',
+      searchAliases: ['agy'],
+      homepageUrl: 'https://antigravity.google/docs/getting-started?tab=cli'
+    }
+  }
+  return LOCAL_AGENTS.map((id) => {
+    const entry = entries[id]
+    const faviconDomain = TUI_AGENT_FAVICON_DOMAINS[id]
+    return faviconDomain ? { ...entry, faviconDomain } : entry
+  })
 }

@@ -12,14 +12,10 @@ import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { cn } from '@/lib/class-names'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
-import {
-  MAX_AVATAR_DESCRIPTION_CHARS,
-  type AvatarImageAgent
-} from '../../../../shared/avatar-generation/avatar-generation-contract'
+import { MAX_AVATAR_DESCRIPTION_CHARS } from '../../../../shared/avatar-generation/avatar-generation-contract'
 import {
   AvatarGenerateAgentMenu,
   FieldNoteLine,
-  openAvatarAgentSignInSettings,
   sameNote,
   type FieldNote
 } from './AvatarGenerateFieldNote'
@@ -146,12 +142,10 @@ export function GenerateFaceTile({ face }: { face: GenerateFace }): React.JSX.El
 
 function DescriptionField({
   promptRef,
-  face,
-  onSignIn
+  face
 }: {
   promptRef: React.Ref<HTMLTextAreaElement>
   face: GenerateFace
-  onSignIn: (agent: AvatarImageAgent) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const running = face.run.kind === 'running'
@@ -179,7 +173,6 @@ function DescriptionField({
         face.selectAgent(next)
         face.focusField()
       }}
-      onSignIn={onSignIn}
     />
   )
   if (allSignedOut) {
@@ -325,8 +318,6 @@ export function GenerateField({
       open()
     }
   }
-  const signIn = (target: AvatarImageAgent): void =>
-    goToSettings(() => openAvatarAgentSignInSettings(target))
   const settings =
     useAvatarCapability()?.length === 0 ? openAgentSettingsAction(ownBotHost().target, t) : null
   const note: FieldNote | null =
@@ -345,10 +336,7 @@ export function GenerateField({
       {settings ? (
         <div className="flex flex-col items-center gap-2">
           <p className="text-center text-xs text-balance text-muted-foreground">
-            {t(
-              'bots.avatar.generate.setupAgents',
-              'Set up Codex, Grok or Antigravity to generate pictures.'
-            )}
+            {t('director.avatarSetup', 'Set up Codex or Antigravity to generate pictures.')}
           </p>
           <Button
             type="button"
@@ -360,7 +348,7 @@ export function GenerateField({
           </Button>
         </div>
       ) : (
-        <DescriptionField promptRef={promptRef} face={face} onSignIn={signIn} />
+        <DescriptionField promptRef={promptRef} face={face} />
       )}
       <BotPictureRowFold open={note !== null}>
         {shownNote ? <FieldNoteLine note={shownNote} /> : null}

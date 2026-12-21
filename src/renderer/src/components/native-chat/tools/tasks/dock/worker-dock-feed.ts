@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import { useCallback, useSyncExternalStore } from 'react'
 import { subscribeRuntimeRpc } from '@/runtime/rpc/subscriptions/runtime-rpc-subscribe'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
@@ -239,7 +240,7 @@ export function getOrCreateWorkerDockFeed(
 ): WorkerDockFeed | undefined {
   const key = `${target.kind === 'local' ? 'local' : target.environmentId}\0${sessionId}\0${presence?.revision.split(':')[0] ?? ''}`
   let feed = feeds.get(key)
-  if (!feed && presence && isOrcaSessionId(sessionId)) {
+  if (!isLocalDirectorDesktop() && !feed && presence && isOrcaSessionId(sessionId)) {
     feed = new WorkerDockFeed(target, formatOrcaSessionAddress(sessionId))
     feeds.set(key, feed)
     if (feeds.size > 32) {

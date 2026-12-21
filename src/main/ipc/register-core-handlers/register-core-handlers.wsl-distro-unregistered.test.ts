@@ -71,14 +71,8 @@ vi.mock('../ui', () => ({
 vi.mock('../emulator/lazy-emulator-handlers', () => ({ registerLazyEmulatorHandlers: vi.fn() }))
 vi.mock('../lazy-speech-handlers', () => ({ registerLazySpeechHandlers: vi.fn() }))
 vi.mock('../profiles/orca-profiles', () => ({ registerOrcaProfileHandlers: vi.fn() }))
-vi.mock('../accounts/lazy-codex-accounts-handlers', () => ({
-  registerLazyCodexAccountHandlers: vi.fn()
-}))
 vi.mock('../agent-hooks/agent-hooks', () => ({ registerAgentHookHandlers: vi.fn() }))
 vi.mock('../pty/pane/key-state', () => ({ getPtyIdForPaneKey: vi.fn() }))
-vi.mock('../accounts/lazy-claude-accounts-handlers', () => ({
-  registerLazyClaudeAccountHandlers: vi.fn()
-}))
 vi.mock('../../updater/lifecycle/updater-ipc-handlers', () => ({
   registerUpdaterHandlers: vi.fn()
 }))
@@ -95,7 +89,7 @@ vi.mock('../../window/dashboard-popout-window', () => ({ isDashboardPopoutRender
 vi.mock('./core-handler-lifecycle', () => ({ closeNotificationDismissalsBeforeRelaunch: vi.fn() }))
 vi.mock('./lazy-rare-ipc-handlers', () => ({ registerLazyRareIpcHandlers: vi.fn() }))
 vi.mock('./lazy-account-and-diagnostic-ipc-handlers', () => ({
-  registerLazyAccountAndDiagnosticIpcHandlers: vi.fn()
+  registerLazyDiagnosticIpcHandlers: vi.fn()
 }))
 vi.mock('./lazy-secondary-ipc-handlers', () => ({ registerLazySecondaryIpcHandlers: vi.fn() }))
 vi.mock('./lazy-setup-ipc-handlers', () => ({ registerLazySetupIpcHandlers: vi.fn() }))
@@ -119,9 +113,6 @@ it('registers the channel a window uses to report an unregistered WSL distro', a
   const args = [
     stub,
     stub,
-    {},
-    {},
-    {},
     {},
     undefined,
     undefined,

@@ -2,7 +2,6 @@ import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import type { Store } from '../../persistence/loading-store/store'
 import { runPreflightCheck } from '../../preflight/agent-detection'
-import { detectRemoteWindowsTerminalCapabilities } from './preflight-remote-windows-terminal-capabilities'
 import {
   assertAgentDetectionHostRunning,
   detectAgentsOnHost,
@@ -11,9 +10,7 @@ import {
 } from '../../preflight/workspace-agent-detection'
 import type { PreflightStatus } from '../../preflight/agent-detection'
 import type { PreflightRuntimeContext } from './preflight-runtime-target'
-import type { RemoteWindowsTerminalCapabilities } from './preflight-remote-windows-terminal-capabilities'
 
-import { readZCodeInteractiveCapability } from '../../zcode/interactive-capability'
 import { getPreflightWslTarget } from './preflight-runtime-target'
 import { runAsWslExecUserAct } from '../../wsl/discovery/wsl-background-exec-gate'
 import { deferRefusedPreflight } from './preflight-wsl-refusal-retry'
@@ -73,10 +70,6 @@ export function registerPreflightHandlers(
       })
   )
 
-  ipc.handle('preflight:zcodeInteractiveCapability', async () =>
-    readZCodeInteractiveCapability(store?.getSettings())
-  )
-
   ipc.handle(
     'preflight:refreshAgents',
     async (
@@ -97,19 +90,6 @@ export function registerPreflightHandlers(
         await assertAgentDetectionHostRunning(host)
         return refreshAgentsOnHost(host, detectionOptions(args), args?.userInitiated)
       })
-    }
-  )
-
-  ipc.handle(
-    'preflight:detectRemoteAgents',
-    async (_event, args: { connectionId: string }): Promise<string[]> =>
-      detectAgentsOnHost({ kind: 'ssh', connectionId: args.connectionId })
-  )
-
-  ipc.handle(
-    'preflight:detectRemoteWindowsTerminalCapabilities',
-    async (_event, args: { connectionId: string }): Promise<RemoteWindowsTerminalCapabilities> => {
-      return detectRemoteWindowsTerminalCapabilities(args)
     }
   )
 }

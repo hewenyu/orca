@@ -1,3 +1,4 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 // Every host's group list as a hook, apart from bot-group-catalog so tab bars can read it without the store.
 import { useSyncExternalStore } from 'react'
 import type { BotGroup } from '../../../shared/bots/bot-group'
@@ -25,6 +26,9 @@ const openReads = new Map<ExecutionHostId, OpenRead>()
 
 /** Re-reads one host's groups; a slower earlier read never undoes a later one. */
 export function refreshBotHostGroups(hostId: ExecutionHostId, signal?: AbortSignal): Promise<void> {
+  if (isLocalDirectorDesktop()) {
+    return Promise.resolve()
+  }
   let publishedGroups: readonly BotGroup[] | undefined
   const read = Promise.resolve()
     .then(async () => {

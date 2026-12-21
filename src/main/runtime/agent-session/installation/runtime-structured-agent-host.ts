@@ -34,11 +34,7 @@ import {
   hostShellEnvironmentRevision
 } from '../environment/structured-agent-shell-environment'
 import { createHostAccountRecovery } from './account-recovery-turn-feed'
-import {
-  usageLimitAccountSources,
-  usageLimitAutoContinueSwitchDeps,
-  withSavedAccounts
-} from './usage-limit-account-usage'
+import { usageLimitAccountSources, withSavedAccounts } from './usage-limit-account-usage'
 import type { StructuredAgentSessionRuntimeDeps } from './structured-agent-session-runtime-contract'
 import type { AutomaticAccountSwitchProvider } from '../../../../shared/settings/host-owned-settings'
 import { continuesAfterUsageLimit } from '../../../../shared/native-chat/settings/native-chat-usage-limit-auto-continue'
@@ -141,7 +137,10 @@ export abstract class RuntimeStructuredAgentHost extends OrcaRuntimeWithStartTui
   }
 
   private buildAutomaticSwitchRuntime() {
-    const settings = (): AccountSwitchSettings => this.requireStore().getSettings()
+    const settings = (): AccountSwitchSettings => ({
+      ...this.requireStore().getSettings(),
+      automaticAccountSwitching: false
+    })
     let agyHost =
       process.platform !== 'linux' ||
       !(process.env.WSL_DISTRO_NAME?.trim() || process.env.WSL_INTEROP?.trim())
@@ -256,23 +255,16 @@ export abstract class RuntimeStructuredAgentHost extends OrcaRuntimeWithStartTui
 
   /** Read the setting live so turning it off stops every pending automatic continuation. */
   protected usageLimitAutoContinueHostDeps(): StructuredAgentSessionHostDeps['usageLimitAutoContinue'] {
-    const rt = this.getAutomaticSwitchRuntime()
     return {
-      ...usageLimitAutoContinueSwitchDeps(
-        () => this.requireStore().getSettings(),
-        () => this.accounts.usageRateLimits(),
-        (patch) => this.requireStore().updateSettings?.(patch),
-        rt.recovery.options
-      ),
-      isAccountSwitchingEnabled: () => true,
+      isEnabled: () =>
+        this.requireStore().getSettings().nativeChatAutoContinueAfterUsageLimit === true,
+      isAccountSwitchingEnabled: () => false,
       subscribe: (changed) => this.requireStore().onSettingsChanged?.(changed) ?? (() => {}),
       isWorkspaceAsleep: (workspaceId, hostId) =>
         hostId === undefined
           ? this.isWorktreeTerminalSleepHeld(workspaceId)
           : this.terminalSleepStateByHostWorktree.has(hostSleepKey(hostId, workspaceId)),
-      isSupersededRun: createSupersededRunCheck(() => this.store?.getAutomationRunsSnapshot?.()),
-      automaticSwitchAdapters: rt.adapters,
-      ...rt.accountSources
+      isSupersededRun: createSupersededRunCheck(() => this.store?.getAutomationRunsSnapshot?.())
     }
   }
 

@@ -17,7 +17,6 @@ import type {
   WorkbenchStep,
   WorkbenchStepId
 } from '../../../../../shared/feature-education/explore/workbench-steps'
-import type { InstalledAgentSkillState } from '@/hooks/skills/discovery/useInstalledAgentSkills'
 import { cn } from '@/lib/class-names'
 import type { FeatureWallCompletionState } from '../completion/use-feature-wall-completion'
 import { FeatureWallBody } from './FeatureWallBody'
@@ -58,8 +57,6 @@ export function FeatureWallTourPanel(props: {
   showGif: boolean
   prefersReducedMotion: boolean
   source: FeatureWallOpenSourceTelemetry
-  orchestrationSkill: InstalledAgentSkillState
-  browserUseSkill: InstalledAgentSkillState
   settings: GlobalSettings | null
   updateSettings: (updates: Partial<GlobalSettings>) => void
   footerText: string | null
@@ -146,9 +143,6 @@ export function FeatureWallTourPanel(props: {
               agentsActiveStep={props.agentsActiveStep}
               workbenchActiveStep={props.workbenchActiveStep}
               reviewActiveStep={props.reviewActiveStep}
-              orchestrationSkill={props.orchestrationSkill}
-              browserUseSkill={props.browserUseSkill}
-              onUsageAccountStateChange={props.completion.refreshUsageAccountState}
               settings={props.settings}
               updateSettings={props.updateSettings}
             />

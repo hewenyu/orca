@@ -4,7 +4,7 @@ import type { RuntimeDesktopHostPorts } from '../backend/runtime-desktop-host-po
 
 export type ElectronRuntimeDesktopHostOptions = Pick<
   Required<RuntimeDesktopHostPorts>,
-  'getDesktopWindowStatus' | 'sendTerminalSideEffects' | 'attachBrowserHost' | 'headlessServer'
+  'getDesktopWindowStatus' | 'sendTerminalSideEffects' | 'headlessServer'
 >
 
 /** In-process Electron implementation of the desktop host ports consumed by shared runtime construction. */
@@ -15,7 +15,6 @@ export function createElectronRuntimeDesktopHostPorts(
     getSetupTerminalTitle: () => translateMain('worktree.setupTerminalTitle', 'Setup'),
     getDesktopWindowStatus: options.getDesktopWindowStatus,
     sendTerminalSideEffects: options.sendTerminalSideEffects,
-    attachBrowserHost: options.attachBrowserHost,
     headlessServer: options.headlessServer,
     systemAppearance: {
       prefersDark: () => nativeTheme.shouldUseDarkColors,

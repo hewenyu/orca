@@ -11,12 +11,7 @@ import {
 } from '@/runtime/hosts/installation/use-managed-runtime-install'
 import type { ManagedRuntimeInstallState } from '../../../../../shared/agent-launch/installation/managed-runtime-install'
 import { NativeChatInstallStrip } from './NativeChatInstallStrip'
-import {
-  NativeChatSignInStrip,
-  useAntigravityChatSignInStrip,
-  type NativeChatSignInStripState
-} from './NativeChatSignInStrip'
-import { useStructuredAgentSessionOwnLogin } from '../session/status/structured-agent-session-status-hooks'
+import { NativeChatSignInStrip, type NativeChatSignInStripState } from './NativeChatSignInStrip'
 import type { NativeChatStructuredViewProps } from '../native-chat-view-types'
 import type { NativeChatAntigravityAuthTarget } from '../antigravity-auth/native-chat-antigravity-auth'
 import type { NativeChatHarnessSwitchControl } from '../session/options/structured/use-native-chat-harness-switch'
@@ -41,7 +36,7 @@ const RESERVED: NativeChatInstallSlotState = { kind: 'reserved' }
 export function useNativeChatInstallSlot(
   props: Pick<NativeChatStructuredViewProps, 'target' | 'agent' | 'isVisible' | 'sessionId'>,
   layout: ManagedRuntimeInstallLayout,
-  sessionActive: boolean,
+  _sessionActive: boolean,
   /** The gate follows a pick for the next message, so its send can carry the switch. */
   harnessSwitch: Pick<NativeChatHarnessSwitchControl, 'pendingSwitch'> | null
 ): {
@@ -56,21 +51,10 @@ export function useNativeChatInstallSlot(
   antigravityAuth: NativeChatAntigravityAuthTarget | null
 } {
   const t = useTranslate()
-  const ownLogin = useStructuredAgentSessionOwnLogin(props.sessionId, props.target)
   const installAgent = harnessSwitch?.pendingSwitch?.agent ?? props.agent
   const agentLabel = structuredAgentLabel(installAgent)
   const observation = useManagedRuntimeInstall(props.target, installAgent, props.isVisible)
   const slot = nativeChatInstallSlotState(observation, layout)
-  // The chat's own Antigravity keeps its auth chip and recovery rows while another agent is picked.
-  const antigravity =
-    (props.agent === 'antigravity' || installAgent === 'antigravity') && props.isVisible
-  // Advisory, as the host's other verdicts: a login agy gets elsewhere isn't seen at once.
-  const signIn = useAntigravityChatSignInStrip(
-    installAgent === 'antigravity' && props.isVisible && slot.kind === 'none' ? props.target : null,
-    installAgent,
-    // The running session is the chat's own agent; it doesn't vouch for a picked one.
-    sessionActive && installAgent === props.agent
-  )
   const unavailableHint =
     slot.kind === 'install'
       ? managedRuntimeInstallCard(slot.state, agentLabel, slot.layout, undefined, t).title
@@ -79,10 +63,10 @@ export function useNativeChatInstallSlot(
     agent: installAgent,
     agentLabel,
     slot,
-    signIn,
+    signIn: null,
     sendBlockedReason: unavailableHint ?? installSlotSendBlockedReason(slot, agentLabel, t),
     unavailableHint,
-    antigravityAuth: antigravity ? { host: props.target, ownLogin } : null
+    antigravityAuth: null
   }
 }
 

@@ -1,4 +1,5 @@
 import type { BrowserWindow } from 'electron'
+import { DOC_PREVIEW_PARTITION } from '../../../shared/document-preview/doc-preview-scheme'
 import { join } from 'node:path'
 import { resolveMainBundleDir } from '../../worker-threads/worker-thread-entry-path'
 import { registerHostFrameNavigationGuard } from './host-frame-navigation-guard'
@@ -13,7 +14,10 @@ import {
 import { whenBrowserHubLoaded } from '../../browser/hub/browser-hub-loader'
 import type { BrowserWebviewHostPolicy } from './browser-webview-host-policy'
 
-export function installMainWindowWebviewSecurity(mainWindow: BrowserWindow): void {
+export function installMainWindowWebviewSecurity(
+  mainWindow: BrowserWindow,
+  { allowBrowsing = true } = {}
+): void {
   const host = mainWindow.webContents
   installNativeChatVisualGuestTheme(mainWindow)
   installPrivilegedWindowNavigationPolicy(host)
@@ -47,8 +51,8 @@ export function installMainWindowWebviewSecurity(mainWindow: BrowserWindow): voi
       delete params.allowpopups
       return
     }
-    // Browser, document and extension guests attach only after the IPC that minted them loaded the hub.
-    if (!browserPolicy) {
+    // Document previews still require a matching URL and grant in the existing host policy.
+    if ((!allowBrowsing && partition !== DOC_PREVIEW_PARTITION) || !browserPolicy) {
       event.preventDefault()
       return
     }
