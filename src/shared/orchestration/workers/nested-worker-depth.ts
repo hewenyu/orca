@@ -1,56 +1,44 @@
 export type NestedWorkerDepthSettings = {
-  /** Maximum worker nesting; 1 forbids sub-workers. Only the desktop app may write it (PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS), so workers cannot raise their cap. */
+  /** Hard-locked to 1 in Orca Personal's strict two-layer topology (Layer 1 Dictator -> Layer 2 Workers). */
   nestedWorkerMaxDepth?: number
-  /** One-shot guard: a stored 1 from the old default moves to 4 once; later choices stick. */
   nestedWorkerMaxDepthDefaultedToFour?: boolean
 }
 
-/** Worker nesting limit; a backstop against runaway loops of workers starting workers. */
-export const NESTED_WORKER_MAX_DEPTH_DEFAULT = 4
+/** Orca Personal enforces a strict two-layer topology: depth 0 (Dictator) -> depth 1 (Worker); Layer 3 is forbidden. */
+export const STRICT_TWO_LAYER_MAX_DEPTH = 1
 
-/** The pre-4 default, persisted in full so it cannot be told apart from a deliberate choice. */
-const LEGACY_NESTED_WORKER_MAX_DEPTH_DEFAULT = 1
+export const NESTED_WORKER_MAX_DEPTH_DEFAULT = STRICT_TWO_LAYER_MAX_DEPTH
 
-/** Root coordinators are depth 0; the first generation of workers is depth 1. */
+/** Root coordinators (Layer 1 Dictator) are depth 0; frontline workers (Layer 2) are depth 1. */
 export const ROOT_DISPATCH_DEPTH = 0
 
 export const NESTED_WORKER_DEPTH_EXCEEDED_CODE = 'nested_worker_depth_exceeded'
 
 export function nestedWorkerDepthExceededMessage(childDepth: number, maxDepth: number): string {
-  // Name the next step or refused workers loop on unavailable dispatch.
   return (
-    `Workers can nest at most ${maxDepth} ${maxDepth === 1 ? 'level' : 'levels'} deep, so this worker can't start another ` +
-    `(depth ${childDepth}). Finish this task here.`
+    `Orca Personal enforces a strict two-layer topology (max depth ${maxDepth}): Layer 2 workers cannot ` +
+    `spawn Layer ${childDepth + 1} sub-workers (depth ${childDepth}). Finish the task and report back to the Layer 1 Dictator.`
   )
 }
 
 export const NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS: readonly string[] = [
-  'Finish the task in this terminal instead of starting another worker.',
-  'To allow deeper nesting, ask the user to raise "Nested worker depth" in Settings → Orchestration of the Orca desktop app.'
+  'Finish the task directly in this worker without spawning sub-workers.',
+  'Report deliverables or blockers directly to your Layer 1 Dictator.'
 ]
 
-/** Reject unsafe/noninteger values below one to the default; malformed settings cannot disable the depth fence. */
+/** Always returns STRICT_TWO_LAYER_MAX_DEPTH (1); persisted or remote settings cannot weaken the two-layer boundary. */
 export function resolveNestedWorkerMaxDepth(
-  settings: Pick<NestedWorkerDepthSettings, 'nestedWorkerMaxDepth'> | null | undefined
+  _settings?: Pick<NestedWorkerDepthSettings, 'nestedWorkerMaxDepth'> | null | undefined
 ): number {
-  const raw = settings?.nestedWorkerMaxDepth
-  if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 1) {
-    return NESTED_WORKER_MAX_DEPTH_DEFAULT
-  }
-  return raw
+  return STRICT_TWO_LAYER_MAX_DEPTH
 }
 
-/** Move the old default of 1 to 4 once; higher values and any later choice stay. */
+/** Clamp legacy settings to the strict two-layer ceiling of 1. */
 export function migrateNestedWorkerMaxDepthDefault(
-  settings: NestedWorkerDepthSettings | undefined
+  _settings?: NestedWorkerDepthSettings | undefined
 ): Required<NestedWorkerDepthSettings> {
-  const current = resolveNestedWorkerMaxDepth(settings)
   return {
-    nestedWorkerMaxDepth:
-      settings?.nestedWorkerMaxDepthDefaultedToFour !== true &&
-      current === LEGACY_NESTED_WORKER_MAX_DEPTH_DEFAULT
-        ? NESTED_WORKER_MAX_DEPTH_DEFAULT
-        : current,
+    nestedWorkerMaxDepth: STRICT_TWO_LAYER_MAX_DEPTH,
     nestedWorkerMaxDepthDefaultedToFour: true
   }
 }

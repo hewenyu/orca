@@ -2,6 +2,7 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavInstallStatus, SettingsNavSection } from './settings-navigation-types'
 import { isBotsSettingsSection } from '../bots/bot-settings-section-ids'
+import { isSettingsSectionStrippedInPhase1 } from '../../../../../shared/personal/phase1-surface-policy'
 
 // Sidebar pages group the existing sections; each section keeps its own id, visibility and deep links.
 export type SettingsPageGroupId = 'top' | 'agents' | 'connections' | 'workspace' | 'app' | 'pinned'
@@ -27,7 +28,7 @@ export const SETTINGS_PAGE_GROUPS: readonly {
   { id: 'app', titleKey: 'settings.pages.groups.app', titleDefault: 'App' }
 ]
 
-export const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
+const RAW_SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
   {
     id: 'general',
     group: 'top',
@@ -87,8 +88,8 @@ export const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
   {
     id: 'browser-computer-use',
     group: 'agents',
-    titleKey: 'settings.pages.browserComputerUse',
-    titleDefault: 'Browser & computer use',
+    titleKey: 'settings.pages.computerUse',
+    titleDefault: 'Computer use',
     members: ['browser', 'computer-use']
   },
   {
@@ -190,6 +191,11 @@ export const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
     members: ['orca-account', 'stats']
   }
 ]
+
+export const SETTINGS_PAGES: readonly SettingsPageDefinition[] = RAW_SETTINGS_PAGES.map((page) => ({
+  ...page,
+  members: page.members.filter((member) => !isSettingsSectionStrippedInPhase1(member))
+})).filter((page) => page.members.length > 0)
 
 const PAGE_BY_MEMBER = new Map<string, SettingsPageDefinition>(
   SETTINGS_PAGES.flatMap((page) => page.members.map((member) => [member, page] as const))

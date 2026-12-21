@@ -8,10 +8,8 @@ import {
 } from '../host-scope/use-host-setting'
 import { usePickedSettingsHostName } from '../host-scope/setting-scope-label'
 import { getLocalExecutionHostLabel } from '../../../../../shared/execution-host/execution-host'
-import {
-  getNestedWorkerDepthDescription,
-  getNestedWorkerDepthTitle
-} from './nested-worker-depth-copy'
+import { STRICT_TWO_LAYER_MAX_DEPTH } from '../../../../../shared/orchestration/workers/nested-worker-depth'
+import { getNestedWorkerDepthTitle } from './nested-worker-depth-copy'
 import {
   getWorkerAutoReleaseDescription,
   getWorkerAutoReleaseTitle
@@ -43,7 +41,6 @@ export function OrchestrationHostWorkerSettings({
     updateLocalSettings: updateSettings,
     updateFailedMessage: getHostSettingUpdateFailedMessage(hostLabel, t)
   }
-  const depth = useHostSetting({ ...host, settingKey: 'nestedWorkerMaxDepth' })
   const autoRelease = useHostSetting({
     ...host,
     settingKey: 'orchestrationWorkerAutoReleaseEnabled'
@@ -63,19 +60,22 @@ export function OrchestrationHostWorkerSettings({
       : state === 'unsupported' || state === 'read-only'
         ? updateNote
         : undefined
-  const depthState = depth.readOnly ? 'read-only' : depth.setting.state
   const autoReleaseState = autoRelease.readOnly ? 'read-only' : autoRelease.setting.state
   const approvalsState = approvals.readOnly ? 'read-only' : approvals.setting.state
   return (
     <>
       <NumberField
         label={getNestedWorkerDepthTitle(t)}
-        description={note(depthState) ?? getNestedWorkerDepthDescription(t)}
-        value={'value' in depth.setting ? depth.setting.value : undefined}
-        min={1}
+        description={t(
+          'components.settings.orchestration.strictTwoLayerLocked',
+          'Locked to 1 by Orca Personal strict two-layer topology (Layer 1 Dictator -> Layer 2 Workers; Layer 3 sub-workers disabled).'
+        )}
+        value={STRICT_TWO_LAYER_MAX_DEPTH}
+        min={STRICT_TWO_LAYER_MAX_DEPTH}
+        max={STRICT_TWO_LAYER_MAX_DEPTH}
         integer
-        disabled={depthState !== 'ready' || !hostScope.available}
-        onChange={(nestedWorkerMaxDepth) => void depth.update(nestedWorkerMaxDepth)}
+        disabled
+        onChange={() => {}}
       />
       <SettingsSwitchRow
         label={getWorkerAutoReleaseTitle(t)}

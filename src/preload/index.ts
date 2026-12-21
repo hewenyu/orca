@@ -88,6 +88,7 @@ import { museUsageApi } from './api/agent-usage/muse-usage-bridge'
 import { aiVaultApi } from './api/ai-vault/ai-vault-bridge'
 import { nativeChatApi } from './api/native-chat/native-chat-bridge'
 import { runtimeApi } from './api/runtime/runtime-bridge'
+import { personalOrchestrationApi } from './api/personal/personal-orchestration-bridge'
 import { runtimeEnvironmentsApi } from './api/runtime/runtime-environments-bridge'
 import { rateLimitsApi } from './api/agent-usage/rate-limits-bridge'
 import { opencodeGoCredentialsApi } from './api/agent-accounts/opencode-go-credentials-bridge'
@@ -226,7 +227,8 @@ const api = {
   e2e: e2eApi,
   mobile: mobileApi,
   agentStatus: agentStatusApi,
-  speech: speechApi
+  speech: speechApi,
+  personal: personalOrchestrationApi
 } satisfies PreloadApi
 
 if (process.contextIsolated) {

@@ -1,45 +1,45 @@
 # Orca Personal Architecture
 
-Orca Personal (`hewenyu/orca`, branch `personal`) is a customized fork of `stablyai/orca` being shaped into a **two-layer dictator multi-agent IDE** for long-lived software projects.
+Orca Personal (`hewenyu/orca`, branch `personal`) is a customized fork of `stablyai/orca` focused on a **strict two-layer dictator multi-agent IDE** for long-lived software projects.
 
-## Current Baseline in Repository
-
-- **Shipped on `personal`:** Isolated `Orca Personal` packaging/runtime identity (`com.hewenyu.orca.personal`, `orca-personal://`, `orca-personal` userData, `hewenyu/orca` updater feeds; see [Packaging and Sync](./packaging-and-sync.md)) and `dsh-osc` mechanical governance (`scripts/governance/`, `.agents/notes/`).
-- **Inherited upstream runtime (pending Phase 1 slices):** The IDE shell, worktree/folder workspace management, local CLI/agent hosting, and local dispatch/callback plumbing are active. Upstream remote pairing, embedded browser, worker-to-worker chat, and nested orchestration (`src/shared/orchestration/workers/nested-worker-depth.ts`, default max depth `4`) remain in the tree until stripped by vertical slices tracked under [the proposed architecture note](../../.agents/notes/proposed/architecture/2026-12-21-two-layer-dictator-ide-and-phase1-strip.md).
-
-## Confirmed Product Contract
-
-### Shell Responsibility Boundary
+## Shell Responsibility Boundary
 
 The desktop shell owns four concerns:
 
-1. **IDE shell and visual communication UI** (worktree isolation, local CLI/agent hosting, dispatch and callback views).
-2. **Strict two-layer dictator orchestration** (Layer 1 Dictator → Layer 2 Workers).
-3. **Agent slots and user preference notes** (multiple slots per harness, natural-language role preferences, single designated dictator).
-4. **Create Mode and Dev Mode** (repo-local `.orca/` organization/workflow authoring, execution, and handoff-boundary hot modification).
+1. **IDE shell and visual communication UI** (Git worktree and folder workspace isolation, local CLI/agent hosting, dispatch and callback views).
+2. **Strict two-layer dictator orchestration** (Layer 1 Sole Dictator → Layer 2 Frontline Workers).
+3. **Agent slots and user preference notes** (multiple slots per harness across `agy`, `Claude Code`, and `Codex`; single designated dictator).
+4. **Create Mode and Dev Mode** (repo-local `.orca/orchestration.json` authoring, dictator-supervised execution, and handoff-boundary hot modification).
 
 Out of scope for the shell:
 
-- **No built-in engineering gate engine or mandatory write-permission interceptor.** Engineering governance and quality gates (such as `hewenyu/dsh-osc`) run via each harness's skills and repository rules.
-- **No model routing layer.** Underlying model credentials and provider configurations stay in each harness's own backend.
+- **No built-in engineering gate engine or mandatory write-permission interceptor.** Engineering governance and quality gates (such as `hewenyu/dsh-osc`) run via each harness's skills and target-repo scripts.
+- **No model routing layer.** Underlying model credentials and provider configurations remain in each harness's own backend.
 
-### Phase 1 Strip vs Keep
+## Phase 1 Stripped Surfaces (`src/shared/personal/phase1-surface-policy.ts`)
 
-- **Strip:** Cross-machine remote pairing/dispatch, unconstrained worker-to-worker chat, multi-layer nested orchestration (Layer 2 → Layer 3+), and Embedded Browser.
-- **Keep:** IDE shell and visual chat UI, Git worktree and folder workspace isolation, local CLI/agent hosting, and local task dispatch/callbacks.
+Enforced across main-process RPC, orchestration dispatch, and renderer UI:
 
-### Strict Two-Layer Topology & Agent Slots
+- **Cross-machine remote pairing and remote dispatch (`--on <server>`):** Refused with `phase1_surface_disabled` in `orchestration-dispatch-routing.ts`, `worker-start-method.ts`, and `pairing.ts`; remote-host/mobile settings pages and status-bar SSH segments are hidden.
+- **Worker-to-worker free chat:** Refused with `two_layer_topology_violation` in `two-layer-topology-policy.ts`, `send-methods.ts`, and `reply-access.ts`.
+- **Multi-layer nested orchestration (Layer 3+):** `nested-worker-depth.ts` hard-locks `STRICT_TWO_LAYER_MAX_DEPTH = 1`; `worker-start-authority.ts`, `runs.ts` (`runCreate`/`runUse`), and `reply-access.ts` refuse Layer 2 spawning or Run creation; `OrchestrationHostWorkerSettings.tsx` locks depth to `1`.
+- **Embedded Browser:** `client-creation-action-policy.ts` hides `managed-browser` and `mobile-emulator` and refuses materialization; `browser-tab-lifecycle-rpc-methods.ts` refuses `browser.tabCreate` and `browser.openUrl`; `settings-pages.ts` hides browser settings.
 
-- **Layer 1 (Sole Dictator):** One designated slot (for example `agy`) acting as the human's sole primary entry point and sole global scheduler, connected directly to every Layer 2 slot.
-- **Layer 2 (Frontline Workers):** All other dispatched slots (first-batch harnesses: `agy`, `Claude Code`, `Codex`). Multiple independent slots per harness carry launch config/model label and a natural-language **user preference note**.
-- **Topology invariants:** No Layer 3 spawning by Layer 2; no peer-to-peer Layer 2 chat.
+## First-Batch Harnesses and Agent Slots (`src/shared/personal/agent-slots.ts`)
 
-### Create Mode, Dev Mode, and Hot Modification
+- Supported first-batch harnesses: `agy` (`antigravity`), `claude` (Claude Code), and `codex` (Codex).
+- Multiple independent **Agent Slots** per harness are persisted in `GlobalSettings.personalAgentSlots`, sanitized on write by `normalizeAgentSlots()` in `settings-update.ts`, and managed in `PersonalAgentSlotsSection.tsx`.
+- Each slot stores `id`, `name`, `harness`, optional `launchConfig` (`modelLabel`, `profileName`, `extraArgs`), free-text `preferenceNote`, and `isDictator` (enforced invariant: at most one Layer 1 Dictator).
 
-- **Create Mode:** Exploratory communication, dynamic execution, and authoring/updating `<target-repo>/.orca/` using target repo state and slot preference notes.
-- **Dev Mode:** Executes `<target-repo>/.orca/` under continuous dictator supervision; the dictator reviews each Layer 2 deliverable before dispatching the next step.
-- **Mid-run hot modification:** Switching to Create Mode during Dev Mode updates `.orca/` without force-killing active Layer 2 workers; changes take effect on the next handoff after the active worker returns to the dictator.
+## Create Mode, Dev Mode, and Hot Modification
+
+- **Repo-local `.orca/orchestration.json` (`src/shared/personal/repo-orchestration-config.ts`):** Versioned (`schemaVersion: 1`, monotonic `revision`) file storing `dictatorSlotId`, Layer 2 `workerBindings`, and ordered `workflow` batons with per-step `dictatorAcceptanceCriteria`.
+- **Mode & hot-modify state machine (`src/shared/personal/personal-mode-state.ts`, `src/main/personal/personal-orchestration-service.ts`):**
+  - **Create Mode:** Exploratory work and authoring/updating `.orca/orchestration.json`; builds mode-aware Dictator prompts combining target repo state, slot preference notes, and `.orca/` config.
+  - **Dev Mode:** Executes `.orca/orchestration.json` under continuous dictator review before each next-baton dispatch.
+  - **Mid-run hot modification:** Switching to Create Mode and saving `.orca/orchestration.json` while a Layer 2 worker is in-flight sets `pendingHotReload = true` without killing the active worker; when `worker_done` returns in `send-methods.ts`, `personalOrchestrationService.notifyWorkerBatonReturned()` activates the new revision for the next baton.
+- **UI & IPC:** `personal-orchestration-ipc.ts`, `personal-orchestration-bridge.ts` (`window.api.personal`), and `PersonalModeControlPanel.tsx` inside Settings → Orchestration.
 
 ## Repository Collaboration Loop
 
-Development uses `agy` for implementation and coordination paired with a dispatched `Codex` worker for read-only adversarial audit before commits/merges to `personal`. See [Agent Notes](../../.agents/notes/README.md).
+Development uses `agy` for implementation and coordination paired with a dispatched `Codex` worker for read-only adversarial audit before commits/merges to `personal`. See [Packaging and Sync](./packaging-and-sync.md) and [Agent Notes](../../.agents/notes/README.md).

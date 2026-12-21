@@ -33,6 +33,7 @@ import { registerNotificationHandlers } from '../notifications/notifications'
 import { registerLazyBrowserHubHandlers } from '../browser/lazy-browser-hub-ipc'
 import { registerSessionHandlers } from '../session'
 import { registerSettingsHandlers } from '../settings/settings'
+import { registerPersonalOrchestrationHandlers } from '../personal/personal-orchestration-ipc'
 import { installFloatingWorkspaceKeybindingSync } from '../../keybindings/floating-workspace-keybinding-sync'
 import {
   registerLazySkillDeleteIpcHandlers,
@@ -137,6 +138,7 @@ export async function registerCoreHandlers(
     registerStatsHandlers(stats)
     registerNotificationHandlers(store, runtime)
     registerSettingsHandlers(store, agentAwakeService)
+    registerPersonalOrchestrationHandlers(store)
     registerAgentCliAutoUpdate(runtime)
     registerDesktopReceipts(runtime)
     registerLazySkillsHandlers(store, runtime)

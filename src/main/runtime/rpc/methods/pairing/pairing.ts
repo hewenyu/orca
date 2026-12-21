@@ -50,6 +50,12 @@ import {
   PAIRING_REVOKE_DEVICE_METHOD,
   PairingRevokeDeviceParamsSchema
 } from '../../../../../shared/remote-runtime/pairing/pairing-device-admin-contract'
+import { OrchestrationError } from '../../../orchestration/orchestration-error'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE,
+  remotePairingDisabledMessage
+} from '../../../../../shared/personal/phase1-surface-policy'
 
 export const PAIRING_METHODS = [
   defineMethod({
@@ -59,6 +65,11 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: PairingCreateOfferParamsSchema,
     handler: async (params, ctx) => {
+      if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+        throw new OrchestrationError(PHASE1_STRIPPED_SURFACE_CODE, remotePairingDisabledMessage(), {
+          effectsApplied: false
+        })
+      }
       if (!ctx.pairingAdmin) {
         throw new Error('pairing_context_unavailable')
       }

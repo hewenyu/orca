@@ -18,6 +18,10 @@ import {
 } from '@/store/slices/runtime-status/views/runtime-status-subscriptions'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import { translate } from '@/i18n/i18n'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  embeddedBrowserDisabledMessage
+} from '../../../../../../shared/personal/phase1-surface-policy'
 
 function getManagedBrowserUnavailableMessage(): string {
   return translate(
@@ -82,6 +86,15 @@ export function resolveClientCreationActionPolicy(args: {
   /** The runtime is another person's shared workspace host, reached as a collaborator. */
   sharedWorkspaceHost?: boolean
 }): ClientCreationActionPolicy {
+  if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+    return {
+      'managed-browser': { state: 'hidden', reason: embeddedBrowserDisabledMessage() },
+      'mobile-emulator': {
+        state: 'hidden',
+        reason: 'Mobile Emulator is disabled in Orca Personal Phase 1.'
+      }
+    }
+  }
   const browserStreamingAvailable = args.runtimeStatus?.capabilities?.includes(
     BROWSER_SCREENCAST_RUNTIME_CAPABILITY
   )
@@ -237,6 +250,9 @@ export function assertManagedBrowserMaterializationAllowed(
   state: AppState,
   browserRuntimeEnvironmentId: string | null | undefined
 ): void {
+  if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+    throw new Error(embeddedBrowserDisabledMessage())
+  }
   if (!isPairedWebClientWindow()) {
     return
   }

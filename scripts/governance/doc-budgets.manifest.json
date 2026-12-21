@@ -4,6 +4,5 @@
   "docs/AGENTS.md": 400,
   "docs/personal/**/*.md": 1200,
   ".agents/notes/README.md": 600,
-  ".agents/notes/proposed/**/*.md": 1000,
-  ".agents/notes/implemented/**/*.md": 1000
+  ".agents/notes/{proposed,implemented}/**/*.md": 1000
 }

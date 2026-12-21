@@ -39,6 +39,8 @@ import { recordWorkerStatusNoteIfOwnCoordinator } from './worker-status-note'
 import { sentSessionRequestRouting } from './sent-session-request-journal'
 import { prepareGroupMailBinding } from '../../../../../bots/bot-group-peer-mail-binding'
 import { withRecipientWarnings, type SendRecipientWarning } from './send-recipient-warning'
+import { resolveAndEnforceTwoLayerSendPolicy } from './two-layer-mail-guard'
+import { personalOrchestrationService } from '../../../../../personal/personal-orchestration-service'
 
 export const ORCHESTRATION_SEND_METHODS = [
   defineOrchestrationMethod({
@@ -131,6 +133,13 @@ export const ORCHESTRATION_SEND_METHODS = [
         to = reporting ? dispatchReportMailbox(db, reporting) : `run:${routing.run.id}`
       }
       assertSendRecipient(to, routing)
+
+      const activeSenderDispatch = resolveAndEnforceTwoLayerSendPolicy(db, {
+        routingDispatchId: routing.dispatchId,
+        senderAddress: sender.address,
+        senderPaneKey,
+        to
+      })
 
       // `--to dispatch:<id> --item <n>`: new work for that item, which only a follow-up can take.
       const { forItem, params: forParams } = splitForItem(to, params)
@@ -289,6 +298,9 @@ export const ORCHESTRATION_SEND_METHODS = [
           withSendWarnings: (s) => finished?.receipt(withSendReceipt(s)) ?? withSendReceipt(s),
           bindGroupMail
         })
+        if (params.type === 'worker_done' && activeSenderDispatch) {
+          personalOrchestrationService.notifyWorkerBatonReturned(activeSenderDispatch.id)
+        }
         return finishPointToPointReceipt(runtime, to, sent, takenByWaiter, fed, params.type)
       }
       return sendGroupMessage({

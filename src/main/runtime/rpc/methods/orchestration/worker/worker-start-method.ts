@@ -33,6 +33,11 @@ import type { WorkerStartInput } from './start/worker-start-input'
 import { withTerminalUsage } from './start/worker-start-terminal-usage'
 import { snapshotCoordinatorChatPermission } from './start/worker-chat-permission'
 import { prepareWorkerQuestionLink } from './start/worker-question-link'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE,
+  remoteDispatchDisabledMessage
+} from '../../../../../../shared/personal/phase1-surface-policy'
 
 type WorkerStartContext = Pick<RpcContext, 'runtime' | 'orchestrationMutation' | 'callerScope'> &
   Pick<RpcContext, 'orchestrationCompatibilityEvidence' | 'orchestrationCaller'>
@@ -68,6 +73,13 @@ export async function startWorker(
   startFollowUp?: WorkerFollowUp
 ): Promise<unknown> {
   const { runtime, orchestrationMutation, orchestrationCaller } = ctx
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && startParams.on) {
+    throw new OrchestrationError(
+      PHASE1_STRIPPED_SURFACE_CODE,
+      remoteDispatchDisabledMessage(startParams.on),
+      { effectsApplied: false }
+    )
+  }
   if (startParams.origin !== undefined && startParams.on) {
     throw new OrchestrationError(
       'invalid_argument',

@@ -24,6 +24,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { OrchestrationHostWorkerSettings } from './OrchestrationHostWorkerSettings'
+import { PersonalAgentSlotsSection } from './PersonalAgentSlotsSection'
+import { PersonalModeControlPanel } from './PersonalModeControlPanel'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 
@@ -106,6 +108,14 @@ export function OrchestrationPane({
       forceVisible
       className="space-y-10"
     >
+      <SettingsGroup>
+        <PersonalAgentSlotsSection settings={settings} updateSettings={updateSettings} />
+      </SettingsGroup>
+
+      <SettingsGroup>
+        <PersonalModeControlPanel />
+      </SettingsGroup>
+
       <SettingsGroup>
         <div className="py-4">
           <AgentSkillSetupPanel

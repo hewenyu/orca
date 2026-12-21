@@ -18,6 +18,7 @@ import { StatusBarUsageArea } from './StatusBarUsageArea'
 import { attachSidewaysWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { GitBlameStatusSegment } from './GitBlameStatusSegment'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 const PetStatusSegment = lazyWithPreload(() =>
   import('./PetStatusSegment').then((module) => ({ default: module.PetStatusSegment }))
@@ -51,6 +52,9 @@ function RemoteHostStatus(): React.JSX.Element | null {
     ({ sshTargetLabels, runtimeEnvironments }) =>
       sshTargetLabels.size > 0 || runtimeEnvironments.length > 0
   )
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return null
+  }
   return hasHosts ? <SshStatusSegment.WithFallback fallback={null} /> : null
 }
 

@@ -13,6 +13,12 @@ import type {
   OrchestrationLegacyCompatibility
 } from './compatibility/orchestration-legacy-compatibility'
 import { orchestrationDbClassLoading } from '../../orchestration/db/orchestration-db-class'
+import { OrchestrationError } from '../../orchestration/orchestration-error'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE,
+  remoteDispatchDisabledMessage
+} from '../../../../shared/personal/phase1-surface-policy'
 
 type RemoteOwnedRouteResult = { handled: false } | { handled: true; result: unknown }
 
@@ -57,6 +63,21 @@ export class OrchestrationDispatchRouting {
   ): Promise<RemoteOwnedRouteResult> {
     const access = method.orchestrationAccess
     if (!access || access.kind === 'localOnly' || context.orchestrationCaller?.kind === 'peer') {
+      return { handled: false }
+    }
+    if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+      const serverField = access.server
+      const requestedServer =
+        serverField && params && typeof params === 'object'
+          ? (params as Record<string, unknown>)[serverField]
+          : undefined
+      if (typeof requestedServer === 'string' && requestedServer.trim()) {
+        throw new OrchestrationError(
+          PHASE1_STRIPPED_SURFACE_CODE,
+          remoteDispatchDisabledMessage(requestedServer),
+          { effectsApplied: false }
+        )
+      }
       return { handled: false }
     }
     const [{ routeRemoteOwnedCall }] = await Promise.all([

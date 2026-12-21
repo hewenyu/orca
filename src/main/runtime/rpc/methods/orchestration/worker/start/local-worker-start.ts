@@ -37,6 +37,7 @@ import {
 } from '../../../../../orchestration/workers/launch/worker-start-card'
 import { rebindReusedStructuredWorker } from '../../structured-workers/orchestration-structured-worker-session'
 import { placedWorkerParty } from '../follow-up/worker-follow-up-placement'
+import { personalOrchestrationService } from '../../../../../../personal/personal-orchestration-service'
 
 export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<unknown> {
   const { runtime, db, coordinator, callerSession, orchestrationMutation, followUp } = args
@@ -102,6 +103,20 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<u
   if (followUp?.retainedChat) {
     await runtime.ensureStructuredAgentSessionHost()
   }
+  let activeTargetRepoPath = resolvedWorktree?.repoId
+    ? runtime.listRepos().find((repo) => repo.id === resolvedWorktree?.repoId)?.path
+    : undefined
+  if (!activeTargetRepoPath && creationTarget?.repoSelector) {
+    const selector = creationTarget.repoSelector
+    const directId = selector.startsWith('id:') ? selector.slice('id:'.length) : selector
+    activeTargetRepoPath =
+      runtime.listRepos().find((repo) => repo.id === directId)?.path ??
+      (await runtime.showRepo(selector).catch(() => undefined))?.path
+  }
+  if (activeTargetRepoPath) {
+    // Reject concurrent Dev Mode batons before inserting any dispatch row in SQLite.
+    personalOrchestrationService.assertBatonDispatchAllowed(activeTargetRepoPath)
+  }
   const { run, started, retained, effects } = createLocalWorkerStartDispatch(args, {
     params,
     requestedWorktree,
@@ -112,6 +127,12 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<u
     agent,
     launchReceipt: launch.receipt
   })
+  if (activeTargetRepoPath) {
+    personalOrchestrationService.recordBatonDispatchedIfActive(
+      activeTargetRepoPath,
+      started.dispatch.id
+    )
+  }
   releaseRetriedWorkerTerminal(runtime, db, params)
   const task = started.task
   let terminalHandle = params.terminal
@@ -119,8 +140,9 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<u
   let failedStage = 'terminal_create'
   const onStage = (stage: string) => void (failedStage = stage)
   let result: unknown
-  const failStart = (error: unknown, stage = failedStage): Promise<unknown> =>
-    failWorkerStartWithReceipt({
+  const failStart = (error: unknown, stage = failedStage): Promise<unknown> => {
+    personalOrchestrationService.cancelInFlightBaton(started.dispatch.id)
+    return failWorkerStartWithReceipt({
       runtime,
       structuredSession: placed?.structuredSession ?? null,
       db,
@@ -134,6 +156,7 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<u
       mode,
       warning: joinWorkerStartWarnings(retryLaunchWarning, placed?.warning)
     })
+  }
   const recordOutcome = (outcome: unknown): void => {
     closeFailedSetupOnceRetryReady(runtime, db, params.retryOf, outcome)
     recordWorkerStartOutcome(recordStart, outcome, {

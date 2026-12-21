@@ -14,7 +14,13 @@ import type {
 import type { OrcaRuntimeService } from '../../../../../../orca-runtime'
 import { resolveDispatchCreator } from '../../../runs/dispatch-creator'
 import { createBoundRun } from '../../../runs/runs'
-import { ROOT_DISPATCH_DEPTH } from '../../../../../../../../shared/orchestration/workers/nested-worker-depth'
+import {
+  NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+  NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS,
+  ROOT_DISPATCH_DEPTH,
+  STRICT_TWO_LAYER_MAX_DEPTH,
+  nestedWorkerDepthExceededMessage
+} from '../../../../../../../../shared/orchestration/workers/nested-worker-depth'
 import { readCustodyCohort } from '../../../../../../orchestration/db/worker-terminal/worker-terminal-transfer'
 import { createHelperStartScope } from './helper-start-scope'
 import { requireOrchestrationAdmission } from '../../../../../../orchestration/addressing/orchestration-admission'
@@ -52,6 +58,13 @@ export function resolveWorkerStartRun(
     }
   )
   if (authority) {
+    if (authority.creator && authority.creator.depth >= STRICT_TWO_LAYER_MAX_DEPTH) {
+      throw new OrchestrationError(
+        NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+        nestedWorkerDepthExceededMessage(authority.creator.depth + 1, STRICT_TWO_LAYER_MAX_DEPTH),
+        { effectsApplied: false, nextSteps: [...NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS] }
+      )
+    }
     return {
       bindRun: () => ({ run: authority.run, created: false }),
       ...(authority.creator ? { helperCreator: authority.creator } : {})

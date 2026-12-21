@@ -7,10 +7,17 @@ import type {
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { ORCHESTRATION_LEGACY_RUN_ID } from '../../../../../../shared/orchestration/orchestration-rpc-contract'
 import type { ReplyParams } from '../../../../../../shared/rpc-contract/orchestration/orchestration-params'
-import { resolveRunScope } from '../runs/run-scope'
+import { resolveRunScope, orchestrationCallerIdentity } from '../runs/run-scope'
 import type { OrchestrationAccessRuleInput } from '../access/orchestration-method-access'
 import { helperQuestionAnswerer } from './helper-question-answerer'
 import { getRemoteOwnedQuestion } from '../../../../orchestration/db/remote-owned/remote-dispatch-records'
+import { enforceTwoLayerPlainMailReplyPolicy } from './two-layer-mail-guard'
+import {
+  NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+  NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS,
+  STRICT_TWO_LAYER_MAX_DEPTH,
+  nestedWorkerDepthExceededMessage
+} from '../../../../../../shared/orchestration/workers/nested-worker-depth'
 
 /** Who may answer: the helper a question was asked of, the Run's current consumer, or anyone for plain mail. */
 export type ReplyAccess =
@@ -76,6 +83,20 @@ export function replyAccess({
     return { kind: 'remote', original, run }
   }
   if (!question) {
+    if (caller || ctx.orchestrationCaller) {
+      const handle = caller ?? ''
+      const sender = orchestrationCallerIdentity(runtime, {
+        handle,
+        paneKey: ctx.orchestrationCaller ? undefined : runtime.getTerminalPaneKey(handle),
+        session: ctx.orchestrationCaller
+      })
+      enforceTwoLayerPlainMailReplyPolicy(db, {
+        senderAddress: sender.address,
+        senderPaneKey: sender.paneKey ?? undefined,
+        originalRunId: original.run_id,
+        originalFromHandle: original.from_handle
+      })
+    }
     return { kind: 'message', original }
   }
   const answerer =
@@ -88,7 +109,11 @@ export function replyAccess({
         })
       : undefined
   if (answerer) {
-    return { kind: 'helper', original, question, answerer }
+    throw new OrchestrationError(
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+      nestedWorkerDepthExceededMessage(STRICT_TWO_LAYER_MAX_DEPTH + 1, STRICT_TWO_LAYER_MAX_DEPTH),
+      { effectsApplied: false, nextSteps: [...NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS] }
+    )
   }
   const run = resolveRunScope(runtime, {
     runId: params.run ?? question.run_id,
