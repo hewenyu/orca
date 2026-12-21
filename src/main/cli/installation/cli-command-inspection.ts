@@ -13,9 +13,13 @@ import { isMissingError } from './cli-install-errors'
 import { CliInstallLocation } from './cli-install-location'
 import { isPathInsideOrEqual, samePathEntry } from '../command-paths/cli-install-path-format'
 import { extractLegacyAppImageCliWrapperTarget } from '../appimage/legacy-appimage-cli-wrapper'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 
 // Match after-install.sh's electron-builder name variants when reclaiming packaged launchers.
-const PACKAGED_LINUX_LAUNCHER_DIRECTORIES = ['/opt/Orca', '/opt/orca-ide', '/opt/orca']
+const PACKAGED_LINUX_LAUNCHER_DIRECTORIES = [
+  `/opt/${PERSONAL_BRAND.productName}`,
+  `/opt/${PERSONAL_BRAND.linuxPackageName}`
+]
 
 export class CliCommandInspection extends CliInstallLocation {
   protected async inspectSymlink(
@@ -130,10 +134,14 @@ export class CliCommandInspection extends CliInstallLocation {
     }
 
     if (this.platform === 'darwin') {
-      // Why: reclaim symlinks to an older Orca.app launcher, but never replace arbitrary user-owned symlinks.
-      return /(?:^|[/\\])[^/\\]+\.app[/\\]Contents[/\\]Resources[/\\]bin[/\\][^/\\]+$/.test(
-        resolvedTarget
+      // Why: reclaim symlinks only for this fork's app bundle; treat upstream Orca.app and user symlinks as conflicts.
+      const escapedBundle = `${PERSONAL_BRAND.productName}.app`.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        '\\$&'
       )
+      return new RegExp(
+        `(?:^|[/\\\\])${escapedBundle}[/\\\\]Contents[/\\\\]Resources[/\\\\]bin[/\\\\][^/\\\\]+$`
+      ).test(resolvedTarget)
     }
 
     if (this.platform === 'linux') {

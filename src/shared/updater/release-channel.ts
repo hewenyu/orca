@@ -1,4 +1,5 @@
 import { compareAppVersions, isValidAppVersion } from '../app-lifecycle/identity/app-version'
+import { PERSONAL_BRAND } from '../app-lifecycle/identity/personal-brand'
 
 export type ReleaseChannel = 'stable' | 'rc' | 'hourly' | 'adhoc'
 
@@ -12,9 +13,9 @@ export const RELEASE_CHANNEL_LABELS: Readonly<Record<ReleaseChannel, string>> = 
 }
 
 /** Keep dev tags out of the 10-entry main releases feed, where hourlies would evict stable/RC updates. */
-export const HOURLY_RELEASE_REPO = 'stablyai/orca-hourly'
-export const ADHOC_RELEASE_REPO = 'stablyai/orca-adhoc'
-export const MAIN_RELEASE_REPO = 'stablyai/orca'
+export const HOURLY_RELEASE_REPO = `${PERSONAL_BRAND.publishOwner}/orca-personal-hourly`
+export const ADHOC_RELEASE_REPO = `${PERSONAL_BRAND.publishOwner}/orca-personal-adhoc`
+export const MAIN_RELEASE_REPO = PERSONAL_BRAND.releaseRepo
 
 /** The dev channels, each published to its own repo rather than the main one. */
 const DEDICATED_REPO_CHANNELS = ['hourly', 'adhoc'] as const

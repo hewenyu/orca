@@ -18,7 +18,9 @@ import type {
   ComputerUsePermissionStatusResult
 } from '../../../shared/computer/computer-use-permissions-types'
 
-const DEFAULT_COMPUTER_USE_BUNDLE_ID = 'com.stablyai.orca.computer-use'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
+
+const DEFAULT_COMPUTER_USE_BUNDLE_ID = `${PERSONAL_BRAND.appId}.computer-use`
 
 // One setup-helper spawn per 5s across every permission, on the monotonic clock; claimed synchronously.
 const SETUP_HELPER_LAUNCH_WINDOW_MS = 5_000

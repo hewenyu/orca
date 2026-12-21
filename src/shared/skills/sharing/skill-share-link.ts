@@ -1,4 +1,7 @@
+import { PERSONAL_BRAND } from '../../app-lifecycle/identity/personal-brand'
+
 const SHARE_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
+const ACCEPTED_SCHEMES = new Set(['orca:', `${PERSONAL_BRAND.protocolScheme}:`])
 const PRODUCTION_HOSTS = new Set(['app.orca.dev', 'share.orca.dev', 'share.onorca.dev'])
 
 /** A link's share id: a bare id, `orca://<kind>/share/<id>`, or an Orca share page's https URL. */
@@ -14,7 +17,7 @@ function parseShareId(value: string, kind: 'skills' | 'bots'): string | null {
     return null
   }
   const path = new RegExp(`^/?${kind}/share/([A-Za-z0-9_-]{1,128})/?$`)
-  if (url.protocol === 'orca:') {
+  if (ACCEPTED_SCHEMES.has(url.protocol)) {
     return `${url.host}${url.pathname}`.match(path)?.[1] ?? null
   }
   const developmentHost = url.hostname === 'localhost' || url.hostname === '127.0.0.1'
@@ -35,7 +38,12 @@ export const parseBotShareId = (value: string): string | null => parseShareId(va
 function shareIdFromArguments(argv: readonly string[], kind: 'skills' | 'bots'): string | null {
   for (const value of argv) {
     const id = parseShareId(value, kind)
-    if (id && (value.includes(`/${kind}/share/`) || value.startsWith('orca:'))) {
+    if (
+      id &&
+      (value.includes(`/${kind}/share/`) ||
+        value.startsWith('orca:') ||
+        value.startsWith(`${PERSONAL_BRAND.protocolScheme}:`))
+    ) {
       return id
     }
   }

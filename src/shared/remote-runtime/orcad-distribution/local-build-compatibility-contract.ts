@@ -1,6 +1,8 @@
+import { PERSONAL_BRAND } from '../../app-lifecycle/identity/personal-brand'
+
 export const LOCAL_BUILD_COMPATIBILITY_CONTRACT = {
   formatVersion: 1,
-  appId: 'com.stablyai.orca',
+  appId: PERSONAL_BRAND.appId,
   stateSchemaVersion: 1,
   readableStateSchemaVersions: [1],
   daemonProtocolVersion: 75,

@@ -1,3 +1,4 @@
+import { homedir } from 'node:os'
 import { app } from 'electron'
 import type { AgentHookInstallStatus } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { setAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
@@ -67,10 +68,24 @@ export function runAgentHooksUninstallPreflight(argv: readonly string[] = proces
   }
   // Loaded only here, so ordinary startup never pays for every agent's hook module.
   void removeAgentHooksForUninstall(async () => {
-    const [{ removeManagedAgentHooks }, { removePluginHookFiles }] = await Promise.all([
-      import('../../agent-hooks/installation/managed-agent-hook-controls'),
-      import('../../agent-hooks/installation/opencode-pi-plugin-hook-files')
-    ])
+    const [{ resolveOrcaInstallIdentity }, { removeManagedAgentHooks }, { removePluginHookFiles }] =
+      await Promise.all([
+        import('../../uninstall/orca-install-identity'),
+        import('../../agent-hooks/installation/managed-agent-hook-controls'),
+        import('../../agent-hooks/installation/opencode-pi-plugin-hook-files')
+      ])
+    const installIdentity = await resolveOrcaInstallIdentity({
+      platform: process.platform,
+      isPackaged: app.isPackaged,
+      exePath: process.execPath,
+      homeDir: homedir(),
+      env: process.env,
+      linuxPackageType: null
+    })
+    // Preserve shared ~/.orca/agent-hooks when a sibling fork or upstream Orca build remains installed.
+    if (installIdentity.otherOrcaBuildName) {
+      return []
+    }
     return [
       ...(await removeManagedAgentHooks()),
       ...pluginRemovalStatuses(await removePluginHookFiles())

@@ -35,9 +35,9 @@
   ${If} $installMode == "all"
     SetShellVarContext current
   ${EndIf}
-  CreateDirectory "$LOCALAPPDATA\Orca"
-  StrCpy $R5 "$LOCALAPPDATA\Orca\install.lock.${PID_REG}.tmp"
-  StrCpy $R6 "$LOCALAPPDATA\Orca\install.lock"
+  CreateDirectory "$LOCALAPPDATA\Orca Personal"
+  StrCpy $R5 "$LOCALAPPDATA\Orca Personal\install.lock.${PID_REG}.tmp"
+  StrCpy $R6 "$LOCALAPPDATA\Orca Personal\install.lock"
   ClearErrors
   FileOpen $R4 "$R5" w
   ${IfNot} ${Errors}
@@ -66,7 +66,7 @@
   ${If} $installMode == "all"
     SetShellVarContext current
   ${EndIf}
-  Delete "$LOCALAPPDATA\Orca\install.lock"
+  Delete "$LOCALAPPDATA\Orca Personal\install.lock"
   ClearErrors
   ${If} $installMode == "all"
     SetShellVarContext all

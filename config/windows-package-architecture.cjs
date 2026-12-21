@@ -1,3 +1,5 @@
+const personalBrand = require('../src/shared/app-lifecycle/identity/personal-brand.json')
+
 const WINDOWS_ARM64_BUILD_ENV = 'ORCA_WINDOWS_ARM64_BUILD'
 
 function isWindowsArm64Build(env = process.env) {
@@ -18,7 +20,9 @@ function validateWindowsPackageArchitecture(platform, architecture, env = proces
 }
 
 function getWindowsInstallerArtifactName(env = process.env) {
-  return isWindowsArm64Build(env) ? 'orca-windows-setup-arm64.${ext}' : 'orca-windows-setup.${ext}'
+  return isWindowsArm64Build(env)
+    ? personalBrand.windowsArm64SetupArtifactName
+    : personalBrand.windowsSetupArtifactName
 }
 
 // Why: electron-updater reads latest.yml on every Windows arch; arm64 installs need their own manifest.

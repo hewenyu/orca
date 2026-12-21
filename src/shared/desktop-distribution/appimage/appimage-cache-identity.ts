@@ -3,9 +3,11 @@ import { createHash } from 'node:crypto'
 import { lstatSync, readFileSync, type Stats } from 'node:fs'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { APPIMAGE_NODE_RUNTIME_SEGMENTS } from './appimage-node-runtime'
+import { PERSONAL_BRAND } from '../../app-lifecycle/identity/personal-brand'
 
 const CACHE_KEY_PATTERN = /^[0-9a-f]{24}$/u
-const LINUX_EXECUTABLE_NAME = 'orca-ide'
+export const APPIMAGE_LINUX_EXECUTABLE_NAME = PERSONAL_BRAND.linuxExecutableName
+const LINUX_EXECUTABLE_NAME = APPIMAGE_LINUX_EXECUTABLE_NAME
 // Version the namespace so older pruners cannot delete generations a newer build still runs; rollback reopens only the old namespace's risk.
 const NAMESPACE_KEY_VERSION = 'generation-lease-v1'
 /** Beside a namespace's generations; not a cache key, so pruning skips it. */

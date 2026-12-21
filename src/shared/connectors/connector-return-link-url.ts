@@ -1,3 +1,5 @@
+import { PERSONAL_BRAND } from '../app-lifecycle/identity/personal-brand'
+
 // Lightweight pure-scalar connector return-link contract (zero runtime dependencies) so WebView
 // boot code can validate and parse `orca://<source>/link?t=<token>` without pulling cloud schemas.
 
@@ -31,7 +33,8 @@ export function parseConnectorLinkUrl(value: string): ConnectorLinkDeepLink | nu
   }
   const source = CONNECTOR_CONNECT_SOURCES.find((known) => known === url.host)
   const token = url.searchParams.get('t')
-  return url.protocol === 'orca:' &&
+  const acceptedProtocols = new Set(['orca:', `${PERSONAL_BRAND.protocolScheme}:`])
+  return acceptedProtocols.has(url.protocol) &&
     source !== undefined &&
     /^\/link\/?$/.test(url.pathname) &&
     token !== null &&

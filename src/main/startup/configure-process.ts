@@ -26,6 +26,7 @@ import {
   readPersistedHttp1CompatibilityMode
 } from './network-compatibility/http1-compatibility-profile-state'
 import { declineBackgroundClientCertificates } from './network-compatibility/background-client-certificate-guard'
+import { PERSONAL_BRAND } from '../../shared/app-lifecycle/identity/personal-brand'
 
 const DEV_PARENT_SHUTDOWN_GRACE_MS = 3000
 const HTTP1_COMPATIBILITY_ENV_VAR = 'ORCA_DISABLE_HTTP2'
@@ -225,6 +226,11 @@ export function configureDevUserDataPath(isDev: boolean): void {
   }
 
   if (!isDev) {
+    // Isolate packaged Orca Personal userData from upstream Orca before initDataPath() captures it.
+    // Honor only an explicit --user-data-dir flag; never inherit ORCA_USER_DATA_PATH from an upstream terminal.
+    if (!app.commandLine.hasSwitch('user-data-dir')) {
+      app.setPath('userData', join(app.getPath('appData'), PERSONAL_BRAND.userDataDirName))
+    }
     return
   }
   const overrideUserDataPath = process.env.ORCA_DEV_USER_DATA_PATH
@@ -234,7 +240,7 @@ export function configureDevUserDataPath(isDev: boolean): void {
     return
   }
   // Why: launches that bypass the dev runner still need a dev-only path, or they overwrite the packaged app's runtime pointer under userData and break the orca CLI.
-  app.setPath('userData', join(app.getPath('appData'), 'orca-dev'))
+  app.setPath('userData', join(app.getPath('appData'), PERSONAL_BRAND.devUserDataDirName))
 }
 
 function areSameE2EHomePath(left: string, right: string): boolean {

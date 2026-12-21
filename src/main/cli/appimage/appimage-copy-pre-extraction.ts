@@ -21,6 +21,7 @@ import {
 import { pruneAppImageExtractedRoots } from './appimage-extraction-pruning'
 import { leaseAppImageGenerationForCurrentProcess } from './appimage-generation-lease'
 import { withAppImageRegistrationLock } from './appimage-registration-lock'
+import { APPIMAGE_LINUX_EXECUTABLE_NAME } from '../../../shared/desktop-distribution/appimage/appimage-cache-identity'
 import { probeAppImageCache } from './appimage-serve-preparation'
 
 /** How long a daemon launch waits for this launch's copy before falling back to the mount. */
@@ -29,7 +30,7 @@ export const APPIMAGE_COPY_DAEMON_WAIT_MS = 8_000
 const NICE_PROGRAM_PATHS = ['/usr/bin/nice', '/bin/nice'] as const
 // electron-updater keeps a custom AppImage name unless it carries a version (AppImageUpdater.doInstall).
 const VERSIONED_NAME = /\d+\.\d+\.\d+/
-const GENERATION_EXECUTABLE_NAME = 'orca-ide'
+const GENERATION_EXECUTABLE_NAME = APPIMAGE_LINUX_EXECUTABLE_NAME
 
 export type AppImageCopyPreExtractionOptions = {
   /** The running AppImage; defaults to this process's validated one. */

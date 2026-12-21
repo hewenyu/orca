@@ -9,11 +9,15 @@ import {
 } from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
+import { createRequire } from 'node:module'
 
-export const SHARED_DEV_PROFILE_DIR_NAME = 'orca-dev'
+const require = createRequire(import.meta.url)
+const personalBrand = require('../../../../src/shared/app-lifecycle/identity/personal-brand.json')
+
+export const SHARED_DEV_PROFILE_DIR_NAME = personalBrand.devUserDataDirName
 // Why the "orca-dev" prefix: CLI/orchestration dev-mode checks match "orca-dev" in ORCA_USER_DATA_PATH.
 // Why short: runtime sockets live in userData and macOS caps socket paths at 104 bytes.
-export const WORKTREE_DEV_PROFILES_DIR_NAME = 'orca-dev-wt'
+export const WORKTREE_DEV_PROFILES_DIR_NAME = personalBrand.worktreeDevProfilesDirName
 export const WORKTREE_PROFILE_MARKER_FILE = 'orca-dev-worktree.json'
 export const WORKTREE_PROFILE_NAME_PATTERN = /^[\da-f]{10}$/
 export const DEV_PROFILE_MODES = ['shared', 'worktree']

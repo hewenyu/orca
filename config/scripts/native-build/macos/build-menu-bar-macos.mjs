@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { buildSwiftCliHelper } from './swift-cli-helper-macos.mjs'
+
+const require = createRequire(import.meta.url)
+const personalBrand = require('../../../../src/shared/app-lifecycle/identity/personal-brand.json')
 
 export function menuBarBuildIdentity(repoRoot) {
   const hash = createHash('sha256')
@@ -29,7 +33,7 @@ export function buildDevMenuBarApp(parentAppPath, parentBundleId) {
 
 export function buildMenuBarApp({
   appPath,
-  bundleId = 'com.stablyai.orca.menu-bar',
+  bundleId = `${personalBrand.appId}.menu-bar`,
   singleArch = false
 } = {}) {
   if (process.platform !== 'darwin') {

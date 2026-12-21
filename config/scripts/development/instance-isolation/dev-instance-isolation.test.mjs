@@ -13,6 +13,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
+  SHARED_DEV_PROFILE_DIR_NAME,
+  WORKTREE_DEV_PROFILES_DIR_NAME,
   dropInheritedDevInstanceEnv,
   resolveDevCliUserDataPath,
   resolveDevProfile,
@@ -24,17 +26,18 @@ const nodeExecutable = process.env.ORCA_TEST_NODE_EXECUTABLE ?? process.execPath
 const launcherFiles = [
   'config/scripts/development/launch/orca-dev.mjs',
   'config/scripts/development/launch/dev-cli-terminal-wrapper.mjs',
-  'config/scripts/development/instance-isolation/dev-instance-isolation.mjs'
+  'config/scripts/development/instance-isolation/dev-instance-isolation.mjs',
+  'src/shared/app-lifecycle/identity/personal-brand.json'
 ]
 
 function expectedSharedProfile(homeEnv, platform = process.platform) {
   if (platform === 'darwin') {
-    return path.join(homeEnv.HOME, 'Library', 'Application Support', 'orca-dev')
+    return path.join(homeEnv.HOME, 'Library', 'Application Support', SHARED_DEV_PROFILE_DIR_NAME)
   }
   if (platform === 'win32') {
-    return path.join(homeEnv.APPDATA, 'orca-dev')
+    return path.join(homeEnv.APPDATA, SHARED_DEV_PROFILE_DIR_NAME)
   }
-  return path.join(homeEnv.XDG_CONFIG_HOME, 'orca-dev')
+  return path.join(homeEnv.XDG_CONFIG_HOME, SHARED_DEV_PROFILE_DIR_NAME)
 }
 
 function createFakeCheckout(root, name, { linkedWorktree = false } = {}) {
@@ -163,7 +166,7 @@ describe('dev-instance-isolation path equality and profile precedence', { timeou
     expect(otherCheckoutEnv.ORCA_DEV_REPO_ROOT).toBeUndefined()
     expect(resolvedB).not.toBe(sessionProfile)
     expect(path.dirname(resolvedB)).toBe(
-      path.join(path.dirname(expectedSharedProfile(homeEnv)), 'orca-dev-wt')
+      path.join(path.dirname(expectedSharedProfile(homeEnv)), WORKTREE_DEV_PROFILES_DIR_NAME)
     )
   })
 
@@ -295,7 +298,9 @@ describe('dev-instance-isolation path equality and profile precedence', { timeou
     expect(otherCheckoutRun.status).toBe(0)
     const otherCheckoutOutput = JSON.parse(otherCheckoutRun.stdout)
     expect(otherCheckoutOutput.userData).not.toBe(serveProfile)
-    expect(otherCheckoutOutput.userData).toContain(`${path.sep}orca-dev-wt${path.sep}`)
+    expect(otherCheckoutOutput.userData).toContain(
+      `${path.sep}${WORKTREE_DEV_PROFILES_DIR_NAME}${path.sep}`
+    )
     expect(otherCheckoutOutput.repoRoot).toBe(checkoutB.dir)
   })
 
@@ -352,7 +357,7 @@ describe('dev-instance-isolation path equality and profile precedence', { timeou
     expect(flagOverridesEnvRunner.status).toBe(0)
     const flagOverridesOutput = JSON.parse(flagOverridesEnvRunner.stdout)
     expect(path.dirname(flagOverridesOutput.userData)).toBe(
-      path.join(path.dirname(expectedSharedProfile(homeEnv)), 'orca-dev-wt')
+      path.join(path.dirname(expectedSharedProfile(homeEnv)), WORKTREE_DEV_PROFILES_DIR_NAME)
     )
     expect(flagOverridesOutput.devProfile).toBeNull()
 

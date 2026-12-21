@@ -1,0 +1,23 @@
+{
+  "productName": "Orca Personal",
+  "appId": "com.hewenyu.orca.personal",
+  "protocolName": "Orca Personal",
+  "protocolScheme": "orca-personal",
+  "publishOwner": "hewenyu",
+  "publishRepo": "orca",
+  "releaseRepo": "hewenyu/orca",
+  "windowsExecutableName": "Orca Personal",
+  "windowsLocalHostRootName": "Orca Personal",
+  "windowsSetupArtifactName": "orca-personal-windows-setup.${ext}",
+  "windowsArm64SetupArtifactName": "orca-personal-windows-setup-arm64.${ext}",
+  "macDmgArtifactName": "orca-personal-macos-${arch}.${ext}",
+  "linuxExecutableName": "orca-personal",
+  "linuxPackageName": "orca-personal",
+  "cliCommandName": "orca-personal",
+  "devCliCommandName": "orca-personal-dev",
+  "linuxAppImageArtifactName": "orca-personal-linux.${ext}",
+  "linuxArm64AppImageArtifactName": "orca-personal-linux-arm64.${ext}",
+  "userDataDirName": "orca-personal",
+  "devUserDataDirName": "orca-dev-personal",
+  "worktreeDevProfilesDirName": "orca-dev-personal-wt"
+}

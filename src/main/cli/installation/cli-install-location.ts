@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 import type { CliInstallStatus } from '../../../shared/cli/cli-install-types'
 import {
   hasAppImagePathEnvironment,
@@ -13,10 +14,7 @@ import {
   type AppImageExtractionOptions
 } from '../appimage/appimage-extracted-root'
 import { resolveGenerationStableLauncherPath } from '../appimage/appimage-generation-stable-launcher'
-import {
-  getBundledLauncherPath,
-  LINUX_CLI_COMMAND_NAME
-} from '../packaged-assets/bundled-cli-launcher-path'
+import { getBundledLauncherPath } from '../packaged-assets/bundled-cli-launcher-path'
 import { DEFAULT_MAC_COMMAND_PATH, DEV_COMMAND_NAME } from './cli-install-constants'
 import { ensureDevLauncher } from '../launchers/cli-dev-launcher'
 import type { CliInstallerOptions, InstallSpec } from './cli-installer-contracts'
@@ -34,6 +32,15 @@ import {
   readWindowsUserPathRegistry,
   type WindowsUserPathReadResult
 } from '../command-paths/windows-user-path-registry'
+
+const RESERVED_UPSTREAM_COMMAND_NAMES = new Set(['orca', 'orca-ide', 'orca-dev'])
+
+function isReservedUpstreamCommandPath(commandPath: string): boolean {
+  const normalized = basename(commandPath)
+    .toLowerCase()
+    .replace(/\.(?:cmd|exe)$/i, '')
+  return RESERVED_UPSTREAM_COMMAND_NAMES.has(normalized)
+}
 
 export abstract class CliInstallLocation {
   protected abstract inspectSymlink(
@@ -71,7 +78,7 @@ export abstract class CliInstallLocation {
       // Why: development builds must not claim the production shell command.
       return DEV_COMMAND_NAME
     }
-    return this.platform === 'linux' ? LINUX_CLI_COMMAND_NAME : 'orca'
+    return PERSONAL_BRAND.cliCommandName
   }
 
   constructor(options: CliInstallerOptions = {}) {
@@ -92,7 +99,7 @@ export abstract class CliInstallLocation {
     const candidateMacPath = options.defaultMacCommandPath ?? DEFAULT_MAC_COMMAND_PATH
     this.macCommandPath = existsSync(dirname(candidateMacPath))
       ? candidateMacPath
-      : join(this.homePath, '.local', 'bin', 'orca')
+      : join(this.homePath, '.local', 'bin', PERSONAL_BRAND.cliCommandName)
     this.privilegedRunner = options.privilegedRunner ?? runMacPrivilegedCommand
     this.userPathReader = options.userPathReader ?? readWindowsUserPathRegistry
     this.userPathMutationReader =
@@ -213,6 +220,9 @@ export abstract class CliInstallLocation {
 
   protected resolveCommandPath(): string | null {
     if (this.commandPathOverride) {
+      if (isReservedUpstreamCommandPath(this.commandPathOverride)) {
+        return null
+      }
       return this.commandPathOverride
     }
 
@@ -224,7 +234,13 @@ export abstract class CliInstallLocation {
         return join(this.homePath, '.local', 'bin', DEV_COMMAND_NAME)
       }
       if (this.platform === 'win32') {
-        return join(this.localAppDataPath, 'Programs', 'Orca Dev', 'bin', `${DEV_COMMAND_NAME}.cmd`)
+        return join(
+          this.localAppDataPath,
+          'Programs',
+          `${PERSONAL_BRAND.productName} Dev`,
+          'bin',
+          `${DEV_COMMAND_NAME}.cmd`
+        )
       }
     }
 
@@ -234,7 +250,7 @@ export abstract class CliInstallLocation {
 
     if (this.platform === 'linux') {
       // Linux registration stays user-scoped; it has no privileged global install flow.
-      return join(this.homePath, '.local', 'bin', LINUX_CLI_COMMAND_NAME)
+      return join(this.homePath, '.local', 'bin', PERSONAL_BRAND.cliCommandName)
     }
 
     if (this.platform === 'win32') {

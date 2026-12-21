@@ -1,5 +1,7 @@
-export const DEFAULT_MAC_COMMAND_PATH = '/usr/local/bin/orca'
-export const DEV_COMMAND_NAME = 'orca-dev'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
+
+export const DEFAULT_MAC_COMMAND_PATH = `/usr/local/bin/${PERSONAL_BRAND.cliCommandName}`
+export const DEV_COMMAND_NAME = PERSONAL_BRAND.devCliCommandName
 export const LEGACY_LINUX_COMMAND_NAME = 'orca'
 export const DEV_LAUNCHER_DIR = ['cli', 'bin'] as const
 // Cold PowerShell start plus the WM_SETTINGCHANGE broadcast exceeded 5 s on low-spec machines.

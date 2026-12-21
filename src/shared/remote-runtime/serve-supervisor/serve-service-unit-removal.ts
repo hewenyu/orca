@@ -2,6 +2,7 @@ import { access, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { SERVE_LAUNCHD_LABEL_PREFIX } from './serve-bundle-coordination'
+import { PERSONAL_BRAND } from '../../app-lifecycle/identity/personal-brand'
 import { resolveSystemdServeUnitDirectory } from './systemd-serve-unit-directory'
 
 /** One `orca serve service install` unit; profiles other than the default carry a hash suffix. */
@@ -61,7 +62,9 @@ export async function listInstalledServeServiceUnits(
       options.runtimeDir ?? process.env.XDG_RUNTIME_DIR,
       options.run ?? runServeServiceManager
     )
-    return (await listNames(dir, (file) => /^orca-serve(-[0-9a-f]{8})?\.service$/.test(file))).map(
+    const unitPrefix = `${PERSONAL_BRAND.linuxPackageName}-serve`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const unitPattern = new RegExp(`^${unitPrefix}(-[0-9a-f]{8})?\\.service$`)
+    return (await listNames(dir, (file) => unitPattern.test(file))).map(
       (file): InstalledServeServiceUnit => ({
         manager: 'systemd',
         name: file,

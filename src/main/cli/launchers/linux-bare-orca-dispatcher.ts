@@ -17,9 +17,11 @@ import { resolveGenerationStableLauncherPath } from '../appimage/appimage-genera
 import { withAppImageRegistrationLock } from '../appimage/appimage-registration-lock'
 import { getBundledLauncherPath } from '../packaged-assets/bundled-cli-launcher-path'
 import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 
-// Only marked dispatchers may be replaced; user-owned commands must survive repeat starts.
-const DISPATCHER_MARKER = '# orca-serve-bare-orca-dispatcher'
+// Only marked dispatchers may be replaced; user-owned and upstream commands must survive.
+const DISPATCHER_MARKER = `# ${PERSONAL_BRAND.cliCommandName}-serve-bare-dispatcher`
+const DISPATCHER_COMMAND_NAME = PERSONAL_BRAND.cliCommandName
 
 export type LinuxBareOrcaDispatcherOptions = {
   /** Packaged app resources root; the bundled `orca-ide` launcher lives under it. */
@@ -51,7 +53,12 @@ export type LinuxBareOrcaDispatcherResult = {
 export async function installLinuxBareOrcaDispatcher(
   options: LinuxBareOrcaDispatcherOptions
 ): Promise<LinuxBareOrcaDispatcherResult> {
-  const dispatcherPath = join(options.homePath ?? homedir(), '.local', 'bin', 'orca')
+  const dispatcherPath = join(
+    options.homePath ?? homedir(),
+    '.local',
+    'bin',
+    DISPATCHER_COMMAND_NAME
+  )
   if (existsSync(dispatcherPath) && !(await isOwnedDispatcher(dispatcherPath))) {
     return { state: 'skipped-foreign', dispatcherPath, target: null }
   }
@@ -97,7 +104,7 @@ export function buildBareOrcaDispatcherScript(launcherPath: string): string {
     'IFS=: read -r -a path_dirs <<< "${PATH-}"',
     'for dir in "${path_dirs[@]}"; do',
     '  case "$dir" in /*) ;; *) continue ;; esac',
-    '  candidate="$dir/orca"',
+    `  candidate="$dir/${DISPATCHER_COMMAND_NAME}"`,
     '  if [ -f "$candidate" ] && [ -x "$candidate" ] && ! [ "$candidate" -ef "${BASH_SOURCE[0]}" ]; then',
     '    marker=""',
     '    { IFS= read -r _ && IFS= read -r marker; } < "$candidate" 2>/dev/null',
@@ -114,7 +121,7 @@ export function buildBareOrcaDispatcherScript(launcherPath: string): string {
 
 /** Removes only Orca's own dispatcher; a user's `orca` at that path is left alone. */
 export async function removeLinuxBareOrcaDispatcher(homePath = homedir()): Promise<boolean> {
-  const dispatcherPath = join(homePath, '.local', 'bin', 'orca')
+  const dispatcherPath = join(homePath, '.local', 'bin', DISPATCHER_COMMAND_NAME)
   if (!(await isOwnedDispatcher(dispatcherPath))) {
     return false
   }
