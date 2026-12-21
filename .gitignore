@@ -112,6 +112,10 @@ docs/**
 !docs/mobile-terminal-shortcut-bar.md
 !docs/connectors/
 !docs/connectors/**
+!docs/AGENTS.md
+!docs/CLAUDE.md
+!docs/personal/
+!docs/personal/**
 
 .stably/*
 !.stably/docs/

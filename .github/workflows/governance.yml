@@ -1,0 +1,69 @@
+name: governance
+
+on:
+  pull_request:
+    branches: [personal]
+  push:
+    branches: [personal]
+
+permissions:
+  contents: read
+
+jobs:
+  governance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Resolve comparison base
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base=""
+          if [ -n "$BASE_REF" ]; then
+            base="origin/$BASE_REF"
+          elif [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            base="$BEFORE"
+          fi
+          printf 'GOV_BASE=%s\n' "$base" >> "$GITHUB_ENV"
+
+      - name: Doc word budgets
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          OVERRIDE: ${{ contains(github.event.pull_request.labels.*.name, 'governance-override') }}
+        run: |
+          set --
+          if [ -n "$GOV_BASE" ]; then set -- "$@" --base "$GOV_BASE"; fi
+          if [ -n "$BASE_REF" ] && [ "$OVERRIDE" = "true" ]; then set -- "$@" --allow-ceiling-change; fi
+          node scripts/governance/verify-doc-budgets.mjs "$@"
+
+      - name: Agent Notes layout and format
+        run: node scripts/governance/verify-agent-notes.mjs ${GOV_BASE:+--base "$GOV_BASE"}
+
+      - name: Markdown links
+        run: node scripts/governance/verify-md-links.mjs --exclude "docs/relay-region-correction/**"
+
+      - name: Docs ownership manifest
+        run: node scripts/governance/docs-context.mjs --check
+
+      - name: Legacy ratchet
+        run: |
+          adopted_at_base=false
+          if [ -n "$GOV_BASE" ]; then
+            merge_base=$(git merge-base "$GOV_BASE" HEAD)
+            if git cat-file -e "$merge_base:scripts/governance/ratchet.baseline.json" 2>/dev/null; then
+              adopted_at_base=true
+            fi
+          fi
+          if [ ! -f scripts/governance/ratchet.baseline.json ] && [ ! -f scripts/governance/ratchet.config.json ] && [ "$adopted_at_base" = false ]; then
+            echo "ratchet not adopted: skipped"
+            exit 0
+          fi
+          node scripts/governance/ratchet-baseline.mjs ${GOV_BASE:+--base "$GOV_BASE"}

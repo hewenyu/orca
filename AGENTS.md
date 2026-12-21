@@ -1,60 +1,42 @@
-# Never steal focus
+# Orca Personal — Standing Orders
 
-- Run tests and agent-launched apps with `ORCA_BACKGROUND_LAUNCH=1`. Never show, focus or activate windows on the user's desktop; use CDP screenshots of hidden renderers.
+Orca Personal (`hewenyu/orca`) is a fork of `stablyai/orca` focused on a strict two-layer dictator multi-agent IDE. See [architecture](docs/personal/architecture.md) and [packaging & sync](docs/personal/packaging-and-sync.md).
 
-# Checks
+## Fork, Branch, and Brand
 
-CI runs everything on every push, and this machine is shared with other agents. Local checks only catch what you'd be embarrassed to push.
+- Keep `main` as a clean mirror of `upstream/main`; cut all feature branches from `personal` and open all PRs against `personal`.
+- Never hardcode `com.stablyai.orca` or `Orca` for fork identity; read [personal-brand.json](src/shared/app-lifecycle/identity/personal-brand.json) (`Orca Personal` / `com.hewenyu.orca.personal`) ([note](.agents/notes/implemented/architecture/2026-12-21-orca-personal-fork-identity-and-branch-model.md)).
+- Place fork docs under `docs/personal/` so upstream `docs/` merges stay conflict-free.
 
-- Run `pnpm check:changed` once, right before pushing. Never `--no-verify`.
-- While iterating, run only what you touched: `pnpm test <file> --maxWorkers=2`, `pnpm tc:node|tc:web|tc:cli`, `oxlint`/`oxfmt` on your files. Never run the full suite or tests for code you didn't change. That's CI's job ([details](.github/CONTRIBUTING.md#targeting-local-tests)).
+## Governance (`dsh-osc`) and Audit Loop
+
+- Follow [docs/AGENTS.md](docs/AGENTS.md) (one home per fact; current state in `docs/personal/`, rationale in `.agents/notes/`).
+- Search `.agents/notes/{implemented,rejected,proposed}` before non-trivial design; record new architectural/process decisions in `.agents/notes/` with `## Alternatives considered` ([format](.agents/notes/README.md)).
+- Collaboration loop: `agy` builds and coordinates; dispatch a `Codex` worker via Orca orchestration for read-only adversarial audit before committing or merging non-trivial slices to `personal` ([note](.agents/notes/implemented/process/2026-12-21-dsh-osc-governance-and-codex-audit-loop.md)).
+- Run `pnpm run check:governance` on every change touching docs, notes, or governance scripts.
+
+## Never Steal Focus
+
+- Run tests and agent-launched apps with `ORCA_BACKGROUND_LAUNCH=1`. Never show, focus, or activate windows on the user's desktop; use CDP screenshots of hidden renderers.
+
+## Checks
+
+- Run `pnpm check:changed` once before pushing. Never `--no-verify`.
+- While iterating, run only touched scopes: `pnpm test <file> --maxWorkers=2`, `pnpm tc:node|tc:web|tc:cli`, `oxlint`/`oxfmt` on touched files. Never run the full test suite locally.
 - If a check fails, fix the cause before re-running. If it fails twice, stop and report.
-- **Never run raw `tsc`** (`tsc`, `npx tsc`, `node_modules/.bin/tsc`, `pnpm exec tsc`). Use `pnpm tc:node|tc:web|tc:cli` (or `node config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs --project=...` when avoiding `pnpm`), which runs incremental `bun check`.
+- **Never run raw `tsc`**. Use `pnpm tc:node|tc:web|tc:cli` (incremental `bun check`).
 
-# Repo Rules
+## Repo Rules
 
-- **Tests are the exception.** Prove a change by running it (app via CDP screenshot, CLI, script), not by committing a test. Commit one only for logic where a silent regression is costly: parsers/codecs/round-trips, security boundaries (escaping, path traversal, auth, crypto), persistence/migrations/data loss, concurrency or state-machine invariants, cross-platform paths. It must call real code with minimal mocks, hardcode its expectations, and fail if the fix is reverted; prefer one invariant over many examples. Never test UI behavior ("button does X"), wiring/IPC glue, mock calls, copy, constants, or timing. Critical user flows belong in the golden E2E journeys (`tests/e2e/golden-journeys`), not unit tests. Delete low-value tests you touch instead of updating them. Perf contracts: `*.performance.test.*` only ([rules](./docs/agents-md-refs/test-antipatterns.md#perf-contracts)); more in [anti-patterns](./docs/agents-md-refs/test-antipatterns.md).
+- **Tests are the exception.** Prove changes by running them (CDP screenshot, CLI, script). Commit unit tests only for costly silent regressions (parsers/codecs, security boundaries, persistence/migrations, concurrency/state-machine invariants, cross-platform paths). See [test anti-patterns](docs/agents-md-refs/test-antipatterns.md).
+- **Renderer store:** Use `useAppStoreKey`, `useAppStoreEntry`, or `useAppStoreFields` from `@/store/use-app-store-keys` and `appStoreActions` for writes ([store guidance](src/renderer/src/store/AGENTS.md)).
+- **Design system:** Follow [docs/STYLEGUIDE.md](docs/STYLEGUIDE.md), tokens in `src/renderer/src/assets/main.css`, and shadcn primitives in `src/renderer/src/components/ui/`.
+- **Electron UI validation:** Use `ORCA_BACKGROUND_LAUNCH=1`, Playwright CDP on hidden renderers, and `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)); seeded/fixture data only.
+- **Code style:** Default to no comments; only add a concise one-line `why` when code cannot speak for itself.
 
-# Renderer store
+## Supported Citizens & Footguns
 
-Use `useAppStoreKey`, `useAppStoreEntry` or `useAppStoreFields` from `@/store/use-app-store-keys` for reactive reads and `appStoreActions` for commands. See [store guidance](src/renderer/src/store/AGENTS.md) when editing a store reader or writer, including in components.
-
-# Design System
-
-All UI work — layout, color, typography, spacing, component selection, UX behavior — must follow [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md). Use the tokens defined in `src/renderer/src/assets/main.css` (the canonical source) and the shadcn primitives in `src/renderer/src/components/ui/`. Don't invent new color values, font sizes, or shadow tiers when a documented one already covers the role.
-
-# Electron UI Validation
-
-- Always run tests and agent-launched apps in the background with `ORCA_BACKGROUND_LAUNCH=1`.
-- Never steal monitor focus or reveal test windows: no `show()`, `showInactive()`, `bringToFront()`, `app.focus()`, or OS activation. Use CDP screenshots of hidden renderers.
-- Keep native-focus and visible-window tests paused on the user's desktop; run them on an isolated display or CI.
-- Rebuild modified launch-policy code before running an app (stale build wrappers are not safe).
-- Use the `$electron` skill and Playwright CDP for rendered Orca UI checks. Do not use computer-use for Orca UI validation.
-- Rendered UI E2E checks need an explicit, reproducible viewport and state.
-- Screenshot presentational components without Electron: `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)).
-- Screenshots/GIFs: dev build with seeded data, fixtures or mockups only; never real data.
-
-# Code Style
-
-## Avoid Comments
-
-- Only use when code does not describe
-- BE CONCISE. 1 LINE if possible (why not how)
-
-# First Class Citizens
-
-Every change must consider these areas:
-
-1. Cross-Platform Support (mac/linux/windows)
-   - Guard platform-specific behavior at runtime; use platform-aware shortcuts, paths, and existing process wrappers. Before changing platform-specific code, processes, shells, shortcuts, paths, or native modules, read [`docs/agents-md-refs/cross-platform-support.md`](./docs/agents-md-refs/cross-platform-support.md).
-2. Remote hosts
-   - Features should work locally and on remote hosts
-3. Mobile
-4. Folder Workspaces
-   - Don't assume every workspace is a git worktree.
-
-# Footguns
-
-## Git / GitHub
-
-If changing code around `git`, `gh`, source-control, or review behavior read [`docs/agents-md-refs/git-workflow.md`](./docs/agents-md-refs/git-workflow.md).
+- **Cross-Platform (mac/linux/windows):** Read [cross-platform-support.md](docs/agents-md-refs/cross-platform-support.md) before changing platform paths, shells, shortcuts, or native code.
+- **Folder Workspaces:** Never assume every workspace is a git worktree.
+- **Out of Phase 1 scope:** Remote hosts, mobile, worker-to-worker chat, nested Layer 3 orchestration, and Embedded Browser ([architecture](docs/personal/architecture.md)).
+- **Git / GitHub:** Read [git-workflow.md](docs/agents-md-refs/git-workflow.md) before changing `git`, `gh`, or source-control code.
