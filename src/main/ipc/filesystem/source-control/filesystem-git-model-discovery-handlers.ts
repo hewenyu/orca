@@ -1,6 +1,10 @@
 import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
+import {
+  isSupportedPersonalTuiAgent,
+  unsupportedPersonalAgentMessage
+} from '../../../../shared/personal/phase1-surface-policy'
 import type { CommitMessageAgentRuntimeTarget } from '../../../text-generation/execution/commit-message-agent-environment'
 import { discoverCommitMessageModelsLocal } from '../../../text-generation/commit-message-text-generation'
 import type { DiscoverCommitMessageModelsResult } from '../../../text-generation/source-control-text-generation-types'
@@ -26,7 +30,10 @@ export function registerFilesystemGitModelDiscoveryHandlers(
       args: { agentId: string; worktreePath?: string; connectionId?: string }
     ): Promise<DiscoverCommitMessageModelsResult> => {
       const agentId = args.agentId
-      const agentCommandOverride = store.getSettings().agentCmdOverrides?.[agentId as TuiAgent]
+      if (!isSupportedPersonalTuiAgent(agentId)) {
+        return { success: false, error: unsupportedPersonalAgentMessage(agentId) }
+      }
+      const agentCommandOverride = store.getSettings().agentCmdOverrides?.[agentId]
       if (args.connectionId) {
         if (!args.worktreePath) {
           return { success: false, error: 'Missing worktree path for remote model discovery.' }

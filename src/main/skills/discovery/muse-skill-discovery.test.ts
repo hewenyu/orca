@@ -8,14 +8,12 @@ describe('Muse skill discovery', () => {
     vi.unstubAllEnvs()
   })
 
-  it('honors XDG_CONFIG_HOME on this host but not for another host path adapter', () => {
+  it('excludes Muse roots in Orca Personal', () => {
     const configHome = join(tmpdir(), 'relocated-xdg-config')
     vi.stubEnv('XDG_CONFIG_HOME', configHome)
     const museRootPath = (args: Parameters<typeof buildSkillDiscoverySources>[0]) =>
       buildSkillDiscoverySources(args).find((source) => source.id === 'home-muse')?.path
-    expect(museRootPath({ includeCwd: false })).toBe(join(configHome, 'muse', 'skills'))
-    expect(museRootPath({ homeDir: '/home/u', includeCwd: false, pathApi: posix })).toBe(
-      '/home/u/.config/muse/skills'
-    )
+    expect(museRootPath({ includeCwd: false })).toBeUndefined()
+    expect(museRootPath({ homeDir: '/home/u', includeCwd: false, pathApi: posix })).toBeUndefined()
   })
 })

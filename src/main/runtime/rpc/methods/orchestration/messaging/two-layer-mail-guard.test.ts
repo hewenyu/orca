@@ -6,10 +6,20 @@ import {
   type OrcaSessionId
 } from '../../../../../../shared/agent-session/identity/orca-session-address'
 import { TWO_LAYER_TOPOLOGY_VIOLATION_CODE } from '../../../../../../shared/orchestration/topology/two-layer-topology-policy'
+import { NESTED_WORKER_DEPTH_EXCEEDED_CODE } from '../../../../../../shared/orchestration/workers/nested-worker-depth'
+import { PHASE1_STRIPPED_SURFACE_CODE } from '../../../../../../shared/personal/phase1-surface-policy'
 import { OrcaRuntimeService } from '../../../../orca-runtime'
 import { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { RpcDispatcher } from '../../../dispatcher'
+import { AUTOMATION_METHODS } from '../../automations/automations'
+import { BOT_KICKOFF_METHODS } from '../../bots-kickoff'
+import { STRUCTURED_AGENT_SESSION_METHODS } from '../../structured-sessions/structured-agent-session'
+import { AGENT_SESSION_METHODS } from '../../terminal/agent-session'
+import { TERMINAL_LIFECYCLE_METHODS } from '../../terminal/terminal-lifecycle-methods'
+import { TERMINAL_SEND_METHODS } from '../../terminal/terminal-send-method'
+import { WORKTREE_METHODS } from '../../workspaces/worktree'
+import { ORCHESTRATION_GATE_METHODS } from '../gates/gates'
 import { ORCHESTRATION_METHODS } from '../orchestration'
 import { resolveLayer2WorkerCallerDispatch } from '../two-layer-caller-guard'
 import { replyAccess } from './reply-access'
@@ -50,7 +60,19 @@ describe('two-layer mail guard and topology wiring', () => {
     vi.spyOn(runtime, 'getLiveTerminalPaneKey').mockImplementation((h) => panes[h] ?? null)
     vi.spyOn(runtime, 'getTerminalPaneKey').mockImplementation((h) => panes[h] ?? null)
     runtime.setOrchestrationDb(db)
-    dispatcher = new RpcDispatcher({ runtime, methods: ORCHESTRATION_METHODS })
+    dispatcher = new RpcDispatcher({
+      runtime,
+      methods: [
+        ...ORCHESTRATION_METHODS,
+        ...AUTOMATION_METHODS,
+        ...TERMINAL_LIFECYCLE_METHODS,
+        ...TERMINAL_SEND_METHODS,
+        ...WORKTREE_METHODS,
+        ...AGENT_SESSION_METHODS,
+        ...STRUCTURED_AGENT_SESSION_METHODS,
+        ...BOT_KICKOFF_METHODS
+      ]
+    })
   })
 
   afterEach(() => {
@@ -368,5 +390,196 @@ describe('two-layer mail guard and topology wiring', () => {
         orchestrationCompatibilityEvidence: evidence
       })
     ).toBeUndefined()
+  })
+
+  it('blocks remaining Layer 2 bypass surfaces across orchestration, automations, terminals, worktrees, structured sessions, bots, and remote ask', async () => {
+    const { run } = seedRunAndWorkers()
+    vi.spyOn(runtime, 'verifyOrchestrationCompatibilityCaller').mockReturnValue({
+      hostScope: { kind: 'local', hostId: 'local' },
+      terminalHandle: 'term_worker_a',
+      paneKey: WORKER_A_PANE,
+      processIncarnation: 'pty_a:inc_1',
+      launchTokenHash: 'hash_a'
+    })
+    const workerEnvelope = {
+      authToken: 'local',
+      orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION,
+      orchestrationCompatibilityEvidence: {
+        terminalHandle: 'term_worker_a',
+        paneKey: WORKER_A_PANE,
+        launchToken: 'secret'
+      }
+    }
+
+    const expectBlocked = async (
+      method: string,
+      params: Record<string, unknown>,
+      expectedCode: string
+    ) => {
+      const res = await dispatcher.dispatch({
+        id: `req_${method}`,
+        orchestrationRequestId: `req_${method}`,
+        ...workerEnvelope,
+        method,
+        params
+      })
+      expect(res).toMatchObject({ ok: false, error: { code: expectedCode } })
+    }
+
+    // Retired coordinator gate handlers enforce the Layer 2 guard directly in addition to the contract fence.
+    const gateCtx = {
+      runtime,
+      orchestrationCompatibilityEvidence: workerEnvelope.orchestrationCompatibilityEvidence
+    }
+    const runMethod = ORCHESTRATION_GATE_METHODS.find((m) => m.name === 'orchestration.run')!
+    const runStopMethod = ORCHESTRATION_GATE_METHODS.find(
+      (m) => m.name === 'orchestration.runStop'
+    )!
+    expectOrchestrationErrorCode(
+      () => runMethod.handler({ spec: 'nested coordinator run' } as never, gateCtx as never),
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+    expectOrchestrationErrorCode(
+      () => runStopMethod.handler({} as never, gateCtx as never),
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+
+    await expectBlocked(
+      'automation.create',
+      {
+        name: 'nested',
+        prompt: 'do work',
+        agentId: 'claude',
+        rrule: 'FREQ=DAILY;INTERVAL=1',
+        dtstart: Date.now()
+      },
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+    await expectBlocked(
+      'automation.update',
+      { id: 'auto_1', updates: { name: 'changed' } },
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+    await expectBlocked('automation.runNow', { id: 'auto_1' }, NESTED_WORKER_DEPTH_EXCEEDED_CODE)
+    await expectBlocked(
+      'terminal.create',
+      { worktree: 'id:wt_1', launchAgent: 'claude' },
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+    await expectBlocked(
+      'terminal.create',
+      { worktree: 'id:wt_1', command: 'claude -p hi' },
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+    await expectBlocked(
+      'terminal.split',
+      { terminal: 'term_worker_a', command: 'codex' },
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+    await expectBlocked(
+      'terminal.send',
+      { terminal: 'term_worker_b', text: 'inject sibling prompt', enter: true },
+      TWO_LAYER_TOPOLOGY_VIOLATION_CODE
+    )
+    await expectBlocked(
+      'worktree.create',
+      { repo: 'repo_1', startupAgent: 'claude' },
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+    const mutationEnvelope = (op: string) => ({
+      sessionId: DICTATOR_SESSION,
+      clientOperationId: op,
+      expectedRuntimeFence: null,
+      payloadFingerprint: '0'.repeat(64)
+    })
+    await expectBlocked(
+      'terminal.ensureAgentSession',
+      {
+        kind: 'automatic',
+        sleepingCheckpointId: 'a'.repeat(32)
+      },
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+    await expectBlocked(
+      'terminal.createAgentSession',
+      {
+        clientOperationId: `${Date.now()}-${'a'.repeat(32)}`,
+        worktree: 'id:wt_1',
+        agent: 'claude'
+      },
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+    await expectBlocked(
+      'agentSession.create',
+      {
+        envelope: mutationEnvelope('op_create_1'),
+        worktree: 'id:wt_1',
+        agent: 'claude'
+      },
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+    await expectBlocked(
+      'agentSession.ensure',
+      {
+        envelope: mutationEnvelope('op_ensure_1'),
+        location: {
+          executionHostId: 'local',
+          wslDistro: null,
+          workspaceId: 'wt_1',
+          workspaceKind: 'git-worktree'
+        },
+        provider: 'claude',
+        agent: 'claude',
+        accountHome: { variable: 'CLAUDE_CONFIG_DIR', path: '/tmp/claude' },
+        runtimeKind: 'native',
+        providerHandle: { kind: 'claude', sessionId: 'prov_1', leafUuid: null }
+      },
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+    await expectBlocked(
+      'agentSession.send',
+      {
+        envelope: mutationEnvelope('op_send_1'),
+        body: {
+          kind: 'message',
+          role: 'user',
+          blocks: [{ type: 'text', text: 'cross-session injection' }]
+        }
+      },
+      TWO_LAYER_TOPOLOGY_VIOLATION_CODE
+    )
+    await expectBlocked('bots.kickoff.retry', { botId: 'bot_1' }, NESTED_WORKER_DEPTH_EXCEEDED_CODE)
+    await expectBlocked('bots.chat.open', { botId: 'bot_1' }, NESTED_WORKER_DEPTH_EXCEEDED_CODE)
+
+    // Remote ask attachment path is stripped in Phase 1.
+    vi.spyOn(db, 'findActiveRemoteAttachmentForPane').mockReturnValue({
+      home_run_id: run.id,
+      dispatch_id: 'ctx_remote_1',
+      task_id: 'task_remote_1',
+      home_peer_fingerprint: 'peer_fp',
+      protocol_version: 1,
+      runtime_epoch: 'epoch_1',
+      capability_hash: null,
+      pane_key: WORKER_A_PANE,
+      process_incarnation: 'pty_a:inc_1',
+      state: 'ready',
+      stage: 'ready',
+      worktree_id: 'wt_1',
+      terminal_handle: 'term_worker_a',
+      setup_state: 'none',
+      effects: '{}',
+      residual_resources: '{}',
+      to_worker_imported_sequence: 0,
+      depth: 1,
+      consumer_generation: 1,
+      last_error: null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    })
+    await expectBlocked(
+      'orchestration.ask',
+      { from: 'term_worker_a', question: 'Need remote guidance?' },
+      PHASE1_STRIPPED_SURFACE_CODE
+    )
   })
 })

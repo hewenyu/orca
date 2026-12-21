@@ -41,13 +41,13 @@ fn main() {
 
     let Some(resources_directory) = launcher.parent().and_then(Path::parent) else {
         fail(&format!(
-            "Unable to locate Orca.exe next to \"{}\"",
+            "Unable to locate Orca Personal.exe next to \"{}\"",
             launcher.display()
         ))
     };
     let Some(app_directory) = resources_directory.parent() else {
         fail(&format!(
-            "Unable to locate Orca.exe next to \"{}\"",
+            "Unable to locate Orca Personal.exe next to \"{}\"",
             resources_directory.display()
         ))
     };
@@ -87,10 +87,10 @@ fn main() {
     let requested_command = env::var("ORCA_CLI_COMMAND").unwrap_or_default();
     env::set_var(
         "ORCA_CLI_COMMAND",
-        if requested_command == "orca-ide" {
-            "orca-ide"
-        } else {
-            "orca"
+        match requested_command.as_str() {
+            "orca-personal" => "orca-personal",
+            "orca-ide" => "orca-ide",
+            _ => "orca",
         },
     );
 
@@ -167,8 +167,8 @@ fn resolve_desktop_bun_aot_runtime(resources_directory: &Path) -> Option<PathBuf
     }
     if let Some(appdata) = env::var_os("APPDATA").filter(|v| !v.is_empty()) {
         let base = PathBuf::from(appdata);
-        user_data_candidates.push(base.join("Orca"));
-        user_data_candidates.push(base.join("orca"));
+        user_data_candidates.push(base.join("orca-personal"));
+        user_data_candidates.push(base.join("Orca Personal"));
     }
     let mut roots = user_data_candidates
         .into_iter()

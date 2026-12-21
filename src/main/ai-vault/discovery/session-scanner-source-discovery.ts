@@ -14,7 +14,11 @@ import {
   orcaJournalDiscoveries,
   prepareOrcaJournalDiscovery
 } from '../scanners/orca-journal/session-scanner-orca-journal-sources'
-import { AI_VAULT_AGENT_SOURCES, type AiVaultAgentSource } from './session-scanner-agent-sources'
+import {
+  listSupportedAiVaultAgentSources,
+  type AiVaultAgentSource
+} from './session-scanner-agent-sources'
+import { isSupportedPersonalTuiAgent } from '../../../shared/personal/phase1-surface-policy'
 import { normalizedWslHomeDirs, realDirAliases } from './session-scanner-roots'
 import { configureOpenCodeWslReaders } from '../scanners/opencode/reader-transport/session-scanner-opencode-wsl-client'
 import { scopeOnlyScan, scopeWalksAgentFiles } from '../scope/session-scope-cwd'
@@ -29,7 +33,7 @@ export async function discoverAiVaultSessionSources(args: {
   unlimitedIndex?: UnlimitedSessionIndex
 }): Promise<SessionFileDiscovery[]> {
   const { options, limitPerAgent, issues, unlimitedIndex } = args
-  if (options.wslOpenCodeReaders) {
+  if (isSupportedPersonalTuiAgent('opencode') && options.wslOpenCodeReaders) {
     configureOpenCodeWslReaders(options.wslOpenCodeReaders)
   }
   const wslHomeDirs = normalizedWslHomeDirs(options.wslHomeDirs)
@@ -38,34 +42,34 @@ export async function discoverAiVaultSessionSources(args: {
 
   const [custom, agents, preparedJournal] = await Promise.all([
     Promise.all([
-      ...opencodeDiscoveries(options, wslHomeDirs, limitPerAgent, issues),
-      ...zcodeDiscoveries(options, wslHomeDirs, limitPerAgent, issues),
-      ...hermesDiscoveries(options, wslHomeDirs, limitPerAgent, issues),
-      ...devinDatabaseDiscoveries(options, wslHomeDirs, limitPerAgent, issues),
-      ...antigravityDiscoveries(
-        options,
-        wslHomeDirs,
-        limitPerAgent,
-        issues,
-        preparedJournalPromise
-      ),
-      ...cursorAcpDiscoveries(options, wslHomeDirs, limitPerAgent, issues)
+      ...(isSupportedPersonalTuiAgent('opencode')
+        ? opencodeDiscoveries(options, wslHomeDirs, limitPerAgent, issues)
+        : []),
+      ...(isSupportedPersonalTuiAgent('zcode')
+        ? zcodeDiscoveries(options, wslHomeDirs, limitPerAgent, issues)
+        : []),
+      ...(isSupportedPersonalTuiAgent('hermes')
+        ? hermesDiscoveries(options, wslHomeDirs, limitPerAgent, issues)
+        : []),
+      ...(isSupportedPersonalTuiAgent('devin')
+        ? devinDatabaseDiscoveries(options, wslHomeDirs, limitPerAgent, issues)
+        : []),
+      ...(isSupportedPersonalTuiAgent('antigravity')
+        ? antigravityDiscoveries(
+            options,
+            wslHomeDirs,
+            limitPerAgent,
+            issues,
+            preparedJournalPromise
+          )
+        : []),
+      ...(isSupportedPersonalTuiAgent('cursor')
+        ? cursorAcpDiscoveries(options, wslHomeDirs, limitPerAgent, issues)
+        : [])
     ]),
     Promise.all(
-      Object.entries(AI_VAULT_AGENT_SOURCES).flatMap(([agent, source]) =>
-        source
-          ? [
-              agentDiscoveries(
-                agent as AiVaultAgent,
-                source,
-                options,
-                wslHomeDirs,
-                limitPerAgent,
-                issues,
-                unlimitedIndex
-              )
-            ]
-          : []
+      listSupportedAiVaultAgentSources().map(([agent, source]) =>
+        agentDiscoveries(agent, source, options, wslHomeDirs, limitPerAgent, issues, unlimitedIndex)
       )
     ),
     preparedJournalPromise

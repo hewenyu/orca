@@ -1,13 +1,11 @@
 import { getAppEnvironment, hasAppEnvironment } from '../app-lifecycle/app-environment'
+import { PERSONAL_BRAND } from '../app-lifecycle/identity/personal-brand'
 
 export function getOrcaCliCommandNameForPlatform(platform: NodeJS.Platform): string {
-  if (platform === 'linux') {
-    return 'orca-ide'
-  }
   if (platform === 'win32') {
     return 'orca.cmd'
   }
-  return 'orca'
+  return PERSONAL_BRAND.cliCommandName
 }
 
 /** The GNOME-conflict `orca-ide` rename is desktop-only: SSH relays and headless Orca servers put plain `orca` on PATH. */

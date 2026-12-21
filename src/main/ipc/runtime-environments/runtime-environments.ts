@@ -55,6 +55,7 @@ import { watchRuntimeEnvironmentPreference } from './catalog/runtime-environment
 import { publishRuntimeEnvironmentCatalogChanged } from './catalog/runtime-environment-catalog-broadcast'
 import { isGatedOffWslHost } from '../../wsl/host-lifecycle/wsl-host-gate'
 import { resetDesktopBrowserBridgeEnvironment } from '../browser/desktop-browser-bridge-reconcile'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 const remoteRuntimeSubscriptions = new Map<string, RetainedRemoteRuntimeSubscription>()
 const getUserDataPath = getRuntimeEnvironmentRegistryRoot
@@ -187,6 +188,9 @@ export async function startSavedRuntimeEnvironments(
   store: Store,
   hostInitialization?: Promise<void>
 ): Promise<void> {
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return
+  }
   stopPreferenceWatch?.()
   removedServers?.stop()
   const generation = ++savedEnvironmentsGeneration

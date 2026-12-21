@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { shouldShowMobileButton } from './SidebarNav'
 
 describe('sidebar Mobile item visibility', () => {
@@ -8,8 +9,10 @@ describe('sidebar Mobile item visibility', () => {
     expect(shouldShowMobileButton({})).toBe(false)
   })
 
-  it('follows a saved choice', () => {
-    expect(shouldShowMobileButton({ showMobileButton: true })).toBe(true)
+  it('follows a saved choice when remote pairing is enabled and stays hidden when stripped', () => {
+    expect(shouldShowMobileButton({ showMobileButton: true })).toBe(
+      PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+    )
     expect(shouldShowMobileButton({ showMobileButton: false })).toBe(false)
   })
 })

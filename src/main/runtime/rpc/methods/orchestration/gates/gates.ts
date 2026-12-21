@@ -1,8 +1,18 @@
+import type { RpcContext } from '../../../core'
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
 import { startingDispatchCreator } from '../runs/dispatch-creator'
 import { gateCreateAccess, gateResolveAccess, inspectedRunAccess } from '../access/run-access-rules'
 import type { GateStatus } from '../../../../orchestration/db/orchestration-records'
 import { Coordinator } from '../../../../orchestration/coordinator/coordinator'
+import { OrchestrationError } from '../../../../orchestration/orchestration-error'
+import { resolveLayer2WorkerCallerDispatch } from '../two-layer-caller-guard'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
+import {
+  NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+  NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS,
+  STRICT_TWO_LAYER_MAX_DEPTH,
+  nestedWorkerDepthExceededMessage
+} from '../../../../../../shared/orchestration/workers/nested-worker-depth'
 import {
   GateCreateParams,
   GateListParams,
@@ -14,6 +24,20 @@ import {
 // Keep one coordinator reference for runStop; the DB allows only one active run.
 let activeCoordinator: Coordinator | null = null
 
+function assertNotLayer2WorkerCoordinatorControl(ctx: RpcContext): void {
+  if (PERSONAL_PHASE1_SURFACES.nestedLayer3Orchestration) {
+    return
+  }
+  const workerDispatch = resolveLayer2WorkerCallerDispatch(ctx)
+  if (workerDispatch) {
+    throw new OrchestrationError(
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+      nestedWorkerDepthExceededMessage(workerDispatch.depth + 1, STRICT_TWO_LAYER_MAX_DEPTH),
+      { effectsApplied: false, nextSteps: [...NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS] }
+    )
+  }
+}
+
 export const ORCHESTRATION_GATE_METHODS = [
   // Return the run id immediately; callers query persisted progress while coordination runs in the background.
   defineOrchestrationMethod({
@@ -22,7 +46,9 @@ export const ORCHESTRATION_GATE_METHODS = [
     share: 'not-shared',
     params: RunParams,
     access: { kind: 'localOnly', targets: {} },
-    handler: (params, { runtime, orchestrationCaller, callerScope }) => {
+    handler: (params, ctx) => {
+      assertNotLayer2WorkerCoordinatorControl(ctx)
+      const { runtime, orchestrationCaller, callerScope } = ctx
       const db = runtime.getOrchestrationDb()
 
       const existing = db.getActiveCoordinatorRun()
@@ -66,7 +92,9 @@ export const ORCHESTRATION_GATE_METHODS = [
     share: 'not-shared',
     params: RunStopParams,
     access: { kind: 'localOnly', targets: {} },
-    handler: (_params, { runtime }) => {
+    handler: (_params, ctx) => {
+      assertNotLayer2WorkerCoordinatorControl(ctx)
+      const { runtime } = ctx
       const db = runtime.getOrchestrationDb()
       const run = db.getActiveCoordinatorRun()
       if (!run) {

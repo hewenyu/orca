@@ -22,6 +22,7 @@ import { worktreeRemovalLifetime } from '../workspaces/removal/worktree-removal-
 import { ConnectorTurnEvents } from '../connector-cloud/connector-turn-events'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { getWorkspaceCleanupRunner } from '../workspaces/cleanup/workspace-cleanup-runner-registry'
+import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
 import { shutdownWatchersOnce } from '../startup/quit/filesystem-watcher-quit-shutdown'
 
 // Config deletion is best effort, not durable state.
@@ -108,7 +109,7 @@ function stopPluginsAndSessions(
 
 function cleanUpGrokHooksOnWindows(): Promise<void> {
   // Windows bare hook paths lack POSIX ORCA_PANE_KEY guards, so remove Grok hooks on quit; bound cleanup because GROK_HOME can be a stalled network mount.
-  if (process.platform !== 'win32') {
+  if (process.platform !== 'win32' || !isSupportedPersonalTuiAgent('grok')) {
     return Promise.resolve()
   }
   return settleWithinMs(

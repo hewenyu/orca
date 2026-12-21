@@ -1,11 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { BrowserWindow, screen } from 'electron'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 import installerIcon from '../../../../resources/build/icon.ico?asset'
 import classicIcon from '../../../../resources/icon.png?asset'
 import { showWindowWithoutStealingFocus } from '../../window/activation/foreground-activation-policy'
 import { isQuittingForUpdate } from '../updater-service-slot'
 
-export const FINISHING_UPDATE_WINDOW_TITLE = 'Orca Setup'
+export const FINISHING_UPDATE_WINDOW_TITLE = `${PERSONAL_BRAND.productName} Setup`
 
 const WINDOW_WIDTH = 383
 const WINDOW_HEIGHT = 154

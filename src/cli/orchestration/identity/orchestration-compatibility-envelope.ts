@@ -47,6 +47,28 @@ const SESSION_EVIDENCE_METHODS: ReadonlySet<string> = new Set([
 
 const BOT_ITEM_READS: ReadonlySet<string> = new Set(BOT_ITEM_READ_METHOD_NAMES)
 
+const LOCAL_TOPOLOGY_EVIDENCE_METHODS: ReadonlySet<string> = new Set([
+  'terminal.create',
+  'terminal.split',
+  'terminal.send',
+  'terminal.ensureAgentSession',
+  'terminal.createAgentSession',
+  'agent.send',
+  'agent.launch',
+  'agent.launchReplay',
+  'agentSession.create',
+  'agentSession.ensure',
+  'agentSession.send',
+  'automation.create',
+  'automation.update',
+  'automation.runNow',
+  'worktree.create',
+  'bots.kickoff.retry',
+  'bots.chat.open',
+  'orchestration.run',
+  'orchestration.runStop'
+])
+
 function namesChatCaller(method: string): boolean {
   return SESSION_EVIDENCE_METHODS.has(method) || method.startsWith('browser.')
 }
@@ -81,14 +103,7 @@ export class OrchestrationRequestEvidence {
       }
     }
     // A worker's own terminal or chat names itself, so the host enforces topology and terminal cleanup.
-    if (
-      (method === 'terminal.create' ||
-        method === 'terminal.split' ||
-        method === 'agent.send' ||
-        method === 'agent.launch' ||
-        method === 'agent.launchReplay') &&
-      !request.remote
-    ) {
+    if (LOCAL_TOPOLOGY_EVIDENCE_METHODS.has(method) && !request.remote) {
       return {
         orchestrationCompatibilityEvidence: this.orchestration.orchestrationCompatibilityEvidence
       }

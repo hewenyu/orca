@@ -3,6 +3,7 @@ import { app } from 'electron'
 import { access } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Readable, Writable } from 'node:stream'
+import { PERSONAL_BRAND } from '../../shared/app-lifecycle/identity/personal-brand'
 
 /**
  * Linux docks that implement the Unity LauncherEntry D-Bus API (Ubuntu Dock, dash-to-dock,
@@ -13,7 +14,7 @@ import type { Readable, Writable } from 'node:stream'
  */
 
 const HELPER_RELATIVE_PATH = ['linux-launcher-badge', 'launcher-badge.py'] as const
-const DEFAULT_LAUNCHER_DESKTOP_FILE = 'orca-ide.desktop'
+const DEFAULT_LAUNCHER_DESKTOP_FILE = `${PERSONAL_BRAND.linuxPackageName}.desktop`
 const HELPER_UNSUPPORTED_EXIT_CODE = 2
 const HELPER_EXIT_GRACE_MS = 1500
 const STDERR_TAIL_BYTES = 1024

@@ -10,8 +10,8 @@ function setup({
   recipeAgent = consentAgent
 }: {
   command: string
-  consentAgent: 'opencode' | 'custom'
-  recipeAgent?: 'opencode' | 'custom'
+  consentAgent: 'claude' | 'custom'
+  recipeAgent?: 'claude' | 'custom'
 }) {
   const source = normalizeSourceControlAiSettings(undefined)
   return {
@@ -34,7 +34,7 @@ function setup({
 
 describe('planVoiceCleanupAgentChange', () => {
   it('asks for Custom consent when Custom has no command yet', () => {
-    const input = setup({ command: '', consentAgent: 'opencode' })
+    const input = setup({ command: '', consentAgent: 'claude' })
     expect(planVoiceCleanupAgentChange({ ...input, selection: 'custom' })).toEqual({
       kind: 'confirm',
       agentId: 'custom'
@@ -43,9 +43,17 @@ describe('planVoiceCleanupAgentChange', () => {
 
   it('keeps the consent gate while an approved Custom command is still unresolved', () => {
     const input = setup({ command: '', consentAgent: 'custom', recipeAgent: 'custom' })
+    expect(planVoiceCleanupAgentChange({ ...input, selection: 'claude' })).toEqual({
+      kind: 'confirm',
+      agentId: 'claude'
+    })
+  })
+
+  it('treats unsupported non-3 agents as custom fallback', () => {
+    const input = setup({ command: '', consentAgent: 'claude' })
     expect(planVoiceCleanupAgentChange({ ...input, selection: 'opencode' })).toEqual({
       kind: 'confirm',
-      agentId: 'opencode'
+      agentId: 'custom'
     })
   })
 })

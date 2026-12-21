@@ -1,3 +1,4 @@
+import { PERSONAL_BRAND } from './app-lifecycle/identity/personal-brand'
 import { ACCESS_REQUEST_TOKEN_PATTERN } from './connector-bot-access-contract'
 import {
   CONNECTOR_LINK_TOKEN_PATTERN,
@@ -40,6 +41,7 @@ export type BotDeepLinkOutcome =
   | { kind: 'bot-item'; botId: string; botItem: number }
 
 const ACCESS_REQUEST_PATH = 'access-request'
+const ACCEPTED_BOT_LINK_PROTOCOLS = new Set(['orca:', `${PERSONAL_BRAND.protocolScheme}:`])
 
 const BOT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 // Matched exactly against stored links, never used as a path; bounded and printable only.
@@ -57,7 +59,7 @@ export function parseBotDeepLink(value: string): BotDeepLink | null {
   } catch {
     return null
   }
-  if (url.protocol !== 'orca:' || url.host !== 'bot') {
+  if (!ACCEPTED_BOT_LINK_PROTOCOLS.has(url.protocol) || url.host !== 'bot') {
     return null
   }
   const botId = url.pathname.match(/^\/([^/]+)\/?$/)?.[1]
@@ -103,7 +105,7 @@ export function formatBotDeepLink({
   itemId,
   botItem
 }: BotDeepLink): string {
-  const url = new URL(`orca://bot/${botId}`)
+  const url = new URL(`${PERSONAL_BRAND.protocolScheme}://bot/${botId}`)
   if (conversation) {
     url.searchParams.set('conversation', `${conversation.source}:${conversation.externalId}`)
     if (sessionId) {
@@ -127,7 +129,7 @@ export function parseBotAccessRequestDeepLink(value: string): BotAccessRequestDe
     return null
   }
   if (
-    url.protocol !== 'orca:' ||
+    !ACCEPTED_BOT_LINK_PROTOCOLS.has(url.protocol) ||
     url.host !== 'bot' ||
     url.pathname !== `/${ACCESS_REQUEST_PATH}`
   ) {
@@ -138,5 +140,5 @@ export function parseBotAccessRequestDeepLink(value: string): BotAccessRequestDe
 }
 
 export function formatBotAccessRequestDeepLink({ token }: BotAccessRequestDeepLink): string {
-  return `orca://bot/${ACCESS_REQUEST_PATH}?t=${encodeURIComponent(token)}`
+  return `${PERSONAL_BRAND.protocolScheme}://bot/${ACCESS_REQUEST_PATH}?t=${encodeURIComponent(token)}`
 }

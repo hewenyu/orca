@@ -4,6 +4,7 @@ import { pathSegments } from './session-file-discovery'
 import { resolveAbsoluteDirOverride } from '../../../shared/file-access/absolute-dir-override'
 import type { AiVaultAgent } from '../../../shared/ai-vault/contracts/ai-vault-types'
 import type { AiVaultFileDeletableAgent } from '../../../shared/ai-vault/contracts/ai-vault-session-deletion'
+import { isSupportedPersonalTuiAgent } from '../../../shared/personal/phase1-surface-policy'
 import { GROK_AGENT_SOURCE } from '../scanners/grok/session-scanner-grok-sources'
 import {
   codexHomeForSessionsDir,
@@ -298,18 +299,23 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
   dsh: DSH_AGENT_SOURCE
 }
 
+export function listSupportedAiVaultAgentSources(): [AiVaultAgent, AiVaultAgentSource][] {
+  return Object.entries(AI_VAULT_AGENT_SOURCES).flatMap(([agent, source]) =>
+    source && isSupportedPersonalTuiAgent(agent) ? [[agent as AiVaultAgent, source]] : []
+  )
+}
+
 export function sessionDeleteAgentSource(agent: AiVaultFileDeletableAgent): AiVaultAgentSource {
   return agent === 'antigravity' ? ANTIGRAVITY_SESSION_SOURCE : AI_VAULT_AGENT_SOURCES[agent]
 }
 
-// The Pi walk labels the OMP transcripts it reads, so an OMP row can sit under Pi's roots too.
 export function sessionRowRootDirs(
   agent: AiVaultFileDeletableAgent,
   options: AiVaultScanOptions,
   wslHomeDirs: readonly string[]
 ): string[] {
-  const roots = sessionDeleteAgentSource(agent).rootDirs(options, wslHomeDirs)
-  return agent === 'omp'
-    ? [...roots, ...AI_VAULT_AGENT_SOURCES.pi.rootDirs(options, wslHomeDirs)]
-    : roots
+  if (!isSupportedPersonalTuiAgent(agent)) {
+    return []
+  }
+  return sessionDeleteAgentSource(agent).rootDirs(options, wslHomeDirs)
 }

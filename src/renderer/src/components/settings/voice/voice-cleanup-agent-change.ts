@@ -7,7 +7,7 @@ import {
   type SourceControlActionRecipe
 } from '../../../../../shared/source-control/ai/recipes/source-control-ai-actions'
 import { CUSTOM_AGENT_ID } from '../../../../../shared/source-control/ai/generation/commit-message-agent-spec'
-import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
+import { isSupportedPersonalTuiAgent } from '../../../../../shared/personal/phase1-surface-policy'
 
 type VoiceCleanupAgentChangeInput = {
   settings: SourceControlAiSettingsInput
@@ -23,7 +23,7 @@ type VoiceCleanupAgentChangePlan =
 export function dictationCleanupActionAgentId(
   selection: string | null
 ): SourceControlActionRecipe['agentId'] {
-  return selection === null || isTuiAgent(selection) ? selection : CUSTOM_AGENT_ID
+  return selection === null || isSupportedPersonalTuiAgent(selection) ? selection : CUSTOM_AGENT_ID
 }
 
 export function planVoiceCleanupAgentChange({

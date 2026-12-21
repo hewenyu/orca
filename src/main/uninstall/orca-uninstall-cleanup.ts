@@ -5,6 +5,7 @@ import {
   type AgentHookInstallStatus
 } from '../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { isManagedAgentHookTarget } from '../../shared/agent-hook-listener/configuration/managed-agent-hook-targets'
+import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
 import type { CliInstallStatus } from '../../shared/cli/cli-install-types'
 import type { AgentLaunchProfileSettings } from '../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import type { ServeServiceRun } from '../../shared/remote-runtime/serve-supervisor/serve-service-unit-removal'
@@ -67,7 +68,9 @@ export type OrcaUninstallHost = {
   stopTerminalDaemon: () => Promise<void>
 }
 
-const PLUGIN_AGENTS: ReadonlySet<string> = new Set(['opencode', 'pi', 'omp', 'prime-agent'])
+const PLUGIN_AGENTS: ReadonlySet<string> = new Set(
+  ['opencode', 'pi', 'omp', 'prime-agent'].filter(isSupportedPersonalTuiAgent)
+)
 
 function isOrcaOwnedCli(status: CliInstallStatus | null): status is CliInstallStatus {
   return status !== null && (status.state === 'installed' || status.state === 'stale')
@@ -84,13 +87,17 @@ export async function buildOrcaUninstallPlan(host: OrcaUninstallHost): Promise<O
       detail: null
     }))
   const pluginAgents: OrcaUninstallAgentEntry[] = (
-    await findPluginHookFiles({ homeDir: host.homeDir, launchSettings: host.launchSettings })
-  ).map((entry) => ({
-    ...entry,
-    paths: entry.paths.map((path) => describeOrcaUninstallPath(path, host)),
-    state: 'present',
-    detail: null
-  }))
+    PLUGIN_AGENTS.size === 0
+      ? []
+      : await findPluginHookFiles({ homeDir: host.homeDir, launchSettings: host.launchSettings })
+  )
+    .filter((entry) => isSupportedPersonalTuiAgent(entry.agent))
+    .map((entry) => ({
+      ...entry,
+      paths: entry.paths.map((path) => describeOrcaUninstallPath(path, host)),
+      state: 'present',
+      detail: null
+    }))
   const cli = await host.getCliStatus().catch(() => null)
   const scripts = join(host.homeDir, '.orca', 'agent-hooks')
   const scriptsMissing = await access(scripts).catch(() => true)
@@ -163,13 +170,15 @@ async function runAgentHooks(
     return update(() => ({ state: 'error', detail }))
   }
   const pluginRemovals = new Map<string, PluginHookRemoval>(
-    (
-      await removePluginHookFiles({
-        homeDir: host.homeDir,
-        launchSettings: host.launchSettings,
-        agents: pending.map((entry) => entry.agent)
-      })
-    ).map((removal) => [removal.agent, removal])
+    PLUGIN_AGENTS.size === 0
+      ? []
+      : (
+          await removePluginHookFiles({
+            homeDir: host.homeDir,
+            launchSettings: host.launchSettings,
+            agents: pending.map((entry) => entry.agent).filter(isSupportedPersonalTuiAgent)
+          })
+        ).map((removal) => [removal.agent, removal])
   )
   const registryAgents = pending.map((entry) => entry.agent).filter(isManagedAgentHookTarget)
   const statuses = new Map<string, AgentHookInstallStatus>(

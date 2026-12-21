@@ -33,6 +33,7 @@ import { installDesktopWindowOwnershipAdapter } from '../../window/ownership/des
 import { logStartupMilestone } from '../diagnostics/startup-diagnostics'
 import { scheduleAgentLaunchRecordWarmup } from '../agent-accounts/agent-launch-record-warmup'
 import { beginChatJournalStartup, chatJournalHostServing } from './chat-journal-startup'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 type RuntimeService = NonNullable<typeof state.core.runtime>
 
@@ -66,7 +67,7 @@ function installRuntimeRpc(
     runtime,
     // Pairing must use pre-setName canonical userData or restarts can lose devices.
     userDataPath: getCanonicalUserDataPath(),
-    enableWebSocket: true,
+    enableWebSocket: PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch,
     // STA-2370: desktop stays loopback until pairing; serve explicitly opts into remote access and E2E needs harness-wide bind.
     exposeNetworkByDefault: Boolean(serveOptions) || isE2E,
     onRemoteRuntimeClientReady: installRemoteHooks && {
@@ -199,12 +200,16 @@ async function launchDesktopMode(
     })
   }
   // Register before proxy await so concurrent token mints wait rather than fail provider_missing; installer requests are already guarded.
-  startMainProcessRelayService(runtimeRpc)
+  if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    startMainProcessRelayService(runtimeRpc)
+  }
   connectMainProcessConnectorCloud()
   // Create the window before awaiting proxy readiness; the request guard already fences fetches.
   await state.initialProxyApplicationReady
   // Apply persisted proxy before the push gateway's first request.
-  startDesktopPushService(runtimeRpc)
+  if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    startDesktopPushService(runtimeRpc)
+  }
   // Request macOS notification permission after reveal or the maximized window can hide it.
   win.once('show', () => {
     // Await i18n so the one-time prompt is not stuck in the English fallback.

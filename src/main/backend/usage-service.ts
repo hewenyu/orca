@@ -12,6 +12,7 @@ import type { UsageStoreHost } from '../usage/usage-store-host'
 import { stopUsageScanWorker } from '../usage/scan-worker/usage-scan-worker-spawn'
 import type { UsageProviderKey } from '../../shared/backend/backend-service-contract'
 import type { ProviderApiSpend } from '../../shared/agent-usage/rate-limits/rate-limit-types'
+import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
 
 const rangeSchema = lazyZodSchema(() =>
   z.object({
@@ -109,16 +110,18 @@ function registerUsageQueries<
 }
 
 export function createUsageService(host: UsageStoreHost) {
-  const stores = {
-    claudeUsage: new ClaudeUsageStore(host),
-    codexUsage: new CodexUsageStore(host),
-    openCodeUsage: new OpenCodeUsageStore(host),
-    museUsage: new MuseUsageStore(host)
-  }
-  const all = Object.values(stores)
+  const claudeUsage = new ClaudeUsageStore(host)
+  const codexUsage = new CodexUsageStore(host)
+  const openCodeUsage = isSupportedPersonalTuiAgent('opencode')
+    ? new OpenCodeUsageStore(host)
+    : null
+  const museUsage = isSupportedPersonalTuiAgent('muse') ? new MuseUsageStore(host) : null
+  const all = [claudeUsage, codexUsage, openCodeUsage, museUsage].filter(
+    (store): store is NonNullable<typeof store> => store !== null
+  )
   const handlers = new Map<string, Handler>()
-  registerUsageQueries(handlers, 'claudeUsage', stores.claudeUsage, async () => {
-    const t = await stores.claudeUsage.getTodayTotals()
+  registerUsageQueries(handlers, 'claudeUsage', claudeUsage, async () => {
+    const t = await claudeUsage.getTodayTotals()
     return (
       t && {
         day: t.day,
@@ -129,8 +132,8 @@ export function createUsageService(host: UsageStoreHost) {
       }
     )
   })
-  registerUsageQueries(handlers, 'codexUsage', stores.codexUsage, async () => {
-    const t = await stores.codexUsage.getTodayTotals()
+  registerUsageQueries(handlers, 'codexUsage', codexUsage, async () => {
+    const t = await codexUsage.getTodayTotals()
     return (
       t && {
         day: t.day,
@@ -141,20 +144,24 @@ export function createUsageService(host: UsageStoreHost) {
       }
     )
   })
-  registerUsageQueries(handlers, 'openCodeUsage', stores.openCodeUsage, async () => {
-    const t = await stores.openCodeUsage.getTodayTotals()
-    // OpenCode records each message's cost; a model it can't price counts as $0, not unpriced.
-    return (
-      t && {
-        day: t.day,
-        costUsd: t.estimatedCostUsd,
-        partlyUnpriced: false,
-        tokens: t.tokens,
-        pricesKnown: true
-      }
-    )
-  })
-  registerUsageQueries(handlers, 'museUsage', stores.museUsage)
+  if (openCodeUsage) {
+    registerUsageQueries(handlers, 'openCodeUsage', openCodeUsage, async () => {
+      const t = await openCodeUsage.getTodayTotals()
+      // OpenCode records each message's cost; a model it can't price counts as $0, not unpriced.
+      return (
+        t && {
+          day: t.day,
+          costUsd: t.estimatedCostUsd,
+          partlyUnpriced: false,
+          tokens: t.tokens,
+          pricesKnown: true
+        }
+      )
+    })
+  }
+  if (museUsage) {
+    registerUsageQueries(handlers, 'museUsage', museUsage)
+  }
   let accepting = true
   const active = new Set<Promise<unknown>>()
   const stop = async (): Promise<void> => {
@@ -179,10 +186,10 @@ export function createUsageService(host: UsageStoreHost) {
       throw new Error('Usage service is stopping. Try again after Orca reconnects.')
     }
     if (privileged && method === 'claudeUsage:getAutomationRunUsage') {
-      return stores.claudeUsage.getAutomationRunUsage(automationSchema.parse(params))
+      return claudeUsage.getAutomationRunUsage(automationSchema.parse(params))
     }
     if (privileged && method === 'codexUsage:getAutomationRunUsage') {
-      return stores.codexUsage.getAutomationRunUsage(automationSchema.parse(params))
+      return codexUsage.getAutomationRunUsage(automationSchema.parse(params))
     }
     const handler = handlers.get(method)
     if (!handler) {

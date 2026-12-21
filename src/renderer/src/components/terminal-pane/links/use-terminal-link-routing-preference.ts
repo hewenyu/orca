@@ -1,4 +1,5 @@
 import { useCallback, useRef } from 'react'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import type { TerminalPaneStoreController } from '../controller/use-terminal-pane-store-bindings'
 
 export function useTerminalLinkRoutingPreference({
@@ -11,6 +12,9 @@ export function useTerminalLinkRoutingPreference({
   const openLinksInAppPreferencePromiseRef = useRef<Promise<boolean> | null>(null)
   const requestOpenLinksInAppPreference = useCallback(
     (url: string): Promise<boolean> | null => {
+      if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+        return null
+      }
       if (settingsRef.current?.openLinksInAppPreferencePrompted === true) {
         return null
       }

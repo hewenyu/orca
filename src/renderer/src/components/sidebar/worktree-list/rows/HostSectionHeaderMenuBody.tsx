@@ -51,6 +51,7 @@ import { translateHostDisplayLabel } from '../../../../runtime/hosts/display/exe
 import { runWithFinally } from '@/lib/run-with-finally'
 import { relayedWslHostOf } from '../../../../../../shared/remote-runtime/relay/relayed-wsl-hosts'
 import { wakeRelayedWslHost } from '@/runtime/hosts/relayed-wsl-hosts/relayed-wsl-host-wake'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 function blockedTitle(
   reason: 'client-too-old' | 'server-too-old',
@@ -64,14 +65,14 @@ function blockedTitle(
 // Shared sidebar host rows route to connection-specific management pages in Settings.
 function openManageHost(row: HostHeaderRow): void {
   const state = useAppStore.getState()
-  if (row.kind === 'runtime') {
+  if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && row.kind === 'runtime') {
     const parsed = parseExecutionHostId(row.hostId)
     state.openSettingsTarget({
       pane: 'servers',
       repoId: null,
       sectionId: parsed?.kind === 'runtime' ? parsed.environmentId : undefined
     })
-  } else if (row.kind === 'ssh') {
+  } else if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && row.kind === 'ssh') {
     state.openSettingsTarget({ pane: 'ssh', repoId: null, sectionId: 'ssh' })
   } else {
     state.openSettingsTarget({ pane: 'general', repoId: null })
@@ -238,10 +239,11 @@ export function HostSectionHeaderMenuBody({
     )
   }, [mountedRef, onBusyChange, repairRoute, row])
 
+  const remoteHostsEnabled = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
   return (
     <>
       <DropdownMenuContent side="right" align="start" sideOffset={8} className="w-56">
-        {model.actions.includes('runtime-repair') && (
+        {remoteHostsEnabled && model.actions.includes('runtime-repair') && (
           <>
             <DropdownMenuItem
               className="text-destructive focus:text-destructive"
@@ -266,7 +268,7 @@ export function HostSectionHeaderMenuBody({
             <DropdownMenuSeparator />
           </>
         )}
-        {asleep?.idle && (
+        {remoteHostsEnabled && asleep?.idle && (
           <>
             <DropdownMenuItem onSelect={() => void wakeRelayedWslHost(asleep)}>
               <Play className="size-3.5" />
@@ -275,7 +277,7 @@ export function HostSectionHeaderMenuBody({
             <DropdownMenuSeparator />
           </>
         )}
-        {model.blocked && (
+        {remoteHostsEnabled && model.blocked && (
           <>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -303,29 +305,33 @@ export function HostSectionHeaderMenuBody({
             {t('auto.components.sidebar.HostSectionHeaderMenu.8d1e2f3a4b', 'Rename…')}
           </DropdownMenuItem>
         )}
-        {model.actions.includes('ssh-reconnect') && (
+        {remoteHostsEnabled && model.actions.includes('ssh-reconnect') && (
           <DropdownMenuItem onSelect={() => void runSshAction('connect')}>
             <Plug className="size-3.5" />
             {sshConnectVerb(sshStatus, t)}
           </DropdownMenuItem>
         )}
-        {model.actions.includes('ssh-disconnect') && (
+        {remoteHostsEnabled && model.actions.includes('ssh-disconnect') && (
           <DropdownMenuItem onSelect={() => void runSshAction('disconnect')}>
             <PlugZap className="size-3.5" />
             {t('auto.components.sidebar.HostSectionHeaderMenu.59b553e2aa', 'Disconnect')}
           </DropdownMenuItem>
         )}
-        {model.actions.includes('runtime-check-connection') && (
+        {remoteHostsEnabled && model.actions.includes('runtime-check-connection') && (
           <DropdownMenuItem onSelect={() => void handleCheckConnection()}>
             <RefreshCw className="size-3.5" />
             {t('auto.components.sidebar.HostSectionHeaderMenu.2d3e4f5a6b', 'Check connection')}
           </DropdownMenuItem>
         )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={handleManage}>
-          <Settings2 className="size-3.5" />
-          {t('auto.components.sidebar.HostSectionHeaderMenu.3c4d5e6f7a', 'Manage host…')}
-        </DropdownMenuItem>
+        {remoteHostsEnabled && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={handleManage}>
+              <Settings2 className="size-3.5" />
+              {t('auto.components.sidebar.HostSectionHeaderMenu.3c4d5e6f7a', 'Manage host…')}
+            </DropdownMenuItem>
+          </>
+        )}
         {model.actions.includes('remove') && (
           <>
             <DropdownMenuSeparator />
@@ -345,7 +351,7 @@ export function HostSectionHeaderMenuBody({
         hostId={row.hostId}
         derivedLabel={row.label}
       />
-      {runtimeEnvironmentId && (
+      {remoteHostsEnabled && runtimeEnvironmentId && (
         <RuntimeRepairDialog
           open={repairOpen}
           onOpenChange={setRepairOpen}

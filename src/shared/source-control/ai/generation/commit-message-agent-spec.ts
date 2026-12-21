@@ -5,6 +5,7 @@ import {
 } from '../../../agent-session/options/model-catalog/omp-model-list-probe'
 import type { TuiAgent } from '../../../agent-launch/catalog/tui-agent'
 import { isTuiAgentEnabled } from '../../../agent-launch/catalog/tui-agent-selection'
+import { isSupportedPersonalTuiAgent } from '../../../personal/phase1-surface-policy'
 import { labelFromModelId } from '../../../agent-session/options/model-catalog/model-id-label'
 import { buildPrimaryCommitMessageAgentSpecs } from './commit-message-agent-specs-primary'
 import { buildSecondaryCommitMessageAgentSpecs } from './commit-message-agent-specs-secondary'
@@ -185,6 +186,9 @@ export function isCustomAgentId(id: string | null | undefined): id is CustomAgen
 }
 
 export function getCommitMessageAgentSpec(agentId: TuiAgent): CommitMessageAgentSpec | undefined {
+  if (!isSupportedPersonalTuiAgent(agentId)) {
+    return undefined
+  }
   return COMMIT_MESSAGE_AGENT_SPECS[agentId]
 }
 
@@ -253,7 +257,7 @@ export function getCommitMessageAgentCapability(
 
 /** Ordered list of agents that have a non-interactive mode wired up. */
 export function listCommitMessageAgentIds(): TuiAgent[] {
-  return Object.keys(COMMIT_MESSAGE_AGENT_SPECS) as TuiAgent[]
+  return (Object.keys(COMMIT_MESSAGE_AGENT_SPECS) as TuiAgent[]).filter(isSupportedPersonalTuiAgent)
 }
 
 export function listCommitMessageAgentCapabilities(

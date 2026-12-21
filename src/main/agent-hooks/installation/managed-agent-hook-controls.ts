@@ -15,6 +15,7 @@ import {
   isAgentStatusHooksEnabled,
   isAgentStatusHooksEnabledForAgent
 } from '../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
+import { isSupportedPersonalTuiAgent } from '../../../shared/personal/phase1-surface-policy'
 import { probeClaudeCliVersion } from '../../claude/cli-capabilities/claude-hook-event-versions'
 import { detectLocalManagedAgentCliPresence } from './local-agent-cli-presence'
 import {
@@ -74,7 +75,11 @@ export function shouldContinueManagedHookStartup(
   settings: ManagedHookSettings,
   agent: AgentHookTarget
 ): boolean {
-  return !isQuitting && isAgentStatusHooksEnabledForAgent(settings, agent)
+  return (
+    !isQuitting &&
+    isSupportedPersonalTuiAgent(agent) &&
+    isAgentStatusHooksEnabledForAgent(settings, agent)
+  )
 }
 
 let managedWork = Promise.resolve()
@@ -125,6 +130,7 @@ async function refreshScripts(
   const allowed = options.agents ? new Set(options.agents) : null
   for (const [agent, refresh] of MANAGED_AGENT_HOOK_SCRIPT_REFRESHERS) {
     if (
+      !isSupportedPersonalTuiAgent(agent) ||
       (allowed !== null && !allowed.has(agent)) ||
       !eligibleForInstall(settings, options, agent)
     ) {
@@ -152,7 +158,9 @@ async function installHooks(
   await refreshScripts(options, settings)
   const disabled = new Set(normalizeDisabledTuiAgents(settings?.disabledTuiAgents))
   const admitted = readAgentHookAdmissionPhase(settings) !== null
-  const requested = selectedInstallers(options)
+  const requested = selectedInstallers(options).filter(([agent]) =>
+    isSupportedPersonalTuiAgent(agent)
+  )
   const installers = admitted
     ? requested.filter(
         ([agent]) => disabled.has(agent) || eligibleForInstall(settings, options, agent)
@@ -235,18 +243,27 @@ export function removeManagedAgentHooks(
   return serializeManagedAgentHookWork(options.launchSettings ?? null, () => removeHooks(options))
 }
 
+async function runHookAction(
+  agent: AgentHookTarget,
+  run: () => AgentHookInstallStatus | Promise<AgentHookInstallStatus>
+): Promise<AgentHookInstallStatus> {
+  try {
+    return await run()
+  } catch (error) {
+    return errorStatus(agent, error)
+  }
+}
+
 async function removeHooks(options: RemoveOptions): Promise<AgentHookInstallStatus[]> {
-  clearManagedAgentHookOutcomes(options.agents)
-  const allowed = options.agents ? new Set(options.agents) : null
+  const supportedAgents = options.agents?.filter((agent) => isSupportedPersonalTuiAgent(agent))
+  clearManagedAgentHookOutcomes(supportedAgents)
+  const allowed = supportedAgents ? new Set(supportedAgents) : null
   const results: AgentHookInstallStatus[] = []
   for (const [agent, remove] of MANAGED_AGENT_HOOK_REMOVERS) {
-    if (allowed !== null && !allowed.has(agent)) {
-      continue
-    }
-    try {
-      results.push(await remove({ launchSettings: options.launchSettings }))
-    } catch (error) {
-      results.push(errorStatus(agent, error))
+    if (isSupportedPersonalTuiAgent(agent) && (allowed === null || allowed.has(agent))) {
+      results.push(
+        await runHookAction(agent, () => remove({ launchSettings: options.launchSettings }))
+      )
     }
   }
   return results
@@ -256,28 +273,18 @@ export async function removeManagedAgentHooksAsync(
   options: RemoveOptions = {}
 ): Promise<AgentHookInstallStatus[]> {
   const allowed = options.agents ? new Set(options.agents) : null
-  return await Promise.all(
+  return Promise.all(
     MANAGED_AGENT_HOOK_ASYNC_REMOVERS.filter(
-      ([agent]) => allowed === null || allowed.has(agent)
-    ).map(async ([agent, remove]) => {
-      try {
-        return await remove()
-      } catch (error) {
-        return errorStatus(agent, error)
-      }
-    })
+      ([agent]) => isSupportedPersonalTuiAgent(agent) && (allowed === null || allowed.has(agent))
+    ).map(([agent, remove]) => runHookAction(agent, remove))
   )
 }
 
 export async function getManagedAgentHookStatuses(): Promise<AgentHookInstallStatus[]> {
-  return await Promise.all(
-    MANAGED_AGENT_HOOK_STATUS_READERS.map(async ([agent, getStatus]) => {
-      try {
-        return await getStatus()
-      } catch (error) {
-        return errorStatus(agent, error)
-      }
-    })
+  return Promise.all(
+    MANAGED_AGENT_HOOK_STATUS_READERS.filter(([agent]) => isSupportedPersonalTuiAgent(agent)).map(
+      ([agent, getStatus]) => runHookAction(agent, getStatus)
+    )
   )
 }
 
@@ -296,15 +303,15 @@ async function applyHooks(
 ): Promise<AgentHookInstallStatus[]> {
   if (!enabled) {
     return options.keepSharedEntries
-      ? await getManagedAgentHookStatuses()
-      : await removeHooks({
-          agents: options.agents,
-          launchSettings: settings ?? undefined
-        })
+      ? getManagedAgentHookStatuses()
+      : removeHooks({ agents: options.agents, launchSettings: settings ?? undefined })
   }
-  const disabled = normalizeDisabledTuiAgents(settings?.disabledTuiAgents)
-    .filter(isManagedAgentHookTarget)
-    .filter((agent) => !options.agents || options.agents.includes(agent))
+  const disabled = normalizeDisabledTuiAgents(settings?.disabledTuiAgents).filter(
+    (agent): agent is AgentHookTarget =>
+      isManagedAgentHookTarget(agent) &&
+      isSupportedPersonalTuiAgent(agent) &&
+      (!options.agents || options.agents.includes(agent))
+  )
   const installed = options.cleanupOnly ? [] : await installHooks(settings, options)
   const disabledToRemove = options.shouldContinue
     ? disabled.filter((agent) => !options.shouldContinue?.(agent))
@@ -313,12 +320,9 @@ async function applyHooks(
     return installed
   }
   const removed = new Map(
-    (
-      await removeHooks({
-        agents: disabledToRemove,
-        launchSettings: settings ?? undefined
-      })
-    ).map((status) => [status.agent, status])
+    (await removeHooks({ agents: disabledToRemove, launchSettings: settings ?? undefined })).map(
+      (status) => [status.agent, status]
+    )
   )
   return installed.map((status) => removed.get(status.agent) ?? status)
 }

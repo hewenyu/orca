@@ -35,6 +35,7 @@ import {
 } from './setup-script-probe-cache'
 import { localPreflightContextKey } from '../../runtime/hosts/preflight/local-preflight-context-key'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 const SETUP_SCRIPT_PROBE_SETTLE_TIMEOUT_MS = 15_000
 
@@ -81,7 +82,8 @@ export function useSetupGuideProgress(
     readSetupScriptProbeCache
   )
   const computerUseBlocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.computerUse)
-  const browserUseBlocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.browserUse)
+  const teamBrowserUseBlocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.browserUse)
+  const browserUseBlocked = !PERSONAL_PHASE1_SURFACES.embeddedBrowser || teamBrowserUseBlocked
   const skillOptions = {
     enabled: shouldRefreshCoreState && activeSkillRuntime.enabled,
     discoveryTarget: activeSkillRuntime.discoveryTarget,
@@ -249,5 +251,17 @@ export function useSetupGuideProgress(
       worktreesByRepo
     ]
   )
-  return useSetupGuideBrowserMilestoneProgress(rawProgress, preBrowserSetupComplete)
+  const progress = useSetupGuideBrowserMilestoneProgress(rawProgress, preBrowserSetupComplete)
+  return useMemo(() => {
+    if (PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+      return progress
+    }
+    const browserWasDone = progress.stepDone.browser
+    return {
+      ...progress,
+      stepDone: { ...progress.stepDone, browser: true },
+      coreDoneCount: Math.max(0, progress.coreDoneCount - (browserWasDone ? 1 : 0)),
+      coreTotal: Math.max(0, progress.coreTotal - 1)
+    }
+  }, [progress])
 }

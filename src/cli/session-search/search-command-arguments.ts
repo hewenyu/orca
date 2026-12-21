@@ -3,6 +3,10 @@ import {
   AI_VAULT_SCOPE_PATHS_MAX_COUNT,
   type AiVaultAgent
 } from '../../shared/ai-vault/contracts/ai-vault-types'
+import {
+  isSupportedPersonalTuiAgent,
+  PERSONAL_SUPPORTED_TUI_AGENTS
+} from '../../shared/personal/phase1-surface-policy'
 import { AiVaultSearchFiltersSchema } from '../../shared/ai-vault/search/ai-vault-search-contract'
 import type { AiVaultSearchRequest } from '../../shared/ai-vault/search/ai-vault-search-types'
 import {
@@ -49,10 +53,10 @@ function readEnum<TValue extends string>(
   return matched
 }
 
-const KNOWN_AGENTS = new Set<string>(AI_VAULT_AGENTS)
+const KNOWN_AGENTS = new Set<string>(AI_VAULT_AGENTS.filter(isSupportedPersonalTuiAgent))
 
 function isAiVaultAgent(value: string): value is AiVaultAgent {
-  return KNOWN_AGENTS.has(value)
+  return KNOWN_AGENTS.has(value) && isSupportedPersonalTuiAgent(value)
 }
 
 function readAgents(flags: Map<string, string | boolean>): AiVaultAgent[] | undefined {
@@ -64,7 +68,7 @@ function readAgents(flags: Map<string, string | boolean>): AiVaultAgent[] | unde
   if (unknown.length > 0) {
     throw new RuntimeClientError(
       'invalid_argument',
-      `Unknown --agent ${unknown.map((agent) => `"${agent}"`).join(', ')}. Known agents: ${AI_VAULT_AGENTS.join(', ')}.`
+      `Unknown --agent ${unknown.map((agent) => `"${agent}"`).join(', ')}. Known agents: ${PERSONAL_SUPPORTED_TUI_AGENTS.join(', ')}.`
     )
   }
   return agents.filter(isAiVaultAgent)

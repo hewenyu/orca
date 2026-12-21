@@ -8,30 +8,80 @@ import { terminalCreateFeatureRequirement } from '../../startup/agent-launch-fea
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
 import { TERMINAL_WORKSPACE_STOP_METHODS } from './terminal-workspace-stop-methods'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../../shared/sidebar-list/feed/sidebar-inputs-switch'
-import { notShared, defineMethod } from '../../core'
+import { notShared, defineMethod, type RpcContext } from '../../core'
 import { defineLayoutWriteMethod } from '../../layout-write-method'
+import { OrchestrationError } from '../../../orchestration/orchestration-error'
+import { resolveLayer2WorkerCallerDispatch } from '../orchestration/two-layer-caller-guard'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+import * as depthPolicy from '../../../../../shared/orchestration/workers/nested-worker-depth'
 import {
   navigationTargetsHost,
   resolveRuntimeNavigationTarget
 } from '../../../../../shared/remote-runtime/session-graph/runtime-navigation'
 import { withTerminalCloseAttribution } from '../../terminal/terminal-close-attribution'
-import {
-  AgentTeamsPrepareLaunch,
-  AgentTeamsTmuxCompat,
-  TerminalCreateParams,
-  TerminalFocus,
-  TerminalHandle,
-  TerminalReveal,
-  TerminalWait
-} from '../../../../../shared/rpc-contract/terminal/terminal-unary-params'
+import * as tp from '../../../../../shared/rpc-contract/terminal/terminal-unary-params'
 import { TerminalSplit } from '../../../../../shared/rpc-contract/terminal/terminal-split-params'
 import { TerminalResizeForClient } from '../../../../../shared/rpc-contract/terminal/terminal-stream-params'
+
+function assertNotLayer2WorkerTerminalLaunch(context: RpcContext, launchesProcess: boolean): void {
+  if (!launchesProcess || PERSONAL_PHASE1_SURFACES.nestedLayer3Orchestration) {
+    return
+  }
+  const workerDispatch = resolveLayer2WorkerCallerDispatch(context)
+  if (workerDispatch) {
+    throw new OrchestrationError(
+      depthPolicy.NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+      depthPolicy.nestedWorkerDepthExceededMessage(
+        workerDispatch.depth + 1,
+        depthPolicy.STRICT_TWO_LAYER_MAX_DEPTH
+      ),
+      { effectsApplied: false, nextSteps: [...depthPolicy.NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS] }
+    )
+  }
+}
+
+type CreateInput = ReturnType<typeof tp.TerminalCreateParams.parse>
+function sharedTerminalLaunchOptions(params: CreateInput) {
+  return {
+    command: params.command,
+    ...(params.shell ? { shellOverride: params.shell } : {}),
+    startupCommandDelivery: params.startupCommandDelivery,
+    env: params.env,
+    envToDelete: params.envToDelete,
+    ...(params.launchConfig ? { launchConfig: params.launchConfig } : {}),
+    ...(params.resumeProviderSession
+      ? { resumeProviderSession: params.resumeProviderSession }
+      : {}),
+    ...(params.launchToken ? { launchToken: params.launchToken } : {}),
+    ...(params.launchAgent ? { launchAgent: params.launchAgent } : {}),
+    ...(params.trustWorktreeId ? { trustWorktreeId: params.trustWorktreeId } : {})
+  }
+}
+
+const closeTerminalMethod = (
+  name: 'terminal.close' | 'terminal.closeTab',
+  target: 'terminal' | 'terminal-tab',
+  closeFn: (
+    runtime: RpcContext['runtime'],
+    handle: string
+  ) => ReturnType<RpcContext['runtime']['closeTerminal']>
+) =>
+  defineLayoutWriteMethod({
+    name,
+    ...notShared('workspace'),
+    params: tp.TerminalHandle,
+    handler: async (params, context) => ({
+      close: await withTerminalCloseAttribution(name, context, target, params.terminal, () =>
+        closeFn(context.runtime, params.terminal)
+      )
+    })
+  })
 
 export const TERMINAL_LIFECYCLE_METHODS = [
   defineMethod({
     name: 'terminal.wait',
     ...notShared('workspace'),
-    params: TerminalWait,
+    params: tp.TerminalWait,
     handler: async (params, { runtime, signal }) => ({
       wait: await runtime.waitForTerminal(params.terminal, {
         condition: params.for,
@@ -44,8 +94,17 @@ export const TERMINAL_LIFECYCLE_METHODS = [
     name: 'terminal.create',
     requires: terminalCreateFeatureRequirement,
     ...notShared('workspace'),
-    params: TerminalCreateParams,
+    params: tp.TerminalCreateParams,
     handler: async (params, context) => {
+      assertNotLayer2WorkerTerminalLaunch(
+        context,
+        Boolean(
+          params.launchAgent ||
+          params.resumeProviderSession ||
+          params.command ||
+          params.launchConfig
+        )
+      )
       const { runtime, pairedDeviceId, clientId, clientKind } = context
       // Paired viewers create in the background; only caller-local session-tab navigation may select it, never the host renderer.
       const pairedViewer = clientKind !== undefined
@@ -53,6 +112,7 @@ export const TERMINAL_LIFECYCLE_METHODS = [
       const activate = pairedViewer ? false : params.activate === true
       const presentation =
         pairedViewer && params.presentation === 'focused' ? 'background' : params.presentation
+      const launchOptions = sharedTerminalLaunchOptions(params)
       // The window's own new tab, which main starts; refused as a pane-named split is.
       if (params.windowTab) {
         // Only transport-proven local IPC owns these host tabs; paired viewers create tabs on their own hosts.
@@ -68,19 +128,8 @@ export const TERMINAL_LIFECYCLE_METHODS = [
           params.worktree.slice('id:'.length),
           { tabId: params.tabId, leafId: params.leafId },
           {
-            command: params.command,
+            ...launchOptions,
             ...(params.cwd ? { cwd: params.cwd } : {}),
-            ...(params.shell ? { shellOverride: params.shell } : {}),
-            startupCommandDelivery: params.startupCommandDelivery,
-            env: params.env,
-            envToDelete: params.envToDelete,
-            ...(params.launchConfig ? { launchConfig: params.launchConfig } : {}),
-            ...(params.resumeProviderSession
-              ? { resumeProviderSession: params.resumeProviderSession }
-              : {}),
-            ...(params.launchToken ? { launchToken: params.launchToken } : {}),
-            ...(params.launchAgent ? { launchAgent: params.launchAgent } : {}),
-            ...(params.trustWorktreeId ? { trustWorktreeId: params.trustWorktreeId } : {}),
             ...windowTabStartOptions(params),
             terminalImageViewerSupported: terminalImageViewerSupported(context)
           }
@@ -99,20 +148,9 @@ export const TERMINAL_LIFECYCLE_METHODS = [
           runtime.createTerminal(canonicalWorktreeSelector, {
             // A CLI command (typed or an agent's) or a window's create is the user's act.
             wslUserAct: true,
-            command: params.command,
+            ...launchOptions,
             terminalImageViewerSupported: terminalImageViewerSupported(context),
-            ...(params.shell ? { shellOverride: params.shell } : {}),
-            startupCommandDelivery: params.startupCommandDelivery,
-            env: params.env,
-            envToDelete: params.envToDelete,
-            ...(params.launchConfig ? { launchConfig: params.launchConfig } : {}),
-            ...(params.resumeProviderSession
-              ? { resumeProviderSession: params.resumeProviderSession }
-              : {}),
             ...(params.resumeOrigin ? { resumeOrigin: params.resumeOrigin } : {}),
-            ...(params.launchToken ? { launchToken: params.launchToken } : {}),
-            ...(params.launchAgent ? { launchAgent: params.launchAgent } : {}),
-            ...(params.trustWorktreeId ? { trustWorktreeId: params.trustWorktreeId } : {}),
             ...(params.terminalKittyKeyboardProtocol === true
               ? { terminalKittyKeyboardProtocol: true }
               : {}),
@@ -139,21 +177,16 @@ export const TERMINAL_LIFECYCLE_METHODS = [
         { wslUserAct: true }
       )
       // Switch point. A CLI start is work in the workspace; a window or phone tab is a person opening one.
-      if (
-        ORCA_SIDEBAR_INPUTS_IS_MAIN &&
-        context.caller?.kind === 'local-cli' &&
-        !terminal.isReattach
-      ) {
-        runtime.sidebarFacts?.sortStamps.noteTerminalStarted(
-          terminal.worktreeId,
-          terminal.executionHostId
-        )
-      }
       if (!terminal.isReattach) {
+        if (ORCA_SIDEBAR_INPUTS_IS_MAIN && context.caller?.kind === 'local-cli') {
+          runtime.sidebarFacts?.sortStamps.noteTerminalStarted(
+            terminal.worktreeId,
+            terminal.executionHostId
+          )
+        }
         bindCreatedTerminal(runtime, context, terminal.handle, params.keepOpen === true)
       }
-      const publicTerminal = { ...terminal }
-      delete publicTerminal.savedStartupCwd
+      const { savedStartupCwd: _saved, ...publicTerminal } = terminal
       return { terminal: publicTerminal }
     }
   }),
@@ -162,39 +195,38 @@ export const TERMINAL_LIFECYCLE_METHODS = [
     ...notShared('workspace'),
     params: TerminalSplit,
     handler: async (params, context) => {
+      assertNotLayer2WorkerTerminalLaunch(context, Boolean(params.command))
       const { runtime, caller } = context
-      const viewerSupported = terminalImageViewerSupported(context)
-      const viewer =
-        viewerSupported === undefined ? {} : { terminalImageViewerSupported: viewerSupported }
+      const vs = terminalImageViewerSupported(context)
+      const base = {
+        command: params.command,
+        env: params.env,
+        ...(vs === undefined ? {} : { terminalImageViewerSupported: vs }),
+        wslUserAct: true as const
+      }
       if (params.pane && !params.terminal) {
         return {
           split: await runtime.splitTerminalPane(params.pane, {
+            ...base,
             direction: params.direction ?? 'horizontal',
             newLeafId: params.newLeafId,
             cwd: params.cwd,
             ...(params.inheritCwd ? { inheritCwd: params.inheritCwd } : {}),
             initialSize: params.initialSize,
-            command: params.command,
-            env: params.env,
-            ...viewer,
             // The window's split shows why its start failed, as its own spawn did.
-            keepPaneOnStartFailure: true,
-            wslUserAct: true
+            keepPaneOnStartFailure: true
           })
         }
       }
       // The schema requires a handle when no pane is named.
       const split = await runtime.splitTerminal(params.terminal ?? '', {
+        ...base,
         direction: params.direction,
-        command: params.command,
-        env: params.env,
-        ...viewer,
         telemetrySource: params.telemetrySource,
         retrySplit: params.retrySplit,
         ...(caller?.kind === 'local-cli' || !splitFocuses(runtime, context.callerScope, params)
           ? { activate: false }
-          : {}),
-        wslUserAct: true
+          : {})
       })
       bindCreatedTerminal(runtime, context, split.handle, params.keepOpen === true)
       return { split }
@@ -218,18 +250,13 @@ export const TERMINAL_LIFECYCLE_METHODS = [
         params.mode === 'mobile-fit' ? params.cols : undefined,
         params.mode === 'mobile-fit' ? params.rows : undefined
       )
-      return {
-        terminal: {
-          handle: params.terminal,
-          ...result
-        }
-      }
+      return { terminal: { handle: params.terminal, ...result } }
     }
   }),
   defineLayoutWriteMethod({
     name: 'terminal.focus',
     ...notShared('workspace'),
-    params: TerminalFocus,
+    params: tp.TerminalFocus,
     handler: async (params, { runtime, clientKind }) => ({
       focus: await runtime.focusTerminal(params.terminal, {
         navigateHost: navigationTargetsHost(
@@ -242,7 +269,7 @@ export const TERMINAL_LIFECYCLE_METHODS = [
     // Keep reveal separate from host-side focus: only the desktop showing a remote pane can reveal it (#24688).
     name: 'terminal.reveal',
     ...notShared('workspace'),
-    params: TerminalReveal,
+    params: tp.TerminalReveal,
     handler: async (params, { runtime, clientKind }) => {
       // Local callers may move this window; paired callers need explicit host-navigation intent through focus.
       if (clientKind !== undefined) {
@@ -261,38 +288,14 @@ export const TERMINAL_LIFECYCLE_METHODS = [
       }
     }
   }),
-  defineLayoutWriteMethod({
-    name: 'terminal.close',
-    ...notShared('workspace'),
-    params: TerminalHandle,
-    handler: async (params, context) => ({
-      close: await withTerminalCloseAttribution(
-        'terminal.close',
-        context,
-        'terminal',
-        params.terminal,
-        () => context.runtime.closeTerminal(params.terminal)
-      )
-    })
-  }),
-  defineLayoutWriteMethod({
-    name: 'terminal.closeTab',
-    ...notShared('workspace'),
-    params: TerminalHandle,
-    handler: async (params, context) => ({
-      close: await withTerminalCloseAttribution(
-        'terminal.closeTab',
-        context,
-        'terminal-tab',
-        params.terminal,
-        () => context.runtime.closeTerminalTab(params.terminal)
-      )
-    })
-  }),
+  closeTerminalMethod('terminal.close', 'terminal', (runtime, h) => runtime.closeTerminal(h)),
+  closeTerminalMethod('terminal.closeTab', 'terminal-tab', (runtime, h) =>
+    runtime.closeTerminalTab(h)
+  ),
   defineLayoutWriteMethod({
     name: 'agentTeams.tmuxCompat',
     ...notShared('workspace'),
-    params: AgentTeamsTmuxCompat,
+    params: tp.AgentTeamsTmuxCompat,
     handler: async (params, { runtime, signal }) => ({
       tmux: await runtime.handleAgentTeamsTmuxCompat(params, signal)
     })
@@ -300,7 +303,7 @@ export const TERMINAL_LIFECYCLE_METHODS = [
   defineMethod({
     name: 'agentTeams.prepareLaunch',
     ...notShared('workspace'),
-    params: AgentTeamsPrepareLaunch,
+    params: tp.AgentTeamsPrepareLaunch,
     handler: async ({ paneKey, env, prepareAuth }, { runtime }) => ({
       launch: await runtime.prepareClaudeAgentTeamsLeader({ paneKey, baseEnv: env, prepareAuth })
     })

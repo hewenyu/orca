@@ -36,6 +36,7 @@ import { getSshStatusLabel } from './new-workspace-composer-ssh-status'
 import { useNewWorkspaceComposerFileDrop } from './use-new-workspace-composer-file-drop'
 import { useComposerFileDragOver } from './use-composer-file-drag-over'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 // Lazy-load the project-location browser outside boot; warming shares this module entry with the click.
 const loadSetProjectLocationDialog = (): Promise<typeof SetProjectLocationDialogModule> =>
@@ -135,10 +136,12 @@ export default function NewWorkspaceComposerCard(
       void loadSetProjectLocationDialog().catch(() => {})
     }
   }, [hasSetLocationOption])
-  const shouldShowRunTargetPicker =
-    readyProjectHostSetupOptions.length > 0 ||
-    ephemeralVmRecipes.length > 0 ||
-    needsSetupProjectHostSetupOptions.length > 0
+  const remoteHostsEnabled = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+  const shouldShowRunTargetPicker = remoteHostsEnabled
+    ? readyProjectHostSetupOptions.length > 0 ||
+      ephemeralVmRecipes.length > 0 ||
+      needsSetupProjectHostSetupOptions.length > 0
+    : ephemeralVmRecipes.length > 0
   const sshStatusLabel = selectedRepoSshStatus
     ? getSshStatusLabel(selectedRepoSshStatus)
     : t('auto.components.NewWorkspaceComposerCard.notConnected', 'Not connected')
@@ -291,18 +294,30 @@ export default function NewWorkspaceComposerCard(
           projectDescriptionId={projectDescriptionId}
           onAddProject={handleAddProject}
           onAddProjectEntryRequest={handleAddProjectEntryRequest}
-          handleOpenRemoteHostDialog={handleRemoteHostModeChange}
+          handleOpenRemoteHostDialog={remoteHostsEnabled ? handleRemoteHostModeChange : undefined}
           focusNameInput={focusNameInput}
           shouldShowRunTargetPicker={shouldShowRunTargetPicker && props.projectLocked !== true}
           handleProjectHostSetupChange={(setupId) => onProjectHostSetupChange?.(setupId)}
-          handleAddSshHost={() => handleRemoteHostModeChange('ssh')}
-          handleAddRemoteServer={() => handleRemoteHostModeChange('server')}
+          handleAddSshHost={() => {
+            if (remoteHostsEnabled) {
+              handleRemoteHostModeChange('ssh')
+            }
+          }}
+          handleAddRemoteServer={() => {
+            if (remoteHostsEnabled) {
+              handleRemoteHostModeChange('server')
+            }
+          }}
           handleAddWslDistro={(distro) => {
             setAddWslDistro(distro)
             handleRemoteHostModeChange('wsl')
           }}
           handleConnectRunTargetHost={handleConnectRunTargetHost}
           handleSetLocation={handleSetLocation}
+          selectedRepoRequiresConnection={
+            remoteHostsEnabled ? props.selectedRepoRequiresConnection : false
+          }
+          onManageHosts={remoteHostsEnabled ? props.onManageHosts : undefined}
           sshStatusLabel={sshStatusLabel}
           connectButtonLabel={connectButtonLabel}
           selectedProjectName={selectedProjectName}
@@ -355,11 +370,13 @@ export default function NewWorkspaceComposerCard(
           submitShortcutModifierLabel={getScreenSubmitModifierLabel()}
         />
       </div>
-      <AddRemoteHostDialog
-        mode={addRemoteHostMode}
-        onOpenChange={handleRemoteHostModeChange}
-        wslDistro={addWslDistro}
-      />
+      {remoteHostsEnabled ? (
+        <AddRemoteHostDialog
+          mode={addRemoteHostMode}
+          onOpenChange={handleRemoteHostModeChange}
+          wslDistro={addWslDistro}
+        />
+      ) : null}
       {setLocationDialogMounted ? (
         <React.Suspense fallback={null}>
           <SetProjectLocationDialog

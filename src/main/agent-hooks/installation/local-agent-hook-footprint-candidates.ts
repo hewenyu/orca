@@ -4,7 +4,7 @@ import {
   type AgentHookTarget
 } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { resolveXdgAppConfigDirectory } from '../../../shared/agent-launch/environment/xdg-app-config-directory'
-import { hermesProfileRoot } from '../../../shared/agent-launch/startup/hermes-profile'
+import { isSupportedPersonalTuiAgent } from '../../../shared/personal/phase1-surface-policy'
 import { readEnvironmentVariable } from '../../../shared/shell/launch/environment-overlay'
 import { AMP_PLUGIN_FILE } from '../../amp/agent-status-plugin-source'
 import { readUserClaudeConfigDirAsSet } from '../../claude-accounts/profiles/claude-profile-paths'
@@ -110,14 +110,12 @@ export const STARTUP_WATCHED_VARS: readonly string[] = [
   'XDG_CONFIG_HOME',
   'XDG_DATA_HOME',
   'CLAUDE_CONFIG_DIR',
-  'PI_CODING_AGENT_DIR',
-  'PRIME_AGENT_CODING_AGENT_DIR',
-  'PI_CONFIG_DIR',
-  'ZCODE_CLI_SETTINGS_FILE',
-  ...Object.values(AGENT_SPECS).flatMap((spec) => [
-    ...(spec.homeEnv ?? []),
-    ...(spec.subdirEnv ?? [])
-  ])
+  ...(isSupportedPersonalTuiAgent('pi') ? ['PI_CODING_AGENT_DIR', 'PI_CONFIG_DIR'] : []),
+  ...(isSupportedPersonalTuiAgent('prime-agent') ? ['PRIME_AGENT_CODING_AGENT_DIR'] : []),
+  ...(isSupportedPersonalTuiAgent('zcode') ? ['ZCODE_CLI_SETTINGS_FILE'] : []),
+  ...Object.entries(AGENT_SPECS)
+    .filter(([target]) => isSupportedPersonalTuiAgent(target))
+    .flatMap(([, spec]) => [...(spec.homeEnv ?? []), ...(spec.subdirEnv ?? [])])
 ]
 
 export function collectFootprintCandidates(
@@ -150,17 +148,23 @@ export function collectFootprintCandidates(
   }
 
   const xdgHome = readOverride(getEnv('XDG_CONFIG_HOME'))
-  const plugins = resolvePluginHookDirectoriesFromEnv(
-    home,
-    {
-      XDG_CONFIG_HOME: xdgHome,
-      PI_CODING_AGENT_DIR: getEnv('PI_CODING_AGENT_DIR'),
-      PRIME_AGENT_CODING_AGENT_DIR: getEnv('PRIME_AGENT_CODING_AGENT_DIR'),
-      PI_CONFIG_DIR: getEnv('PI_CONFIG_DIR')
-    },
-    { launchSettings },
-    reader
-  )
+  const hasSupportedPluginAgent =
+    isSupportedPersonalTuiAgent('opencode') ||
+    isSupportedPersonalTuiAgent('pi') ||
+    isSupportedPersonalTuiAgent('prime-agent')
+  const plugins = hasSupportedPluginAgent
+    ? resolvePluginHookDirectoriesFromEnv(
+        home,
+        {
+          XDG_CONFIG_HOME: xdgHome,
+          PI_CODING_AGENT_DIR: getEnv('PI_CODING_AGENT_DIR'),
+          PRIME_AGENT_CODING_AGENT_DIR: getEnv('PRIME_AGENT_CODING_AGENT_DIR'),
+          PI_CONFIG_DIR: getEnv('PI_CONFIG_DIR')
+        },
+        { launchSettings },
+        reader
+      )
+    : { openCodeConfigDirs: [], piExtensionDirs: [] }
 
   const xdgEnvs: Record<string, string>[] = xdgHome ? [{}, { XDG_CONFIG_HOME: xdgHome }] : [{}]
   const xdgDirs = (app: string) =>
@@ -174,18 +178,27 @@ export function collectFootprintCandidates(
   const devinDir = join(home, isWindows ? 'AppData/Roaming/devin' : '.config/devin')
   const extraDirs: Partial<Record<AgentHookTarget, string[]>> = {
     claude: resolveDir(claudeConfigDir),
-    devin: [devinDir, ...(isWindows ? resolveDir(getEnv('APPDATA'), 'devin') : [])],
-    hermes: isWindows ? resolveDir(getEnv('LOCALAPPDATA'), 'hermes') : []
+    ...(isSupportedPersonalTuiAgent('devin')
+      ? { devin: [devinDir, ...(isWindows ? resolveDir(getEnv('APPDATA'), 'devin') : [])] }
+      : {}),
+    ...(isSupportedPersonalTuiAgent('hermes')
+      ? { hermes: isWindows ? resolveDir(getEnv('LOCALAPPDATA'), 'hermes') : [] }
+      : {})
   }
   const skipCodex = readOverride(getEnv('ORCA_CODEX_HOME'), false)
   const skipCodexKey = skipCodex ? keyOf(skipCodex) : ''
-  const presencePaths = plugins.piExtensionDirs.flatMap((dir) =>
-    PI_EXTENSION_FILES.map((file) => join(dir, file))
-  )
-  const configPaths = resolveDir(getEnv('ZCODE_CLI_SETTINGS_FILE'))
+  const presencePaths = isSupportedPersonalTuiAgent('pi')
+    ? plugins.piExtensionDirs.flatMap((dir) => PI_EXTENSION_FILES.map((file) => join(dir, file)))
+    : []
+  const configPaths = isSupportedPersonalTuiAgent('zcode')
+    ? resolveDir(getEnv('ZCODE_CLI_SETTINGS_FILE'))
+    : []
   const directoryProbes: DirectoryProbe[] = []
 
   for (const target of AGENT_HOOK_TARGETS) {
+    if (!isSupportedPersonalTuiAgent(target)) {
+      continue
+    }
     const spec = AGENT_SPECS[target]
     const rawDirs = [
       ...baseDirs(spec),
@@ -193,8 +206,7 @@ export function collectFootprintCandidates(
       ...(spec.subdirEnv ?? []).flatMap((name) => resolveDir(getEnv(name), spec.homeDir ?? '')),
       ...(extraDirs[target] ?? [])
     ]
-    const allDirs = target === 'hermes' ? [...rawDirs, ...rawDirs.map(hermesProfileRoot)] : rawDirs
-    for (const dir of dedupe(allDirs)) {
+    for (const dir of dedupe(rawDirs)) {
       if (target === 'codex' && skipCodexKey && keyOf(dir) === skipCodexKey) {
         continue
       }
@@ -205,9 +217,11 @@ export function collectFootprintCandidates(
       }
     }
   }
-  for (const dir of dedupe([...xdgDirs('opencode'), ...plugins.openCodeConfigDirs])) {
-    presencePaths.push(...OPENCODE_PLUGIN_ENTRIES.map((entry) => join(dir, 'plugins', entry)))
-    configPaths.push(join(dir, 'tui.json'), join(dir, 'tui.jsonc'))
+  if (isSupportedPersonalTuiAgent('opencode')) {
+    for (const dir of dedupe([...xdgDirs('opencode'), ...plugins.openCodeConfigDirs])) {
+      presencePaths.push(...OPENCODE_PLUGIN_ENTRIES.map((entry) => join(dir, 'plugins', entry)))
+      configPaths.push(join(dir, 'tui.json'), join(dir, 'tui.jsonc'))
+    }
   }
 
   readOverride(getEnv('XDG_DATA_HOME'))

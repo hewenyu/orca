@@ -2,15 +2,18 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 import { resolveWindowsUpdateInstallDirectory } from './windows-update-install-directory'
 
 const roots: string[] = []
+const EXECUTABLE_NAME = `${PERSONAL_BRAND.productName}.exe`
+const UNINSTALLER_NAME = `Uninstall ${PERSONAL_BRAND.productName}.exe`
 
 function installLayout(directory: string): string {
   mkdirSync(join(directory, 'locales'), { recursive: true })
   mkdirSync(join(directory, 'resources'), { recursive: true })
-  writeFileSync(join(directory, 'Orca.exe'), '')
-  writeFileSync(join(directory, 'Uninstall Orca.exe'), '')
+  writeFileSync(join(directory, EXECUTABLE_NAME), '')
+  writeFileSync(join(directory, UNINSTALLER_NAME), '')
   return directory
 }
 
@@ -28,7 +31,7 @@ describe('resolveWindowsUpdateInstallDirectory', () => {
     expect(
       resolveWindowsUpdateInstallDirectory(
         'win32',
-        join(installLayout(join(root, 'moved')), 'Orca.exe')
+        join(installLayout(join(root, 'moved')), EXECUTABLE_NAME)
       )
     ).toBe(join(root, 'moved'))
     // GetTempFileName does not zero-pad its hex counter, so $PLUGINSDIR can be nsk1D.tmp.
@@ -36,7 +39,7 @@ describe('resolveWindowsUpdateInstallDirectory', () => {
       expect(
         resolveWindowsUpdateInstallDirectory(
           'win32',
-          join(installLayout(join(root, pluginsDirectory, 'old-install')), 'Orca.exe')
+          join(installLayout(join(root, pluginsDirectory, 'old-install')), EXECUTABLE_NAME)
         )
       ).toBeUndefined()
     }
@@ -51,7 +54,7 @@ describe('resolveWindowsUpdateInstallDirectory', () => {
       const movedInstall = installLayout(join(root, 'nsa98FB.tmp', 'old-install'))
       // Simulate Windows Temp pointing elsewhere so this directory represents a non-Temp moved install.
       expect(
-        resolveWindowsUpdateInstallDirectory('win32', join(movedInstall, 'Orca.exe'), [
+        resolveWindowsUpdateInstallDirectory('win32', join(movedInstall, EXECUTABLE_NAME), [
           'C:\\Users\\alice\\AppData\\Local\\Temp',
           'C:\\'
         ])
@@ -68,7 +71,7 @@ describe('resolveWindowsUpdateInstallDirectory', () => {
     ]) {
       const staged = installLayout(join(root, ...segments))
       expect(
-        resolveWindowsUpdateInstallDirectory('win32', join(staged, 'Orca.exe'), [])
+        resolveWindowsUpdateInstallDirectory('win32', join(staged, EXECUTABLE_NAME), [])
       ).toBeUndefined()
     }
   })

@@ -114,7 +114,7 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<u
       (await runtime.showRepo(selector).catch(() => undefined))?.path
   }
   if (activeTargetRepoPath) {
-    // Reject concurrent Dev Mode batons before inserting any dispatch row in SQLite.
+    // Allow Personal Dev Mode admission checks before inserting a dispatch row (concurrent Layer 2 workers allowed).
     personalOrchestrationService.assertBatonDispatchAllowed(activeTargetRepoPath)
   }
   const { run, started, retained, effects } = createLocalWorkerStartDispatch(args, {

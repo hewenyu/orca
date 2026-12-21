@@ -10,8 +10,14 @@ import {
 import { navigateFromRail } from './app-rail-navigation'
 import { shouldShowPluginsRailPage } from './plugins-rail-page-visibility'
 import { APP_RAIL_DESTINATION_IDS, type AppRailDestinationId } from './app-rail-layout'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 export { APP_RAIL_DESTINATION_IDS, type AppRailDestinationId } from './app-rail-layout'
+
+export const AVAILABLE_APP_RAIL_DESTINATION_IDS: readonly AppRailDestinationId[] =
+  APP_RAIL_DESTINATION_IDS.filter(
+    (id) => id !== 'mobile' || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+  )
 
 // The same visibility preferences the list rows read.
 const DESTINATION_VISIBLE: Record<
@@ -66,6 +72,9 @@ export function isRailDestinationShown(
   s: Pick<AppState, 'settings'> & Partial<Pick<AppState, 'appRailPreview'>>,
   id: AppRailDestinationId
 ): boolean {
+  if (id === 'mobile' && !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return false
+  }
   if (id === 'skills' && !s.settings?.skillsPageAvailable) {
     return false
   }
@@ -83,11 +92,21 @@ export function selectShownRailDestinationsKey(
 
 export function shownRailDestinationsFromKey(key: string): AppRailDestinationId[] {
   const shown = key.split(',')
-  return APP_RAIL_DESTINATION_IDS.filter((id) => shown.includes(id))
+  return APP_RAIL_DESTINATION_IDS.filter(
+    (id) =>
+      shown.includes(id) && (id !== 'mobile' || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch)
+  )
 }
 
-export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId | null =>
-  isRailDestinationId(s.activeView) ? s.activeView : null
+export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId | null => {
+  if (!isRailDestinationId(s.activeView)) {
+    return null
+  }
+  if (s.activeView === 'mobile' && !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return null
+  }
+  return s.activeView
+}
 
 /**
  * Open a rail destination. From Settings this runs only after its discard check approves, and Settings closes first so
@@ -95,6 +114,9 @@ export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId 
  * destination is left as it is: re-opening would reset its page state.
  */
 export function activateRailDestination(id: AppRailDestinationId): void {
+  if (id === 'mobile' && !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return
+  }
   navigateFromRail(() => {
     if (useAppStore.getState().activeView === 'settings') {
       useAppStore.getState().closeSettingsPage()

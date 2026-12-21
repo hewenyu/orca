@@ -3,6 +3,7 @@ import { setRendererUiLanguage } from '@/i18n/i18n'
 import type { UiLanguage } from '../../../../shared/i18n/ui-language'
 import { buildSettingsNavigationMetadata } from '@/components/settings/navigation/useSettingsNavigationMetadata'
 import { SETTINGS_PAGES } from '@/components/settings/navigation/settings-pages'
+import { isSettingsSectionStrippedInPhase1 } from '../../../../shared/personal/phase1-surface-policy'
 import {
   buildCmdJSettingsResults,
   rankCmdJMiddleResults,
@@ -10,7 +11,7 @@ import {
 } from './palette-results'
 
 describe('Cmd+J settings results', () => {
-  it('opens the single DeepSeek provider result for its balance row wording', () => {
+  it('omits stripped Phase 1 sections from Cmd+J settings results', () => {
     const sections = buildSettingsNavigationMetadata({
       isMac: true,
       isWindows: false,
@@ -20,6 +21,11 @@ describe('Cmd+J settings results', () => {
     const settingsResults = buildCmdJSettingsResults(sections)
     const deepSeekId = 'settings:accounts:accounts-deepseek'
 
+    if (isSettingsSectionStrippedInPhase1('accounts')) {
+      expect(settingsResults.filter((result) => result.id === deepSeekId)).toHaveLength(0)
+      expect(sections.some((section) => isSettingsSectionStrippedInPhase1(section.id))).toBe(false)
+      return
+    }
     expect(settingsResults.filter((result) => result.id === deepSeekId)).toHaveLength(1)
     const [top] = rankCmdJMiddleResults({
       query: 'account balance',

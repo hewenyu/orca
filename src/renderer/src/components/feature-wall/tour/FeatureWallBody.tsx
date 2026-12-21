@@ -61,11 +61,13 @@ export function FeatureWallBody(props: {
   const isAgents = selected.id === 'agents-orchestration'
   const isWorkbench = selected.id === 'workbench'
   const isReview = selected.id === 'review'
-  const isAgentsUsage = isAgents && agentsActiveStep?.id === 'usage'
+  const isAgentsUsage =
+    PERSONAL_PHASE1_SURFACES.aiProviderAccounts && isAgents && agentsActiveStep?.id === 'usage'
   const isAgentsStatuses = isAgents && agentsActiveStep?.id === 'statuses'
   const isAgentsOrchestration = isAgents && agentsActiveStep?.id === 'orchestration'
   const isWorkbenchEditor = isWorkbench && workbenchActiveStep?.id === 'editor'
-  const isWorkbenchBrowser = isWorkbench && workbenchActiveStep?.id === 'browser'
+  const isWorkbenchBrowser =
+    PERSONAL_PHASE1_SURFACES.embeddedBrowser && isWorkbench && workbenchActiveStep?.id === 'browser'
   const isReviewPrView = isReview && reviewActiveStep?.id === 'pr-view'
   const isReviewShip = isReview && reviewActiveStep?.id === 'ship'
   const hasAnimatedVisual = isWorkspaces || isTasks || isAgents || isWorkbench || isReview

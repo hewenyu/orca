@@ -11,6 +11,10 @@ import type {
   AutomationBotTarget
 } from '../../shared/automations/automation-definition'
 import { BOT_AGENTS, BOT_HELD_BACK_AGENTS, isBotAgent, type Bot } from '../../shared/bot-types'
+import {
+  isSupportedPersonalTuiAgent,
+  unsupportedPersonalAgentMessage
+} from '../../shared/personal/phase1-surface-policy'
 import { botAutomationSetup, chatRunAgentSetupRefusal } from '../../shared/bots/bot-agent-setup'
 import { botEventTriggerRefusal } from '../../shared/bot-event-sources'
 import type { HandlerContext } from '../dispatch/dispatch'
@@ -77,11 +81,14 @@ export function getBotAgentSetupEdit(
     }
     return { kind: 'clear' }
   }
+  if (agent !== undefined && !isSupportedPersonalTuiAgent(agent)) {
+    throw new RuntimeClientError('invalid_argument', unsupportedPersonalAgentMessage(agent))
+  }
   if (agent !== undefined && !isBotAgent(agent)) {
     const heldBack = BOT_HELD_BACK_AGENTS.some((entry) => entry === agent)
     throw new RuntimeClientError(
       'invalid_argument',
-      `Bots can't run on ${agent}${heldBack ? ' yet' : ''}; use one of: ${BOT_AGENTS.join(', ')}.`
+      `Bots can't run on ${agent}${heldBack ? ' yet' : ''}; use one of: ${BOT_AGENTS.filter(isSupportedPersonalTuiAgent).join(', ')}.`
     )
   }
   return { kind: 'set', ...(agent ? { agent } : {}), model, effort }

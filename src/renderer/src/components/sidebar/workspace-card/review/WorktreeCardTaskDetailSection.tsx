@@ -23,6 +23,7 @@ import type {
   WorktreeCardJiraIssueDisplay,
   WorktreeCardLinearIssueDisplay
 } from '../metadata/worktree-card-meta-types'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 type CardTask = {
   item: WorkspaceAttachment
@@ -123,7 +124,7 @@ export function WorktreeCardTaskActions({
           {t('auto.components.sidebar.WorktreeCardMeta.2c67730e07', 'Open in Orca')}
         </DropdownMenuItem>
       ) : null}
-      {url && onOpenIssueInBrowser ? (
+      {PERSONAL_PHASE1_SURFACES.embeddedBrowser && url && onOpenIssueInBrowser ? (
         <DropdownMenuItem onClick={() => onOpenIssueInBrowser(url)}>
           <Globe className="size-3.5" />
           {t('auto.components.sidebar.WorktreeCardMeta.openInOrcaBrowser', 'Open in Orca browser')}

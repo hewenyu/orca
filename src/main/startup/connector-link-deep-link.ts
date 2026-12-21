@@ -1,6 +1,7 @@
-// orca://<linear|github>/link?t=<result>: a connect trip's "Open Orca", read in main. Kept out of
+// orca-personal://<linear|github>/link?t=<result>: a connect trip's "Open Orca Personal", read in main. Kept out of
 // src/shared because it checks the result against the cloud contract, which the CLI build cannot reach.
 import { CONNECTOR_CONNECT_CODE_PATTERN } from '../../../cloud/packages/connector-contract/src/connect-messages'
+import { PERSONAL_BRAND } from '../../shared/app-lifecycle/identity/personal-brand'
 import { parseConnectorLinkUrl, type ConnectorLinkDeepLink } from '../../shared/bot-deep-link'
 
 export function parseConnectorLinkDeepLink(value: string): ConnectorLinkDeepLink | null {
@@ -9,5 +10,5 @@ export function parseConnectorLinkDeepLink(value: string): ConnectorLinkDeepLink
 }
 
 export function formatConnectorLinkDeepLink({ source, token }: ConnectorLinkDeepLink): string {
-  return `orca://${source}/link?t=${encodeURIComponent(token)}`
+  return `${PERSONAL_BRAND.protocolScheme}://${source}/link?t=${encodeURIComponent(token)}`
 }

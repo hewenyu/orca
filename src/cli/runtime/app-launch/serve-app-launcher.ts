@@ -1,4 +1,5 @@
 import { delimiter, dirname, isAbsolute, join, relative } from 'node:path'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 import { RuntimeClientError } from '../connection/types'
 import { resolveLaunchUserDataPath } from '../profile/launch-user-data-path'
 import { appImageEphemeralRootOf } from '../../../shared/desktop-distribution/appimage/appimage-ephemeral-root'
@@ -12,9 +13,9 @@ export function canStartOrcaServer(env: NodeJS.ProcessEnv): boolean {
   )
 }
 
-/** Linux installs the app's CLI as `orca-ide`: a bare `orca` there is often the screen reader. */
+/** macOS and Linux install the app's CLI as `orca-personal` to stay isolated from upstream `orca` and GNOME Orca. */
 export function appCliName(platform: NodeJS.Platform): string {
-  return platform === 'linux' ? 'orca-ide' : 'orca'
+  return platform === 'win32' ? 'orca' : PERSONAL_BRAND.cliCommandName
 }
 
 const NOT_AN_APP_CLI =

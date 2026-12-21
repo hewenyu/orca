@@ -29,6 +29,7 @@ import {
   type AiVaultGroup,
   type AiVaultScope
 } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
+import { isSupportedPersonalTuiAgent } from '../../../../../../shared/personal/phase1-surface-policy'
 import type { ExecutionHostScope } from '../../../../../../shared/execution-host/execution-host'
 import '../session-list/ai-vault-session-filters'
 import {
@@ -40,6 +41,10 @@ import { getTranslatedExecutionHostLabel } from '../../../../runtime/hosts/displ
 import { aiVaultHostScopeLabel, type AiVaultHostScopeOption } from '../scope/ai-vault-host-scope'
 import { AiVaultSessionLimitMenu } from '../session-list/AiVaultSessionLimitMenu'
 import type { AiVaultSessionLimit } from '../session-list/ai-vault-session-limit'
+
+const SUPPORTED_AI_VAULT_AGENTS: readonly AiVaultAgent[] = AI_VAULT_AGENTS.filter(
+  isSupportedPersonalTuiAgent
+)
 
 const VAULT_HEADER_CONTROL_CLASS = 'size-6 shrink-0'
 
@@ -247,8 +252,9 @@ export function VaultViewMenu({
   onReset: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const allAgentsSelected = agents.length === AI_VAULT_AGENTS.length
-  const noAgentsSelected = agents.length === 0
+  const selectedSupportedAgents = agents.filter(isSupportedPersonalTuiAgent)
+  const allAgentsSelected = selectedSupportedAgents.length === SUPPORTED_AI_VAULT_AGENTS.length
+  const noAgentsSelected = selectedSupportedAgents.length === 0
 
   return (
     <DropdownMenu>
@@ -313,7 +319,7 @@ export function VaultViewMenu({
             </DropdownMenuItem>
           </div>
         </div>
-        {AI_VAULT_AGENTS.map((agent) => (
+        {SUPPORTED_AI_VAULT_AGENTS.map((agent) => (
           <DropdownMenuCheckboxItem
             key={agent}
             checked={agents.includes(agent)}

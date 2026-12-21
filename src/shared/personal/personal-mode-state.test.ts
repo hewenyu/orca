@@ -3,6 +3,7 @@ import { DEFAULT_AGENT_SLOTS } from './agent-slots'
 import { createStarterRepoOrchestrationConfig } from './repo-orchestration-config'
 import {
   buildDictatorModePrompt,
+  cancelInFlightWorkerBaton,
   completeWorkerBatonReturn,
   createInitialPersonalRepoModeState,
   notifyRepoConfigSaved,
@@ -86,5 +87,57 @@ describe('Create/Dev dual mode and handoff-boundary hot modification', () => {
     })
     expect(createPrompt).toContain('Create Mode (创造模式)')
     expect(createPrompt).toContain('Do NOT kill them')
+  })
+
+  it('advances stepIndex, sets awaitingDictatorReview, and hot-reloads only when a concurrent wave fully drains', () => {
+    let state = createInitialPersonalRepoModeState('/repo/app', 1)
+    state = startDevModeRun(state, 'run_dev_wave', 1)
+    state = recordWorkerBatonDispatched(state, 'ctx_wave_1', 0)
+    state = recordWorkerBatonDispatched(state, 'ctx_wave_2')
+    state = notifyRepoConfigSaved(state, 2)
+
+    expect(state.activeDevRun?.inFlightWorkerDispatchIds).toEqual(['ctx_wave_1', 'ctx_wave_2'])
+    expect(state.pendingHotReload).toBe(true)
+
+    const partial = completeWorkerBatonReturn(state, 'ctx_wave_1')
+    expect(partial.hotReloadedToRevision).toBeNull()
+    expect(partial.state.activeDevRun?.currentStepIndex).toBe(0)
+    expect(partial.state.activeDevRun?.awaitingDictatorReview).toBe(false)
+    expect(partial.state.activeDevRun?.inFlightWorkerDispatchIds).toEqual(['ctx_wave_2'])
+    expect(partial.state.activeDevRun?.inFlightWorkerDispatchId).toBe('ctx_wave_2')
+    expect(partial.state.activeDevRun?.appliedRevision).toBe(1)
+    expect(partial.state.pendingHotReload).toBe(true)
+
+    const drained = completeWorkerBatonReturn(partial.state, 'ctx_wave_2')
+    expect(drained.hotReloadedToRevision).toBe(2)
+    expect(drained.state.activeDevRun?.currentStepIndex).toBe(1)
+    expect(drained.state.activeDevRun?.awaitingDictatorReview).toBe(true)
+    expect(drained.state.activeDevRun?.inFlightWorkerDispatchIds).toEqual([])
+    expect(drained.state.activeDevRun?.inFlightWorkerDispatchId).toBeNull()
+    expect(drained.state.activeDevRun?.appliedRevision).toBe(2)
+    expect(drained.state.pendingHotReload).toBe(false)
+  })
+
+  it('produces identical review and step state regardless of complete-then-cancel vs cancel-then-complete order', () => {
+    let base = createInitialPersonalRepoModeState('/repo/app', 1)
+    base = startDevModeRun(base, 'run_dev_mixed', 1)
+    base = recordWorkerBatonDispatched(base, 'ctx_a', 0)
+    base = recordWorkerBatonDispatched(base, 'ctx_b')
+    base = notifyRepoConfigSaved(base, 2)
+
+    const completeThenCancel = cancelInFlightWorkerBaton(
+      completeWorkerBatonReturn(base, 'ctx_a').state,
+      'ctx_b'
+    )
+    const cancelThenComplete = completeWorkerBatonReturn(
+      cancelInFlightWorkerBaton(base, 'ctx_b'),
+      'ctx_a'
+    ).state
+
+    expect(completeThenCancel.activeDevRun).toEqual(cancelThenComplete.activeDevRun)
+    expect(completeThenCancel.activeDevRun?.currentStepIndex).toBe(1)
+    expect(completeThenCancel.activeDevRun?.awaitingDictatorReview).toBe(true)
+    expect(completeThenCancel.activeDevRun?.appliedRevision).toBe(2)
+    expect(completeThenCancel.pendingHotReload).toBe(false)
   })
 })

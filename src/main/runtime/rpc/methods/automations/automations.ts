@@ -32,8 +32,31 @@ import {
   assertWslMoveAutomationRunsHere,
   withoutWslMoveHostHeldAutomations
 } from '../../../../persistence/moving-wsl-projects/quiescence/wsl-move-host-held-automations'
+import { OrchestrationError } from '../../../orchestration/orchestration-error'
+import { resolveLayer2WorkerCallerDispatch } from '../orchestration/two-layer-caller-guard'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+import {
+  NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+  NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS,
+  STRICT_TWO_LAYER_MAX_DEPTH,
+  nestedWorkerDepthExceededMessage
+} from '../../../../../shared/orchestration/workers/nested-worker-depth'
 
 const userDataPath = (): string => getAppEnvironment().getPath('userData')
+
+function assertNotLayer2WorkerAutomationCaller(context: RpcContext): void {
+  if (PERSONAL_PHASE1_SURFACES.nestedLayer3Orchestration) {
+    return
+  }
+  const workerDispatch = resolveLayer2WorkerCallerDispatch(context)
+  if (workerDispatch) {
+    throw new OrchestrationError(
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+      nestedWorkerDepthExceededMessage(workerDispatch.depth + 1, STRICT_TWO_LAYER_MAX_DEPTH),
+      { effectsApplied: false, nextSteps: [...NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS] }
+    )
+  }
+}
 
 function mutationOwner(
   id: string,
@@ -119,6 +142,7 @@ export const AUTOMATION_METHODS = [
     share: 'not-shared',
     params: AutomationCreate,
     handler: async ({ callerSessionId, runsInDefault, waitInCallerChat, ...params }, context) => {
+      assertNotLayer2WorkerAutomationCaller(context)
       refuseFromLookAround(callerSessionId, context)
       const caller = chatOfCaller(callerSessionId, context)
       const inChat =
@@ -153,6 +177,7 @@ export const AUTOMATION_METHODS = [
     share: 'not-shared',
     params: AutomationUpdate,
     handler: async (params, context) => {
+      assertNotLayer2WorkerAutomationCaller(context)
       refuseFromLookAround(params.callerSessionId, context)
       const caller = chatOfCaller(params.callerSessionId, context)
       assertBotGroupRoomAutomationCaller(params.updates.bot, caller, context)
@@ -190,6 +215,7 @@ export const AUTOMATION_METHODS = [
     share: 'not-shared',
     params: AutomationRunNow,
     handler: async (params, context) => {
+      assertNotLayer2WorkerAutomationCaller(context)
       const caller = chatOfCaller(params.callerSessionId, context)
       assertWslMoveAutomationRunsHere(context.runtime.showAutomation(params.id), userDataPath)
       return {

@@ -1,5 +1,9 @@
 import type { OrcaHooks } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  type ExecutionHostId
+} from '../../../../../shared/execution-host/execution-host'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import {
   includesComposedSearchText,
   toComposedSearchQuery,
@@ -157,12 +161,20 @@ export function buildRunTargetRows(
   /** Hosts the row limit left out; typing narrows them in. */
   hiddenHostCount: number
 } {
+  const remoteHostsEnabled = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
   const trimmed = query.trim().toLowerCase()
   const matchedRecipes = matchRecipes(recipes, trimmed, t)
-  const hostRows = buildHostRows(hostOptions, trimmed)
+  const visibleHostOptions = remoteHostsEnabled
+    ? hostOptions
+    : hostOptions.filter((option) => option.hostId === LOCAL_EXECUTION_HOST_ID)
+  const hostRows = buildHostRows(visibleHostOptions, trimmed)
   const rows: RunTargetRowModel[] = [
     ...hostRows.rows,
-    ...buildSubmenuRows(matchedRecipes.length > 0, hasAddHost, hasManageHosts)
+    ...buildSubmenuRows(
+      matchedRecipes.length > 0,
+      remoteHostsEnabled && hasAddHost,
+      remoteHostsEnabled && hasManageHosts
+    )
   ]
   return { rows, matchedRecipes, hiddenHostCount: hostRows.hiddenHostCount }
 }

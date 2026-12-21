@@ -22,12 +22,12 @@ export function LandingBrand(): React.JSX.Element {
       >
         <img
           src={logo}
-          alt={t('auto.components.Landing.520304a067', 'Orca logo')}
+          alt={t('auto.components.Landing.520304a067', 'Orca Personal logo')}
           className="size-12 @max-xs:size-7"
         />
       </div>
       <h1 className="text-4xl @max-xs:text-xl font-bold text-foreground tracking-tight">
-        {t('auto.components.Landing.6ca6ff404e', 'ORCA')}
+        {t('auto.components.Landing.6ca6ff404e', 'ORCA PERSONAL')}
       </h1>
     </>
   )
@@ -50,7 +50,6 @@ export function LandingShortcutList({
             keys={shortcut.shortcut.keys}
             doubleTap={shortcut.shortcut.doubleTap}
             className="@max-xs:max-w-full @max-xs:flex-wrap @max-xs:justify-center"
-            separatorClassName="mx-0.5 text-[10px] text-muted-foreground"
           />
         </div>
       ))}

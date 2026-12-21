@@ -7,6 +7,24 @@ import {
   isStatusBarItemAvailable,
   isZcodeStatusBarItemAvailable
 } from './status-bar-agent-gating'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+
+const AI_PROVIDER_STATUS_BAR_ITEMS: ReadonlySet<StatusBarItem> = new Set([
+  'claude',
+  'codex',
+  'antigravity',
+  'gemini',
+  'copilot',
+  'cursor',
+  'opencode-go',
+  'minimax',
+  'deepseek',
+  'mistral-vibe',
+  'zcode',
+  'grok',
+  'kimi',
+  'muse'
+])
 
 /** Keep CLI toggles visible until detection proves their agent missing; remote hosts have their own PATH. */
 export function useAvailableStatusBarToggles<T extends { id: StatusBarItem }>(
@@ -37,6 +55,12 @@ export function useAvailableStatusBarToggles<T extends { id: StatusBarItem }>(
   )
   const effectiveDetectedAgentIds = hasRemoteEnvironments ? null : detectedAgentIds
   return toggles.filter((t) => {
+    if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts && AI_PROVIDER_STATUS_BAR_ITEMS.has(t.id)) {
+      return false
+    }
+    if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && t.id === 'ssh') {
+      return false
+    }
     if (t.id === 'antigravity') {
       return isAntigravityStatusBarItemAvailable(
         effectiveDetectedAgentIds,

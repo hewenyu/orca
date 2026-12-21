@@ -86,7 +86,7 @@ vi.mock('../../codex/trust/project-trust/codex-project-trust-worker-client', () 
   }
 }))
 
-const TEST_AGENTS: readonly AgentHookTarget[] = ['cursor', 'kimi', 'openclaude']
+const TEST_AGENTS: readonly AgentHookTarget[] = ['cursor', 'antigravity', 'claude']
 
 function createFakeBin(dir: string, name: string): string {
   const fileName = process.platform === 'win32' ? `${name}.cmd` : name
@@ -121,7 +121,10 @@ describe('managed hook selection', () => {
     const binDir = join(testHome, 'bin')
     mkdirSync(binDir, { recursive: true })
     overrides = Object.fromEntries(
-      ['claude', ...TEST_AGENTS].map((agent) => [agent, createFakeBin(binDir, agent)])
+      ['claude', 'antigravity', 'cursor', 'kimi'].map((agent) => [
+        agent,
+        createFakeBin(binDir, agent)
+      ])
     )
   })
   afterEach(() => {
@@ -140,7 +143,7 @@ describe('managed hook selection', () => {
     mockedHome.current = ''
   })
   const admitted: AgentHookConsentGlobalSettings = {
-    agentHookAdmission: { version: 3, phase: 'settled', selectedHookIds: ['kimi', 'openclaude'] }
+    agentHookAdmission: { version: 3, phase: 'settled', selectedHookIds: ['antigravity', 'claude'] }
   }
 
   it('restricts script refresh and discovery to the selection while preserving disk evidence', async () => {
@@ -180,8 +183,8 @@ describe('managed hook selection', () => {
       ])
     ).toEqual([
       ['cursor', 'skipped', 'hooks_disabled'],
-      ['kimi', 'not_installed', undefined],
-      ['openclaude', 'not_installed', undefined]
+      ['antigravity', 'not_installed', undefined],
+      ['claude', 'not_installed', undefined]
     ])
     const scriptDir = join(testHome, '.orca', 'agent-hooks')
     mkdirSync(scriptDir, { recursive: true })
@@ -190,21 +193,24 @@ describe('managed hook selection', () => {
     const installed = await installManagedAgentHooks(resolved, { agents: TEST_AGENTS })
     expect(readFileSync(cursorScript, 'utf8')).toBe('untouched')
     expect(installed.map((r) => [r.agent, r.state])).toEqual([
-      ['openclaude', 'installed'],
-      ['kimi', 'installed']
+      ['claude', 'installed'],
+      ['antigravity', 'installed']
     ])
     expect(readFileSync(cursorConfigPath, 'utf8')).toBe(sentinel)
 
-    const scriptPath = join(scriptDir, managedScriptFileName('kimi'))
+    const scriptPath = join(scriptDir, managedScriptFileName('antigravity'))
     expect(existsSync(scriptPath)).toBe(true)
     const stale = 'stale managed script'
     writeFileSync(scriptPath, stale, 'utf8')
     await refreshManagedAgentHookScripts(
-      { agents: ['kimi'] },
+      { agents: ['antigravity'] },
       { ...resolved, agentStatusHooksEnabled: false }
     )
     expect(readFileSync(scriptPath, 'utf8')).toBe(stale)
-    await refreshManagedAgentHookScripts({ agents: ['kimi'] }, { agentStatusHooksEnabled: false })
+    await refreshManagedAgentHookScripts(
+      { agents: ['antigravity'] },
+      { agentStatusHooksEnabled: false }
+    )
     expect(readFileSync(scriptPath, 'utf8')).not.toBe(stale)
   })
 
@@ -212,45 +218,47 @@ describe('managed hook selection', () => {
     const gate = suspension()
     vi.spyOn(claudeHookService, 'refreshManagedScripts').mockImplementationOnce(gate.pause)
     const settings = { ...allSelected, agentCmdOverrides: overrides }
-    const install = installManagedAgentHooks(settings, { agents: ['claude', 'kimi'] })
+    const install = installManagedAgentHooks(settings, { agents: ['claude', 'antigravity'] })
     await gate.entered
-    const remove = applyAgentStatusHooksEnabled(false, settings, { agents: ['kimi'] })
+    const remove = applyAgentStatusHooksEnabled(false, settings, { agents: ['antigravity'] })
     gate.release()
     await Promise.all([install, remove])
-    const config = join(testHome, '.kimi-code', 'config.toml')
+    const config = join(testHome, '.gemini', 'config', 'hooks.json')
     const contents = existsSync(config) ? readFileSync(config, 'utf8') : ''
-    expect(contents).not.toContain('orca-managed-kimi-hooks')
+    expect(contents).not.toContain('antigravity-hook')
     await expect(
       installManagedAgentHooks(settings, {
-        agents: ['kimi'],
+        agents: ['antigravity'],
         shouldContinue: () => {
           throw new Error('cancelled')
         }
       })
     ).rejects.toThrow('cancelled')
-    const [status] = await installManagedAgentHooks(settings, { agents: ['kimi'] })
+    const [status] = await installManagedAgentHooks(settings, { agents: ['antigravity'] })
     expect(status.state).toBe('installed')
   })
 
   it('removes a disabled agent outside the positive selection and preserves user settings', async () => {
-    const dir = join(testHome, '.kimi-code')
-    mkdirSync(dir)
-    const path = join(dir, 'config.toml')
-    writeFileSync(path, 'model = "keep"\n')
+    const dir = join(testHome, '.claude')
+    mkdirSync(dir, { recursive: true })
+    const path = join(dir, 'settings.json')
+    writeFileSync(path, JSON.stringify({ theme: 'keep' }))
     await installManagedAgentHooks(
       { ...admitted, agentCmdOverrides: overrides },
-      { agents: ['kimi'] }
+      { agents: ['claude'] }
     )
-    expect(readFileSync(path, 'utf8')).toContain('orca-managed-kimi-hooks')
+    expect(readFileSync(path, 'utf8')).toContain('claude-hook')
     await applyAgentStatusHooksEnabled(
       true,
       {
         agentHookAdmission: { version: 3, phase: 'settled', selectedHookIds: ['codex'] },
-        disabledTuiAgents: ['kimi']
+        disabledTuiAgents: ['claude']
       },
-      { agents: ['kimi'], shouldContinue: () => false }
+      { agents: ['claude'], shouldContinue: () => false }
     )
-    expect(readFileSync(path, 'utf8').trim()).toBe('model = "keep"')
+    const parsed = JSON.parse(readFileSync(path, 'utf8')) as { theme?: string; hooks?: unknown }
+    expect(parsed.theme).toBe('keep')
+    expect(readFileSync(path, 'utf8')).not.toContain('claude-hook')
   })
 
   function codexStopHook(command: string): string {
@@ -439,36 +447,26 @@ describe('managed hook selection', () => {
     return { runtimeHomePath, runtimeHooks, source, launch }
   }
 
-  it('mirrors and reuses unselected account config without a managed script', async () => {
+  it('skips managed multi-account Codex home mirroring when AI provider account management is disabled', async () => {
     const { runtimeHomePath, runtimeHooks, source, launch } = configMirror()
-    await launch()
-    await launch()
-    expect(await codexHookService.isConfigPreparationCurrent(runtimeHomePath)).toBe(true)
-    writeFileSync(source, 'model = "two"\n')
-    expect(await codexHookService.isConfigPreparationCurrent(runtimeHomePath)).toBe(false)
-    await launch()
-    expect(readFileSync(join(runtimeHomePath, 'config.toml'), 'utf8')).toContain('model = "two"')
+    const resolved = await launch()
+    expect(resolved).toBeNull()
+    expect(existsSync(join(runtimeHomePath, 'config.toml'))).toBe(false)
     expect(existsSync(runtimeHooks)).toBe(false)
+    expect(readFileSync(source, 'utf8')).toContain('model = "one"')
   })
 
-  it('serializes a config-only settings promotion and a project trust grant on the same TOML', async () => {
-    const { runtimeHomePath, source, launch } = configMirror()
-    await launch()
-    writeFileSync(join(runtimeHomePath, 'config.toml'), 'model = "two"\n')
-    const gate = suspension()
-    mirrorGate = gate
-    const mirror = launch()
-    await gate.entered
-    const grant = runExclusivelyForCodexTrustConfig(source, async () => {
-      const beforeGrant = readFileSync(source, 'utf8')
+  it('grants project trust directly on the native Codex config without mutating managed account homes', async () => {
+    const { source, launch } = configMirror()
+    expect(await launch()).toBeNull()
+    const beforeGrant = await runExclusivelyForCodexTrustConfig(source, async () => {
+      const text = readFileSync(source, 'utf8')
       grantCodexProjectTrust([source], testHome, join(testHome, 'ledger.json'))
-      return beforeGrant
+      return text
     })
-    gate.release()
-    const [, beforeGrant] = await Promise.all([mirror, grant])
-    expect(beforeGrant).toContain('model = "two"')
+    expect(beforeGrant).toContain('model = "one"')
     const saved = readFileSync(source, 'utf8')
-    expect(saved).toContain('model = "two"')
+    expect(saved).toContain('model = "one"')
     expect(saved).toContain('trust_level = "trusted"')
   })
 })

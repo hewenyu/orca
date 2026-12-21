@@ -2,6 +2,7 @@ import { access, mkdir, open, realpath } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import { homedir } from 'node:os'
 import { posix, win32 } from 'node:path'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 import type { RuntimeMobileSessionBrowserTab } from '../../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
 import {
   setRuntimeBrowserUnavailableCause,
@@ -95,24 +96,34 @@ export function installedElectronCandidates(
   const joinPath = platform === 'win32' ? win32.join : posix.join
   if (platform === 'darwin') {
     return [
-      '/Applications/Orca.app/Contents/MacOS/Orca',
-      joinPath(homePath, 'Applications', 'Orca.app', 'Contents', 'MacOS', 'Orca')
+      `/Applications/${PERSONAL_BRAND.productName}.app/Contents/MacOS/${PERSONAL_BRAND.productName}`,
+      joinPath(
+        homePath,
+        'Applications',
+        `${PERSONAL_BRAND.productName}.app`,
+        'Contents',
+        'MacOS',
+        PERSONAL_BRAND.productName
+      )
     ]
   }
   if (platform === 'win32') {
+    const winExe = `${PERSONAL_BRAND.windowsExecutableName}.exe`
     return [
       ...(environment.LOCALAPPDATA
-        ? [joinPath(environment.LOCALAPPDATA, 'Programs', 'Orca', 'Orca.exe')]
+        ? [joinPath(environment.LOCALAPPDATA, 'Programs', PERSONAL_BRAND.productName, winExe)]
         : []),
-      ...(environment.ProgramFiles ? [joinPath(environment.ProgramFiles, 'Orca', 'Orca.exe')] : [])
+      ...(environment.ProgramFiles
+        ? [joinPath(environment.ProgramFiles, PERSONAL_BRAND.productName, winExe)]
+        : [])
     ]
   }
   const servedAppImage = environment[ORCA_SERVE_APPIMAGE_ENV]
   return [
-    joinPath(homePath, '.local', 'bin', 'orca-ide'),
-    '/usr/local/bin/orca-ide',
-    '/usr/bin/orca-ide',
-    '/opt/Orca/orca-ide',
+    joinPath(homePath, '.local', 'bin', PERSONAL_BRAND.linuxExecutableName),
+    `/usr/local/bin/${PERSONAL_BRAND.linuxExecutableName}`,
+    `/usr/bin/${PERSONAL_BRAND.linuxExecutableName}`,
+    `/opt/${PERSONAL_BRAND.productName}/${PERSONAL_BRAND.linuxExecutableName}`,
     // Last: hosts where an installer copy already works keep it.
     ...(servedAppImage && posix.isAbsolute(servedAppImage) ? [servedAppImage] : [])
   ]

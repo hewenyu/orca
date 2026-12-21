@@ -19,6 +19,7 @@ import { useSetupGuideProgress } from './use-setup-guide-progress'
 import { useSetupGuideOpenCloseTelemetry } from './use-setup-guide-telemetry'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 const SETUP_GUIDE_CLOSE_LINGER_MS = 300
 
@@ -52,7 +53,13 @@ function SetupGuideModalContent({
   const closeModal = appStoreActions.closeModal
   const setupGuideSidebarDismissed = useAppStoreKey('setupGuideSidebarDismissed')
   const setSetupGuideSidebarDismissed = appStoreActions.setSetupGuideSidebarDismissed
-  const setupSteps = useMemo(() => getFeatureWallSetupSteps(), [])
+  const setupSteps = useMemo(
+    () =>
+      getFeatureWallSetupSteps().filter(
+        (step) => PERSONAL_PHASE1_SURFACES.embeddedBrowser || step.id !== 'browser'
+      ),
+    []
+  )
   const [userSelectedStep, setUserSelectedStep] = useState(false)
   const [orchestrationSkillInstalled, setOrchestrationSkillInstalled] = useState(false)
   const [browserUseSkillInstalled, setBrowserUseSkillInstalled] = useState(false)
@@ -181,6 +188,7 @@ function SetupGuideModalContent({
 function isFeatureWallSetupStepId(value: unknown): value is FeatureWallSetupStepId {
   return (
     typeof value === 'string' &&
+    (PERSONAL_PHASE1_SURFACES.embeddedBrowser || value !== 'browser') &&
     FEATURE_WALL_SETUP_STEP_IDS.includes(value as FeatureWallSetupStepId)
   )
 }

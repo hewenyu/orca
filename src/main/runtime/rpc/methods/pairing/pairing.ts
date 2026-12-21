@@ -57,6 +57,14 @@ import {
   remotePairingDisabledMessage
 } from '../../../../../shared/personal/phase1-surface-policy'
 
+function assertRemotePairingEnabled(): void {
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    throw new OrchestrationError(PHASE1_STRIPPED_SURFACE_CODE, remotePairingDisabledMessage(), {
+      effectsApplied: false
+    })
+  }
+}
+
 export const PAIRING_METHODS = [
   defineMethod({
     name: PAIRING_CREATE_OFFER_METHOD,
@@ -65,11 +73,7 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: PairingCreateOfferParamsSchema,
     handler: async (params, ctx) => {
-      if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
-        throw new OrchestrationError(PHASE1_STRIPPED_SURFACE_CODE, remotePairingDisabledMessage(), {
-          effectsApplied: false
-        })
-      }
+      assertRemotePairingEnabled()
       if (!ctx.pairingAdmin) {
         throw new Error('pairing_context_unavailable')
       }
@@ -87,6 +91,7 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: null,
     handler: (_params, ctx) => {
+      assertRemotePairingEnabled()
       if (!ctx.pairingAdmin) {
         throw new Error('pairing_context_unavailable')
       }
@@ -99,6 +104,7 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: PairingRevokeDeviceParamsSchema,
     handler: ({ deviceId }, ctx) => {
+      assertRemotePairingEnabled()
       if (!ctx.pairingAdmin) {
         throw new Error('pairing_context_unavailable')
       }
@@ -111,6 +117,7 @@ export const PAIRING_METHODS = [
     share: SHARE_SELF,
     params: PairingGetEndpointsParamsSchema,
     handler: async (params, ctx) => {
+      assertRemotePairingEnabled()
       if (!ctx.pairing) {
         throw new Error('pairing_context_unavailable')
       }
@@ -123,6 +130,7 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: PairingGetDirectEndpointsParamsSchema,
     handler: async (_params, ctx) => {
+      assertRemotePairingEnabled()
       if (!ctx.pairingDirectEndpoints) {
         throw new Error('pairing_context_unavailable')
       }
@@ -135,6 +143,7 @@ export const PAIRING_METHODS = [
     share: SHARE_SELF,
     params: PairingProvisionRelayParamsSchema,
     handler: async (params, ctx) => {
+      assertRemotePairingEnabled()
       if (!ctx.pairing) {
         throw new Error('pairing_context_unavailable')
       }
@@ -147,6 +156,7 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: RegisterDeviceKeyParamsSchema,
     handler: (params, ctx) => {
+      assertRemotePairingEnabled()
       if (!ctx.deviceSelf) {
         throw new Error('device_key_registration_unavailable')
       }
@@ -159,6 +169,7 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: DeclareOrcaAccountParamsSchema,
     handler: (params, ctx) => {
+      assertRemotePairingEnabled()
       ctx.deviceSelf?.declareOrcaAccount(params.account, params.clientInstanceId)
       return {}
     }
@@ -169,6 +180,7 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: ExchangePairingTicketParamsSchema,
     handler: (params, ctx) => {
+      assertRemotePairingEnabled()
       if (!ctx.deviceSelf) {
         throw new Error('pairing_ticket_exchange_unavailable')
       }
@@ -182,6 +194,7 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: OrcadPeerDesktopsParamsSchema,
     handler: (params, ctx) => {
+      assertRemotePairingEnabled()
       if (!ctx.peerDesktops) {
         throw new Error('runtime_device_required')
       }
@@ -194,6 +207,7 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: OrcadDeclareClientParamsSchema,
     handler: (params, ctx) => {
+      assertRemotePairingEnabled()
       if (!ctx.peerDesktops) {
         throw new Error('runtime_device_required')
       }
@@ -208,6 +222,7 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: DelegatedMobileDeviceSyncParamsSchema,
     handler: (params, ctx) => {
+      assertRemotePairingEnabled()
       if (!ctx.delegatedMobileDevices) {
         throw new Error('runtime_device_required')
       }
@@ -221,6 +236,7 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: DelegatedPhoneServerOfferParamsSchema,
     handler: async (params, ctx) => {
+      assertRemotePairingEnabled()
       if (!ctx.delegatedPhoneServerOffers) {
         throw new Error('delegated_phone_required')
       }
@@ -234,6 +250,7 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: PairedDesktopCreateMobileOfferParamsSchema,
     handler: async (params, ctx) => {
+      assertRemotePairingEnabled()
       if (!ctx.pairedDesktopMobileOffers) {
         throw new Error('runtime_device_required')
       }
@@ -246,6 +263,7 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: null,
     handler: (_params, ctx) => {
+      assertRemotePairingEnabled()
       if (!ctx.pairedDesktopMobileOffers) {
         throw new Error('runtime_device_required')
       }
@@ -258,6 +276,7 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: PairedDesktopRevokeMobileParamsSchema,
     handler: ({ deviceId }, ctx) => {
+      assertRemotePairingEnabled()
       if (!ctx.pairedDesktopMobileOffers) {
         throw new Error('runtime_device_required')
       }

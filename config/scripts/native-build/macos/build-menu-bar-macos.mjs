@@ -64,8 +64,8 @@ export function buildMenuBarApp({
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>orca-menu-bar</string>
 <key>CFBundleIdentifier</key><string>${escape(bundleId)}</string>
-<key>CFBundleName</key><string>Orca Menu Bar</string>
-<key>CFBundleDisplayName</key><string>Orca Menu Bar</string>
+<key>CFBundleName</key><string>${escape(`${personalBrand.productName} Menu Bar`)}</string>
+<key>CFBundleDisplayName</key><string>${escape(`${personalBrand.productName} Menu Bar`)}</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleVersion</key><string>${escape(version)}</string>
 <key>CFBundleShortVersionString</key><string>${escape(version)}</string>

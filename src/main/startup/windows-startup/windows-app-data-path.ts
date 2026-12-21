@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { win32 } from 'node:path'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 
 export type WindowsAppDataPathHost = {
   getPath(name: 'appData'): string
@@ -49,6 +50,6 @@ export function ensureWindowsAppDataPath(
   if (host.commandLine.hasSwitch('user-data-dir')) {
     return
   }
-  // Use Electron's own value while bypassing its unsafe provider.
-  host.setPath('userData', win32.join(appData, host.getName()))
+  // Pin the fork's isolated userData directory while bypassing Electron's unsafe provider.
+  host.setPath('userData', win32.join(appData, PERSONAL_BRAND.userDataDirName))
 }

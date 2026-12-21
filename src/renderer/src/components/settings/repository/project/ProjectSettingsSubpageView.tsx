@@ -222,13 +222,21 @@ export function ProjectSettingsSubpageView(
       break
     case 'agents':
       content = (
-        <SettingsGroup title={t('settings.project.hub.agents', 'Agent trust & browser')}>
+        <SettingsGroup
+          title={
+            PERSONAL_PHASE1_SURFACES.embeddedBrowser
+              ? t('settings.project.hub.agents', 'Agent trust & browser')
+              : t('settings.project.hub.agentTrust', 'Agent trust')
+          }
+        >
           <RepositoryAgentTrustSection repo={repo} updateRepo={updateSelectedRepo} forceVisible />
-          <RepositoryBrowserProfileSection
-            repo={repo}
-            updateRepo={updateSelectedRepo}
-            forceVisible
-          />
+          {PERSONAL_PHASE1_SURFACES.embeddedBrowser ? (
+            <RepositoryBrowserProfileSection
+              repo={repo}
+              updateRepo={updateSelectedRepo}
+              forceVisible
+            />
+          ) : null}
         </SettingsGroup>
       )
       break

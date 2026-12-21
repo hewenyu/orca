@@ -17,6 +17,7 @@ import {
   type ShortcutRowsByGroup
 } from './ShortcutFilterRail'
 import type { Translate } from '../../../i18n/use-translate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function buildShortcutRowVisibility(
   options: {
@@ -40,14 +41,20 @@ export function buildShortcutRowVisibility(
   visibleShortcutCount: number
   visibleShortcutGroups: ShortcutRowsByGroup[]
 } {
+  const embeddedBrowserEnabled = PERSONAL_PHASE1_SURFACES.embeddedBrowser
+  const managedBrowserCreationEnabled =
+    embeddedBrowserEnabled && options.managedBrowserCreationEnabled
+  const mobileEmulatorCreationEnabled =
+    embeddedBrowserEnabled && options.mobileEmulatorCreationEnabled
   const shortcutGroups = options.groups.map((group) => ({
     title: group.title,
     rows: group.items
       .filter(
         (item) =>
-          (options.managedBrowserCreationEnabled ||
+          (embeddedBrowserEnabled || !item.id.startsWith('browser.')) &&
+          (managedBrowserCreationEnabled ||
             (item.id !== 'tab.newBrowser' && item.id !== 'tab.newBrowserSplitRight')) &&
-          (options.mobileEmulatorCreationEnabled || item.id !== 'tab.newSimulator') &&
+          (mobileEmulatorCreationEnabled || item.id !== 'tab.newSimulator') &&
           // Binding an experimental action while disabled would silently do nothing; a saved
           // chord still reserves its keys, so keep that row to let the user clear it.
           (options.agentDashboardEnabled ||

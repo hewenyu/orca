@@ -7,6 +7,7 @@ import { MANAGED_AGENT_HOOK_TARGETS } from '../../../shared/agent-hook-listener/
 import { normalizeDisabledTuiAgents } from '../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { TuiAgentDetectionCommand } from '../../../shared/agent-launch/catalog/tui-agent-detection-commands'
+import { isSupportedPersonalTuiAgent } from '../../../shared/personal/phase1-surface-policy'
 import { parseClaudeCliVersionOutput } from '../../claude/cli-capabilities/claude-hook-event-versions'
 
 export type ManagedHookDetectionSettings = Partial<
@@ -24,22 +25,22 @@ export function buildManagedHookDetectionCommands(
   platform: NodeJS.Platform
 ): TuiAgentDetectionCommand[] {
   const disabled = new Set(normalizeDisabledTuiAgents(settings?.disabledTuiAgents))
-  return MANAGED_AGENT_HOOK_TARGETS.filter((target) => !disabled.has(target.tuiAgent)).flatMap(
-    (target) => {
-      const commands = new Set(target.executableCandidates)
-      const override = extractExecutableToken(settings?.agentCmdOverrides?.[target.tuiAgent], {
-        platform
-      })
-      if (override && isSafeOverrideExecutableToken(override)) {
-        commands.add(override)
-      }
-      return [...commands].map((cmd) => ({
-        id: target.tuiAgent,
-        cmd,
-        ...(target.agent === 'claude' ? { reportVersion: true as const } : {})
-      }))
+  return MANAGED_AGENT_HOOK_TARGETS.filter(
+    (target) => isSupportedPersonalTuiAgent(target.tuiAgent) && !disabled.has(target.tuiAgent)
+  ).flatMap((target) => {
+    const commands = new Set(target.executableCandidates)
+    const override = extractExecutableToken(settings?.agentCmdOverrides?.[target.tuiAgent], {
+      platform
+    })
+    if (override && isSafeOverrideExecutableToken(override)) {
+      commands.add(override)
     }
-  )
+    return [...commands].map((cmd) => ({
+      id: target.tuiAgent,
+      cmd,
+      ...(target.agent === 'claude' ? { reportVersion: true as const } : {})
+    }))
+  })
 }
 
 export function detectedManagedHookAgents(values: unknown): AgentHookTarget[] {
@@ -47,9 +48,9 @@ export function detectedManagedHookAgents(values: unknown): AgentHookTarget[] {
     return []
   }
   const detected = new Set(values.filter((value): value is string => typeof value === 'string'))
-  return MANAGED_AGENT_HOOK_TARGETS.filter((target) => detected.has(target.tuiAgent)).map(
-    (target) => target.agent
-  )
+  return MANAGED_AGENT_HOOK_TARGETS.filter(
+    (target) => isSupportedPersonalTuiAgent(target.tuiAgent) && detected.has(target.tuiAgent)
+  ).map((target) => target.agent)
 }
 
 export function readManagedHookDetectionResult(value: unknown): {

@@ -1,6 +1,7 @@
 import { agentChatPermissionModes } from './agent-chat-permission-support'
 import type { AgentChatPermissionMode } from './agent-chat-permission-mode'
 import { isTuiAgent, TUI_AGENT_CONFIG } from '../catalog/tui-agent-config'
+import { isSupportedPersonalTuiAgent } from '../../personal/phase1-surface-policy'
 import {
   AUTO_TUI_AGENT_ARGS,
   YOLO_TUI_AGENT_ARGS,
@@ -101,7 +102,10 @@ export function agentPermissionChoices(agent: TuiAgent): readonly AgentPermissio
 
 /** Agents with at least one terminal or chat mode beyond `own`, in catalog order. */
 export const PERMISSION_CHOICE_AGENTS: readonly TuiAgent[] = Object.keys(TUI_AGENT_CONFIG).filter(
-  (agent): agent is TuiAgent => isTuiAgent(agent) && agentPermissionChoices(agent).length > 1
+  (agent): agent is TuiAgent =>
+    isTuiAgent(agent) &&
+    isSupportedPersonalTuiAgent(agent) &&
+    agentPermissionChoices(agent).length > 1
 )
 
 export type AgentPermissionSettings = AgentPermissionGlobalSettings

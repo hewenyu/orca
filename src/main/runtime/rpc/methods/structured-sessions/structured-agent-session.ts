@@ -21,22 +21,11 @@ import {
 import { clientSupportsSnapshotCatchUp } from './history/structured-agent-session-history-capability'
 import { projectBackgroundTaskHistory } from './history/structured-agent-session-background-task-capability'
 import { projectTurnItemHistory } from './history/structured-agent-session-turn-item-capability'
-import { defineMethod } from '../../core'
+import { defineMethod, notShared, type RpcContext } from '../../core'
 import { callerListIn } from '../../../session-tabs/person/person-workspace-target'
 import { defineLayoutWriteMethod } from '../../layout-write-method'
-import {
-  ensureStructuredHostInstalled as ensureHostInstalled,
-  requireInstalledStructuredHost as requireInstalledHost,
-  requireStructuredCapability,
-  requireStructuredCleanupHost,
-  requireStructuredSessionHost as requireSessionHost,
-  structuredCallerFor as callerFor
-} from './creation/structured-agent-session-gate'
-import {
-  handleStructuredAgentSessionCreate,
-  handleStructuredAgentSessionCreateSupport,
-  attachClientSuppliedLocation
-} from './creation/structured-agent-session-create-handler'
+import * as gate from './creation/structured-agent-session-gate'
+import * as createHandler from './creation/structured-agent-session-create-handler'
 import { STRUCTURED_AGENT_SESSION_HOLD_METHODS } from './conversation/structured-agent-session-hold'
 import { STRUCTURED_AGENT_SESSION_PROMPT_RESPONSE_METHODS } from './conversation/structured-agent-session-prompt-response'
 import { STRUCTURED_AGENT_SESSION_REVEAL_METHODS } from './conversation/structured-agent-session-reveal'
@@ -54,19 +43,7 @@ import { STRUCTURED_AGENT_SESSION_BACKGROUND_COMMAND_METHODS } from './history/s
 import { STRUCTURED_AGENT_SESSION_TOOL_CALLER_METHODS } from './identity/structured-agent-session-tool-caller'
 import { STRUCTURED_AGENT_SESSION_SEND_RECORDED_METHODS } from './history/structured-agent-session-send-recorded'
 import { STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS } from './catalog/structured-agent-session-options-read'
-import {
-  AttachParams,
-  ConversationCommandParams,
-  CreateParams,
-  CreateSupportParams,
-  FindParams,
-  HistoryParams,
-  RewindCheckpointParams,
-  RewindParams,
-  SendParams,
-  SleepWorkspaceParams,
-  UnsubscribeParams
-} from '../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-params'
+import * as sp from '../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-params'
 import '../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-continue-params'
 import '../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-rename-params'
 import '../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-queued-edit-params'
@@ -77,69 +54,108 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/ex
 import { refusingStructuredAgentSessionCreatesClosedFirst } from './creation/structured-agent-session-close-before-create'
 import * as queuedImages from './attachments/structured-agent-session-queued-image-capability'
 import { projectReceiptDeviceHistory } from './subscriptions/structured-agent-session-receipt-devices'
+import { OrchestrationError } from '../../../orchestration/orchestration-error'
+import { resolveLayer2WorkerCallerDispatch } from '../orchestration/two-layer-caller-guard'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+import { TWO_LAYER_TOPOLOGY_VIOLATION_CODE } from '../../../../../shared/orchestration/topology/two-layer-topology-policy'
+import * as depthPolicy from '../../../../../shared/orchestration/workers/nested-worker-depth'
+
+function assertNotLayer2WorkerStructuredCreate(ctx: RpcContext): void {
+  if (PERSONAL_PHASE1_SURFACES.nestedLayer3Orchestration) {
+    return
+  }
+  const workerDispatch = resolveLayer2WorkerCallerDispatch(ctx)
+  if (workerDispatch) {
+    throw new OrchestrationError(
+      depthPolicy.NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+      depthPolicy.nestedWorkerDepthExceededMessage(
+        workerDispatch.depth + 1,
+        depthPolicy.STRICT_TWO_LAYER_MAX_DEPTH
+      ),
+      { effectsApplied: false, nextSteps: [...depthPolicy.NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS] }
+    )
+  }
+}
+
+function assertNotLayer2WorkerStructuredSend(sessionId: string, ctx: RpcContext): void {
+  if (PERSONAL_PHASE1_SURFACES.workerToWorkerChat) {
+    return
+  }
+  const workerDispatch = resolveLayer2WorkerCallerDispatch(ctx)
+  if (workerDispatch && workerDispatch.assignee_orca_session_id !== sessionId.trim()) {
+    throw new OrchestrationError(
+      TWO_LAYER_TOPOLOGY_VIOLATION_CODE,
+      `Orca Personal forbids Layer 2 workers from messaging another agent session (${sessionId}). Report directly to your Layer 1 Dictator (run:${workerDispatch.run_id}).`,
+      { effectsApplied: false }
+    )
+  }
+}
 
 export const STRUCTURED_AGENT_SESSION_METHODS = [
   defineMethod({
     name: 'agentSession.rewind',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: RewindParams,
+    ...notShared('workspace'),
+    params: sp.RewindParams,
     handler: async (params, ctx) => {
-      requireStructuredCapability(ctx)
-      await ensureHostInstalled(ctx)
-      return requireSessionHost(ctx, params.envelope.sessionId).rewind(callerFor(ctx), params)
+      gate.requireStructuredCapability(ctx)
+      await gate.ensureStructuredHostInstalled(ctx)
+      return gate
+        .requireStructuredSessionHost(ctx, params.envelope.sessionId)
+        .rewind(gate.structuredCallerFor(ctx), params)
     }
   }),
   defineMethod({
     name: 'agentSession.rewindCheckpoint',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: RewindCheckpointParams,
+    ...notShared('workspace'),
+    params: sp.RewindCheckpointParams,
     handler: async (params, ctx) => {
-      requireStructuredCapability(ctx)
-      await ensureHostInstalled(ctx)
-      return requireSessionHost(ctx, params.sessionId).checkRewindCheckpoint(
-        params.sessionId,
-        params.itemId,
-        ctx.signal
-      )
+      gate.requireStructuredCapability(ctx)
+      await gate.ensureStructuredHostInstalled(ctx)
+      return gate
+        .requireStructuredSessionHost(ctx, params.sessionId)
+        .checkRewindCheckpoint(params.sessionId, params.itemId, ctx.signal)
     }
   }),
   defineMethod({
     name: 'agentSession.conversationCommand',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: ConversationCommandParams,
+    ...notShared('workspace'),
+    params: sp.ConversationCommandParams,
     handler: runConversationCommandForClient
   }),
   defineMethod({
     name: 'agentSession.createSupport',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: CreateSupportParams,
-    handler: handleStructuredAgentSessionCreateSupport
+    ...notShared('workspace'),
+    params: sp.CreateSupportParams,
+    handler: createHandler.handleStructuredAgentSessionCreateSupport
   }),
   defineLayoutWriteMethod({
     name: 'agentSession.create',
     requires: ['accounts'],
-    permission: 'workspace',
-    share: 'not-shared',
-    params: CreateParams,
-    handler: refusingStructuredAgentSessionCreatesClosedFirst(handleStructuredAgentSessionCreate)
+    ...notShared('workspace'),
+    params: sp.CreateParams,
+    handler: refusingStructuredAgentSessionCreatesClosedFirst((params, ctx, capture) => {
+      assertNotLayer2WorkerStructuredCreate(ctx)
+      return createHandler.handleStructuredAgentSessionCreate(params, ctx, capture)
+    })
   }),
   defineMethod({
     name: 'agentSession.ensure',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: AttachParams,
-    handler: async (params, ctx) => attachClientSuppliedLocation(params, ctx)
+    ...notShared('workspace'),
+    params: sp.AttachParams,
+    handler: async (params, ctx) => {
+      assertNotLayer2WorkerStructuredCreate(ctx)
+      return createHandler.attachClientSuppliedLocation(params, ctx)
+    }
   }),
   defineMethod({
     name: 'agentSession.send',
     permission: 'workspace',
     share: SHARE_BY_ENVELOPE_SESSION,
-    params: SendParams,
-    handler: sendStructuredAgentSessionForClient
+    params: sp.SendParams,
+    handler: async (params, ctx) => {
+      assertNotLayer2WorkerStructuredSend(params.envelope.sessionId, ctx)
+      return sendStructuredAgentSessionForClient(params, ctx)
+    }
   }),
   STRUCTURED_AGENT_SESSION_CANCEL_METHOD,
   ...STRUCTURED_AGENT_SESSION_QUEUED_METHODS,
@@ -147,45 +163,41 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
   STRUCTURED_AGENT_SESSION_DELETE_METHOD,
   defineLayoutWriteMethod({
     name: 'agentSession.sleepWorkspace',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: SleepWorkspaceParams,
+    ...notShared('workspace'),
+    params: sp.SleepWorkspaceParams,
     handler: async (params, ctx) => {
-      requireStructuredCapability(ctx)
+      gate.requireStructuredCapability(ctx)
       // A teammate sleeps their own list's chats in their agent's Home; the owner sleeps them all.
       const list = callerListIn(ctx.runtime.bots.list(), params.workspaceId, ctx.callerScope)
       const member =
         list === 'host'
           ? undefined
           : (sessionId: string) => ctx.runtime.chatTabPerson(sessionId) === list
+      const sleepInstalled = () =>
+        getStructuredAgentSessionHost()?.sleepWorkspace(
+          params.workspaceId,
+          params.markAsleep,
+          undefined,
+          member
+        )
       if (params.markAsleep) {
-        return (await requireInstalledHost(ctx)).sleepWorkspace(
+        return (await gate.requireInstalledStructuredHost(ctx)).sleepWorkspace(
           params.workspaceId,
           true,
           undefined,
           member
         )
       }
-      const installed = getStructuredAgentSessionHost()
-      if (installed) {
-        return installed.sleepWorkspace(params.workspaceId, params.markAsleep, undefined, member)
+      const installedResult = sleepInstalled()
+      if (installedResult) {
+        return installedResult
       }
-      let store: Awaited<ReturnType<typeof ctx.runtime.openAgentSessionRecordStore>>
       try {
-        store = await ctx.runtime.openAgentSessionRecordStore()
-      } catch (error) {
-        const appeared = getStructuredAgentSessionHost()
-        if (appeared) {
-          return appeared.sleepWorkspace(params.workspaceId, params.markAsleep, undefined, member)
+        const store = await ctx.runtime.openAgentSessionRecordStore()
+        const appearedResult = sleepInstalled()
+        if (appearedResult) {
+          return appearedResult
         }
-        console.warn('[agent-session] workspace sleep record inventory unavailable', error)
-        return { stoppedSessionIds: [], failures: [{ reason: 'inventory-unavailable' }] }
-      }
-      const appeared = getStructuredAgentSessionHost()
-      if (appeared) {
-        return appeared.sleepWorkspace(params.workspaceId, params.markAsleep, undefined, member)
-      }
-      try {
         const records = store
           .listConversations()
           .filter(
@@ -194,14 +206,16 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
               record.location.executionHostId === LOCAL_EXECUTION_HOST_ID &&
               (member?.(record.sessionId) ?? true)
           )
-        const stoppedSessionIds = records
-          .filter((record) => record.neverStarted)
-          .map((record) => record.sessionId)
+        const stoppedSessionIds = records.filter((r) => r.neverStarted).map((r) => r.sessionId)
         const failures = records
-          .filter((record) => !record.neverStarted)
-          .map((record) => ({ sessionId: record.sessionId, reason: 'stop-unverifiable' as const }))
+          .filter((r) => !r.neverStarted)
+          .map((r) => ({ sessionId: r.sessionId, reason: 'stop-unverifiable' as const }))
         return failures.length > 0 ? { stoppedSessionIds, failures } : { stoppedSessionIds }
       } catch (error) {
+        const appearedResult = sleepInstalled()
+        if (appearedResult) {
+          return appearedResult
+        }
         console.warn('[agent-session] workspace sleep record inventory failed', error)
         return { stoppedSessionIds: [], failures: [{ reason: 'inventory-unavailable' }] }
       }
@@ -212,9 +226,9 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
     name: 'agentSession.find',
     permission: 'workspace',
     share: SHARE_BY_SESSION,
-    params: FindParams,
+    params: sp.FindParams,
     handler: async ({ sessionId, ...input }, ctx) => {
-      const host = await requireInstalledHost(ctx, sessionId)
+      const host = await gate.requireInstalledStructuredHost(ctx, sessionId)
       const { findInStructuredAgentSession } =
         await import('../../../../native-chat/transcript-find/structured-agent-session-find')
       return findInStructuredAgentSession(
@@ -229,30 +243,21 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
     name: 'agentSession.history',
     permission: 'workspace',
     share: SHARE_BY_SESSION,
-    params: HistoryParams,
+    params: sp.HistoryParams,
     handler: async (params, ctx) => {
-      const host = await requireInstalledHost(ctx, params.sessionId)
+      const host = await gate.requireInstalledStructuredHost(ctx, params.sessionId)
       const readsCurrentRequests = clientReadsCurrentRequests(ctx)
       const scope = ctx.clientKind === 'mobile' && readsCurrentRequests ? 'own-agent' : undefined
-      return projectReceiptDeviceHistory(
-        projectTurnItemHistory(
-          queuedImages.projectQueuedImageCardHistory(
-            projectBackgroundTaskHistory(
-              await host.history(
-                params,
-                scope,
-                queuedImages.queuedImageHistoryReader(ctx),
-                clientSupportsSnapshotCatchUp(ctx) && readsCurrentRequests
-              ),
-              ctx
-            ),
-            ctx
-          ),
-          ctx,
-          host.sessionAgent(params.sessionId)
-        ),
-        ctx
+      let h = await host.history(
+        params,
+        scope,
+        queuedImages.queuedImageHistoryReader(ctx),
+        clientSupportsSnapshotCatchUp(ctx) && readsCurrentRequests
       )
+      h = projectBackgroundTaskHistory(h, ctx)
+      h = queuedImages.projectQueuedImageCardHistory(h, ctx)
+      h = projectTurnItemHistory(h, ctx, host.sessionAgent(params.sessionId))
+      return projectReceiptDeviceHistory(h, ctx)
     }
   }),
   STRUCTURED_AGENT_SESSION_SUBSCRIBE_METHOD,
@@ -261,16 +266,16 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
     name: 'agentSession.unsubscribe',
     permission: 'workspace',
     share: SHARE_BY_SESSION,
-    params: UnsubscribeParams,
+    params: sp.UnsubscribeParams,
     handler: async (params, ctx) => {
-      requireStructuredCleanupHost(ctx)
+      gate.requireStructuredCleanupHost(ctx)
       const base = subscriptionBaseFor(ctx, params.sessionId)
       if (params.subscriptionId) {
         ctx.runtime.cleanupSubscription(`${base}:${params.subscriptionId}`)
-        return { unsubscribed: true }
+      } else {
+        ctx.runtime.cleanupSubscription(base)
+        ctx.runtime.cleanupSubscriptionsByPrefix(`${base}:`)
       }
-      ctx.runtime.cleanupSubscription(base)
-      ctx.runtime.cleanupSubscriptionsByPrefix(`${base}:`)
       return { unsubscribed: true }
     }
   }),

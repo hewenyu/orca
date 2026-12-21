@@ -9,6 +9,7 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsRenderContext } from './settings-render-context'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { isSettingsSectionStrippedInPhase1 } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function renderTerminalSettingsSection(
   context: SettingsRenderContext,
@@ -73,6 +74,9 @@ export function renderBrowserSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element | null {
+  if (isSettingsSectionStrippedInPhase1('browser')) {
+    return null
+  }
   const { model, actions, navigation, view } = context
   return model.showDesktopOnlySettings ? (
     <SettingsSection
@@ -99,6 +103,9 @@ export function renderMobileEmulatorSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element | null {
+  if (isSettingsSectionStrippedInPhase1('mobile-emulator')) {
+    return null
+  }
   const { model, navigation, view } = context
   return model.showDesktopOnlySettings ? (
     <SettingsSection

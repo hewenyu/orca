@@ -142,7 +142,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
       applySnapshot(next, false)
       toast.success(
         next.state.pendingHotReload
-          ? `已保存 rev ${next.config?.revision}（热修改已排队，当前一线节点交回后立即生效）`
+          ? `已保存 rev ${next.config?.revision}（热修改已排队，当前波次在途一线节点全部交回后自动按新架构生效）`
           : `已保存 .orca/orchestration.json（rev ${next.config?.revision}）`
       )
     } catch (err) {
@@ -196,7 +196,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
           </h3>
           <p className="text-xs text-muted-foreground">
             创造模式用于发散沟通与定制组织流程并保存到目标仓库
-            `.orca/orchestration.json`；开发模式读取该配置并由独裁者逐棒盯盘验收。运行中途切回创造模式修改不会强杀正在执行的一线节点，交回后下一棒立即热生效。
+            `.orca/orchestration.json`；开发模式读取该配置并由独裁者统筹一线节点并逐波验收。运行中途切回创造模式修改不会强杀正在执行的一线节点，当前波次在途一线节点全部交回后自动按新架构生效。
           </p>
         </div>
         {snapshot ? (
@@ -326,18 +326,40 @@ export function PersonalModeControlPanel(): React.JSX.Element {
             </div>
           </div>
 
-          {snapshot.state.activeDevRun ? (
-            <div className="rounded-md bg-muted/60 px-3 py-2 text-xs text-foreground">
-              当前 Run：<code>{snapshot.state.activeDevRun.runId}</code> · 生效版本 rev{' '}
-              {snapshot.state.activeDevRun.appliedRevision} · 当前步骤序号{' '}
-              {snapshot.state.activeDevRun.currentStepIndex + 1} ·{' '}
-              {snapshot.state.activeDevRun.inFlightWorkerDispatchId
-                ? `正在执行一线节点 ${snapshot.state.activeDevRun.inFlightWorkerDispatchId}`
-                : snapshot.state.activeDevRun.awaitingDictatorReview
-                  ? '等待独裁者验收并派发下一棒'
-                  : '待派发'}
-            </div>
-          ) : null}
+          {snapshot.state.activeDevRun
+            ? (() => {
+                const run = snapshot.state.activeDevRun
+                const inFlightIds =
+                  run.inFlightWorkerDispatchIds.length > 0
+                    ? run.inFlightWorkerDispatchIds
+                    : run.inFlightWorkerDispatchId
+                      ? [run.inFlightWorkerDispatchId]
+                      : []
+                return (
+                  <div className="rounded-md bg-muted/60 px-3 py-2 text-xs text-foreground space-y-1.5">
+                    <div>
+                      当前 Run：<code>{run.runId}</code> · 生效版本 rev {run.appliedRevision} ·
+                      当前步骤序号 {run.currentStepIndex + 1} ·{' '}
+                      {inFlightIds.length > 0
+                        ? `正在并行执行 ${inFlightIds.length} 个在途一线节点`
+                        : run.awaitingDictatorReview
+                          ? '等待独裁者验收并派发下一波次'
+                          : '待派发'}
+                    </div>
+                    {inFlightIds.length > 0 ? (
+                      <div className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
+                        <span>在途一线 Dispatch（{inFlightIds.length}）：</span>
+                        {inFlightIds.map((dispatchId) => (
+                          <Badge key={dispatchId} variant="secondary">
+                            <code>{dispatchId}</code>
+                          </Badge>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                )
+              })()
+            : null}
 
           {snapshot.config || snapshot.parseError ? (
             <div className="space-y-2">

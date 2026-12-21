@@ -1,3 +1,5 @@
+import { isSupportedPersonalTuiAgent } from '../../personal/phase1-surface-policy'
+
 // The host answers agentCliUpdate.check and agentCliUpdate.run.
 export const AGENT_CLI_UPDATE_RUNTIME_CAPABILITY = 'agent-cli-update.v1' as const
 // The host lets phones call agentCliUpdate.check and agentCliUpdate.run; older hosts refuse phones them.
@@ -6,8 +8,8 @@ export const AGENT_CLI_UPDATE_MOBILE_RUNTIME_CAPABILITY = 'agent-cli-update.mobi
 export const AGENT_CLI_UPDATE_FINISH_EVENT_CLIENT_CAPABILITY =
   'agent-cli-update.finish-event.v1' as const
 
-/** Every agent whose own CLI a native chat runs. */
-export const AGENT_CLI_UPDATE_AGENTS = [
+/** Full upstream agent list kept for union compatibility across exhaustive records. */
+const ALL_AGENT_CLI_UPDATE_AGENTS = [
   'claude',
   'codex',
   'grok',
@@ -28,13 +30,24 @@ export const AGENT_CLI_UPDATE_AGENTS = [
   'antigravity',
   'dsh'
 ] as const
-export type AgentCliUpdateAgent = (typeof AGENT_CLI_UPDATE_AGENTS)[number]
+export type AgentCliUpdateAgent = (typeof ALL_AGENT_CLI_UPDATE_AGENTS)[number]
+
+const SUPPORTED_AGENT_CLI_UPDATE_AGENTS = ALL_AGENT_CLI_UPDATE_AGENTS.filter(
+  isSupportedPersonalTuiAgent
+)
+const [firstAgentCliUpdateAgent, ...restAgentCliUpdateAgents] = SUPPORTED_AGENT_CLI_UPDATE_AGENTS
+
+/** Every supported Orca Personal agent whose own CLI a native chat runs. */
+export const AGENT_CLI_UPDATE_AGENTS: readonly [AgentCliUpdateAgent, ...AgentCliUpdateAgent[]] =
+  firstAgentCliUpdateAgent ? [firstAgentCliUpdateAgent, ...restAgentCliUpdateAgents] : ['claude']
 
 /** What a check without `agents` answers, so clients that predate the list never see an agent they can't name. */
 export const LEGACY_AGENT_CLI_UPDATE_AGENTS: readonly AgentCliUpdateAgent[] = ['claude', 'codex']
 
 export function isAgentCliUpdateAgent(agent: string): agent is AgentCliUpdateAgent {
-  return AGENT_CLI_UPDATE_AGENTS.some((known) => known === agent)
+  return (
+    isSupportedPersonalTuiAgent(agent) && AGENT_CLI_UPDATE_AGENTS.some((known) => known === agent)
+  )
 }
 
 /** A model on Orca's list that the installed CLI is too old to offer. */

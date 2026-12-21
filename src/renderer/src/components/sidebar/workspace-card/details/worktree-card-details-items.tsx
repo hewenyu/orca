@@ -12,8 +12,11 @@ import { getWorkspaceAttachmentKey } from '../../../../../../shared/workspace-at
 import { WorktreeCardLineActivity } from './worktree-card-line-activity'
 import { useWorktreeCardDetailsHoverControl } from './worktree-card-details-hover-state'
 import { createIndicatorHoverHandlers } from '../identity/worktree-card-header-items'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 const EMPTY_ATTACHMENTS: readonly WorkspaceAttachment[] = []
+const browserAction = (ok: unknown, fn: (url: string) => void) =>
+  PERSONAL_PHASE1_SURFACES.embeddedBrowser && ok ? fn : undefined
 
 /** Ports and linked-item badges; the new card style keeps reviews beside the title.
  *  Why an element, not a component: hover triggers merge their props onto this exact div. */
@@ -247,7 +250,7 @@ export function WorktreeCardReferenceDetailsHover({
       }}
       onEditIssue={affiliateListMode ? undefined : card.handleEditIssue}
       onOpenGitHubIssueInOrca={canOpenGitHubIssue ? card.handleOpenGitHubIssueInOrca : undefined}
-      onOpenIssueInBrowser={canOpenGitHubIssue ? card.handleOpenIssueInBrowser : undefined}
+      onOpenIssueInBrowser={browserAction(canOpenGitHubIssue, card.handleOpenIssueInBrowser)}
       onOpenLinearIssueInOrca={canOpenLinear ? card.handleOpenLinearIssueInOrca : undefined}
       onOpenReviewInOrca={
         repo
@@ -300,12 +303,13 @@ export function WorktreeCardMetaDetailsHover({
           ? card.handleOpenGitHubIssueInOrca
           : undefined
       }
-      onOpenIssueInBrowser={
-        metaIssue && 'url' in metaIssue && metaIssue.url ? card.handleOpenIssueInBrowser : undefined
-      }
+      onOpenIssueInBrowser={browserAction(
+        metaIssue && 'url' in metaIssue && metaIssue.url,
+        card.handleOpenIssueInBrowser
+      )}
       onOpenLinearIssueInOrca={card.linearIssue?.url ? card.handleOpenLinearIssueInOrca : undefined}
       onOpenReviewInOrca={repo ? card.handleOpenReviewInOrca : undefined}
-      onOpenReviewInBrowser={metaReview?.url ? card.handleOpenReviewInBrowser : undefined}
+      onOpenReviewInBrowser={browserAction(metaReview?.url, card.handleOpenReviewInBrowser)}
       onOpenAutomation={affiliateListMode ? undefined : card.handleOpenAutomation}
       onOpenAutomationRun={affiliateListMode ? undefined : card.handleOpenAutomationRun}
       onUnlinkReview={canUnlink(card) ? card.handleUnlinkReview : undefined}
@@ -397,14 +401,13 @@ export function WorktreeCardIdentityHover({
           ? card.handleOpenGitHubIssueInOrca
           : undefined
       }
-      onOpenIssueInBrowser={
-        hoverIssue && 'url' in hoverIssue && hoverIssue.url
-          ? card.handleOpenIssueInBrowser
-          : undefined
-      }
+      onOpenIssueInBrowser={browserAction(
+        hoverIssue && 'url' in hoverIssue && hoverIssue.url,
+        card.handleOpenIssueInBrowser
+      )}
       onOpenLinearIssueInOrca={card.linearIssue?.url ? card.handleOpenLinearIssueInOrca : undefined}
       onOpenReviewInOrca={repo ? card.handleOpenReviewInOrca : undefined}
-      onOpenReviewInBrowser={hoverReview?.url ? card.handleOpenReviewInBrowser : undefined}
+      onOpenReviewInBrowser={browserAction(hoverReview?.url, card.handleOpenReviewInBrowser)}
       onOpenAutomation={affiliateListMode ? undefined : card.handleOpenAutomation}
       onOpenAutomationRun={affiliateListMode ? undefined : card.handleOpenAutomationRun}
       onUnlinkReview={canUnlink(card) ? card.handleUnlinkReview : undefined}

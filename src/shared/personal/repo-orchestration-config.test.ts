@@ -4,7 +4,8 @@ import {
   REPO_ORCHESTRATION_SCHEMA_VERSION,
   bumpRepoOrchestrationRevision,
   createStarterRepoOrchestrationConfig,
-  parseRepoOrchestrationConfig
+  parseRepoOrchestrationConfig,
+  validateRepoConfigAgainstSlots
 } from './repo-orchestration-config'
 
 describe('repo-local .orca/orchestration.json schema', () => {
@@ -58,6 +59,23 @@ describe('repo-local .orca/orchestration.json schema', () => {
     })
     expect(config.dictatorSlotId).toBe('agy-dictator')
     expect(config.workerBindings[0].slotId).toBe('agy-dictator')
+  })
+
+  it('generates a valid single-slot starter config that passes roster validation via same-harness multi-instance', () => {
+    const soloSlots = [
+      {
+        id: 'solo-agy',
+        name: 'Solo AGY',
+        harness: 'agy' as const,
+        preferenceNote: 'Acts as dictator and spawns independent Layer 2 agy instances.',
+        isDictator: true
+      }
+    ]
+    const starter = createStarterRepoOrchestrationConfig(soloSlots, '2026-12-21T00:00:00.000Z')
+    expect(starter.dictatorSlotId).toBe('solo-agy')
+    expect(starter.workerBindings).toHaveLength(1)
+    expect(starter.workerBindings[0].slotId).toBe('solo-agy')
+    expect(validateRepoConfigAgainstSlots(starter, soloSlots)).toEqual([])
   })
 
   it('rejects workflow steps referencing unknown Layer 2 roleIds or duplicate IDs', () => {

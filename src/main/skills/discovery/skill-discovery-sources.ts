@@ -17,6 +17,7 @@ import {
 } from '../../../shared/skills/installation/skill-install-providers'
 import type { SkillProviderRootOverrides } from '../providers/skill-provider-destinations'
 import { isSkillFolderOwnerOthersRead } from '../../../shared/native-chat/input/commands/native-chat-agent-profiles'
+import { isSupportedPersonalTuiAgent } from '../../../shared/personal/phase1-surface-policy'
 import { stablePathId } from './skill-discovery-classification'
 import { resolveOpenCodeConfigDirectory } from '../../../shared/agent-launch/plugins/opencode/opencode-config-directory'
 import { resolveXdgAppConfigDirectory } from '../../../shared/agent-launch/environment/xdg-app-config-directory'
@@ -150,33 +151,16 @@ export function buildSkillDiscoverySources(
   const cwd = args.cwd ?? process.cwd()
   const providerRootOverrides =
     args.providerRootOverrides ?? (args.pathApi ? {} : resolveEnvironmentSkillProviderRoots())
-  // Read HERMES_HOME, DSH_HOME, Qwen env overrides, and OpenCode's and Muse's XDG_CONFIG_HOME only on this process's host; a custom path adapter describes another host with POSIX defaults.
-  const hermesSkillsRoot = args.pathApi
-    ? pathApi.join(home, '.hermes', 'skills')
-    : (resolveEnvironmentHomeSkillsRoot('HERMES_HOME') ??
-      resolveDefaultHermesSkillsRoot({ homeDir: home }))
-  const dshSkillsRoot = args.pathApi
-    ? pathApi.join(home, '.dsh', 'skills')
-    : (resolveEnvironmentHomeSkillsRoot('DSH_HOME') ?? join(home, '.dsh', 'skills'))
-  const qwenCodeSkillsRoot = args.pathApi
-    ? pathApi.join(home, '.qwen', 'skills')
-    : resolveQwenCodeSkillsRoot(home)
-  const openCodeSkillsRoot = args.pathApi
-    ? pathApi.join(home, '.config', 'opencode', 'skills')
-    : join(
-        resolveOpenCodeConfigDirectory({ XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME }, home),
-        'skills'
-      )
-  const museSkillsRoot = args.pathApi
-    ? pathApi.join(home, '.config', 'muse', 'skills')
-    : join(
-        resolveXdgAppConfigDirectory(
-          { XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME },
-          home,
-          'muse'
-        ),
-        'skills'
-      )
+  const optionalHomeSource = (
+    owner: AgentType,
+    id: string,
+    label: string,
+    resolvePath: () => string,
+    sourceKind: SkillSourceKind = 'home'
+  ): SkillScanRoot[] =>
+    isSupportedPersonalTuiAgent(owner)
+      ? [source(id, label, resolvePath(), sourceKind, ['agent-skills'], owner)]
+      : []
   const roots: SkillScanRoot[] = [
     // Why: Codex reads `.agents/skills` today; this legacy home still holds older installs.
     source(
@@ -207,52 +191,62 @@ export function buildSkillDiscoverySources(
     // WSL walks each root in the guest, where a relocated home linked to the default one cannot be
     // folded into one scan, so it keeps the relocated root alone.
     ...providerHomeSources(home, pathApi, providerRootOverrides, !args.pathApi),
-    ...HOME_SKILL_FOLDERS.map(([owner, label, segments]) =>
-      source(
-        `home-${owner}`,
-        label,
-        pathApi.join(home, ...segments),
-        'home',
-        ['agent-skills'],
-        owner
-      )
+    ...HOME_SKILL_FOLDERS.filter(([owner]) => isSupportedPersonalTuiAgent(owner)).map(
+      ([owner, label, segments]) =>
+        source(
+          `home-${owner}`,
+          label,
+          pathApi.join(home, ...segments),
+          'home',
+          ['agent-skills'],
+          owner
+        )
     ),
-    source('home-dsh', 'DSH home', dshSkillsRoot, 'home', ['agent-skills'], 'dsh'),
-    source(
-      'home-qwen-code',
-      'Qwen Code home',
-      qwenCodeSkillsRoot,
-      'home',
-      ['agent-skills'],
-      'qwen-code'
+    ...optionalHomeSource('dsh', 'home-dsh', 'DSH home', () =>
+      args.pathApi
+        ? pathApi.join(home, '.dsh', 'skills')
+        : (resolveEnvironmentHomeSkillsRoot('DSH_HOME') ?? join(home, '.dsh', 'skills'))
     ),
-    source('home-muse', 'Muse home', museSkillsRoot, 'home', ['agent-skills'], 'muse'),
-    source(
-      'home-opencode',
-      'OpenCode home',
-      openCodeSkillsRoot,
-      'home',
-      ['agent-skills'],
-      'opencode'
+    ...optionalHomeSource('qwen-code', 'home-qwen-code', 'Qwen Code home', () =>
+      args.pathApi ? pathApi.join(home, '.qwen', 'skills') : resolveQwenCodeSkillsRoot(home)
     ),
-    source('home-hermes', 'Hermes home', hermesSkillsRoot, 'home', ['agent-skills'], 'hermes'),
+    ...optionalHomeSource('muse', 'home-muse', 'Muse home', () =>
+      args.pathApi
+        ? pathApi.join(home, '.config', 'muse', 'skills')
+        : join(
+            resolveXdgAppConfigDirectory(
+              { XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME },
+              home,
+              'muse'
+            ),
+            'skills'
+          )
+    ),
+    ...optionalHomeSource('opencode', 'home-opencode', 'OpenCode home', () =>
+      args.pathApi
+        ? pathApi.join(home, '.config', 'opencode', 'skills')
+        : join(
+            resolveOpenCodeConfigDirectory({ XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME }, home),
+            'skills'
+          )
+    ),
+    ...optionalHomeSource('hermes', 'home-hermes', 'Hermes home', () =>
+      args.pathApi
+        ? pathApi.join(home, '.hermes', 'skills')
+        : (resolveEnvironmentHomeSkillsRoot('HERMES_HOME') ??
+          resolveDefaultHermesSkillsRoot({ homeDir: home }))
+    ),
     // Cursor writes its own built-in skills here; they cannot be deleted like a user's.
-    source(
+    ...optionalHomeSource(
+      'cursor',
       'home-cursor-builtin',
       'Cursor',
-      pathApi.join(home, '.cursor', 'skills-cursor'),
-      'bundled',
-      ['agent-skills'],
-      'cursor'
+      () => pathApi.join(home, '.cursor', 'skills-cursor'),
+      'bundled'
     ),
     // Why: Antigravity also reads its CLI's skill folder beside the `config/skills` install root.
-    source(
-      'home-antigravity-cli',
-      'Antigravity CLI home',
-      pathApi.join(home, '.gemini', 'antigravity-cli', 'skills'),
-      'home',
-      ['agent-skills'],
-      'antigravity'
+    ...optionalHomeSource('antigravity', 'home-antigravity-cli', 'Antigravity CLI home', () =>
+      pathApi.join(home, '.gemini', 'antigravity-cli', 'skills')
     )
   ]
 
@@ -281,15 +275,16 @@ export function buildSkillDiscoverySources(
         null
       ),
       ...providerRepoSources(repoPath, label, pathApi),
-      ...PROJECT_SKILL_FOLDERS.map(([owner, folder, providers]) =>
-        source(
-          `repo-${owner}-${stablePathId(repoPath)}`,
-          `${label} ${folder}`,
-          pathApi.join(repoPath, folder, 'skills'),
-          'repo',
-          providers,
-          owner
-        )
+      ...PROJECT_SKILL_FOLDERS.filter(([owner]) => isSupportedPersonalTuiAgent(owner)).map(
+        ([owner, folder, providers]) =>
+          source(
+            `repo-${owner}-${stablePathId(repoPath)}`,
+            `${label} ${folder}`,
+            pathApi.join(repoPath, folder, 'skills'),
+            'repo',
+            providers,
+            owner
+          )
       )
     )
   }

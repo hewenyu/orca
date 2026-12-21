@@ -55,6 +55,7 @@ import type {
   DesktopCorePaths
 } from './desktop-core-composition-types'
 import { loadOrchestrationDbClassIfPresent } from '../runtime/orchestration/db/orchestration-db-class'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 export type { DesktopCoreComposition, DesktopCoreNative, DesktopCorePaths }
 
 function startCoreObservers(core: DesktopCore, store: Store, deps: DesktopCoreComposition): void {
@@ -275,7 +276,9 @@ export async function composeDesktopCore(
   installFirstWorkRenameHookSubscription(firstWorkRenameDeps(store, runtime))
   installAgentTurnWorktreeActivity()
   await setupMainProcessPlugins(core, store)
-  startBrowserAutomation(core, runtime, native, paths.userData)
+  if (PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+    startBrowserAutomation(core, runtime, native, paths.userData)
+  }
   const { promise: providerMaintenanceReady, resolve: releaseProviderMaintenance } =
     Promise.withResolvers<void>()
   registerDeferredDesktopCoreServices(

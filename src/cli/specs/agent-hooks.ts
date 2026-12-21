@@ -11,14 +11,10 @@ export const AGENT_HOOK_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['agent', 'hooks', 'status'],
-    summary: 'Show whether Orca-managed agent status hooks are enabled locally and on SSH hosts',
-    usage: 'orca agent hooks status [--environment <name>] [--json]',
+    summary: 'Show whether Orca-managed agent status hooks are enabled locally',
+    usage: 'orca agent hooks status [--json]',
     allowedFlags: [...GLOBAL_FLAGS],
-    examples: [
-      'orca agent hooks status',
-      'orca agent hooks status --environment my-ssh-host',
-      'orca agent hooks status --json'
-    ]
+    examples: ['orca agent hooks status', 'orca agent hooks status --json']
   },
   {
     path: ['agent', 'hooks', 'off'],

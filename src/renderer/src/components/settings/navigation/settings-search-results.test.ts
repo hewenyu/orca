@@ -7,6 +7,7 @@ import {
   rankSettingsSearchResults
 } from './settings-search-results'
 import { scoreSettingsSearch, SETTINGS_SEARCH_QUERY_MAX_BYTES } from '../search/settings-search'
+import { isSettingsSectionStrippedInPhase1 } from '../../../../../shared/personal/phase1-surface-policy'
 
 // zh ships translated provider titles, so English queries only match through English keywords.
 describe('Settings search with the shipped Chinese catalog', () => {
@@ -29,6 +30,11 @@ describe('Settings search with the shipped Chinese catalog', () => {
     const targetIds = (query: string): string[] =>
       rankSettingsSearchResults(query, results).map((result) => result.targetId)
 
+    if (isSettingsSectionStrippedInPhase1('accounts')) {
+      expect(targetIds('GitHub Copilot usage')).not.toContain('accounts-copilot')
+      expect(targetIds('DeepSeek balance')).not.toContain('accounts-deepseek')
+      return
+    }
     expect(targetIds('GitHub Copilot usage')).toContain('accounts-copilot')
     for (const query of ['DeepSeek balance', 'Account balance']) {
       expect(targetIds(query).filter((id) => id === 'accounts-deepseek')).toHaveLength(1)
@@ -189,6 +195,10 @@ describe('Settings search ranking in English', () => {
       repos: []
     })
     const results = buildSettingsSearchResults(sections, () => undefined)
+    if (isSettingsSectionStrippedInPhase1('accounts')) {
+      expect(results.some((result) => result.section.id === 'accounts')).toBe(false)
+      return
+    }
     for (const query of ['AI A', 'AI Ac', 'AI Accounts', 'accounts', 'ai acounts', 'aiprovider']) {
       const top = rankSettingsSearchResults(query, results)[0]
       expect(top?.section.id, query).toBe('accounts')

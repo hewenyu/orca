@@ -54,6 +54,7 @@ import { installPluginDesktopFrameServices } from '../plugins/panels/desktop-act
 import { hasFullTrustWindow, isFullTrustWindowSender } from './app-window-registry'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import { registerAppReloadHandler } from './app-reload-ipc'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 let tccPromptHandlerTokenCounter = 0
 let activeTccPromptHandlerToken: number | null = null
@@ -180,18 +181,20 @@ export async function attachMainWindowServices(
   } else {
     void hydrateLocalPty()
   }
-  const sshReady = registerSshHandlers(
-    store,
-    () => mainWindow,
-    runtime,
-    options?.hostInitialization
-  )
-  if (options?.deferSshInitialization) {
-    void sshReady.catch((error: unknown) =>
-      console.warn('[startup] SSH initialization failed:', error)
+  if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    const sshReady = registerSshHandlers(
+      store,
+      () => mainWindow,
+      runtime,
+      options?.hostInitialization
     )
-  } else {
-    await sshReady
+    if (options?.deferSshInitialization) {
+      void sshReady.catch((error: unknown) =>
+        console.warn('[startup] SSH initialization failed:', error)
+      )
+    } else {
+      await sshReady
+    }
   }
   registerDroppedPathPreparation(async () => {
     const [{ ensureStructuredAgentSessionHostUnlessRefused }, { getAgentSessionAttachmentStore }] =

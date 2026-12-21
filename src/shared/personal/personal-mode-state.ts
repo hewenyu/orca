@@ -12,6 +12,8 @@ export type ActiveDevRunState = {
   inFlightWorkerDispatchId: string | null
   /** All concurrently executing Layer 2 worker dispatch IDs (supports parallel same-harness/multi-harness instances). */
   inFlightWorkerDispatchIds: string[]
+  /** True if at least one worker in the current concurrent wave already completed before remaining siblings settled. */
+  waveHasCompletedReturn?: boolean
   /** True after a worker returns its baton until the Layer 1 Dictator reviews and dispatches the next baton. */
   awaitingDictatorReview: boolean
 }
@@ -74,6 +76,7 @@ export function startDevModeRun(
       currentStepIndex: 0,
       inFlightWorkerDispatchId: null,
       inFlightWorkerDispatchIds: [],
+      waveHasCompletedReturn: false,
       awaitingDictatorReview: false
     },
     pendingHotReload: false
@@ -142,6 +145,7 @@ export function recordWorkerBatonDispatched(
       currentStepIndex: stepIndex ?? run.currentStepIndex,
       inFlightWorkerDispatchId: nextInFlight[0] ?? null,
       inFlightWorkerDispatchIds: nextInFlight,
+      waveHasCompletedReturn: hadInFlight ? Boolean(run.waveHasCompletedReturn) : false,
       awaitingDictatorReview: false
     },
     pendingHotReload: hadInFlight ? state.pendingHotReload : false
@@ -162,13 +166,17 @@ export function cancelInFlightWorkerBaton(
   const nextRevision = drained
     ? Math.max(run.appliedRevision, state.latestConfigRevision)
     : run.appliedRevision
+  const waveHadCompletion = drained && run.waveHasCompletedReturn === true
   return {
     ...state,
     activeDevRun: {
       ...run,
       appliedRevision: nextRevision,
+      currentStepIndex: waveHadCompletion ? run.currentStepIndex + 1 : run.currentStepIndex,
       inFlightWorkerDispatchId: remaining[0] ?? null,
-      inFlightWorkerDispatchIds: remaining
+      inFlightWorkerDispatchIds: remaining,
+      waveHasCompletedReturn: drained ? false : Boolean(run.waveHasCompletedReturn),
+      awaitingDictatorReview: waveHadCompletion ? true : run.awaitingDictatorReview
     },
     pendingHotReload: drained ? false : state.pendingHotReload
   }
@@ -196,10 +204,11 @@ export function completeWorkerBatonReturn(
       activeDevRun: {
         ...run,
         appliedRevision: nextRevision,
-        currentStepIndex: run.currentStepIndex + 1,
+        currentStepIndex: drained ? run.currentStepIndex + 1 : run.currentStepIndex,
         inFlightWorkerDispatchId: remaining[0] ?? null,
         inFlightWorkerDispatchIds: remaining,
-        awaitingDictatorReview: true
+        waveHasCompletedReturn: !drained,
+        awaitingDictatorReview: drained ? true : run.awaitingDictatorReview
       },
       pendingHotReload: drained ? false : state.pendingHotReload
     },

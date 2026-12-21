@@ -47,6 +47,15 @@ import { WORKTREE_SHOW_METHOD } from './worktree-show-method'
 import { WORKTREE_SET_METHOD } from './worktree-set-method'
 import { runApprovedCreatedWorktreeSetup } from '../../../workspaces/creation/created-worktree-approved-setup'
 import { worktreeCreateDedupeOptions } from '../../../workspaces/creation/worktree-create-idempotency'
+import { OrchestrationError } from '../../../orchestration/orchestration-error'
+import { resolveLayer2WorkerCallerDispatch } from '../orchestration/two-layer-caller-guard'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+import {
+  NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+  NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS,
+  STRICT_TWO_LAYER_MAX_DEPTH,
+  nestedWorkerDepthExceededMessage
+} from '../../../../../shared/orchestration/workers/nested-worker-depth'
 
 export const WORKTREE_METHODS = [
   ...WORKTREE_CATALOG_METHODS,
@@ -117,9 +126,19 @@ export const WORKTREE_METHODS = [
     name: 'worktree.create',
     ...notShared('workspace'),
     params: WorktreeCreate,
-    handler: async (params, context) =>
+    handler: async (params, context) => {
+      if (params.startupAgent && !PERSONAL_PHASE1_SURFACES.nestedLayer3Orchestration) {
+        const workerDispatch = resolveLayer2WorkerCallerDispatch(context)
+        if (workerDispatch) {
+          throw new OrchestrationError(
+            NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+            nestedWorkerDepthExceededMessage(workerDispatch.depth + 1, STRICT_TWO_LAYER_MAX_DEPTH),
+            { effectsApplied: false, nextSteps: [...NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS] }
+          )
+        }
+      }
       // Mobile and CLI retries share clientMutationId; return the same pending/created worktree. Callers without keys run plainly.
-      context.runtime.dedupeWorktreeCreate(
+      return context.runtime.dedupeWorktreeCreate(
         worktreeCreateDedupeOptions(params, context.pairedDeviceId),
         async () => {
           const { runtime } = context
@@ -166,6 +185,7 @@ export const WORKTREE_METHODS = [
           }
         }
       )
+    }
   }),
   WORKTREE_PROVISIONED_ROOT_METHOD,
   defineMethod({
@@ -192,29 +212,15 @@ export const WORKTREE_METHODS = [
     name: 'worktree.resolvePrBase',
     ...notShared('workspace'),
     params: WorktreeResolvePrBase,
-    handler: async (params, { runtime }) =>
-      runtime.resolveManagedPrBase({
-        repoSelector: params.repo,
-        prNumber: params.prNumber,
-        headRefName: params.headRefName,
-        baseRefName: params.baseRefName,
-        isCrossRepository: params.isCrossRepository,
-        wakeWslDistro: params.wakeWslDistro
-      })
+    handler: async ({ repo: repoSelector, ...rest }, { runtime }) =>
+      runtime.resolveManagedPrBase({ repoSelector, ...rest })
   }),
   defineMethod({
     name: 'worktree.resolveMrBase',
     ...notShared('workspace'),
     params: WorktreeResolveMrBase,
-    handler: async (params, { runtime }) =>
-      runtime.resolveManagedMrBase({
-        repoSelector: params.repo,
-        mrIid: params.mrIid,
-        sourceBranch: params.sourceBranch,
-        targetBranch: params.targetBranch,
-        isCrossRepository: params.isCrossRepository,
-        wakeWslDistro: params.wakeWslDistro
-      })
+    handler: async ({ repo: repoSelector, ...rest }, { runtime }) =>
+      runtime.resolveManagedMrBase({ repoSelector, ...rest })
   }),
   defineMethod({
     name: 'worktree.rm',
@@ -290,18 +296,12 @@ export const WORKTREE_METHODS = [
         params.worktree,
         params.hostId
       )
-      return hostId
-        ? runtime.forceDeletePreservedBranch(
-            params.worktree,
-            params.branchName,
-            params.expectedHead,
-            hostId
-          )
-        : runtime.forceDeletePreservedBranch(
-            params.worktree,
-            params.branchName,
-            params.expectedHead
-          )
+      return runtime.forceDeletePreservedBranch(
+        params.worktree,
+        params.branchName,
+        params.expectedHead,
+        ...(hostId ? [hostId] : [])
+      )
     }
   })
 ]

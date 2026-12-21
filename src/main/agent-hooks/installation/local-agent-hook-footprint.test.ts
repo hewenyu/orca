@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AGENT_HOOK_TARGETS } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
+import { isSupportedPersonalTuiAgent } from '../../../shared/personal/phase1-surface-policy'
 import { setAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 
 type StallOp = 'lstat' | 'realpath'
@@ -245,29 +246,25 @@ afterEach(() => {
 })
 
 describe('readLocalAgentHookFootprint', () => {
-  it('detects every file created or changed by each registry and plugin installer on its own', async () => {
+  it('detects every file created or changed by each supported registry installer on its own', async () => {
     const registryMap = new Map<string, (typeof MANAGED_AGENT_HOOK_INSTALLERS)[number][1]>(
       MANAGED_AGENT_HOOK_INSTALLERS
     )
-    const installers: [string, (home: string) => unknown][] = [
-      ...AGENT_HOOK_TARGETS.map((target): [string, (home: string) => unknown] => [
-        target,
-        () =>
-          target === 'codex'
-            ? reconcileRealHomeCodexHookEntries({
-                hashes: null,
-                isEnabled: () => true,
-                convertOlderForms: true
-              })
-            : registryMap.get(target)?.({ userInitiated: true })
-      ]),
-      ...PLUGIN_INSTALLERS
-    ]
+    const installers: [string, (home: string) => unknown][] = AGENT_HOOK_TARGETS.filter(
+      isSupportedPersonalTuiAgent
+    ).map((target): [string, (home: string) => unknown] => [
+      target,
+      () =>
+        target === 'codex'
+          ? reconcileRealHomeCodexHookEntries({
+              hashes: null,
+              isEnabled: () => true,
+              convertOlderForms: true
+            })
+          : registryMap.get(target)?.({ userInitiated: true })
+    ])
     for (const [name, install] of installers) {
       const { home } = makeTempHome()
-      if (name === 'zcode') {
-        writeFile(join(home, '.zcode', 'cli', 'setting.json'), '{}\n')
-      }
       const before = snapshotTree(home)
       await install(home)
       for (const rel of ['.orca', 'userData', join('.config', 'orca')]) {
@@ -277,17 +274,12 @@ describe('readLocalAgentHookFootprint', () => {
         .filter(([rel, sig]) => sig.startsWith('file:') && before[rel] !== sig)
         .map(([rel]): [string, Buffer] => [rel, readFileSync(join(home, rel))])
         .filter(
-          // Exempt Codex config.toml only while markerless [hooks.state] trust entries, and ZCode's backup only while the pre-seeded {}.
+          // Exempt Codex config.toml only while markerless [hooks.state] trust entries.
           ([rel, bytes]) =>
             !(
               name === 'codex' &&
               rel === join('.codex', 'config.toml') &&
               isMarkerlessCodexTrustToml(bytes, home)
-            ) &&
-            !(
-              name === 'zcode' &&
-              rel === join('.zcode', 'cli', 'setting.json.bak') &&
-              bytes.toString('utf8') === '{}\n'
             )
         )
       expect(changed.length, `${name} left no agent-folder files`).toBeGreaterThan(0)
@@ -309,6 +301,12 @@ describe('readLocalAgentHookFootprint', () => {
           JSON.stringify({ statusLine })
         )
       }
+    }
+    // Unsupported plugin installers leave no detected footprint in Orca Personal.
+    for (const [name, install] of PLUGIN_INSTALLERS) {
+      const { home, env } = makeTempHome()
+      await install(home)
+      expect(await readLocalAgentHookFootprint({ homeDir: home, env }), name).toBe('absent')
     }
   })
 
@@ -388,11 +386,11 @@ describe('readLocalAgentHookFootprint', () => {
           state.shortReadPath = p
         }
       ],
-      ['invalid-utf8', put('.kimi-code/config.toml', Buffer.from([0x7b, 0xff, 0xfe]))],
-      ['over-1MiB-cap', put('.cursor/hooks.json', Buffer.alloc(1024 * 1024 + 1, 0x20))],
+      ['invalid-utf8', put('.codex/config.toml', Buffer.from([0x7b, 0xff, 0xfe]))],
+      ['over-1MiB-cap', put('.claude/settings.json', Buffer.alloc(1024 * 1024 + 1, 0x20))],
       [
         'non-regular-dir',
-        (h) => mkdirSync(join(h, '.gemini', 'settings.json'), { recursive: true })
+        (h) => mkdirSync(join(h, '.claude', 'settings.json'), { recursive: true })
       ],
       ['undecodable-encoded-command', put('.claude/settings.json', psStop('!!!bad!!!'))],
       [
@@ -400,18 +398,9 @@ describe('readLocalAgentHookFootprint', () => {
         put('.claude/settings.json', psStop(...Array<string>(16).fill(benignPs), orcaPs))
       ],
       ['encoded-payload-over-64KiB', put('.claude/settings.json', psStop(oversizedPs))],
-      [
-        'dir-over-64-entries',
-        (h) => {
-          for (let i = 0; i < 65; i++) {
-            writeFile(join(h, '.kiro', 'agents', `agent-${i}.json`), '{"hooks":{}}')
-          }
-        }
-      ],
-      ['relative-JCODE_HOME', (_h, e) => (e.JCODE_HOME = 'local-jcode')],
+      ['relative-CODEX_HOME', (_h, e) => (e.CODEX_HOME = 'local-codex')],
       ['relative-XDG_CONFIG_HOME', (_h, e) => (e.XDG_CONFIG_HOME = 'local-xdg')],
-      ['relative-XDG_DATA_HOME', (_h, e) => (e.XDG_DATA_HOME = 'relative')],
-      ['overlong-pi-home', (h, e) => (e.PI_CODING_AGENT_DIR = join(h, 'p'.repeat(32769)))]
+      ['relative-XDG_DATA_HOME', (_h, e) => (e.XDG_DATA_HOME = 'relative')]
     ]
 
     if (process.platform !== 'win32') {
@@ -421,10 +410,7 @@ describe('readLocalAgentHookFootprint', () => {
         ['leading-space-ZDOTDIR', (h, e) => (e.ZDOTDIR = ` ${h}`)],
         ['relative-HOME', (_h, e) => (e.HOME = 'relative')],
         ['non-absolute-ZDOTDIR', (_h, e) => (e.ZDOTDIR = '~')],
-        [
-          'fish-conf.d-var',
-          put('.config/fish/conf.d/agents.fish', 'set -gx PI_CODING_AGENT_DIR ~/pi\n')
-        ],
+        ['fish-conf.d-var', put('.config/fish/conf.d/agents.fish', 'set -gx CODEX_HOME ~/codex\n')],
         ['damaged-startup-file', put('.zshenv', Buffer.from([0x7b, 0xff, 0xfe]))],
         [
           'dangling-symlink',
@@ -433,7 +419,7 @@ describe('readLocalAgentHookFootprint', () => {
       )
       for (const line of [
         '# export XDG_CONFIG_HOME="$HOME/other"',
-        'true;PI_CODING_\\\nAGENT_DIR=/alt',
+        'true;CODEX_\\\nHOME=/alt',
         'HOME="$HOME/alt"',
         'X=1 set -gx HOME /alt',
         'echo "${HOME:=/alt}"'
@@ -461,32 +447,18 @@ describe('readLocalAgentHookFootprint', () => {
     }
 
     const invalid = [
-      '\\agents\\jcode',
-      'C:agents\\jcode',
+      '\\agents\\codex',
+      'C:agents\\codex',
       '\\\\server',
       '//server/',
-      'C:\\home\\..\\jcode'
+      'C:\\home\\..\\codex'
     ]
-    for (const value of [...invalid, 'C:\\agents\\jcode', '\\\\server\\share\\jcode']) {
+    for (const value of [...invalid, 'C:\\agents\\codex', '\\\\server\\share\\codex']) {
       expect(
-        collectFootprintCandidates('C:\\home', { JCODE_HOME: value }, 'win32').hasInvalidOverride,
+        collectFootprintCandidates('C:\\home', { CODEX_HOME: value }, 'win32').hasInvalidOverride,
         value
       ).toBe(invalid.includes(value))
     }
-    expect(
-      collectFootprintCandidates('C:\\home', {}, 'win32', {
-        agentDefaultEnv: { pi: { PI_CODING_AGENT_DIR: '\\agents\\pi' } }
-      }).hasInvalidOverride
-    ).toBe(true)
-    const lowerWin = collectFootprintCandidates('C:\\home', {}, 'win32', {
-      agentDefaultEnv: { pi: { pi_coding_agent_dir: 'C:\\custom' } }
-    })
-    expect(lowerWin.hasInvalidOverride).toBe(false)
-    expect(
-      lowerWin.fileProbes.some(
-        (p) => p.path.includes('C:\\custom') && p.path.endsWith('orca-titlebar-spinner.ts')
-      )
-    ).toBe(true)
 
     // Deadline fires on stalled I/O and cooperative post-await abort stops further filesystem work.
     const deferred = () => {
@@ -542,7 +514,6 @@ describe('readLocalAgentHookFootprint', () => {
         '.claude/settings.json',
         '{"hooks":{"Stop":[{"hooks":[{"timeout":{},"hooks":[{"command":"~/.orca/agent-hooks/claude-hook.sh"}]}]}]},"hooks":{}}'
       ],
-      ['win wrapper name', '.cursor/hooks.json', stopCmd('cursor-before-submit-prompt-hook.cmd')],
       [
         'uppercase app-data path',
         '.codex/hooks.json',
@@ -553,13 +524,6 @@ describe('readLocalAgentHookFootprint', () => {
         '.codex/hooks.json',
         stopCmd('C:\\Users\\u\\AppData\\Roaming\\orca-dev-wt\\wt1\\agent-hooks\\codex-hook.cmd')
       ],
-      [
-        'truncated dsh marker',
-        '.dsh/cordis.patch.yml',
-        '# >>> orca-managed-dsh-hooks (managed by Orca; do not edit) >>>\n'
-      ],
-      ['grok cleanup marker', '.grok/hooks/orca-status.json.orca-cleaned-symlink', '{}'],
-      ['nul amp plugin', '.config/amp/plugins/orca-agent-status.ts', Buffer.alloc(32)],
       [
         'encoded ps',
         '.claude/settings.json',
@@ -572,25 +536,6 @@ describe('readLocalAgentHookFootprint', () => {
         '# BEGIN ORCA AGENT STATUS HOOKS\n'
       ]
     ]
-    if (process.platform !== 'win32') {
-      staticCases.push(
-        [
-          'hermes profile yaml',
-          '.hermes/profiles/work/config.yaml',
-          'plugins:\n  enabled:\n    - orca-status\n'
-        ],
-        [
-          'kiro list hook',
-          '.kiro/agents/custom.json',
-          '{"hooks":[{"trigger":"Stop","action":{"command":"/home/u/.orca/agent-hooks/kiro-hook.sh"}}]}'
-        ],
-        [
-          'kiro v3 hook name',
-          '.kiro/agents/custom.json',
-          '{"hooks":[{"name":"orca-agent-status-SessionStart","action":{"command":"echo ok"}}]}'
-        ]
-      )
-    }
     const table: [
       string,
       (
@@ -602,14 +547,6 @@ describe('readLocalAgentHookFootprint', () => {
         label,
         put(rel, data)
       ]),
-      [
-        'pi launch settings',
-        (h) => {
-          const dir = join(h, 'custom-pi')
-          writeFile(join(dir, 'extensions', 'orca-titlebar-spinner.ts'), '')
-          return { agentDefaultEnv: { pi: { PI_CODING_AGENT_DIR: dir } } }
-        }
-      ],
       [
         'relocated CLAUDE_CONFIG_DIR',
         (h, e) => {
@@ -623,8 +560,8 @@ describe('readLocalAgentHookFootprint', () => {
         (h) => {
           writeFile(join(h, '.claude', 'settings.json'), Buffer.from([0x7b, 0xff, 0xfe]))
           writeFile(
-            join(h, '.cursor', 'hooks.json'),
-            stopCmd('/bin/sh ~/.orca/agent-hooks/cursor-hook.sh')
+            join(h, '.codex', 'hooks.json'),
+            stopCmd('/bin/sh ~/.orca/agent-hooks/codex-hook.sh')
           )
         }
       ]
@@ -656,7 +593,7 @@ describe('readLocalAgentHookFootprint', () => {
     }
   })
 
-  it('treats existing Kiro agents and Hermes profiles folders as unknown on win32 without listing them', async () => {
+  it('ignores unsupported Kiro agents and Hermes profiles folders on win32 without listing them', async () => {
     const cases: readonly [string, string, string][] = [
       ['kiro agents', join('.kiro', 'agents', 'a1.json'), '{"hooks":{}}\n'],
       [
@@ -674,7 +611,7 @@ describe('readLocalAgentHookFootprint', () => {
       expect(
         await readLocalAgentHookFootprint({ homeDir: home, env, platform: 'win32' }),
         label
-      ).toBe('unknown')
+      ).toBe('absent')
       expect(state.dirListCalls, `${label}: no directory listing`).toBe(0)
     }
   })

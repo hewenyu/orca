@@ -69,6 +69,7 @@ import { useBotDialogNameRef, type BotDialogDismissRef } from './bot-dialog-layo
 import { NewBotDialogShell, useNewBotFocusReturn } from './NewBotDialogShell'
 import type { NewBotDialogProps } from './new-bot-dialog-types'
 import { useShareOrigin } from './sharing/NewBotFromShareParts'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 export const NewBotDialog = NewBotDialogBody
 export function NewBotDialogBody({
@@ -184,11 +185,7 @@ export function NewBotDialogBody({
   const handleManageProjects = useManageProjectsSettingsAction(hasUnsavedDraft, close)
   const handleOpenChange = (next: boolean): void => {
     if (!createInFlight.current) {
-      if (next) {
-        onOpenChange(true)
-      } else {
-        close()
-      }
+      void (next ? onOpenChange(true) : close())
     }
   }
 
@@ -278,6 +275,7 @@ export function NewBotDialogBody({
     : (picture.color ?? DEFAULT_BOT_AVATAR_COLOR)
 
   useImperativeHandle(dismissRef, () => () => handleOpenChange(false))
+  const remoteHosts = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
   const body = (
     <>
       <NewBotTopBand band={band} />
@@ -340,8 +338,8 @@ export function NewBotDialogBody({
             onSetupChange={agentSetup.setSetup}
             keptPermission={agentSetup.intent}
             chatDefault={agentSetup.chatDefault}
-            onAddHost={hosts || offerAcceptance ? undefined : setAddHostMode}
-            onManageHosts={handleManageHosts}
+            onAddHost={remoteHosts && !hosts && !offerAcceptance ? setAddHostMode : undefined}
+            onManageHosts={remoteHosts ? handleManageHosts : undefined}
             disabled={creating}
             showSubmitFeedback={submitted}
             agentAsked={
@@ -389,14 +387,6 @@ export function NewBotDialogBody({
       </form>
     </>
   )
-  const dialogs = (
-    <>
-      {addHostMode ? (
-        <AddRemoteHostDialog mode={addHostMode} onOpenChange={setAddHostMode} />
-      ) : null}
-      <BotHostedAddProjectDialog field={projectField} />
-    </>
-  )
   return (
     <NewBotDialogShell
       embedded={Boolean(dismissRef)}
@@ -407,7 +397,14 @@ export function NewBotDialogBody({
       described={Boolean(shownOrigin)}
       initialFocus={template || fromShare ? formRef : nameRef}
       onCloseAutoFocus={onCloseAutoFocus}
-      dialogs={dialogs}
+      dialogs={
+        <>
+          {remoteHosts && addHostMode && (
+            <AddRemoteHostDialog mode={addHostMode} onOpenChange={setAddHostMode} />
+          )}
+          <BotHostedAddProjectDialog field={projectField} />
+        </>
+      }
     >
       {body}
     </NewBotDialogShell>

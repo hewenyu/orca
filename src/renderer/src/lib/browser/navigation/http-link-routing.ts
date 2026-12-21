@@ -35,6 +35,7 @@ import { opensLinksAsTab } from '../../../../../shared/browser/navigation/browse
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { OpenHttpLinkOptions, WorkspaceHttpLinkBrowserOpener } from './http-link-destinations'
 import { settleHttpLinkBrowserOpen } from './http-link-browser-completion'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export type HttpLinkSourceOwner =
   | { kind: 'local' }
@@ -117,6 +118,9 @@ export function canHttpLinkOpenInSourceGroup(
   url?: string,
   sourceOwner?: HttpLinkSourceOwner
 ): boolean {
+  if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+    return false
+  }
   const state = storeAccessor?.()
   // A plain click already opens in the source group, so the explicit action would repeat it.
   if (
@@ -192,6 +196,7 @@ function executeHttpLink(
     state?.settings?.openLinksInAppModifierInverts === true
   )
   const wantsOrca =
+    PERSONAL_PHASE1_SURFACES.embeddedBrowser &&
     !forceSystemBrowser &&
     !modifier.wantsSystemBrowser &&
     Boolean(worktreeId) &&

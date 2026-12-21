@@ -8,6 +8,7 @@ import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-
 import { getDefaultUserDataPath } from '../runtime/profile/metadata'
 import { ensureCliAppEnvironment } from '../runtime/profile/cli-app-environment'
 import type { AgentHooksStatusResult } from '../../shared/agent-hook-listener/configuration/agent-hook-types'
+import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
 import { DEFAULT_LOCAL_ORCA_PROFILE_ID } from '../../shared/orca-profiles/orca-profiles'
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import type { ProfileStateOfflineLocation } from '../../main/persistence/profile-state/offline-access/profile-state-offline-settings'
@@ -154,9 +155,11 @@ async function setAgentHooksEnabled(
   const updatedRuntime = await updateRunningRuntime(client, enabled)
   const offlineUpdate = updatedRuntime ? null : await updateEnabledOnDisk(enabled)
   const settingsPath = offlineUpdate?.settingsPath ?? (await getSettingsPath())
-  const statuses = updatedRuntime
-    ? await getManagedAgentHookStatuses()
-    : await applyAgentStatusHooksEnabled(enabled, offlineUpdate?.settings)
+  const statuses = (
+    updatedRuntime
+      ? await getManagedAgentHookStatuses()
+      : await applyAgentStatusHooksEnabled(enabled, offlineUpdate?.settings)
+  ).filter((status) => isSupportedPersonalTuiAgent(status.agent))
   return {
     enabled,
     settingsPath,
@@ -204,7 +207,9 @@ export const AGENT_HOOK_HANDLERS: Record<string, CommandHandler> = {
         target: client.environmentSelector ?? 'remote',
         enabled: response.result.enabled,
         appliedBy: 'runtime',
-        statuses: response.result.statuses,
+        statuses: response.result.statuses.filter((status) =>
+          isSupportedPersonalTuiAgent(status.agent)
+        ),
         ...(response.result.managedHosts?.length
           ? { managedHosts: response.result.managedHosts }
           : {})
@@ -221,7 +226,9 @@ export const AGENT_HOOK_HANDLERS: Record<string, CommandHandler> = {
           enabled: response.result.enabled,
           settingsPath,
           appliedBy: 'runtime',
-          statuses: response.result.statuses,
+          statuses: response.result.statuses.filter((status) =>
+            isSupportedPersonalTuiAgent(status.agent)
+          ),
           ...(response.result.managedHosts?.length
             ? { managedHosts: response.result.managedHosts }
             : {})
@@ -242,7 +249,9 @@ export const AGENT_HOOK_HANDLERS: Record<string, CommandHandler> = {
       enabled: runtimeEnabled ?? (await readHookSettingsFromDisk()).agentStatusHooksEnabled,
       settingsPath,
       appliedBy: runtimeEnabled === null ? 'offline' : 'runtime',
-      statuses: await getManagedAgentHookStatuses()
+      statuses: (await getManagedAgentHookStatuses()).filter((status) =>
+        isSupportedPersonalTuiAgent(status.agent)
+      )
     }
     printResult(localSuccess(result), json, formatAgentHookCommandResult)
   },

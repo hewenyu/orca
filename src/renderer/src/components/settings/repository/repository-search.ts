@@ -201,7 +201,9 @@ function getRepositorySearchParts(
   const { removeProject, sidebarVisibility } = getRepositoryPresenceSearchEntries(repo, t)
   return {
     agentTrust: getRepositoryAgentTrustSearchEntry(),
-    browserProfile: getRepositoryBrowserProfileSearchEntry(t),
+    browserProfile: PERSONAL_PHASE1_SURFACES.embeddedBrowser
+      ? getRepositoryBrowserProfileSearchEntry(t)
+      : undefined,
     jira,
     displayName,
     icon,
@@ -259,7 +261,7 @@ export function getRepositoryPaneSearchMetadata(
   const worktrees = isFolderRepo(repo) ? undefined : getRepositoryGitWorktreeSearchMetadata(repo, t)
   const identity = [
     parts.agentTrust,
-    parts.browserProfile,
+    ...(parts.browserProfile ? [parts.browserProfile] : []),
     parts.jira,
     parts.displayName,
     parts.icon

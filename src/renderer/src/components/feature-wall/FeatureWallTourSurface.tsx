@@ -35,6 +35,15 @@ import { getScreenSubmitModifierLabel } from '@/lib/keyboard/screen-submit-short
 import { useFeatureWallTourKeyboardShortcut } from './tour/use-feature-wall-tour-keyboard-shortcut'
 import { useFeatureWallTourRailKeydown } from './tour/use-feature-wall-tour-rail-keydown'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
+
+const AGENTS_STEPS = getAgentsSteps().filter(
+  (s) => PERSONAL_PHASE1_SURFACES.aiProviderAccounts || s.id !== 'usage'
+)
+const WORKBENCH_STEPS = getWorkbenchSteps().filter(
+  (s) => PERSONAL_PHASE1_SURFACES.embeddedBrowser || s.id !== 'browser'
+)
+const REVIEW_STEPS = getReviewSteps()
 
 type FeatureWallTourSurfaceProps = {
   isOpen: boolean
@@ -98,26 +107,23 @@ export function FeatureWallTourSurface({
   )
   const selected = FEATURE_WALL_WORKFLOWS[selectedIndex]
   const taskSourcePresentation = useFeatureWallTaskSourcePresentation(isOpen, selected)
-  const agentsSteps = useMemo(() => getAgentsSteps(), [])
-  const workbenchSteps = useMemo(() => getWorkbenchSteps(), [])
-  const reviewSteps = useMemo(() => getReviewSteps(), [])
   const [agentsStepId, setAgentsStepId] = useState<AgentsStepId>(
-    () => agentsSteps[0]?.id ?? 'statuses'
+    () => AGENTS_STEPS[0]?.id ?? 'statuses'
   )
   const [workbenchStepId, setWorkbenchStepId] = useState<WorkbenchStepId>(
-    () => workbenchSteps[0]?.id ?? 'terminal'
+    () => WORKBENCH_STEPS[0]?.id ?? 'terminal'
   )
   const [reviewStepId, setReviewStepId] = useState<ReviewStepId>(
-    () => reviewSteps[0]?.id ?? 'notes'
+    () => REVIEW_STEPS[0]?.id ?? 'notes'
   )
   const [previousOpen, setPreviousOpen] = useState(isOpen)
   if (isOpen !== previousOpen) {
     setPreviousOpen(isOpen)
     if (!isOpen) {
       setSelectedId(DEFAULT_FEATURE_WALL_WORKFLOW_ID)
-      setAgentsStepId(agentsSteps[0]?.id ?? 'statuses')
-      setWorkbenchStepId(workbenchSteps[0]?.id ?? 'terminal')
-      setReviewStepId(reviewSteps[0]?.id ?? 'notes')
+      setAgentsStepId(AGENTS_STEPS[0]?.id ?? 'statuses')
+      setWorkbenchStepId(WORKBENCH_STEPS[0]?.id ?? 'terminal')
+      setReviewStepId(REVIEW_STEPS[0]?.id ?? 'notes')
     }
   }
   // Read skills in the completion owner instead of reporting upward from child passive effects.
@@ -149,15 +155,15 @@ export function FeatureWallTourSurface({
 
   const agentsActiveStep =
     selected.id === 'agents-orchestration'
-      ? (agentsSteps.find((s) => s.id === agentsStepId) ?? agentsSteps[0] ?? null)
+      ? (AGENTS_STEPS.find((s) => s.id === agentsStepId) ?? AGENTS_STEPS[0] ?? null)
       : null
   const workbenchActiveStep =
     selected.id === 'workbench'
-      ? (workbenchSteps.find((s) => s.id === workbenchStepId) ?? workbenchSteps[0] ?? null)
+      ? (WORKBENCH_STEPS.find((s) => s.id === workbenchStepId) ?? WORKBENCH_STEPS[0] ?? null)
       : null
   const reviewActiveStep =
     selected.id === 'review'
-      ? (reviewSteps.find((s) => s.id === reviewStepId) ?? reviewSteps[0] ?? null)
+      ? (REVIEW_STEPS.find((s) => s.id === reviewStepId) ?? REVIEW_STEPS[0] ?? null)
       : null
   const primaryTile = getFeatureWallMediaTile(selected.primaryTileId)
   const posterUrl = primaryTile ? toFeatureWallAssetUrl(assetBaseUrl, primaryTile.posterPath) : null
@@ -196,15 +202,15 @@ export function FeatureWallTourSurface({
       }
       setSelectedId(workflow.id)
       if (workflow.id === 'agents-orchestration') {
-        const nextStepId = agentsSteps[0]?.id ?? 'statuses'
+        const nextStepId = AGENTS_STEPS[0]?.id ?? 'statuses'
         markAgentStepVisited(nextStepId)
         setAgentsStepId(nextStepId)
       } else if (workflow.id === 'workbench') {
-        const nextStepId = workbenchSteps[0]?.id ?? 'terminal'
+        const nextStepId = WORKBENCH_STEPS[0]?.id ?? 'terminal'
         markWorkbenchStepVisited(nextStepId)
         setWorkbenchStepId(nextStepId)
       } else if (workflow.id === 'review') {
-        const nextStepId = reviewSteps[0]?.id ?? 'notes'
+        const nextStepId = REVIEW_STEPS[0]?.id ?? 'notes'
         markReviewStepVisited(nextStepId)
         setReviewStepId(nextStepId)
       }
@@ -220,15 +226,12 @@ export function FeatureWallTourSurface({
       }
     },
     [
-      agentsSteps,
       markAgentStepVisited,
       markReviewStepVisited,
       markWorkbenchStepVisited,
       markWorkflowVisited,
-      reviewSteps,
       selectedId,
-      source,
-      workbenchSteps
+      source
     ]
   )
 
@@ -264,29 +267,31 @@ export function FeatureWallTourSurface({
   const isLastWorkflow = selectedIndex >= FEATURE_WALL_WORKFLOWS.length - 1
   const agentsStepIndex =
     selected.id === 'agents-orchestration'
-      ? agentsSteps.findIndex((step) => step.id === agentsStepId)
+      ? AGENTS_STEPS.findIndex((step) => step.id === agentsStepId)
       : -1
   const workbenchStepIndex =
     selected.id === 'workbench'
-      ? workbenchSteps.findIndex((step) => step.id === workbenchStepId)
+      ? WORKBENCH_STEPS.findIndex((step) => step.id === workbenchStepId)
       : -1
   const reviewStepIndex =
-    selected.id === 'review' ? reviewSteps.findIndex((step) => step.id === reviewStepId) : -1
+    selected.id === 'review' ? REVIEW_STEPS.findIndex((step) => step.id === reviewStepId) : -1
   const hasNextSubStep =
     (selected.id === 'agents-orchestration' &&
-      (agentsStepIndex < 0 ? agentsSteps.length > 0 : agentsStepIndex < agentsSteps.length - 1)) ||
+      (agentsStepIndex < 0
+        ? AGENTS_STEPS.length > 0
+        : agentsStepIndex < AGENTS_STEPS.length - 1)) ||
     (selected.id === 'workbench' &&
       (workbenchStepIndex < 0
-        ? workbenchSteps.length > 0
-        : workbenchStepIndex < workbenchSteps.length - 1)) ||
+        ? WORKBENCH_STEPS.length > 0
+        : workbenchStepIndex < WORKBENCH_STEPS.length - 1)) ||
     (selected.id === 'review' &&
-      (reviewStepIndex < 0 ? reviewSteps.length > 0 : reviewStepIndex < reviewSteps.length - 1))
+      (reviewStepIndex < 0 ? REVIEW_STEPS.length > 0 : reviewStepIndex < REVIEW_STEPS.length - 1))
   const continueLabel = tourContinueLabel(isLastWorkflow && !hasNextSubStep, doneLabel, t)
   const handleContinue = useCallback((): void => {
     markWorkflowVisited(selected.id)
     if (selected.id === 'agents-orchestration') {
       markAgentStepVisited(agentsStepId)
-      const nextStep = agentsSteps[agentsStepIndex >= 0 ? agentsStepIndex + 1 : 0]
+      const nextStep = AGENTS_STEPS[agentsStepIndex >= 0 ? agentsStepIndex + 1 : 0]
       if (nextStep) {
         markAgentStepVisited(nextStep.id)
         setAgentsStepId(nextStep.id)
@@ -295,7 +300,7 @@ export function FeatureWallTourSurface({
     }
     if (selected.id === 'workbench') {
       markWorkbenchStepVisited(workbenchStepId)
-      const nextStep = workbenchSteps[workbenchStepIndex >= 0 ? workbenchStepIndex + 1 : 0]
+      const nextStep = WORKBENCH_STEPS[workbenchStepIndex >= 0 ? workbenchStepIndex + 1 : 0]
       if (nextStep) {
         markWorkbenchStepVisited(nextStep.id)
         setWorkbenchStepId(nextStep.id)
@@ -304,7 +309,7 @@ export function FeatureWallTourSurface({
     }
     if (selected.id === 'review') {
       markReviewStepVisited(reviewStepId)
-      const nextStep = reviewSteps[reviewStepIndex >= 0 ? reviewStepIndex + 1 : 0]
+      const nextStep = REVIEW_STEPS[reviewStepIndex >= 0 ? reviewStepIndex + 1 : 0]
       if (nextStep) {
         markReviewStepVisited(nextStep.id)
         setReviewStepId(nextStep.id)
@@ -337,7 +342,6 @@ export function FeatureWallTourSurface({
   }, [
     agentsStepId,
     agentsStepIndex,
-    agentsSteps,
     handleSelect,
     isLastWorkflow,
     markAgentStepVisited,
@@ -348,13 +352,11 @@ export function FeatureWallTourSurface({
     onDone,
     reviewStepId,
     reviewStepIndex,
-    reviewSteps,
     selected.id,
     selectedIndex,
     source,
     workbenchStepId,
-    workbenchStepIndex,
-    workbenchSteps
+    workbenchStepIndex
   ])
 
   useFeatureWallTourKeyboardShortcut({
@@ -367,17 +369,6 @@ export function FeatureWallTourSurface({
     return null
   }
 
-  const showGif = !prefersReducedMotion && gifUrl !== null
-  const previewTitleId = `${reactId}-feature-wall-preview-${selected.id}`
-  const continueButton = (
-    <FeatureWallContinueButton
-      label={continueLabel}
-      enableKeyboardShortcut={enableKeyboardShortcut}
-      shortcutModifierLabel={getScreenSubmitModifierLabel()}
-      onClick={handleContinue}
-    />
-  )
-
   return (
     <FeatureWallTourPanel
       className={className}
@@ -385,25 +376,25 @@ export function FeatureWallTourSurface({
       detachedFooter={detachedFooter}
       compactRail={compactRail}
       previewPanelId={previewPanelId}
-      previewTitleId={previewTitleId}
+      previewTitleId={`${reactId}-feature-wall-preview-${selected.id}`}
       selected={selected}
       activeStepCopy={activeStepCopy}
       completion={completion}
       railRefs={railRefs}
       onSelectWorkflow={handleSelect}
       onRailKeyDown={handleRailKeyDown}
-      agentsSteps={agentsSteps}
+      agentsSteps={AGENTS_STEPS}
       agentsActiveStep={agentsActiveStep}
       onSelectAgentsStep={handleSelectAgentsStep}
-      workbenchSteps={workbenchSteps}
+      workbenchSteps={WORKBENCH_STEPS}
       workbenchActiveStep={workbenchActiveStep}
       onSelectWorkbenchStep={handleSelectWorkbenchStep}
-      reviewSteps={reviewSteps}
+      reviewSteps={REVIEW_STEPS}
       reviewActiveStep={reviewActiveStep}
       onSelectReviewStep={handleSelectReviewStep}
       posterUrl={posterUrl}
       gifUrl={gifUrl}
-      showGif={showGif}
+      showGif={!prefersReducedMotion && gifUrl !== null}
       prefersReducedMotion={prefersReducedMotion}
       source={source}
       orchestrationSkill={orchestrationSkill}
@@ -411,7 +402,14 @@ export function FeatureWallTourSurface({
       settings={settings}
       updateSettings={updateSettings}
       footerText={footerText}
-      continueButton={continueButton}
+      continueButton={
+        <FeatureWallContinueButton
+          label={continueLabel}
+          enableKeyboardShortcut={enableKeyboardShortcut}
+          shortcutModifierLabel={getScreenSubmitModifierLabel()}
+          onClick={handleContinue}
+        />
+      }
       leadingFooterContent={leadingFooterContent}
     />
   )

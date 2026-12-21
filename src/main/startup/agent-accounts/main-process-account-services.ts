@@ -22,7 +22,10 @@ import { installOrcaServerSignIn } from '../../orca-profiles/orca-server-sign-in
 import { installGoogleConnect } from '../../google/google-connect-slot'
 import { setBotToolSignInBrowser } from '../../bots/tool-oauth/bot-tool-sign-in-browser-slot'
 import { createDesktopStatusBarVisibilitySource } from '../../window/window-list/window-status-bar-visibility'
-import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
+import {
+  isSupportedPersonalTuiAgent,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../shared/personal/phase1-surface-policy'
 
 export type DesktopAccountServiceDeps = {
   store: Store
@@ -85,11 +88,13 @@ export async function initializeMainProcessAccountServices(
     core.codexSessionMigration.scheduleInitialRun()
     installProviderAccountCatalogWarmup(store)
   }
-  await store.migrateLegacyOpenCodeGoApiKey({
-    has: hasOpenCodeGoApiKey,
-    read: readOpenCodeGoApiKey,
-    save: saveOpenCodeGoApiKey
-  })
+  if (isSupportedPersonalTuiAgent('opencode')) {
+    await store.migrateLegacyOpenCodeGoApiKey({
+      has: hasOpenCodeGoApiKey,
+      read: readOpenCodeGoApiKey,
+      save: saveOpenCodeGoApiKey
+    })
+  }
   core.keybindings = new KeybindingService({
     homePath,
     getLegacyOverrides: () => store.getSettings().keybindings,

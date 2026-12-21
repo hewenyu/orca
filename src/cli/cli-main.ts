@@ -39,6 +39,7 @@ import {
   closeAdmittedEnvironmentStore,
   useInlineEnvironmentStoreForCli
 } from '../shared/remote-runtime/host-store/runtime-environment-store-execution'
+import * as phase1 from '../shared/personal/phase1-surface-policy'
 
 const COMMAND_PATHS = COMMAND_SPECS.flatMap((spec) => specPaths(spec))
 
@@ -78,7 +79,11 @@ export async function runCliMain(
   }
   // Why: tools that use orca as BROWSER run it with the URL as the only argument (#21956).
   const commandArgv =
-    argv.length === 1 && /^https?:\/\//i.test(argv[0]) ? ['open-url', '--url', argv[0]] : argv
+    phase1.PERSONAL_PHASE1_SURFACES.embeddedBrowser &&
+    argv.length === 1 &&
+    /^https?:\/\//i.test(argv[0])
+      ? ['open-url', '--url', argv[0]]
+      : argv
   const parsed = normalizeCommandPositionals(
     COMMAND_SPECS,
     parseArgs(commandArgv, COMMAND_PATHS, COMMAND_SPECS)
@@ -138,6 +143,36 @@ export async function runCliMain(
     const RuntimeClientClass = await loadRuntimeClientClass()
     // `--on` runs on the caller's own Orca, which reaches that server; an inherited selection never reroutes it.
     const onCallersOrca = runsOnCallersOrca(parsed.commandPath, parsed.flags)
+    const ignoreRemoteSelection =
+      onCallersOrca || ignoresRemoteSelection(parsed.commandPath, parsed.flags)
+    if (!phase1.PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+      const explicitEnv = parsed.flags.get('environment')
+      const explicitLocalEnv = isLocalEnvironmentSelector(explicitEnv)
+      const explicitBadEnv = typeof explicitEnv === 'string' && !explicitLocalEnv
+      const explicitPair = parsed.flags.get('pairing-code')
+      const ambientEnv =
+        ignoreRemoteSelection || explicitLocalEnv
+          ? ''
+          : (process.env.ORCA_ENVIRONMENT?.trim() ?? '')
+      const ambientBadEnv = Boolean(ambientEnv) && !isLocalEnvironmentSelector(ambientEnv)
+      const ambientPair =
+        ignoreRemoteSelection || explicitLocalEnv
+          ? ''
+          : (process.env.ORCA_PAIRING_CODE?.trim() ?? '')
+      if (
+        explicitBadEnv ||
+        (typeof explicitPair === 'string' && explicitPair.trim().length > 0) ||
+        ambientBadEnv ||
+        ambientPair.length > 0
+      ) {
+        const selector =
+          (explicitBadEnv ? explicitEnv : '') || (ambientBadEnv ? ambientEnv : '') || null
+        throw new RuntimeClientError(
+          phase1.PHASE1_STRIPPED_SURFACE_CODE,
+          phase1.remoteDispatchDisabledMessage(selector)
+        )
+      }
+    }
     if (
       onCallersOrca &&
       (parsed.flags.has('pairing-code') ||
@@ -149,8 +184,6 @@ export async function runCliMain(
         '--on already names the server; drop --environment. Your own Orca reaches it.'
       )
     }
-    const ignoreRemoteSelection =
-      onCallersOrca || ignoresRemoteSelection(parsed.commandPath, parsed.flags)
     const pairingCode = ignoreRemoteSelection ? null : parsed.flags.get('pairing-code')
     const environmentSelector = ignoreRemoteSelection ? null : parsed.flags.get('environment')
     // An explicit local route suppresses ambient ORCA_ENVIRONMENT and pairing codes.

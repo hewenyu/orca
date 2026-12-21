@@ -12,15 +12,23 @@ import { getMuseStatusBarToggleSearchEntry } from './appearance-status-bar-muse-
 import { getDeepSeekStatusBarToggleSearchEntry } from './appearance-status-bar-deepseek-toggle-search'
 import { getMistralVibeStatusBarToggleSearchEntry } from './appearance-status-bar-mistral-vibe-toggle-search'
 import { getGitBlameStatusBarToggleSearchEntry } from './appearance-status-bar-git-blame-toggle-search'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
-export const getStatusBarToggles = createLocalizedCatalog(
-  (): readonly {
-    id: StatusBarItem
-    title: string
-    description: string
-    keywords: string[]
-    toggleDescription: string
-  }[] => [
+const NON_AI_STATUS_BAR_IDS = new Set<StatusBarItem>([
+  'ssh',
+  'resource-usage',
+  'ports',
+  'git-blame'
+])
+
+function buildAllStatusBarToggles(): readonly {
+  id: StatusBarItem
+  title: string
+  description: string
+  keywords: string[]
+  toggleDescription: string
+}[] {
+  return [
     {
       id: 'claude',
       title: translate('auto.components.settings.appearance.search.931c53cd16', 'Claude usage'),
@@ -278,4 +286,12 @@ export const getStatusBarToggles = createLocalizedCatalog(
     },
     getGitBlameStatusBarToggleSearchEntry()
   ]
+}
+
+export const getStatusBarToggles = createLocalizedCatalog(() =>
+  buildAllStatusBarToggles().filter(
+    (toggle) =>
+      (PERSONAL_PHASE1_SURFACES.aiProviderAccounts || NON_AI_STATUS_BAR_IDS.has(toggle.id)) &&
+      (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch || toggle.id !== 'ssh')
+  )
 )

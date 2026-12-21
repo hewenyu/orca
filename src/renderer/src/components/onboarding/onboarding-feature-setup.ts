@@ -22,6 +22,7 @@ import {
 } from '@/components/orchestration/setup/orchestration-setup-state'
 import type { EventProps } from '../../../../shared/telemetry/telemetry-event-classification'
 import type { BundledSkillInstallState } from '@/hooks/skills/installation/use-bundled-skill-install'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 export type OnboardingFeatureSetupId =
   | 'browserUse'
@@ -32,14 +33,14 @@ export type OnboardingFeatureSetupId =
 export type OnboardingFeatureSetupSelection = Record<OnboardingFeatureSetupId, boolean>
 
 export const DEFAULT_ONBOARDING_FEATURE_SETUP_SELECTION: OnboardingFeatureSetupSelection = {
-  browserUse: true,
+  browserUse: PERSONAL_PHASE1_SURFACES.embeddedBrowser,
   computerUse: true,
   orchestration: true,
   linearTickets: false
 }
 
 export const ONBOARDING_FEATURE_SETUP_IDS: readonly OnboardingFeatureSetupId[] = [
-  'browserUse',
+  ...(PERSONAL_PHASE1_SURFACES.embeddedBrowser ? (['browserUse'] as const) : []),
   'computerUse',
   'orchestration',
   'linearTickets'
@@ -110,7 +111,7 @@ export function onboardingFeatureSetupTelemetryFeature(
 
 // Why: Linear ticket setup is a recommended add-on, not onboarding progress.
 const ONBOARDING_PROGRESS_FEATURE_SETUP_IDS: readonly OnboardingFeatureSetupId[] = [
-  'browserUse',
+  ...(PERSONAL_PHASE1_SURFACES.embeddedBrowser ? (['browserUse'] as const) : []),
   'computerUse',
   'orchestration'
 ]
@@ -194,21 +195,26 @@ export async function runOnboardingFeatureSetup(
   explicitDeps?: OnboardingFeatureSetupDeps
 ): Promise<OnboardingFeatureSetupResult> {
   const deps = explicitDeps ?? createOnboardingFeatureSetupDeps()
-  const selectedIds = selectedOnboardingFeatureSetupIds(selection)
+  const effectiveSelection: OnboardingFeatureSetupSelection =
+    PERSONAL_PHASE1_SURFACES.embeddedBrowser ? selection : { ...selection, browserUse: false }
+  const selectedIds = selectedOnboardingFeatureSetupIds(effectiveSelection)
   const warnings: OnboardingFeatureSetupWarning[] = []
-  const skillNames = onboardingFeatureSetupSkillNames(selection)
+  const skillNames = onboardingFeatureSetupSkillNames(effectiveSelection)
   let computerUsePermissionsOpened = false
 
-  deps.setStorageItem(BROWSER_USE_ENABLED_STORAGE_KEY, selection.browserUse ? '1' : '0')
+  deps.setStorageItem(BROWSER_USE_ENABLED_STORAGE_KEY, effectiveSelection.browserUse ? '1' : '0')
   try {
-    await deps.setBrowserUseEnabled(selection.browserUse)
+    await deps.setBrowserUseEnabled(effectiveSelection.browserUse)
     deps.setStorageItem(BROWSER_USE_ENABLED_MIGRATED_STORAGE_KEY, '1')
   } catch {
     // Why: unmarked, the startup migration re-applies an opt-out whose settings write failed.
     deps.removeStorageItem(BROWSER_USE_ENABLED_MIGRATED_STORAGE_KEY)
   }
-  deps.setStorageItem(ORCHESTRATION_ENABLED_STORAGE_KEY, selection.orchestration ? '1' : '0')
-  if (selection.orchestration) {
+  deps.setStorageItem(
+    ORCHESTRATION_ENABLED_STORAGE_KEY,
+    effectiveSelection.orchestration ? '1' : '0'
+  )
+  if (effectiveSelection.orchestration) {
     deps.removeStorageItem(ORCHESTRATION_SETUP_DISMISSED_STORAGE_KEY)
   }
   deps.notifyOrchestrationStateChanged()
@@ -217,7 +223,7 @@ export async function runOnboardingFeatureSetup(
     return { selectedIds, skillNames, computerUsePermissionsOpened, warnings }
   }
 
-  if (selection.computerUse) {
+  if (effectiveSelection.computerUse) {
     try {
       const status = await deps.getComputerUsePermissionStatus()
       // A missing macOS helper reports ungranted permissions too; guard before openSetup to avoid an IPC error.

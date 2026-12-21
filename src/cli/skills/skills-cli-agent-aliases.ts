@@ -2,18 +2,23 @@ import {
   isSkillInstallProviderId,
   type SkillInstallProviderId
 } from '../../shared/skills/installation/skill-install-providers'
+import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
 
-const CANONICAL_PROVIDER_BY_SKILLS_CLI_KEY = new Map<string, SkillInstallProviderId>([
-  ['claude-code', 'claude'],
-  ['opencode', 'opencode']
-])
+const CANONICAL_PROVIDER_BY_SKILLS_CLI_KEY = new Map<string, SkillInstallProviderId>(
+  (
+    [
+      ['claude-code', 'claude'],
+      ['opencode', 'opencode']
+    ] as const satisfies readonly (readonly [string, SkillInstallProviderId])[]
+  ).filter(([, provider]) => isSupportedPersonalTuiAgent(provider))
+)
 
 export function skillsCliAgentAliases(
   agentKeys: Readonly<Record<string, string | null>>
 ): ReadonlyMap<string, SkillInstallProviderId> {
   const providersByKey = new Map<string, SkillInstallProviderId[]>()
   for (const [agent, key] of Object.entries(agentKeys)) {
-    if (!key || !isSkillInstallProviderId(agent)) {
+    if (!key || !isSupportedPersonalTuiAgent(agent) || !isSkillInstallProviderId(agent)) {
       continue
     }
     const providers = providersByKey.get(key) ?? []

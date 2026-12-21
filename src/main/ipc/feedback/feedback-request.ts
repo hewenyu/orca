@@ -1,14 +1,25 @@
 import { appendFeedbackImagesToFormData } from './feedback-image-attachments'
 import { mainSessionFetch } from '../../network/main-session-fetch'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 import type {
   FeedbackImageAttachment,
   FeedbackRequestFailure
 } from '../../../shared/feedback/feedback-submit-contract'
 
-// Main-process HTTP avoids CORS preflights rejected by feedback when packaged renderers use file origins.
-export const FEEDBACK_API_URL = 'https://orca.dev/v1/feedback'
+// Fork builds refuse posting to upstream orca.dev unless ORCA_FEEDBACK_API_URL is explicitly configured.
+export const FEEDBACK_API_URL = (process.env.ORCA_FEEDBACK_API_URL ?? '').trim()
+const PERSONAL_ISSUES_URL = `https://github.com/${PERSONAL_BRAND.releaseRepo}/issues`
 const FEEDBACK_REQUEST_TIMEOUT_MS = 10_000
 const DIAGNOSTIC_BUNDLE_CONTENT_TYPE = 'application/x-ndjson'
+
+function isUpstreamFeedbackUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url)
+    return parsed.hostname === 'orca.dev' || parsed.hostname.endsWith('.orca.dev')
+  } catch {
+    return false
+  }
+}
 
 export type FeedbackSubmissionType = 'feedback' | 'crash'
 
@@ -38,6 +49,13 @@ export async function postFeedback(
   timeoutMs = FEEDBACK_REQUEST_TIMEOUT_MS,
   readResponse?: (response: Response) => Promise<void>
 ): Promise<Response> {
+  const configuredUrl = (process.env.ORCA_FEEDBACK_API_URL ?? '').trim()
+  const targetUrl = url.trim() || configuredUrl
+  if (!targetUrl || (isUpstreamFeedbackUrl(targetUrl) && configuredUrl !== targetUrl)) {
+    throw new Error(
+      `In-app feedback submission is disabled in ${PERSONAL_BRAND.productName} unless ORCA_FEEDBACK_API_URL is configured. Report issues at ${PERSONAL_ISSUES_URL}.`
+    )
+  }
   const controller = new AbortController()
   // Bound IPC even when the endpoint stays silent.
   const timeout = setTimeout(() => controller.abort(), timeoutMs)
@@ -48,7 +66,7 @@ export async function postFeedback(
       signal: controller.signal
     }
     // net.fetch cancels proxy login challenges; the shared client answers them from stored proxy credentials.
-    const response = await mainSessionFetch(url, init)
+    const response = await mainSessionFetch(targetUrl, init)
     if (readResponse) {
       await readResponse(response)
     }

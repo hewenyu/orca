@@ -19,6 +19,7 @@ import { getSettingsHostServerName, type SettingsRenderContext } from './setting
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { WorkspaceCleanupSettingsPane } from '../workspace-cleanup/WorkspaceCleanupSettingsPane'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
+import { isSettingsSectionStrippedInPhase1 } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function renderOrcaAccountSettingsSection(
   context: SettingsRenderContext,
@@ -161,6 +162,9 @@ export function renderMobileSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element | null {
+  if (isSettingsSectionStrippedInPhase1('mobile')) {
+    return null
+  }
   const { model, navigation, view } = context
   const serverName = getSettingsHostServerName(model, t)
   return model.showDesktopOnlySettings ? (

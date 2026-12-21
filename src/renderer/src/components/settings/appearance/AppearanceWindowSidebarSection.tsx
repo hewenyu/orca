@@ -88,9 +88,9 @@ export function AppearanceWindowSidebarSection({
     keywords: statusBarKeywords
   })
   const statusBarControlMatches =
-    matchesSettingsSearch(searchQuery, usagePercentageDisplayEntry) ||
     (PERSONAL_PHASE1_SURFACES.aiProviderAccounts &&
-      matchesSettingsSearch(searchQuery, statusBarUsageFormatEntry)) ||
+      (matchesSettingsSearch(searchQuery, usagePercentageDisplayEntry) ||
+        matchesSettingsSearch(searchQuery, statusBarUsageFormatEntry))) ||
     visibleStatusBarToggles.some((toggle) =>
       matchesSettingsSearch(searchQuery, {
         title: toggle.title,
@@ -158,40 +158,42 @@ export function AppearanceWindowSidebarSection({
         <SettingsRow label={statusBarTitle} description={statusBarDescription} control={null} />
         {showStatusBarControls ? (
           <SettingsGroupNestedRows>
-            <SearchableSetting
-              id={USAGE_PERCENTAGE_DISPLAY_SETTING_ID}
-              title={usagePercentageDisplayEntry.title}
-              description={usagePercentageDisplayEntry.description}
-              keywords={usagePercentageDisplayEntry.keywords}
-            >
-              <SettingsRow
-                label={usagePercentageDisplayEntry.title}
+            {PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? (
+              <SearchableSetting
+                id={USAGE_PERCENTAGE_DISPLAY_SETTING_ID}
+                title={usagePercentageDisplayEntry.title}
                 description={usagePercentageDisplayEntry.description}
-                control={
-                  <SettingsSegmentedControl
-                    ariaLabel={usagePercentageDisplayEntry.title}
-                    value={usagePercentageDisplay}
-                    onChange={setUsagePercentageDisplay}
-                    options={[
-                      {
-                        value: 'used',
-                        label: t(
-                          'auto.components.settings.AppearanceWindowSidebarSection.usagePercentageDisplayUsed',
-                          'Used'
-                        )
-                      },
-                      {
-                        value: 'remaining',
-                        label: t(
-                          'auto.components.settings.AppearanceWindowSidebarSection.usagePercentageDisplayRemaining',
-                          'Remaining'
-                        )
-                      }
-                    ]}
-                  />
-                }
-              />
-            </SearchableSetting>
+                keywords={usagePercentageDisplayEntry.keywords}
+              >
+                <SettingsRow
+                  label={usagePercentageDisplayEntry.title}
+                  description={usagePercentageDisplayEntry.description}
+                  control={
+                    <SettingsSegmentedControl
+                      ariaLabel={usagePercentageDisplayEntry.title}
+                      value={usagePercentageDisplay}
+                      onChange={setUsagePercentageDisplay}
+                      options={[
+                        {
+                          value: 'used',
+                          label: t(
+                            'auto.components.settings.AppearanceWindowSidebarSection.usagePercentageDisplayUsed',
+                            'Used'
+                          )
+                        },
+                        {
+                          value: 'remaining',
+                          label: t(
+                            'auto.components.settings.AppearanceWindowSidebarSection.usagePercentageDisplayRemaining',
+                            'Remaining'
+                          )
+                        }
+                      ]}
+                    />
+                  }
+                />
+              </SearchableSetting>
+            ) : null}
 
             {PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? (
               <SearchableSetting
@@ -300,30 +302,32 @@ export function AppearanceWindowSidebarSection({
                 />
               </SearchableSetting>
 
-              <SearchableSetting
-                title={t(
-                  'auto.components.settings.AppearancePane.d2b4ddbea0',
-                  'Show Orca Mobile button'
-                )}
-                description={sidebarEntries[2]?.description}
-                keywords={sidebarEntries[2]?.keywords}
-              >
-                <SettingsSwitchRow
-                  label={t(
+              {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? (
+                <SearchableSetting
+                  title={t(
                     'auto.components.settings.AppearancePane.d2b4ddbea0',
                     'Show Orca Mobile button'
                   )}
-                  // Explain the remaining Toolbox route so hiding the shortcut cannot imply feature removal.
-                  description={t(
-                    'auto.components.settings.AppearancePane.61d842eca0',
-                    'Orca Mobile stays in Toolbox when hidden from the sidebar.'
-                  )}
-                  checked={settings.showMobileButton === true}
-                  onChange={() =>
-                    updateSettings({ showMobileButton: settings.showMobileButton !== true })
-                  }
-                />
-              </SearchableSetting>
+                  description={sidebarEntries[2]?.description}
+                  keywords={sidebarEntries[2]?.keywords}
+                >
+                  <SettingsSwitchRow
+                    label={t(
+                      'auto.components.settings.AppearancePane.d2b4ddbea0',
+                      'Show Orca Mobile button'
+                    )}
+                    // Explain the remaining Toolbox route so hiding the shortcut cannot imply feature removal.
+                    description={t(
+                      'auto.components.settings.AppearancePane.61d842eca0',
+                      'Orca Mobile stays in Toolbox when hidden from the sidebar.'
+                    )}
+                    checked={settings.showMobileButton === true}
+                    onChange={() =>
+                      updateSettings({ showMobileButton: settings.showMobileButton !== true })
+                    }
+                  />
+                </SearchableSetting>
+              ) : null}
 
               <SearchableSetting
                 title={getShowPinnedWorktreesInGroupsEntry().title}

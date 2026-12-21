@@ -54,6 +54,7 @@ import {
   aiVaultWorktreeCompactPath,
   type AiVaultSessionWorktreeInfo
 } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-worktree'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 export function SessionInlineDetails({
   id,
@@ -297,7 +298,9 @@ export function SessionInlineDetails({
             <WorktreeMetadataLines worktreeInfo={worktreeInfo} vaultScope={vaultScope} />
           </SessionReceiptSection>
         ) : null}
-        <SessionAccountSection accountLabel={accountLabel} />
+        {PERSONAL_PHASE1_SURFACES.aiProviderAccounts && (
+          <SessionAccountSection accountLabel={accountLabel} />
+        )}
       </div>
     </div>
   )
@@ -311,13 +314,12 @@ function ConversationTurnCard({
   text: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const isUserTurn = role === 'user'
 
   return (
     <div
       className={cn(
         'rounded-md border px-2.5 py-2',
-        isUserTurn
+        role === 'user'
           ? 'border-border/70 bg-foreground/[0.04]'
           : 'border-sidebar-border/70 bg-sidebar-accent/25'
       )}
@@ -398,21 +400,19 @@ function SessionDetailEmptyState({ message }: { message: string }): React.JSX.El
   )
 }
 
+const CONVERSATION_ROLE_LABELS: Record<string, readonly [string, string]> = {
+  user: ['auto.components.right.sidebar.AiVaultSessionDetails.userRole', 'You'],
+  assistant: ['auto.components.right.sidebar.AiVaultSessionDetails.agentRole', 'Agent'],
+  tool: ['auto.components.right.sidebar.AiVaultSessionDetails.toolRole', 'Tool'],
+  system: ['auto.components.right.sidebar.AiVaultSessionDetails.systemRole', 'System']
+}
+
 function conversationRoleLabel(
   role: AiVaultSession['previewMessages'][number]['role'],
   t: Translate = translate
 ): string {
-  if (role === 'user') {
-    return t('auto.components.right.sidebar.AiVaultSessionDetails.userRole', 'You')
-  }
-  if (role === 'assistant') {
-    return t('auto.components.right.sidebar.AiVaultSessionDetails.agentRole', 'Agent')
-  }
-  if (role === 'tool') {
-    return t('auto.components.right.sidebar.AiVaultSessionDetails.toolRole', 'Tool')
-  }
-  if (role === 'system') {
-    return t('auto.components.right.sidebar.AiVaultSessionDetails.systemRole', 'System')
-  }
-  return t('auto.components.right.sidebar.AiVaultSessionDetails.sessionRole', 'Session')
+  const entry = CONVERSATION_ROLE_LABELS[role]
+  return entry
+    ? t(entry[0], entry[1])
+    : t('auto.components.right.sidebar.AiVaultSessionDetails.sessionRole', 'Session')
 }

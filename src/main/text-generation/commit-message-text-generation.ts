@@ -15,6 +15,11 @@ import {
 } from '../../shared/source-control/ai/source-control-ai-operation-resolution'
 import type { AiTextOperation } from '../../shared/source-control/ai/settings/source-control-ai-settings-types'
 import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
+import { isCustomAgentId } from '../../shared/source-control/ai/generation/commit-message-agent-spec'
+import {
+  isSupportedPersonalTuiAgent,
+  unsupportedPersonalAgentMessage
+} from '../../shared/personal/phase1-surface-policy'
 import {
   discoverModelsLocal,
   type CommitMessageModelDiscoveryLocalOptions
@@ -58,6 +63,16 @@ export function resolveCommitMessageSettings(
     operation,
     discoveryHostKey
   })
+  if (
+    resolved.ok &&
+    !isCustomAgentId(resolved.value.params.agentId) &&
+    !isSupportedPersonalTuiAgent(resolved.value.params.agentId)
+  ) {
+    return {
+      ok: false,
+      error: unsupportedPersonalAgentMessage(resolved.value.params.agentId)
+    }
+  }
   return resolved.ok ? { ok: true, params: resolved.value.params } : resolved
 }
 
@@ -67,6 +82,9 @@ export function discoverCommitMessageModelsLocal(
   agentCommandOverride?: string,
   options: CommitMessageModelDiscoveryLocalOptions = {}
 ): Promise<DiscoverCommitMessageModelsResult> {
+  if (!isSupportedPersonalTuiAgent(agentId)) {
+    return Promise.resolve({ success: false, error: unsupportedPersonalAgentMessage(agentId) })
+  }
   return discoverModelsWithHostCache({ agentId, agentCommandOverride, env, options }, async () => {
     // Pickers list models on open, which is not a start: a stopped distro keeps its seed list (E9).
     const refused = options.wslDistro ? await wslDiscoveryRefusal(options.wslDistro) : null
@@ -107,11 +125,23 @@ export function cancelGeneratePullRequestFieldsLocal(cwd: string): void {
   cancelLocalGeneration('pull-request-fields', cwd)
 }
 
+function unsupportedGenerationParamsError(
+  params: ResolvedSourceControlAiGenerationParams
+): string | null {
+  return !isCustomAgentId(params.agentId) && !isSupportedPersonalTuiAgent(params.agentId)
+    ? unsupportedPersonalAgentMessage(params.agentId)
+    : null
+}
+
 export function generateCommitMessageFromContext(
   context: CommitMessageDraftContext,
   params: ResolvedSourceControlAiGenerationParams,
   target: CommitMessageGenerationTarget
 ): Promise<GenerateCommitMessageResult> {
+  const unsupported = unsupportedGenerationParamsError(params)
+  if (unsupported) {
+    return Promise.resolve({ success: false, error: unsupported })
+  }
   return generateCommitMessage({ context, params, target, spawnAgent: spawnSourceControlAgent })
 }
 
@@ -120,6 +150,10 @@ export function generatePullRequestFieldsFromContext(
   params: ResolvedSourceControlAiGenerationParams,
   target: CommitMessageGenerationTarget
 ): Promise<GeneratePullRequestFieldsResult> {
+  const unsupported = unsupportedGenerationParamsError(params)
+  if (unsupported) {
+    return Promise.resolve({ success: false, error: unsupported })
+  }
   return generatePullRequestFields({ context, params, target, spawnAgent: spawnSourceControlAgent })
 }
 
@@ -128,6 +162,10 @@ export function generateBranchNameFromContext(
   params: ResolvedSourceControlAiGenerationParams,
   target: CommitMessageGenerationTarget
 ): Promise<GenerateBranchNameResult> {
+  const unsupported = unsupportedGenerationParamsError(params)
+  if (unsupported) {
+    return Promise.resolve({ success: false, error: unsupported })
+  }
   return generateBranchName({ context, params, target, spawnAgent: spawnSourceControlAgent })
 }
 
@@ -137,6 +175,10 @@ export function generateConversationNameFromContext(
   target: CommitMessageGenerationTarget,
   shouldExecute?: () => boolean
 ): Promise<GenerateConversationNameResult> {
+  const unsupported = unsupportedGenerationParamsError(params)
+  if (unsupported) {
+    return Promise.resolve({ success: false, error: unsupported })
+  }
   return generateConversationName({
     context,
     params,

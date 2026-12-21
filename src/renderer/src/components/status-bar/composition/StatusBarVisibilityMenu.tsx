@@ -229,16 +229,18 @@ export function StatusBarVisibilityMenu({
             </DropdownMenuCheckboxItem>
           </>
         ) : null}
-        <DropdownMenuCheckboxItem
-          checked={statusBarItems.includes('ssh')}
-          onCheckedChange={() => {
-            recordFeatureInteraction('ssh')
-            toggleStatusBarItem('ssh')
-          }}
-        >
-          <Server className="size-3.5" />
-          {t('auto.components.status.bar.StatusBar.24ac89df1a', 'Remote Hosts')}
-        </DropdownMenuCheckboxItem>
+        {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? (
+          <DropdownMenuCheckboxItem
+            checked={statusBarItems.includes('ssh')}
+            onCheckedChange={() => {
+              recordFeatureInteraction('ssh')
+              toggleStatusBarItem('ssh')
+            }}
+          >
+            <Server className="size-3.5" />
+            {t('auto.components.status.bar.StatusBar.24ac89df1a', 'Remote Hosts')}
+          </DropdownMenuCheckboxItem>
+        ) : null}
         <DropdownMenuCheckboxItem
           checked={statusBarItems.includes('resource-usage')}
           onCheckedChange={() => {

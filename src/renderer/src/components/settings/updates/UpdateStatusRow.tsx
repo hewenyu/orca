@@ -161,7 +161,9 @@ export function UpdateStatusRow({
           )}
         >
           <span className="shrink-0">
-            {t('settings.general.about.version', 'Orca {{version}}', { version: version.semver })}
+            {t('settings.general.about.version', 'Orca Personal {{version}}', {
+              version: version.semver
+            })}
           </span>
           {version.suffix ? <span className="min-w-0 truncate">{version.suffix}</span> : null}
         </div>
@@ -394,7 +396,7 @@ function UpdateStatusAction({
           className="h-7"
           onClick={() => void window.api.app.quit().catch(console.error)}
         >
-          {t('updates.installOnQuit.quit', 'Quit Orca')}
+          {t('updates.installOnQuit.quit', 'Quit Orca Personal')}
         </Button>
       )
   }

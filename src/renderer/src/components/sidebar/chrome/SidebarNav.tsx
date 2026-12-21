@@ -20,10 +20,14 @@ import { selectAppRailVisible } from '../../app-rail/app-rail-layout'
 import { useCurrentWindowProjectClaim } from '@/lib/workspace/ownership/window-ownership-client'
 import { findProjectWindowRepo } from '@/lib/workspace/creation/project-window-create-target'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
 ): boolean {
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return false
+  }
   // Default-off: existing profiles without a choice were migrated to an explicit true on load.
   return settings?.showMobileButton === true
 }
@@ -142,12 +146,16 @@ const SidebarNav = React.memo(function SidebarNav({
             ? t('sidebar.projectWindow.searchProject', 'Search {{project}}', {
                 project: projectName
               })
-            : botsEnabled
-              ? t('bots.palette.sidebarSearchLabel', 'Search bots, workspaces, and browser tabs')
-              : t(
-                  'auto.components.sidebar.SidebarNav.0c3395fd32',
-                  'Search worktrees and browser tabs'
-                )
+            : PERSONAL_PHASE1_SURFACES.embeddedBrowser
+              ? botsEnabled
+                ? t('bots.palette.sidebarSearchLabel', 'Search bots, workspaces, and browser tabs')
+                : t(
+                    'auto.components.sidebar.SidebarNav.0c3395fd32',
+                    'Search worktrees and browser tabs'
+                  )
+              : botsEnabled
+                ? t('bots.palette.sidebarSearchLabelNoBrowser', 'Search bots and workspaces')
+                : t('auto.components.sidebar.SidebarNav.searchWorktrees', 'Search worktrees')
         }
         className="group flex w-full items-center gap-2 rounded-md bg-worktree-sidebar-foreground/5 px-2 py-1.5 text-left text-[13px] font-medium tracking-tight text-worktree-sidebar-foreground/60 transition-colors hover:bg-worktree-sidebar-foreground/8"
       >

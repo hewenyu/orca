@@ -11,6 +11,7 @@ import {
   type LocalBuildCompatibility
 } from '../../shared/remote-runtime/orcad-distribution/local-build-compatibility'
 import { isValidAppVersion } from '../../shared/app-lifecycle/identity/app-version'
+import { PERSONAL_BRAND } from '../../shared/app-lifecycle/identity/personal-brand'
 
 const MAX_MANIFEST_BYTES = 256 * 1024
 const MAX_COMPATIBILITY_BYTES = 64 * 1024
@@ -111,13 +112,11 @@ async function assertContainedRegularFile(rootPath: string, filePath: string): P
   }
 }
 
-function extractCompatibility(zipFile: FileHandle): Promise<string> {
+function extractCompatibilityEntry(zipFile: FileHandle, entryPath: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(
-      '/usr/bin/unzip',
-      ['-p', '/dev/fd/3', `Orca.app/Contents/Resources/${LOCAL_BUILD_COMPATIBILITY_FILENAME}`],
-      { stdio: ['ignore', 'pipe', 'ignore', zipFile.fd] }
-    )
+    const child = spawn('/usr/bin/unzip', ['-p', '/dev/fd/3', entryPath], {
+      stdio: ['ignore', 'pipe', 'ignore', zipFile.fd]
+    })
     const chunks: Buffer[] = []
     let outputBytes = 0
     let outputError: Error | null = null
@@ -147,6 +146,22 @@ function extractCompatibility(zipFile: FileHandle): Promise<string> {
       }
     })
   })
+}
+
+async function extractCompatibility(zipFile: FileHandle): Promise<string> {
+  const candidates = [
+    `${PERSONAL_BRAND.productName}.app/Contents/Resources/${LOCAL_BUILD_COMPATIBILITY_FILENAME}`,
+    `Orca.app/Contents/Resources/${LOCAL_BUILD_COMPATIBILITY_FILENAME}`
+  ]
+  let lastError: unknown
+  for (const entryPath of candidates) {
+    try {
+      return await extractCompatibilityEntry(zipFile, entryPath)
+    } catch (error) {
+      lastError = error
+    }
+  }
+  throw lastError
 }
 
 async function readCompatibility(zipFile: FileHandle): Promise<LocalBuildCompatibility> {

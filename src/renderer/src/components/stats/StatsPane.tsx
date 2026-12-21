@@ -4,10 +4,8 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { StatCard } from './StatCard'
 import { ClaudeUsagePane } from './ClaudeUsagePane'
 import { CodexUsagePane } from './CodexUsagePane'
-import { GrokUsagePane } from './GrokUsagePane'
-import { OpenCodeUsagePane } from './OpenCodeUsagePane'
-import { MuseUsagePane } from './MuseUsagePane'
 import { UsageOverviewPane } from './UsageOverviewPane'
+import { isSupportedPersonalTuiAgent } from '../../../../shared/personal/phase1-surface-policy'
 import {
   StatsHostCaption,
   StatsHostScope,
@@ -71,46 +69,30 @@ function formatTrackingSince(
   })
 }
 
-type UsageTab = 'overview' | 'claude' | 'codex' | 'opencode' | 'muse' | 'grok'
+type UsageTab = 'overview' | 'claude' | 'codex'
 
-const USAGE_ANALYTICS_OPTIONS = [
-  {
-    id: 'overview',
-    get label() {
-      return translate('auto.components.stats.StatsPane.b2cf4310ce', 'Overview')
+const USAGE_ANALYTICS_OPTIONS = (
+  [
+    {
+      id: 'overview',
+      get label() {
+        return translate('auto.components.stats.StatsPane.b2cf4310ce', 'Overview')
+      }
+    },
+    {
+      id: 'claude',
+      get label() {
+        return translate('auto.components.stats.StatsPane.85457c02fe', 'Claude')
+      }
+    },
+    {
+      id: 'codex',
+      get label() {
+        return translate('auto.components.stats.StatsPane.7d26110cea', 'Codex')
+      }
     }
-  },
-  {
-    id: 'claude',
-    get label() {
-      return translate('auto.components.stats.StatsPane.85457c02fe', 'Claude')
-    }
-  },
-  {
-    id: 'codex',
-    get label() {
-      return translate('auto.components.stats.StatsPane.7d26110cea', 'Codex')
-    }
-  },
-  {
-    id: 'opencode',
-    get label() {
-      return translate('auto.components.stats.StatsPane.1e696db2f6', 'OpenCode')
-    }
-  },
-  {
-    id: 'muse',
-    get label() {
-      return translate('auto.lib.agent.catalog.muse_label', 'Muse')
-    }
-  },
-  {
-    id: 'grok',
-    get label() {
-      return translate('auto.components.stats.StatsPane.grokUsageTab', 'Grok')
-    }
-  }
-] as const satisfies readonly { id: UsageTab; label: string }[]
+  ] as const satisfies readonly { id: UsageTab; label: string }[]
+).filter((option) => option.id === 'overview' || isSupportedPersonalTuiAgent(option.id))
 
 function UsageAnalyticsOptionIcon({ tab }: { tab: UsageTab }): React.JSX.Element {
   if (tab === 'overview') {
@@ -153,10 +135,7 @@ function StatsPaneContent({
   const fetchStatsSummary = appStoreActions.fetchStatsSummary
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
   const [activeUsageTab, setActiveUsageTab] = useState<UsageTab>('overview')
-  // Grok credits come from this computer's status bar, so a remote host has no Grok tab.
-  const usageOptions = hostName
-    ? USAGE_ANALYTICS_OPTIONS.filter((option) => option.id !== 'grok')
-    : USAGE_ANALYTICS_OPTIONS
+  const usageOptions = USAGE_ANALYTICS_OPTIONS
   const activeUsageOption =
     usageOptions.find((option) => option.id === activeUsageTab) ?? usageOptions[0]
 
@@ -265,14 +244,8 @@ function StatsPaneContent({
             <UsageOverviewPane />
           ) : activeUsageTab === 'claude' ? (
             <ClaudeUsagePane />
-          ) : activeUsageTab === 'codex' ? (
-            <CodexUsagePane />
-          ) : activeUsageTab === 'opencode' ? (
-            <OpenCodeUsagePane />
-          ) : activeUsageTab === 'muse' ? (
-            <MuseUsagePane />
           ) : (
-            <GrokUsagePane />
+            <CodexUsagePane />
           )}
         </div>
       </div>

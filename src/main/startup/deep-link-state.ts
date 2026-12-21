@@ -1,3 +1,4 @@
+import { PERSONAL_BRAND } from '../../shared/app-lifecycle/identity/personal-brand'
 import {
   formatBotAccessRequestDeepLink,
   formatBotDeepLink,
@@ -133,11 +134,11 @@ export class DeepLinkState {
     const accessRequest = this.consumeAccessRequest()
     const botShareId = this.consumeBotShare()
     return [
-      ...(shareId ? [`orca://skills/share/${shareId}`] : []),
+      ...(shareId ? [`${PERSONAL_BRAND.protocolScheme}://skills/share/${shareId}`] : []),
       ...(bot ? [formatBotDeepLink(bot)] : []),
       ...connectorLinks.map(formatConnectorLinkDeepLink),
       ...(accessRequest ? [formatBotAccessRequestDeepLink(accessRequest)] : []),
-      ...(botShareId ? [`orca://bots/share/${botShareId}`] : [])
+      ...(botShareId ? [`${PERSONAL_BRAND.protocolScheme}://bots/share/${botShareId}`] : [])
     ]
   }
 }

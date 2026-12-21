@@ -11,6 +11,29 @@ import {
   CreateAgentSessionParams,
   EnsureAgentSessionParams
 } from '../../../../../shared/rpc-contract/terminal/agent-session-params'
+import { OrchestrationError } from '../../../orchestration/orchestration-error'
+import { resolveLayer2WorkerCallerDispatch } from '../orchestration/two-layer-caller-guard'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+import {
+  NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+  NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS,
+  STRICT_TWO_LAYER_MAX_DEPTH,
+  nestedWorkerDepthExceededMessage
+} from '../../../../../shared/orchestration/workers/nested-worker-depth'
+
+function assertNotLayer2WorkerAgentSessionCaller(context: RpcContext): void {
+  if (PERSONAL_PHASE1_SURFACES.nestedLayer3Orchestration) {
+    return
+  }
+  const workerDispatch = resolveLayer2WorkerCallerDispatch(context)
+  if (workerDispatch) {
+    throw new OrchestrationError(
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+      nestedWorkerDepthExceededMessage(workerDispatch.depth + 1, STRICT_TWO_LAYER_MAX_DEPTH),
+      { effectsApplied: false, nextSteps: [...NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS] }
+    )
+  }
+}
 
 async function callerContext(
   context: RpcContext,
@@ -53,11 +76,13 @@ export const AGENT_SESSION_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: EnsureAgentSessionParams,
-    handler: async (params, context) =>
-      context.runtime.ensureAgentSession(
+    handler: async (params, context) => {
+      assertNotLayer2WorkerAgentSessionCaller(context)
+      return context.runtime.ensureAgentSession(
         withExecutionHostAgentPresentation(params, context.clientKind),
         await callerContext(context, 'worktree' in params ? params.worktree : undefined)
       )
+    }
   }),
   defineLayoutWriteMethod({
     name: 'terminal.createAgentSession',
@@ -66,6 +91,7 @@ export const AGENT_SESSION_METHODS = [
     share: 'not-shared',
     params: CreateAgentSessionParams,
     handler: async (params, context) => {
+      assertNotLayer2WorkerAgentSessionCaller(context)
       assertOperationTimestampWithinFutureSkew(params.clientOperationId)
       return context.runtime.createAgentSession(
         withExecutionHostAgentPresentation(params, context.clientKind),

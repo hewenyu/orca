@@ -68,7 +68,7 @@ export function OrchestrationHostWorkerSettings({
         label={getNestedWorkerDepthTitle(t)}
         description={t(
           'components.settings.orchestration.strictTwoLayerLocked',
-          'Locked to 1 by Orca Personal strict two-layer topology (Layer 1 Dictator -> Layer 2 Workers; Layer 3 sub-workers disabled).'
+          'Locked to 1 by Orca Personal strict two-layer topology (Layer 1 Dictator -> Layer 2 Workers; blocks Orca-layer Layer 3 nesting only—harness-native internal subagents remain allowed).'
         )}
         value={STRICT_TWO_LAYER_MAX_DEPTH}
         min={STRICT_TWO_LAYER_MAX_DEPTH}

@@ -46,6 +46,7 @@ import { reportProfileStateSaveDelay } from './profile-startup/profile-state-sav
 import { loadWslMappedDriveStartup } from '../wsl/filesystem/wsl-mapped-drive-startup'
 import { startWslMoveStartupIfNeeded } from './wsl-move-startup-probe'
 import { getWindowsNotificationAppUserModelId } from '../notifications/windows-notification-app-user-model-id'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 export async function initializeReadyFoundation(): Promise<void> {
   logStartupMilestone('app-ready')
@@ -191,7 +192,7 @@ export async function initializeReadyFoundation(): Promise<void> {
   await classifyProjectDrives(store)
   hangWatchdog?.setMenuBarIconSetting(nativeSettings.getSettings().showMenuBarIcon !== false)
   // SSH users keep ssh2 loaded before interactive use, as before #35731; others load it on first connect.
-  if (store.getSshTargets().length > 0) {
+  if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && store.getSshTargets().length > 0) {
     void import('../ssh/authentication/ssh2-module-load').then(({ preloadSsh2 }) => preloadSsh2())
   }
   setNodeDistMirrorSettingReader(() => store.getSettings().nodeDistMirrorUrl)
@@ -311,14 +312,14 @@ export async function initializeReadyFoundation(): Promise<void> {
   installPreviewProtocolHandlers()
   registerLazyDocPreviewGrantHandlers()
   // Session setup needs the extension support decision before loading profiles.
-  await initializeBrowserExtensionSupportIfEnabled({
-    enabled: nativeSettings.getSettings().browserExtensionsEnabled !== false,
-    savedBrowserTabs: store
-  })
-  await startDesktopBrowserHub({
-    orcaProfileId: profile.profile.id,
-    profileDirectory: profile.profileDirectory,
-    nativeSettings,
-    store
-  })
+  if (PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+    const enabled = nativeSettings.getSettings().browserExtensionsEnabled !== false
+    await initializeBrowserExtensionSupportIfEnabled({ enabled, savedBrowserTabs: store })
+    await startDesktopBrowserHub({
+      orcaProfileId: profile.profile.id,
+      profileDirectory: profile.profileDirectory,
+      nativeSettings,
+      store
+    })
+  }
 }

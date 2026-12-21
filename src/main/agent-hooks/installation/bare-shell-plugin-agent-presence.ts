@@ -1,11 +1,14 @@
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
+import { isSupportedPersonalTuiAgent } from '../../../shared/personal/phase1-surface-policy'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { withTimeout } from '../../../shared/concurrency/promise-timeout-fallback'
 import { detectLocalTuiAgentCliPresence } from './local-agent-cli-presence'
 
 /** Agents whose plugins a plain shell may install, for a CLI the user types later. */
-const BARE_SHELL_PLUGIN_AGENTS = ['opencode', 'opencode2', 'pi', 'omp'] as const
+const BARE_SHELL_PLUGIN_AGENTS = (['opencode', 'opencode2', 'pi', 'omp'] as const).filter(
+  isSupportedPersonalTuiAgent
+)
 
 const PRESENCE_TTL_MS = 30_000
 const FIRST_PROBE_WAIT_MS = 200
@@ -35,6 +38,9 @@ async function detect(settings: OverrideSettings): Promise<ReadonlySet<TuiAgent>
 export function detectBareShellPluginAgentsOnPath(
   settings: OverrideSettings
 ): Promise<ReadonlySet<TuiAgent>> {
+  if (BARE_SHELL_PLUGIN_AGENTS.length === 0) {
+    return Promise.resolve(new Set<TuiAgent>())
+  }
   const key = JSON.stringify(BARE_SHELL_PLUGIN_AGENTS.map((a) => settings?.agentCmdOverrides?.[a]))
   const now = Date.now()
   if (!cached || cached.key !== key || now - cached.at > PRESENCE_TTL_MS) {

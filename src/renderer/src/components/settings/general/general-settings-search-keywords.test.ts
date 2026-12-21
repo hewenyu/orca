@@ -14,6 +14,7 @@ import {
 import { getFloatingWorkspaceSearchEntries } from '../floating-workspaces/floating-workspace-search'
 import { getInputPaneSearchEntries } from '../input/input-search'
 import { isLocalNotificationsPaneVisible } from '../notifications/notifications-search'
+import { isSettingsSectionStrippedInPhase1 } from '../../../../../shared/personal/phase1-surface-policy'
 import { buildSettingsNavigationMetadata } from '../navigation/useSettingsNavigationMetadata'
 import { matchesSettingsSearch } from '../search/settings-search'
 import {
@@ -169,13 +170,13 @@ describe('Remaining settings search keywords and gates across locales', () => {
       )
     ).toBe(false)
 
-    // ZCode CLI setup: gated by showZcodeCliSetup (defaults to !isWebClient)
+    // ZCode CLI setup: gated by showZcodeCliSetup (defaults to !isWebClient), omitted when accounts is stripped
     expect(
       matchesSettingsSearch(
         'GLM mit ZCode verwenden',
         getSectionEntries('accounts', { isWebClient: false })
       )
-    ).toBe(true)
+    ).toBe(!isSettingsSectionStrippedInPhase1('accounts'))
     expect(
       matchesSettingsSearch(
         'GLM mit ZCode verwenden',
@@ -345,7 +346,9 @@ describe('Remaining settings search keywords and gates across locales', () => {
           runtimeEnvironments
         })
       }).find((section) => section.id === 'accounts')?.searchEntries ?? []
-    expect(matchesSettingsSearch('GLM mit ZCode verwenden', wslAccountsEntries)).toBe(true)
+    expect(matchesSettingsSearch('GLM mit ZCode verwenden', wslAccountsEntries)).toBe(
+      !isSettingsSectionStrippedInPhase1('accounts')
+    )
 
     const defaultRemoteAccountsEntries =
       buildSettingsNavigationMetadata({

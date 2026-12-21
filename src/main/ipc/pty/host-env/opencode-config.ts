@@ -11,6 +11,7 @@ import { restoreOrStripOverlayEnv } from '../../../../shared/agent-launch/startu
 import { selectOpenCodeHookAgent } from '../../../../shared/agent-launch/startup/opencode-launch-command'
 import { isTuiAgentEnabled } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
 import { resolveOpenCodeConfigDirectory } from '../../../../shared/agent-launch/plugins/opencode/opencode-config-directory'
+import { isSupportedPersonalTuiAgent } from '../../../../shared/personal/phase1-surface-policy'
 import { readSessionShellStartupEnvVar } from '../../../pty/shell-startup/shell-startup-env'
 import type { BuildPtyHostEnvOptions } from './types'
 
@@ -35,8 +36,12 @@ export function captureOpenCodeSourceConfig(
     }
   }
   // A daemon or sibling shell can retain a retired path that main no longer sees.
-  openCodeHookService.refreshLegacySharedPlugin()
-  openCode2HookService.refreshLegacySharedPlugin()
+  if (isSupportedPersonalTuiAgent('opencode')) {
+    openCodeHookService.refreshLegacySharedPlugin()
+  }
+  if (isSupportedPersonalTuiAgent('opencode2')) {
+    openCode2HookService.refreshLegacySharedPlugin()
+  }
   const directory = resolveOpenCodeSourceConfigDir(env, inheritedEnv)
   return { inheritedEnv, directory: isLegacyDirectory(directory) ? undefined : directory }
 }
@@ -60,7 +65,9 @@ export function applyOpenCodeStatusPluginEnv(
     options.launchAgent,
     command,
     (candidate) =>
-      options.agentStatusHooksEnabled && isTuiAgentEnabled(candidate, options.disabledTuiAgents),
+      isSupportedPersonalTuiAgent(candidate) &&
+      options.agentStatusHooksEnabled &&
+      isTuiAgentEnabled(candidate, options.disabledTuiAgents),
     (candidate) => options.agentsOnPath?.has(candidate) === true
   )
   restoreOrStripOverlayEnv(

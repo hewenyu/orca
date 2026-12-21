@@ -189,12 +189,15 @@ const rootPackageVersion = JSON.parse(
   readFileSync(join(__dirname, '..', 'package.json'), 'utf8')
 ).version
 const isWindowsBuild = isWindowsElectronBuilderTarget()
-const extraMetadata = buildElectronBuilderExtraMetadata({
-  versionOverride: devChannelBuildVersion ?? localBuildVersion,
-  packageVersion: rootPackageVersion,
-  isWindowsBuild,
-  windowsSigningProvider: process.env.ORCA_WINDOWS_SIGNING_PROVIDER
-})
+const extraMetadata = {
+  ...buildElectronBuilderExtraMetadata({
+    versionOverride: devChannelBuildVersion ?? localBuildVersion,
+    packageVersion: rootPackageVersion,
+    isWindowsBuild,
+    windowsSigningProvider: process.env.ORCA_WINDOWS_SIGNING_PROVIDER
+  }),
+  name: personalBrand.userDataDirName
+}
 // Separate dev-channel repos: 24 hourly tags/day would evict stable/RC from the ten-entry release feed; isolate adhoc from hourly subscribers too.
 const devChannelRepo = isHourlyChannel
   ? 'orca-personal-hourly'
@@ -332,35 +335,24 @@ const windowsRuntimeResources = existsSync(
 
 // Shared with the terminal host helper so its purpose strings cannot drift from the app's.
 const macUsageDescriptions = {
-  NSAppleEventsUsageDescription:
-    'Orca allows terminal-launched developer tools to automate local apps when you request it.',
-  NSBluetoothAlwaysUsageDescription:
-    'Orca allows terminal-launched developer tools to access Bluetooth devices when you request it.',
-  NSBluetoothPeripheralUsageDescription:
-    'Orca allows terminal-launched developer tools to access Bluetooth devices when you request it.',
-  NSCalendarsUsageDescription:
-    'Orca allows terminal-launched developer tools to access your calendars when you request it.',
-  NSCalendarsFullAccessUsageDescription:
-    'Orca allows terminal-launched developer tools to access your calendars when you request it.',
-  NSCameraUsageDescription: "Application requests access to the device's camera.",
-  NSContactsUsageDescription:
-    'Orca allows terminal-launched developer tools to access your contacts when you request it.',
-  NSLocationUsageDescription:
-    'Orca allows terminal-launched developer tools to access location when you request it.',
-  NSLocalNetworkUsageDescription:
-    'Orca allows terminal-launched developer tools to discover and connect to local development servers when you request it.',
-  NSMicrophoneUsageDescription: "Application requests access to the device's microphone.",
-  NSRemindersUsageDescription:
-    'Orca allows terminal-launched developer tools to access your reminders when you request it.',
-  NSRemindersFullAccessUsageDescription:
-    'Orca allows terminal-launched developer tools to access your reminders when you request it.',
-  NSAudioCaptureUsageDescription:
-    'Orca allows terminal-launched developer tools to capture desktop audio when you request it.',
+  NSAppleEventsUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to automate local apps when you request it.`,
+  NSBluetoothAlwaysUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access Bluetooth devices when you request it.`,
+  NSBluetoothPeripheralUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access Bluetooth devices when you request it.`,
+  NSCalendarsUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access your calendars when you request it.`,
+  NSCalendarsFullAccessUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access your calendars when you request it.`,
+  NSCameraUsageDescription: `${personalBrand.productName} requests access to the device's camera.`,
+  NSContactsUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access your contacts when you request it.`,
+  NSLocationUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access location when you request it.`,
+  NSLocalNetworkUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to discover and connect to local development servers when you request it.`,
+  NSMicrophoneUsageDescription: `${personalBrand.productName} requests access to the device's microphone.`,
+  NSRemindersUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access your reminders when you request it.`,
+  NSRemindersFullAccessUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access your reminders when you request it.`,
+  NSAudioCaptureUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to capture desktop audio when you request it.`,
   NSBonjourServices: ['_http._tcp', '_https._tcp'],
   ...MACOS_FOLDER_USAGE_DESCRIPTIONS
 }
-// Developer ID team that signs every release-channel mac build.
-const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
+// Developer ID team that signs release-channel mac builds when explicitly configured.
+const ORCA_MAC_TEAM_ID = (process.env.ORCA_MAC_TEAM_ID ?? '').trim()
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
@@ -1317,7 +1309,7 @@ async function packageMacTerminalHost(appPath, context) {
     appPath,
     arch,
     usageDescriptions: macUsageDescriptions,
-    expectedTeamId: isMacRelease ? ORCA_MAC_TEAM_ID : null
+    expectedTeamId: isMacRelease && ORCA_MAC_TEAM_ID ? ORCA_MAC_TEAM_ID : null
   })
 }
 

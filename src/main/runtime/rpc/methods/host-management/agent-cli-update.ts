@@ -4,6 +4,10 @@ import { getPublishedHostDescriptor } from '../../../hosts/platform-probe/host-d
 import { captureAgentCliPolicy } from '../../../../orca-profiles/cloud-auth/active-team-capabilities'
 import { AGENT_CLI_UPDATE_FINISH_EVENT_CLIENT_CAPABILITY } from '../../../../../shared/agent-launch/installation/agent-cli-update'
 import {
+  isSupportedPersonalTuiAgent,
+  unsupportedPersonalAgentMessage
+} from '../../../../../shared/personal/phase1-surface-policy'
+import {
   AgentCliConsentGetParams,
   AgentCliConsentSetParams,
   AgentCliAutoPlanParams,
@@ -91,6 +95,9 @@ export const AGENT_CLI_UPDATE_METHODS = [
     share: 'not-shared',
     params: AgentCliAutoRunParams,
     handler: async (params, { runtime }) => {
+      if (!isSupportedPersonalTuiAgent(params.agent)) {
+        throw new Error(unsupportedPersonalAgentMessage(params.agent))
+      }
       const fence = captureAgentCliPolicy()
       return (await runtime.agentCliAutoUpdate().get()).autoRun(params, fence)
     }
@@ -147,9 +154,10 @@ export const AGENT_CLI_UPDATE_METHODS = [
           cancelWait.abort()
         }
       }
+      const supportedAgents = agents?.filter(isSupportedPersonalTuiAgent)
       const check = checkAgentCliUpdates(
         runtime.requireStore().getSettings(),
-        agents,
+        supportedAgents,
         refreshModelList || waitForRunningUpdatesMs !== undefined
           ? {
               ...(refreshModelList ? { refreshModelList: true } : {}),
@@ -167,8 +175,12 @@ export const AGENT_CLI_UPDATE_METHODS = [
     permission: 'host-admin',
     share: 'not-shared',
     params: AgentCliUpdateRunParams,
-    handler: ({ agent }, { runtime }) =>
-      runAgentCliUpdate(agent, runtime.requireStore().getSettings())
+    handler: ({ agent }, { runtime }) => {
+      if (!isSupportedPersonalTuiAgent(agent)) {
+        return { ok: false, output: unsupportedPersonalAgentMessage(agent) }
+      }
+      return runAgentCliUpdate(agent, runtime.requireStore().getSettings())
+    }
   }),
   // Names each agent whose update finished, so every client checks again.
   defineStreamingMethod({

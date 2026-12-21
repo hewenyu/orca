@@ -42,14 +42,14 @@ import type {
   WorkspacePortScanResult
 } from '../../../../shared/workspace/ports/workspace-ports'
 import type { LocalhostWorktreeLabelRoute } from '../../../../shared/workspace/ports/localhost-worktree-labels'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
+import {
+  formatWorkspacePortOpenFailure,
+  runWorkspacePortSystemBrowserOpener,
+  workspacePortTargetUnavailableReason
+} from './workspace-port-browser-open'
 
 const WORKSPACE_PORT_STOP_SETTLE_MS = 500
-function workspacePortTargetUnavailableReason(): string {
-  return translate(
-    'auto.lib.workspacePorts.targetUnavailable',
-    'Workspace ports are unavailable for this execution host.'
-  )
-}
 
 export function canStopWorkspacePort(
   port: WorkspacePort
@@ -113,7 +113,7 @@ export async function openWorkspacePortInBrowser(args: {
     localhostLabelRoute: args.localhostLabelRoute
   })
   const openInSystemBrowser =
-    args.openInOrcaBrowser === false
+    !PERSONAL_PHASE1_SURFACES.embeddedBrowser || args.openInOrcaBrowser === false
       ? portSystemBrowserOpener(
           url,
           args.runtimeTarget,
@@ -121,13 +121,7 @@ export async function openWorkspacePortInBrowser(args: {
         )
       : null
   if (openInSystemBrowser) {
-    try {
-      await openInSystemBrowser()
-      return { ok: true }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      return { ok: false, reason: message || 'Failed to open system browser.' }
-    }
+    return runWorkspacePortSystemBrowserOpener(openInSystemBrowser)
   }
 
   const executionHostId = getRuntimeTargetHostId(args.runtimeTarget)
@@ -191,6 +185,11 @@ async function openResolvedPort(
   },
   fromOwnerRouting: boolean
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
+  if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+    return runWorkspacePortSystemBrowserOpener(
+      portSystemBrowserOpener(url, args.runtimeTarget, worktreeId)
+    )
+  }
   const executionHostId = getRuntimeTargetHostId(args.runtimeTarget)
   // The browser itself supplies the initial surface, so activation must not spawn a shell.
   const activation = { executionHostId, providesInitialSurface: true, fromOwnerRouting }
@@ -217,8 +216,7 @@ async function openResolvedPort(
       })
       return { ok: true }
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      return { ok: false, reason: message || 'Failed to open remote browser.' }
+      return formatWorkspacePortOpenFailure(error, 'Failed to open remote browser.')
     }
   }
   try {
@@ -231,8 +229,7 @@ async function openResolvedPort(
     }
     return { ok: true }
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    return { ok: false, reason: message || 'Failed to open browser.' }
+    return formatWorkspacePortOpenFailure(error, 'Failed to open browser.')
   }
 }
 

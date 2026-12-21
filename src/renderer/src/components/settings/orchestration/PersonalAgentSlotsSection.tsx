@@ -49,6 +49,16 @@ export function PersonalAgentSlotsSection({
   const [draftModelLabel, setDraftModelLabel] = useState('')
   const [draftExtraArgs, setDraftExtraArgs] = useState('')
   const [draftNote, setDraftNote] = useState('')
+  const [nameDrafts, setNameDrafts] = useState<Record<string, string>>({})
+  const [extraArgsDrafts, setExtraArgsDrafts] = useState<Record<string, string>>({})
+
+  const parseExtraArgs = (raw: string): string[] =>
+    raw
+      .trim()
+      .split(/\s+/)
+      .filter((token) => token.length > 0)
+      .slice(0, 32)
+      .map((token) => token.slice(0, 240))
 
   const saveSlots = (next: AgentSlot[]): void => {
     void updateSettings({ personalAgentSlots: next })
@@ -58,10 +68,7 @@ export function PersonalAgentSlotsSection({
     const id = createNextSlotId(draftHarness, slots)
     const trimmedName =
       draftName.trim() || `${PERSONAL_HARNESS_CATALOG[draftHarness].displayName} (${id})`
-    const extraArgs = draftExtraArgs
-      .trim()
-      .split(/\s+/)
-      .filter((token) => token.length > 0)
+    const extraArgs = parseExtraArgs(draftExtraArgs)
     const nextSlot: AgentSlot = {
       id,
       name: trimmedName.slice(0, 80),
@@ -120,9 +127,10 @@ export function PersonalAgentSlotsSection({
           <Badge variant="outline">Layer 1 唯一独裁者 → Layer 2 一线节点</Badge>
         </div>
         <p className="text-xs text-muted-foreground">
-          支持为同一 Harness（AGY / Claude Code /
-          Codex）创建多个独立槽位，并用自然语言填写用户偏好备注。模型配置与鉴权由各 Harness
-          后台自行维护。
+          角色与底层 Harness/模型完全解耦：支持同 Harness 多实例独立派发（例如独裁者 AGY
+          派发独立审美审查 AGY），并可用自然语言填写偏好备注。严格两层仅禁止 Orca 层派生 Layer 3
+          嵌套与 L2↔L2 互聊，各 Harness 内部原生子代理在 Layer 2 任务内保持自由可用；模型与鉴权由各
+          Harness 后台自行维护。
         </p>
       </div>
 
@@ -173,16 +181,28 @@ export function PersonalAgentSlotsSection({
                 </div>
               </div>
 
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 <Input
-                  value={slot.name}
+                  value={nameDrafts[slot.id] ?? slot.name}
                   maxLength={80}
                   placeholder="槽位名称"
-                  onChange={(e) => handleUpdateSlot(slot, { name: e.target.value })}
+                  onChange={(e) => {
+                    const nextValue = e.target.value
+                    setNameDrafts((prev) => ({ ...prev, [slot.id]: nextValue }))
+                    if (nextValue.trim().length > 0) {
+                      handleUpdateSlot(slot, { name: nextValue })
+                    }
+                  }}
                   onBlur={(e) => {
                     const trimmed = e.target.value.trim()
-                    if (trimmed !== slot.name) {
-                      handleUpdateSlot(slot, { name: trimmed || slot.id })
+                    setNameDrafts((prev) => {
+                      const next = { ...prev }
+                      delete next[slot.id]
+                      return next
+                    })
+                    const fallback = trimmed || slot.id
+                    if (fallback !== slot.name) {
+                      handleUpdateSlot(slot, { name: fallback })
                     }
                   }}
                 />
@@ -215,6 +235,28 @@ export function PersonalAgentSlotsSection({
                       }
                     })
                   }
+                />
+                <Input
+                  value={extraArgsDrafts[slot.id] ?? slot.launchConfig?.extraArgs?.join(' ') ?? ''}
+                  placeholder="附加启动参数（空格分隔，可选）"
+                  onChange={(e) => {
+                    const raw = e.target.value
+                    setExtraArgsDrafts((prev) => ({ ...prev, [slot.id]: raw }))
+                    const extraArgs = parseExtraArgs(raw)
+                    handleUpdateSlot(slot, {
+                      launchConfig: {
+                        ...slot.launchConfig,
+                        extraArgs: extraArgs.length > 0 ? extraArgs : undefined
+                      }
+                    })
+                  }}
+                  onBlur={() => {
+                    setExtraArgsDrafts((prev) => {
+                      const next = { ...prev }
+                      delete next[slot.id]
+                      return next
+                    })
+                  }}
                 />
               </div>
 

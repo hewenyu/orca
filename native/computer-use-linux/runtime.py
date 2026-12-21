@@ -2215,7 +2215,7 @@ def temporary_x11_keymap(value, read_receipt):
 
     if Gdk is None and not value.isascii():
         raise RuntimeError("unsupported capability: synthetic Unicode text requires GDK on X11")
-    lock = open(os.path.join(os.environ["XDG_RUNTIME_DIR"], "orca-computer-keyboard.lock"), "a")
+    lock = open(os.path.join(os.environ["XDG_RUNTIME_DIR"], "orca-personal-computer-keyboard.lock"), "a")
     try:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

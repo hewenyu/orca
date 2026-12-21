@@ -1,5 +1,6 @@
 import { DASHBOARD_MAX_LAUNCH_WORKTREES } from '../../../shared/agent-status/presentation/dashboard-snapshot'
 import { isTuiAgent } from '../../../shared/agent-launch/catalog/tui-agent-config'
+import { isSupportedPersonalTuiAgent } from '../../../shared/personal/phase1-surface-policy'
 
 const MAX_ID_LENGTH = 4_096
 const MAX_AGENTS_PER_WORKTREE = 64
@@ -23,7 +24,7 @@ export function isDashboardLaunchOptions(value: unknown): boolean {
         isBoundedId(worktreeId) &&
         Array.isArray(agents) &&
         agents.length <= MAX_AGENTS_PER_WORKTREE &&
-        agents.every(isTuiAgent)
+        agents.every((agent) => isTuiAgent(agent) && isSupportedPersonalTuiAgent(agent))
     )
   )
 }

@@ -22,6 +22,11 @@ import {
   askedQuestionReceipt,
   waitForQuestionAnswer
 } from '../../../../orchestration/mailbox/questions/question-answer-delivery'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE,
+  remoteDispatchDisabledMessage
+} from '../../../../../../shared/personal/phase1-surface-policy'
 
 export const ORCHESTRATION_ASK_METHODS = [
   defineOrchestrationMethod({
@@ -80,6 +85,13 @@ export const ORCHESTRATION_ASK_METHODS = [
       }
       const remoteAttachment = paneKey ? db.findActiveRemoteAttachmentForPane(paneKey) : undefined
       if (remoteAttachment && paneKey) {
+        if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+          throw new OrchestrationError(
+            PHASE1_STRIPPED_SURFACE_CODE,
+            remoteDispatchDisabledMessage(),
+            { effectsApplied: false }
+          )
+        }
         rejectFederatedExplicitTarget(params, remoteAttachment.home_run_id)
         return askRemoteRunHome({
           params: { ...params, timeoutMs },

@@ -1,5 +1,6 @@
 import type { BrowserWindow } from 'electron'
 import { isAgentStatusState } from '../../shared/agent-status/contracts/agent-status-types'
+import { PERSONAL_BRAND } from '../../shared/app-lifecycle/identity/personal-brand'
 import {
   MAIN_WINDOW_KEY,
   type WorkspaceIdentity
@@ -62,8 +63,10 @@ export const clearWindowTitleAgentStatus = (paneKey: string): void =>
 
 const formatFullWindowBaseTitle = (windowKey: string, ownedTitle: string): string =>
   windowKey === MAIN_WINDOW_KEY || !ownedTitle || ownedTitle === windowKey
-    ? 'Orca'
-    : translateMain('menu.windowTitleFormat', '{{title}} — Orca', { title: ownedTitle })
+    ? PERSONAL_BRAND.productName
+    : translateMain('menu.windowTitleFormat', `{{title}} — ${PERSONAL_BRAND.productName}`, {
+        title: ownedTitle
+      })
 
 export type WindowTitleSource = {
   describeWindowTitle(windowKey: string): string
@@ -89,7 +92,7 @@ export function installWindowTitleCoordinator(source: WindowTitleSource): {
     getBaseTitle: (windowKey) =>
       formatFullWindowBaseTitle(windowKey, source.describeWindowTitle(windowKey)),
     getAllBaseTitles: () => {
-      const titles = new Map<string, string>([[MAIN_WINDOW_KEY, 'Orca']])
+      const titles = new Map<string, string>([[MAIN_WINDOW_KEY, PERSONAL_BRAND.productName]])
       for (const [windowKey, ownedTitle] of source.describeAllWindowTitles()) {
         titles.set(windowKey, formatFullWindowBaseTitle(windowKey, ownedTitle))
       }

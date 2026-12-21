@@ -45,6 +45,7 @@ import {
 } from '../../startup/startup-worktree-refresh'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
 import { primeTerminalWebglForRestoredSession } from '../../lib/pane-manager/terminal-rendering/terminal-webgl-chunk-prime'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 /** Hydrate settings/UI/catalog/session, reconnect and restore terminals before unlocking saves. Failure boots in degraded no-save mode to protect disk state. */
 export function useAppStartupHydration(onOnboardingLoaded: (state: OnboardingState) => void): void {
@@ -225,20 +226,24 @@ export function useAppStartupHydration(onOnboardingLoaded: (state: OnboardingSta
             actions.seedActiveWorktreeLastVisitedIfMissing()
           })
           // Browser profiles can take a 15s runtime RPC and do not gate restoration. Start here without awaiting; the action handles its own failure.
-          void timeRendererStartupStep('fetch-browser-session-profiles', () =>
-            actions.fetchBrowserSessionProfiles()
-          ).catch(() => {})
-          // Why: local and SSH tabs use this desktop's profiles even when Settings shows a paired server.
-          void actions.fetchBrowserSessionProfiles(LOCAL_EXECUTION_HOST_ID)
+          if (PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+            void timeRendererStartupStep('fetch-browser-session-profiles', () =>
+              actions.fetchBrowserSessionProfiles()
+            ).catch(() => {})
+            // Why: local and SSH tabs use this desktop's profiles even when Settings shows a paired server.
+            void actions.fetchBrowserSessionProfiles(LOCAL_EXECUTION_HOST_ID)
+          }
           const onboardingState = await onboardingPromise
           if (!cancelled) {
             onOnboardingLoadedRef.current(onboardingState)
           }
 
           // Reconnect SSH before PTY attach; defer passphrase targets to focus. Never dial runtime-owned targets here: ssh.connect would dispose the runtime’s relay.
-          const connectionIds = (sessionRead.session.activeConnectionIdsAtShutdown ?? []).filter(
-            (targetId) => !isOwnedSshTargetId(targetId)
-          )
+          const connectionIds = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+            ? (sessionRead.session.activeConnectionIdsAtShutdown ?? []).filter(
+                (targetId) => !isOwnedSshTargetId(targetId)
+              )
+            : []
           if (connectionIds.length > 0) {
             try {
               // Await only targets needed for immediately mounted panes; dead background hosts must not stall local restoration.

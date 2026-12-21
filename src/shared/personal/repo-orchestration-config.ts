@@ -96,7 +96,7 @@ export function createStarterRepoOrchestrationConfig(
   const slots = normalizeAgentSlots(slotsInput)
   const dictator = getDictatorSlot(slots) ?? DEFAULT_AGENT_SLOTS[0]
   const workers = getWorkerSlots(slots)
-  const primaryWorker = workers[0] ?? DEFAULT_AGENT_SLOTS[1]
+  const primaryWorker = workers[0] ?? dictator
   const auditWorker = workers[1] ?? primaryWorker
 
   const workerBindings: WorkerRoleBinding[] = [

@@ -9,6 +9,29 @@ import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 import { botShareScopeOf } from '../../../bots/team-share/bot-share-chats'
 import { callerHomeOf } from './bots-caller-home'
+import { OrchestrationError } from '../../orchestration/orchestration-error'
+import { resolveLayer2WorkerCallerDispatch } from './orchestration/two-layer-caller-guard'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
+import {
+  NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+  NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS,
+  STRICT_TWO_LAYER_MAX_DEPTH,
+  nestedWorkerDepthExceededMessage
+} from '../../../../shared/orchestration/workers/nested-worker-depth'
+
+function assertNotLayer2WorkerBotKickoffCaller(context: RpcContext): void {
+  if (PERSONAL_PHASE1_SURFACES.nestedLayer3Orchestration) {
+    return
+  }
+  const workerDispatch = resolveLayer2WorkerCallerDispatch(context)
+  if (workerDispatch) {
+    throw new OrchestrationError(
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE,
+      nestedWorkerDepthExceededMessage(workerDispatch.depth + 1, STRICT_TWO_LAYER_MAX_DEPTH),
+      { effectsApplied: false, nextSteps: [...NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS] }
+    )
+  }
+}
 
 /** A kickoff retry reads each send's fingerprint first, and the chat from its start only once that
  *  shows Orca's kickoff (and, on Try again, the owner's sends to check none reached the agent).
@@ -56,6 +79,7 @@ export const BOT_KICKOFF_METHODS = [
     share: SHARE_BY_BOT,
     params: BotChat,
     handler: async (params, context) => {
+      assertNotLayer2WorkerBotKickoffCaller(context)
       const { runtime } = context
       runtime.bots.assertEnabled()
       const of = callerHomeOf(botShareScopeOf(context))
@@ -86,7 +110,9 @@ export const BOT_KICKOFF_METHODS = [
     share: 'not-shared',
     params: BotChat,
     // A new bot's Try again: its first turn ended without a word.
-    handler: async (params, { runtime }) => {
+    handler: async (params, context) => {
+      assertNotLayer2WorkerBotKickoffCaller(context)
+      const { runtime } = context
       runtime.bots.assertEnabled()
       const bot = runtime.bots.list().find((entry) => entry.id === params.botId)
       if (!bot) {

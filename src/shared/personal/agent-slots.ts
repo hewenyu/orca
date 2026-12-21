@@ -226,18 +226,26 @@ export function formatAgentSlotsBriefForDictator(slots: readonly AgentSlot[]): s
   ]
   if (dictator) {
     const model = dictator.launchConfig?.modelLabel ? ` [${dictator.launchConfig.modelLabel}]` : ''
+    const args = dictator.launchConfig?.extraArgs?.length
+      ? ` args=(${dictator.launchConfig.extraArgs.join(' ')})`
+      : ''
     lines.push(
-      `- **Layer 1 Sole Dictator:** \`${dictator.id}\` — ${dictator.name} (${PERSONAL_HARNESS_CATALOG[dictator.harness].displayName}${model})`
+      `- **Layer 1 Sole Dictator:** \`${dictator.id}\` — ${dictator.name} (${PERSONAL_HARNESS_CATALOG[dictator.harness].displayName}, harness: \`${dictator.harness}\`, orca agent: \`${toOrcaAgentId(dictator.harness)}\`${model}${args})`
+    )
+    lines.push(
+      '  - Same-harness multi-instance: You may also dispatch this Dictator slot/harness as an independent Layer 2 worker instance with its own isolated session and role context.'
     )
     if (dictator.preferenceNote) {
       lines.push(`  - User preference: ${dictator.preferenceNote}`)
     }
   }
   lines.push(
-    '- **Layer 2 Frontline Worker Slots (direct dictator dispatch only; no L2<->L2 chat, no L3 nesting):**'
+    '- **Layer 2 Frontline Worker Slots (direct dictator dispatch only; no Orca L2<->L2 chat or L3 nesting; harness-native internal subagents allowed):**'
   )
   if (workers.length === 0) {
-    lines.push('  - (No Layer 2 worker slots configured yet.)')
+    lines.push(
+      '  - (No separate Layer 2 worker slots configured; you may dispatch independent Layer 2 instances using the Dictator slot/harness above.)'
+    )
   } else {
     for (const worker of workers) {
       const model = worker.launchConfig?.modelLabel ? ` [${worker.launchConfig.modelLabel}]` : ''

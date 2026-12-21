@@ -28,6 +28,7 @@ import { mergePersistedWindowsPath } from '../../../pty/environment/windows-envi
 import { resolveCodexShellLaunchPreflightCommand } from '../../../pty/shell-startup/codex-shell-launch-preflight'
 import { scheduleCodexHookReconcile } from '../../../codex/hooks/reconciliation/codex-hook-reconcile'
 import { buildConfiguredProxyEnv } from '../../../../shared/network/network-proxy'
+import { isSupportedPersonalTuiAgent } from '../../../../shared/personal/phase1-surface-policy'
 import { isTuiAgentEnabled } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { BuildPtyHostEnvOptions } from './types'
 import { stripInheritedOrcaCodexHomeOverride } from './codex-home'
@@ -75,23 +76,20 @@ export function buildPtyHostEnv(
     deferGitConfigGuardToHost: opts.deferGitConfigGuardToDaemon
   })
 
-  const shouldPrepareOmpShadow = piAgentKind === 'omp' || !hasLaunchCommand
-  const shouldInstallPiExtensions =
-    opts.agentStatusHooksEnabled && isTuiAgentEnabled('pi', opts.disabledTuiAgents)
-  const shouldInstallOmpExtensions =
-    opts.agentStatusHooksEnabled && isTuiAgentEnabled('omp', opts.disabledTuiAgents)
-  const shouldInstallPrimeAgentExtensions =
-    opts.agentStatusHooksEnabled && isTuiAgentEnabled('prime-agent', opts.disabledTuiAgents)
+  const hooksEnabledFor = (agent: Parameters<typeof isTuiAgentEnabled>[0]) =>
+    isSupportedPersonalTuiAgent(agent) &&
+    opts.agentStatusHooksEnabled &&
+    isTuiAgentEnabled(agent, opts.disabledTuiAgents)
+  const shouldPrepareOmpShadow =
+    isSupportedPersonalTuiAgent('omp') && (piAgentKind === 'omp' || !hasLaunchCommand)
   // Pi/OMP source shadows are agent-scoped to avoid cross-agent extension state.
+  const resolvePiSource = (agent: 'omp' | 'prime-agent') =>
+    piAgentKind === agent
+      ? resolvePiAgentSourceDir(baseEnv, agent)
+      : resolveScopedPiAgentSourceDir(baseEnv, agent)
   const preexistingPiAgentDir = resolvePiAgentSourceDir(baseEnv, 'pi')
-  const preexistingOmpAgentDir =
-    piAgentKind === 'omp'
-      ? resolvePiAgentSourceDir(baseEnv, 'omp')
-      : resolveScopedPiAgentSourceDir(baseEnv, 'omp')
-  const preexistingPrimeAgentDir =
-    piAgentKind === 'prime-agent'
-      ? resolvePiAgentSourceDir(baseEnv, 'prime-agent')
-      : resolveScopedPiAgentSourceDir(baseEnv, 'prime-agent')
+  const preexistingOmpAgentDir = resolvePiSource('omp')
+  const preexistingPrimeAgentDir = resolvePiSource('prime-agent')
 
   const openCodeAgent = applyOpenCodeStatusPluginEnv(
     id,
@@ -113,7 +111,11 @@ export function buildPtyHostEnv(
     preserveExplicitPrimary: true
   })
   const mimoSourceConfigDir = resolveMimocodeSourceConfigDir(baseEnv)
-  if (opts.agentStatusHooksEnabled && isMimoLaunchCommand(launchCommandHint)) {
+  if (
+    isSupportedPersonalTuiAgent('mimo-code') &&
+    opts.agentStatusHooksEnabled &&
+    isMimoLaunchCommand(launchCommandHint)
+  ) {
     mimoCodeHookService.carryOverLegacyAuth({ ...process.env, ...baseEnv })
     const overlay = mimoCodeHookService.buildPtyEnv(id, mimoSourceConfigDir).MIMOCODE_CONFIG_DIR
     if (overlay && overlay !== mimoSourceConfigDir) {
@@ -171,7 +173,7 @@ export function buildPtyHostEnv(
     clearPiAgentShadowEnv(baseEnv, 'omp')
     clearPiAgentShadowEnv(baseEnv, 'prime-agent')
     // Bare shells must not create agent homes; use existing Pi/OMP directories or userData for OMP status (#10196).
-    if (shouldInstallPiExtensions && piAgentKind === 'pi') {
+    if (hooksEnabledFor('pi') && piAgentKind === 'pi') {
       const piEnv = piTitlebarExtensionService.buildPtyEnv(id, preexistingPiAgentDir, 'pi', {
         materializeDefaultHome: explicitPiAgentKind === 'pi',
         cliOnPath: opts.agentsOnPath?.has('pi') === true
@@ -180,7 +182,7 @@ export function buildPtyHostEnv(
       exposePiManagedExtensionEnv(baseEnv, 'pi', piEnv)
     }
 
-    if (shouldInstallOmpExtensions && shouldPrepareOmpShadow) {
+    if (hooksEnabledFor('omp') && shouldPrepareOmpShadow) {
       const ompEnv = piTitlebarExtensionService.buildPtyEnv(id, preexistingOmpAgentDir, 'omp', {
         materializeDefaultHome: explicitPiAgentKind === 'omp',
         cliOnPath: opts.agentsOnPath?.has('omp') === true,
@@ -199,7 +201,7 @@ export function buildPtyHostEnv(
       Object.assign(baseEnv, piTitlebarExtensionService.buildFreshOmpEnv())
     }
 
-    if (shouldInstallPrimeAgentExtensions && piAgentKind === 'prime-agent' && !opts.isWsl) {
+    if (hooksEnabledFor('prime-agent') && piAgentKind === 'prime-agent' && !opts.isWsl) {
       const primeEnv = piTitlebarExtensionService.buildPtyEnv(
         id,
         preexistingPrimeAgentDir,
@@ -249,17 +251,16 @@ export function buildPtyHostEnv(
   }
 
   // Keep managed Codex home selection PTY-scoped across dev/prod instances.
+  delete baseEnv.ORCA_CODEX_LAUNCH_PREFLIGHT
   if (opts.skipCodexHomeEnv) {
     delete baseEnv.CODEX_HOME
     delete baseEnv.ORCA_CODEX_HOME
-    delete baseEnv.ORCA_CODEX_LAUNCH_PREFLIGHT
   } else if (opts.selectedCodexHomePath) {
     baseEnv.CODEX_HOME = opts.selectedCodexHomePath
     // Startup files may re-export CODEX_HOME; wrappers restore this pane's selected runtime home.
     baseEnv.ORCA_CODEX_HOME = opts.selectedCodexHomePath
     const preflightCommand = resolveCodexShellLaunchPreflightCommand({
-      hooksEnabled:
-        opts.agentStatusHooksEnabled && isTuiAgentEnabled('codex', opts.disabledTuiAgents),
+      hooksEnabled: hooksEnabledFor('codex'),
       isPackaged: opts.isPackaged,
       isWsl: opts.isWsl,
       managedHomePath: opts.selectedCodexHomePath,
@@ -267,14 +268,9 @@ export function buildPtyHostEnv(
     })
     if (preflightCommand) {
       baseEnv.ORCA_CODEX_LAUNCH_PREFLIGHT = preflightCommand
-    } else {
-      delete baseEnv.ORCA_CODEX_LAUNCH_PREFLIGHT
     }
   } else if (opts.stripInheritedOrcaCodexHome) {
     stripInheritedOrcaCodexHomeOverride(baseEnv)
-    delete baseEnv.ORCA_CODEX_LAUNCH_PREFLIGHT
-  } else {
-    delete baseEnv.ORCA_CODEX_LAUNCH_PREFLIGHT
   }
 
   if (!opts.isWsl) {
@@ -331,7 +327,7 @@ export function buildPtyHostEnv(
   // Scrub after prepends: sparse daemon env may make them reread unsanitized ambient PATH.
   stripLegacyTerminalShimEnv(baseEnv, process.platform)
 
-  if (!opts.isWsl) {
+  if (!opts.isWsl && isSupportedPersonalTuiAgent('opencode')) {
     ensureOpenCodeStartupPromptForLaunch(baseEnv)
   }
   return baseEnv

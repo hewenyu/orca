@@ -5,6 +5,7 @@ import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { localizeKeybindingDefinition } from './keybinding-title-copy'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export const getTerminalShortcutPolicySearchEntry = createLocalizedCatalog(
   (): SettingsSearchEntry => ({
@@ -56,14 +57,16 @@ export function getShortcutsPaneSearchEntries(options?: {
   /** New profiles have no Workspace board, so its shortcut is neither listed nor found. */
   includeWorkspaceBoard?: boolean
 }): SettingsSearchEntry[] {
-  const includeManagedBrowser = options?.includeManagedBrowser !== false
-  const includeMobileEmulator = options?.includeMobileEmulator !== false
+  const embeddedBrowserEnabled = PERSONAL_PHASE1_SURFACES.embeddedBrowser
+  const includeManagedBrowser = embeddedBrowserEnabled && options?.includeManagedBrowser !== false
+  const includeMobileEmulator = embeddedBrowserEnabled && options?.includeMobileEmulator !== false
   const includeFloatingWorkspace = options?.includeFloatingWorkspace === true
   const includeWorkspaceBoard = options?.includeWorkspaceBoard !== false
   return [
     ...getShortcutDefinitionSearchEntries()
       .filter(
         ({ actionId }) =>
+          (embeddedBrowserEnabled || !actionId.startsWith('browser.')) &&
           (includeManagedBrowser ||
             (actionId !== 'tab.newBrowser' && actionId !== 'tab.newBrowserSplitRight')) &&
           (includeMobileEmulator || actionId !== 'tab.newSimulator') &&

@@ -14,6 +14,7 @@ import { getOrcaProfileBrowserSessionMetaFile } from '../orca-profiles/profile-s
 import type { Store } from '../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { mainProcessState as state } from './main-process-state'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 /** Configures the hub's profile setup and loads it now only when saved browser state needs it. */
 export async function startDesktopBrowserHub(options: {
@@ -22,6 +23,9 @@ export async function startDesktopBrowserHub(options: {
   nativeSettings: NativeSettingsProjection
   store: Store
 }): Promise<void> {
+  if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+    return
+  }
   const { orcaProfileId, profileDirectory, nativeSettings, store } = options
   const routeMaintenance = hasBrowserRoutePartitionMaintenance(profileDirectory)
   configureBrowserHubStartup({
@@ -66,6 +70,9 @@ function liveBrowserGuest(hub: BrowserHub, browserPageId: string): Electron.WebC
 
 /** Before the hub loads there are no browser guests, rows or profiles to report. */
 export function attachRuntimeBrowserHost(runtime: OrcaRuntimeService): void {
+  if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+    return
+  }
   whenBrowserHubLoaded((hub) => {
     const { browserManager, browserSessionRegistry } = hub
     browserManager.setBrowserGuestStateChangedListener((worktreeId) => {
@@ -116,6 +123,9 @@ export async function createAgentBrowserBridgeWithHub(
 export function configureBrowserAutomationWhenHubLoads(
   executeRpc: BrowserClientPageAutomationRpc
 ): void {
+  if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+    return
+  }
   whenBrowserHubLoaded((hub) =>
     hub.configureBrowserClientPageAutomationRuntime({
       browserManager: hub.browserManager,
