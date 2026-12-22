@@ -28,6 +28,7 @@ Orca Personal (`hewenyu/orca`) is a fork of `stablyai/orca` focused on a strict 
 
 ## Repo Rules
 
+- **Project best-practice skills:** Follow the versioned stack skills in `.agents/skills/` (`.claude/skills/` symlinks for Claude Code) for TypeScript, Electron, React, Tailwind/shadcn, Node.js, Vite/Vitest, Playwright, Zod, Rust, and Swift; repo standing rules (`AGENTS.md`, store rules, `pnpm tc:*`) take precedence on any conflict ([setup](docs/development.md#project-best-practice-skills)).
 - **Tests are the exception.** Prove changes by running them (CDP screenshot, CLI, script). Commit unit tests only for costly silent regressions (parsers/codecs, security boundaries, persistence/migrations, concurrency/state-machine invariants, cross-platform paths). See [test anti-patterns](docs/agents-md-refs/test-antipatterns.md).
 - **Renderer store:** Use `useAppStoreKey`, `useAppStoreEntry`, or `useAppStoreFields` from `@/store/use-app-store-keys` and `appStoreActions` for writes ([store guidance](src/renderer/src/store/AGENTS.md)).
 - **Design system:** Follow [docs/STYLEGUIDE.md](docs/STYLEGUIDE.md), tokens in `src/renderer/src/assets/main.css`, and shadcn components in `src/renderer/src/components/ui/`.

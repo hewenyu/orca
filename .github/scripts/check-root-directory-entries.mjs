@@ -16,7 +16,8 @@ const REVIEWED_ROOT_ENTRIES = new Set([
   '.coderabbit.yaml',
   '.mcp.json',
   'cloud',
-  'opencode.json'
+  'opencode.json',
+  'skills-lock.json'
 ])
 
 function checkRootDirectoryEntries(argv) {

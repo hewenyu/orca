@@ -69,5 +69,11 @@
       }
     }
   ],
-  "ignorePatterns": ["**/node_modules", "**/dist", "**/out"]
+  "ignorePatterns": [
+    "**/node_modules",
+    "**/dist",
+    "**/out",
+    ".agents/skills/**",
+    ".claude/skills/**"
+  ]
 }

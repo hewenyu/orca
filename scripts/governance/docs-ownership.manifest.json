@@ -163,6 +163,12 @@
       "paths": [
         ".gitignore",
         ".oxfmtrc.json",
+        ".oxlintrc.json",
+        "config/oxlint-js-plugins.json",
+        "config/oxlint-react-doctor.json",
+        ".agents/skills/**",
+        ".claude/skills/**",
+        "skills-lock.json",
         "scripts/governance/**",
         ".github/**",
         ".agents/notes/**",
@@ -175,6 +181,7 @@
         "config/dependency-security-exceptions.json",
         "config/scripts/static-analysis/repository-layout/check-readme-local-links.mjs",
         "config/scripts/preflight/changed-checks/check-changed-selection.mjs",
+        "config/scripts/ci/unit-selection/check-test-file-runners.mjs",
         "config/scripts/dependency-security/audit-tools/dependency-security-audit.mjs",
         "config/scripts/performance/fleet-gate/run-fleet-gate.mjs",
         "config/scripts/assets/feature-wall/vendor-feature-wall-assets.mjs"

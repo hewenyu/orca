@@ -75,6 +75,30 @@ pnpm check:changed
 - On macOS, `pnpm build` and `pnpm build:native` compile universal Swift helpers and require full Xcode. When Command Line Tools is active, run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer pnpm build` or `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
 - On Linux, `pnpm build`, `pnpm build:native`, and packaging require a running Docker daemon for the Wayland clipboard helper. For Wayland development, run `pnpm build:native` before `pnpm dev`; see [`native/wayland-clipboard/README.md`](../native/wayland-clipboard/README.md#building-and-testing).
 
+## Project Best-Practice Skills
+
+Curated, version-locked tech-stack best-practice skills are committed in `.agents/skills/` (canonical root read by `agy` and `Codex`), symlinked in `.claude/skills/` (for `Claude Code`), and pinned in [`skills-lock.json`](../skills-lock.json):
+
+| Domain              | Installed skills                                                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript          | `typescript-best-practices`, `principle-type-system-discipline`, `principle-boundary-discipline`, `typescript-advanced-types` |
+| Electron            | `electron-best-practices`                                                                                                     |
+| React 19            | `vercel-react-best-practices`, `vercel-composition-patterns`                                                                  |
+| Styling / UI        | `shadcn-ui`, `tailwind-design-system`                                                                                         |
+| Node / Build / Test | `node`, `vite`, `vitest`, `playwright-best-practices`, `zod`                                                                  |
+| Native helpers      | `rust-best-practices`, `swift-concurrency`                                                                                    |
+
+All 16 skills are discovered from `.agents/skills/` (and `.claude/skills/`). Note that the three `cursor/plugins` skills (`typescript-best-practices`, `principle-type-system-discipline`, `principle-boundary-discipline`) set `disable-model-invocation: true` (`typescript-best-practices` uses `paths: ["**/*.ts", "**/*.tsx"]` for path-scoped attachment); harnesses that do not auto-attach by path should read them directly when editing TypeScript.
+
+Repository standing rules always override generic skill advice when they conflict (for example, use `pnpm tc:node|tc:web|tc:cli` rather than raw `tsc`, and follow [`src/renderer/src/store/AGENTS.md`](../src/renderer/src/store/AGENTS.md) rather than generic Zustand store selectors).
+
+Restore or refresh skills with:
+
+```bash
+npx skills install --frozen-lockfile
+npx skills update -p
+```
+
 ## Troubleshooting
 
 - **Main-process source maps:** Disabled by default in dev and local builds. Set `ORCA_DEV_MAIN_SOURCEMAPS=1` for `pnpm dev` or `ORCA_MAIN_SOURCEMAPS=1` for `pnpm build`.

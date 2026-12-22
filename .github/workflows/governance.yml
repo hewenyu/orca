@@ -54,7 +54,7 @@ jobs:
         run: node scripts/governance/verify-agent-notes.mjs ${GOV_BASE:+--base "$GOV_BASE"}
 
       - name: Markdown links
-        run: node scripts/governance/verify-md-links.mjs --exclude "docs/archive/**"
+        run: node scripts/governance/verify-md-links.mjs --exclude "docs/archive/**" --exclude ".agents/skills/**"
 
       - name: Docs ownership manifest
         run: node scripts/governance/docs-context.mjs --check
