@@ -28466,7 +28466,8 @@
       "googleVerificationHelp": "Google verification help",
       "copyVerificationLink": "Copy link",
       "verificationLinkMeta": "{{host}} · Verification links expire after a few minutes.",
-      "dismissVerification": "Dismiss"
+      "dismissVerification": "Dismiss",
+      "signInViaCliOnly": "AI Provider Account Management is disabled in Orca Personal. Sign in directly using the agy CLI."
     },
     "claude": {
       "added": "Account added. Select it to use it for the next Claude you start.",
@@ -31621,7 +31622,11 @@
         "face": "Generate a picture",
         "agent": "Generate with {{agent}}",
         "setupAgents": "Set up Codex, Grok or Antigravity to generate pictures.",
-        "signInForPicture": "Sign in to generate a picture"
+        "signInForPicture": "Sign in to generate a picture",
+        "signInViaCliOnly": "Sign in directly in the {{agent}} CLI, then try again.",
+        "signInViaCliHint": "Sign in via CLI",
+        "signInAgentViaCli": "Sign in to {{agent}} via CLI",
+        "signInAnyViaCli": "Sign in via agent CLI to generate images."
       }
     },
     "linear": {

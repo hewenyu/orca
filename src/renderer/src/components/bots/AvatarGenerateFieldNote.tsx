@@ -1,6 +1,7 @@
 // The Generate description field's agent switcher and error note, with Sign in shortcuts.
 import React from 'react'
 import { ChevronDown, CircleAlert } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -12,10 +13,12 @@ import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { AgentIconLabel } from '@/components/agent/agent-combobox-items'
 import { openAntigravitySignInSettings } from '@/components/provider-accounts/open-antigravity-sign-in-settings'
 import { getUsageProviderAccountsSectionId } from '@/components/status-bar/usage/usage-provider-settings-target'
+import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { ownBotHost } from '@/lib/bot-hosts'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 import type {
   AvatarGenerationFailure,
   AvatarImageAgent,
@@ -23,6 +26,16 @@ import type {
 } from '../../../../shared/avatar-generation/avatar-generation-contract'
 
 export function openAvatarAgentSignInSettings(agent: AvatarImageAgent): void {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    toast.info(
+      translate(
+        'bots.avatar.generate.signInViaCliOnly',
+        'Sign in directly in the {{agent}} CLI, then try again.',
+        { agent: getAgentLabel(agent) }
+      )
+    )
+    return
+  }
   const host = ownBotHost().target
   if (agent === 'antigravity') {
     openAntigravitySignInSettings(host)
@@ -98,19 +111,25 @@ function SignedOutAgentRow({
       <span aria-disabled="true" className="flex min-w-0 flex-1 py-1 opacity-45">
         <AgentIconLabel icon={<AgentIcon agent={agent} size={14} />} label={label} />
       </span>
-      <DropdownMenuItem asChild variant="account-row-action" onSelect={() => onSignIn(agent)}>
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          aria-label={t('bots.avatar.generate.signInAgent', 'Sign in to {{agent}}', {
-            agent: label
-          })}
-          className="cursor-pointer"
-        >
-          {t('bots.avatar.generate.signIn', 'Sign in')}
-        </Button>
-      </DropdownMenuItem>
+      {PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? (
+        <DropdownMenuItem asChild variant="account-row-action" onSelect={() => onSignIn(agent)}>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            aria-label={t('bots.avatar.generate.signInAgent', 'Sign in to {{agent}}', {
+              agent: label
+            })}
+            className="cursor-pointer"
+          >
+            {t('bots.avatar.generate.signIn', 'Sign in')}
+          </Button>
+        </DropdownMenuItem>
+      ) : (
+        <span className="shrink-0 px-1.5 text-xs text-muted-foreground">
+          {t('bots.avatar.generate.signInViaCliHint', 'Sign in via CLI')}
+        </span>
+      )}
     </div>
   )
 }
@@ -144,6 +163,18 @@ export function AvatarGenerateAgentMenu({
     }
     const onlyAgent = agents[0].agent
     const onlyLabel = getAgentLabel(onlyAgent)
+    if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+      return (
+        <span className="inline-flex min-w-0 items-center gap-1.5 px-1.5 text-xs text-muted-foreground">
+          <AgentIcon agent={onlyAgent} size={14} />
+          <span className="truncate">
+            {t('bots.avatar.generate.signInAgentViaCli', 'Sign in to {{agent}} via CLI', {
+              agent: onlyLabel
+            })}
+          </span>
+        </span>
+      )
+    }
     return (
       <Button
         type="button"
@@ -160,6 +191,13 @@ export function AvatarGenerateAgentMenu({
     )
   }
   if (!agent) {
+    if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+      return (
+        <span className="text-xs text-muted-foreground">
+          {t('bots.avatar.generate.signInAnyViaCli', 'Sign in via agent CLI to generate images.')}
+        </span>
+      )
+    }
     return (
       <div className="flex flex-wrap justify-center gap-1.5">
         {agents.map(({ agent: target }) => {

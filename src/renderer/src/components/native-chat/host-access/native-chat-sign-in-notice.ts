@@ -1,6 +1,7 @@
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { openAntigravitySignInSettings } from '@/components/provider-accounts/open-antigravity-sign-in-settings'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { agentSessionSetupFor } from '../../../../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import type { AgentSessionAccountKind } from '../../../../../shared/agent-session/failures/agent-session-availability'
 import type { AgentSessionFailureFact } from '../../../../../shared/agent-session/failures/agent-session-failure'
@@ -136,6 +137,9 @@ export function nativeChatSignInNoticeView(
   // Antigravity signs agy in from here where agy's login serves the chat (setup offers it), else
   // Settings has the saved method: a key, gcloud or Enterprise's project.
   if (entry?.agent === 'antigravity' && !input.setup?.signIn) {
+    if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+      return null
+    }
     const host = input.setup?.host
     return {
       signedIn: false,

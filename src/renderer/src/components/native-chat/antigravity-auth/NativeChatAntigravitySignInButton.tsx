@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import type { NativeChatAntigravityAuth } from './native-chat-antigravity-auth'
 import type { AntigravityChatAuthAlternative } from './antigravity-chat-auth-choices'
 import { antigravityAlternativeHint, antigravityAlternativeLabel } from './antigravity-auth-words'
@@ -48,11 +49,15 @@ function OtherWaysMenuContent({
           </DropdownMenuItem>
         )
       })}
-      {alternatives.length > 0 ? <DropdownMenuSeparator /> : null}
-      <DropdownMenuItem onSelect={auth.openSettings}>
-        <SlidersHorizontal className="size-3.5 text-muted-foreground" aria-hidden />
-        {t('components.native-chat.antigravityAuth.otherWaysMenu', 'Other ways to sign in…')}
-      </DropdownMenuItem>
+      {PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? (
+        <>
+          {alternatives.length > 0 ? <DropdownMenuSeparator /> : null}
+          <DropdownMenuItem onSelect={auth.openSettings}>
+            <SlidersHorizontal className="size-3.5 text-muted-foreground" aria-hidden />
+            {t('components.native-chat.antigravityAuth.otherWaysMenu', 'Other ways to sign in…')}
+          </DropdownMenuItem>
+        </>
+      ) : null}
     </DropdownMenuContent>
   )
 }
@@ -66,8 +71,11 @@ export function NativeChatAntigravityOtherWaysMenu({
   auth: NativeChatAntigravityAuth
   alternatives: readonly AntigravityChatAuthAlternative[]
   disabled: boolean
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const t = useTranslate()
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts && alternatives.length === 0) {
+    return null
+  }
   const busy = disabled || auth.switching !== null
   return (
     <DropdownMenu>
@@ -101,7 +109,9 @@ export function NativeChatAntigravitySignInButton({
   const busy = disabled || starting || (auth?.switching ?? null) !== null
   const label = t('components.native-chat.antigravityAuth.signInGoogle', 'Sign in with Google')
   const spinner = starting ? <LoadingSpinner className="size-3.5" /> : null
-  if (!auth) {
+  const hasOtherWaysMenu =
+    Boolean(auth) && (PERSONAL_PHASE1_SURFACES.aiProviderAccounts || alternatives.length > 0)
+  if (!auth || !hasOtherWaysMenu) {
     return (
       <Button type="button" size="sm" variant="outline-strong" disabled={busy} onClick={onSignIn}>
         {spinner}

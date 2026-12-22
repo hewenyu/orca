@@ -27,6 +27,7 @@ import {
   announceAntigravityAccountSwitchFailure
 } from '@/lib/provider-accounts/antigravity-account-switch-toasts'
 import { openAntigravitySignInSettings } from '@/components/provider-accounts/open-antigravity-sign-in-settings'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import type {
   AntigravityAccountState,
   AntigravityAccountTarget
@@ -204,10 +205,14 @@ export function AntigravityChatSwitcherMenu({
             )
           })}
         </div>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => openAntigravitySignInSettings(owner)}>
-          {t('auto.components.status.bar.StatusBar.75ded02687', 'Manage Accounts…')}
-        </DropdownMenuItem>
+        {PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => openAntigravitySignInSettings(owner)}>
+              {t('auto.components.status.bar.StatusBar.75ded02687', 'Manage Accounts…')}
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

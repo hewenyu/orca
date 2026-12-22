@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   ANTIGRAVITY_VERIFICATION_REQUIRED,
@@ -260,21 +261,25 @@ export function NativeChatAntigravityAuthRecovery({
         {lead ? <span className="font-medium">{lead} </span> : null}
         {offer}
       </p>
-      <div className="flex shrink-0 items-center gap-2">
-        {option ? (
-          <Button
-            type="button"
-            size="xs"
-            disabled={auth.switching !== null}
-            onClick={() => auth.switchTo(option.method)}
-          >
-            {antigravityAlternativeLabel(option, t)}
-          </Button>
-        ) : null}
-        <Button type="button" size="xs" variant="ghost" onClick={auth.openSettings}>
-          {t('components.native-chat.antigravityAuth.moreOptions', 'More options…')}
-        </Button>
-      </div>
+      {option || PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? (
+        <div className="flex shrink-0 items-center gap-2">
+          {option ? (
+            <Button
+              type="button"
+              size="xs"
+              disabled={auth.switching !== null}
+              onClick={() => auth.switchTo(option.method)}
+            >
+              {antigravityAlternativeLabel(option, t)}
+            </Button>
+          ) : null}
+          {PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? (
+            <Button type="button" size="xs" variant="ghost" onClick={auth.openSettings}>
+              {t('components.native-chat.antigravityAuth.moreOptions', 'More options…')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   )
 }

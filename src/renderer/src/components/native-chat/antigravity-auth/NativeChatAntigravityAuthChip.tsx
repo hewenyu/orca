@@ -14,6 +14,7 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
 import { antigravityChatAuthMethodLabel } from '@/components/provider-accounts/AntigravityChatAuthMethodItems'
 import type { AntigravityChatAuthConfig } from '../../../../../shared/agent-accounts/antigravity/antigravity-chat-auth-config'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { useNativeChatAntigravityAuth } from './native-chat-antigravity-auth'
 import { antigravityChatAuthMenuItems } from './antigravity-chat-auth-choices'
 import { antigravityProgramLabel } from './antigravity-auth-words'
@@ -39,7 +40,10 @@ export function NativeChatAntigravityAuthChip({
   if (!auth || !method) {
     return null
   }
-  const items = antigravityChatAuthMenuItems(auth.detection, auth.keyAndAdc)
+  const allItems = antigravityChatAuthMenuItems(auth.detection, auth.keyAndAdc)
+  const items = PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+    ? allItems
+    : allItems.filter((item) => !item.opensSettings && item.method !== 'oauth-business')
   const gateway = Boolean(auth.detection?.gateway?.available)
   // Host-home chats follow API key and Agent Platform too; only Enterprise stays on new chats.
   const chatMethod = auth.ownLogin && method === 'oauth-business' ? 'oauth-personal' : method
@@ -112,7 +116,9 @@ export function NativeChatAntigravityAuthChip({
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
+        {newChatsDiffer || program || PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? (
+          <DropdownMenuSeparator />
+        ) : null}
         {newChatsDiffer ? (
           <p className="px-2 py-1.5 text-2xs text-muted-foreground">
             {t(
@@ -129,10 +135,12 @@ export function NativeChatAntigravityAuthChip({
             })}
           </p>
         ) : null}
-        <DropdownMenuItem onSelect={auth.openSettings}>
-          <Settings2 className="size-3.5" aria-hidden />
-          {t('components.native-chat.antigravityAuth.settings', 'Sign-in settings…')}
-        </DropdownMenuItem>
+        {PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? (
+          <DropdownMenuItem onSelect={auth.openSettings}>
+            <Settings2 className="size-3.5" aria-hidden />
+            {t('components.native-chat.antigravityAuth.settings', 'Sign-in settings…')}
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )
