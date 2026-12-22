@@ -1,4 +1,6 @@
+import { TWO_LAYER_TOPOLOGY_VIOLATION_CODE } from '../../../../../shared/orchestration/topology/two-layer-topology-policy'
 import type { DispatchContextRow } from '../../../orchestration/db/orchestration-records'
+import { OrchestrationError } from '../../../orchestration/orchestration-error'
 import type { RpcContext } from '../../core'
 
 export function resolveLayer2WorkerCallerDispatch(ctx: RpcContext): DispatchContextRow | undefined {
@@ -43,4 +45,15 @@ export function resolveLayer2WorkerCallerDispatch(ctx: RpcContext): DispatchCont
     orcaSessionId,
     processIncarnation
   })
+}
+
+export function assertNotLayer2WorkerLifecycleControl(ctx: RpcContext, action: string): void {
+  const workerDispatch = resolveLayer2WorkerCallerDispatch(ctx)
+  if (workerDispatch) {
+    throw new OrchestrationError(
+      TWO_LAYER_TOPOLOGY_VIOLATION_CODE,
+      `Orca Personal forbids Layer 2 workers from calling ${action}. Only the Layer 1 Dictator may control worker lifecycles (run:${workerDispatch.run_id}).`,
+      { effectsApplied: false }
+    )
+  }
 }

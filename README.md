@@ -4,11 +4,11 @@ Orca Personal (`hewenyu/orca`, branch `personal`) is a desktop multi-agent IDE f
 
 ## Architecture Overview
 
-- **Two-layer dictator topology:** Layer 1 holds one Sole Dictator. Layer 2 holds frontline workers spawned by that dictator. Layer 2 workers cannot spawn Orca Layer 3 workers, create or switch runs, or send peer messages to sibling workers; they communicate only with their owning Layer 1 Dictator. Each harness may still run its own native internal subagents inside a single Layer 2 task.
+- **Two-layer dictator topology:** Layer 1 holds one Sole Dictator, and Layer 2 holds frontline workers spawned by that dictator. Layer 2 workers communicate only with their owning Layer 1 Dictator; they cannot spawn Orca Layer 3 workers, create or switch runs, or message sibling workers. Each harness may still run its own native internal subagents inside a single Layer 2 task.
 - **Three supported harnesses:** `antigravity` (`agy`), `claude` (Claude Code), and `codex` (Codex). Credentials, model selection, and MCP server configuration stay inside each local harness.
-- **Agent Slots and multi-instance decoupling:** Configure multiple named Agent Slots per harness in `GlobalSettings.personalAgentSlots`, with per-slot preference notes and one designated dictator. The same harness or slot can run concurrently as Layer 1 Dictator and independent Layer 2 Worker instances with isolated sessions and runtime state.
-- **Create Mode and Dev Mode:** Author and version two-layer team bindings and workflow batons in repo-local `.orca/orchestration.json` (`schemaVersion: 1`, monotonic `revision`). Edits saved during an active Dev Mode worker baton queue a pending hot reload and activate on the next `worker_done` handoff boundary without killing the in-flight worker.
-- **Side-by-side fork isolation:** Packaged as `Orca Personal` (`com.hewenyu.orca.personal`, `orca-personal://`, `orca-personal` CLI on macOS/Linux, `orca-dev-personal` in dev) so it coexists with upstream `Orca` without colliding on `userData`, launchd jobs, URL schemes, or auto-updater feeds.
+- **Agent Slots and multi-instance decoupling:** Configure multiple named Agent Slots per harness in `GlobalSettings.personalAgentSlots`, with per-slot preference notes and one designated dictator. The same harness or slot can run concurrently as Layer 1 Dictator and independent Layer 2 Worker instances. Every instance runs in an isolated session and runtime state.
+- **Create Mode and Dev Mode:** Author and version two-layer team bindings and workflow batons in repo-local `.orca/orchestration.json` (`schemaVersion: 1`, monotonic `revision`). Edits saved while Dev Mode workers are running queue a pending hot reload without killing in-flight workers. The new revision activates once all in-flight Layer 2 workers in the current wave finish (`inFlightWorkerDispatchIds` drains).
+- **Side-by-side fork isolation:** Packaged as `Orca Personal` (`com.hewenyu.orca.personal`, `orca-personal://`, `orca-personal` CLI on macOS/Linux, `orca-personal-dev` in dev, and `orca-dev-personal` for dev `userData`). It coexists with upstream `Orca` without colliding on `userData`, launchd jobs, URL schemes, or auto-updater feeds.
 
 ## Quick Start
 
@@ -19,29 +19,15 @@ pnpm install
 ORCA_BACKGROUND_LAUNCH=1 pnpm dev
 ```
 
-For full per-OS prerequisites, dev profiles, and troubleshooting, see [`docs/development.md`](docs/development.md).
+For per-OS prerequisites, dev profiles, scoped checks, and troubleshooting, see [`docs/development.md`](docs/development.md). For platform packaging (`build:mac`, `build:win`, `build:linux`), see [`docs/packaging-and-sync.md`](docs/packaging-and-sync.md).
 
 ## Common Commands
 
 ```bash
-# Scoped typechecks (incremental bun check; never run raw tsc)
-pnpm tc:node
-pnpm tc:web
-pnpm tc:cli
-
-# Scoped unit test run
-pnpm test <path-to-test> --maxWorkers=2
-
-# Governance checks (doc budgets, Agent Notes, Markdown links, ownership, brand isolation)
-pnpm run check:governance
-
-# Pre-push changed-scope check
-pnpm check:changed
-
-# Platform packages
-pnpm run build:mac
-pnpm run build:win
-pnpm run build:linux
+pnpm tc:node && pnpm tc:web && pnpm tc:cli   # Scoped typechecks (never raw tsc)
+pnpm test <path-to-test> --maxWorkers=2      # Scoped unit test run
+pnpm run check:governance                    # Doc budgets, notes, links, ownership, brand gate
+pnpm check:changed                           # Pre-push changed-scope check
 ```
 
 ## Documentation

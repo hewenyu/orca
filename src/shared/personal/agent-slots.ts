@@ -196,13 +196,16 @@ export function safeUpsertAgentSlot(
 }
 
 export function setDictatorSlot(slots: readonly AgentSlot[], slotId: string): AgentSlot[] {
-  if (!slots.some((slot) => slot.id === slotId)) {
+  const normalized = normalizeAgentSlots(slots)
+  if (!normalized.some((slot) => slot.id === slotId)) {
     throw new Error(`Agent slot not found: ${slotId}`)
   }
-  return slots.map((slot) => ({
-    ...slot,
-    isDictator: slot.id === slotId
-  }))
+  return normalizeAgentSlots(
+    normalized.map((slot) => ({
+      ...slot,
+      isDictator: slot.id === slotId
+    }))
+  )
 }
 
 export function removeAgentSlot(slots: readonly AgentSlot[], slotId: string): AgentSlot[] {

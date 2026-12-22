@@ -45,11 +45,29 @@ export function maybeSendRemoteAttachment(
   })
 }
 
+function extractLifecycleAction(receipt: unknown): string | undefined {
+  if (!receipt || typeof receipt !== 'object' || !('lifecycle' in receipt)) {
+    return undefined
+  }
+  const lifecycle = (receipt as { lifecycle?: unknown }).lifecycle
+  if (!lifecycle || typeof lifecycle !== 'object' || !('action' in lifecycle)) {
+    return undefined
+  }
+  const action = (lifecycle as { action?: unknown }).action
+  return typeof action === 'string' ? action : undefined
+}
+
 export function notifyTwoLayerWorkerBatonReturned(
   messageType: string | undefined,
-  activeSenderDispatch: DispatchContextRow | undefined
+  activeSenderDispatch: DispatchContextRow | undefined,
+  receipt?: unknown
 ): void {
-  if (messageType === 'worker_done' && activeSenderDispatch) {
+  const lifecycleAction = extractLifecycleAction(receipt)
+  if (
+    messageType === 'worker_done' &&
+    activeSenderDispatch &&
+    (lifecycleAction === 'completed' || lifecycleAction === 'failed')
+  ) {
     personalOrchestrationService.notifyWorkerBatonReturned(activeSenderDispatch.id)
   }
 }
@@ -88,6 +106,25 @@ function owningCoordinatorAddressesForDispatch(
   ].filter((value): value is string => Boolean(value))
 }
 
+function enforceSendPolicyForDispatch(
+  db: OrchestrationDb,
+  senderDispatch: DispatchContextRow,
+  to: string
+): void {
+  const decision = evaluateTwoLayerSendPolicy({
+    senderWorker: {
+      dispatchId: senderDispatch.id,
+      runId: senderDispatch.run_id,
+      depth: senderDispatch.depth,
+      owningCoordinatorAddresses: owningCoordinatorAddressesForDispatch(db, senderDispatch)
+    },
+    to
+  })
+  if (!decision.allowed) {
+    throw new OrchestrationError(decision.code, decision.message, { effectsApplied: false })
+  }
+}
+
 export function resolveAndEnforceTwoLayerSendPolicy(
   db: OrchestrationDb,
   args: {
@@ -107,18 +144,7 @@ export function resolveAndEnforceTwoLayerSendPolicy(
   if (!senderDispatch) {
     return undefined
   }
-  const decision = evaluateTwoLayerSendPolicy({
-    senderWorker: {
-      dispatchId: senderDispatch.id,
-      runId: senderDispatch.run_id,
-      depth: senderDispatch.depth,
-      owningCoordinatorAddresses: owningCoordinatorAddressesForDispatch(db, senderDispatch)
-    },
-    to: args.to
-  })
-  if (!decision.allowed) {
-    throw new OrchestrationError(decision.code, decision.message, { effectsApplied: false })
-  }
+  enforceSendPolicyForDispatch(db, senderDispatch, args.to)
   return senderDispatch
 }
 
@@ -130,21 +156,36 @@ export function createTwoLayerSendPolicyGuard(
     orcaSessionId?: string | null
   },
   processIncarnation: () => string | undefined
-): (to: string | undefined) => DispatchContextRow | undefined {
+): (
+  to: string | undefined,
+  options?: { deferOwnDispatchRewrite?: boolean }
+) => DispatchContextRow | undefined {
   let checkedTo: string | undefined
   let activeSenderDispatch: DispatchContextRow | undefined
-  return (to) => {
-    if (!to || to === checkedTo) {
+  return (to, options) => {
+    if (!to) {
       return activeSenderDispatch
     }
-    checkedTo = to
-    activeSenderDispatch = resolveAndEnforceTwoLayerSendPolicy(db, {
-      senderAddress: sender.address,
-      senderPaneKey: sender.paneKey,
-      senderOrcaSessionId: sender.orcaSessionId,
-      senderProcessIncarnation: processIncarnation(),
-      to
+    if (!options?.deferOwnDispatchRewrite && to === checkedTo) {
+      return activeSenderDispatch
+    }
+    const senderDispatch = db.findDelegatedWorkerDispatchForIdentity({
+      handle: sender.address,
+      paneKey: sender.paneKey,
+      orcaSessionId: sender.orcaSessionId,
+      processIncarnation: processIncarnation()
     })
+    if (!senderDispatch) {
+      checkedTo = to
+      activeSenderDispatch = undefined
+      return undefined
+    }
+    if (options?.deferOwnDispatchRewrite && to === `dispatch:${senderDispatch.id}`) {
+      return senderDispatch
+    }
+    enforceSendPolicyForDispatch(db, senderDispatch, to)
+    checkedTo = to
+    activeSenderDispatch = senderDispatch
     return activeSenderDispatch
   }
 }

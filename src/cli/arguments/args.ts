@@ -9,7 +9,8 @@ import {
   findCliCommandIndex,
   isCliSwitchValueOn
 } from '../../shared/cli/cli-argument-boundary'
-export { visibleAllowedFlags } from '../discovery/visible-flags'
+import { visibleAllowedFlags } from '../discovery/visible-flags'
+export { visibleAllowedFlags }
 
 export type ParsedArgs = {
   commandPath: string[]
@@ -272,7 +273,7 @@ export function validateCommandAndFlags(specs: CommandSpec[], parsed: ParsedArgs
       throw new RuntimeClientError(
         'invalid_argument',
         `Unknown flag --${flag} for command: ${spec.path.join(' ')}`,
-        unknownFlagData(flag, effectiveAllowedFlags(spec))
+        unknownFlagData(flag, visibleAllowedFlags(spec))
       )
     }
     // Why: handlers read `--enter=true` as absent and `--all=false` as present.

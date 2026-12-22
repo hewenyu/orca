@@ -31,8 +31,10 @@ Orca Personal (`hewenyu/orca`) is a fork of `stablyai/orca` focused on a strict 
 - **Tests are the exception.** Prove changes by running them (CDP screenshot, CLI, script). Commit unit tests only for costly silent regressions (parsers/codecs, security boundaries, persistence/migrations, concurrency/state-machine invariants, cross-platform paths). See [test anti-patterns](docs/agents-md-refs/test-antipatterns.md).
 - **Renderer store:** Use `useAppStoreKey`, `useAppStoreEntry`, or `useAppStoreFields` from `@/store/use-app-store-keys` and `appStoreActions` for writes ([store guidance](src/renderer/src/store/AGENTS.md)).
 - **Design system:** Follow [docs/STYLEGUIDE.md](docs/STYLEGUIDE.md), tokens in `src/renderer/src/assets/main.css`, and shadcn components in `src/renderer/src/components/ui/`.
-- **Electron UI validation:** Use `ORCA_BACKGROUND_LAUNCH=1`, Playwright CDP on hidden renderers, and `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)); use seeded or fixture data only.
-- **Code style:** Default to no comments; add a concise one-line `why` only when code cannot speak for itself.
+- **Electron UI validation:** Use Playwright CDP on hidden renderers and `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)); use seeded or fixture data only.
+- **Default to no comments.** Reshape confusing code instead of explaining it; encode warnings into types, tests, or ratchets; put contracts in `docs/` and rationale in `.agents/notes/`. Keep only external quirks, public SDK docstrings, formatter or explained linter directives, license headers, or one-line note/issue links.
+- **Lead human replies with plain outcomes.** Give 1–3 plain sentences on what changed, who hits it under what condition, and the next step or decision; place `file:line`, commands, and raw evidence below.
+- **Use idiomatic terms, never dictionary calques.** Keep code symbols literal; in non-English prose, use native domain terms per [docs/AGENTS.md](docs/AGENTS.md).
 
 ## Supported Citizens & Footguns
 

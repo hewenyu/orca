@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 import { resolveOrchestrationCliExecutable } from './orchestration-recovery-command'
 import {
+  isDevCliInvocation,
   resolveCompatibilityCliCommand,
   resolveInvokedCliCommand,
   resolvePackagedWindowsCompatibilityCommand,
@@ -83,6 +84,33 @@ describe('resolveOrchestrationCliExecutable', () => {
         'darwin'
       )
     ).toBe(PERSONAL_BRAND.devCliCommandName)
+    expect(
+      resolveOrchestrationCliExecutable(
+        { ORCA_USER_DATA_PATH: `/tmp/${PERSONAL_BRAND.worktreeDevProfilesDirName}/foo` },
+        'darwin'
+      )
+    ).toBe(PERSONAL_BRAND.devCliCommandName)
+    expect(
+      resolveOrchestrationCliExecutable(
+        { ORCA_USER_DATA_PATH: '/Users/orca-dev/Library/Application Support/orca-personal' },
+        'darwin'
+      )
+    ).toBe(PERSONAL_BRAND.cliCommandName)
+    expect(
+      isDevCliInvocation({
+        ORCA_USER_DATA_PATH: '/Users/orca-dev/Library/Application Support/orca-personal'
+      })
+    ).toBe(false)
+    expect(
+      isDevCliInvocation({
+        ORCA_USER_DATA_PATH: 'C:\\Users\\orca-dev\\AppData\\Roaming\\orca-personal'
+      })
+    ).toBe(false)
+    expect(
+      isDevCliInvocation({
+        ORCA_USER_DATA_PATH: 'C:\\Users\\alice\\AppData\\Roaming\\orca-dev-personal-wt\\foo'
+      })
+    ).toBe(true)
   })
 })
 

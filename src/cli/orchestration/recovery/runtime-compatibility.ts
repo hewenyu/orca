@@ -75,12 +75,27 @@ export async function flushOrchestrationStdout(): Promise<void> {
   })
 }
 
+function isDevUserDataPath(rawPath: string | undefined): boolean {
+  const normalized = (rawPath ?? '').trim().replaceAll('\\', '/').replace(/\/+$/, '')
+  if (!normalized) {
+    return false
+  }
+  const segments = normalized.split('/').filter(Boolean)
+  const leaf = segments.at(-1)?.toLowerCase() ?? ''
+  const parent = segments.at(-2)?.toLowerCase() ?? ''
+  return (
+    leaf === PERSONAL_BRAND.devUserDataDirName.toLowerCase() ||
+    leaf.startsWith('orca-dev') ||
+    parent === PERSONAL_BRAND.worktreeDevProfilesDirName.toLowerCase() ||
+    parent === 'orca-dev-wt'
+  )
+}
+
 export function isDevCliInvocation(env: NodeJS.ProcessEnv = process.env): boolean {
   return (
     env.ORCA_DEV_CLI_INVOCATION === '1' ||
     Boolean(env.ORCA_DEV_REPO_ROOT) ||
-    (env.ORCA_USER_DATA_PATH?.includes(PERSONAL_BRAND.devUserDataDirName) ?? false) ||
-    (env.ORCA_USER_DATA_PATH?.includes('orca-dev') ?? false)
+    isDevUserDataPath(env.ORCA_USER_DATA_PATH)
   )
 }
 

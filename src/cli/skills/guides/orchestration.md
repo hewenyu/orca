@@ -37,21 +37,20 @@ infer effort from numeric `reasoning_effort`.
    - A worker's Layer 2 identity persists even after `worker_done`, so completed
      workers still cannot cross the Layer 1 boundary.
 2. **Harness-Native Internal Subagents Allowed**: Each supported harness
-   (`antigravity`/`agy`, `claude`, `codex`) may freely use its own native
-   internal subagents for Layer 1 in-workspace research or inside a single Layer 2
-   task as a black-box implementation detail, while the Layer 2 worker remains
-   solely responsible for its deliverable back to the Layer 1 Dictator.
+   (`antigravity`/`agy`, `claude`, `codex`) may use its own native internal
+   subagents for Layer 1 in-workspace research or inside a single Layer 2 task.
+   Those subagents stay an internal detail; the Layer 2 worker remains solely
+   responsible for reporting its deliverable back to the Layer 1 Dictator.
 3. **3 Supported Agents & Same-Harness Multi-Instance Decoupling**: Only three
    agent harnesses are supported in Orca Personal:
    - `antigravity` (`agy`)
    - `claude` (Claude Code)
    - `codex` (Codex)
 
-   Roles are decoupled from harnesses and models via **Agent Slots**: a Layer 1
-   Dictator running `antigravity` (`agy`) can independently launch a Layer 2
-   Aesthetic `antigravity` (`agy`) — or multiple concurrent same-harness
-   instances — each with completely isolated sessions, role contexts, and runtime
-   state.
+   Roles are decoupled from harnesses and models via **Agent Slots**. A Layer 1
+   Dictator running `antigravity` (`agy`) can launch a Layer 2 Aesthetic
+   `antigravity` (`agy`), or multiple concurrent instances of the same harness.
+   Each instance keeps an isolated session, role context, and runtime state.
 
 4. **Create Mode / Dev Mode & `.orca/orchestration.json` Hot-Modify**: Repo-local
    `.orca/orchestration.json` defines `dictatorSlotId`, Layer 2 `workerBindings`,

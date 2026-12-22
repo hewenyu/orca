@@ -40,6 +40,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
   const lastSavedTextRef = useRef('')
   const editorTextRef = useRef('')
+  const canonicalRepoPathRef = useRef('')
   editorTextRef.current = editorText
 
   const effectiveRepoPath = selectedRepoPath || repos[0]?.path || ''
@@ -47,6 +48,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
 
   const applySnapshot = useCallback(
     (next: PersonalRepoOrchestrationSnapshot, preserveDirtyDraft: boolean): void => {
+      canonicalRepoPathRef.current = next.repoPath
       setSnapshot(next)
       const nextSerialized = serializeDraft(next)
       const dirtyNow = editorTextRef.current !== lastSavedTextRef.current
@@ -78,6 +80,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
   )
 
   useEffect(() => {
+    canonicalRepoPathRef.current = ''
     if (effectiveRepoPath) {
       void loadSnapshot(effectiveRepoPath)
     }
@@ -88,7 +91,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
       return
     }
     return window.api.personal.onRepoStateChanged(({ repoPath }) => {
-      if (repoPath === effectiveRepoPath) {
+      if (repoPath === effectiveRepoPath || repoPath === canonicalRepoPathRef.current) {
         void loadSnapshot(effectiveRepoPath, { preserveDirtyDraft: true })
       }
     })
@@ -141,7 +144,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
       applySnapshot(next, false)
       toast.success(
         next.state.pendingHotReload
-          ? `已保存 rev ${next.config?.revision}（热修改已排队，当前波次在途一线节点全部交回后自动按新架构生效）`
+          ? `已保存 rev ${next.config?.revision}（正在运行的一线节点不会被中断；等当前批次全部完成后，新配置会自动生效）`
           : `已保存 .orca/orchestration.json（rev ${next.config?.revision}）`
       )
     } catch (err) {
@@ -159,7 +162,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
         runId: `dev_${Date.now()}`
       })
       applySnapshot(next, true)
-      toast.success('已启动开发模式独裁者盯盘 Run')
+      toast.success('已启动开发模式 Run（由独裁者统筹执行）')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err))
     }
@@ -191,11 +194,12 @@ export function PersonalModeControlPanel(): React.JSX.Element {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-1">
           <h3 className="text-sm font-medium text-foreground">
-            创造模式 / 开发模式与仓库内 `.orca/` 编排配置
+            创造模式 / 开发模式与仓库内 <code>.orca/</code> 编排配置
           </h3>
           <p className="text-xs text-muted-foreground">
-            创造模式用于发散沟通与定制组织流程并保存到目标仓库
-            `.orca/orchestration.json`；开发模式读取该配置并由独裁者统筹一线节点并逐波验收。运行中途切回创造模式修改不会强杀正在执行的一线节点，当前波次在途一线节点全部交回后自动按新架构生效。
+            创造模式用于发散讨论和定制工作流，配置会保存到目标仓库的{' '}
+            <code>.orca/orchestration.json</code>
+            ；开发模式读取这份配置，由独裁者统筹一线节点并分批验收。正在运行的一线节点不会被中断；等当前批次全部完成后，新配置会自动生效。
           </p>
         </div>
         {snapshot ? (
@@ -206,7 +210,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
             {snapshot.state.pendingHotReload ? (
               <Badge variant="destructive">
                 <Flame className="size-3" />
-                热修改待交接生效 (rev {snapshot.state.latestConfigRevision})
+                新配置待切换 (rev {snapshot.state.latestConfigRevision})
               </Badge>
             ) : null}
           </div>
@@ -265,7 +269,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       {snapshot?.parseError ? (
         <p className="text-xs text-destructive">
-          解析 `.orca/orchestration.json` 失败：{snapshot.parseError}
+          解析 <code>.orca/orchestration.json</code> 失败：{snapshot.parseError}
         </p>
       ) : null}
       {snapshot && snapshot.rosterIssues.length > 0 ? (
@@ -287,7 +291,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
             <div className="flex items-center gap-1.5">
               {!snapshot.config && !snapshot.parseError ? (
                 <Button type="button" size="sm" onClick={() => void handleInitConfig()}>
-                  初始化 `.orca/orchestration.json`
+                  初始化 .orca/orchestration.json
                 </Button>
               ) : null}
               {snapshot.config && !snapshot.state.activeDevRun ? (
@@ -335,14 +339,14 @@ export function PersonalModeControlPanel(): React.JSX.Element {
                       当前 Run：<code>{run.runId}</code> · 生效版本 rev {run.appliedRevision} ·
                       当前步骤序号 {run.currentStepIndex + 1} ·{' '}
                       {inFlightIds.length > 0
-                        ? `正在并行执行 ${inFlightIds.length} 个在途一线节点`
+                        ? `运行中：${inFlightIds.length} 个一线节点`
                         : run.awaitingDictatorReview
-                          ? '等待独裁者验收并派发下一波次'
+                          ? '等待独裁者验收并派发下一批'
                           : '待派发'}
                     </div>
                     {inFlightIds.length > 0 ? (
                       <div className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
-                        <span>在途一线 Dispatch（{inFlightIds.length}）：</span>
+                        <span>运行中的任务（{inFlightIds.length}）：</span>
                         {inFlightIds.map((dispatchId) => (
                           <Badge key={dispatchId} variant="secondary">
                             <code>{dispatchId}</code>
@@ -366,7 +370,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
               <div className="flex justify-end">
                 <Button type="button" size="sm" onClick={() => void handleSaveConfig()}>
                   <Save className="mr-1 size-3.5" />
-                  保存到 `.orca/orchestration.json`
+                  保存到 .orca/orchestration.json
                 </Button>
               </div>
             </div>

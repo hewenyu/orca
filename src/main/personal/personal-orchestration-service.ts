@@ -1,4 +1,3 @@
-import { resolve } from 'node:path'
 import {
   DEFAULT_AGENT_SLOTS,
   normalizeAgentSlots,
@@ -24,6 +23,7 @@ import {
   type PersonalWorkMode
 } from '../../shared/personal/personal-mode-state'
 import {
+  canonicalizeRepoPath,
   normalizeRepoPath,
   readRepoConfigFromDisk,
   resolveRepoOrchestrationConfigPath,
@@ -192,18 +192,18 @@ export class PersonalOrchestrationService {
         `Cannot start Dev Mode with mismatched Agent Slots: ${rosterIssues.join(' ')}`
       )
     }
-    const nextState = startDevModeRun(
-      this.ensureState(repoPath, config.revision),
-      runId,
-      config.revision
-    )
+    const current = this.ensureState(repoPath, config.revision)
+    for (const id of current.activeDevRun?.inFlightWorkerDispatchIds ?? []) {
+      this.repoByInFlightDispatch.delete(id)
+    }
+    const nextState = startDevModeRun(current, runId, config.revision)
     this.statesByRepo.set(repoPath, nextState)
     this.emitStateChanged(repoPath, nextState)
     return this.buildSnapshot(repoPath, slots)
   }
 
   recordBatonDispatchedIfActive(rawRepoPath: string, dispatchId: string): boolean {
-    const repoPath = resolve(rawRepoPath)
+    const repoPath = canonicalizeRepoPath(rawRepoPath)
     const current = this.statesByRepo.get(repoPath)
     if (!current?.activeDevRun) {
       return false
@@ -223,11 +223,12 @@ export class PersonalOrchestrationService {
       return false
     }
     this.repoByInFlightDispatch.delete(dispatchId)
-    const current = this.statesByRepo.get(repoPath)
-    if (!current) {
+    if (!this.statesByRepo.has(repoPath)) {
       return false
     }
-    const nextState = cancelInFlightWorkerBaton(current, dispatchId)
+    const { config } = readRepoConfigFromDisk(repoPath)
+    const synced = this.ensureState(repoPath, config?.revision ?? 0)
+    const nextState = cancelInFlightWorkerBaton(synced, dispatchId)
     this.statesByRepo.set(repoPath, nextState)
     this.emitStateChanged(repoPath, nextState)
     return true

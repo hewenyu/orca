@@ -33,7 +33,7 @@ Real trust-boundary crossings on a properly configured local installation:
 
 ### Out of Scope
 
-- **Same-user local execution:** Anything requiring code execution as the same local OS user (reading owner-only files, invoking `orca-personal` with owner credentials, or stripping environment variables while holding the local runtime token). As documented in [`docs/architecture.md`](../docs/architecture.md), two-layer topology enforcement is a coordination invariant for cooperative local agents, not a cryptographic sandbox against a hostile local process holding the runtime token.
+- **Same-user local execution:** Code running as the same OS user can already read owner files, invoke `orca-personal`, or strip env vars with the local runtime token. Two-layer topology enforcement is a cooperative coordination invariant, not a cryptographic sandbox against a hostile local process; see [`docs/architecture.md`](../docs/architecture.md#two-layer-topology-threat-model-and-guarantees).
 - **Disabled upstream features:** Remote SSH hosts, mobile pairing, Embedded Browser, AI provider account management, and MCP server management are disabled in Orca Personal.
 - **Third-party software:** Vulnerabilities in `agy`, `Claude Code`, `Codex`, Git, or upstream dependencies unless Orca Personal worsens their impact.
 

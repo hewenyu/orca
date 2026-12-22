@@ -8,7 +8,7 @@ Orca Personal is a long-lived fork that disables unused upstream features and bu
 
 ## Decision
 
-Adopt the zero-dependency governance scripts from `hewenyu/dsh-osc` under `scripts/governance/` (`verify-doc-budgets.mjs`, `verify-agent-notes.mjs`, `verify-md-links.mjs`, `ratchet-baseline.mjs`, `docs-context.mjs`) wired into `pnpm run check:governance` and `.github/workflows/governance.yml` (targeting `personal`). Maintain root `AGENTS.md` + `CLAUDE.md` (`@AGENTS.md`), `docs/AGENTS.md` + `docs/CLAUDE.md`, `scripts/governance/doc-budgets.manifest.json`, `scripts/governance/docs-ownership.manifest.json`, and `.agents/notes/`. Execute development with `agy` as builder/coordinator and a dispatched `Codex` worker as read-only adversarial auditor before merging PRs into `personal`.
+The repository vendors zero-dependency governance scripts from `hewenyu/dsh-osc` under `scripts/governance/`, wired into `check:governance` in [`package.json`](../../../../package.json) and `.github/workflows/governance.yml` (targeting `personal`). Standing instructions live in root [`AGENTS.md`](../../../../AGENTS.md) (`CLAUDE.md` imports `@AGENTS.md`) and [`docs/AGENTS.md`](../../../../docs/AGENTS.md), bounded by [`doc-budgets.manifest.json`](../../../../scripts/governance/doc-budgets.manifest.json), routed by [`docs-ownership.manifest.json`](../../../../scripts/governance/docs-ownership.manifest.json), and paired with [`.agents/notes/README.md`](../../README.md). Development runs with `agy` as builder/coordinator and a dispatched read-only `Codex` worker auditing non-trivial slices before commit or merge into `personal`.
 
 ## Alternatives considered
 
@@ -19,5 +19,5 @@ Adopt the zero-dependency governance scripts from `hewenyu/dsh-osc` under `scrip
 ## Consequences
 
 - Every non-trivial architectural or process change carries a verified note under `.agents/notes/` with `## Alternatives considered`.
-- Standing docs stay bounded by `doc-budgets.manifest.json`; archived upstream docs under `docs/archive/**` are excluded from `verify-md-links.mjs` while active Orca Personal docs live under unified `docs/` (see [2026-12-22-dsh-osc-doc-consolidation-and-unslop.md](./2026-12-22-dsh-osc-doc-consolidation-and-unslop.md)).
-- Every significant slice incurs one Codex read-only audit pass before commit/PR merge to `personal`.
+- Standing docs stay bounded by [`doc-budgets.manifest.json`](../../../../scripts/governance/doc-budgets.manifest.json); archived upstream docs under `docs/archive/**` are excluded from link checks while active Orca Personal docs live under unified `docs/` (see [2026-12-22-dsh-osc-doc-consolidation-and-unslop.md](./2026-12-22-dsh-osc-doc-consolidation-and-unslop.md)).
+- Every significant slice undergoes one Codex read-only audit pass before commit or PR merge to `personal`.

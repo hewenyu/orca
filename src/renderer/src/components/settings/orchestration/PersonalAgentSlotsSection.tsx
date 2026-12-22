@@ -127,10 +127,10 @@ export function PersonalAgentSlotsSection({
           <Badge variant="outline">Layer 1 唯一独裁者 → Layer 2 一线节点</Badge>
         </div>
         <p className="text-xs text-muted-foreground">
-          角色与底层 Harness/模型完全解耦：支持同 Harness 多实例独立派发（例如独裁者 AGY
-          派发独立审美审查 AGY），并可用自然语言填写偏好备注。严格两层仅禁止 Orca 层派生 Layer 3
-          嵌套与 L2↔L2 互聊，各 Harness 内部原生子代理在 Layer 2 任务内保持自由可用；模型与鉴权由各
-          Harness 后台自行维护。
+          槽位角色与底层工具及模型解耦：同一个工具可以同时运行多个独立实例（例如由 agy
+          独裁者派发另一个 agy 独立做界面审查），并可填写偏好备注。严格两层只禁止 Orca 层派生 Layer
+          3 以及一线节点互聊，各工具自带的内部子代理在 Layer 2
+          任务中仍可正常使用；模型与鉴权由各工具后台自行维护。
         </p>
       </div>
 
@@ -173,7 +173,7 @@ export function PersonalAgentSlotsSection({
                     variant="ghost"
                     size="sm"
                     disabled={slots.length <= 1}
-                    aria-label={`Remove slot ${slot.name}`}
+                    aria-label={`删除槽位 ${slot.name}`}
                     onClick={() => saveSlots(removeAgentSlot(slots, slot.id))}
                   >
                     <Trash2 className="size-3.5" />
@@ -226,7 +226,7 @@ export function PersonalAgentSlotsSection({
                 <Input
                   value={slot.launchConfig?.modelLabel ?? ''}
                   maxLength={120}
-                  placeholder="模型/用途标识（仅供备注）"
+                  placeholder="后台模型/用途备注（可选）"
                   onChange={(e) =>
                     handleUpdateSlot(slot, {
                       launchConfig: {
@@ -264,7 +264,7 @@ export function PersonalAgentSlotsSection({
                 rows={2}
                 maxLength={2000}
                 value={slot.preferenceNote}
-                placeholder="用户偏好备注：写清你习惯让这个槽位做什么（如“专门做核心实现”“专门做只读对抗审计”“作为独裁者陪我发散沟通并统筹拆单”）"
+                placeholder="偏好备注（说明你希望这个槽位做什么，如“专门做核心实现”“专门做只读对抗审计”“作为独裁者发散沟通并统筹拆单”）"
                 onChange={(e) => handleUpdateSlot(slot, { preferenceNote: e.target.value })}
               />
             </div>
@@ -299,7 +299,7 @@ export function PersonalAgentSlotsSection({
           <Input
             value={draftModelLabel}
             maxLength={120}
-            placeholder="后台模型/配置标识（可选）"
+            placeholder="后台模型/用途备注（可选）"
             onChange={(e) => setDraftModelLabel(e.target.value)}
           />
           <Input
@@ -312,7 +312,7 @@ export function PersonalAgentSlotsSection({
           <Input
             value={draftNote}
             maxLength={2000}
-            placeholder="自然语言偏好备注（例：专门负责写单测与修复边界 bug）"
+            placeholder="偏好备注（说明你希望这个槽位做什么）"
             onChange={(e) => setDraftNote(e.target.value)}
           />
           <Button type="button" size="sm" onClick={handleAddSlot}>

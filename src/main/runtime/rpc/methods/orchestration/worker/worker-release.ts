@@ -25,6 +25,7 @@ import {
   readRetainedWorkerReleaseState,
   settleProvenExitedWorkerTerminal
 } from './release/worker-release-proven-exit'
+import { assertNotLayer2WorkerLifecycleControl } from '../two-layer-caller-guard'
 
 export const ORCHESTRATION_WORKER_RELEASE_METHODS = [
   defineOrchestrationMethod({
@@ -33,7 +34,9 @@ export const ORCHESTRATION_WORKER_RELEASE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkerDispatchParams,
-    handler: async (params, { runtime, orchestrationMutation }): Promise<WorkerReleaseReceipt> => {
+    handler: async (params, ctx): Promise<WorkerReleaseReceipt> => {
+      assertNotLayer2WorkerLifecycleControl(ctx, 'orchestration.workerRelease')
+      const { runtime, orchestrationMutation } = ctx
       const db = runtime.getOrchestrationDb()
       const federated = db.getFederatedDispatch(params.dispatch)
       if (federated) {
@@ -150,7 +153,9 @@ export const ORCHESTRATION_WORKER_RELEASE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkerRetainParams,
-    handler: async (params, { runtime, orchestrationMutation }): Promise<WorkerReleaseReceipt> => {
+    handler: async (params, ctx): Promise<WorkerReleaseReceipt> => {
+      assertNotLayer2WorkerLifecycleControl(ctx, 'orchestration.workerRetain')
+      const { runtime, orchestrationMutation } = ctx
       const db = runtime.getOrchestrationDb()
       const federated = db.getFederatedDispatch(params.dispatch)
       if (federated) {

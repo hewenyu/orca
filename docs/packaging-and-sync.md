@@ -19,12 +19,12 @@ Orca Personal packages from `hewenyu/orca` on the `personal` branch and branches
 
 Additional isolation contracts:
 
-- **Cross-platform CLI launcher contract (`src/cli/orchestration/recovery/runtime-compatibility.ts`):** Managed Orca terminals advertise their executable path in `ORCA_CLI_COMMAND`. When `ORCA_CLI_COMMAND` is set, CLI command resolution uses its basename (stripping `.exe`/`.cmd`). When unset, dev invocations (`ORCA_DEV_CLI_INVOCATION=1`, `ORCA_DEV_REPO_ROOT`, or `orca-dev*` `ORCA_USER_DATA_PATH`) resolve to `orca-personal-dev`; packaged macOS and Linux installs resolve to `orca-personal`; packaged Windows installs ship and resolve to `orca` (`orca.exe`).
-- **Managed enterprise policies (`managed-policy-paths.ts`):** macOS reads `com.hewenyu.orca.personal`, Windows reads `HKLM\SOFTWARE\Policies\Hewenyu\OrcaPersonal`, and Linux reads `/etc/orca-personal/managed-policy.json`.
-- **macOS TCC prompt watch (`macos-tcc-prompt-watch.ts`):** Watches only `com.hewenyu.orca.personal*` bundle IDs so side-by-side upstream `Orca.app` prompts never trigger false notices.
-- **Windows code-signing publisher (`config/electron-builder.config.cjs`):** `publisherName` stays omitted by default for unsigned fork builds and activates only when `ORCA_WINDOWS_PUBLISHER_NAMES` is set. Self-built installers therefore pass updater checks without Stably AI signing certificates.
+- **Cross-platform CLI launcher contract ([`runtime-compatibility.ts`](../src/cli/orchestration/recovery/runtime-compatibility.ts)):** Managed Orca terminals advertise their executable path in `ORCA_CLI_COMMAND`. When `ORCA_CLI_COMMAND` is set, CLI command resolution uses its basename (stripping `.exe`/`.cmd`). When unset, dev invocations (`ORCA_DEV_CLI_INVOCATION=1`, `ORCA_DEV_REPO_ROOT`, or `orca-dev*` `ORCA_USER_DATA_PATH`) resolve to `orca-personal-dev`. Packaged macOS and Linux installs resolve to `orca-personal`; packaged Windows installs ship and resolve to `orca` (`orca.exe`).
+- **Managed enterprise policies ([`managed-policy-paths.ts`](../src/main/orca-profiles/managed-policy/managed-policy-paths.ts)):** macOS reads `com.hewenyu.orca.personal`, Windows reads `HKLM\SOFTWARE\Policies\Hewenyu\OrcaPersonal`, and Linux reads `/etc/orca-personal/managed-policy.json`.
+- **macOS TCC prompt watch ([`macos-tcc-prompt-watch.ts`](../src/main/macos-permissions/macos-tcc-prompt-watch.ts)):** Watches only `com.hewenyu.orca.personal*` bundle IDs so side-by-side upstream `Orca.app` prompts never trigger false notices.
+- **Windows code-signing publisher ([`electron-builder.config.cjs`](../config/electron-builder.config.cjs)):** `publisherName` stays omitted by default for unsigned fork builds and activates only when `ORCA_WINDOWS_PUBLISHER_NAMES` is set. Self-built installers therefore pass updater checks without Stably AI signing certificates.
 - **Uninstall isolation:** Linux `/usr/bin/orca-personal` + `/opt/Orca Personal`, Windows `OrcaPersonal.*` ProgIDs + `%LOCALAPPDATA%\Orca Personal`, and exclusion of the upstream Homebrew `orca` cask keep side-by-side upstream `Orca` and shared `~/.orca/agent-hooks` intact.
-- **Governance leak gate:** `pnpm run check:governance` runs `scripts/governance/verify-personal-brand-isolation.mjs` to reject `com.stablyai.orca`, `stablyai/orca`, and upstream managed-policy or publisher regressions.
+- **Governance leak gate:** `pnpm run check:governance` runs [`verify-personal-brand-isolation.mjs`](../scripts/governance/verify-personal-brand-isolation.mjs) to reject `com.stablyai.orca`, `stablyai/orca`, and upstream managed-policy or publisher regressions.
 
 ## Build Commands
 
@@ -49,4 +49,4 @@ git log --oneline personal..main
 git cherry-pick <commit-sha>
 ```
 
-Pull upstream fixes selectively via `git cherry-pick` rather than bulk-merging `main` into `personal`, so stripped upstream modules and archived docs do not re-enter the fork. After cherry-picking, run `pnpm run check:governance`, `pnpm tc:node`, and `pnpm run check:changed` before pushing.
+Pull upstream fixes selectively via `git cherry-pick` rather than bulk-merging `main` into `personal`. That keeps stripped upstream modules and archived docs out of the fork. After cherry-picking, run `pnpm run check:governance`, `pnpm tc:node`, and `pnpm run check:changed` before pushing.

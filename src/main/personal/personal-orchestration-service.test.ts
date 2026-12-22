@@ -1,4 +1,13 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -161,5 +170,105 @@ describe('PersonalOrchestrationService (.orca/ persistence and handoff hot-reloa
     expect(done.state.activeDevRun?.appliedRevision).toBe(2)
     expect(done.state.activeDevRun?.inFlightWorkerDispatchIds).toEqual([])
     expect(done.state.pendingHotReload).toBe(false)
+  })
+
+  it('canonicalizes symlinked repo paths via realpathSync across init, dispatch tracking, and baton return', () => {
+    const repo = makeTempRepo()
+    const linkParent = makeTempRepo()
+    const symlinkRepo = join(linkParent, 'repo-alias')
+    symlinkSync(repo, symlinkRepo, 'dir')
+    const canonicalRepo = realpathSync.native(repo)
+    const service = new PersonalOrchestrationService()
+
+    const initial = service.initRepoConfig(symlinkRepo, DEFAULT_AGENT_SLOTS)
+    expect(initial.repoPath).toBe(canonicalRepo)
+
+    service.startDevRun(symlinkRepo, 'run_symlink', DEFAULT_AGENT_SLOTS)
+    expect(service.recordBatonDispatchedIfActive(repo, 'ctx_symlink_1')).toBe(true)
+
+    service.saveRepoConfig(
+      repo,
+      {
+        dictatorSlotId: initial.config!.dictatorSlotId,
+        workerBindings: initial.config!.workerBindings,
+        workflow: initial.config!.workflow
+      },
+      DEFAULT_AGENT_SLOTS
+    )
+
+    const returned = service.notifyWorkerBatonReturned('ctx_symlink_1')
+    expect(returned).toEqual({ repoPath: canonicalRepo, hotReloadedToRevision: 2 })
+    const snapshot = service.getRepoSnapshot(symlinkRepo, DEFAULT_AGENT_SLOTS)
+    expect(snapshot.repoPath).toBe(canonicalRepo)
+    expect(snapshot.state.activeDevRun?.appliedRevision).toBe(2)
+    expect(snapshot.state.pendingHotReload).toBe(false)
+  })
+
+  it('syncs external on-disk revision edits when cancelInFlightBaton drains the in-flight wave', () => {
+    const repo = makeTempRepo()
+    const service = new PersonalOrchestrationService()
+    const initial = service.initRepoConfig(repo, DEFAULT_AGENT_SLOTS)
+    service.startDevRun(repo, 'run_disk_sync', DEFAULT_AGENT_SLOTS)
+    expect(service.recordBatonDispatchedIfActive(repo, 'ctx_disk_1')).toBe(true)
+
+    const configPath = resolveRepoOrchestrationConfigPath(repo)
+    writeFileSync(
+      configPath,
+      `${JSON.stringify({ ...initial.config!, revision: 2 }, null, 2)}\n`,
+      'utf8'
+    )
+
+    expect(service.cancelInFlightBaton('ctx_disk_1')).toBe(true)
+    const afterCancel = service.getRepoSnapshot(repo, DEFAULT_AGENT_SLOTS)
+    expect(afterCancel.state.activeDevRun?.inFlightWorkerDispatchIds).toEqual([])
+    expect(afterCancel.state.activeDevRun?.appliedRevision).toBe(2)
+    expect(afterCancel.state.latestConfigRevision).toBe(2)
+    expect(afterCancel.state.pendingHotReload).toBe(false)
+  })
+
+  it('purges stale in-flight dispatch IDs when startDevRun overwrites an active dev run', () => {
+    const repo = makeTempRepo()
+    const service = new PersonalOrchestrationService()
+    const initial = service.initRepoConfig(repo, DEFAULT_AGENT_SLOTS)
+    service.startDevRun(repo, 'run_first', DEFAULT_AGENT_SLOTS)
+    expect(service.recordBatonDispatchedIfActive(repo, 'ctx_stale_1')).toBe(true)
+
+    service.startDevRun(repo, 'run_second', DEFAULT_AGENT_SLOTS)
+    expect(service.recordBatonDispatchedIfActive(repo, 'ctx_fresh_1')).toBe(true)
+    service.saveRepoConfig(
+      repo,
+      {
+        dictatorSlotId: initial.config!.dictatorSlotId,
+        workerBindings: initial.config!.workerBindings,
+        workflow: initial.config!.workflow
+      },
+      DEFAULT_AGENT_SLOTS
+    )
+
+    expect(service.notifyWorkerBatonReturned('ctx_stale_1')).toEqual({
+      repoPath: null,
+      hotReloadedToRevision: null
+    })
+    expect(service.cancelInFlightBaton('ctx_stale_1')).toBe(false)
+
+    const mid = service.getRepoSnapshot(repo, DEFAULT_AGENT_SLOTS)
+    expect(mid.state.activeDevRun?.runId).toBe('run_second')
+    expect(mid.state.activeDevRun?.inFlightWorkerDispatchIds).toEqual(['ctx_fresh_1'])
+    expect(mid.state.activeDevRun?.appliedRevision).toBe(1)
+    expect(mid.state.pendingHotReload).toBe(true)
+  })
+
+  it('preserves trailing spaces in repository folder names instead of writing to a sibling directory', () => {
+    const parent = makeTempRepo()
+    const siblingRepo = join(parent, 'workspace')
+    const spacedRepo = join(parent, 'workspace ')
+    mkdirSync(siblingRepo, { recursive: true })
+    mkdirSync(spacedRepo, { recursive: true })
+
+    const service = new PersonalOrchestrationService()
+    const initialized = service.initRepoConfig(spacedRepo, DEFAULT_AGENT_SLOTS)
+    expect(initialized.repoPath).toBe(realpathSync.native(spacedRepo))
+    expect(existsSync(resolveRepoOrchestrationConfigPath(spacedRepo))).toBe(true)
+    expect(existsSync(resolveRepoOrchestrationConfigPath(siblingRepo))).toBe(false)
   })
 })

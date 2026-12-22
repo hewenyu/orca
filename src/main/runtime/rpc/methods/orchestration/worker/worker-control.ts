@@ -37,6 +37,8 @@ import {
   WorkerDispatchParams,
   WorkerReadParams
 } from '../../../../../../shared/rpc-contract/orchestration/orchestration-worker-control-params'
+import { personalOrchestrationService } from '../../../../../personal/personal-orchestration-service'
+import { assertNotLayer2WorkerLifecycleControl } from '../two-layer-caller-guard'
 
 export const ORCHESTRATION_WORKER_CONTROL_METHODS = [
   defineOrchestrationMethod({
@@ -138,7 +140,9 @@ export const ORCHESTRATION_WORKER_CONTROL_METHODS = [
     access: { kind: 'writes', targets: { dispatch: 'dispatch' } },
     ...notShared('workspace'),
     params: WorkerDispatchParams,
-    handler: (params, { runtime, orchestrationCaller, orchestrationCompatibilityEvidence }) => {
+    handler: (params, ctx) => {
+      assertNotLayer2WorkerLifecycleControl(ctx, 'orchestration.workerAbandon')
+      const { runtime, orchestrationCaller, orchestrationCompatibilityEvidence } = ctx
       const db = runtime.getOrchestrationDb()
       // Session identity wins; a terminal-only caller is identified by its launch evidence and pane.
       const caller = orchestrationCaller
@@ -174,6 +178,7 @@ export const ORCHESTRATION_WORKER_CONTROL_METHODS = [
       cancelWorkerStartWait(params.dispatch)
       // Mail still queued as cards for the abandoned Dispatch must not run.
       runtime.withdrawStaleChatMail([`dispatch:${params.dispatch}`])
+      personalOrchestrationService.cancelInFlightBaton(params.dispatch)
       if (abandoned.disposition === 'context_only') {
         if (!abandoned.alreadySettled) {
           runtime.notifyMessageArrived(`dispatch:${params.dispatch}`, 'status')

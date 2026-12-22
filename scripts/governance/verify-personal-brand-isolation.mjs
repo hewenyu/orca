@@ -8,7 +8,7 @@ const HELP = `Usage: node verify-personal-brand-isolation.mjs [--root <dir>]
 
 Verify that upstream Stably AI / Orca bundle IDs, managed-policy paths, Windows publisher names,
 and GitHub repo URLs do not leak into Orca Personal runtime code, native helpers, packaging
-scripts, active docs, or electron-builder config.
+scripts, resources, active docs, package.json, or electron-builder config.
 
 Options:
   --root <dir>   Repository root to scan (default: cwd).
@@ -18,11 +18,15 @@ Exit codes: 0 ok, 1 brand-isolation violation, 2 usage or environment error.`
 
 class UsageError extends Error {}
 
-const SCAN_DIRS = ['src', 'native', 'config/scripts', 'docs']
+const SCAN_DIRS = ['src', 'native', 'config/scripts', 'docs', 'resources']
 
-const EXTRA_SCAN_FILES = ['config/electron-builder.config.cjs']
+const EXTRA_SCAN_FILES = ['config/electron-builder.config.cjs', 'package.json']
+
+const BINARY_FILE_EXTENSION_PATTERN =
+  /\.(?:png|jpe?g|gif|webp|icns|ico|mp3|wav|ogg|flac|woff2?|ttf|otf|eot|pdf|zip|gz|tar|tgz|wasm|node|bin|exe|dll|dylib|so|o|a|bmp|tiff?|heic|mp4|webm|mov)$/iu
 
 const EXCLUDED_PATH_PATTERNS = [
+  BINARY_FILE_EXTENSION_PATTERN,
   /(?:^|\/)__tests__\//u,
   /(?:^|\/)__fixtures__\//u,
   /(?:^|\/)testing\//u,
@@ -97,25 +101,26 @@ const UPSTREAM_REPO_ALLOWLIST = flattenAllowlist({
 const RULES = [
   {
     id: 'upstream-bundle-id',
-    pattern: /com\.stablyai\.orca/u,
+    pattern: /com\.stablyai\.orca/iu,
     message: 'upstream macOS/app bundle ID (use PERSONAL_BRAND.appId)',
     isAllowed: (file) => UPSTREAM_BUNDLE_ID_ALLOWLIST.has(file)
   },
   {
     id: 'upstream-native-assembly-identity',
-    pattern: /StablyAI\.Orca\./u,
+    pattern: /(?<![\w.])StablyAI\.Orca\./iu,
     message: 'upstream Windows native assembly identity (use Hewenyu.OrcaPersonal.*)',
     isAllowed: () => false
   },
   {
     id: 'upstream-managed-policy-path',
-    pattern: /HKLM\\+SOFTWARE\\+Policies\\+StablyAI|\/etc\/orca\/managed-policy\.json/u,
+    pattern:
+      /(?:(?:HKLM|HKEY_LOCAL_MACHINE)\\+)?SOFTWARE\\+Policies\\+StablyAI|\/etc\/orca\/managed-policy\.json/iu,
     message: 'upstream managed policy path (derive from managed-policy-paths.ts / PERSONAL_BRAND)',
     isAllowed: () => false
   },
   {
     id: 'upstream-windows-publisher',
-    pattern: /Lovecast Inc\. d\/b\/a Stably AI/u,
+    pattern: /Lovecast Inc\. d\/b\/a Stably AI/iu,
     message:
       'upstream Windows Authenticode publisher name (use opt-in ORCA_WINDOWS_PUBLISHER_NAMES)',
     isAllowed: (file) => UPSTREAM_WINDOWS_PUBLISHER_ALLOWLIST.has(file)
@@ -123,7 +128,7 @@ const RULES = [
   {
     id: 'upstream-repo-reference',
     pattern:
-      /github\.com\/stablyai\/orca(?=[/'"\s`)\]>.,;?#]|$)|raw\.githubusercontent\.com\/stablyai\/orca(?=\/)|['"]stablyai\/orca['"]/u,
+      /github\.com\/stablyai\/orca(?=[/'"\s`)\]>.,;?#]|$)|raw\.githubusercontent\.com\/stablyai\/orca(?=\/)|['"]stablyai\/orca['"]/iu,
     message: 'upstream GitHub repository reference (use PERSONAL_BRAND.releaseRepo)',
     isAllowed: (file) => UPSTREAM_REPO_ALLOWLIST.has(file)
   }
@@ -242,8 +247,11 @@ function main() {
 
   const violations = []
   for (const file of files) {
-    const content = readFileSync(join(root, file), 'utf8')
-    const lines = content.split(/\r?\n/u)
+    const raw = readFileSync(join(root, file))
+    if (raw.subarray(0, 8192).includes(0)) {
+      continue
+    }
+    const lines = raw.toString('utf8').split(/\r?\n/u)
     for (let index = 0; index < lines.length; index++) {
       const line = lines[index]
       for (const rule of RULES) {

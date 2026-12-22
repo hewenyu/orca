@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { writeFileAtomically } from '../filesystem/atomic-file-publication'
 import {
@@ -8,12 +8,27 @@ import {
   type RepoOrchestrationConfig
 } from '../../shared/personal/repo-orchestration-config'
 
+export function canonicalizeRepoPath(rawRepoPath: string): string {
+  if (rawRepoPath.trim().length === 0) {
+    return ''
+  }
+  const resolved = resolve(rawRepoPath)
+  try {
+    return realpathSync.native(resolved)
+  } catch {
+    return resolved
+  }
+}
+
 export function normalizeRepoPath(repoPath: string): string {
+  if (repoPath.trim().length === 0) {
+    throw new Error('Target repository directory does not exist.')
+  }
   const resolved = resolve(repoPath)
   if (!existsSync(resolved) || !statSync(resolved).isDirectory()) {
     throw new Error(`Target repository directory does not exist: ${resolved}`)
   }
-  return resolved
+  return canonicalizeRepoPath(resolved)
 }
 
 export function resolveRepoOrchestrationConfigPath(repoPath: string): string {

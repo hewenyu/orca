@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { CLI_GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
+import { RuntimeClientError } from '../runtime/connection/types'
 import { COMMAND_SPECS } from '../specs'
 import {
   normalizeCommandPositionals,
@@ -193,5 +194,55 @@ describe('parseArgs', () => {
     expect(parsed.flags.get('package')).toBe('com.example.app')
     expect(parsed.flags.get('permission')).toBe('android.permission.CAMERA')
     expect(parsed.positionalFlagConflicts).toEqual([])
+  })
+
+  it('omits stripped Phase 1 flags from unknown-flag suggestions and validFlags while still accepting explicit stripped flags for runtime refusal', () => {
+    const paths = COMMAND_SPECS.map((spec) => spec.path)
+    const cases: { argv: string[]; forbidden: string[] }[] = [
+      {
+        argv: ['orchestration', 'send', '--onn', 'laptop'],
+        forbidden: ['on', 'on-client', 'environment', 'pairing-code']
+      },
+      {
+        argv: ['worktree', 'create', '--hos', 'laptop'],
+        forbidden: ['host', 'environment', 'parent-environment', 'pairing-code']
+      },
+      {
+        argv: ['bot', 'google-setup', 'start', '--pag', 'p1'],
+        forbidden: ['page', 'environment', 'pairing-code']
+      },
+      {
+        argv: ['repo', 'set', '--browser-profil', 'default'],
+        forbidden: ['browser-profile', 'environment', 'pairing-code']
+      }
+    ]
+
+    for (const { argv, forbidden } of cases) {
+      const parsed = parseArgs(argv, paths, COMMAND_SPECS)
+      let caught: unknown
+      try {
+        validateCommandAndFlags(COMMAND_SPECS, parsed)
+      } catch (error) {
+        caught = error
+      }
+      expect(caught).toBeInstanceOf(RuntimeClientError)
+      const data = (caught as RuntimeClientError).data as {
+        validFlags?: string[]
+        suggestions?: string[]
+      }
+      expect(Array.isArray(data.validFlags)).toBe(true)
+      expect(Array.isArray(data.suggestions)).toBe(true)
+      for (const hiddenFlag of forbidden) {
+        expect(data.validFlags).not.toContain(hiddenFlag)
+        expect(data.suggestions).not.toContain(hiddenFlag)
+      }
+    }
+
+    const explicitStripped = parseArgs(
+      ['orchestration', 'send', '--on', 'laptop', '--subject', 'hi'],
+      paths,
+      COMMAND_SPECS
+    )
+    expect(() => validateCommandAndFlags(COMMAND_SPECS, explicitStripped)).not.toThrow()
   })
 })

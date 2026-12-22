@@ -5,7 +5,11 @@ import { defineOrchestrationMethod } from '../access/orchestration-method-access
 import { mapWithConcurrency } from '../../../../../../shared/concurrency/map-with-concurrency'
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
-import { WORKER_SETTLED_STATES } from '../../../../orchestration/terminal-authority/release/worker-terminal-ownership'
+import {
+  SETTLED_DISPATCH_CONTEXT_STATUSES,
+  WORKER_SETTLED_STATES,
+  WORKER_SETTLED_STATE_SET
+} from '../../../../orchestration/terminal-authority/release/worker-terminal-ownership'
 import { WorkerDispatchParams } from '../../../../../../shared/rpc-contract/orchestration/orchestration-worker-stop-params'
 import type {
   HelperStopOutcome,
@@ -14,6 +18,8 @@ import type {
 import { stopSingleWorker, type StopMutation } from './stop/single-worker-stop'
 import { settleRestartCutStart } from '../../../../orchestration/workers/turn-stops/awaiting-worker-start-report'
 import { closeStoppedWorkerTerminals } from './release/worker-bound-terminal-close'
+import { personalOrchestrationService } from '../../../../../personal/personal-orchestration-service'
+import { assertNotLayer2WorkerLifecycleControl } from '../two-layer-caller-guard'
 
 export const ORCHESTRATION_WORKER_STOP_METHODS = [
   defineOrchestrationMethod({
@@ -22,8 +28,10 @@ export const ORCHESTRATION_WORKER_STOP_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkerDispatchParams,
-    handler: (params, { runtime, orchestrationMutation }) =>
-      stopWorkerAndHelpers(runtime, params.dispatch, orchestrationMutation)
+    handler: (params, ctx) => {
+      assertNotLayer2WorkerLifecycleControl(ctx, 'orchestration.workerStop')
+      return stopWorkerAndHelpers(ctx.runtime, params.dispatch, ctx.orchestrationMutation)
+    }
   })
 ]
 
@@ -37,6 +45,13 @@ export function stopWorkerAndHelpers(
     const stopped = await stopSingleWorker(runtime, dispatchId, mutation)
     if (stopped.state === 'stopped' && !stopped.alreadySettled) {
       await closeStoppedWorkerTerminals(runtime, runtime.getOrchestrationDb(), dispatchId)
+    }
+    if (
+      stopped.alreadySettled ||
+      WORKER_SETTLED_STATE_SET.has(stopped.state) ||
+      SETTLED_DISPATCH_CONTEXT_STATUSES.has(stopped.state)
+    ) {
+      personalOrchestrationService.cancelInFlightBaton(dispatchId)
     }
     return withStoppedHelpers(runtime, dispatchId, mutation, stopped)
   })

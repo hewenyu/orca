@@ -91,6 +91,35 @@ describe('Agent Slots and sole Dictator invariants', () => {
     ])
   })
 
+  it('deduplicates duplicate slot IDs in setDictatorSlot so exactly one dictator exists', () => {
+    const duplicated: AgentSlot[] = [
+      {
+        id: 'dup',
+        name: 'First',
+        harness: 'agy',
+        preferenceNote: 'a',
+        isDictator: false
+      },
+      {
+        id: 'dup',
+        name: 'Duplicate',
+        harness: 'claude',
+        preferenceNote: 'b',
+        isDictator: false
+      },
+      {
+        id: 'other',
+        name: 'Other',
+        harness: 'codex',
+        preferenceNote: 'c',
+        isDictator: true
+      }
+    ]
+    const updated = setDictatorSlot(duplicated, 'dup')
+    expect(updated).toHaveLength(2)
+    expect(updated.filter((s) => s.isDictator).map((s) => s.id)).toEqual(['dup'])
+  })
+
   it('maps first-batch harnesses cleanly to Orca agent IDs and formats dictator brief', () => {
     expect(toOrcaAgentId('agy')).toBe('antigravity')
     expect(toOrcaAgentId('claude')).toBe('claude')

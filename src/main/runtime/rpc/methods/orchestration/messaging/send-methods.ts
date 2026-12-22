@@ -96,7 +96,7 @@ async function handleLocalSend(
   }
   const processIncarnation = () => reporter.processIncarnation() ?? undefined
   const enforceTwoLayerSend = createTwoLayerSendPolicyGuard(db, sender, processIncarnation)
-  enforceTwoLayerSend(params.to)
+  enforceTwoLayerSend(params.to, { deferOwnDispatchRewrite: true })
   const remoteReply = maybeSendRemoteAttachment(db, senderPaneKey, {
     params,
     runtime,
@@ -290,7 +290,7 @@ async function handleLocalSend(
       withSendWarnings: (s) => finished?.receipt(withSendReceipt(s)) ?? withSendReceipt(s),
       bindGroupMail
     })
-    notifyTwoLayerWorkerBatonReturned(params.type, activeSenderDispatch)
+    notifyTwoLayerWorkerBatonReturned(params.type, activeSenderDispatch, sent.receipt)
     return finishPointToPointReceipt(runtime, to, sent, takenByWaiter, fed, params.type)
   }
   return sendGroupMessage({
