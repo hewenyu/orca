@@ -86,7 +86,7 @@ export function registerPluginMarketplaceHandlers(
     })
   })
   const refreshStaleCatalogs = createStaleMarketplaceRefresh(services.marketplace)
-  // Startup defers the official seed; a marketplace view must not wait for that timer.
+  // Public catalog sources are initialized when the marketplace opens.
   const ensureOfficialSeed = async (waitForRefresh: boolean): Promise<void> => {
     if (getSettings().pluginSystemEnabled !== true) {
       return

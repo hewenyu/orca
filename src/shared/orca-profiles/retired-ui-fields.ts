@@ -1,0 +1,22 @@
+export const RETIRED_UI_FIELDS = [
+  'groupByHost',
+  '_kimiStatusBarDefaultAdded',
+  '_minimaxStatusBarDefaultAdded',
+  '_antigravityStatusBarDefaultAdded',
+  '_antigravityStatusBarDefaultRestored',
+  '_grokStatusBarDefaultAdded',
+  '_cursorStatusBarDefaultAdded',
+  '_copilotStatusBarDefaultAdded',
+  '_zcodeStatusBarDefaultAdded',
+  '_museStatusBarDefaultAdded',
+  '_deepseekStatusBarDefaultAdded',
+  '_mistralVibeStatusBarDefaultAdded',
+  'usagePercentageDisplay',
+  'statusBarUsageMode',
+  'statusBarUsageFormat',
+  'usagePercentageDisplayChangeNoticeDismissed',
+  'statusBarCompactChangeNoticeDismissed',
+  'usageEmptyStateDismissed',
+  'dismissedUnexpectedSignoutVersion',
+  'claudeAccountSignInNoticeSeen'
+] as const

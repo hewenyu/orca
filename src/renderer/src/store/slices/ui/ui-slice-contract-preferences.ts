@@ -1,6 +1,5 @@
 import type { SidebarSection } from '../../../../../shared/sidebar-section-order'
 import type { RetainedUpdateTarget } from './retained-update-target'
-import type { StatusBarUsageFormat } from '../../../../../shared/status-bar/status-bar-usage-format'
 import type { PersistedUIState } from '../../../../../shared/orca-profiles/persisted-ui-state-types'
 import type { BrowserDevToolsDockLayout } from '../../../../../shared/browser/devtools/browser-devtools-dock'
 import type {
@@ -19,14 +18,12 @@ import type {
   WorkspaceHostScope,
   VisibleWorkspaceHostIds
 } from '../../../../../shared/ui-chrome/ui-chrome-types'
-import type { UsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import type { AutomationHostFilter } from '../../../../../shared/automations/ownership/automation-host-filter'
 import type { WorkspaceStatusDefinition } from '../../../../../shared/worktree/types'
 import type { WorkspacePortScanResult } from '../../../../../shared/workspace/ports/workspace-ports'
 import type { CustomPet } from '../../../../../shared/pets/pet-types'
 import type { ReleaseChannel } from '../../../../../shared/updater/release-channel'
 import type { ChangelogData, UpdateStatus } from '../../../../../shared/updater/update-status-types'
-import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
 import type { UsageMachine } from '../../../../../shared/agent-usage/display/usage-machine'
 import type { PersistedUIWriteBaseline } from './persisted-ui-write-baseline'
 import type { UISliceCore } from './ui-slice-contract-core'
@@ -164,14 +161,8 @@ export type UISlicePreferences = {
   toggleStatusBarItem: (item: StatusBarItem) => void
   statusBarVisible: boolean
   setStatusBarVisible: (v: boolean) => void
-  usagePercentageDisplay: UsagePercentageDisplay
-  setUsagePercentageDisplay: (display: UsagePercentageDisplay) => void
-  statusBarUsageMode: StatusBarUsageMode
-  setStatusBarUsageMode: (mode: StatusBarUsageMode) => void
   usageMachine: UsageMachine
   setUsageMachine: (machine: UsageMachine) => void
-  statusBarUsageFormat: StatusBarUsageFormat
-  setStatusBarUsageFormat: (format: StatusBarUsageFormat) => void
 }
 
 export type UISliceSurfaces = {
@@ -260,10 +251,6 @@ export type UISlicePersistence = {
   dismissedUpdateVersion: string | null
   dismissUpdate: (versionOverride?: string) => void
   clearDismissedUpdateVersion: () => void
-  /** Sign-out event id (or legacy app version) for which the sign-out notice was seen or dismissed. */
-  dismissedUnexpectedSignoutVersion: string | null
-  unexpectedSignoutDismissedVersions: string[]
-  dismissUnexpectedSignoutCard: (version: string) => void
   /** Dev-only channel override; null follows the running build's own channel. */
   releaseChannelOverride: ReleaseChannel | null
   setReleaseChannelOverride: (channel: ReleaseChannel | null) => void

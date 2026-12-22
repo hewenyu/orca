@@ -6,7 +6,7 @@ import { GOOGLE_HOST_COPY } from './google-host-copy'
  * localize it: the reader translates by code and falls back to this English, so a host of any
  * version shows the right sentence.
  */
-export const HOST_COPY = {
+export const DESKTOP_HOST_COPY = {
   transcriptUnavailable: 'Transcript unavailable',
   mcpServerRemoved:
     'Yueban IDE removed this server. Your next message restarts the chat without it.',
@@ -18,15 +18,20 @@ export const HOST_COPY = {
   skillSourceClaudePlugin: 'Claude plugin {{plugin}}',
   skillSourceAntigravityPlugin: 'Antigravity plugin {{plugin}}',
   skillSourceClaudePlugins: 'Claude plugins',
+  gitAmInProgress: 'Finish or abort the git am in progress before committing.',
+  noMergeInProgress: 'There is no merge in progress.',
+  rebaseStateChanged: 'Rebase state changed while checking.'
+} as const
+
+// Mobile clients also read refusals from older servers.
+export const HOST_COPY = {
+  ...DESKTOP_HOST_COPY,
   orcaAccountCertificateFailed:
     'Yueban IDE couldn’t verify the sign-in server’s certificate ({{code}}). Check your network or proxy settings.',
   orcaAccountOrgPolicyInvalid:
     'This device has an invalid organization policy ({{error}}). Contact your IT administrator.',
   orcaAccountOrgNotApproved:
     'This device is managed by your organization. Sign in with an account belonging to an approved organization.',
-  gitAmInProgress: 'Finish or abort the git am in progress before committing.',
-  noMergeInProgress: 'There is no merge in progress.',
-  rebaseStateChanged: 'Rebase state changed while checking.',
   ...ANTIGRAVITY_HOST_COPY,
   ...GOOGLE_HOST_COPY
 } as const

@@ -1,3 +1,4 @@
+import { RETIRED_UI_FIELDS } from '../../../shared/orca-profiles/retired-ui-fields'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import type { WorkspaceLineage } from '../../../shared/worktree/lineage-types'
 import { normalizeFeatureInteractions } from '../../../shared/feature-education/interactions/feature-interactions'
@@ -51,18 +52,24 @@ export function mergeFeatureTipSeenIds(
   return [...new Set([...normalizeFeatureTipIds(current), ...normalizeFeatureTipIds(incoming)])]
 }
 
-export function stripMainOwnedTelemetryMarkerFromUI(
-  value: Partial<PersistedState['ui']> | undefined
+export function sanitizePersistedUiFields(
+  value: Partial<PersistedState['ui']> | undefined,
+  markNeedsSave?: () => void
 ): Partial<PersistedState['ui']> {
   if (!value || typeof value !== 'object') {
     return {}
   }
-  const { featureInteractionTelemetryBuckets: _reserved, ...ui } = value as Partial<
-    PersistedState['ui']
-  > & {
-    featureInteractionTelemetryBuckets?: unknown
+  const ui = { ...value }
+  let removed = false
+  for (const key of ['featureInteractionTelemetryBuckets', ...RETIRED_UI_FIELDS]) {
+    if (Object.hasOwn(ui, key)) {
+      Reflect.deleteProperty(ui, key)
+      removed = true
+    }
   }
-  void _reserved
+  if (removed) {
+    markNeedsSave?.()
+  }
   return ui
 }
 

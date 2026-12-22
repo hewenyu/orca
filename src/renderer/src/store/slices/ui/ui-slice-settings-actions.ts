@@ -74,9 +74,6 @@ export function createUiSettingsActions(set: UISliceSet, get: UISliceGet): Parti
           settingsProjectHostSelection: nextHostSelections,
           settingsProjectSetupSelection: nextSetupSelections
         }
-      }),
-    appearanceAccordionDeepLink: null,
-    setAppearanceAccordionDeepLink: (section) => set({ appearanceAccordionDeepLink: section }),
-    clearAppearanceAccordionDeepLink: () => set({ appearanceAccordionDeepLink: null })
+      })
   }
 }

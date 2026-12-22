@@ -118,7 +118,7 @@ export type PreloadApi = {
   browser?: BrowserApi
   emulator: EmulatorApi
   hooks: HooksApi
-  ephemeralVm: EphemeralVmApi
+  ephemeralVm?: EphemeralVmApi
   cache: WorkspaceSessionApi['cache']
   session: WorkspaceSessionApi['session']
   notebook: FilesystemApi['notebook']

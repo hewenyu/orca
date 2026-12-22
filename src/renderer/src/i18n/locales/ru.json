@@ -2650,13 +2650,6 @@
         "distroMissing": "Выбранный дистрибутив WSL недоступен. Выберите доступный дистрибутив или переключите этот проект на Windows.",
         "wslDefault": "WSL по умолчанию"
       },
-      "sidebarWorktreeActivation": {
-        "wakeEphemeralVmFailed": "Не удалось пробудить рабочее пространство временной ВМ"
-      },
-      "ephemeralVmWorkspaceTarget": {
-        "projectRootRegistrationFailed": "Не удалось зарегистрировать корень проекта, созданный по рецепту, в среде выполнения.",
-        "provisionedRootRequiresSsh": "Рецепты с подготовкой корня проекта пока требуют прямого SSH-подключения."
-      },
       "blocked": {
         "notification": {
           "fallback": {
@@ -2723,11 +2716,6 @@
         "chatOpenShowDetails": "Показать подробности",
         "chatOpenHideDetails": "Скрыть подробности",
         "permissionDenied": "Доступ запрещён."
-      },
-      "ephemeralVmWorktreeCreation": {
-        "sparseCheckoutUnsupported": "Рецепты с подготовкой корня проекта не поддерживают выборочную выгрузку.",
-        "hostLocalProjectUnsupported": "Для временных ВМ нужен проект с сетевым удалённым Git-репозиторием, например на GitHub. Добавьте его в этот репозиторий и повторите попытку после повторной проверки Yueban IDE — это может занять несколько минут.",
-        "remoteIdentityPending": "Yueban IDE всё ещё проверяет удалённый Git-репозиторий. Повторите попытку чуть позже."
       },
       "worktreeJumpNavigation": {
         "filteredNotice": "Это рабочее дерево скрыто фильтрами боковой панели. Рабочее пространство открыто, но не отображается в разделе «Пространства»."
@@ -2833,11 +2821,6 @@
         "noAgent": "Для этого рабочего пространства не обнаружено ни одного включённого ИИ-агента.",
         "noWorkspace": "Сначала откройте рабочее пространство для этого проекта, затем повторите попытку."
       },
-      "ephemeralVmEnvironmentCheck": {
-        "backgroundFailed": "Проверки окружения для нового рабочего пространства на ВМ не пройдены. Откройте его на боковой панели, чтобы продолжить.",
-        "openedDegraded": "Рабочее пространство создаётся на ВМ, проверки окружения которой не пройдены.",
-        "unreachable": "Не удалось завершить проверки окружения: {{error}}"
-      },
       "cli": {
         "detail": {
           "registerForWsl": "Зарегистрируйте {{path}}, чтобы использовать Yueban IDE из WSL.",
@@ -2870,9 +2853,6 @@
           "wslNotResponding": "WSL ({{distro}}) не ответил вовремя. Возможно, он ещё запускается; обновите и повторите попытку.",
           "wslNotRespondingRetry": "WSL ({{distro}}) не ответил вовремя. Возможно, он ещё запускается; повторите попытку."
         }
-      },
-      "ephemeralVm": {
-        "provisionedRootNeedsUpdate": "Сервер Yueban IDE на этой ВМ не может принять подготовленный корневой каталог. Обновите Yueban IDE на ВМ."
       },
       "executionHostFacts": {
         "sshPlatformWithheld": "SSH-сервер ещё не сообщил свою операционную систему. Подключитесь к нему и повторите попытку.",
@@ -9311,7 +9291,6 @@
             "c690a15849": "ресурс",
             "81ef5abc2f": "Проверяйте процессор, память, терминалы и место рабочих пространств на диске из строки состояния.",
             "fe192b060e": "сервер",
-            "00a028f25f": "использование",
             "language": {
               "locale": "локаль",
               "i18n": "i18n",
@@ -9347,8 +9326,6 @@
               "pr": "pr",
               "duplicate": "дублировать"
             },
-            "usagePercentageDisplayTitle": "Проценты использования",
-            "usagePercentageDisplayDescription": "Показывать использование в процентах использованной или оставшейся квоты.",
             "tray": {
               "tray": "трей",
               "system": "системный трей",
@@ -10776,49 +10753,6 @@
           "notificationPlaygroundDescription": "Действия для проверки расположения уведомлений, восстановления и переноса длинного текста при разработке.",
           "devOnly": "Только для разработки",
           "deleteAnywayClicked": "Нажато «Всё равно удалить»"
-        },
-        "EphemeralVmRecipeRow": {
-          "useInWorkspace": "Использовать в рабочем пространстве",
-          "envLimited": "Скрипты получают только переменные, перечисленные в passEnv, а также PATH, HOME и подобные базовые переменные.",
-          "envNamesMore": "{{names}} и ещё {{count}}",
-          "envExposedAllowlist": "Скрипты выполняются на этом компьютере и получают эти учётные данные из passEnv: {{names}}.",
-          "envExposedAll": "Скрипты выполняются на этом компьютере со всем вашим окружением, включая {{names}}. Задайте passEnv в рецепте, чтобы передавать только необходимое."
-        },
-        "ephemeralVms": {
-          "search": {
-            "description": "Узнайте, как рецепты в репозитории предоставляют каждому рабочему пространству отдельную одноразовую среду по запросу.",
-            "cloudVmTitle": "Облачная ВМ",
-            "keywordVm": "виртуальная машина",
-            "keywordSandbox": "песочница",
-            "keywordCloud": "облако",
-            "keywordRecipe": "рецепт",
-            "keywordEphemeral": "временный"
-          }
-        },
-        "EphemeralVmsPane": {
-          "loadError": "Не удалось загрузить рецепты.",
-          "copyError": "Не удалось скопировать запрос.",
-          "skillDescription": "Настраивает, собирает, авторизует и проверяет рецепты окружения из репозитория.",
-          "whatTitle": "Что навык делает вместе с вами",
-          "whatScaffold": "Создаёт рецепт и скрипты для вашего провайдера с подключением через сервер Yueban IDE или SSH.",
-          "whatBuild": "Собирает многократно используемый базовый образ и выполняет вход агента.",
-          "whatValidate": "Проверяет среду для создания рабочего пространства.",
-          "promptHint": "В любом рабочем пространстве попросите агента:",
-          "copy": "Копировать",
-          "copied": "Скопировано",
-          "recipes": "Рецепты",
-          "recipesHelp": "Запускайте рабочие пространства с рецептами из orca.yaml или включённых плагинов.",
-          "checking": "Проверка рецептов…",
-          "none": "Рецепты пока не найдены.",
-          "cloudVmSkillTitle": "Навык настройки облачной ВМ",
-          "cloudVmRefresh": "Обновить рецепты облачных ВМ",
-          "setUpWithAgent": "Настроить с помощью агента",
-          "setUpWithAgentHint": "Запускает ваш агент по умолчанию в {{repo}}. Он редактирует orca.yaml, запускает проверки doctor, пока они не пройдут, и открывает PR.",
-          "setUpWithAgentNoRepo": "Сначала добавьте проект."
-        },
-        "ephemeralVmsExperimentalSetting": {
-          "description": "Настройте среды из репозитория, создаваемые по запросу, и используйте их для рабочих пространств.",
-          "cloudVmToggleLabel": "Переключить облачную ВМ"
         },
         "SourceControlActionRepoOverrideNote": {
           "agent": "Агент",
@@ -20391,6 +20325,7 @@
       "fileCreateFailed": "Не удалось создать «{{name}}».",
       "fileMoveFailed": "Не удалось переместить «{{name}}».",
       "fileRenameFailed": "Не удалось переименовать «{{name}}».",
+      "localWorkspaceRequired": "Этот запрос использует облачное рабочее пространство. Создайте новое рабочее пространство в локальном проекте.",
       "worktreeCreateFailed": "Не удалось создать рабочее дерево.",
       "missingBaseBranchHelp": "Создайте начальный коммит (например, в main) или выберите существующую ветку в поле «Создать из», затем повторите попытку.",
       "baseBranchLookupFailedTitle": "Не удалось найти базовую ветку",
@@ -21919,13 +21854,6 @@
       "open": "{{review}}: открыт"
     },
     "vm": {
-      "menu": {
-        "waking": "Пробуждение ВМ…",
-        "retryResume": "Повторить возобновление ВМ",
-        "resume": "Возобновить ВМ",
-        "suspend": "Приостановить ВМ",
-        "suspendDescription": "Закрыть панели этого рабочего пространства и приостановить его ВМ. Открытие рабочего пространства разбудит её."
-      },
       "state": {
         "provisioning": "ВМ подготавливается",
         "suspended": "ВМ приостановлена",
@@ -21939,8 +21867,7 @@
         "waking": "Возобновление ВМ и повторное подключение.",
         "resumeFailed": "Не удалось возобновить ВМ. Щёлкните правой кнопкой мыши и выберите «Возобновить ВМ», чтобы повторить попытку.",
         "provisionFailed": "ВМ не создана, или её создание было прервано. Откройте настройки, чтобы уничтожить или удалить её."
-      },
-      "suspendFailed": "Не удалось приостановить рабочее пространство ВМ"
+      }
     }
   },
   "tabHoverCard": {
@@ -26033,40 +25960,9 @@
     "skillSourceClaudePlugin": "Плагин Claude {{plugin}}",
     "skillSourceAntigravityPlugin": "Плагин Antigravity {{plugin}}",
     "skillSourceClaudePlugins": "Плагины Claude",
-    "antigravitySigningInSelectLater": "Antigravity выполняет вход. Выберите учётную запись после завершения.",
-    "antigravityIdentifyUnreachable": "Не удалось связаться с Google для определения учётной записи Antigravity; ничего не сохранено.",
-    "antigravityKeychainUnanswered": "Связка ключей не ответила. Разблокируйте её и повторите попытку.",
-    "antigravityKeychainDenied": "Yueban IDE отказано в доступе к данным входа agy в Связке ключей. Разрешите доступ при запросе, чтобы просматривать или переключать учётные записи.",
-    "antigravityMultipleSignInRequests": "Antigravity запустил более одного запроса на вход в Google.",
-    "orcaAccountCertificateFailed": "Yueban IDE не удалось проверить сертификат сервера входа ({{code}}). Проверьте настройки сети или прокси.",
-    "orcaAccountOrgPolicyInvalid": "На этом устройстве задана недопустимая политика организации ({{error}}). Обратитесь к ИТ-администратору.",
-    "orcaAccountOrgNotApproved": "Это устройство управляется вашей организацией. Войдите с учётной записью одобренной организации.",
     "gitAmInProgress": "Завершите или отмените выполняемый git am перед коммитом.",
     "noMergeInProgress": "Слияние не выполняется.",
     "rebaseStateChanged": "Состояние rebase изменилось во время проверки.",
-    "googleSignInNetwork": "Yueban IDE не удалось связаться с Google с этого компьютера. Проверьте VPN, прокси или проверку HTTPS, затем повторите попытку.",
-    "googleSignInInvalidClient": "Google отклонил секрет клиента этого приложения. Скачайте файл клиента ещё раз и импортируйте его в Yueban IDE.",
-    "googleSignInInvalidGrant": "Google сообщает, что этот вход уже использован или срок его действия истёк. Начните заново в Yueban IDE.",
-    "googleSignInRefused": "Google не завершил вход. Начните заново в Yueban IDE.",
-    "googleSignInNoAccount": "Google не сообщил, какая учётная запись выполнила вход. Повторите попытку.",
-    "googleSignInNoRefreshToken": "Google не вернул постоянные данные входа. Повторите попытку.",
-    "googleSignInSaveFailed": "Yueban IDE не удалось сохранить учётную запись Google на этом компьютере. Повторите попытку.",
-    "googleSignInExpired": "Срок действия входа в Google истёк. Начните заново в Yueban IDE.",
-    "googleSignInCancelled": "Вход в Google отменён.",
-    "googleSignInPortUnavailable": "Yueban IDE не удалось открыть локальный порт для возврата из Google.",
-    "googleSignInFailed": "Не удалось выполнить вход в Google. Начните заново в Yueban IDE.",
-    "googleSignInNotStarted": "Вход в Google не начался.",
-    "desktopClientSteps": "В Google Cloud Console откройте «Учётные данные» ({{page}}), выберите «Создать учётные данные» › «Идентификатор клиента OAuth» › «Приложение для ПК», затем нажмите «Скачать JSON» в окне «Клиент OAuth создан».",
-    "googleClientFileTooLarge": "Этот файл слишком велик, чтобы быть файлом клиента Google. {{steps}}",
-    "googleClientFileNotJson": "Это не файл клиента Google (это не JSON). {{steps}}",
-    "googleClientFileNotClient": "Это не файл клиента Google. {{steps}}",
-    "googleClientFileServiceAccount": "Это ключ сервисного аккаунта, с которым человек не может войти. Выберите клиент «Приложение для ПК». {{steps}}",
-    "googleClientFileSavedSignIn": "Это сохранённый вход в Google, а не файл клиента. Не делитесь им; Yueban IDE выполнит вход самостоятельно. {{steps}}",
-    "googleClientFileWebClient": "Это клиент веб-приложения. Выберите клиент «Приложение для ПК». {{steps}}",
-    "googleClientFileNotOAuth": "Это не файл клиента Google OAuth. {{steps}}",
-    "googleClientFileNoSecret": "В этом файле клиента «Приложение для ПК» нет секрета клиента. Google включает его только в файл, скачанный сразу после создания клиента. {{steps}}",
-    "googleClientFileDamaged": "Этот файл клиента «Приложение для ПК» повреждён. {{steps}}",
-    "googleReadinessUnreachable": "Не удалось связаться с Google.",
     "claudeUnrenderableContent": "Claude отправил содержимое, которое Yueban IDE пока не может отобразить",
     "commandNotStarted": "Команда ещё не запущена.",
     "piDialogTooLarge": "Pi запросил слишком большое диалоговое окно или превысил лимит открытых окон, поэтому Yueban IDE отменил его."

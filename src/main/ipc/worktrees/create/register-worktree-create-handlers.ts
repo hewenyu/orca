@@ -3,7 +3,6 @@ import { getLocalWorktreeCatalogVersion } from '../../../workspaces/catalog/loca
 import type {
   CreateWorktreeArgs,
   CreateWorktreeResult,
-  AdoptProvisionedRootArgs,
   RunApprovedWorktreeSetupArgs,
   RunApprovedWorktreeSetupResult
 } from '../../../../shared/worktree/create-types'
@@ -12,20 +11,13 @@ import {
   addWorktreeCreatePhaseAttributes,
   withWorktreeSpan
 } from '../../../observability/instrumentation'
-import { workspaceSourceSchema } from '../../../../shared/telemetry/schemas/telemetry-property-schemas'
-import type { WorkspaceSource } from '../../../../shared/workspace/creation/workspace-source'
 
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { createLocalWorktree } from '../worktree-remote'
 import { notifyWorktreesChanged } from '../worktree-change-notifications'
 import { SshHostNotServedError } from '../../../providers/ssh-host-not-served-error'
-import { track } from '../../../telemetry/client'
-import { classifyWorkspaceCreateError } from '../creation/workspace-create-error-classifier'
-import { getCohortAtEmit } from '../../../telemetry/cohort-classifier'
-import { adoptProvisionedRootSshCheckout } from '../../../workspaces/catalog/provisioned-root-ssh-adoption'
 import { normalizeLinkedWorkItemFields } from '../ipc-context-schemas'
 import { createFolderWorkspace } from './folder-workspace-creation'
-import { findExactRepoOwner, isCapturedRepoCurrent } from '../listing/worktree-host-ownership'
 import { requireWorktreeCreateRoute } from '../../../workspaces/creation/worktree-create-execution-host-route'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { workspaceLifecycleKey } from '../../../runtime/workspaces/lifecycle/workspace-lifecycle-commands'
@@ -202,63 +194,5 @@ export function registerWorktreeCreateHandlers(
       runApprovedCreatedWorktreeSetup(runtime, `id:${args.worktreeId}`, args.approvedSetupHash, {
         wslUserAct: true
       })
-  )
-
-  ipc.handle(
-    'worktrees:adoptProvisionedRoot',
-    async (event, rawArgs: AdoptProvisionedRootArgs): Promise<CreateWorktreeResult> => {
-      const args = normalizeLinkedWorkItemFields(rawArgs)
-      return withWorktreeSpan({ stage: 'create' }, async () => {
-        const repo = findExactRepoOwner(store, args.repoId, args.executionHostId)
-        if (!repo || isFolderRepo(repo)) {
-          throw new Error('Provisioned-root repository ownership is missing or ambiguous.')
-        }
-        assertWslMoveRepoWritable(store, repo)
-        const sourceParse = workspaceSourceSchema.safeParse(args.telemetrySource)
-        const source: WorkspaceSource = sourceParse.success ? sourceParse.data : 'unknown'
-        let result: CreateWorktreeResult
-        try {
-          result = await adoptProvisionedRootSshCheckout({
-            userDataPath: host.getUserDataPath(),
-            request: args,
-            repo,
-            store,
-            isRepoCurrent: () => isCapturedRepoCurrent(store, repo, args.executionHostId)
-          })
-        } catch (error) {
-          track('workspace_create_failed', {
-            source,
-            error_class: classifyWorkspaceCreateError(error),
-            ...getCohortAtEmit()
-          })
-          throw error
-        }
-        track('workspace_created', {
-          source,
-          from_existing_branch: false,
-          ...getCohortAtEmit()
-        })
-        notifyWorktreesChanged(mainWindow, repo.id)
-        options?.onWorktreeLifecycle?.({
-          kind: 'created',
-          worktreeId: result.worktree.id,
-          path: result.worktree.path,
-          branch: result.worktree.branch,
-          ...createdWorktreeLifecycleIdentity(result.worktree)
-        })
-        const adoptedHostId = result.worktree.hostId ?? getRepoExecutionHostId(repo)
-        const ownerWindowKey = await finalizeCreatedWorktreeOwnership(
-          event.sender,
-          repo.id,
-          result.worktree,
-          adoptedHostId
-        )
-        return {
-          ...result,
-          catalogVersion: getLocalWorktreeCatalogVersion(repo.id),
-          ownerWindowKey
-        }
-      })
-    }
   )
 }

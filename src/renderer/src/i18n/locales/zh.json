@@ -2014,13 +2014,6 @@
         "distroMissing": "所选 WSL 发行版不可用，请选择可用发行版，或将此项目切换到 Windows",
         "wslDefault": "WSL"
       },
-      "sidebarWorktreeActivation": {
-        "wakeEphemeralVmFailed": "唤醒临时虚拟机工作区失败"
-      },
-      "ephemeralVmWorkspaceTarget": {
-        "projectRootRegistrationFailed": "在运行时上注册环境模板创建的项目根目录失败",
-        "provisionedRootRequiresSsh": "Provisioned-root 配方目前需要直接 SSH 连接"
-      },
       "blocked": {
         "notification": {
           "fallback": {
@@ -2087,11 +2080,6 @@
         "chatOpenShowDetails": "显示详情",
         "chatOpenHideDetails": "隐藏详情",
         "permissionDenied": "权限被拒绝。"
-      },
-      "ephemeralVmWorktreeCreation": {
-        "sparseCheckoutUnsupported": "Provisioned-root 配方不支持稀疏检出",
-        "hostLocalProjectUnsupported": "临时虚拟机需要带有网络 Git 远程仓库（例如 GitHub）的项目。请为此仓库添加一个远程仓库，等待 月伴 IDE 重新检查后再试（可能需要几分钟）。",
-        "remoteIdentityPending": "月伴 IDE 仍在检查此仓库的 Git 远程仓库。请稍后再试。"
       },
       "worktreeJumpNavigation": {
         "filteredNotice": "此工作树已被侧边栏筛选条件隐藏，工作区已打开，但不会显示在“空间”中"
@@ -2352,9 +2340,6 @@
           "zcodeAccountChanged": "刷新期间 ZCode Coding Plan 账户已更改"
         }
       },
-      "ephemeralVm": {
-        "provisionedRootNeedsUpdate": "此虚拟机上的 月伴 IDE 服务器无法接管预置的根目录，请更新虚拟机上的 月伴 IDE"
-      },
       "executionHostFacts": {
         "sshPlatformWithheld": "SSH 主机尚未报告其操作系统，请连接后重试",
         "runtimePlatformWithheld": "月伴 IDE 服务器尚未报告其操作系统，请重新连接后重试",
@@ -2419,11 +2404,6 @@
       "environmentSetupAgentLaunch": {
         "noAgent": "此工作区未检测到已启用的 AI 智能体",
         "noWorkspace": "请先为此项目打开一个工作区，然后重试"
-      },
-      "ephemeralVmEnvironmentCheck": {
-        "backgroundFailed": "新虚拟机工作区的环境检查失败，请在侧边栏中打开它以继续",
-        "openedDegraded": "正在环境检查未通过的虚拟机上创建工作区",
-        "unreachable": "环境检查未能完成：{{error}}"
       },
       "floating": {
         "workspace": {
@@ -8380,7 +8360,6 @@
             "c690a15849": "资源",
             "81ef5abc2f": "从状态栏查看 CPU、内存、终端和工作区磁盘用量。",
             "fe192b060e": "主机",
-            "00a028f25f": "用量",
             "language": {
               "locale": "区域设置",
               "i18n": "国际化",
@@ -8417,8 +8396,6 @@
               "pr": "PR",
               "duplicate": "重复"
             },
-            "usagePercentageDisplayTitle": "用量百分比",
-            "usagePercentageDisplayDescription": "以已用或剩余百分比显示用量。",
             "tray": {
               "tray": "托盘",
               "system": "系统托盘",
@@ -9907,49 +9884,6 @@
           "notificationPlaygroundDescription": "用于检查提示布局、恢复操作和长文案换行的开发触发器",
           "devOnly": "仅开发",
           "deleteAnywayClicked": "已点击“仍然删除”"
-        },
-        "EphemeralVmRecipeRow": {
-          "useInWorkspace": "在工作区中使用",
-          "envLimited": "脚本只会收到 passEnv 中列出的变量，以及 PATH、HOME 等基础变量",
-          "envNamesMore": "{{names}} 及另外 {{count}} 个",
-          "envExposedAllowlist": "脚本在这台计算机上运行，并会通过 passEnv 收到这些凭据：{{names}}",
-          "envExposedAll": "脚本在这台计算机上运行，可获得你的全部环境变量，包括 {{names}}，请在环境模板中设置 passEnv，只传递它所需的变量"
-        },
-        "ephemeralVms": {
-          "search": {
-            "description": "了解仓库自带的环境模板如何为每个工作区提供按需创建、可丢弃的独立环境",
-            "cloudVmTitle": "云虚拟机",
-            "keywordVm": "虚拟机",
-            "keywordSandbox": "沙盒",
-            "keywordCloud": "云",
-            "keywordRecipe": "配方",
-            "keywordEphemeral": "临时"
-          }
-        },
-        "EphemeralVmsPane": {
-          "loadError": "无法加载环境模板",
-          "copyError": "无法复制提示词",
-          "skillDescription": "设置、构建、认证并验证仓库自带的环境模板",
-          "whatTitle": "此技能会与你一起完成",
-          "whatScaffold": "为你的提供商编写环境模板和脚本，可通过 月伴 IDE 服务器或 SSH 连接",
-          "whatBuild": "构建可复用的基础镜像，并让智能体完成登录",
-          "whatValidate": "验证环境，以便你可以在其上创建工作区",
-          "promptHint": "在任意工作区中，可以这样询问智能体：",
-          "copy": "复制",
-          "copied": "已复制",
-          "recipes": "环境模板",
-          "recipesHelp": "使用 orca.yaml 或已启用插件中的方案启动工作区。",
-          "checking": "正在检查环境模板...",
-          "none": "还没有找到环境模板",
-          "cloudVmSkillTitle": "云虚拟机设置技能",
-          "cloudVmRefresh": "刷新云虚拟机环境模板",
-          "setUpWithAgent": "用智能体设置",
-          "setUpWithAgentHint": "在 {{repo}} 中启动你的默认智能体，它会编辑 orca.yaml，反复运行 doctor 检查直到通过，然后创建 PR",
-          "setUpWithAgentNoRepo": "请先添加项目"
-        },
-        "ephemeralVmsExperimentalSetting": {
-          "description": "配置仓库中的按需环境，并用于工作区。",
-          "cloudVmToggleLabel": "切换云虚拟机"
         },
         "SourceControlActionRepoOverrideNote": {
           "agent": "智能体",
@@ -19085,6 +19019,7 @@
       "undoCreateKeptContent": "“{{name}}”创建后添加了内容，因此撤销时已将其保留",
       "fileMoveFailed": "移动“{{name}}”失败",
       "fileRenameFailed": "重命名“{{name}}”失败",
+      "localWorkspaceRequired": "该请求使用云端工作区。请在本机项目中新建工作区。",
       "worktreeCreateFailed": "创建工作树失败",
       "missingBaseBranchHelp": "请先创建初始提交（例如在 main 分支上），或在“创建来源”中选择现有分支，然后重试",
       "baseBranchLookupFailedTitle": "无法查询基准分支",
@@ -21157,13 +21092,6 @@
       "open": "{{review}}：开放"
     },
     "vm": {
-      "menu": {
-        "waking": "正在唤醒虚拟机…",
-        "retryResume": "重试恢复虚拟机",
-        "resume": "恢复虚拟机",
-        "suspend": "挂起虚拟机",
-        "suspendDescription": "关闭此工作区的面板并挂起其虚拟机，打开工作区时会将其唤醒"
-      },
       "state": {
         "provisioning": "虚拟机预配中",
         "suspended": "虚拟机已挂起",
@@ -21177,8 +21105,7 @@
         "waking": "正在恢复虚拟机并重新连接",
         "resumeFailed": "无法恢复虚拟机，请右键点击并选择“恢复虚拟机”以重试",
         "provisionFailed": "虚拟机未创建，或创建过程被中断，请打开设置将其销毁或移除"
-      },
-      "suspendFailed": "挂起虚拟机工作区失败"
+      }
     }
   },
   "tabHoverCard": {
@@ -25147,40 +25074,9 @@
     "skillSourceClaudePlugin": "Claude 插件 {{plugin}}",
     "skillSourceAntigravityPlugin": "Antigravity 插件 {{plugin}}",
     "skillSourceClaudePlugins": "Claude 插件",
-    "antigravitySigningInSelectLater": "Antigravity 正在登录。完成后再选择账户。",
-    "antigravityIdentifyUnreachable": "无法连接 Google 以识别 Antigravity 账户；未保存任何内容。",
-    "antigravityKeychainUnanswered": "钥匙串未响应。请解锁后重试。",
-    "antigravityKeychainDenied": "月伴 IDE 被拒绝访问钥匙串中 agy 的登录信息。系统提示时请允许访问，以便显示或切换账户。",
-    "antigravityMultipleSignInRequests": "Antigravity 发起了多个 Google 登录请求。",
-    "orcaAccountCertificateFailed": "月伴 IDE 无法验证登录服务器的证书（{{code}}）。请检查网络或代理设置。",
-    "orcaAccountOrgPolicyInvalid": "此设备的组织策略无效（{{error}}）。请联系你的 IT 管理员。",
-    "orcaAccountOrgNotApproved": "此设备由你的组织管理。请使用属于已批准组织的账户登录。",
     "gitAmInProgress": "提交前请先完成或中止正在进行的 git am。",
     "noMergeInProgress": "没有正在进行的合并。",
     "rebaseStateChanged": "检查期间变基状态已更改。",
-    "googleSignInNetwork": "月伴 IDE 无法从此计算机连接到 Google。请检查你的 VPN、代理或 HTTPS 检查设置，然后重试。",
-    "googleSignInInvalidClient": "Google 拒绝了此应用的客户端密钥。请重新下载客户端文件并导入 月伴 IDE。",
-    "googleSignInInvalidGrant": "Google 提示此次登录已被使用或已过期。请在 月伴 IDE 中重新开始。",
-    "googleSignInRefused": "Google 未完成登录。请在 月伴 IDE 中重新开始。",
-    "googleSignInNoAccount": "Google 未告知登录的是哪个账户。请重试。",
-    "googleSignInNoRefreshToken": "Google 未返回持久登录信息。请重试。",
-    "googleSignInSaveFailed": "月伴 IDE 无法在此计算机上保存 Google 账户。请重试。",
-    "googleSignInExpired": "Google 登录已过期。请在 月伴 IDE 中重新开始。",
-    "googleSignInCancelled": "Google 登录已取消。",
-    "googleSignInPortUnavailable": "月伴 IDE 无法打开本地端口供 Google 回调。",
-    "googleSignInFailed": "Google 登录失败。请在 月伴 IDE 中重新开始。",
-    "googleSignInNotStarted": "Google 登录未能开始。",
-    "desktopClientSteps": "在 Google Cloud Console 中打开“凭据”（{{page}}），选择“创建凭据”›“OAuth 客户端 ID”›“桌面应用”，然后在“已创建 OAuth 客户端”对话框中点击“下载 JSON”。",
-    "googleClientFileTooLarge": "此文件过大，不是 Google 客户端文件。{{steps}}",
-    "googleClientFileNotJson": "这不是 Google 客户端文件（不是 JSON）。{{steps}}",
-    "googleClientFileNotClient": "这不是 Google 客户端文件。{{steps}}",
-    "googleClientFileServiceAccount": "这是服务账户密钥，无法用于个人登录。请改选桌面应用客户端。{{steps}}",
-    "googleClientFileSavedSignIn": "这是已保存的 Google 登录信息，不是客户端文件。请勿分享；月伴 IDE 会自行登录。{{steps}}",
-    "googleClientFileWebClient": "这是 Web 应用客户端。请选择桌面应用客户端。{{steps}}",
-    "googleClientFileNotOAuth": "这不是 Google OAuth 客户端文件。{{steps}}",
-    "googleClientFileNoSecret": "此桌面应用客户端文件不包含客户端密钥。Google 仅会在创建客户端后立即下载的文件中包含密钥。{{steps}}",
-    "googleClientFileDamaged": "此桌面应用客户端文件已损坏。{{steps}}",
-    "googleReadinessUnreachable": "无法连接到 Google。",
     "claudeUnrenderableContent": "Claude 发送了 月伴 IDE 暂时无法显示的内容",
     "commandNotStarted": "命令尚未开始。",
     "piDialogTooLarge": "Pi 请求的对话框过大或超出了可同时打开的对话框上限，因此 月伴 IDE 已将其取消。"

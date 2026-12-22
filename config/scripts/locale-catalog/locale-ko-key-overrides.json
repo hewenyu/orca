@@ -1292,12 +1292,6 @@
   "auto.components.settings.ExperimentalPane.agentHibernation.toggleLabel": {
     "ko": "에이전트 절전 전환"
   },
-  "auto.components.settings.EphemeralVmsPane.recipes": {
-    "ko": "레시피"
-  },
-  "auto.components.settings.EphemeralVmsPane.whatTitle": {
-    "ko": "이 스킬로 함께 하는 작업"
-  },
   "auto.components.settings.GeneralEditorSettingsSection.45c6e85c4d": {
     "ko": "편집기"
   },
@@ -1747,9 +1741,6 @@
   },
   "auto.components.settings.agents.search.agentPermissionsDescription": {
     "ko": "에이전트 권한 기본값을 Yolo와 수동 사이에서 전환합니다."
-  },
-  "auto.components.settings.appearance.search.00a028f25f": {
-    "ko": "사용량"
   },
   "auto.components.settings.appearance.search.0c83659f48": {
     "ko": "단축키"
@@ -3023,9 +3014,6 @@
   "auto.lib.projectSkillRuntime.wslUnavailable": {
     "ko": "이 스킬을 설치하려면 프로젝트 런타임에 WSL이 필요합니다."
   },
-  "auto.lib.sidebarWorktreeActivation.wakeEphemeralVmFailed": {
-    "ko": "임시 VM 워크스페이스 활성화 실패"
-  },
   "auto.lib.source.control.agent.action.plan.3f0ea9aa0d": {
     "ko": "에이전트 시작 명령을 만들 수 없습니다."
   },
@@ -3472,12 +3460,6 @@
   },
   "auto.components.settings.experimental.search.agentDashboard.inWindow": {
     "ko": "창 내부"
-  },
-  "auto.components.settings.ephemeralVms.search.keywordSandbox": {
-    "ko": "샌드박스"
-  },
-  "auto.components.settings.ephemeralVms.search.keywordCloud": {
-    "ko": "클라우드"
   },
   "auto.components.settings.Settings.dev": {
     "ko": "개발자 도구"
@@ -3970,15 +3952,6 @@
   },
   "auto.components.settings.CliSection.aa6536977e": {
     "ko": "터미널에서 명령을 사용할 수 있도록 Orca가 {{value0}}을(를) 등록합니다."
-  },
-  "auto.components.settings.EphemeralVmsPane.whatBuild": {
-    "ko": "재사용 가능한 기본 이미지를 빌드하고 에이전트를 로그인시킵니다."
-  },
-  "auto.components.settings.EphemeralVmsPane.promptHint": {
-    "ko": "어떤 워크스페이스에서든 에이전트에게 다음과 같이 요청하세요:"
-  },
-  "auto.components.settings.EphemeralVmsPane.skillDescription": {
-    "ko": "저장소에 포함된 환경 레시피를 설정, 빌드, 인증 및 검증합니다."
   },
   "auto.components.settings.NotificationsPane.2772d2f257": {
     "ko": "알림을 발생시킨 워크트리가 이미 화면에 보이면 알림을 건너뜁니다."

@@ -52,7 +52,6 @@ import { petApi } from './api/pets/pet-bridge'
 import { appIconApi } from './api/window-ui/app-icon-bridge'
 import { emulatorApi } from './api/emulator/emulator-bridge'
 import { hooksApi } from './api/agent-hooks/hooks-bridge'
-import { ephemeralVmApi } from './api/cloud-workspaces/ephemeral-vm-bridge'
 import { cacheApi } from './api/github/cache-bridge'
 import { sessionApi } from './api/workspaces/session-bridge'
 import { docPreviewApi } from './api/document-preview/doc-preview-bridge'
@@ -123,7 +122,6 @@ const api = {
   appIcon: appIconApi,
   emulator: emulatorApi,
   hooks: hooksApi,
-  ephemeralVm: ephemeralVmApi,
   cache: cacheApi,
   session: sessionApi,
   docPreview: docPreviewApi,

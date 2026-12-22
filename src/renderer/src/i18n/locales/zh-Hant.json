@@ -2546,13 +2546,6 @@
         "distroMissing": "所選 WSL 發行版不可用。請選擇可用發行版，或將此專案切換到 Windows。",
         "wslDefault": "WSL 預設"
       },
-      "sidebarWorktreeActivation": {
-        "wakeEphemeralVmFailed": "喚醒臨時虛擬機器工作區失敗"
-      },
-      "ephemeralVmWorkspaceTarget": {
-        "projectRootRegistrationFailed": "在執行環境中註冊由環境範本建立的專案根目錄失敗。",
-        "provisionedRootRequiresSsh": "使用已佈建根目錄的環境範本目前需要直接 SSH 連線。"
-      },
       "blocked": {
         "notification": {
           "fallback": {
@@ -2619,11 +2612,6 @@
         "chatOpenShowDetails": "顯示詳細資料",
         "chatOpenHideDetails": "隱藏詳細資料",
         "permissionDenied": "權限遭拒。"
-      },
-      "ephemeralVmWorktreeCreation": {
-        "sparseCheckoutUnsupported": "使用已佈建根目錄的環境範本不支援稀疏檢出。",
-        "hostLocalProjectUnsupported": "臨時虛擬機器需要具有網路 Git 遠端存放庫（例如 GitHub）的專案。請為此存放庫新增一個遠端存放庫，等待 月伴 IDE 重新檢查後再試（可能需要幾分鐘）。",
-        "remoteIdentityPending": "月伴 IDE 仍在檢查此存放庫的 Git 遠端存放庫。請稍後再試。"
       },
       "worktreeJumpNavigation": {
         "filteredNotice": "此工作樹被側邊欄篩選器隱藏。工作區已開啟，但未在空間中顯示。"
@@ -2729,11 +2717,6 @@
         "noAgent": "此工作區未偵測到已啟用的 AI 代理程式。",
         "noWorkspace": "請先為此專案開啟工作區，然後再試一次。"
       },
-      "ephemeralVmEnvironmentCheck": {
-        "backgroundFailed": "新的虛擬機器工作區環境檢查失敗。請在側邊欄中開啟它以繼續。",
-        "openedDegraded": "正在環境檢查失敗的虛擬機器上建立工作區。",
-        "unreachable": "環境檢查無法完成：{{error}}"
-      },
       "cli": {
         "detail": {
           "registerForWsl": "註冊 {{path}} 以從 WSL 使用 月伴 IDE。",
@@ -2766,9 +2749,6 @@
           "wslNotResponding": "WSL（{{distro}}）未在時限內回應。它可能仍在啟動中；請重新整理後再試一次。",
           "wslNotRespondingRetry": "WSL（{{distro}}）未在時限內回應。它可能仍在啟動中；請再試一次。"
         }
-      },
-      "ephemeralVm": {
-        "provisionedRootNeedsUpdate": "此虛擬機器上的 月伴 IDE 伺服器無法採用已佈建的根目錄。請更新虛擬機器上的 月伴 IDE。"
       },
       "executionHostFacts": {
         "sshPlatformWithheld": "SSH 主機尚未回報其作業系統。請連線到該主機後再試一次。",
@@ -8977,7 +8957,6 @@
             "c690a15849": "資源",
             "81ef5abc2f": "從狀態列查看 CPU、記憶體、終端機與工作區磁碟用量。",
             "fe192b060e": "主機",
-            "00a028f25f": "用量",
             "language": {
               "locale": "區域設定",
               "i18n": "國際化",
@@ -9013,8 +8992,6 @@
               "pr": "PR",
               "duplicate": "複製"
             },
-            "usagePercentageDisplayTitle": "用量百分比",
-            "usagePercentageDisplayDescription": "以已用或剩餘百分比顯示用量。",
             "tray": {
               "tray": "系統匣",
               "system": "系統匣",
@@ -10440,49 +10417,6 @@
           "notificationPlaygroundDescription": "用於檢查提示版面配置、恢復操作和長文案換行的開發專用觸發器。",
           "devOnly": "僅開發",
           "deleteAnywayClicked": "已點選「仍然刪除」"
-        },
-        "EphemeralVmRecipeRow": {
-          "useInWorkspace": "在工作區中使用",
-          "envLimited": "指令碼只會收到 passEnv 中列出的變數，以及 PATH、HOME 等基本變數。",
-          "envNamesMore": "{{names}} 及其他 {{count}} 個",
-          "envExposedAllowlist": "指令碼會在這台電腦上執行，並透過 passEnv 取得這些憑證：{{names}}。",
-          "envExposedAll": "指令碼會在這台電腦上執行，並取得你的完整環境變數，包括 {{names}}。請在環境範本上設定 passEnv，只傳入它需要的變數。"
-        },
-        "ephemeralVms": {
-          "search": {
-            "description": "瞭解存放庫自帶的環境範本如何為每個工作區提供隨需建立、可丟棄的獨立環境。",
-            "cloudVmTitle": "雲端虛擬機器",
-            "keywordVm": "vm",
-            "keywordSandbox": "沙箱",
-            "keywordCloud": "雲",
-            "keywordRecipe": "環境範本",
-            "keywordEphemeral": "短暫的"
-          }
-        },
-        "EphemeralVmsPane": {
-          "loadError": "無法載入環境範本。",
-          "copyError": "無法複製提示詞。",
-          "skillDescription": "設定與建置存放庫內附的環境範本，並完成身分驗證及環境驗證。",
-          "whatTitle": "此技能會與你一起完成",
-          "whatScaffold": "為你的供應商編寫環境範本和指令碼，可透過 月伴 IDE 伺服器或 SSH 連線。",
-          "whatBuild": "建置可重複使用的基礎映像檔，並讓代理程式完成登入。",
-          "whatValidate": "驗證環境，以便你可以在其上建立工作區。",
-          "promptHint": "在任意工作區中，可以這樣詢問代理程式：",
-          "copy": "複製",
-          "copied": "已複製",
-          "recipes": "環境範本",
-          "recipesHelp": "使用 orca.yaml 或已啟用外掛中的環境範本啟動工作區。",
-          "checking": "正在檢查環境範本...",
-          "none": "還沒有找到環境範本。",
-          "cloudVmSkillTitle": "雲端虛擬機器設定技能",
-          "cloudVmRefresh": "重新整理雲端虛擬機器環境範本",
-          "setUpWithAgent": "透過代理程式設定",
-          "setUpWithAgentHint": "在 {{repo}} 中啟動你的預設代理程式。它會編輯 orca.yaml、反覆執行 doctor 檢查直到通過，然後建立 PR。",
-          "setUpWithAgentNoRepo": "請先新增專案。"
-        },
-        "ephemeralVmsExperimentalSetting": {
-          "description": "設定存放庫中的隨需環境，並用於工作區。",
-          "cloudVmToggleLabel": "切換雲端虛擬機器"
         },
         "SourceControlActionRepoOverrideNote": {
           "agent": "代理程式",
@@ -19618,6 +19552,7 @@
       "undoCreateKeptContent": "「{{name}}」建立後已有新增內容，因此復原時已保留。",
       "fileMoveFailed": "無法移動「{{name}}」。",
       "fileRenameFailed": "無法重新命名「{{name}}」。",
+      "localWorkspaceRequired": "這項要求使用雲端工作區。請在本機專案中建立新的工作區。",
       "worktreeCreateFailed": "無法建立工作樹。",
       "missingBaseBranchHelp": "請建立初始提交（例如在 main 上），或在「建立來源」中選擇現有分支，然後重試。",
       "baseBranchLookupFailedTitle": "無法查詢基準分支",
@@ -21059,13 +20994,6 @@
       "open": "{{review}}：開放"
     },
     "vm": {
-      "menu": {
-        "waking": "正在喚醒虛擬機器…",
-        "retryResume": "重試恢復虛擬機器",
-        "resume": "恢復虛擬機器",
-        "suspend": "暫停虛擬機器",
-        "suspendDescription": "關閉此工作區的面板並暫停其虛擬機器。開啟工作區時會喚醒它。"
-      },
       "state": {
         "provisioning": "虛擬機器佈建中",
         "suspended": "虛擬機器已暫停",
@@ -21079,8 +21007,7 @@
         "waking": "正在恢復虛擬機器並重新連線。",
         "resumeFailed": "無法恢復虛擬機器。請在工作區上按右鍵，選擇「重試恢復虛擬機器」。",
         "provisionFailed": "虛擬機器未建立，或建立過程中斷。請開啟「設定」將其銷毀或移除。"
-      },
-      "suspendFailed": "無法暫停虛擬機器工作區"
+      }
     }
   },
   "tabHoverCard": {
@@ -25049,40 +24976,9 @@
     "skillSourceClaudePlugin": "Claude 外掛 {{plugin}}",
     "skillSourceAntigravityPlugin": "Antigravity 外掛 {{plugin}}",
     "skillSourceClaudePlugins": "Claude 外掛",
-    "antigravitySigningInSelectLater": "Antigravity 正在登入。請在登入完成後再選擇帳戶。",
-    "antigravityIdentifyUnreachable": "無法連線至 Google 以識別 Antigravity 帳戶；未儲存任何內容。",
-    "antigravityKeychainUnanswered": "鑰匙圈沒有回應。請解鎖後再試一次。",
-    "antigravityKeychainDenied": "月伴 IDE 被拒絕存取鑰匙圈中 agy 的登入資訊。系統詢問時請允許存取，以顯示或切換帳戶。",
-    "antigravityMultipleSignInRequests": "Antigravity 發出了多個 Google 登入要求。",
-    "orcaAccountCertificateFailed": "月伴 IDE 無法驗證登入伺服器的憑證（{{code}}）。請檢查網路或代理伺服器設定。",
-    "orcaAccountOrgPolicyInvalid": "此裝置的組織原則無效（{{error}}）。請聯絡你的 IT 管理員。",
-    "orcaAccountOrgNotApproved": "此裝置由你的組織管理。請使用屬於已核准組織的帳戶登入。",
     "gitAmInProgress": "請先完成或中止進行中的 git am，再提交。",
     "noMergeInProgress": "沒有進行中的合併。",
     "rebaseStateChanged": "檢查期間重定基底狀態已變更。",
-    "googleSignInNetwork": "月伴 IDE 無法從這部電腦連線至 Google。請檢查你的 VPN、代理或 HTTPS 檢查設定，然後再試一次。",
-    "googleSignInInvalidClient": "Google 拒絕了此應用程式的用戶端密鑰。請重新下載用戶端檔案，並匯入 月伴 IDE。",
-    "googleSignInInvalidGrant": "Google 表示這次登入已使用過或已過期。請在 月伴 IDE 中重新開始。",
-    "googleSignInRefused": "Google 未完成登入。請在 月伴 IDE 中重新開始。",
-    "googleSignInNoAccount": "Google 未告知登入的是哪個帳戶。請再試一次。",
-    "googleSignInNoRefreshToken": "Google 未傳回可長期使用的登入資訊。請再試一次。",
-    "googleSignInSaveFailed": "月伴 IDE 無法在這部電腦上儲存 Google 帳戶。請再試一次。",
-    "googleSignInExpired": "Google 登入已過期。請在 月伴 IDE 中重新開始。",
-    "googleSignInCancelled": "Google 登入已取消。",
-    "googleSignInPortUnavailable": "月伴 IDE 無法開啟本機連接埠供 Google 返回。",
-    "googleSignInFailed": "Google 登入失敗。請在 月伴 IDE 中重新開始。",
-    "googleSignInNotStarted": "Google 登入未能開始。",
-    "desktopClientSteps": "在 Google Cloud Console 中開啟「憑證」（{{page}}），選擇「建立憑證」›「OAuth 用戶端 ID」›「電腦版應用程式」，然後在「已建立 OAuth 用戶端」對話方塊中按一下「下載 JSON」。",
-    "googleClientFileTooLarge": "這個檔案太大，不可能是 Google 用戶端檔案。{{steps}}",
-    "googleClientFileNotJson": "這不是 Google 用戶端檔案（不是 JSON）。{{steps}}",
-    "googleClientFileNotClient": "這不是 Google 用戶端檔案。{{steps}}",
-    "googleClientFileServiceAccount": "這是服務帳戶金鑰，無法讓使用者登入。請改選電腦版應用程式用戶端。{{steps}}",
-    "googleClientFileSavedSignIn": "這是已儲存的 Google 登入資訊，不是用戶端檔案。請勿分享；月伴 IDE 會自行為你登入。{{steps}}",
-    "googleClientFileWebClient": "這是網頁應用程式用戶端。請選擇電腦版應用程式用戶端。{{steps}}",
-    "googleClientFileNotOAuth": "這不是 Google OAuth 用戶端檔案。{{steps}}",
-    "googleClientFileNoSecret": "這個電腦版應用程式用戶端檔案沒有用戶端密鑰。Google 只會在你建立用戶端後立即下載的檔案中附上密鑰。{{steps}}",
-    "googleClientFileDamaged": "這個電腦版應用程式用戶端檔案已損壞。{{steps}}",
-    "googleReadinessUnreachable": "無法連線至 Google。",
     "claudeUnrenderableContent": "Claude 傳送了 月伴 IDE 目前還無法顯示的內容",
     "commandNotStarted": "命令尚未開始執行。",
     "piDialogTooLarge": "Pi 要求的對話方塊過大，或超過可同時開啟的對話方塊上限，因此 月伴 IDE 已將其取消。"

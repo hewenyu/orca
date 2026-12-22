@@ -286,7 +286,6 @@
 1 src/renderer/src/components/sidebar/workspace-actions/parenting/WorktreeParentPickerPopover.tsx:wildcard
 1 src/renderer/src/components/sidebar/workspace-actions/parenting/use-eligible-folder-parents.ts:runtimeStatusByEnvironmentId
 1 src/renderer/src/components/sidebar/workspace-actions/parenting/use-eligible-folder-parents.ts:wildcard
-1 src/renderer/src/components/sidebar/workspace-actions/sleep/WorkspaceVmLifecycleMenuItems.tsx:wildcard
 1 src/renderer/src/components/sidebar/workspace-actions/sleep/workspace-sleep-follower.ts:wildcard
 2 src/renderer/src/components/sidebar/workspace-board/surface/WorkspaceKanbanDrawerContent.tsx:wildcard
 1 src/renderer/src/components/sidebar/workspace-board/surface/WorkspaceKanbanSheet.tsx:wildcard

@@ -71,12 +71,6 @@ export type UISliceContextual = {
     hostId: ExecutionHostId,
     setupId?: string
   ) => void
-  /** One-shot nested Settings accordion deep link; Appearance clears it on consumption. */
-  appearanceAccordionDeepLink: 'interface' | 'terminal' | 'window' | null
-  setAppearanceAccordionDeepLink: (
-    section: NonNullable<UISliceContextual['appearanceAccordionDeepLink']>
-  ) => void
-  clearAppearanceAccordionDeepLink: () => void
   activeModal:
     | 'none'
     | 'create-worktree'
@@ -105,7 +99,6 @@ export type UISliceContextual = {
     | 'confirm-orca-yaml-hooks'
     | 'diagram-viewer'
     | 'agent-session-history'
-    | 'chat-account-usage'
     | 'node-dist-mirror'
     | 'agent-cli-update-failed'
   modalData: Record<string, unknown>
@@ -185,14 +178,8 @@ export type UISliceContextual = {
   dismissMobileEmulatorAgentSetup: () => void
   projectOrderManualDefaultNoticeDismissed: boolean
   dismissProjectOrderManualDefaultNotice: () => void
-  usagePercentageDisplayChangeNoticeDismissed: boolean
-  dismissUsagePercentageDisplayChangeNotice: () => void
-  statusBarCompactChangeNoticeDismissed: boolean
-  dismissStatusBarCompactChangeNotice: () => void
   /** Onboarding closed 2+ launches and 24h ago; later nudges wait for it. Read-only, decided by main at launch. */
   onboardingSettled: boolean
-  usageEmptyStateDismissed: boolean
-  dismissUsageEmptyState: () => void
   codexTerminalServerIsolationNoticeSeen: boolean
   markCodexTerminalServerIsolationNoticeSeen: () => void
   botFollowUpsChangeNoticeSeen: boolean

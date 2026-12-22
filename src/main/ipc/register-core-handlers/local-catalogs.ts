@@ -5,10 +5,6 @@ import { BROWSER_SIGN_IN_IMPORT_OFFER_LIST_CHANNEL } from '../../../shared/brows
 // Existing desktop views query these on startup. Never register a connection or browser action.
 export function registerLocalCatalogs(): void {
   for (const channel of [
-    'ephemeralVm:listRecipeCatalog',
-    'ephemeralVm:listRuntimes',
-    'ephemeralVm:listCredentialEnvNames',
-    'ephemeralVm:listPendingCheckouts',
     'runtime:getBrowserDrivers',
     'runtime:getBrowserRemoteViewerPages',
     'runtime:getClientHostedBrowserRows',
@@ -30,13 +26,6 @@ export function registerLocalCatalogs(): void {
   ]) {
     ipcMain.handle(channel, () => [])
   }
-  ipcMain.handle('ephemeralVm:publishPendingCheckouts', () => undefined)
-  ipcMain.handle('ephemeralVm:listRecipes', () => ({
-    status: 'ok',
-    repoPath: null,
-    recipes: [],
-    diagnostics: []
-  }))
   ipcMain.handle('mobile:consumePendingUnpairedDeviceAuthFailure', () => false)
   ipcMain.handle('mobile:listDevices', () => ({ devices: [] }))
   ipcMain.handle('mobile:listRuntimeAccessGrants', () => ({ grants: [] }))

@@ -2,11 +2,11 @@ import { join } from 'node:path'
 import { PluginImageCache } from '../../plugins/media/plugin-image-cache'
 import { getPluginDesktopFrameServices } from '../../plugins/panels/desktop-actions/plugin-frame-desktop-services'
 import { pluginHostVersion } from '../../../shared/plugins/installation/plugin-host-version'
-import { app, BrowserWindow, net } from 'electron'
+import { app } from 'electron'
+import { createPluginSourceUpdates, installPluginStats } from './plugin-source-updates'
 import { performance } from 'node:perf_hooks'
 import { PluginService } from '../../plugins/plugin-service'
 import { PluginKillListService } from '../../plugins/catalog/plugin-kill-list-service'
-import { PluginInstallStatsService } from '../../plugins/catalog/plugin-install-stats-service'
 import { getCatalogManagingTeams } from '../../plugins/catalog/plugin-marketplace-team-policy'
 import { createLazyPluginMarketplaceServicesLoader } from './lazy-plugin-marketplace-services'
 import { LazyPluginAutoUpdater } from './lazy-plugin-auto-updater'
@@ -96,30 +96,19 @@ export async function initializeMainProcessPlugins(
     }
   }
   try {
+    const sources = createPluginSourceUpdates({
+      core,
+      store,
+      userDataPath: app.getPath('userData'),
+      safetyList: killListService,
+      packaged: app.isPackaged,
+      onError: warnSafetyListRefresh
+    })
     const getPluginBlock = (key: string) => killListService.find(key) ?? findTeamPluginBlock(key)
-    const installStatsService = new PluginInstallStatsService({
-      pluginsDataDir,
-      // Why packaged only (like the safety list): dev and e2e runs must not reach the network unasked.
-      isFetchAllowed: () =>
-        isPluginSystemEffectivelyEnabled(store.getSettings()) &&
-        (app.isPackaged || process.env.ORCA_PLUGIN_INSTALL_STATS === '1')
-    })
-    core.pluginInstallStatsService = installStatsService
-    const unsubscribeInstallStats = installStatsService.onChanged(() => {
-      for (const window of BrowserWindow.getAllWindows()) {
-        if (!window.isDestroyed()) {
-          window.webContents.send('plugins:installCountsChanged')
-        }
-      }
-    })
-    rollbacks.push(() => {
-      unsubscribeInstallStats()
-      if (core.pluginInstallStatsService === installStatsService) {
-        core.pluginInstallStatsService = null
-      }
-    })
+    rollbacks.push(installPluginStats(core, store, pluginsDataDir, app.isPackaged))
     const pluginImageCache = new PluginImageCache(join(pluginsDataDir, 'image-cache'))
     const ensureMarketplaceServices = createLazyPluginMarketplaceServicesLoader({
+      onLoad: sources.startSafetyChecks,
       core,
       store,
       pluginsDataDir,
@@ -201,6 +190,7 @@ export async function initializeMainProcessPlugins(
       pluginService,
       delayMs: PLUGIN_AUTO_UPDATE_STARTUP_DELAY_MS,
       isAutoUpdateWanted: () =>
+        sources.hasExternalPlugins() &&
         isPluginSystemEffectivelyEnabled(store.getSettings()) &&
         isPluginAutoUpdateOn(store.getSettings()),
       syncPluginAutoUpdate: (enabled) => {
@@ -215,8 +205,9 @@ export async function initializeMainProcessPlugins(
       isPackaged: app.isPackaged,
       requestBundledPluginBootstrap,
       requestOfficialMarketplaceSeed,
-      refreshKillList: () => void killListService.refresh().catch(warnSafetyListRefresh),
-      syncKillListPeriodicRefresh: (enabled) => killListService.syncPeriodicRefresh(enabled),
+      refreshKillList: sources.startSafetyChecks,
+      syncKillListPeriodicRefresh: (enabled) =>
+        enabled ? sources.startSafetyChecks() : sources.stopSafetyChecks(),
       autoUpdateStartup
     })
     rollbacks.push(
@@ -252,6 +243,15 @@ export async function initializeMainProcessPlugins(
       options?.consumeTeamPolicyWake?.() || options?.reconcileTeamPolicyImmediately
     )
     const initialPolicySnapshot = teamPluginPolicySnapshot()
+    rollbacks.push(
+      sources.watch(pluginService, (active, initial) => {
+        if (active && initial) {
+          autoUpdateStartup.onInitialDiscoverySettled(activatedAtRuntime)
+        } else {
+          autoUpdateStartup.onUpdatePolicyChanged()
+        }
+      })
+    )
     // Initialization discovers manifests only; workers/panel reads wait for explicit triggers.
     const initialRefresh = core.pluginService.initialize()
     const initialRefreshScanId = core.pluginService.getLatestEnqueuedScanId()
@@ -261,7 +261,6 @@ export async function initializeMainProcessPlugins(
           durationMs: Number((performance.now() - pluginSystemStartupStartedAt).toFixed(2)),
           installedPlugins: core.pluginService?.getDiscovered().length ?? 0
         })
-        autoUpdateStartup.onInitialDiscoverySettled(activatedAtRuntime)
       })
       .catch((error) => {
         console.warn('[plugins] failed to initialize plugin service:', error)
@@ -289,19 +288,9 @@ export async function initializeMainProcessPlugins(
         core.stopTeamPluginPolicy = null
       }
     })
-    if (app.isPackaged && effectivelyEnabled) {
-      void killListService.refresh().catch(warnSafetyListRefresh)
-      killListService.syncPeriodicRefresh(true)
-    }
     requestBundledPluginBootstrap()
     if (activatedAtRuntime) {
       requestOfficialMarketplaceSeed()
-    } else if (effectivelyEnabled) {
-      setTimeout(() => {
-        if (net.isOnline()) {
-          requestOfficialMarketplaceSeed()
-        }
-      }, PLUGIN_MARKETPLACE_SEED_STARTUP_DELAY_MS).unref?.()
     }
   } catch (error) {
     runRollbacks()

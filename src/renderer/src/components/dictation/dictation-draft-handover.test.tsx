@@ -106,7 +106,7 @@ function removePendingCreation(): void {
       quickTelemetry: null
     }
   })
-  removePendingWorktreeCreation('one', { cleanupVm: false })
+  removePendingWorktreeCreation('one')
 }
 
 function renderPill(): HTMLElement {

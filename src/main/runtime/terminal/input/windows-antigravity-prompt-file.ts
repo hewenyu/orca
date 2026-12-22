@@ -92,7 +92,7 @@ export function shouldOffloadWindowsAntigravityPrompt(args: {
 }
 
 export function buildWindowsAntigravityPromptFilePointer(filePath: string): string {
-  return `The full prompt was saved to "${filePath}" because it exceeds Windows Antigravity's terminal paste limit. Read that entire file from start to finish first and follow all instructions in it.`
+  return `The full prompt was saved to "${filePath}" to avoid the terminal paste limit. Read the entire file first and follow its instructions.`
 }
 
 export async function prepareWindowsAntigravityPromptWrite(args: {

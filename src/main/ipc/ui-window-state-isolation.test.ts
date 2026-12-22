@@ -124,7 +124,7 @@ function createFakeStore(initial: Partial<PersistedUIState> = {}): Store {
     rightSidebarExplorerView: 'files',
     activityBarPosition: 'top',
     statusBarVisible: true,
-    statusBarItems: ['deepseek'],
+    statusBarItems: ['resource-usage'],
     markdownTocPanelWidth: 240,
     combinedDiffFileTreeWidth: 256,
     groupBy: 'repo',

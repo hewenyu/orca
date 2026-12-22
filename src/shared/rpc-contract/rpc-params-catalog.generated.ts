@@ -596,7 +596,6 @@ import {
   WorktreeSortOrder,
   WorktreeTeardownMissingTerminalsParams
 } from './workspaces/worktree-params'
-import { WorktreeAdoptProvisionedRoot } from './workspaces/worktree-provisioned-root-params'
 import { RepoIconDataUrlsParams } from '../sidebar-list/catalog/repo-icon-data-urls-contract'
 import { SidebarInputsReadParams } from '../sidebar-list/feed/sidebar-inputs-feed-contract'
 import {
@@ -1207,7 +1206,6 @@ export const RPC_PARAMS_BY_METHOD = {
   'workspaceSpace.getAnalysisPage': WorkspaceSpaceAnalysisPageParams,
   'workspaceSpace.getCachedAnalysis': null,
   'worktree.activate': WorktreeActivate,
-  'worktree.adoptProvisionedRoot': WorktreeAdoptProvisionedRoot,
   'worktree.archive': WorktreeArchive,
   'worktree.autoName.availability': WorktreeAutoNameParams,
   'worktree.autoName.dismiss': WorktreeAutoNameParams,

@@ -2546,13 +2546,6 @@
         "distroMissing": "Seçilen WSL dağıtımı kullanılamıyor. Kullanılabilir bir dağıtım seçin veya bu projeyi Windows'a geçirin.",
         "wslDefault": "WSL varsayılanı"
       },
-      "sidebarWorktreeActivation": {
-        "wakeEphemeralVmFailed": "Geçici VM çalışma alanı uyandırılamadı"
-      },
-      "ephemeralVmWorkspaceTarget": {
-        "projectRootRegistrationFailed": "Tarif ile oluşturulan proje kökü çalışma zamanına kaydedilemedi.",
-        "provisionedRootRequiresSsh": "Sağlanmış kök tarifleri şu anda doğrudan bir SSH bağlantısı gerektirir."
-      },
       "blocked": {
         "notification": {
           "fallback": {
@@ -2619,11 +2612,6 @@
         "chatOpenShowDetails": "Ayrıntıları göster",
         "chatOpenHideDetails": "Ayrıntıları gizle",
         "permissionDenied": "İzin reddedildi."
-      },
-      "ephemeralVmWorktreeCreation": {
-        "sparseCheckoutUnsupported": "Sağlanmış kök tarifleri sparse checkout'u desteklemez.",
-        "hostLocalProjectUnsupported": "Geçici VM’ler için GitHub gibi bir ağ Git uzak deposuna sahip bir proje gerekir. Bu depoya bir tane ekleyin, ardından Yueban IDE yeniden denetledikten sonra tekrar deneyin; bu işlem birkaç dakika sürebilir.",
-        "remoteIdentityPending": "Yueban IDE bu deponun Git uzak deposunu hâlâ denetliyor. Kısa süre içinde tekrar deneyin."
       },
       "worktreeJumpNavigation": {
         "filteredNotice": "Bu worktree, kenar çubuğu filtreleri tarafından gizleniyor. Çalışma alanı açıldı, ancak Alanlar'da gösterilmiyor."
@@ -2797,14 +2785,6 @@
       "environmentSetupAgentLaunch": {
         "noAgent": "Bu çalışma alanında etkin bir yapay zekâ ajanı bulunamadı.",
         "noWorkspace": "Önce bu proje için bir çalışma alanı açın, ardından yeniden deneyin."
-      },
-      "ephemeralVmEnvironmentCheck": {
-        "backgroundFailed": "Yeni sanal makine çalışma alanının ortam denetimleri başarısız oldu. Devam etmek için çalışma alanını kenar çubuğundan açın.",
-        "openedDegraded": "Çalışma alanı, ortam denetimleri başarısız olan bir sanal makinede oluşturuluyor.",
-        "unreachable": "Ortam denetimleri tamamlanamadı: {{error}}"
-      },
-      "ephemeralVm": {
-        "provisionedRootNeedsUpdate": "Bu sanal makinedeki Yueban IDE sunucusu, önceden hazırlanmış kök dizini kullanamıyor. Sanal makinedeki Yueban IDE’yı güncelleyin."
       },
       "executionHostFacts": {
         "sshPlatformWithheld": "SSH cihazı işletim sistemini henüz bildirmedi. Cihaza bağlanıp yeniden deneyin.",
@@ -8982,7 +8962,6 @@
             "c690a15849": "kaynak",
             "81ef5abc2f": "Durum çubuğundan CPU, bellek, terminaller ve çalışma alanı disk kullanımını kontrol edin.",
             "fe192b060e": "sunucu",
-            "00a028f25f": "kullanım",
             "language": {
               "locale": "yerel ayar",
               "i18n": "i18n",
@@ -9018,8 +8997,6 @@
               "pr": "pr",
               "duplicate": "yinelenen"
             },
-            "usagePercentageDisplayTitle": "Kullanım yüzdeleri",
-            "usagePercentageDisplayDescription": "Kullanımı kullanılan veya kalan yüzde olarak gösterin.",
             "tray": {
               "tray": "tepsi",
               "system": "sistem tepsisi",
@@ -10445,49 +10422,6 @@
           "notificationPlaygroundDescription": "Toast düzenini, kurtarma eylemlerini ve uzun metin sarmalamasını kontrol etmek için yalnızca geliştirmede kullanılan tetikleyiciler.",
           "devOnly": "Yalnızca geliştirme",
           "deleteAnywayClicked": "Yine de Sil'e tıklandı"
-        },
-        "EphemeralVmRecipeRow": {
-          "useInWorkspace": "Çalışma alanında kullan",
-          "envLimited": "Betikler yalnızca passEnv içinde listelenen değişkenleri ve PATH, HOME gibi temel değişkenleri alır.",
-          "envNamesMore": "{{names}} ve {{count}} tane daha",
-          "envExposedAllowlist": "Betikler bu bilgisayarda çalışır ve şu kimlik bilgilerini passEnv üzerinden alır: {{names}}.",
-          "envExposedAll": "Betikler bu bilgisayarda {{names}} dahil tüm ortam değişkenlerinizle çalışır. Yalnızca gereken değişkenleri aktarmak için kurulum tarifinde passEnv ayarını kullanın."
-        },
-        "ephemeralVms": {
-          "search": {
-            "description": "Repository'e ait tariflerin her çalışma alanına kendi isteğe bağlı, tek kullanımlık ortamını nasıl verdiğini öğrenin.",
-            "cloudVmTitle": "Bulut sanal makinesi",
-            "keywordVm": "vm",
-            "keywordSandbox": "sandbox",
-            "keywordCloud": "bulut",
-            "keywordRecipe": "tarif",
-            "keywordEphemeral": "geçici"
-          }
-        },
-        "EphemeralVmsPane": {
-          "loadError": "Tarifler yüklenemedi.",
-          "copyError": "İstem kopyalanamadı.",
-          "skillDescription": "Repository'e ait ortam tariflerini kurar, oluşturur, doğrular ve kimlik doğrulaması yapar.",
-          "whatTitle": "Becerinin sizinle birlikte yaptıkları",
-          "whatScaffold": "Sağlayıcınız için tarifi ve betikleri yazar; bir Yueban IDE sunucusu veya SSH üzerinden bağlanır.",
-          "whatBuild": "Yeniden kullanılabilir bir temel imaj oluşturur ve ajanınızın oturumunu açar.",
-          "whatValidate": "Üzerinde bir çalışma alanı oluşturabilmeniz için doğrular.",
-          "promptHint": "Herhangi bir çalışma alanında ajanınıza şunu sorun:",
-          "copy": "Kopyala",
-          "copied": "Kopyalandı",
-          "recipes": "Tarifler",
-          "recipesHelp": "orca.yaml veya etkin eklentilerdeki tariflerle çalışma alanları başlatın.",
-          "checking": "Tarifler kontrol ediliyor...",
-          "none": "Henüz tarif bulunamadı.",
-          "cloudVmSkillTitle": "Cloud VM kurulum becerisi",
-          "cloudVmRefresh": "Cloud VM tariflerini yenile",
-          "setUpWithAgent": "Ajanla kur",
-          "setUpWithAgentHint": "Varsayılan ajanınızı {{repo}} içinde başlatır. Ajan orca.yaml dosyasını düzenler, tanılama kontrollerini başarılı olana kadar çalıştırır ve bir PR açar.",
-          "setUpWithAgentNoRepo": "Önce bir proje ekleyin."
-        },
-        "ephemeralVmsExperimentalSetting": {
-          "description": "Repository'den isteğe bağlı ortamlar yapılandırın ve çalışma alanları için kullanın.",
-          "cloudVmToggleLabel": "Cloud VM'i Aç/Kapat"
         },
         "SourceControlActionRepoOverrideNote": {
           "agent": "Ajan",
@@ -19684,6 +19618,7 @@
       "undoCreateKeptContent": "“{{name}}” oluşturulduktan sonra içerik eklendiği için geri alma sırasında silinmedi.",
       "fileMoveFailed": "“{{name}}” taşınamadı.",
       "fileRenameFailed": "“{{name}}” yeniden adlandırılamadı.",
+      "localWorkspaceRequired": "Bu istek bir bulut çalışma alanı kullanıyor. Yerel bir projede yeni bir çalışma alanı oluşturun.",
       "worktreeCreateFailed": "Worktree oluşturulamadı.",
       "missingBaseBranchHelp": "İlk commit’i oluşturun (örneğin main üzerinde) veya kaynak branch seçiminden mevcut bir branch'i seçip yeniden deneyin.",
       "baseBranchLookupFailedTitle": "Temel branch belirlenemedi",
@@ -21061,13 +20996,6 @@
       "open": "{{review}}: Açık"
     },
     "vm": {
-      "menu": {
-        "waking": "Sanal makine uyandırılıyor…",
-        "retryResume": "Sanal makineyi sürdürmeyi yeniden dene",
-        "resume": "Sanal makineyi sürdür",
-        "suspend": "Sanal makineyi askıya al",
-        "suspendDescription": "Bu çalışma alanının panellerini kapatıp sanal makinesini askıya alın. Çalışma alanını açtığınızda makine yeniden çalışır."
-      },
       "state": {
         "provisioning": "Sanal makine hazırlanıyor",
         "suspended": "Sanal makine askıya alındı",
@@ -21081,8 +21009,7 @@
         "waking": "Sanal makine uyandırılıyor ve bağlantı yeniden kuruluyor.",
         "resumeFailed": "Sanal makine sürdürülemedi. Yeniden denemek için sağ tıklayıp “Sanal makineyi sürdür”ü seçin.",
         "provisionFailed": "Sanal makine oluşturulamadı veya oluşturma işlemi yarıda kesildi. Makineyi yok etmek veya kaydını kaldırmak için Ayarlar’ı açın."
-      },
-      "suspendFailed": "Sanal makinedeki çalışma alanı askıya alınamadı"
+      }
     }
   },
   "tabHoverCard": {
@@ -25051,40 +24978,9 @@
     "skillSourceClaudePlugin": "Claude eklentisi {{plugin}}",
     "skillSourceAntigravityPlugin": "Antigravity eklentisi {{plugin}}",
     "skillSourceClaudePlugins": "Claude eklentileri",
-    "antigravitySigningInSelectLater": "Antigravity oturum açıyor. Tamamlandıktan sonra bir hesap seçin.",
-    "antigravityIdentifyUnreachable": "Antigravity hesabını belirlemek için Google'a ulaşılamadı; hiçbir şey kaydedilmedi.",
-    "antigravityKeychainUnanswered": "Anahtar Zinciri yanıt vermedi. Kilidini açıp tekrar deneyin.",
-    "antigravityKeychainDenied": "Yueban IDE'nın Anahtar Zinciri'ndeki agy oturumuna erişimi reddedildi. Hesapları göstermek veya değiştirmek için sorulduğunda izin verin.",
-    "antigravityMultipleSignInRequests": "Antigravity birden fazla Google oturum açma isteği başlattı.",
-    "orcaAccountCertificateFailed": "Yueban IDE oturum açma sunucusunun sertifikasını doğrulayamadı ({{code}}). Ağ veya proxy ayarlarınızı kontrol edin.",
-    "orcaAccountOrgPolicyInvalid": "Bu cihazda geçersiz bir kuruluş ilkesi var ({{error}}). BT yöneticinizle iletişime geçin.",
-    "orcaAccountOrgNotApproved": "Bu cihaz kuruluşunuz tarafından yönetiliyor. Onaylı bir kuruluşa ait bir hesapla oturum açın.",
     "gitAmInProgress": "Commit yapmadan önce devam eden git am işlemini tamamlayın veya iptal edin.",
     "noMergeInProgress": "Devam eden bir birleştirme yok.",
     "rebaseStateChanged": "Denetim sırasında rebase durumu değişti.",
-    "googleSignInNetwork": "Yueban IDE bu bilgisayardan Google'a ulaşamadı. VPN, proxy veya HTTPS denetiminizi kontrol edip tekrar deneyin.",
-    "googleSignInInvalidClient": "Google bu uygulamanın istemci gizli anahtarını reddetti. İstemci dosyasını yeniden indirip Yueban IDE'ya aktarın.",
-    "googleSignInInvalidGrant": "Google bu oturum açma işleminin zaten kullanıldığını veya süresinin dolduğunu bildiriyor. Yueban IDE'da yeniden başlayın.",
-    "googleSignInRefused": "Google oturum açma işlemini tamamlamadı. Yueban IDE'da yeniden başlayın.",
-    "googleSignInNoAccount": "Google hangi hesabın oturum açtığını bildirmedi. Tekrar deneyin.",
-    "googleSignInNoRefreshToken": "Google kalıcı bir oturum bilgisi döndürmedi. Tekrar deneyin.",
-    "googleSignInSaveFailed": "Yueban IDE, Google hesabını bu bilgisayara kaydedemedi. Tekrar deneyin.",
-    "googleSignInExpired": "Google oturum açma işleminin süresi doldu. Yueban IDE'da yeniden başlayın.",
-    "googleSignInCancelled": "Google oturum açma işlemi iptal edildi.",
-    "googleSignInPortUnavailable": "Yueban IDE, Google'ın dönüş yapabileceği yerel bir bağlantı noktası açamadı.",
-    "googleSignInFailed": "Google oturum açma işlemi başarısız oldu. Yueban IDE'da yeniden başlayın.",
-    "googleSignInNotStarted": "Google oturum açma işlemi başlamadı.",
-    "desktopClientSteps": "Google Cloud Console'da Kimlik Bilgileri'ni ({{page}}) açın, Kimlik bilgileri oluştur › OAuth istemci kimliği › Masaüstü uygulaması yolunu seçin, ardından \"OAuth istemcisi oluşturuldu\" iletişim kutusunda JSON'u indir'e tıklayın.",
-    "googleClientFileTooLarge": "Bu dosya bir Google istemci dosyası olmak için fazla büyük. {{steps}}",
-    "googleClientFileNotJson": "Bu bir Google istemci dosyası değil (JSON değil). {{steps}}",
-    "googleClientFileNotClient": "Bu bir Google istemci dosyası değil. {{steps}}",
-    "googleClientFileServiceAccount": "Bu, bir kişinin oturum açması için kullanılamayan bir hizmet hesabı anahtarıdır. Bunun yerine Masaüstü uygulaması istemcisi seçin. {{steps}}",
-    "googleClientFileSavedSignIn": "Bu bir istemci dosyası değil, kayıtlı bir Google oturumudur. Paylaşmayın; Yueban IDE oturumunuzu kendisi açar. {{steps}}",
-    "googleClientFileWebClient": "Bu bir Web uygulaması istemcisidir. Masaüstü uygulaması istemcisi seçin. {{steps}}",
-    "googleClientFileNotOAuth": "Bu bir Google OAuth istemci dosyası değil. {{steps}}",
-    "googleClientFileNoSecret": "Bu Masaüstü uygulaması istemci dosyasında istemci gizli anahtarı yok. Google bunu yalnızca bir istemci oluşturduktan hemen sonra indirdiğiniz dosyaya ekler. {{steps}}",
-    "googleClientFileDamaged": "Bu Masaüstü uygulaması istemci dosyası bozuk. {{steps}}",
-    "googleReadinessUnreachable": "Google'a ulaşılamadı.",
     "claudeUnrenderableContent": "Claude, Yueban IDE'nın henüz görüntüleyemediği bir içerik gönderdi",
     "commandNotStarted": "Komut henüz başlatılmadı.",
     "piDialogTooLarge": "Pi çok büyük veya açık iletişim kutusu sınırını aşan bir iletişim kutusu istedi, bu nedenle Yueban IDE bunu iptal etti."

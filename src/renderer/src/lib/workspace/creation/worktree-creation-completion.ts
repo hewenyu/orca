@@ -27,7 +27,7 @@ export async function completeWorktreeCreation(args: {
   const { request } = args
   if (!args.skipRemovePending) {
     // Why: clearing synchronously after activation lets React commit the panel-to-terminal swap in one frame.
-    useAppStore.getState().removePendingWorktreeCreation(args.creationId, { cleanupVm: false })
+    useAppStore.getState().removePendingWorktreeCreation(args.creationId)
   }
   if (!args.ownedElsewhere) {
     // Why: an agent the host planned but did not start has no tab to seed and is not the window's to start.

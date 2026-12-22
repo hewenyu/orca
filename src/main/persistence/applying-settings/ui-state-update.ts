@@ -10,11 +10,11 @@ import {
   clampWorkspaceBoardColumnWidth,
   clampWorkspaceBoardOpacity
 } from '../../../shared/workspace/status/workspace-statuses'
-import { normalizeUsagePercentageDisplay } from '../../../shared/agent-usage/display/usage-percentage-display'
-import { DEFAULT_ON_STATUS_BAR_FLAGS } from '../../../shared/status-bar/status-bar-defaults'
-import { normalizeStatusBarUsageMode } from '../../../shared/status-bar/status-bar-usage-mode'
+import {
+  DEFAULT_ON_STATUS_BAR_FLAGS,
+  migrateStatusBarItems
+} from '../../../shared/status-bar/status-bar-defaults'
 import { normalizeUsageMachine } from '../../../shared/agent-usage/display/usage-machine'
-import { normalizeStatusBarUsageFormat } from '../../../shared/status-bar/status-bar-usage-format'
 import { clampMarkdownTocPanelWidth } from '../../../shared/editor/markdown/markdown-toc-panel-width'
 import { normalizeSidebarBotsHeight } from '../../../shared/sidebar-bots-height'
 import { normalizeSidebarThreadsPosition } from '../../../shared/sidebar-section-order'
@@ -46,7 +46,7 @@ import {
   mergeContextualTourSeenIds,
   mergeFeatureTipSeenIds,
   mergeFeatureInteractions,
-  stripMainOwnedTelemetryMarkerFromUI
+  sanitizePersistedUiFields
 } from './ui-interaction-merge'
 
 export type UIUpdateOperations = {
@@ -69,7 +69,7 @@ export function updatePersistedUI(
   if (clearsProtectedSecret) {
     operations.removeRetainedBlob(PROTECTED_SECRET_SLOT.browserKagiSessionLink)
   }
-  const sanitizedUpdates = stripMainOwnedTelemetryMarkerFromUI(updates)
+  const sanitizedUpdates = sanitizePersistedUiFields(updates)
   const { activeView, ...durableUpdates } = sanitizedUpdates
   // Read and clear stamps live in the host's clock; a whole-record write from a fast device is bounded too.
   // Lower values pass, so Undo can still lower a clear.
@@ -94,7 +94,7 @@ export function updatePersistedUI(
   }
   const currentUI = {
     ...getDefaultUIState(),
-    ...stripMainOwnedTelemetryMarkerFromUI(operations.state.ui)
+    ...sanitizePersistedUiFields(operations.state.ui)
   }
   const previousUI = {
     ...operations.getUI(),
@@ -125,7 +125,12 @@ export function updatePersistedUI(
   const nextUI = {
     ...currentUI,
     ...durableUpdates,
-    ...(durableUpdates.statusBarItems !== undefined ? DEFAULT_ON_STATUS_BAR_FLAGS : {}),
+    ...(durableUpdates.statusBarItems !== undefined
+      ? {
+          statusBarItems: migrateStatusBarItems(durableUpdates.statusBarItems),
+          ...DEFAULT_ON_STATUS_BAR_FLAGS
+        }
+      : {}),
     workspaceCleanup: mergeWorkspaceCleanupUIState(
       currentUI.workspaceCleanup,
       durableUpdates.workspaceCleanup
@@ -182,20 +187,11 @@ export function updatePersistedUI(
       sanitizedUpdates.syncTaskStatusFromWorkspaceBoard !== undefined
         ? sanitizedUpdates.syncTaskStatusFromWorkspaceBoard === true
         : operations.state.ui?.syncTaskStatusFromWorkspaceBoard === true,
-    usagePercentageDisplay: normalizeUsagePercentageDisplay(
-      sanitizedUpdates.usagePercentageDisplay ?? operations.state.ui?.usagePercentageDisplay
-    ),
-    statusBarUsageMode: normalizeStatusBarUsageMode(
-      sanitizedUpdates.statusBarUsageMode ?? operations.state.ui?.statusBarUsageMode
-    ),
     // An explicit null returns to following the workspace, so it must not fall back to the saved pick.
     usageMachine: normalizeUsageMachine(
       sanitizedUpdates.usageMachine !== undefined
         ? sanitizedUpdates.usageMachine
         : operations.state.ui?.usageMachine
-    ),
-    statusBarUsageFormat: normalizeStatusBarUsageFormat(
-      sanitizedUpdates.statusBarUsageFormat ?? operations.state.ui?.statusBarUsageFormat
     ),
     markdownTocPanelWidth: clampMarkdownTocPanelWidth(
       sanitizedUpdates.markdownTocPanelWidth ?? operations.state.ui?.markdownTocPanelWidth

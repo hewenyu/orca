@@ -10,7 +10,6 @@ import { cn } from '@/lib/class-names'
 import { WorktreeRowOpenInSubMenu } from '../open/WorktreeRowOpenInSubMenu'
 import { WorktreeDeveloperMenu } from '../open/WorktreeDeveloperMenu'
 import { WorkspaceSleepMenuItems } from '../sleep/WorkspaceSleepMenuItems'
-import { WorkspaceVmLifecycleMenuItems } from '../sleep/WorkspaceVmLifecycleMenuItems'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorktreeContextMenuModel } from './use-worktree-context-menu-model'
 import { WorktreeStatusMenuItems } from '../../workspace-status/presentation/WorktreeStatusMenuItems'
@@ -75,7 +74,6 @@ export function WorktreeContextMenuPopup({
     handleRemoveParentLink,
     handleRename,
     handleSleepSubtree,
-    handleSleepSubtreeWithVm,
     handleTogglePin,
     handleToggleRead,
     showsUnread,
@@ -154,26 +152,7 @@ export function WorktreeContextMenuPopup({
             </DropdownMenuLabel>
           )}
           {!isMultiContext && <WorktreeWslHostStartMenuItem worktreeId={worktree.id} />}
-          {isMultiContext ? (
-            sleepItems
-          ) : (
-            <WorkspaceVmLifecycleMenuItems
-              worktreeId={worktree.id}
-              hasSleepableActivity={sleepableWorktrees.length > 0}
-              disabled={
-                deletingContext ||
-                (deletingSubtree &&
-                  subtreeSleepableWorktrees.some((target) => target.id !== worktree.id))
-              }
-              onSleep={handleCloseTerminals}
-              hasActiveDescendants={subtreeSleepableWorktrees.some(
-                (target) => target.id !== worktree.id
-              )}
-              onSleepSubtree={handleSleepSubtreeWithVm}
-              sleepItems={sleepItems}
-              replacesSleep={lineageDescendantCount === 0}
-            />
-          )}
+          {sleepItems}
           {!isMultiContext && (
             <DropdownMenuItem onSelect={handleToggleRead} disabled={isDeleting}>
               {showsUnread ? <BellOff className="size-3.5" /> : <Bell className="size-3.5" />}

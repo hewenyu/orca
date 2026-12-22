@@ -9,6 +9,15 @@ export type WorkspaceCreateErrorDisplay = {
 const MISSING_BASE_REF_ANCHOR = 'could not resolve a default base ref'
 const BASE_REF_LOOKUP_FAILED_ANCHOR = 'could not look up the default base branch'
 
+export function localWorkspaceRequiredError(): Error {
+  return new Error(
+    translate(
+      'components.toastFallbacks.localWorkspaceRequired',
+      'This request uses a cloud workspace. Start a new workspace in a local project.'
+    )
+  )
+}
+
 export function formatWorkspaceCreateError(error: unknown): WorkspaceCreateErrorDisplay {
   const message =
     readIpcErrorDetail(error) ??

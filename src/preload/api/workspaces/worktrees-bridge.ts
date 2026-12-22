@@ -30,8 +30,6 @@ export const worktreesApi = {
 
   create: (args) => ipcRenderer.invoke('worktrees:create', args),
 
-  adoptProvisionedRoot: (args) => ipcRenderer.invoke('worktrees:adoptProvisionedRoot', args),
-
   runApprovedSetup: (args) => ipcRenderer.invoke('worktrees:runApprovedSetup', args),
 
   onCreateProgress: (callback: (data: CreateWorktreeProgressEvent) => void): (() => void) => {

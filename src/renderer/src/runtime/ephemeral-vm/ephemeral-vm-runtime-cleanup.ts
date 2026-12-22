@@ -23,6 +23,13 @@ export async function cleanupEphemeralVmRuntimesForDeleted(args: {
   // Also destroy runtimes pinned to these raw SSH target IDs even without a matching workspace.
   runtimeOwnedSshTargetIds?: readonly string[]
 }): Promise<EphemeralVmCleanupSummary> {
+  const service = window.api?.ephemeralVm
+  if (!service) {
+    return {
+      destroyedSshTargetIds: [],
+      retainedSshTargetIds: [...(args.runtimeOwnedSshTargetIds ?? [])]
+    }
+  }
   const destroyedSshTargetIds = new Set<string>()
   const retainedSshTargetIds = new Set<string>()
   try {
@@ -35,7 +42,7 @@ export async function cleanupEphemeralVmRuntimesForDeleted(args: {
         composeWorktreeHostIdentity(target.executionHostId, target.workspaceId)
       )
     )
-    const runtimes = await window.api.ephemeralVm.listRuntimes()
+    const runtimes = await service.listRuntimes()
     const matchingRuntimes = runtimes.filter(
       (runtime) =>
         (runtime.cleanupStatus !== 'succeeded' || runtime.sshTargetId !== undefined) &&
@@ -60,7 +67,7 @@ export async function cleanupEphemeralVmRuntimesForDeleted(args: {
     let releasedServer = false
     for (const runtime of matchingRuntimes) {
       try {
-        const cleaned = await window.api.ephemeralVm.cleanup({ runtimeId: runtime.id })
+        const cleaned = await service.cleanup({ runtimeId: runtime.id })
         releasedServer ||=
           runtime.runtimeEnvironmentId !== undefined || runtime.sshTargetId !== undefined
         if (runtime.sshTargetId) {

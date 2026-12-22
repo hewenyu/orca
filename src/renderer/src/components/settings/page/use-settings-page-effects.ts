@@ -4,8 +4,6 @@ import { resolveGeneralSubPage } from '../general/general-sub-pages'
 import { useEffect } from 'react'
 import { useSettingsKeyboardNavigation } from '../navigation/use-settings-keyboard-navigation'
 import { ORCA_AUTOMATIC_UPDATE_PREPARE_EVENT } from '../../../../../shared/updater/updater-renderer-events'
-import { useAppStore } from '../../../store/index'
-import { resolveAppearanceAccordionDeepLink } from '../appearance/appearance-usage-percentage-search'
 import { registerWindowCloseGuard } from '../../../app-shell/shutdown/window-close-request-coordinator'
 import { isIntentionalAppRestartInProgress } from '@/app-shell/updates/updater-beforeunload'
 import {
@@ -184,12 +182,6 @@ export function useSettingsPageEffects(
         : null
     )
 
-    if (settingsNavigationTarget.pane === 'appearance') {
-      const accordion = resolveAppearanceAccordionDeepLink(settingsNavigationTarget.sectionId)
-      if (accordion) {
-        useAppStore.getState().setAppearanceAccordionDeepLink(accordion)
-      }
-    }
     if (settingsNavigationTarget.intent === 'add-quick-command') {
       setQuickCommandAddIntentSignal((signal) => signal + 1)
     } else if (settingsNavigationTarget.intent === 'add-ssh-host') {

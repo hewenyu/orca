@@ -1,35 +1,25 @@
 import { createHash } from 'node:crypto'
-import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
-import { MAIN_RELEASE_REPO } from '../../shared/updater/release-channel'
 import {
   BUN_AOT_POLICY_MAX_BYTES,
   parseBunAotRolloutPolicy,
   type BunAotRolloutPolicy
 } from '../../shared/runtime/bun-aot-rollout-policy'
-import { getMainHttpClient } from '../network/http-client'
 import {
   readCachedReleaseAssetPolicyAsync,
   releaseAssetPolicyCacheFileName,
   releaseAssetPolicyChannelForAppVersion,
-  ReleaseAssetPolicyLiveUpdater,
   type ReleaseAssetPolicyChannel,
-  type ReleaseAssetPolicySpec
+  type ReleaseAssetPolicyFile
 } from '../remote-policies/release-asset-policy-live-update'
 
-// Every released app reads these raw repo paths, so keep config/bun-aot-policy/{next,stable}.json in place.
-const BUN_AOT_ROLLOUT_POLICY_SPEC: ReleaseAssetPolicySpec<BunAotRolloutPolicy> = {
+const BUN_AOT_ROLLOUT_POLICY_SPEC: ReleaseAssetPolicyFile<BunAotRolloutPolicy> = {
   name: 'bun-aot-policy',
-  assetUrl: (channel) =>
-    `https://raw.githubusercontent.com/${MAIN_RELEASE_REPO}/main/config/bun-aot-policy/${channel}.json`,
   maxBytes: BUN_AOT_POLICY_MAX_BYTES,
   parse: parseBunAotRolloutPolicy
 }
 
-type PolicyListener = (policy: BunAotRolloutPolicy) => void
-
 const activePolicyByScope = new Map<string, BunAotRolloutPolicy>()
 let primaryScopeKey: string | null = null
-const listeners = new Set<PolicyListener>()
 
 function policyScopeKey(userDataPath: string, appVersion: string): string | null {
   const channel = releaseAssetPolicyChannelForAppVersion(appVersion)
@@ -94,61 +84,4 @@ export function getActiveBunAotRolloutPolicy(
       ? policyScopeKey(userDataPath, appVersion)
       : primaryScopeKey
   return key ? (activePolicyByScope.get(key) ?? null) : null
-}
-
-export function onBunAotRolloutPolicyUpdated(listener: PolicyListener): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
-
-function publishPolicy(scopeKey: string | null, policy: BunAotRolloutPolicy): void {
-  if (scopeKey) {
-    primaryScopeKey = scopeKey
-    const effective = selectNewerPolicy(activePolicyByScope.get(scopeKey), policy) ?? policy
-    activePolicyByScope.set(scopeKey, effective)
-    for (const listener of listeners) {
-      listener(effective)
-    }
-    return
-  }
-  for (const listener of listeners) {
-    listener(policy)
-  }
-}
-
-export function startBunAotPolicyLiveUpdates(): void {
-  const environment = getAppEnvironment()
-  const userDataPath = environment.getPath('userData')
-  const appVersion = environment.getVersion()
-  const scopeKey = policyScopeKey(userDataPath, appVersion)
-  if (scopeKey) {
-    primaryScopeKey = scopeKey
-  }
-  let hydratedOfflineCache = false
-  const updater = new ReleaseAssetPolicyLiveUpdater(BUN_AOT_ROLLOUT_POLICY_SPEC, {
-    userDataPath,
-    appVersion,
-    isPackaged: environment.isPackaged(),
-    fetch: (url, init) => getMainHttpClient().fetch(url, init),
-    onFetched: (policy) => {
-      publishPolicy(scopeKey, policy)
-    },
-    onFailed: () => {
-      if (hydratedOfflineCache || !scopeKey || activePolicyByScope.has(scopeKey)) {
-        return
-      }
-      hydratedOfflineCache = true
-      void readCachedBunAotRolloutPolicy(userDataPath, appVersion)
-        .then((cached) => {
-          if (cached) {
-            publishPolicy(scopeKey, cached)
-          }
-        })
-        .catch(() => {})
-    }
-  })
-  void updater.start()
-  environment.onWillQuit(() => updater.stop())
 }

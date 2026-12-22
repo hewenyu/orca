@@ -21,7 +21,6 @@ import {
 import {
   bunAotRolloutBucket,
   getActiveBunAotRolloutPolicy,
-  onBunAotRolloutPolicyUpdated,
   readCachedBunAotRolloutPolicy
 } from './bun-aot-rollout-policy-live-update'
 import {
@@ -106,7 +105,6 @@ export type EarlyBunAotSafetyState = {
   installCancelEpoch: number
   earlyFallbackCount: number
   pendingAutoDisabledReason: string | null
-  unsubscribeEarlyPolicy: (() => void) | null
 }
 
 export function createInitialEarlyBunAotSafetyState(): EarlyBunAotSafetyState {
@@ -116,35 +114,8 @@ export function createInitialEarlyBunAotSafetyState(): EarlyBunAotSafetyState {
     pendingFailureMarkerCheck: null,
     installCancelEpoch: 0,
     earlyFallbackCount: 0,
-    pendingAutoDisabledReason: null,
-    unsubscribeEarlyPolicy: null
+    pendingAutoDisabledReason: null
   }
-}
-
-const DISABLED_POLICY_STARTUP_DELAY_MS = 15_000
-
-/** Starts Bun AOT policy live updates immediately for active/enrolled profiles, or defers past startup when off. */
-export function scheduleBunAotPolicyLiveUpdates(options: {
-  store: Store
-  appVersion: string
-  isPackaged: boolean
-  onWillQuit: (cleanup: () => void) => void
-}): void {
-  if (!options.isPackaged) {
-    return
-  }
-  const start = (): void => {
-    void import('./bun-aot-rollout-policy-live-update')
-      .then(({ startBunAotPolicyLiveUpdates }) => startBunAotPolicyLiveUpdates())
-      .catch(() => {})
-  }
-  if (shouldReadBunAotAtBoot(options)) {
-    start()
-    return
-  }
-  const timer = setTimeout(start, DISABLED_POLICY_STARTUP_DELAY_MS)
-  timer.unref?.()
-  options.onWillQuit(() => clearTimeout(timer))
 }
 
 export const EMPTY_BUN_AOT_BOOT_OUTCOME: PreparedBunAotBootOutcome = {
@@ -219,12 +190,6 @@ export function installEarlyBunAotSafetyHooks(
   appVersion: string
 ): void {
   const policyChannel = releaseAssetPolicyChannelForAppVersion(appVersion) ?? undefined
-  state.unsubscribeEarlyPolicy = onBunAotRolloutPolicyUpdated((livePolicy) => {
-    if (livePolicy.killSwitch === true) {
-      disableBunAotForFutureSpawns()
-      void revokeAllBunAotCliMarkers(userDataPath, policyChannel)
-    }
-  })
   setBunAotFallbackObserver((childRole, fallbackReason) => {
     if (state.disabledAfterFailure) {
       return

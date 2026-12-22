@@ -130,7 +130,6 @@ export function hydrateOneShotNoticesSeen(
   ui: PersistedUIState
 ): Pick<
   UISlice,
-  | 'usageEmptyStateDismissed'
   | 'codexTerminalServerIsolationNoticeSeen'
   | 'botFollowUpsChangeNoticeSeen'
   | 'codexSharedSettingsNoticeSeen'
@@ -141,8 +140,6 @@ export function hydrateOneShotNoticesSeen(
   | 'claudeDiffPanelNoticeSeen'
 > {
   return {
-    // Default false so existing users still see the usage CTA.
-    usageEmptyStateDismissed: ui.usageEmptyStateDismissed === true,
     codexTerminalServerIsolationNoticeSeen: ui.codexTerminalServerIsolationNoticeSeen === true,
     botFollowUpsChangeNoticeSeen: ui.botFollowUpsChangeNoticeSeen === true,
     codexSharedSettingsNoticeSeen: ui.codexSharedSettingsNoticeSeen === true,

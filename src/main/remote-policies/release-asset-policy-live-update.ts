@@ -15,25 +15,32 @@ export type ReleaseAssetPolicyChannel = 'next' | 'stable'
 export type ReleaseAssetPolicyParse<P> = { ok: true; policy: P } | { ok: false; error: string }
 
 /** A JSON policy fetched from a GitHub release asset or raw repo URL, shared or channel-specific. */
-export type ReleaseAssetPolicySpec<P extends { revision: number }> = {
+type PolicyFile<P extends { revision: number }> = {
   /** Log prefix and file stem, e.g. `wsl-hosts-policy`. */
   name: string
   maxBytes: number
   parse: (text: string) => ReleaseAssetPolicyParse<P>
-} & (
-  | {
-      /** A fixed tag shares the policy and cache between stable and prerelease builds. */
-      releaseTag: string | ((channel: ReleaseAssetPolicyChannel) => string)
-      assetName: string
-      assetUrl?: undefined
-    }
-  | {
-      /** Direct policy URL (e.g. raw.githubusercontent.com); a function scopes the cache per channel. */
-      assetUrl: string | ((channel: ReleaseAssetPolicyChannel) => string)
-      releaseTag?: undefined
-      assetName?: undefined
-    }
-)
+}
+
+export type ReleaseAssetPolicyFile<P extends { revision: number }> =
+  | ReleaseAssetPolicySpec<P>
+  | (PolicyFile<P> & { assetUrl?: never; releaseTag?: never })
+
+export type ReleaseAssetPolicySpec<P extends { revision: number }> = PolicyFile<P> &
+  (
+    | {
+        /** A fixed tag shares the policy and cache between stable and prerelease builds. */
+        releaseTag: string | ((channel: ReleaseAssetPolicyChannel) => string)
+        assetName: string
+        assetUrl?: undefined
+      }
+    | {
+        /** Direct policy URL (e.g. raw.githubusercontent.com); a function scopes the cache per channel. */
+        assetUrl: string | ((channel: ReleaseAssetPolicyChannel) => string)
+        releaseTag?: undefined
+        assetName?: undefined
+      }
+  )
 
 export function releaseAssetPolicyChannelForAppVersion(
   appVersion: string
@@ -59,7 +66,7 @@ export function releaseAssetPolicyDownloadUrl<P extends { revision: number }>(
 
 // Shared userData must not apply a prerelease-only switch to stable builds.
 export function releaseAssetPolicyCacheFileName<P extends { revision: number }>(
-  spec: ReleaseAssetPolicySpec<P>,
+  spec: ReleaseAssetPolicyFile<P>,
   channel: ReleaseAssetPolicyChannel
 ): string {
   const isShared =
@@ -79,7 +86,7 @@ function isMissingFile(error: unknown): boolean {
 
 /** The last policy a download cached, read synchronously so a startup gate can use it. */
 export function readCachedReleaseAssetPolicy<P extends { revision: number }>(
-  spec: ReleaseAssetPolicySpec<P>,
+  spec: ReleaseAssetPolicyFile<P>,
   userDataPath: string,
   appVersion: string
 ): P | null {
@@ -109,7 +116,7 @@ export function readCachedReleaseAssetPolicy<P extends { revision: number }>(
 
 /** The same, read without blocking, for work that runs off the startup path. */
 export async function readCachedReleaseAssetPolicyAsync<P extends { revision: number }>(
-  spec: ReleaseAssetPolicySpec<P>,
+  spec: ReleaseAssetPolicyFile<P>,
   userDataPath: string,
   appVersion: string
 ): Promise<P | null> {

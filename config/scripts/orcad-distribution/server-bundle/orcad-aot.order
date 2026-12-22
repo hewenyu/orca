@@ -5952,9 +5952,7 @@ M 2755 src/shared/agent-status/presentation/agents-view-thread-filters.ts
 F 2755 0 b0 - 1:1
 M 2756 src/shared/agent-usage/display/usage-percentage-display.ts
 F 2756 0 b0 - 1:1
-M 2757 src/shared/status-bar/status-bar-usage-mode.ts
 F 2757 0 b0 - 1:1
-M 2758 src/shared/status-bar/status-bar-usage-format.ts
 F 2758 0 b0 - 1:1
 M 2759 src/shared/settings/default-experimental-settings.ts
 F 2759 0 b0 - 1:1
@@ -6216,7 +6214,6 @@ M 2871 src/main/google/google-client-file.ts
 F 2871 0 b0 - 1:1
 F 1052 1 b0 - 36:1
 F 1052 4 b0 - 37:52
-M 2872 src/main/host-oauth/host-oauth-refresh.ts
 F 2872 0 b0 - 1:1
 M 2873 src/shared/google/google-connect-types.ts
 F 2873 0 b0 - 1:1

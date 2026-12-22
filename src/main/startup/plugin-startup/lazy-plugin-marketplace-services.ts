@@ -18,11 +18,13 @@ export function createLazyPluginMarketplaceServicesLoader(deps: {
   userDataPath: string
   hostVersion: string
   imageCache: PluginImageCache
+  onLoad: () => void
   getPluginBlock: (key: string) => PluginKillListEntry | null
 }): () => Promise<PluginMarketplaceServicesPair> {
   let pending: Promise<PluginMarketplaceServicesPair> | null = null
 
   const load = (): Promise<PluginMarketplaceServicesPair> => {
+    deps.onLoad()
     if (deps.core.pluginMarketplaceService && deps.core.pluginMarketplaceInstaller) {
       return Promise.resolve({
         marketplace: deps.core.pluginMarketplaceService,

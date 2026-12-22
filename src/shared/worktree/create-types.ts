@@ -1,5 +1,4 @@
 import type { WorktreeCatalogVersion } from './catalog/catalog-version'
-import type { ExecutionHostId } from '../execution-host/execution-host'
 import type { ArchiveHookOverride, ArchiveHookSkipped } from './removal/archive-hook-removal-gate'
 import type { WorkspaceSource } from '../workspace/creation/workspace-source'
 import type { TaskSourceContext } from '../work-items/task-source-context'
@@ -168,13 +167,6 @@ export type CreateWorktreeProgressEvent = {
   checkout?: WorktreeCheckoutProgress | null
   /** Local creates name the checkout before Git publishes it. */
   worktreeId?: string
-}
-
-export type AdoptProvisionedRootArgs = CreateWorktreeArgs & {
-  runtimeId: string
-  executionHostId: ExecutionHostId
-  expectedPath: string
-  expectedRefHead?: string
 }
 
 export type CreateWorktreeResult = {

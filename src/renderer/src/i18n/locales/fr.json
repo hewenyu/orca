@@ -2129,13 +2129,6 @@
         "distroMissing": "La distro WSL sélectionnée est indisponible. Choisissez une distro disponible ou basculez ce projet sur Windows.",
         "wslDefault": "WSL par défaut"
       },
-      "sidebarWorktreeActivation": {
-        "wakeEphemeralVmFailed": "Échec du réveil de l'espace de travail VM éphémère"
-      },
-      "ephemeralVmWorkspaceTarget": {
-        "projectRootRegistrationFailed": "Échec de l'enregistrement sur le runtime de la racine de projet créée par la recette.",
-        "provisionedRootRequiresSsh": "Les recettes à racine provisionnée nécessitent actuellement une connexion SSH directe."
-      },
       "blocked": {
         "notification": {
           "fallback": {
@@ -2180,11 +2173,6 @@
       },
       "pluginCommandKeybindings": {
         "group": "Plugins"
-      },
-      "ephemeralVmWorktreeCreation": {
-        "sparseCheckoutUnsupported": "Les recettes à racine provisionnée ne prennent pas en charge le sparse checkout.",
-        "hostLocalProjectUnsupported": "Les VM éphémères nécessitent un projet doté d’un dépôt distant Git réseau, comme GitHub. Ajoutez-en un à ce dépôt, puis réessayez après une nouvelle vérification par Yueban IDE, ce qui peut prendre quelques minutes.",
-        "remoteIdentityPending": "Yueban IDE vérifie encore le dépôt distant Git de ce dépôt. Réessayez dans un instant."
       },
       "activateAiVaultStructuredSession": {
         "gone": "Ce chat n'est plus sur cet hôte, il ne peut donc pas être rouvert ici.",
@@ -2312,11 +2300,6 @@
         "noAgent": "Aucun agent IA activé n'a été détecté pour cet espace de travail.",
         "noWorkspace": "Ouvrez d'abord un espace de travail pour ce projet, puis réessayez."
       },
-      "ephemeralVmEnvironmentCheck": {
-        "backgroundFailed": "Les vérifications de l'environnement ont échoué pour un nouvel espace de travail VM. Ouvrez-le dans la barre latérale pour continuer.",
-        "openedDegraded": "Création de l'espace de travail sur une VM dont les vérifications de l'environnement ont échoué.",
-        "unreachable": "Les vérifications de l'environnement n'ont pas pu se terminer : {{error}}"
-      },
       "cli": {
         "detail": {
           "registerForWsl": "Enregistrez {{path}} pour utiliser Yueban IDE depuis WSL.",
@@ -2349,9 +2332,6 @@
           "wslNotResponding": "WSL ({{distro}}) n'a pas répondu à temps. Il est peut-être encore en cours de démarrage ; actualisez pour réessayer.",
           "wslNotRespondingRetry": "WSL ({{distro}}) n'a pas répondu à temps. Il est peut-être encore en cours de démarrage ; réessayez."
         }
-      },
-      "ephemeralVm": {
-        "provisionedRootNeedsUpdate": "Le serveur Yueban IDE de cette VM ne peut pas adopter une racine provisionnée. Mettez à jour Yueban IDE sur la VM."
       },
       "projectHostSetupOptions": {
         "locationNotSet": "Emplacement du projet non défini",
@@ -8669,7 +8649,6 @@
             "c690a15849": "ressource",
             "81ef5abc2f": "Consultez le processeur, la mémoire, les terminaux et l’utilisation disque des espaces de travail depuis la barre d’état.",
             "fe192b060e": "hôte",
-            "00a028f25f": "utilisation",
             "language": {
               "locale": "paramètres régionaux",
               "i18n": "i18n",
@@ -8705,8 +8684,6 @@
               "pr": "pr",
               "duplicate": "Doublon"
             },
-            "usagePercentageDisplayTitle": "Pourcentages d'utilisation",
-            "usagePercentageDisplayDescription": "Affichez l’utilisation en pourcentage utilisé ou restant.",
             "tray": {
               "tray": "zone de notification",
               "system": "barre d'état système",
@@ -10133,49 +10110,6 @@
           "notificationPlaygroundDescription": "Déclencheurs réservés au développement pour vérifier la disposition des toasts, les actions de récupération et le retour à la ligne des textes longs.",
           "devOnly": "Réservé au développement",
           "deleteAnywayClicked": "Supprimer quand même cliqué"
-        },
-        "EphemeralVmRecipeRow": {
-          "useInWorkspace": "Utiliser dans l'espace de travail",
-          "envLimited": "Les scripts ne reçoivent que les variables listées dans passEnv, plus PATH, HOME et autres variables de base similaires.",
-          "envNamesMore": "{{names}} +{{count}} de plus",
-          "envExposedAllowlist": "Les scripts s'exécutent sur cet ordinateur et reçoivent ces identifiants depuis passEnv : {{names}}.",
-          "envExposedAll": "Les scripts s'exécutent sur cet ordinateur avec tout votre environnement, y compris {{names}}. Définissez passEnv dans la recette pour ne transmettre que le nécessaire."
-        },
-        "ephemeralVms": {
-          "search": {
-            "description": "Découvrez comment les recettes détenues par le dépôt offrent à chaque workspace son propre environnement jetable à la demande.",
-            "cloudVmTitle": "VM cloud",
-            "keywordVm": "machine virtuelle",
-            "keywordSandbox": "bac à sable",
-            "keywordCloud": "nuage",
-            "keywordRecipe": "recette",
-            "keywordEphemeral": "éphémère"
-          }
-        },
-        "EphemeralVmsPane": {
-          "loadError": "Impossible de charger les recettes.",
-          "copyError": "Impossible de copier le prompt.",
-          "skillDescription": "Configure, construit, authentifie et valide les recettes d'environnement détenues par le dépôt.",
-          "whatTitle": "Ce que fait la skill, avec vous",
-          "whatScaffold": "Écrit la recette et les scripts pour votre fournisseur — connecté via un serveur Yueban IDE ou SSH.",
-          "whatBuild": "Construit une image de base réutilisable et connecte votre agent.",
-          "whatValidate": "La valide pour que vous puissiez créer un espace de travail dessus.",
-          "promptHint": "Dans n'importe quel espace de travail, demandez à votre agent :",
-          "copy": "Copier",
-          "copied": "Copié",
-          "recipes": "Recettes",
-          "recipesHelp": "Lancez des espaces de travail avec les recettes d’orca.yaml ou des plugins activés.",
-          "checking": "Vérification des recettes...",
-          "none": "Aucune recette trouvée pour l'instant.",
-          "cloudVmSkillTitle": "Skill de configuration de VM Cloud",
-          "cloudVmRefresh": "Actualiser les recettes de VM Cloud",
-          "setUpWithAgent": "Configurer avec un agent",
-          "setUpWithAgentHint": "Démarre votre agent par défaut dans {{repo}}. Il modifie orca.yaml, exécute les diagnostics jusqu'à ce qu'ils réussissent, puis ouvre une PR.",
-          "setUpWithAgentNoRepo": "Ajoutez d'abord un projet."
-        },
-        "ephemeralVmsExperimentalSetting": {
-          "description": "Configurez des environnements à la demande depuis le dépôt et utilisez-les pour les espaces de travail.",
-          "cloudVmToggleLabel": "Activer/désactiver Cloud VM"
         },
         "SourceControlActionRepoOverrideNote": {
           "agent": "Agent",
@@ -19543,6 +19477,7 @@
       "undoCreateKeptContent": "L’annulation a conservé « {{name}} », car du contenu a été ajouté après sa création.",
       "fileMoveFailed": "Impossible de déplacer « {{name}} ».",
       "fileRenameFailed": "Impossible de renommer « {{name}} ».",
+      "localWorkspaceRequired": "Cette demande utilise un espace de travail cloud. Créez un nouvel espace de travail dans un projet local.",
       "worktreeCreateFailed": "Impossible de créer l’arbre de travail.",
       "missingBaseBranchHelp": "Créez un premier commit (par exemple sur main), ou sélectionnez une branche existante dans « Créer à partir de », puis réessayez.",
       "baseBranchLookupFailedTitle": "Impossible de déterminer la branche de base",
@@ -21612,13 +21547,6 @@
       "open": "{{review}} : ouverte"
     },
     "vm": {
-      "menu": {
-        "waking": "Réveil de la VM…",
-        "retryResume": "Réessayer de reprendre la VM",
-        "resume": "Reprendre la VM",
-        "suspend": "Suspendre la VM",
-        "suspendDescription": "Fermer les panneaux de cet espace de travail et suspendre sa VM. Ouvrir l'espace de travail la réveille."
-      },
       "state": {
         "provisioning": "Provisionnement de la VM",
         "suspended": "VM suspendue",
@@ -21632,8 +21560,7 @@
         "waking": "Reprise de la VM et reconnexion.",
         "resumeFailed": "La VM n'a pas pu être reprise. Faites un clic droit et choisissez Reprendre la VM pour réessayer.",
         "provisionFailed": "La VM n'a pas été créée, ou sa création a été interrompue. Ouvrez les Paramètres pour la détruire ou la retirer."
-      },
-      "suspendFailed": "Impossible de suspendre l'espace de travail VM"
+      }
     }
   },
   "tabHoverCard": {
@@ -25542,40 +25469,9 @@
     "skillSourceClaudePlugin": "Plugin Claude {{plugin}}",
     "skillSourceAntigravityPlugin": "Plugin Antigravity {{plugin}}",
     "skillSourceClaudePlugins": "Plugins Claude",
-    "antigravitySigningInSelectLater": "Antigravity est en train de se connecter. Sélectionnez un compte une fois la connexion terminée.",
-    "antigravityIdentifyUnreachable": "Impossible de joindre Google pour identifier le compte Antigravity ; rien n'a été enregistré.",
-    "antigravityKeychainUnanswered": "Le trousseau n'a pas répondu. Déverrouillez-le puis réessayez.",
-    "antigravityKeychainDenied": "L'accès à la connexion agy dans le trousseau a été refusé à Yueban IDE. Autorisez-le lorsque demandé pour afficher ou changer de compte.",
-    "antigravityMultipleSignInRequests": "Antigravity a lancé plusieurs demandes de connexion Google.",
-    "orcaAccountCertificateFailed": "Yueban IDE n’a pas pu vérifier le certificat du serveur de connexion ({{code}}). Vérifiez les paramètres réseau ou ceux du proxy.",
-    "orcaAccountOrgPolicyInvalid": "Cet appareil dispose d'une politique d'organisation invalide ({{error}}). Contactez votre administrateur informatique.",
-    "orcaAccountOrgNotApproved": "Cet appareil est géré par votre organisation. Connectez-vous avec un compte appartenant à une organisation approuvée.",
     "gitAmInProgress": "Terminez ou annulez le git am en cours avant de commiter.",
     "noMergeInProgress": "Aucune fusion n'est en cours.",
     "rebaseStateChanged": "L'état du rebase a changé pendant la vérification.",
-    "googleSignInNetwork": "Yueban IDE n'a pas pu joindre Google depuis cet ordinateur. Vérifiez votre VPN, proxy ou inspection HTTPS, puis réessayez.",
-    "googleSignInInvalidClient": "Google a rejeté le secret client de cette application. Téléchargez de nouveau le fichier client et importez-le dans Yueban IDE.",
-    "googleSignInInvalidGrant": "Google indique que cette connexion a déjà été utilisée ou a expiré. Recommencez dans Yueban IDE.",
-    "googleSignInRefused": "Google n'a pas terminé la connexion. Recommencez dans Yueban IDE.",
-    "googleSignInNoAccount": "Google n'a pas indiqué quel compte s'est connecté. Réessayez.",
-    "googleSignInNoRefreshToken": "Google n'a pas renvoyé de connexion durable. Réessayez.",
-    "googleSignInSaveFailed": "Yueban IDE n'a pas pu enregistrer le compte Google sur cet ordinateur. Réessayez.",
-    "googleSignInExpired": "La connexion Google a expiré. Recommencez dans Yueban IDE.",
-    "googleSignInCancelled": "La connexion Google a été annulée.",
-    "googleSignInPortUnavailable": "Yueban IDE n'a pas pu ouvrir de port local pour le retour de Google.",
-    "googleSignInFailed": "La connexion Google a échoué. Recommencez dans Yueban IDE.",
-    "googleSignInNotStarted": "La connexion Google n'a pas démarré.",
-    "desktopClientSteps": "Dans Google Cloud Console, ouvrez Identifiants ({{page}}), choisissez Créer des identifiants › ID client OAuth › Application de bureau, puis cliquez sur Télécharger JSON dans la boîte de dialogue « Client OAuth créé ».",
-    "googleClientFileTooLarge": "Ce fichier est trop volumineux pour être un fichier client Google. {{steps}}",
-    "googleClientFileNotJson": "Ce n'est pas un fichier client Google (ce n'est pas du JSON). {{steps}}",
-    "googleClientFileNotClient": "Ce n'est pas un fichier client Google. {{steps}}",
-    "googleClientFileServiceAccount": "Il s'agit d'une clé de compte de service, qui ne peut pas connecter une personne. Choisissez plutôt un client Application de bureau. {{steps}}",
-    "googleClientFileSavedSignIn": "Il s'agit d'une connexion Google enregistrée, pas d'un fichier client. Ne la partagez pas ; Yueban IDE vous connecte lui-même. {{steps}}",
-    "googleClientFileWebClient": "Il s'agit d'un client d'application Web. Choisissez un client Application de bureau. {{steps}}",
-    "googleClientFileNotOAuth": "Ce n'est pas un fichier client Google OAuth. {{steps}}",
-    "googleClientFileNoSecret": "Ce fichier client Application de bureau ne contient pas de secret client. Google ne l'inclut que dans le fichier téléchargé juste après la création d'un client. {{steps}}",
-    "googleClientFileDamaged": "Ce fichier client Application de bureau est endommagé. {{steps}}",
-    "googleReadinessUnreachable": "Impossible de joindre Google.",
     "claudeUnrenderableContent": "Claude a envoyé du contenu qu'Yueban IDE ne peut pas encore afficher",
     "commandNotStarted": "La commande n'a pas encore démarré.",
     "piDialogTooLarge": "Pi a demandé une boîte de dialogue trop grande ou dépassant la limite de boîtes de dialogue ouvertes ; Yueban IDE l'a donc annulée."

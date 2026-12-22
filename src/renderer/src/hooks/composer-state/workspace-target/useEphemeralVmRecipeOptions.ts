@@ -45,7 +45,7 @@ export function useEphemeralVmRecipeOptions(args: EphemeralVmRecipeOptionsArgs):
         setSelectedRecipeId(null)
         setErrors([])
       }
-      if (!canLoad || !args.repoId) {
+      if (!canLoad || !args.repoId || !window.api?.ephemeralVm) {
         return
       }
       void window.api.ephemeralVm

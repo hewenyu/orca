@@ -1,5 +1,4 @@
 import type React from 'react'
-import { useLayoutEffect } from 'react'
 
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 
@@ -52,7 +51,6 @@ import {
   LOCAL_SETTINGS_HOST_SCOPE,
   type SettingsHostScope
 } from '../host-scope/settings-host-scope'
-import { appStoreActions } from '@/store/actions'
 import { usePluginIconThemeStore } from '@/store/plugins/appearance/plugin-icon-themes'
 
 type AppearancePaneProps = {
@@ -82,8 +80,6 @@ export function AppearancePane({
 }: AppearancePaneProps): React.JSX.Element {
   const t = useTranslate()
   const searchQuery = useAppStoreKey('settingsSearchQuery')
-  const appearanceAccordionDeepLink = useAppStoreKey('appearanceAccordionDeepLink')
-  const clearAppearanceAccordionDeepLink = appStoreActions.clearAppearanceAccordionDeepLink
   const isWebClient = isWebClientLocation()
   // Web clients have no local system tray; require desktop Electron.
   const supportsSystemTray = ['win32', 'linux'].includes(getRendererAppPlatform()) && !isWebClient
@@ -98,12 +94,6 @@ export function AppearancePane({
     : undefined
   const hasPluginIconThemes = usePluginIconThemeStore((state) => state.entries.length > 0)
 
-  useLayoutEffect(() => {
-    if (!appearanceAccordionDeepLink) {
-      return
-    }
-    clearAppearanceAccordionDeepLink()
-  }, [appearanceAccordionDeepLink, clearAppearanceAccordionDeepLink])
   const interfaceTitle = t('auto.components.settings.AppearancePane.interfaceTitle', 'Interface')
   const terminalTitle = t('auto.components.settings.AppearancePane.terminalTitle', 'Terminal')
   const windowSidebarTitle = t(

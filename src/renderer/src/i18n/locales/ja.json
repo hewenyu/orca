@@ -1936,13 +1936,6 @@
         "distroMissing": "選択した WSL ディストリビューションは利用できません。利用可能なものを選ぶか、このプロジェクトを Windows に切り替えてください。",
         "wslDefault": "WSL のデフォルト"
       },
-      "sidebarWorktreeActivation": {
-        "wakeEphemeralVmFailed": "一時的なVMワークスペースの起動に失敗しました"
-      },
-      "ephemeralVmWorkspaceTarget": {
-        "projectRootRegistrationFailed": "レシピによって作成されたプロジェクトルートをランタイムに登録できませんでした。",
-        "provisionedRootRequiresSsh": "現在、プロビジョニングされたルートレシピには直接 SSH 接続が必要です。"
-      },
       "blocked": {
         "notification": {
           "fallback": {
@@ -2009,11 +2002,6 @@
         "chatOpenShowDetails": "詳細を表示",
         "chatOpenHideDetails": "詳細を非表示",
         "permissionDenied": "権限が拒否されました。"
-      },
-      "ephemeralVmWorktreeCreation": {
-        "sparseCheckoutUnsupported": "プロビジョニングされたルートレシピはスパースチェックアウトをサポートしません。",
-        "hostLocalProjectUnsupported": "一時的なVMには、GitHub のようなネットワーク Git リモートを持つプロジェクトが必要です。このリポジトリにリモートを追加し、Yueban IDE の再確認後にもう一度お試しください（数分かかる場合があります）。",
-        "remoteIdentityPending": "Yueban IDE はこのリポジトリの Git リモートをまだ確認しています。しばらくしてからもう一度お試しください。"
       },
       "worktreeJumpNavigation": {
         "filteredNotice": "このワークツリーはサイドバーフィルターによって非表示になります。ワークスペースが開かれましたが、スペースに表示されません。"
@@ -2119,11 +2107,6 @@
         "noAgent": "このワークスペースで有効な AI Agent が検出されませんでした。",
         "noWorkspace": "先にこのプロジェクトのワークスペースを開いてから、もう一度お試しください。"
       },
-      "ephemeralVmEnvironmentCheck": {
-        "backgroundFailed": "新しい VM ワークスペースの環境チェックに失敗しました。続行するにはサイドバーで開いてください。",
-        "openedDegraded": "環境チェックに失敗した VM 上にワークスペースを作成しています。",
-        "unreachable": "環境チェックを完了できませんでした: {{error}}"
-      },
       "cli": {
         "detail": {
           "registerForWsl": "WSL から Yueban IDE を使用するには {{path}} を登録してください。",
@@ -2156,9 +2139,6 @@
           "wslNotResponding": "WSL（{{distro}}）が時間内に応答しませんでした。まだ起動中の可能性があります。更新してもう一度お試しください。",
           "wslNotRespondingRetry": "WSL（{{distro}}）が時間内に応答しませんでした。まだ起動中の可能性があります。もう一度お試しください。"
         }
-      },
-      "ephemeralVm": {
-        "provisionedRootNeedsUpdate": "この VM 上の Yueban IDE サーバーは、プロビジョニングされたルートを採用できません。VM 上の Yueban IDE を更新してください。"
       },
       "executionHostFacts": {
         "sshPlatformWithheld": "SSH ホストからオペレーティングシステムがまだ報告されていません。ホストに接続してから、もう一度お試しください。",
@@ -8326,7 +8306,6 @@
             "c690a15849": "リソース",
             "81ef5abc2f": "ステータスバーから CPU、メモリ、ターミナル、ワークスペースのディスク使用量を確認します。",
             "fe192b060e": "ホスト",
-            "00a028f25f": "使用量",
             "language": {
               "locale": "ロケール",
               "i18n": "i18n",
@@ -8363,8 +8342,6 @@
               "pr": "PR",
               "duplicate": "重複"
             },
-            "usagePercentageDisplayTitle": "使用率",
-            "usagePercentageDisplayDescription": "使用済みまたは残りの割合で使用量を表示します。",
             "tray": {
               "tray": "トレイ",
               "system": "システムトレイ",
@@ -9814,49 +9791,6 @@
           "notificationPlaygroundDescription": "トーストレイアウト、復元操作、長文コピーの折り返しを確認するための開発専用トリガー。",
           "devOnly": "開発専用",
           "deleteAnywayClicked": "とにかく削除をクリックしました"
-        },
-        "EphemeralVmRecipeRow": {
-          "useInWorkspace": "ワークスペースでの使用",
-          "envLimited": "スクリプトが受け取るのは、passEnv に記載された変数と、PATH、HOME などの基本的な変数のみです。",
-          "envNamesMore": "{{names}} ほか {{count}} 件",
-          "envExposedAllowlist": "スクリプトはこのコンピュータで実行され、passEnv から次の認証情報を受け取ります: {{names}}。",
-          "envExposedAll": "スクリプトは {{names}} を含むすべての環境変数を使って、このコンピュータで実行されます。必要なものだけを渡すには、レシピに passEnv を設定してください。"
-        },
-        "ephemeralVms": {
-          "search": {
-            "description": "リポジトリ所有のレシピが各ワークスペースに独自のオンデマンドの使い捨て環境を与える方法を学びましょう。",
-            "cloudVmTitle": "クラウド VM",
-            "keywordVm": "vm",
-            "keywordSandbox": "サンドボックス",
-            "keywordCloud": "クラウド",
-            "keywordRecipe": "レシピ",
-            "keywordEphemeral": "一時的な"
-          }
-        },
-        "EphemeralVmsPane": {
-          "loadError": "レシピを読み込めませんでした。",
-          "copyError": "プロンプトをコピーできませんでした。",
-          "skillDescription": "リポジトリが所有する環境レシピをセットアップ、構築、認証、および検証します。",
-          "whatTitle": "スキルが何をするのか、あなたと一緒に",
-          "whatScaffold": "Yueban IDE サーバーまたは SSH 経由で接続されているプロバイダーのレシピとスクリプトを作成します。",
-          "whatBuild": "再利用可能な基本イメージを構築し、Agent をサインインします。",
-          "whatValidate": "ワークスペースを作成できるようにそれを検証します。",
-          "promptHint": "どのワークスペースでも、Agent に次のように尋ねます。",
-          "copy": "コピー",
-          "copied": "コピーしました",
-          "recipes": "レシピ",
-          "recipesHelp": "orca.yaml または有効なプラグインのレシピでワークスペースを起動します。",
-          "checking": "レシピを確認中…",
-          "none": "レシピはまだ見つかりません。",
-          "cloudVmSkillTitle": "クラウド VM セットアップスキル",
-          "cloudVmRefresh": "クラウド VM レシピを更新",
-          "setUpWithAgent": "Agent でセットアップ",
-          "setUpWithAgentHint": "{{repo}} でデフォルトの Agent を起動します。Agent が orca.yaml を編集し、doctor が成功するまで実行して、PR を作成します。",
-          "setUpWithAgentNoRepo": "先にプロジェクトを追加してください。"
-        },
-        "ephemeralVmsExperimentalSetting": {
-          "description": "リポジトリからオンデマンド環境を設定し、ワークスペースで使います。",
-          "cloudVmToggleLabel": "クラウド VM を切り替える"
         },
         "SourceControlActionRepoOverrideNote": {
           "agent": "Agent",
@@ -19008,6 +18942,7 @@
       "undoCreateKeptContent": "作成後に内容が追加されたため、元に戻しても「{{name}}」は削除されませんでした。",
       "fileMoveFailed": "「{{name}}」を移動できませんでした。",
       "fileRenameFailed": "「{{name}}」の名前を変更できませんでした。",
+      "localWorkspaceRequired": "このリクエストはクラウド ワークスペースを使用します。ローカル プロジェクトに新しいワークスペースを作成してください。",
       "worktreeCreateFailed": "ワークツリーを作成できませんでした。",
       "missingBaseBranchHelp": "初回コミットを作成する（例: main 上で）か、「作成元」で既存のブランチを選択してから、もう一度お試しください。",
       "baseBranchLookupFailedTitle": "ベースブランチを確認できませんでした",
@@ -21059,13 +20994,6 @@
       "open": "{{review}}: オープン"
     },
     "vm": {
-      "menu": {
-        "waking": "VM を復帰中…",
-        "retryResume": "VM の再開を再試行",
-        "resume": "VM を再開",
-        "suspend": "VM を一時停止",
-        "suspendDescription": "このワークスペースのパネルを閉じて、VM を一時停止します。ワークスペースを開くと復帰します。"
-      },
       "state": {
         "provisioning": "VM をプロビジョニング中",
         "suspended": "VM 一時停止中",
@@ -21079,8 +21007,7 @@
         "waking": "VM を再開して再接続しています。",
         "resumeFailed": "VM を再開できませんでした。右クリックして [VM を再開] を選択すると再試行できます。",
         "provisionFailed": "VM が作成されなかったか、作成が中断されました。設定を開いて、破棄または削除してください。"
-      },
-      "suspendFailed": "VM ワークスペースの一時停止に失敗しました"
+      }
     }
   },
   "tabHoverCard": {
@@ -25049,40 +24976,9 @@
     "skillSourceClaudePlugin": "Claude プラグイン {{plugin}}",
     "skillSourceAntigravityPlugin": "Antigravity プラグイン {{plugin}}",
     "skillSourceClaudePlugins": "Claude プラグイン",
-    "antigravitySigningInSelectLater": "Antigravity にサインインしています。完了後にアカウントを選択してください。",
-    "antigravityIdentifyUnreachable": "Antigravity アカウントを特定するために Google へ接続できませんでした。何も保存されていません。",
-    "antigravityKeychainUnanswered": "キーチェーンから応答がありませんでした。ロックを解除してからもう一度お試しください。",
-    "antigravityKeychainDenied": "キーチェーン内の agy のログイン情報への Yueban IDE のアクセスが拒否されました。アカウントを表示または切り替えるには、確認時にアクセスを許可してください。",
-    "antigravityMultipleSignInRequests": "Antigravity が複数の Google サインインリクエストを開始しました。",
-    "orcaAccountCertificateFailed": "Yueban IDE はサインインサーバーの証明書を検証できませんでした（{{code}}）。ネットワークまたはプロキシの設定を確認してください。",
-    "orcaAccountOrgPolicyInvalid": "このデバイスの組織ポリシーが無効です（{{error}}）。IT 管理者に連絡してください。",
-    "orcaAccountOrgNotApproved": "このデバイスは組織によって管理されています。承認された組織に属するアカウントでサインインしてください。",
     "gitAmInProgress": "コミットする前に、進行中の git am を完了するか中止してください。",
     "noMergeInProgress": "進行中のマージはありません。",
     "rebaseStateChanged": "確認中にリベースの状態が変更されました。",
-    "googleSignInNetwork": "このコンピューターから Yueban IDE が Google に接続できませんでした。VPN、プロキシ、または HTTPS インスペクションを確認してから再試行してください。",
-    "googleSignInInvalidClient": "Google がこのアプリのクライアントシークレットを拒否しました。クライアントファイルを再ダウンロードし、Yueban IDE にインポートしてください。",
-    "googleSignInInvalidGrant": "Google によると、このサインインはすでに使用済みか有効期限切れです。Yueban IDE からやり直してください。",
-    "googleSignInRefused": "Google がサインインを完了しませんでした。Yueban IDE からやり直してください。",
-    "googleSignInNoAccount": "Google からサインインしたアカウントが返されませんでした。もう一度お試しください。",
-    "googleSignInNoRefreshToken": "Google から継続的なサインイン情報が返されませんでした。もう一度お試しください。",
-    "googleSignInSaveFailed": "Yueban IDE がこのコンピューターに Google アカウントを保存できませんでした。もう一度お試しください。",
-    "googleSignInExpired": "Google サインインの有効期限が切れました。Yueban IDE からやり直してください。",
-    "googleSignInCancelled": "Google サインインがキャンセルされました。",
-    "googleSignInPortUnavailable": "Yueban IDE は Google からのコールバック用にローカルポートを開けませんでした。",
-    "googleSignInFailed": "Google サインインに失敗しました。Yueban IDE からやり直してください。",
-    "googleSignInNotStarted": "Google サインインを開始できませんでした。",
-    "desktopClientSteps": "Google Cloud Console で「認証情報」（{{page}}）を開き、「認証情報を作成」›「OAuth クライアント ID」›「デスクトップ アプリ」を選択し、「OAuth クライアントを作成しました」ダイアログで「JSON をダウンロード」をクリックしてください。",
-    "googleClientFileTooLarge": "このファイルは Google クライアントファイルとしては大きすぎます。{{steps}}",
-    "googleClientFileNotJson": "これは Google クライアントファイルではありません（JSON ではありません）。{{steps}}",
-    "googleClientFileNotClient": "これは Google クライアントファイルではありません。{{steps}}",
-    "googleClientFileServiceAccount": "これはサービスアカウントキーのため、ユーザーとしてサインインできません。代わりにデスクトップ アプリのクライアントを選択してください。{{steps}}",
-    "googleClientFileSavedSignIn": "これは保存済みの Google サインイン情報であり、クライアントファイルではありません。共有しないでください。サインインは Yueban IDE が自動で行います。{{steps}}",
-    "googleClientFileWebClient": "これはウェブ アプリケーションのクライアントです。デスクトップ アプリのクライアントを選択してください。{{steps}}",
-    "googleClientFileNotOAuth": "これは Google OAuth クライアントファイルではありません。{{steps}}",
-    "googleClientFileNoSecret": "このデスクトップ アプリのクライアントファイルにはクライアントシークレットが含まれていません。Google はクライアント作成直後にダウンロードしたファイルにのみシークレットを含めます。{{steps}}",
-    "googleClientFileDamaged": "このデスクトップ アプリのクライアントファイルは破損しています。{{steps}}",
-    "googleReadinessUnreachable": "Google に接続できませんでした。",
     "claudeUnrenderableContent": "Claude が Yueban IDE でまだ表示できないコンテンツを送信しました",
     "commandNotStarted": "コマンドはまだ開始されていません。",
     "piDialogTooLarge": "Pi が大きすぎるダイアログ、または同時に開けるダイアログの上限を超えるダイアログを要求したため、Yueban IDE がキャンセルしました。"

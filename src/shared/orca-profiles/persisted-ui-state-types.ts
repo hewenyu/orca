@@ -9,10 +9,7 @@ import type { WorkspaceCleanupUIState } from '../workspace-cleanup/workspace-cle
 import type { FeatureTipSeenId } from '../feature-education/feature-tips'
 import type { ContextualTourId } from '../feature-education/contextual-tours/contextual-tours'
 import type { FeatureInteractionState } from '../feature-education/interactions/feature-interactions'
-import type { UsagePercentageDisplay } from '../agent-usage/display/usage-percentage-display'
-import type { StatusBarUsageMode } from '../status-bar/status-bar-usage-mode'
 import type { UsageMachine } from '../agent-usage/display/usage-machine'
-import type { StatusBarUsageFormat } from '../status-bar/status-bar-usage-format'
 import type { PersistedTrustedOrcaHooks } from '../workspace-setup/orca-yaml-hook-types'
 import type { CustomPet } from '../pets/pet-types'
 import type {
@@ -173,42 +170,13 @@ export type PersistedUIState = {
   _workspaceStatusesDefaultVisualsMigrated?: boolean
   /** One-shot migration flag for adding the default-on Ports status item. */
   _portsStatusBarDefaultAdded?: boolean
-  /** One-shot migration flag for adding the default-on Kimi status item. */
-  _kimiStatusBarDefaultAdded?: boolean
-  /** One-shot migration flag for adding the default-on MiniMax status item. */
-  _minimaxStatusBarDefaultAdded?: boolean
-  /** Legacy flag from before PR #50137 removed the item; kept for older builds sharing the profile. */
-  _antigravityStatusBarDefaultAdded?: boolean
-  /** One-shot migration flag for restoring the default-on Antigravity status item after PR #50137 removed it. */
-  _antigravityStatusBarDefaultRestored?: boolean
-  /** One-shot migration flag for adding the default-on Grok status item. */
-  _grokStatusBarDefaultAdded?: boolean
-  /** One-shot migration flag for adding the default-on Cursor status item. */
-  _cursorStatusBarDefaultAdded?: boolean
-  _copilotStatusBarDefaultAdded?: boolean
-  /** One-shot migration flag for adding the default-on ZCode status item. */
-  _zcodeStatusBarDefaultAdded?: boolean
-  /** One-shot migration flag for adding the default-on Muse status item. */
-  _museStatusBarDefaultAdded?: boolean
-  /** One-shot migration flag for adding the default-on DeepSeek status item. */
-  _deepseekStatusBarDefaultAdded?: boolean
-  /** One-shot migration flag for adding the default-on Mistral Vibe status item. */
-  _mistralVibeStatusBarDefaultAdded?: boolean
   /** One-shot migration flag for adding the default-on Git blame status item. */
   _gitBlameStatusBarDefaultAdded?: boolean
   statusBarItems: StatusBarItem[]
   statusBarVisible: boolean
-  /** Why: this is client-side presentation, not a provider/account or execution-host setting. */
-  usagePercentageDisplay?: UsagePercentageDisplay
-  /** Client-side footer presentation; verbose preserves the pre-roster all-window default. */
-  statusBarUsageMode?: StatusBarUsageMode
   /** Machine the usage popover shows; null or absent follows the focused workspace. */
   usageMachine?: UsageMachine
-  /** User template for footer usage text; empty template keeps the built-in rendering. */
-  statusBarUsageFormat?: StatusBarUsageFormat
   dismissedUpdateVersion: string | null
-  /** Sign-out event id (or legacy app version) for which the sign-out notice was seen or dismissed. */
-  dismissedUnexpectedSignoutVersion?: string | null
   lastUpdateCheckAt: number | null
   /** Dev-only update channel override; absent means the build's own channel. */
   releaseChannelOverride?: ReleaseChannel | null
@@ -258,14 +226,8 @@ export type PersistedUIState = {
   mobileEmulatorAgentSetupDismissed?: boolean
   /** One-shot rollout notice for manual project ordering default; absent or true keeps the sidebar callout hidden. */
   projectOrderManualDefaultNoticeDismissed?: boolean
-  /** One-shot notice that usage meters show percent used, not remaining; absent resolves on load (new profiles dismissed, upgraded see it once). */
-  usagePercentageDisplayChangeNoticeDismissed?: boolean
-  /** One-time Compact notice; load decides eligibility before filling missing preferences. */
-  statusBarCompactChangeNoticeDismissed?: boolean
   /** Retired Alpha banner dismissal; kept because a paired client from an older build may still send it. */
   pluginsAlphaNoticeDismissed?: boolean
-  /** User-hidden empty-state usage CTA; permanently hides the "Connect AI accounts" prompt even if providers are later disconnected. */
-  usageEmptyStateDismissed?: boolean
   /** One-shot toast announcing per-terminal Codex servers; set when shown, so absent means not yet seen. */
   codexTerminalServerIsolationNoticeSeen?: boolean
   /** One-shot toast that bots now steer follow-ups instead of queueing; new profiles start seen, absent means not yet seen. */
@@ -288,8 +250,6 @@ export type PersistedUIState = {
   speechModelUpdateNoticeSeen?: boolean
   /** One-shot pane banner explaining Claude Code's own diff panel; set when the user closes it. */
   claudeDiffPanelNoticeSeen?: boolean
-  /** Retired one-shot Claude sign-in toast; kept because a paired client from that build still sends it. */
-  claudeAccountSignInNoticeSeen?: boolean
   /** URL for new browser tabs; null = blank tab. */
   browserDefaultUrl?: string | null
   browserDefaultSearchEngine?: 'google' | 'duckduckgo' | 'bing' | 'kagi' | null

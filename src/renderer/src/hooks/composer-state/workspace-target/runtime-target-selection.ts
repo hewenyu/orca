@@ -255,7 +255,8 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
   const selectedRecipeRepoConnectionId = selectedRepo?.connectionId ?? null
 
   // Only probe enabled experiments or hidden features can raise setup errors.
-  const ephemeralVmsEnabled = settings?.experimentalEphemeralVms === true
+  const ephemeralVmsEnabled =
+    settings?.experimentalEphemeralVms === true && Boolean(window.api?.ephemeralVm)
 
   const {
     recipes: ephemeralVmRecipes,

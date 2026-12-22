@@ -1,3 +1,4 @@
+import { RETIRED_UI_FIELDS } from '../../orca-profiles/retired-ui-fields'
 import type { z } from 'zod'
 
 /** Drop unknown values so one drifted enum cannot discard App.tsx’s entire debounced settings batch.
@@ -20,10 +21,15 @@ export function omitUndefinedValues<TValue extends Record<string, unknown>>(valu
   ) as TValue
 }
 
-/** A client from a reverted build may still send groupByHost; drop it so strict ui.set keeps the rest. */
+const retired = new Set<string>(RETIRED_UI_FIELDS)
+
+/** Discard only known retired fields before validating the rest of a saved UI update. */
 export function dropRetiredUiUpdateKeys(value: unknown): unknown {
-  if (typeof value !== 'object' || value === null || !('groupByHost' in value)) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return value
   }
-  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'groupByHost'))
+  if (!RETIRED_UI_FIELDS.some((key) => Object.hasOwn(value, key))) {
+    return value
+  }
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !retired.has(key)))
 }

@@ -1,13 +1,9 @@
 import { prepareWorktreeCreationHooks, setupCreateArgs } from './worktree-creation-hook-preparation'
 import { useAppStore } from '@/store/index'
 import {
-  attachEphemeralVmRuntimeToWorkspace,
-  cleanupEphemeralVmRuntimeForFailedCreate,
-  prepareRequestForCreate
-} from '@/lib/workspace/creation/ephemeral-vm-worktree-creation'
-import { getProvisionedRootCreateOptions } from '@/lib/workspace/creation/provisioned-root-create-options'
-import { releaseVmCreateCheckout } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
-import { formatWorkspaceCreateError } from '@/lib/workspace/creation/workspace-create-error-format'
+  formatWorkspaceCreateError,
+  localWorkspaceRequiredError
+} from '@/lib/workspace/creation/workspace-create-error-format'
 import type { CreatedWorktreeResult } from '@/store/slices/worktrees/create/worktree-create-payload'
 import type { WorktreeCreationRequest } from '@/lib/workspace/creation/pending-worktree-creation'
 import { resolveBackendDraftStartup } from '@/lib/workspace/creation/worktree-draft-startup-view-mode'
@@ -44,11 +40,26 @@ export async function executeWorktreeCreation(
   request: WorktreeCreationRequest,
   originView: UISlice['activeView'] = 'terminal'
 ): Promise<void> {
-  const trustedRequest = request.hookPreparation
+  // Never replay a saved VM request as a local checkout or run its setup hooks.
+  if (
+    request.ephemeralVmRecipe ||
+    request.ephemeralVmRuntimeId ||
+    request.ephemeralVmCheckoutMode ||
+    request.ephemeralVmRuntimeEnvironmentId ||
+    request.ephemeralVmExpectedRefHead ||
+    request.hookPreparation?.confirmVmRecipe
+  ) {
+    showWorktreeCreationError(
+      useAppStore.getState(),
+      creationId,
+      originView,
+      formatWorkspaceCreateError(localWorkspaceRequiredError())
+    )
+    return
+  }
+  const preparedRequest = request.hookPreparation
     ? await prepareWorktreeCreationHooks(creationId, request)
     : request
-  const preparedRequest =
-    trustedRequest && (await prepareRequestForCreate(creationId, trustedRequest))
   if (!preparedRequest) {
     return
   }
@@ -59,9 +70,9 @@ export async function executeWorktreeCreation(
   const hostAgentLaunch = hostPlannableAgentLaunch(preparedRequest)
   let result: CreatedWorktreeResult
   try {
-    const provisionedRoot = getProvisionedRootCreateOptions(preparedRequest)
-    const backendStartup =
-      provisionedRoot || structuredLaunch ? undefined : resolveBackendDraftStartup(preparedRequest)
+    const backendStartup = structuredLaunch
+      ? undefined
+      : resolveBackendDraftStartup(preparedRequest)
     result = await useAppStore
       .getState()
       .createWorktree(
@@ -115,7 +126,6 @@ export async function executeWorktreeCreation(
           preparedRequest.launchDraftPrompt
             ? { startupDraft: preparedRequest.launchDraftPrompt }
             : {}),
-          ...(provisionedRoot ? { provisionedRoot } : {}),
           ...(preparedRequest.parentWorktreeId
             ? { parentWorktreeId: preparedRequest.parentWorktreeId }
             : {}),
@@ -127,9 +137,6 @@ export async function executeWorktreeCreation(
     if (!useAppStore.getState().pendingWorktreeCreations[creationId]) {
       return
     }
-    if (preparedRequest.ephemeralVmRuntimeId) {
-      await cleanupEphemeralVmRuntimeForFailedCreate(preparedRequest, creationId)
-    }
     if (recoverWorktreeLegacyPreparation(creationId, preparedRequest, error)) {
       return
     }
@@ -138,23 +145,15 @@ export async function executeWorktreeCreation(
       useAppStore.getState(),
       creationId,
       originView,
-      formatWorkspaceCreateError(error),
-      preparedRequest.ephemeralVmRecipe ? request : undefined
+      formatWorkspaceCreateError(error)
     )
     return
   }
 
   const worktree = result.worktree
-  // Why: cancellation can race a successful backend adoption; clean up again after it settles so an adopted workspace cannot outlive its destroyed VM.
   if (!useAppStore.getState().pendingWorktreeCreations[creationId]) {
-    if (preparedRequest.ephemeralVmRuntimeId) {
-      await cleanupEphemeralVmRuntimeForFailedCreate(preparedRequest, creationId)
-    }
     return
   }
-  // The VM's checkout is now this workspace (or its project), so the sidebar may list it.
-  releaseVmCreateCheckout(creationId)
-  await attachEphemeralVmRuntimeToWorkspace(preparedRequest, worktree.id)
 
   // Remote/paired-server creates bypass local IPC claiming; claim into this workspace window before checking owner.
   let claimedIntoThisWorkspaceWindow = false

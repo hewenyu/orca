@@ -32,7 +32,6 @@
 3 src/main/runtime/workspaces/references/runtime-reference-agents.ts
 1 src/main/ssh/targets/ssh-target-orcad-claims.ts
 1 src/main/workspaces/catalog/folder-repo-git-conversion.ts
-1 src/main/workspaces/catalog/provisioned-root-ssh-adoption.ts
 2 src/main/workspaces/catalog/repo-git-username-enrichment.ts
 2 src/main/workspaces/removal/retirement/worktree-name-retirement.ts
 1 src/main/workspaces/space-analysis/workspace-space-worktree-row.ts

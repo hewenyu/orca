@@ -1,7 +1,7 @@
+import { localWorkspaceRequiredError } from '@/lib/workspace/creation/workspace-create-error-format'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { ClientWorktreeCreateSettings } from './client-worktree-create-settings'
 import { createWorktreeOnRuntimeHost } from './host-planned-agent-launch'
-import { adoptRuntimeProvisionedRoot } from './runtime-provisioned-root-adoption'
 import { isRuntimeLineageParentMissingError } from '../listing/runtime-worktree-rpc-errors'
 import {
   buildLocalWorktreeCreateArgs,
@@ -19,33 +19,23 @@ export async function runCreateAttempt(
   target: RuntimeClientTarget,
   clientCreateSettings: ClientWorktreeCreateSettings = {}
 ): Promise<CreateAttemptOutcome> {
-  const provisionedRoot = request.options?.provisionedRoot
+  if (request.options?.provisionedRoot) {
+    throw localWorkspaceRequiredError()
+  }
   const create = async (
     parentWorkspace: WorktreeCreateAttempt['parentWorkspace']
   ): Promise<CreatedWorktreeResult> =>
-    provisionedRoot
-      ? target.kind === 'environment'
-        ? await adoptRuntimeProvisionedRoot(
-            target,
-            request,
-            { ...attempt, parentWorkspace },
-            provisionedRoot
-          )
-        : await window.api.worktrees.adoptProvisionedRoot({
-            ...buildLocalWorktreeCreateArgs(request, { ...attempt, parentWorkspace }),
-            ...provisionedRoot
-          })
-      : target.kind === 'local'
-        ? // Why local can still reject on the parent: paired web clients route this API to their host.
-          await window.api.worktrees.create(
-            buildLocalWorktreeCreateArgs(request, { ...attempt, parentWorkspace })
-          )
-        : await createWorktreeOnRuntimeHost(
-            target.environmentId,
-            request,
-            { ...attempt, parentWorkspace },
-            clientCreateSettings
-          )
+    target.kind === 'local'
+      ? // Why local can still reject on the parent: paired web clients route this API to their host.
+        await window.api.worktrees.create(
+          buildLocalWorktreeCreateArgs(request, { ...attempt, parentWorkspace })
+        )
+      : await createWorktreeOnRuntimeHost(
+          target.environmentId,
+          request,
+          { ...attempt, parentWorkspace },
+          clientCreateSettings
+        )
   try {
     return { result: await create(attempt.parentWorkspace), droppedParent: false }
   } catch (error) {

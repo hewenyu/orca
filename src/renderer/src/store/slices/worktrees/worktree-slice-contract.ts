@@ -216,8 +216,8 @@ export type WorktreeSlice = {
       chatHandedOffAt?: number
     }
   ) => void
-  /** Drop pending/active creation; VM cleanup applies to cancellation/dismissal, never successful handoff. */
-  removePendingWorktreeCreation: (creationId: string, options?: { cleanupVm?: boolean }) => void
+  /** Drop a pending or active creation. */
+  removePendingWorktreeCreation: (creationId: string) => void
   /** Point the content panel at a pending creation (or clear it with null). */
   setActivePendingWorktreeCreation: (creationId: string | null) => void
   prefetchWorktreeCreateBase: (repoId: string, baseBranch?: string) => Promise<void>

@@ -437,7 +437,7 @@ describe('cross-window worktree creation final launch options', () => {
       creationHostId: 'local'
     })
 
-    useAppStore.getState().removePendingWorktreeCreation(creationId, { cleanupVm: false })
+    useAppStore.getState().removePendingWorktreeCreation(creationId)
     ownerReady.resolve()
     await pendingDispatch
 

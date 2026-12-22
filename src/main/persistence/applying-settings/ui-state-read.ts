@@ -9,10 +9,7 @@ import {
   clampWorkspaceBoardColumnWidth,
   clampWorkspaceBoardOpacity
 } from '../../../shared/workspace/status/workspace-statuses'
-import { normalizeUsagePercentageDisplay } from '../../../shared/agent-usage/display/usage-percentage-display'
-import { normalizeStatusBarUsageMode } from '../../../shared/status-bar/status-bar-usage-mode'
 import { normalizeUsageMachine } from '../../../shared/agent-usage/display/usage-machine'
-import { normalizeStatusBarUsageFormat } from '../../../shared/status-bar/status-bar-usage-format'
 import { clampMarkdownTocPanelWidth } from '../../../shared/editor/markdown/markdown-toc-panel-width'
 import { normalizeSidebarBotsHeight } from '../../../shared/sidebar-bots-height'
 import { normalizeSidebarThreadsPosition } from '../../../shared/sidebar-section-order'
@@ -35,13 +32,13 @@ import {
   normalizeShowDotfilesByWorktree,
   normalizeSortBy
 } from './ui-selection-normalization'
-import { stripMainOwnedTelemetryMarkerFromUI } from './ui-interaction-merge'
+import { sanitizePersistedUiFields } from './ui-interaction-merge'
 
 export function getPersistedUI(
   state: PersistedState,
   activeView: PersistedState['ui']['activeView']
 ): PersistedState['ui'] {
-  const uiState = stripMainOwnedTelemetryMarkerFromUI(state.ui)
+  const uiState = sanitizePersistedUiFields(state.ui)
   return {
     ...getDefaultUIState(),
     ...uiState,
@@ -64,12 +61,7 @@ export function getPersistedUI(
     sidebarProjectsFirst: state.ui?.sidebarProjectsFirst === true,
     sidebarThreadsPosition: normalizeSidebarThreadsPosition(state.ui?.sidebarThreadsPosition),
     syncTaskStatusFromWorkspaceBoard: state.ui?.syncTaskStatusFromWorkspaceBoard === true,
-    usagePercentageDisplay: normalizeUsagePercentageDisplay(state.ui?.usagePercentageDisplay),
-    statusBarUsageMode: normalizeStatusBarUsageMode(state.ui?.statusBarUsageMode),
     usageMachine: normalizeUsageMachine(state.ui?.usageMachine),
-    statusBarUsageFormat: normalizeStatusBarUsageFormat(state.ui?.statusBarUsageFormat),
-    statusBarCompactChangeNoticeDismissed:
-      state.ui?.statusBarCompactChangeNoticeDismissed !== false,
     trayMinimizeNoticeShown: state.ui?.trayMinimizeNoticeShown === true,
     osc52ClipboardDefaultOnNoticePending: state.ui?.osc52ClipboardDefaultOnNoticePending === true,
     markdownTocPanelWidth: clampMarkdownTocPanelWidth(state.ui?.markdownTocPanelWidth),

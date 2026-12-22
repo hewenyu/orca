@@ -1,5 +1,3 @@
-import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
-import { isWslHostsInternalGateOpen } from '../../../shared/remote-runtime/wsl-hosts/wsl-host-internal-gate'
 import {
   parseWslHostsPolicy,
   wslHostsPolicyAutoMove,
@@ -7,7 +5,6 @@ import {
   type WslHostsAutoMove,
   type WslHostsPolicy
 } from '../../../shared/remote-runtime/wsl-hosts/wsl-hosts-policy'
-import { getMainHttpClient } from '../../network/http-client'
 import {
   readCachedReleaseAssetPolicy,
   releaseAssetPolicyCacheFileName,
@@ -17,7 +14,6 @@ import {
   type ReleaseAssetPolicyLiveUpdateDeps,
   type ReleaseAssetPolicySpec
 } from '../../remote-policies/release-asset-policy-live-update'
-import { noteWslHostsLivePolicyBlock } from './wsl-host-gate'
 import {
   noteWslMoveAutoMoveDownloadFailed,
   noteWslMoveAutoMoveLive
@@ -87,21 +83,4 @@ export class WslHostsPolicyLiveUpdater extends ReleaseAssetPolicyLiveUpdater<Wsl
       }
     })
   }
-}
-
-/** Fetches only where the launch environment opened the gate, even while a cached block closes it. */
-export function startWslHostsPolicyLiveUpdates(): void {
-  if (process.platform !== 'win32' || !isWslHostsInternalGateOpen(process.env)) {
-    return
-  }
-  const environment = getAppEnvironment()
-  const updater = new WslHostsPolicyLiveUpdater({
-    userDataPath: environment.getPath('userData'),
-    appVersion: environment.getVersion(),
-    isPackaged: environment.isPackaged(),
-    fetch: (url, init) => getMainHttpClient().fetch(url, init),
-    onBlock: noteWslHostsLivePolicyBlock
-  })
-  void updater.start()
-  environment.onWillQuit(() => updater.stop())
 }

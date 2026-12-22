@@ -13,10 +13,25 @@ describe('ui.set from a client of the reverted Group by Host build', () => {
 })
 
 describe('ui.set statusBarItems forward compatibility', () => {
-  it('keeps known status bar items when a newer viewer sends an unknown item id', () => {
-    expect(UiUpdate.parse({ statusBarItems: ['claude', 'future-provider', 'ports'] })).toEqual({
-      statusBarItems: ['claude', 'ports']
+  it('keeps local status items when an older client writes account or quota settings', () => {
+    expect(
+      UiUpdate.parse({
+        statusBarItems: [
+          'claude',
+          'resource-usage',
+          'codex',
+          'future-provider',
+          'ports',
+          'git-blame'
+        ],
+        claudeAccountSignInNoticeSeen: true,
+        statusBarUsageFormat: { template: 'remaining' },
+        usageEmptyStateDismissed: true
+      })
+    ).toEqual({
+      statusBarItems: ['resource-usage', 'ports', 'git-blame']
     })
+    expect(UiUpdate.safeParse({ statusBarUsageMode: 'compact', unknown: true }).success).toBe(false)
     expect(UiUpdate.parse({ statusBarItems: [] })).toEqual({ statusBarItems: [] })
     expect(UiUpdate.parse({ statusBarItems: ['future-provider'] })).toEqual({})
   })

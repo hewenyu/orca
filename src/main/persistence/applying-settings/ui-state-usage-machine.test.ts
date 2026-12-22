@@ -22,7 +22,7 @@ it('saves a usage machine pick, clears it with null, and drops junk to follow', 
 
   expect(read().usageMachine).toBeNull()
   update({ usageMachine: 'runtime:build-box' })
-  update({ statusBarUsageMode: 'verbose' })
+  update({ statusBarVisible: false })
   expect(read().usageMachine).toBe('runtime:build-box')
   update({ usageMachine: null })
   expect(read().usageMachine).toBeNull()

@@ -138,7 +138,6 @@ export const DESKTOP_DEFERRED_STARTUP_ROOT_SUFFIXES = [
   '/src/main/ipc/filesystem/downloads/filesystem-download-promotion.ts',
   '/src/main/ipc/mobile.ts',
   '/src/main/ipc/preflight/preflight.ts',
-  '/src/main/linear/accounts/linear-account-client.ts',
   '/src/main/jira/client.ts',
   '/src/main/ipc/pty/ipc/pty-management.ts',
   '/src/main/ipc/ephemeral-vm/ephemeral-vm.ts',

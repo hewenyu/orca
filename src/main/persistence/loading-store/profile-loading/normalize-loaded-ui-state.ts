@@ -1,7 +1,6 @@
 import { applyDefaultOnStatusBarItems } from '../../../../shared/status-bar/status-bar-defaults'
 import { withoutTeammateViewActivityMarkSeeds } from '../../../../shared/agent-status/activity-marks/activity-mark-seeds'
 import { normalizeGitGraphFilters } from '../../../../shared/git/history/git-graph-filters'
-import { resolveStatusBarCompactChangeNoticeDismissed } from '../../../../shared/status-bar/status-bar-compact-change-notice'
 import { migrateExplorerDisplayRoots } from '../../../../shared/file-listing/file-explorer-display-root'
 import '../../../../shared/orca-profiles/constants'
 import {
@@ -10,8 +9,6 @@ import {
   isDefaultedCompactWorktreeCardProperties,
   normalizeWorktreeCardProperties
 } from '../../../../shared/worktree/row-display/card-properties'
-import { isExistingPersistedProfile } from '../../../../shared/sidebar-list/sections/project-order-manual-default-notice'
-import { resolveUsagePercentageDisplayChangeNoticeDismissed } from '../../../../shared/status-bar/usage-percentage-display-change-notice'
 import { normalizePersistedWorkspaceStatuses } from '../../../../shared/workspace/status/workspace-statuses'
 import {
   normalizeNotificationsMutedByWorktree,
@@ -20,7 +17,7 @@ import {
   normalizeShowDotfilesByWorktree,
   normalizeSortBy
 } from '../../applying-settings/ui-selection-normalization'
-import { stripMainOwnedTelemetryMarkerFromUI } from '../../applying-settings/ui-interaction-merge'
+import { sanitizePersistedUiFields } from '../../applying-settings/ui-interaction-merge'
 import {
   readDeprecatedExperimentFlag,
   resolveSetupGuideSidebarDismissedOnLoad
@@ -173,38 +170,6 @@ export function normalizeLoadedUiState(
   ) {
     markNeedsSave()
   }
-  // Only upgraded profiles on the new default need the usage-display notice.
-  const percentageNoticeDismissed = resolveUsagePercentageDisplayChangeNoticeDismissed({
-    rawDismissed: parsed.ui?.usagePercentageDisplayChangeNoticeDismissed,
-    rawUsagePercentageDisplay: parsed.ui?.usagePercentageDisplay,
-    isExistingProfile: isExistingPersistedProfile({
-      repoCount: parsed.repos?.length ?? 0,
-      onboardingClosedAt: normalizedOnboarding.closedAt,
-      ui: parsed.ui
-    })
-  })
-  const statusBarCompactChangeNoticeDismissed = resolveStatusBarCompactChangeNoticeDismissed({
-    rawDismissed: parsed.ui?.statusBarCompactChangeNoticeDismissed,
-    rawUsageMode: parsed.ui?.statusBarUsageMode,
-    isExistingProfile: isExistingPersistedProfile({
-      repoCount: parsed.repos?.length ?? 0,
-      onboardingClosedAt: normalizedOnboarding.closedAt,
-      ui: parsed.ui
-    })
-  })
-  if (parsed.ui?.statusBarCompactChangeNoticeDismissed !== statusBarCompactChangeNoticeDismissed) {
-    markNeedsSave()
-  }
-  // Compact rollout notice supersedes the percentage notice.
-  const usagePercentageDisplayChangeNoticeDismissed =
-    percentageNoticeDismissed || !statusBarCompactChangeNoticeDismissed
-  if (
-    parsed.ui?.usagePercentageDisplayChangeNoticeDismissed !==
-    usagePercentageDisplayChangeNoticeDismissed
-  ) {
-    markNeedsSave()
-  }
-  // Why here: a headless serve never runs the renderer, and its usage fetches read this list.
   const statusBarDefaultOn = applyDefaultOnStatusBarItems(parsed.ui)
   if (statusBarDefaultOn.needsSave) {
     markNeedsSave()
@@ -220,7 +185,7 @@ export function normalizeLoadedUiState(
     worktreeCardProperties: getWorktreeCardModeProperties(
       loadedCompactWorktreeCards ? 'Compact' : 'Default'
     ),
-    ...stripMainOwnedTelemetryMarkerFromUI(parsed.ui),
+    ...sanitizePersistedUiFields(parsed.ui, markNeedsSave),
     ...(cleanedActivityMarkSeeds !== parsed.ui?.activityMarkSeeds && cleanedActivityMarkSeeds
       ? { activityMarkSeeds: [...cleanedActivityMarkSeeds] }
       : {}),
@@ -229,8 +194,6 @@ export function normalizeLoadedUiState(
     rightSidebarTab: normalizeRightSidebarTab(parsed.ui?.rightSidebarTab),
     rightSidebarExplorerView,
     setupGuideSidebarDismissed,
-    usagePercentageDisplayChangeNoticeDismissed,
-    statusBarCompactChangeNoticeDismissed,
     setupGuideBrowserMilestoneMigrated:
       typeof parsed.ui?.setupGuideBrowserMilestoneMigrated === 'boolean'
         ? parsed.ui.setupGuideBrowserMilestoneMigrated

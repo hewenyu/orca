@@ -56,25 +56,7 @@ export type WorktreeCardMode = 'Default' | 'Compact'
 
 export type AgentActivityDisplayMode = 'compact' | 'full'
 
-export type StatusBarItem =
-  | 'claude'
-  | 'codex'
-  | 'gemini'
-  | 'antigravity'
-  | 'opencode-go'
-  | 'kimi'
-  | 'minimax'
-  | 'grok'
-  | 'cursor'
-  | 'copilot'
-  | 'zcode'
-  | 'muse'
-  | 'deepseek'
-  | 'mistral-vibe'
-  | 'ssh'
-  | 'resource-usage'
-  | 'ports'
-  | 'git-blame'
+export type StatusBarItem = 'resource-usage' | 'ports' | 'git-blame'
 export type FloatingTerminalTriggerLocation = 'floating-button' | 'status-bar'
 
 export type TaskResumeState = {

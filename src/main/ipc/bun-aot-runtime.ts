@@ -7,10 +7,7 @@ import {
 import { ORCA_DISABLE_BUN_AOT_RUNTIME_ENV } from '../../shared/runtime/desktop-bun-aot-runtime'
 import type { Store } from '../persistence/loading-store/store'
 import { releaseAssetPolicyChannelForAppVersion } from '../remote-policies/release-asset-policy-live-update'
-import {
-  getActiveBunAotRolloutPolicy,
-  onBunAotRolloutPolicyUpdated
-} from '../runtime/bun-aot-rollout-policy-live-update'
+import { getActiveBunAotRolloutPolicy } from '../runtime/bun-aot-rollout-policy-live-update'
 import { createBunAotCliMarkerSync, resolveBunAotTarget } from '../runtime/bun-aot-runtime-download'
 import { writeBunAotDisabledAfterFailureMarker } from '../runtime/bun-aot-runtime-boot'
 import {
@@ -156,8 +153,6 @@ export async function startBunAotRuntimeLifecycle(store: Store): Promise<BunAotR
   }
   if (!state.lifecycleStarted) {
     state.lifecycleStarted = true
-    state.unsubscribeEarlyPolicy?.()
-    state.unsubscribeEarlyPolicy = null
     const userDataPath = app.getPath('userData')
     const appVersion = app.getVersion()
     const isRolloutEnabled = (): boolean =>
@@ -243,7 +238,6 @@ export async function startBunAotRuntimeLifecycle(store: Store): Promise<BunAotR
       hydrateCachedPolicy,
       syncMarker
     })
-    const unsubscribePolicy = onBunAotRolloutPolicyUpdated(applyPolicyUpdate)
     setBunAotRuntimePrestageHandler((nextVersion) => lifecycle.prestageForUpdate(nextVersion))
     const cancelHousekeeping = startBunAotBootHousekeeping({
       immediate: boot.active || state.checkedAtBoot,
@@ -261,7 +255,6 @@ export async function startBunAotRuntimeLifecycle(store: Store): Promise<BunAotR
       state.installCancelEpoch += 1
       cancelHousekeeping()
       unbindSettingsAndManager()
-      unsubscribePolicy()
       setBunAotRuntimePrestageHandler(null)
       lifecycle.dispose()
       state.lifecycle = null

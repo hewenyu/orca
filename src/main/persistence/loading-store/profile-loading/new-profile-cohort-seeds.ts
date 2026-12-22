@@ -81,9 +81,7 @@ export const NEW_PROFILE_UI_SEEDS = {
 } as const satisfies Partial<PersistedState['ui']>
 
 export const NEW_OFFLINE_PROFILE_NOTICES = {
-  ...NEW_PROFILE_UI_SEEDS,
-  statusBarCompactChangeNoticeDismissed: true,
-  usagePercentageDisplayChangeNoticeDismissed: true
+  ...NEW_PROFILE_UI_SEEDS
 } as const satisfies Partial<PersistedState['ui']>
 
 export const TELEMETRY_ONLY_PROFILE_COHORT_SEEDS = {

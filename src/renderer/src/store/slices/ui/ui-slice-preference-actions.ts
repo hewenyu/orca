@@ -1,7 +1,3 @@
-import {
-  DEFAULT_STATUS_BAR_USAGE_FORMAT,
-  normalizeStatusBarUsageFormat
-} from '../../../../../shared/status-bar/status-bar-usage-format'
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import { normalizeUsageMachine } from '../../../../../shared/agent-usage/display/usage-machine'
 import { workspaceHostScopeForVisibleHosts } from '../../../../../shared/workspace-view/workspace-host-visibility'
@@ -17,14 +13,6 @@ import {
   getWorktreeCardModeUpdates,
   normalizeWorktreeCardProperties
 } from '../../../../../shared/worktree/row-display/card-properties'
-import {
-  DEFAULT_USAGE_PERCENTAGE_DISPLAY,
-  normalizeUsagePercentageDisplay
-} from '../../../../../shared/agent-usage/display/usage-percentage-display'
-import {
-  DEFAULT_STATUS_BAR_USAGE_MODE,
-  normalizeStatusBarUsageMode
-} from '../../../../../shared/status-bar/status-bar-usage-mode'
 import {
   normalizeExecutionHostOrder,
   normalizeExecutionHostScope,
@@ -253,16 +241,7 @@ export function createUiPreferenceActions(set: UISliceSet, get: UISliceGet): Par
       const enabled = !current.includes(item)
       const updated = enabled ? [...current, item] : current.filter((i) => i !== item)
       set({ statusBarItems: updated })
-      const persisted = window.api.ui.set({ statusBarItems: updated }).catch(console.error)
-      if (item === 'antigravity') {
-        // Target the hosts focused at click time; the remote sync code loads on first toggle.
-        const clicked = get()
-        void import('./remote-antigravity-usage-toggle-sync')
-          .then(({ scheduleRemoteAntigravityUsageToggleSync }) =>
-            scheduleRemoteAntigravityUsageToggleSync(get, persisted, enabled, clicked)
-          )
-          .catch(console.error)
-      }
+      window.api.ui.set({ statusBarItems: updated }).catch(console.error)
     },
 
     agentDashboardDrawerOpen: false,
@@ -272,45 +251,11 @@ export function createUiPreferenceActions(set: UISliceSet, get: UISliceGet): Par
       window.api.ui.set({ statusBarVisible: v }).catch(console.error)
       set({ statusBarVisible: v })
     },
-    usagePercentageDisplay: DEFAULT_USAGE_PERCENTAGE_DISPLAY,
-    setUsagePercentageDisplay: (display) => {
-      const normalized = normalizeUsagePercentageDisplay(display)
-      // Why: changing the control is the discovery path, so permanently dismiss the one-time change notice.
-      window.api.ui
-        .set({
-          usagePercentageDisplay: normalized,
-          usagePercentageDisplayChangeNoticeDismissed: true
-        })
-        .catch(console.error)
-      set({
-        usagePercentageDisplay: normalized,
-        usagePercentageDisplayChangeNoticeDismissed: true
-      })
-    },
-    statusBarUsageFormat: { ...DEFAULT_STATUS_BAR_USAGE_FORMAT },
-    setStatusBarUsageFormat: (format) => {
-      const normalized = normalizeStatusBarUsageFormat(format)
-      window.api.ui.set({ statusBarUsageFormat: normalized }).catch(console.error)
-      set({ statusBarUsageFormat: normalized })
-    },
     usageMachine: null,
     setUsageMachine: (machine) => {
       const usageMachine = normalizeUsageMachine(machine)
       window.api.ui.set({ usageMachine }).catch(console.error)
       set({ usageMachine })
-    },
-    statusBarUsageMode: DEFAULT_STATUS_BAR_USAGE_MODE,
-    setStatusBarUsageMode: (mode) => {
-      const normalized = normalizeStatusBarUsageMode(mode)
-      // Why: choosing either mode discovers the selector; old hosts never arm the new notice.
-      const updates = {
-        statusBarUsageMode: normalized,
-        ...(!get().statusBarCompactChangeNoticeDismissed
-          ? { statusBarCompactChangeNoticeDismissed: true }
-          : {})
-      }
-      window.api.ui.set(updates).catch(console.error)
-      set(updates)
     }
   }
 }

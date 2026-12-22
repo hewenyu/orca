@@ -37,7 +37,6 @@ export const ARRAY_STORE_FIELDS = new Set([
   'sshCredentialQueue',
   'statusBarItems',
   'trustedOrcaHooks',
-  'unexpectedSignoutDismissedVersions',
   'workspaceDocHistory',
   'workspaceStatuses',
   'worktreeCardProperties',

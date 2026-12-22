@@ -181,19 +181,6 @@ export function clampPetSize(
   return Math.max(defaults.min, Math.min(defaults.max, Math.round(size)))
 }
 
-export function hydrateUnexpectedSignoutDismissal(
-  state: Pick<UISlice, 'unexpectedSignoutDismissedVersions'>,
-  version: string | null | undefined
-): Pick<UISlice, 'dismissedUnexpectedSignoutVersion' | 'unexpectedSignoutDismissedVersions'> {
-  const observed = state.unexpectedSignoutDismissedVersions
-  return {
-    dismissedUnexpectedSignoutVersion: version ?? null,
-    // A later sync must never undo any dismissal observed in this session.
-    unexpectedSignoutDismissedVersions:
-      typeof version === 'string' && !observed.includes(version) ? [...observed, version] : observed
-  }
-}
-
 /** Normalizes persisted per-worktree explorer and notification records before hydration, including malformed or absent legacy values. */
 export function sanitizePerWorktreePreferences(
   ui: PersistedUIState
