@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { resolveBuildSourceCommit } from '../../build-identity/build-source-commit.mjs'
 import { buildMacLocalElectronBuilderArgs, buildMacLocalEnv } from './build-mac-local.mjs'
 import { validateMacosReleaseEnv } from './verify-macos-release-env.mjs'
 import {
@@ -370,5 +371,16 @@ describe('finalize-mac-release-artifacts', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+
+  it('resolves full build commit from ORCA_BUILD_COMMIT without requiring .git', () => {
+    expect(
+      resolveBuildSourceCommit({
+        ORCA_BUILD_COMMIT: 'ABCDEF0123456789ABCDEF0123456789ABCDEF01'
+      })
+    ).toBe('abcdef0123456789abcdef0123456789abcdef01')
+    expect(() => resolveBuildSourceCommit({ ORCA_BUILD_COMMIT: 'short-sha' })).toThrow(
+      /not a full commit hash/i
+    )
   })
 })

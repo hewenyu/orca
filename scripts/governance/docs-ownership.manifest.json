@@ -41,6 +41,7 @@
         "config/windows-package-architecture.cjs",
         "config/scripts/windows-package-architecture.test.mjs",
         "config/build-plugins/main-cjs-entry-shim.ts",
+        "config/scripts/build-identity/build-source-commit.mjs",
         "config/nsis/orca-installer-hooks.nsh",
         "config/nsis/orca-process-check.nsh",
         "config/scripts/development/instance-isolation/dev-instance-isolation.*",

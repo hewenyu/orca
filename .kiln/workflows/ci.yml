@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 90
     env:
       ORCA_BACKGROUND_LAUNCH: "1"
+      ORCA_BUILD_COMMIT: ${{ github.sha }}
       NODE_OPTIONS: "--max-old-space-size=6144"
       npm_config_manage_package_manager_versions: "false"
     toolcache:
