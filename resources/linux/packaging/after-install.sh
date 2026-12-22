@@ -4,13 +4,13 @@
 # because electron-builder sanitizes productName.
 set -e
 
-link="/usr/bin/orca-personal"
+link="/usr/bin/sunshine"
 
 is_owned_link() {
   [ -L "$link" ] || return 1
   local link_target candidate candidate_target
   link_target="$(readlink -f -- "$link" 2>/dev/null || true)"
-  for candidate in "/opt/Orca Personal/resources/bin/orca-ide" /opt/orca-personal/resources/bin/orca-ide; do
+  for candidate in "/opt/Sunshine/resources/bin/orca-ide" /opt/sunshine/resources/bin/orca-ide; do
     candidate_target="$(readlink -f -- "$candidate" 2>/dev/null || true)"
     if [ -n "$candidate_target" ] && [ "$link_target" = "$candidate_target" ]; then
       return 0
@@ -19,7 +19,7 @@ is_owned_link() {
   return 1
 }
 
-for dir in "/opt/Orca Personal" /opt/orca-personal; do
+for dir in "/opt/Sunshine" /opt/sunshine; do
   # Never harden through a symlinked install root: chmod would dereference it and
   # strip permissions on whatever the link points at, outside the package tree.
   if [ -d "$dir" ] && [ ! -L "$dir" ]; then

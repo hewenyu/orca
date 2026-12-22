@@ -8,7 +8,24 @@ import {
   rmSync,
   writeFileSync
 } from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
+
+const require = createRequire(import.meta.url)
+const personalBrand = require('../../../../src/shared/app-lifecycle/identity/personal-brand.json')
+const BRANDED_DEV_CLI_COMMAND = personalBrand.devCliCommandName
+const BRANDED_CLI_COMMAND = personalBrand.cliCommandName
+const POSIX_DEV_WRAPPER_NAMES = [
+  ...new Set([BRANDED_DEV_CLI_COMMAND, BRANDED_CLI_COMMAND, 'orca-dev', 'orca'])
+]
+const WINDOWS_DEV_WRAPPER_NAMES = [
+  ...new Set([
+    `${BRANDED_DEV_CLI_COMMAND}.cmd`,
+    `${BRANDED_CLI_COMMAND}.cmd`,
+    'orca-dev.cmd',
+    'orca.cmd'
+  ])
+]
 
 const VALUE_FLAGS = new Set([
   '--environment',
@@ -109,21 +126,29 @@ function refreshStalePosixDevShim(content, launcherPath) {
 }
 
 export function ensurePosixDevCliReplayShim({ repoRoot, userDataPath, electronExecutable }) {
-  const shimPath = path.resolve(userDataPath, 'cli', 'bin', 'orca-dev')
-  if (!existsSync(shimPath)) {
-    mkdirSync(path.dirname(shimPath), { recursive: true })
-    const content = buildPosixDevCliWrapper({
-      userDataPath,
-      electronExecutable,
-      cliPath: path.join(repoRoot, 'out', 'cli', 'index.js'),
-      launcherPath: shimPath
-    })
-    writeExecutableFileAtomically(shimPath, content)
-    return shimPath
+  const shimPath = path.resolve(userDataPath, 'cli', 'bin', BRANDED_DEV_CLI_COMMAND)
+  const legacyShimPath = path.resolve(userDataPath, 'cli', 'bin', 'orca-dev')
+  const ensureShim = (targetPath) => {
+    if (!existsSync(targetPath)) {
+      mkdirSync(path.dirname(targetPath), { recursive: true })
+      const content = buildPosixDevCliWrapper({
+        userDataPath,
+        electronExecutable,
+        cliPath: path.join(repoRoot, 'out', 'cli', 'index.js'),
+        launcherPath: targetPath
+      })
+      writeExecutableFileAtomically(targetPath, content)
+      return targetPath
+    }
+    const refreshed = refreshStalePosixDevShim(readFileSync(targetPath, 'utf8'), targetPath)
+    if (refreshed !== null) {
+      writeExecutableFileAtomically(targetPath, refreshed)
+    }
+    return targetPath
   }
-  const refreshed = refreshStalePosixDevShim(readFileSync(shimPath, 'utf8'), shimPath)
-  if (refreshed !== null) {
-    writeExecutableFileAtomically(shimPath, refreshed)
+  ensureShim(shimPath)
+  if (legacyShimPath !== shimPath) {
+    ensureShim(legacyShimPath)
   }
   return shimPath
 }
@@ -146,14 +171,14 @@ export function prepareDevCliTerminalWrappers({
   if (platform === 'win32') {
     const wrapperContent = `@echo off\r\nset "ORCA_USER_DATA_PATH=${escapeWindowsBatchValue(userDataPath)}"\r\nset "ORCA_DEV_CLI_INVOCATION=1"\r\nset "ORCA_APP_EXECUTABLE=${escapeWindowsBatchValue(electronExecutable)}"\r\nset "ORCA_APP_EXECUTABLE_NEEDS_APP_ROOT=1"\r\nnode "${escapeWindowsBatchValue(cliPath)}" %*\r\n`
     for (const targetDir of targetDirs) {
-      for (const commandName of ['orca-dev.cmd', 'orca.cmd']) {
+      for (const commandName of WINDOWS_DEV_WRAPPER_NAMES) {
         writeFileSync(path.join(targetDir, commandName), wrapperContent, 'utf8')
       }
     }
   } else {
     for (const targetDir of targetDirs) {
       const isProfilePinnedDir = targetDir === userDataBinDir
-      for (const commandName of ['orca-dev', 'orca']) {
+      for (const commandName of POSIX_DEV_WRAPPER_NAMES) {
         const wrapperPath = path.resolve(targetDir, commandName)
         const wrapperContent = buildPosixDevCliWrapper({
           userDataPath,

@@ -61,8 +61,8 @@ export const KO_VALUE_OVERRIDES = {
   'Pull requests, issues, and checks via the': 'PR, 이슈, 체크를 지원하는',
   'Merge requests, issues, todos, and pipelines via the':
     '다음을 통해 MR, 이슈, 할 일, 파이프라인을 병합합니다.',
-  'Orca uses the GitHub CLI (gh) to show pull requests, issues, and checks.':
-    'Orca는 GitHub CLI(gh)를 사용하여 PR, 이슈 및 체크를 표시합니다.',
+  'Sunshine uses the GitHub CLI (gh) to show pull requests, issues, and checks.':
+    'Sunshine은 GitHub CLI(gh)를 사용하여 PR, 이슈 및 체크를 표시합니다.',
   'Shared hook and issue-automation defaults are defined in the repo and available to everyone who uses it.':
     '공유 후크 및 이슈 자동화 기본값은 저장소에 정의되어 있으며 이를 사용하는 모든 사람이 사용할 수 있습니다.',
   DRAFT_ISSUE: 'DRAFT_ISSUE',
@@ -136,7 +136,7 @@ export const KO_VALUE_OVERRIDES = {
   'Browser Use skill': 'Browser Use 스킬',
   'Computer Use skill': 'Computer Use 스킬',
   'CLI skill': 'CLI 스킬',
-  'Orca CLI skill': 'Orca CLI 스킬',
+  'Sunshine CLI skill': 'Sunshine CLI 스킬',
   'No checks reported yet': '아직 보고된 체크가 없습니다.',
   'This pull request has no reported checks yet': '이 PR에는 아직 보고된 체크가 없습니다.',
   'Keyboard shortcuts for common actions.': '일반 작업에 대한 키보드 단축키입니다.',
@@ -172,8 +172,8 @@ export const KO_VALUE_OVERRIDES = {
     '로컬 또는 호스팅 PR 병합 충돌에 대한 에이전트를 시작합니다.',
   'Review the workspace error below, then refresh.':
     '아래 워크스페이스 오류를 확인한 후 새로고침하세요.',
-  'Review inactive workspaces before deleting their local files and Orca state.':
-    '로컬 파일과 Orca 상태를 삭제하기 전에 비활성 워크스페이스를 확인하세요.',
+  'Review inactive workspaces before deleting their local files and Sunshine state.':
+    '로컬 파일과 Sunshine 상태를 삭제하기 전에 비활성 워크스페이스를 확인하세요.',
   'Clean up workspaces': '워크스페이스 정리',
   'Review the settings that will be imported from your Ghostty config.':
     'Ghostty 구성에서 가져올 설정을 확인하세요.',
@@ -205,8 +205,8 @@ export const KO_VALUE_OVERRIDES = {
   Keep: '유지',
   'check #': '체크 #',
   'to submit.': '제출.',
-  'Install the Orca skill so agents know to use the Orca CLI.':
-    '에이전트가 Orca CLI를 사용하도록 Orca 스킬을 설치하세요.',
+  'Install the Sunshine skill so agents know to use the Sunshine CLI.':
+    '에이전트가 Sunshine CLI를 사용하도록 Sunshine 스킬을 설치하세요.',
   'Local project, Git repo, or folder with many repos':
     '로컬 프로젝트, Git 저장소 또는 저장소가 많은 폴더',
   'Linear, GitLab, Bitbucket, Azure DevOps, Gitea, and Jira live in Settings > Integrations.':
@@ -217,8 +217,8 @@ export const KO_VALUE_OVERRIDES = {
     '에이전트를 시작하기 전에 전체 명령 입력을 리뷰하고 편집하세요.',
   'Create a {{value0}} to start checks and review.':
     '체크와 리뷰를 시작하려면 {{value0}}을(를) 만드세요.',
-  "Control Orca from your phone. Check on agents, review changes, and kick off tasks while you're away from your desk.":
-    '휴대폰에서 Orca를 제어하세요. 자리를 비운 동안 에이전트를 확인하고, 변경 사항을 리뷰하고, 작업을 시작하세요.',
+  "Control Sunshine from your phone. Check on agents, review changes, and kick off tasks while you're away from your desk.":
+    '휴대폰에서 Sunshine을 제어하세요. 자리를 비운 동안 에이전트를 확인하고, 변경 사항을 리뷰하고, 작업을 시작하세요.',
   'Skill command copied and inserted below for review.':
     '리뷰를 위해 스킬 명령을 아래에 복사하여 삽입했습니다.',
   'X finishes, send it the review task.”': 'X의 에이전트가 작업을 마치면 리뷰 작업을 보내 줘.”',

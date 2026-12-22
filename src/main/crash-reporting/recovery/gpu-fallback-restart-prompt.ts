@@ -14,15 +14,15 @@ export function gpuFallbackRestartOptions(): MessageBoxOptions {
     cancelId: 1,
     title: translateMain(
       'gpuFallback.restartPrompt.title',
-      'Restart Orca Personal in Safe Graphics Mode?'
+      'Restart Sunshine in Safe Graphics Mode?'
     ),
     message: translateMain(
       'gpuFallback.restartPrompt.message',
-      "Orca Personal's graphics process has crashed repeatedly."
+      "Sunshine's graphics process has crashed repeatedly."
     ),
     detail: translateMain(
       'gpuFallback.restartPrompt.detail',
-      'Safe graphics mode disables hardware acceleration and WebGL for this Orca Personal version. Terminals and 3D content may render more slowly. Keep Running leaves graphics settings unchanged.'
+      'Safe graphics mode disables hardware acceleration and WebGL for this Sunshine version. Terminals and 3D content may render more slowly. Keep Running leaves graphics settings unchanged.'
     )
   }
 }

@@ -104,12 +104,12 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
   }
 
   const featureTourItem: Electron.MenuItemConstructorOptions = {
-    label: translateMain('menu.exploreOrca', 'Explore Orca Personal'),
+    label: translateMain('menu.exploreOrca', 'Explore Sunshine'),
     click: (_menuItem, window) => onOpenFeatureTour(window)
   }
 
   const setupGuideItem: Electron.MenuItemConstructorOptions = {
-    label: translateMain('menu.gettingStarted', 'Getting Started with Orca Personal'),
+    label: translateMain('menu.gettingStarted', 'Getting Started with Sunshine'),
     click: (_menuItem, window) => onOpenSetupGuide(window)
   }
 
@@ -121,13 +121,13 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
   const macAppMenu: Electron.MenuItemConstructorOptions = {
     label: options.appMenuLabel ?? app.name,
     submenu: [
-      labeledAppMenuRole('about', 'menu.about', 'About Orca Personal'),
+      labeledAppMenuRole('about', 'menu.about', 'About Sunshine'),
       checkForUpdatesItem,
       settingsItem,
       { type: 'separator' },
       labeledAppMenuRole('services', 'menu.services', 'Services'),
       { type: 'separator' },
-      labeledAppMenuRole('hide', 'menu.hide', 'Hide Orca Personal'),
+      labeledAppMenuRole('hide', 'menu.hide', 'Hide Sunshine'),
       labeledAppMenuRole('hideOthers', 'menu.hideOthers', 'Hide Others'),
       labeledAppMenuRole('unhide', 'menu.unhide', 'Show All'),
       { type: 'separator' },
@@ -225,7 +225,13 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
         'Show Automations Button'
       ),
       ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
-        ? [appearanceToggle('showMobileButton', 'menu.showMobileButton', 'Show Orca Mobile Button')]
+        ? [
+            appearanceToggle(
+              'showMobileButton',
+              'menu.showMobileButton',
+              'Show Sunshine Mobile Button'
+            )
+          ]
         : []),
       appearanceToggle('showTitlebarAppName', 'menu.showTitlebarAppName', 'Show Titlebar App Name')
     ]
@@ -285,7 +291,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
         ? []
         : ([
             { type: 'separator' },
-            labeledAppMenuRole('about', 'menu.about', 'About Orca Personal'),
+            labeledAppMenuRole('about', 'menu.about', 'About Sunshine'),
             checkForUpdatesItem
           ] satisfies Electron.MenuItemConstructorOptions[]))
     ]

@@ -22,12 +22,12 @@ export function LandingBrand(): React.JSX.Element {
       >
         <img
           src={logo}
-          alt={t('auto.components.Landing.520304a067', 'Orca Personal logo')}
+          alt={t('auto.components.Landing.520304a067', 'Sunshine logo')}
           className="size-12 @max-xs:size-7"
         />
       </div>
       <h1 className="text-4xl @max-xs:text-xl font-bold text-foreground tracking-tight">
-        {t('auto.components.Landing.6ca6ff404e', 'ORCA PERSONAL')}
+        {t('auto.components.Landing.6ca6ff404e', 'SUNSHINE')}
       </h1>
     </>
   )

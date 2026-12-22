@@ -6,8 +6,8 @@ export type CompatibilityCliCommand =
   | 'orca'
   | 'orca-ide'
   | 'orca-dev'
-  | 'orca-personal'
-  | 'orca-personal-dev'
+  | 'sunshine'
+  | 'sunshine-dev'
 
 // A packaged launcher and a shared tool process publish ORCA_CLI_COMMAND as their executable's path.
 function compatibilityCommand(raw: string | undefined): CompatibilityCliCommand | undefined {
@@ -17,8 +17,8 @@ function compatibilityCommand(raw: string | undefined): CompatibilityCliCommand 
   return name === 'orca' ||
     name === 'orca-ide' ||
     name === 'orca-dev' ||
-    name === 'orca-personal' ||
-    name === 'orca-personal-dev'
+    name === 'sunshine' ||
+    name === 'sunshine-dev'
     ? name
     : undefined
 }
@@ -29,11 +29,11 @@ function personalPackagedCliCommand(
   if (platform === 'win32') {
     return 'orca'
   }
-  return compatibilityCommand(PERSONAL_BRAND.cliCommandName) ?? 'orca-personal'
+  return compatibilityCommand(PERSONAL_BRAND.cliCommandName) ?? 'sunshine'
 }
 
 function personalDevCliCommand(): CompatibilityCliCommand {
-  return compatibilityCommand(PERSONAL_BRAND.devCliCommandName) ?? 'orca-personal-dev'
+  return compatibilityCommand(PERSONAL_BRAND.devCliCommandName) ?? 'sunshine-dev'
 }
 
 export function resolveCompatibilityCliCommand(
@@ -48,13 +48,13 @@ export function resolveCompatibilityCliCommand(
 export function resolvePackagedWindowsCompatibilityCommand():
   | 'orca'
   | 'orca-ide'
-  | 'orca-personal'
+  | 'sunshine'
   | undefined {
   if (process.env.ORCA_WINDOWS_PACKAGED_CLI_LAUNCHER !== '1') {
     return undefined
   }
   const command = compatibilityCommand(process.env.ORCA_CLI_COMMAND)
-  if (command === 'orca' || command === 'orca-ide' || command === 'orca-personal') {
+  if (command === 'orca' || command === 'orca-ide' || command === 'sunshine') {
     return command
   }
   throw new RuntimeClientError(

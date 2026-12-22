@@ -2,7 +2,7 @@
 
 ## Inspecting workspaces
 
-`ORCA worktree ps --since 7d` lists your owner's workspaces, what each agent there was last asked and said, and which bot each is under. (`ORCA worktree activate` and `ORCA terminal switch` only ask an Orca window; never say you opened something on your owner's screen.)
+`ORCA worktree ps --since 7d` lists your owner's workspaces, what each agent there was last asked and said, and which bot each is under. (`ORCA worktree activate` and `ORCA terminal switch` only ask a Sunshine window; never say you opened something on your owner's screen.)
 
 ## Take over a workspace
 
@@ -54,8 +54,8 @@ Write it to a new file outside the repository and send the whole file back with 
 - **Mail about an item**: pass `--item <n>` only for the recipient's item it is about; it lands in the chat that owns item `n` (your own included), or the Home Chat once that chat is gone.
 - **Status never wakes**:
   - Put where your work stands on your item (`ORCA bot item comment <n> --text '...'`) or task (worker); read another bot's status with `ORCA bot item show <n>`.
-  - A `--type status` send to a bot with `--item <n>` is recorded on item `n` instead of waking it (an older Orca still delivers it as mail).
-  - A status on an item, whether Orca records it or you comment it, is **not delivered**: the other bot or chat sees it only when it reads that item. If it must act on it (an approval, a stop, an instruction), send a `handoff` instead; otherwise never resend it as mail or offer to.
+  - A `--type status` send to a bot with `--item <n>` is recorded on item `n` instead of waking it (an older Sunshine still delivers it as mail).
+  - A status on an item, whether Sunshine records it or you comment it, is **not delivered**: the other bot or chat sees it only when it reads that item. If it must act on it (an approval, a stop, an instruction), send a `handoff` instead; otherwise never resend it as mail or offer to.
   - A status needs an open item it is about; when none fits, there is nothing to record, so tell your owner that, and do not make an item to hold it or offer to send it as a message.
 
 ## Other chats (`bot chats` & `--chat new`)
@@ -70,7 +70,7 @@ Write it to a new file outside the repository and send the whole file back with 
 
 ## Proposing a new bot, Look around, fresh Home Chat & forgetting work
 
-- **Propose a new bot**: when your owner asks for a new bot, or work fits no bot `ORCA bot list` shows, run `ORCA bot create --offer --name '<name>' --purpose '<one sentence>' [--template <id>] [--worktree id:<id>]` (repeat `--worktree` for each workspace it is for). Orca shows a card and creates nothing until they press **Create bot**.
+- **Propose a new bot**: when your owner asks for a new bot, or work fits no bot `ORCA bot list` shows, run `ORCA bot create --offer --name '<name>' --purpose '<one sentence>' [--template <id>] [--worktree id:<id>]` (repeat `--worktree` for each workspace it is for). Sunshine shows a card and creates nothing until they press **Create bot**.
 - **Look around / Suggestions**: a separate read-only run suggests next steps for your owner's Suggestions list. Change it **only when your owner asks**: `ORCA bot look-around set --off | --on | --every <interval> | --focus '...'`.
 - **Fresh Home Chat (`bot new-chat`)**:
   - Single-owner (team sharing off): only when your owner asks to start fresh, run `ORCA bot new-chat` from your Home Chat. Never run it for anyone else.

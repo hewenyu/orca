@@ -47,7 +47,7 @@ export const ORCHESTRATION_WORKER_COMMAND_SPECS: CommandSpec[] = [
       "When reusing --terminal, omit --worktree to start in that terminal's own workspace; current means the coordinator worktree.",
       "Reusing a settled worker's terminal with --terminal before its autoReleaseAt cancels that automatic release; after it, the start is refused while the release runs.",
       'A terminal the user kept open takes --terminal work and stays kept open.',
-      `--agent takes a supported Orca Personal agent id: ${PERSONAL_SUPPORTED_TUI_AGENTS.join(', ')}.`,
+      `--agent takes a supported Sunshine agent id: ${PERSONAL_SUPPORTED_TUI_AGENTS.join(', ')}.`,
       '--model supports Claude, Codex, and Antigravity opaque provider model ids; --effort requires --model. Neither can combine with --terminal.',
       'Finished workers close on their own unless started with --keep-open; a worker started in a new worktree (new-child or new-top-level) is kept open when the receipt says keepOpenByDefault, so release it when no one will use its chat.',
       'New worktrees use agent-first creation; without --setup, setup runs only when the project runs it by default, and setup that includes shared orca.yaml commands is skipped until they are approved for the repository (approve them in Orca or pass --setup run). Repository start-immediately runs setup beside the agent; wait-for-setup gates agent readiness and task input.',

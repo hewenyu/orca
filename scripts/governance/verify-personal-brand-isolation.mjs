@@ -7,8 +7,9 @@ import { join, relative, resolve, sep } from 'node:path'
 const HELP = `Usage: node verify-personal-brand-isolation.mjs [--root <dir>]
 
 Verify that upstream Stably AI / Orca bundle IDs, managed-policy paths, Windows publisher names,
-and GitHub repo URLs do not leak into Orca Personal runtime code, native helpers, packaging
-scripts, resources, active docs, package.json, or electron-builder config.
+GitHub repo URLs, and legacy Orca Personal identifiers do not leak into Sunshine runtime code,
+native helpers, packaging scripts, resources, active docs, package.json, Kiln release config,
+NSIS hooks, or electron-builder config.
 
 Options:
   --root <dir>   Repository root to scan (default: cwd).
@@ -20,7 +21,14 @@ class UsageError extends Error {}
 
 const SCAN_DIRS = ['src', 'native', 'config/scripts', 'docs', 'resources']
 
-const EXTRA_SCAN_FILES = ['config/electron-builder.config.cjs', 'package.json']
+const EXTRA_SCAN_FILES = [
+  'config/electron-builder.config.cjs',
+  'config/dev-app-update.yml',
+  'config/nsis/orca-installer-hooks.nsh',
+  'config/nsis/orca-process-check.nsh',
+  '.kiln/workflows/release.yml',
+  'package.json'
+]
 
 const BINARY_FILE_EXTENSION_PATTERN =
   /\.(?:png|jpe?g|gif|webp|icns|ico|mp3|wav|ogg|flac|woff2?|ttf|otf|eot|pdf|zip|gz|tar|tgz|wasm|node|bin|exe|dll|dylib|so|o|a|bmp|tiff?|heic|mp4|webm|mov)$/iu
@@ -98,6 +106,10 @@ const UPSTREAM_REPO_ALLOWLIST = flattenAllowlist({
   ]
 })
 
+const LEGACY_PERSONAL_BRAND_ALLOWLIST = flattenAllowlist({
+  packagingGovernanceGateDoc: ['docs/packaging-and-sync.md']
+})
+
 const RULES = [
   {
     id: 'upstream-bundle-id',
@@ -108,8 +120,15 @@ const RULES = [
   {
     id: 'upstream-native-assembly-identity',
     pattern: /(?<![\w.])StablyAI\.Orca\./iu,
-    message: 'upstream Windows native assembly identity (use Hewenyu.OrcaPersonal.*)',
+    message: 'upstream Windows native assembly identity (use Hewenyu.Sunshine.*)',
     isAllowed: () => false
+  },
+  {
+    id: 'stale-orca-personal-brand',
+    pattern:
+      /Orca Personal|orca-personal|com\.hewenyu\.orca\.personal|Hewenyu\.OrcaPersonal|(?<![\w.])OrcaPersonal(?:\.|\b)|orca-dev-personal/iu,
+    message: 'legacy Orca Personal brand identifier (use Sunshine / PERSONAL_BRAND)',
+    isAllowed: (file) => LEGACY_PERSONAL_BRAND_ALLOWLIST.has(file)
   },
   {
     id: 'upstream-managed-policy-path',

@@ -26,7 +26,7 @@ export type OrcaInstallIdentityInput = {
 
 // Every channel (stable, RC, dev builds) ships this bundle id; see config/electron-builder.config.cjs.
 const ORCA_BUNDLE_ID = PERSONAL_BRAND.appId
-// Preserve shared ~/.orca/agent-hooks across sibling/upstream builds; see .agents/notes/implemented/architecture/2026-12-21-orca-personal-fork-identity-and-branch-model.md
+// Preserve shared ~/.orca/agent-hooks across sibling/upstream builds; see .agents/notes/implemented/architecture/2026-12-22-rebrand-to-sunshine.md
 const SHARED_HOOK_MAC_BUNDLE_IDS = [ORCA_BUNDLE_ID, 'com.stablyai.orca']
 const LINUX_PACKAGE_NAME = PERSONAL_BRAND.linuxPackageName
 const LINUX_PACKAGE_EXECUTABLE = `/opt/${PERSONAL_BRAND.productName}/${PERSONAL_BRAND.linuxExecutableName}`

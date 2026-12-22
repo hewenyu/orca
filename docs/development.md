@@ -1,4 +1,4 @@
-# Orca Personal Development Environment
+# Sunshine Development Environment
 
 Setup and build procedures beyond [`CONTRIBUTING.md`](../.github/CONTRIBUTING.md).
 
@@ -36,11 +36,11 @@ Install `mobile/` dependencies (`pnpm -C mobile install --frozen-lockfile`) only
 
 Always pass `ORCA_BACKGROUND_LAUNCH=1` for agent-launched dev runs and tests so windows never steal desktop focus.
 
-`pnpm dev` in a linked Git worktree uses an isolated `orca-dev-personal-wt` profile, renderer port (from 15200), and CDP port (from 9333). The main checkout uses the shared `orca-dev-personal` profile and exposes the `orca-personal-dev` dev CLI shim. Startup prints an `ORCA_DEV_INSTANCE` line and writes `out/dev-instance.json`.
+`pnpm dev` in a linked Git worktree uses an isolated `sunshine-dev-wt` profile, renderer port (from 15200), and CDP port (from 9333). The main checkout uses the shared `sunshine-dev` profile and exposes the `sunshine-dev` dev CLI shim. Startup prints an `ORCA_DEV_INSTANCE` line and writes `out/dev-instance.json`.
 
 | Option                                                                  | Effect                                          |
 | ----------------------------------------------------------------------- | ----------------------------------------------- |
-| `pnpm dev --shared-profile` or `ORCA_DEV_PROFILE=shared`                | Use the shared `orca-dev-personal` profile      |
+| `pnpm dev --shared-profile` or `ORCA_DEV_PROFILE=shared`                | Use the shared `sunshine-dev` profile           |
 | `pnpm dev --worktree-profile` or `ORCA_DEV_PROFILE=worktree`            | Use a per-worktree profile in the main checkout |
 | `ORCA_DEV_USER_DATA_PATH=<dir>`                                         | Use an explicit profile directory               |
 | `REMOTE_DEBUGGING_PORT=<port>`, `ORCA_DEV_RENDERER_PORT=<port>`         | Pin a specific CDP or renderer port             |
@@ -48,7 +48,7 @@ Always pass `ORCA_BACKGROUND_LAUNCH=1` for agent-launched dev runs and tests so 
 
 When a worktree is deleted and no process holds its profile, a subsequent `pnpm dev` can remove that stale profile. Back up needed state from the `userData` path in `out/dev-instance.json` before deleting a worktree.
 
-Seeding copies local projects, workspaces, and settings from another profile (default `orca-dev-personal`, falling back to packaged `orca-personal`):
+Seeding copies local projects, workspaces, and settings from another profile (default `sunshine-dev`, falling back to packaged `sunshine`):
 
 ```bash
 pnpm dev:seed-profile [--from=<profile dir>] [--to=<profile dir>] [--reset]

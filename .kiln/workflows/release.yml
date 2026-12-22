@@ -33,7 +33,7 @@ jobs:
         - p12: ${{ secrets.DEVELOPER_ID_P12 }}
           password: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
       notary:
-        profile: orca-notary
+        profile: sunshine-notary
         apple-id: ${{ vars.APPLE_ID }}
         team-id: ${{ vars.APPLE_TEAM_ID }}
         password: ${{ secrets.NOTARY_PASSWORD }}
@@ -70,7 +70,7 @@ jobs:
         run: |
           export CSC_KEYCHAIN="$KILN_KEYCHAIN"
           export APPLE_KEYCHAIN="$KILN_KEYCHAIN"
-          export APPLE_KEYCHAIN_PROFILE=orca-notary
+          export APPLE_KEYCHAIN_PROFILE=sunshine-notary
           pnpm run check:governance
           node config/scripts/desktop-distribution/macos/verify-macos-release-env.mjs
           pnpm run verify:macos-entitlements
@@ -84,7 +84,7 @@ jobs:
           cargo --version
           export CSC_KEYCHAIN="$KILN_KEYCHAIN"
           export APPLE_KEYCHAIN="$KILN_KEYCHAIN"
-          export APPLE_KEYCHAIN_PROFILE=orca-notary
+          export APPLE_KEYCHAIN_PROFILE=sunshine-notary
           for helper in orca-terminal-host orca-sidecar; do
             script="config/scripts/native-build/build-$helper.mjs"
             if [ -f "$script" ]; then
@@ -105,15 +105,15 @@ jobs:
           export ORCA_REUSE_PREPARED_NATIVE_RUNTIME=1
           export CSC_KEYCHAIN="$KILN_KEYCHAIN"
           export APPLE_KEYCHAIN="$KILN_KEYCHAIN"
-          export APPLE_KEYCHAIN_PROFILE=orca-notary
+          export APPLE_KEYCHAIN_PROFILE=sunshine-notary
           unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD
           pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dmg zip --arm64 --publish never
           node config/scripts/desktop-distribution/macos/finalize-mac-release-artifacts.mjs dist arm64
     outputs:
-      dmg: dist/orca-personal-macos-arm64.dmg
-      dmg_blockmap: dist/orca-personal-macos-arm64.dmg.blockmap
-      zip: dist/orca-personal-macos-arm64-mac.zip
-      zip_blockmap: dist/orca-personal-macos-arm64-mac.zip.blockmap
+      dmg: dist/sunshine-macos-arm64.dmg
+      dmg_blockmap: dist/sunshine-macos-arm64.dmg.blockmap
+      zip: dist/sunshine-macos-arm64-mac.zip
+      zip_blockmap: dist/sunshine-macos-arm64-mac.zip.blockmap
       latest_mac: dist/latest-mac.yml
 
   publish:
@@ -122,16 +122,16 @@ jobs:
     release:
       assets:
         - from: package-mac-arm64.dmg
-          name: orca-personal-macos-arm64
+          name: sunshine-macos-arm64
           archive: none
         - from: package-mac-arm64.dmg_blockmap
-          name: orca-personal-macos-arm64.dmg
+          name: sunshine-macos-arm64.dmg
           archive: none
         - from: package-mac-arm64.zip
-          name: orca-personal-macos-arm64-mac
+          name: sunshine-macos-arm64-mac
           archive: none
         - from: package-mac-arm64.zip_blockmap
-          name: orca-personal-macos-arm64-mac.zip
+          name: sunshine-macos-arm64-mac.zip
           archive: none
         - from: package-mac-arm64.latest_mac
           name: latest-mac

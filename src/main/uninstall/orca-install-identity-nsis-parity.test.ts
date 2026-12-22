@@ -37,7 +37,7 @@ describe('orca-install-identity and NSIS uninstall parity', () => {
     expect(preflightTs).toContain('if (installIdentity.otherOrcaBuildName)')
   })
 
-  it('detects both sibling Orca Personal and side-by-side upstream Orca installs across Windows roots', async () => {
+  it('detects both sibling Sunshine and side-by-side upstream Orca installs across Windows roots', async () => {
     const env: NodeJS.ProcessEnv = {
       LOCALAPPDATA: 'C:\\Users\\dev\\AppData\\Local',
       ProgramFiles: 'C:\\Program Files'
@@ -79,7 +79,7 @@ describe('orca-install-identity and NSIS uninstall parity', () => {
     expect(soleInstall.otherOrcaBuildName).toBeNull()
   })
 
-  it('never reports mac-homebrew for /Applications/Orca Personal.app and detects side-by-side upstream Orca.app', async () => {
+  it('never reports mac-homebrew for /Applications/Sunshine.app and detects side-by-side upstream Orca.app', async () => {
     const ownBundle = `/Applications/${PERSONAL_BRAND.productName}.app`
     const upstreamBundle = '/Applications/Orca.app'
     const presentPaths = new Set([

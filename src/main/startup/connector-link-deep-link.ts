@@ -1,4 +1,4 @@
-// orca-personal://<linear|github>/link?t=<result>: a connect trip's "Open Orca Personal", read in main. Kept out of
+// sunshine://<linear|github>/link?t=<result>: a connect trip's "Open Sunshine", read in main. Kept out of
 // src/shared because it checks the result against the cloud contract, which the CLI build cannot reach.
 import { CONNECTOR_CONNECT_CODE_PATTERN } from '../../../cloud/packages/connector-contract/src/connect-messages'
 import { PERSONAL_BRAND } from '../../shared/app-lifecycle/identity/personal-brand'

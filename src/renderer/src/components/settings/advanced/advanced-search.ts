@@ -65,10 +65,10 @@ export const getAdvancedSearchEntry = createLocalizedCatalog(
         ]
       },
       uninstall: {
-        title: translate('settings.uninstall.title', 'Uninstall Orca Personal'),
+        title: translate('settings.uninstall.title', 'Uninstall Sunshine'),
         description: translate(
           'settings.uninstall.searchDescription',
-          'Remove agent hooks, the orca-personal command, and the local orca serve server.'
+          'Remove agent hooks, the sunshine command, and the local orca serve server.'
         ),
         keywords: [
           ...translateSearchKeyword('settings.uninstall.keywords.uninstall', 'uninstall'),
@@ -79,10 +79,10 @@ export const getAdvancedSearchEntry = createLocalizedCatalog(
         ]
       },
       deleteAccount: {
-        title: translate('settings.deleteAccount.title', 'Delete Orca account'),
+        title: translate('settings.deleteAccount.title', 'Delete Sunshine account'),
         description: translate(
           'settings.deleteAccount.description',
-          'Permanently deletes your Orca account and its cloud data.'
+          'Permanently deletes your Sunshine account and its cloud data.'
         ),
         keywords: [
           ...translateSearchKeyword(

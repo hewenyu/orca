@@ -59,8 +59,8 @@ function OrcaUninstallSummary({
     return (
       <>
         {model.loadFailed
-          ? t('settings.uninstall.loadFailed', 'Orca Personal could not check what it installed.')
-          : t('settings.uninstall.summary.loading', 'Checking what Orca Personal installed…')}
+          ? t('settings.uninstall.loadFailed', 'Sunshine could not check what it installed.')
+          : t('settings.uninstall.summary.loading', 'Checking what Sunshine installed…')}
       </>
     )
   }
@@ -71,7 +71,7 @@ function OrcaUninstallSummary({
         <>
           {t(
             'settings.uninstall.summary.stillInUse',
-            'Some Orca Personal files are still in use, so they stay for now.'
+            'Some Sunshine files are still in use, so they stay for now.'
           )}
         </>
       )
@@ -105,7 +105,7 @@ export function OrcaUninstallPanel({ model }: { model: OrcaUninstallModel }): Re
   const t = useTranslate()
   return (
     <SettingsGroupDisclosure
-      label={t('settings.uninstall.title', 'Uninstall Orca Personal')}
+      label={t('settings.uninstall.title', 'Uninstall Sunshine')}
       summary={<OrcaUninstallSummary model={model} />}
     >
       <div className="divide-y divide-border border-t border-border">

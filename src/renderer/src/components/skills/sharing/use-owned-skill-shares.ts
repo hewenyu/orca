@@ -85,7 +85,7 @@ export function useOwnedSkillShares(): OwnedSkillShares {
       setError(
         translate(
           'auto.components.settings.shareSkills.revokeFailed',
-          'Orca could not revoke this link.'
+          'Sunshine could not revoke this link.'
         )
       )
     } finally {

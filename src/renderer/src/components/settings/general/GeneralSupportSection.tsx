@@ -102,7 +102,7 @@ export function GeneralSupportStarAction(): React.JSX.Element | null {
       disabled={pending}
       aria-label={t(
         'auto.components.settings.GeneralSupportSection.6922c1fa2b',
-        'Star Orca Personal on GitHub'
+        'Star Sunshine on GitHub'
       )}
     >
       {pending ? (

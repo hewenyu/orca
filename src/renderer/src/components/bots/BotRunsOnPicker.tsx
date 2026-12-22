@@ -32,10 +32,10 @@ function computerErrorLabel(blocked: BotCreateHostBlock, updatable: boolean, t: 
       return t('bots.new.validation.computerOffline', 'Offline')
     case 'no-bots':
       return updatable
-        ? t('bots.new.validation.updateOrca', 'Update Orca')
+        ? t('bots.new.validation.updateOrca', 'Update Sunshine')
         : t('bots.new.validation.botsUnavailable', 'Bots unavailable')
     case 'needs-server':
-      return t('bots.new.hostNeedsServer', 'Needs Orca server')
+      return t('bots.new.hostNeedsServer', 'Needs Sunshine server')
   }
 }
 
@@ -92,7 +92,7 @@ export function BotRunsOnPicker({
       ? botCreateDefaultUnavailableHint(hostChoice.defaultUnavailable, t)
       : null) ??
     (otherAccount
-      ? t('bots.new.computerAccountHint', 'Where the bot runs, signed in to Orca as {{account}}.', {
+      ? t('bots.new.computerAccountHint', 'Where the bot runs, signed in to Sunshine as {{account}}.', {
           account: otherAccount
         })
       : null)

@@ -92,7 +92,7 @@ function failedLine(failure: BotToolSignInFailure): string {
       'This sign-in expired. Start again in Orca.'
     )
   }
-  return translate('auth.callback.returnAndTryAgain', 'Return to Orca and try again.')
+  return translate('auth.callback.returnAndTryAgain', 'Return to Sunshine and try again.')
 }
 
 /**
@@ -133,7 +133,7 @@ function outcomePage(failure: BotToolSignInFailure | null): string {
         heading: translate('bots.toolApp.signedIn', 'Signed in'),
         line: translate(
           'auth.callback.closeTabReturnOrca',
-          'You can close this tab and return to Orca.'
+          'You can close this tab and return to Sunshine.'
         )
       })
 }
@@ -246,7 +246,7 @@ export async function serveFlowSignIn(
             kind: 'stray',
             message: translate(
               'auth.callback.nothingToFinish',
-              'Nothing to finish here. Return to Orca.'
+              'Nothing to finish here. Return to Sunshine.'
             )
           }
     },

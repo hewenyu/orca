@@ -20,7 +20,7 @@ import {
 const tempDirs: string[] = []
 
 function makeTempRepo(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'orca-personal-repo-'))
+  const dir = mkdtempSync(join(tmpdir(), 'sunshine-repo-'))
   tempDirs.push(dir)
   return dir
 }

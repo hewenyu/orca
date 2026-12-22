@@ -219,8 +219,8 @@ async function main() {
   console.log('[finalize-mac-release] Verifying app bundle and nested helper signatures...')
   assertSignedWithTeam(appPath, expectedTeamId, { deep: true })
   const requiredNestedApps = [
-    join(appPath, 'Contents', 'Resources', 'Orca Computer Use.app'),
-    join(appPath, 'Contents', 'Resources', 'Orca Menu Bar.app'),
+    join(appPath, 'Contents', 'Resources', 'Sunshine Computer Use.app'),
+    join(appPath, 'Contents', 'Resources', 'Sunshine Menu Bar.app'),
     macTerminalHostPaths(appPath).bundle
   ]
   for (const nested of requiredNestedApps) {

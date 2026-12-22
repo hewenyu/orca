@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
+  ensurePosixDevCliReplayShim,
   isRuntimeStartingDevCliCommand,
   prepareDevCliTerminalWrappers
 } from './dev-cli-terminal-wrapper.mjs'
@@ -116,7 +117,9 @@ describe('dev-cli-terminal-wrapper quoting and shim ownership', { timeout: 60_00
   it("keeps another checkout's profile shim bytes untouched on non-runtime commands and updates them only for runtime-starting commands", () => {
     const profileP = path.join(root, 'profile-p')
     const shimNames =
-      process.platform === 'win32' ? ['orca.cmd', 'orca-dev.cmd'] : ['orca', 'orca-dev']
+      process.platform === 'win32'
+        ? ['sunshine.cmd', 'sunshine-dev.cmd', 'orca.cmd', 'orca-dev.cmd']
+        : ['sunshine', 'sunshine-dev', 'orca', 'orca-dev']
 
     prepareDevCliTerminalWrappers({
       repoRoot: checkoutA.dir,
@@ -206,7 +209,7 @@ describe('dev-cli-terminal-wrapper quoting and shim ownership', { timeout: 60_00
 
       const result = spawnSync(
         'bash',
-        [path.join(userDataBinDir, 'orca-dev'), 'status', '--json'],
+        [path.join(userDataBinDir, 'sunshine-dev'), 'status', '--json'],
         {
           env: {
             PATH: `${path.dirname(nodeExecutable)}${path.delimiter}${process.env.PATH ?? '/usr/bin:/bin'}`,
@@ -223,6 +226,16 @@ describe('dev-cli-terminal-wrapper quoting and shim ownership', { timeout: 60_00
         userData: trickyProfile,
         appExecutable: trickyElectron
       })
+
+      const replayProfile = path.join(root, 'replay-profile')
+      const replayShim = ensurePosixDevCliReplayShim({
+        repoRoot: checkoutA.dir,
+        userDataPath: replayProfile,
+        electronExecutable: path.join(checkoutA.dir, 'Electron')
+      })
+      expect(path.basename(replayShim)).toBe('sunshine-dev')
+      expect(existsSync(replayShim)).toBe(true)
+      expect(existsSync(path.join(replayProfile, 'cli', 'bin', 'orca-dev'))).toBe(true)
     }
   )
 

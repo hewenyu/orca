@@ -63,7 +63,7 @@ describe('Phase 1 stripped surface policy', () => {
 
   it('produces actionable refusal messages for stripped surfaces', () => {
     expect(remoteDispatchDisabledMessage('build-box')).toContain('--on build-box')
-    expect(remotePairingDisabledMessage()).toContain('Orca Personal Phase 1')
+    expect(remotePairingDisabledMessage()).toContain('Sunshine Phase 1')
     expect(embeddedBrowserDisabledMessage()).toContain('Embedded Browser')
     expect(aiProviderAccountsDisabledMessage()).toContain('AI Provider Account Management')
     expect(mcpManagementDisabledMessage()).toContain('MCP server management')

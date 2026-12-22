@@ -147,7 +147,7 @@ export default function OnboardingFlow({
           role="dialog"
           aria-label={t(
             'auto.components.onboarding.OnboardingFlow.277ba45540',
-            'Orca Personal onboarding'
+            'Sunshine onboarding'
           )}
           aria-modal="true"
           data-onboarding-modal
@@ -166,7 +166,7 @@ export default function OnboardingFlow({
                   className="h-7 w-auto shrink-0 invert dark:invert-0"
                 />
                 <span>
-                  {t('auto.components.onboarding.OnboardingFlow.a249f81538', 'Orca Personal')}
+                  {t('auto.components.onboarding.OnboardingFlow.a249f81538', 'Sunshine')}
                 </span>
               </div>
               <OnboardingLanguageSwitcher
@@ -190,7 +190,7 @@ export default function OnboardingFlow({
                 <div className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
                   {t(
                     'auto.components.onboarding.OnboardingFlow.1b5e182e9f',
-                    'Welcome to Orca Personal'
+                    'Welcome to Sunshine'
                   )}
                 </div>
               )}

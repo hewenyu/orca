@@ -65,7 +65,7 @@ function Scene({ chatWidth = 300 }: { chatWidth?: number }): React.JSX.Element {
             github.com/organizations/stablyai/settings/installations
           </div>
           <div className="grid flex-1 place-items-center text-sm text-muted-foreground">
-            GitHub&apos;s install page (Orca browser pane)
+            GitHub&apos;s install page (Sunshine browser pane)
           </div>
         </div>
       </div>

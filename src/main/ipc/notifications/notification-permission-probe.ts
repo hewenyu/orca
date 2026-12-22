@@ -38,10 +38,10 @@ export function probeNotificationDelivery(): Promise<NotificationDeliveryProbeRe
   permissionDialogTriggeredThisSession = true
 
   const probe = new Notification({
-    title: translateMain('notifications.test.title', 'Orca Personal notifications are on'),
+    title: translateMain('notifications.test.title', 'Sunshine notifications are on'),
     body: translateMain(
       'notifications.permissionProbe.body',
-      'Orca Personal will alert you when agents finish or terminals need attention.'
+      'Sunshine will alert you when agents finish or terminals need attention.'
     ),
     silent: true
   })

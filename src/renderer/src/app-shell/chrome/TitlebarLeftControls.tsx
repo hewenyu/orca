@@ -190,10 +190,10 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
             <ContextMenuTrigger asChild>
               <div
                 className="titlebar-app-name"
-                aria-label={t('auto.App.5096cbbc86', 'Orca Personal')}
+                aria-label={t('auto.App.5096cbbc86', 'Sunshine')}
               >
                 <span className="titlebar-app-name-main">
-                  {t('auto.App.5096cbbc86', 'Orca Personal')}
+                  {t('auto.App.5096cbbc86', 'Sunshine')}
                 </span>
               </div>
             </ContextMenuTrigger>

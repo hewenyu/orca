@@ -28,7 +28,7 @@ describe('verify-macos-release-env', () => {
     const result = validateMacosReleaseEnv({
       CSC_KEYCHAIN: '/tmp/kiln-job.keychain-db',
       APPLE_KEYCHAIN: '/tmp/kiln-job.keychain-db',
-      APPLE_KEYCHAIN_PROFILE: 'orca-notary',
+      APPLE_KEYCHAIN_PROFILE: 'sunshine-notary',
       APPLE_TEAM_ID: 'TEAM123456'
     })
     expect(result).toEqual({
@@ -58,7 +58,7 @@ describe('verify-macos-release-env', () => {
   it('rejects APPLE_ID without APPLE_APP_SPECIFIC_PASSWORD even when APPLE_KEYCHAIN_PROFILE is set', () => {
     const result = validateMacosReleaseEnv({
       CSC_KEYCHAIN: '/tmp/kiln-job.keychain-db',
-      APPLE_KEYCHAIN_PROFILE: 'orca-notary',
+      APPLE_KEYCHAIN_PROFILE: 'sunshine-notary',
       APPLE_ID: 'dev@example.com',
       APPLE_TEAM_ID: 'TEAM123456'
     })
@@ -189,7 +189,7 @@ describe('macos-signing-identity', () => {
       CSC_NAME: 'Cloud Owner (CLOUD99999)',
       KILN_KEYCHAIN: '/fixture/release.keychain-db',
       APPLE_KEYCHAIN: '/fixture/release.keychain-db',
-      APPLE_KEYCHAIN_PROFILE: 'orca-notary',
+      APPLE_KEYCHAIN_PROFILE: 'sunshine-notary',
       APPLE_TEAM_ID: 'CLOUD99999',
       ORCA_MAC_RELEASE: '1',
       ORCA_LOCAL_SIGN_IDENTITY: 'Developer ID Application: Local Dev (LOCAL12345)'
@@ -303,7 +303,7 @@ describe('macos-signing-identity', () => {
 
     const args = buildMacCodesignArgs({
       identity: 'Developer ID Application: Target Owner (TEAM123456)',
-      targetPath: '/tmp/Orca Personal.app',
+      targetPath: '/tmp/Sunshine.app',
       isMacRelease: true,
       keychainFile: '/tmp/kiln.keychain-db',
       entitlements: '/tmp/entitlements.plist',
@@ -321,7 +321,7 @@ describe('macos-signing-identity', () => {
       '--timestamp',
       '--entitlements',
       '/tmp/entitlements.plist',
-      '/tmp/Orca Personal.app'
+      '/tmp/Sunshine.app'
     ])
     expect(resolveMacKeychainPath(null, { CSC_KEYCHAIN: '/tmp/k.keychain-db' })).toBe(
       '/tmp/k.keychain-db'

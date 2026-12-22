@@ -19,7 +19,7 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
     ),
     description: translate(
       'auto.components.settings.ExperimentalPane.nativeChat.resumeCopy',
-      'Resume chats that were working when Orca quit or updated.'
+      'Resume chats that were working when Sunshine quit or updated.'
     ),
     keywords: [
       ...translateSearchKeyword('components.settings.nativeChat.resumeSearchUpdate', 'update'),
@@ -34,7 +34,7 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
     ),
     description: translate(
       'components.settings.nativeChat.usageLimitContinueCopy',
-      'When the limit resets at a known time, Orca asks the agent to resume with the same models, including for subagents.'
+      'When the limit resets at a known time, Sunshine asks the agent to resume with the same models, including for subagents.'
     ),
     keywords: [
       ...translateSearchKeyword(
@@ -134,7 +134,7 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
     title: translate('components.settings.nativeChat.linkPreviewsTitle', 'Link previews'),
     description: translate(
       'components.settings.nativeChat.linkPreviewsCopy',
-      'Hover over web links in chat or the terminal to preview them. The site can see Orca’s request.'
+      'Hover over web links in chat or the terminal to preview them. The site can see Sunshine’s request.'
     ),
     keywords: [
       ...translateSearchKeyword(

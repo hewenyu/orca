@@ -12,7 +12,8 @@ export function menuBarBuildIdentity(repoRoot) {
   for (const file of [
     'native/menu-bar-macos/main.swift',
     'config/scripts/native-build/macos/build-menu-bar-macos.mjs',
-    'config/scripts/native-build/macos/swift-cli-helper-macos.mjs'
+    'config/scripts/native-build/macos/swift-cli-helper-macos.mjs',
+    'src/shared/app-lifecycle/identity/personal-brand.json'
   ]) {
     hash.update(readFileSync(path.join(repoRoot, file)))
   }
@@ -25,7 +26,7 @@ export function menuBarAppFiles(appPath) {
 
 export function buildDevMenuBarApp(parentAppPath, parentBundleId) {
   buildMenuBarApp({
-    appPath: path.join(parentAppPath, 'Contents/Resources/Orca Menu Bar.app'),
+    appPath: path.join(parentAppPath, 'Contents/Resources/Sunshine Menu Bar.app'),
     bundleId: `${parentBundleId}.menu-bar`,
     singleArch: true
   })
@@ -40,7 +41,7 @@ export function buildMenuBarApp({
     return
   }
   const root = path.resolve(import.meta.dirname, '../../../..')
-  appPath ??= path.join(root, 'native/menu-bar-macos/.build/release/Orca Menu Bar.app')
+  appPath ??= path.join(root, 'native/menu-bar-macos/.build/release/Sunshine Menu Bar.app')
   const version = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version.split(
     /[+-]/
   )[0]

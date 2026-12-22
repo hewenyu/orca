@@ -101,7 +101,7 @@ export async function executeBundledSkillsOnTarget(
   }
   const pairing = captureRuntimeTargetPairing(target)
   if (!(await supportsSelectedNames(target.environmentId, request.names))) {
-    throw new Error('Update Orca on the server to install renamed Orca skills.')
+    throw new Error('Update Sunshine on the server to install renamed Sunshine skills.')
   }
   return callRuntimeRpc<BundledSkillInstallResult>(
     pairing.target,

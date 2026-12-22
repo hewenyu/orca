@@ -20,7 +20,7 @@ const run: GoogleSetupRun = {
 
 const chatter = (
   <div className="my-3 space-y-2 text-sm text-muted-foreground">
-    <p>The key is in Orca. Your sign-in is the last step.</p>
+    <p>The key is in Sunshine. Your sign-in is the last step.</p>
     <p>…the conversation carries on here…</p>
   </div>
 )

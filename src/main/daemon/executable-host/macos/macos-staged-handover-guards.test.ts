@@ -45,12 +45,27 @@ describe('macOS staged handover guards', () => {
     expect(
       isMacLaunchdIncumbentIdentity(
         {
+          spawnerExecPath:
+            '/Applications/Sunshine.app/Contents/Helpers/Sunshine Agents.app/Contents/MacOS/Sunshine Agents'
+        },
+        userDataPath
+      )
+    ).toBe(true)
+    expect(
+      isMacLaunchdIncumbentIdentity(
+        {
           spawnerExecPath: `${userDataPath}/daemon-host/macos/terminal-host-abc/custom`
         },
         userDataPath
       )
     ).toBe(true)
 
+    expect(
+      isMacLaunchdIncumbentIdentity(
+        { spawnerExecPath: '/Applications/Sunshine.app/Contents/MacOS/Sunshine' },
+        userDataPath
+      )
+    ).toBe(false)
     expect(
       isMacLaunchdIncumbentIdentity(
         { spawnerExecPath: '/Applications/Orca.app/Contents/MacOS/Orca' },

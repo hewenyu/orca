@@ -10,7 +10,7 @@ export function openAntigravitySignInSettings(host: RuntimeClientTarget | undefi
     toast.info(
       translate(
         'accounts.antigravity.signInViaCliOnly',
-        'AI Provider Account Management is disabled in Orca Personal. Sign in directly using the agy CLI.'
+        'AI Provider Account Management is disabled in Sunshine. Sign in directly using the agy CLI.'
       )
     )
     return

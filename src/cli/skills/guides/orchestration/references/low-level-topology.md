@@ -1,7 +1,7 @@
 # Low-level topology (Layer 1 Dictator only)
 
 Only the **Layer 1 Dictator** may run `dispatch` or `worker-start`. Dispatched
-Layer 2 workers are refused under Orca Personal's strict two-layer topology.
+Layer 2 workers are refused under Sunshine's strict two-layer topology.
 
 ```text
 ORCA terminal create --worktree active --title <task_name> --command "<agent_command>" --json
@@ -9,7 +9,7 @@ ORCA terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
 ORCA orchestration dispatch --task <task_id> --to <handle> --inject
 ```
 
-To give a Task to a terminal or chat Orca did not start:
+To give a Task to a terminal or chat Sunshine did not start:
 
 ```text
 ORCA orchestration worker-start --task <task_id> --terminal <handle> --json

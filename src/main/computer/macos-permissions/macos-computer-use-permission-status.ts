@@ -44,7 +44,7 @@ async function getComputerUsePermissionStatusAsync(
   const unavailableReason = resolveComputerUseHelperUnavailableReason()
   if (!helperAppPath || !executablePath || unavailableReason) {
     return createUnavailablePermissionStatus(
-      unavailableReason ?? 'Orca Computer Use.app was not found',
+      unavailableReason ?? 'Sunshine Computer Use.app was not found',
       helperAppPath
     )
   }
@@ -67,7 +67,7 @@ async function getComputerUsePermissionStatusAsync(
 export function resolveComputerUseHelperUnavailableReason(): string | null {
   const helperAppPath = resolveMacOSComputerUseAppPath()
   if (!helperAppPath) {
-    return 'Orca Computer Use.app was not found'
+    return 'Sunshine Computer Use.app was not found'
   }
   if (!resolveMacOSComputerUseExecutablePath()) {
     return `${helperAppPath}/Contents/MacOS/orca-computer-use-macos was not found`

@@ -69,7 +69,7 @@ export const TERMINAL_SEND_METHODS = [
           if (!isOwnTerminal) {
             throw new OrchestrationError(
               TWO_LAYER_TOPOLOGY_VIOLATION_CODE,
-              `Orca Personal forbids Layer 2 workers from writing to another terminal (${params.terminal}). Report directly to your Layer 1 Dictator (run:${workerDispatch.run_id}).`,
+              `Sunshine forbids Layer 2 workers from writing to another terminal (${params.terminal}). Report directly to your Layer 1 Dictator (run:${workerDispatch.run_id}).`,
               { effectsApplied: false }
             )
           }

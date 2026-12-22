@@ -1,5 +1,5 @@
 {
-  "//": "Word ceilings for Orca Personal standing documents, checked by scripts/governance/verify-doc-budgets.mjs. Exact paths override globs; among matching globs, the lowest ceiling wins.",
+  "//": "Word ceilings for Sunshine standing documents, checked by scripts/governance/verify-doc-budgets.mjs. Exact paths override globs; among matching globs, the lowest ceiling wins.",
   "README.md": 1200,
   "AGENTS.md": 600,
   "docs/AGENTS.md": 400,

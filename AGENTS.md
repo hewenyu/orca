@@ -1,12 +1,12 @@
-# Orca Personal — Standing Orders
+# Sunshine — Standing Orders
 
-Orca Personal (`hewenyu/orca`) is a fork of `stablyai/orca` focused on a strict two-layer dictator multi-agent IDE. See [architecture](docs/architecture.md) and [packaging & sync](docs/packaging-and-sync.md).
+Sunshine (`hewenyu/orca`) is a fork of `stablyai/orca` focused on a strict two-layer dictator multi-agent IDE. See [architecture](docs/architecture.md) and [packaging & sync](docs/packaging-and-sync.md).
 
 ## Fork, Branch, and Brand
 
 - Keep `main` as a clean mirror of `upstream/main`; cut all feature branches from `personal` and open all PRs against `personal`. Sync selected upstream fixes into `personal` via `git cherry-pick`.
-- Never hardcode `com.stablyai.orca` or `Orca` for fork identity; read [personal-brand.json](src/shared/app-lifecycle/identity/personal-brand.json) (`Orca Personal` / `com.hewenyu.orca.personal`) ([note](.agents/notes/implemented/architecture/2026-12-21-orca-personal-fork-identity-and-branch-model.md)).
-- `docs/` is Orca Personal's unified documentation tree; upstream-only docs live archived under `docs/archive/upstream/` ([note](.agents/notes/implemented/process/2026-12-22-dsh-osc-doc-consolidation-and-unslop.md)).
+- Never hardcode `com.stablyai.orca`, `Orca`, or legacy `Orca Personal` for fork identity; read [personal-brand.json](src/shared/app-lifecycle/identity/personal-brand.json) (`Sunshine` / `com.hewenyu.sunshine`) ([note](.agents/notes/implemented/architecture/2026-12-22-rebrand-to-sunshine.md)).
+- `docs/` is Sunshine's unified documentation tree; upstream-only docs live archived under `docs/archive/upstream/` ([note](.agents/notes/implemented/process/2026-12-22-dsh-osc-doc-consolidation-and-unslop.md)).
 
 ## Governance (`dsh-osc`) and Audit Loop
 

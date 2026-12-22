@@ -75,7 +75,7 @@ export const CheckParams = lazyZodSchema(() =>
       compatibilityAck: OptionalString,
       compatibilityQuestionAck: OptionalString,
       compatibilityCliCommand: z
-        .enum(['orca', 'orca-ide', 'orca-dev', 'orca-personal', 'orca-personal-dev'])
+        .enum(['orca', 'orca-ide', 'orca-dev', 'sunshine', 'sunshine-dev'])
         .optional(),
       run: OptionalString,
       wait: OptionalBoolean,
@@ -208,9 +208,9 @@ export const AskParams = lazyZodSchema(() =>
       from: OptionalString,
       run: OptionalString,
       compatibilityCliCommand: z
-        .enum(['orca', 'orca-ide', 'orca-dev', 'orca-personal', 'orca-personal-dev'])
+        .enum(['orca', 'orca-ide', 'orca-dev', 'sunshine', 'sunshine-dev'])
         .optional(),
-      compatibilityWindowsCommand: z.enum(['orca', 'orca-ide', 'orca-personal']).optional()
+      compatibilityWindowsCommand: z.enum(['orca', 'orca-ide', 'sunshine']).optional()
     })
     .superRefine((params, ctx) => {
       if ((params.question ? 1 : 0) + (params.resume ? 1 : 0) !== 1) {

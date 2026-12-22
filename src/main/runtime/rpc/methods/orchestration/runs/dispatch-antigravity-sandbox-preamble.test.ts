@@ -533,7 +533,7 @@ describe('orchestration.dispatch Antigravity sandbox bypass preamble', () => {
     expect(dev).not.toContain(`Run \`${PERSONAL_BRAND.devCliCommandName}\` commands`)
   })
 
-  it('enforces Orca Personal Layer 2 rules, preserves the status prefix, and omits sub-dispatch and remote pairing copy', () => {
+  it('enforces Sunshine Layer 2 rules, preserves the status prefix, and omits sub-dispatch and remote pairing copy', () => {
     const preamble = buildDispatchPreamble({
       taskId: 'task_l2',
       dispatchId: 'ctx_l2',
@@ -547,7 +547,7 @@ describe('orchestration.dispatch Antigravity sandbox bypass preamble', () => {
 
     expect(preamble.startsWith(ORCA_DISPATCH_STATUS_PREAMBLE_PREFIX)).toBe(true)
     expect(preamble).toContain(
-      'Do NOT call Orca (`worker-start`, `run-create`, `run-use`, `dispatch`, `agent launch`, `agent send`) to spawn Layer 3 workers or message sibling workers; report exclusively to your Layer 1 Dictator.'
+      'Do NOT call Sunshine (`worker-start`, `run-create`, `run-use`, `dispatch`, `agent launch`, `agent send`) to spawn Layer 3 workers or message sibling workers; report exclusively to your Layer 1 Dictator.'
     )
     expect(preamble).toContain(
       "You MAY freely use your harness's own native internal subagents inside this Layer 2 task as a black-box implementation while remaining solely responsible for the final deliverable back to your Layer 1 Dictator."

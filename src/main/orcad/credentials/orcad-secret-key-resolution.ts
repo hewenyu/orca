@@ -116,7 +116,7 @@ async function loadStoredRecord(
 ): Promise<StoreState | 'reload'> {
   if (stored.backend === 'os-keyring') {
     if (!PERSONAL_PHASE1_SURFACES.osKeychainIntegration) {
-      return context.unavailable('OS keyring integration is disabled in Orca Personal')
+      return context.unavailable('OS keyring integration is disabled in Sunshine')
     }
     // Serialize concurrent key migrations.
     // Retry beyond the bounded keyring read budget.

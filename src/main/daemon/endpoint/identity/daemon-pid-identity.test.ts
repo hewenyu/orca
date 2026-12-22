@@ -66,7 +66,7 @@ describe('commandLineMatchesDaemon', () => {
     ).toBe(true)
     expect(
       commandLineMatchesDaemon(
-        `/Applications/Orca Agents.app/Contents/Resources/bin/orca-terminal-host --socket /tmp/daemon-v65.sock --token /tmp/daemon-v65.token`,
+        `/Applications/Sunshine Agents.app/Contents/Resources/bin/orca-terminal-host --socket /tmp/daemon-v65.sock --token /tmp/daemon-v65.token`,
         '/tmp/daemon-v65.sock',
         '/tmp/daemon-v65.token'
       )

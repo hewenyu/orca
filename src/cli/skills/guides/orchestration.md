@@ -1,13 +1,13 @@
 ---
 name: orchestration
 description: >-
-  Run work in separate Orca Personal Layer 2 worker agents and get their results
+  Run work in separate Sunshine Layer 2 worker agents and get their results
   back under a strict two-layer topology (Layer 1 Sole Dictator -> Layer 2
-  Workers). Use when the user invokes /orchestration, asks for Orca workers or
+  Workers). Use when the user invokes /orchestration, asks for Sunshine workers or
   supervision (monitor, task DAGs, ask/reply, decision gates), or asks to split,
   parallelize, or fan out code changes across agents, Agent Slots, worktrees, or
   branches. Also use when the work needs a specific supported agent
-  (`antigravity`/`agy`, `claude`, `codex`) or its own local Orca workspace, or
+  (`antigravity`/`agy`, `claude`, `codex`) or its own local Sunshine workspace, or
   when you are a dispatched Layer 2 worker (a prompt with Task and Dispatch IDs:
   ask, worker_done). Harness-native internal subagents remain allowed for Layer
   1 in-workspace research and inside a single Layer 2 worker task. Use
@@ -15,23 +15,23 @@ description: >-
   shell commands, and worktree management.
 ---
 
-# Orca Personal Orchestration
+# Sunshine Orchestration
 
 If your prompt has a preamble with Task and Dispatch IDs, you are a **Layer 2
 worker**: follow the preamble. To ask the Layer 1 Dictator, run `ask`, then end
-your turn; Orca wakes you with the answer. Report completion with `worker_done`.
-Layer 2 workers cannot call Orca orchestration to launch other workers or message
+your turn; Sunshine wakes you with the answer. Report completion with `worker_done`.
+Layer 2 workers cannot call Sunshine orchestration to launch other workers or message
 sibling workers. To hand work off with nothing expected back (Layer 1 / operator
 only), use `orca-cli`. If asked, quote the settings line or report unknown. Never
 infer effort from numeric `reasoning_effort`.
 
-## Orca Personal Architecture
+## Sunshine Architecture
 
-1. **Strict Two-Layer Orca Topology**: Every orchestration run has exactly two
-   Orca layers — a **Layer 1 Sole Dictator** and **Layer 2 Frontline Workers**.
-   - Only Layer 1 may call Orca orchestration (`worker-start`, `run-create`,
+1. **Strict Two-Layer Sunshine Topology**: Every orchestration run has exactly two
+   Sunshine layers — a **Layer 1 Sole Dictator** and **Layer 2 Frontline Workers**.
+   - Only Layer 1 may call Sunshine orchestration (`worker-start`, `run-create`,
      `run-use`, `task-create`, `dispatch`, `agent launch`).
-   - Layer 2 workers cannot spawn Layer 3 Orca workers or message sibling workers.
+   - Layer 2 workers cannot spawn Layer 3 Sunshine workers or message sibling workers.
    - Mail from Layer 2 is **star-only** back to the Layer 1 Dictator. `agent send`
      is refused for Layer 2 workers.
    - A worker's Layer 2 identity persists even after `worker_done`, so completed
@@ -42,7 +42,7 @@ infer effort from numeric `reasoning_effort`.
    Those subagents stay an internal detail; the Layer 2 worker remains solely
    responsible for reporting its deliverable back to the Layer 1 Dictator.
 3. **3 Supported Agents & Same-Harness Multi-Instance Decoupling**: Only three
-   agent harnesses are supported in Orca Personal:
+   agent harnesses are supported in Sunshine:
    - `antigravity` (`agy`)
    - `claude` (Claude Code)
    - `codex` (Codex)
@@ -83,7 +83,7 @@ that file unchanged. Never retry on your own or with a new ID.
 ORCA orchestration worker-start --spec "<task>" --worktree current --agent <agent>
 ```
 
-`<agent>` must be one of the 3 supported Orca Personal agent ids:
+`<agent>` must be one of the 3 supported Sunshine agent ids:
 `antigravity` (`agy`), `claude`, or `codex` — whichever the user or Agent Slot
 binding specifies (otherwise the agent you are running as). `worker-start` does
 not check that the CLI is installed; a missing one fails as an `agent_readiness`
@@ -94,8 +94,8 @@ timeout.
   another, so start each group from one shell command: load
   `references/parallel-start.md` for the POSIX and PowerShell forms. Then **end
   your turn**. "Report back" and "tell me when it's done" still mean end your
-  turn; Orca wakes you and you report then.
-- If a receipt has `next`, follow it. When Orca has nothing for you, end your
+  turn; Sunshine wakes you and you report then.
+- If a receipt has `next`, follow it. When Sunshine has nothing for you, end your
   turn.
 - `--worktree current` uses your local workspace (folder projects stay in
   `current` or an existing workspace selector; `new-child` and `new-top-level`
@@ -128,7 +128,7 @@ timeout.
   in any state. If the provider accepts input mid-turn, mail can steer a busy
   chat without stopping it. Otherwise mail waits for the turn to end.
   A finished or closed worker you started in this Run can take direct follow-up
-  work too instead of starting a second worker with `worker-start`: Orca
+  work too instead of starting a second worker with `worker-start`: Sunshine
   continues it in place or reopens its saved conversation/thread as a follow-up
   Task that reports with `worker_done`. Use the default `--type status` (or
   `dispatch`/`handoff`), not `--type question` (which refuses finished workers);
@@ -163,16 +163,16 @@ timeout.
 Never:
 
 - Poll or run watch scripts: a script's plain `check` takes your mail, so it is
-  hidden from you and Orca has nothing to wake you with. Orca wakes you.
+  hidden from you and Sunshine has nothing to wake you with. Sunshine wakes you.
 - Steer or read through a worker's terminal: a worker may be a chat with none.
   Use `send` to steer and
   `ORCA orchestration worker-read --dispatch <dispatch_id>` to read its recent
   output; both work for every worker.
 - Make checkouts yourself; let `worker-start` create a worker's workspace.
-- Attempt to launch Layer 3 Orca workers or message sibling workers from inside a
+- Attempt to launch Layer 3 Sunshine workers or message sibling workers from inside a
   Layer 2 worker session.
 
-## When Orca Wakes You
+## When Sunshine Wakes You
 
 - In a chat, each message arrives whole as its own message: act on it. A wake
   that names a `check` command (a terminal, or one message too large for a chat

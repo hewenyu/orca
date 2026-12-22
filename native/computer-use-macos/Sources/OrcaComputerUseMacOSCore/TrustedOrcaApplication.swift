@@ -1,8 +1,8 @@
 /// Bundle ids of the apps whose computer-use sidecar may drive this helper.
 public enum TrustedOrcaApplication {
-    private static let releaseBundleId = "com.hewenyu.orca.personal"
-    private static let devBundleId = "com.hewenyu.orca.personal.dev"
-    private static let worktreeDevBundleIdPrefix = "com.hewenyu.orca.personal.dev."
+    private static let releaseBundleId = "com.hewenyu.sunshine"
+    private static let devBundleId = "com.hewenyu.sunshine.dev"
+    private static let worktreeDevBundleIdPrefix = "com.hewenyu.sunshine.dev."
     private static let electronDevBundleId = "com.github.Electron"
 
     public static func isTrusted(bundleId: String) -> Bool {

@@ -310,8 +310,8 @@ describe('readWindowsManagedPolicy native fallback when reg.exe is blocked or sl
 
   it('isolates Windows policy subkeys to the fork vendor and app identity', () => {
     expect(WINDOWS_MANAGED_POLICY_VENDOR_SUBKEY).toBe('Hewenyu')
-    expect(WINDOWS_MANAGED_POLICY_APP_SUBKEY).toBe('OrcaPersonal')
-    expect(WINDOWS_MANAGED_POLICY_REG_KEY).toBe('HKLM\\SOFTWARE\\Policies\\Hewenyu\\OrcaPersonal')
+    expect(WINDOWS_MANAGED_POLICY_APP_SUBKEY).toBe('Sunshine')
+    expect(WINDOWS_MANAGED_POLICY_REG_KEY).toBe('HKLM\\SOFTWARE\\Policies\\Hewenyu\\Sunshine')
   })
 
   it('fails closed when both reg.exe and the native registry are unavailable', async () => {

@@ -2,7 +2,7 @@
 
 Only the **Layer 1 Dictator** may launch Layer 2 workers (Layer 2 workers are
 refused from calling `worker-start`). `<agent>` must be one of the 3 supported
-Orca Personal agents: `antigravity` (`agy`), `claude`, or `codex`. Multiple
+Sunshine agents: `antigravity` (`agy`), `claude`, or `codex`. Multiple
 concurrent instances of the same harness (for example, several `antigravity` or
 `codex` workers) run with isolated sessions and runtime state.
 

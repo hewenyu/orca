@@ -161,7 +161,7 @@ export function UpdateStatusRow({
           )}
         >
           <span className="shrink-0">
-            {t('settings.general.about.version', 'Orca Personal {{version}}', {
+            {t('settings.general.about.version', 'Sunshine {{version}}', {
               version: version.semver
             })}
           </span>
@@ -396,7 +396,7 @@ function UpdateStatusAction({
           className="h-7"
           onClick={() => void window.api.app.quit().catch(console.error)}
         >
-          {t('updates.installOnQuit.quit', 'Quit Orca Personal')}
+          {t('updates.installOnQuit.quit', 'Quit Sunshine')}
         </Button>
       )
   }

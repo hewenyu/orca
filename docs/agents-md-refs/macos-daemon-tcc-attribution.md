@@ -1,6 +1,6 @@
 # macOS terminal permissions across updates
 
-> **Orca Personal note:** Orca Personal substitutes [`personal-brand.json`](../../src/shared/app-lifecycle/identity/personal-brand.json) bundle identifiers (`com.hewenyu.orca.personal`, `Orca Personal.app`) wherever this upstream reference names `com.stablyai.orca` or `Orca.app`.
+> **Sunshine note:** Sunshine substitutes [`personal-brand.json`](../../src/shared/app-lifecycle/identity/personal-brand.json) bundle identifiers (`com.hewenyu.sunshine`, `Sunshine.app`, `Contents/Helpers/Sunshine Agents.app`) wherever this upstream reference names `com.stablyai.orca`, `Orca.app`, or `Orca Agents.app`.
 
 Read this before changing how the packaged macOS terminal daemon is launched, copied or cleaned
 up, or before treating a missing executable as a permission denial. Background: issue

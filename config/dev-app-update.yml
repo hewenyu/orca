@@ -1,4 +1,4 @@
 provider: github
 owner: hewenyu
 repo: orca
-updaterCacheDirName: orca-personal-updater
+updaterCacheDirName: sunshine-updater

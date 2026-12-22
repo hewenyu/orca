@@ -22,16 +22,16 @@ export type OrchestrationCliCommand =
   | 'orca'
   | 'orca-dev'
   | 'orca-ide'
-  | 'orca-personal'
-  | 'orca-personal-dev'
+  | 'sunshine'
+  | 'sunshine-dev'
 
 export function isOrchestrationCliCommand(value: string): value is OrchestrationCliCommand {
   return (
     value === 'orca' ||
     value === 'orca-dev' ||
     value === 'orca-ide' ||
-    value === 'orca-personal' ||
-    value === 'orca-personal-dev'
+    value === 'sunshine' ||
+    value === 'sunshine-dev'
   )
 }
 
@@ -39,7 +39,7 @@ export const DEV_ORCHESTRATION_CLI_COMMAND: OrchestrationCliCommand = isOrchestr
   PERSONAL_BRAND.devCliCommandName
 )
   ? PERSONAL_BRAND.devCliCommandName
-  : 'orca-personal-dev'
+  : 'sunshine-dev'
 
 export function runtimeOrchestrationCliCommand(): OrchestrationCliCommand | undefined {
   return hasAppEnvironment() && !getAppEnvironment().isPackaged()

@@ -13,8 +13,8 @@ export const RELEASE_CHANNEL_LABELS: Readonly<Record<ReleaseChannel, string>> = 
 }
 
 /** Keep dev tags out of the 10-entry main releases feed, where hourlies would evict stable/RC updates. */
-export const HOURLY_RELEASE_REPO = `${PERSONAL_BRAND.publishOwner}/orca-personal-hourly`
-export const ADHOC_RELEASE_REPO = `${PERSONAL_BRAND.publishOwner}/orca-personal-adhoc`
+export const HOURLY_RELEASE_REPO = `${PERSONAL_BRAND.publishOwner}/sunshine-hourly`
+export const ADHOC_RELEASE_REPO = `${PERSONAL_BRAND.publishOwner}/sunshine-adhoc`
 export const MAIN_RELEASE_REPO = PERSONAL_BRAND.releaseRepo
 
 /** The dev channels, each published to its own repo rather than the main one. */

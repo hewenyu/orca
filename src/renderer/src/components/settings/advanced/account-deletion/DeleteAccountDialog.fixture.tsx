@@ -69,7 +69,7 @@ const UNINSTALL_PREVIEW_MODEL: OrcaUninstallModel = {
       detail: null
     },
     otherOrcaBuildName: null,
-    appPath: '/Applications/Orca.app',
+    appPath: '/Applications/Sunshine.app',
     removeAppCommand: null
   },
   loadFailed: false,
@@ -119,7 +119,7 @@ export const advancedSection = defineFixture({
       <SettingsGroup title="Uninstall">
         <OrcaUninstallPanel model={UNINSTALL_PREVIEW_MODEL} />
       </SettingsGroup>
-      <SettingsGroup title="Orca account">
+      <SettingsGroup title="Sunshine account">
         <DeleteAccountSection />
       </SettingsGroup>
     </div>

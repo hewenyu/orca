@@ -52,9 +52,9 @@ describe('acpSessionOpenFields', () => {
     expect(antigravityOrcaHostSessionMeta(WITHOUT_APPEND)).toBeUndefined()
   })
 
-  it('describes Orca Personal desktop UI without mobile UI wording', () => {
+  it('describes Sunshine desktop UI without mobile UI wording', () => {
     expect(ANTIGRAVITY_ORCA_HOST_PROMPT).toContain(
-      'This session runs inside Orca Personal (desktop UI), not a plain terminal.'
+      'This session runs inside Sunshine (desktop UI), not a plain terminal.'
     )
     expect(ANTIGRAVITY_ORCA_HOST_PROMPT).not.toContain('mobile UI')
   })

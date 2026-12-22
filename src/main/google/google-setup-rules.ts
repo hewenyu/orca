@@ -37,7 +37,7 @@ export function startMode(
   if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
     if (asked === 'do-it-for-me' || asked === 'guide-here') {
       throw new GoogleSetupError(
-        'Orca Personal has no embedded browser; use --mode guide-browser so your owner uses their own browser.'
+        'Sunshine has no embedded browser; use --mode guide-browser so your owner uses their own browser.'
       )
     }
     return asked ?? 'guide-browser'
@@ -128,7 +128,7 @@ export function recordAnswer(
       }
       if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser && mode !== 'guide-browser') {
         throw new GoogleSetupError(
-          'Orca Personal has no embedded browser; choose guide-browser so your owner uses their own browser.'
+          'Sunshine has no embedded browser; choose guide-browser so your owner uses their own browser.'
         )
       }
       if (actor === 'bot' && mode === 'do-it-for-me' && run.mode !== 'do-it-for-me') {
@@ -157,7 +157,7 @@ export function recordAnswer(
       } else if (first === 'take-over') {
         if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
           throw new GoogleSetupError(
-            'Orca Personal has no embedded browser; Take over from here is unavailable.'
+            'Sunshine has no embedded browser; Take over from here is unavailable.'
           )
         }
         if (actor === 'bot') {

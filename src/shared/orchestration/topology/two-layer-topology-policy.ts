@@ -53,7 +53,7 @@ export function evaluateTwoLayerSendPolicy(input: {
     return {
       allowed: false,
       code: TWO_LAYER_TOPOLOGY_VIOLATION_CODE,
-      message: `Orca Personal forbids Layer 2 group broadcasts (${target}). Report directly to your Layer 1 Dictator (run:${senderWorker.runId}).`
+      message: `Sunshine forbids Layer 2 group broadcasts (${target}). Report directly to your Layer 1 Dictator (run:${senderWorker.runId}).`
     }
   }
 
@@ -61,7 +61,7 @@ export function evaluateTwoLayerSendPolicy(input: {
     return {
       allowed: false,
       code: TWO_LAYER_TOPOLOGY_VIOLATION_CODE,
-      message: `Orca Personal forbids Layer 2 worker-to-worker messaging (${target}). Report directly to your Layer 1 Dictator (run:${senderWorker.runId}).`
+      message: `Sunshine forbids Layer 2 worker-to-worker messaging (${target}). Report directly to your Layer 1 Dictator (run:${senderWorker.runId}).`
     }
   }
 
@@ -69,7 +69,7 @@ export function evaluateTwoLayerSendPolicy(input: {
     return {
       allowed: false,
       code: TWO_LAYER_TOPOLOGY_VIOLATION_CODE,
-      message: `Orca Personal forbids Layer 2 side-channel messaging (${target}). Report directly to your Layer 1 Dictator (run:${senderWorker.runId}).`
+      message: `Sunshine forbids Layer 2 side-channel messaging (${target}). Report directly to your Layer 1 Dictator (run:${senderWorker.runId}).`
     }
   }
 
@@ -99,7 +99,7 @@ export function evaluateTwoLayerSendPolicy(input: {
   return {
     allowed: false,
     code: TWO_LAYER_TOPOLOGY_VIOLATION_CODE,
-    message: `Orca Personal enforces strict two-layer communication: Layer 2 worker cannot message "${target}". Report directly to your Layer 1 Dictator (run:${senderWorker.runId}).`
+    message: `Sunshine enforces strict two-layer communication: Layer 2 worker cannot message "${target}". Report directly to your Layer 1 Dictator (run:${senderWorker.runId}).`
   }
 }
 
@@ -126,7 +126,7 @@ export function evaluateTwoLayerReplyPolicy(input: {
     return {
       allowed: false,
       code: TWO_LAYER_TOPOLOGY_VIOLATION_CODE,
-      message: `Orca Personal forbids Layer 2 worker-to-worker replies (${input.originalFromAgent}). Communicate only with your Layer 1 Dictator.`
+      message: `Sunshine forbids Layer 2 worker-to-worker replies (${input.originalFromAgent}). Communicate only with your Layer 1 Dictator.`
     }
   }
 
@@ -145,6 +145,6 @@ export function evaluateTwoLayerReplyPolicy(input: {
   return {
     allowed: false,
     code: TWO_LAYER_TOPOLOGY_VIOLATION_CODE,
-    message: `Orca Personal forbids Layer 2 worker replies to non-dictator sender "${input.originalFromAgent}". Communicate only with your Layer 1 Dictator.`
+    message: `Sunshine forbids Layer 2 worker replies to non-dictator sender "${input.originalFromAgent}". Communicate only with your Layer 1 Dictator.`
   }
 }

@@ -218,7 +218,7 @@ export function formatAgentSlotsBriefForDictator(slots: readonly AgentSlot[]): s
   const dictator = getDictatorSlot(normalized)
   const workers = getWorkerSlots(normalized)
   const lines: string[] = [
-    '## Orca Personal Agent Slots & User Preferences (Strict Two-Layer Topology)',
+    '## Sunshine Agent Slots & User Preferences (Strict Two-Layer Topology)',
     ''
   ]
   if (dictator) {

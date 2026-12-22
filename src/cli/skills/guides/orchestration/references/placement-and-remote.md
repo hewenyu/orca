@@ -1,6 +1,6 @@
 # Local workspace placement
 
-Orca Personal runs all orchestration locally on this machine. Only the Layer 1
+Sunshine runs all orchestration locally on this machine. Only the Layer 1
 Dictator may place and start Layer 2 workers; dispatched Layer 2 workers are
 refused from calling `worker-start` or `worktree create` to spawn Layer 3
 workers.
@@ -44,10 +44,10 @@ ORCA orchestration worker-start --task <task_id> --worktree new-child --name <sh
 ORCA orchestration worker-start --task <task_id> --worktree new-top-level --repo id:<repoId> --name <short-name> --agent <agent> --setup run
 ```
 
-`--name` is optional: without it Orca picks a name as it does for an unnamed
+`--name` is optional: without it Sunshine picks a name as it does for an unnamed
 workspace, and the start output names the workspace it created.
 
-`<agent>` must be one of the 3 supported Orca Personal agents: `antigravity`
+`<agent>` must be one of the 3 supported Sunshine agents: `antigravity`
 (`agy`), `claude`, or `codex`.
 
 ## Addressing workers

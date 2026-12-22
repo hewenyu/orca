@@ -362,7 +362,7 @@ describe('two-layer mail guard and topology wiring', () => {
 
   it('does not drain in-flight wave or trigger hot-reload when worker_done is rejected', async () => {
     const { workerA, workerB } = seedRunAndWorkers()
-    const repo = mkdtempSync(join(tmpdir(), 'orca-personal-wave-reject-'))
+    const repo = mkdtempSync(join(tmpdir(), 'sunshine-wave-reject-'))
     try {
       const initial = personalOrchestrationService.initRepoConfig(repo, DEFAULT_AGENT_SLOTS)
       personalOrchestrationService.startDevRun(repo, 'run_reject_test', DEFAULT_AGENT_SLOTS)
@@ -443,7 +443,7 @@ describe('two-layer mail guard and topology wiring', () => {
 
   it('drains in-flight wave and activates pendingHotReload on workerStop and workerAbandon', async () => {
     const { workerA, workerB } = seedRunAndWorkers()
-    const repo = mkdtempSync(join(tmpdir(), 'orca-personal-wave-stop-'))
+    const repo = mkdtempSync(join(tmpdir(), 'sunshine-wave-stop-'))
     try {
       const initial = personalOrchestrationService.initRepoConfig(repo, DEFAULT_AGENT_SLOTS)
       personalOrchestrationService.startDevRun(repo, 'run_stop_abandon', DEFAULT_AGENT_SLOTS)

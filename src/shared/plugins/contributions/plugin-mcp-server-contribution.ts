@@ -67,7 +67,7 @@ export const pluginMcpServerContributionSchema = z
     id: 'McpServerContribution',
     description: PERSONAL_PHASE1_SURFACES.mcpManagement
       ? 'An MCP server Orca offers to the agents it launches, beside the user’s own.'
-      : 'An MCP server declaration parsed for manifest compatibility; ignored in Orca Personal (MCP server management is disabled).'
+      : 'An MCP server declaration parsed for manifest compatibility; ignored in Sunshine (MCP server management is disabled).'
   })
 
 export type PluginMcpServerContribution = z.infer<typeof pluginMcpServerContributionSchema>

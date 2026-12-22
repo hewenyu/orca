@@ -170,11 +170,11 @@ export const getSidebarEntries = createLocalizedCatalog((): SettingsSearchEntry[
         {
           title: translate(
             'auto.components.settings.appearance.search.1b404ee6ad',
-            'Show Orca Mobile button'
+            'Show Sunshine Mobile button'
           ),
           description: translate(
             'auto.components.settings.appearance.search.682293cadf',
-            'Show the Orca Mobile button at the top of the left sidebar.'
+            'Show the Sunshine Mobile button at the top of the left sidebar.'
           ),
           keywords: [
             ...translateSearchKeyword(

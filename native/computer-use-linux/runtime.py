@@ -1499,7 +1499,7 @@ def make_snapshot(query, screenshot_request, window_id=None, window_index=None, 
     window_title = name_of(window)
     screenshot = capture_png(bounds, screenshot_request, app, window) if screenshot_request is not None else None
     if screenshot_request is not None and bounds is None and placement.window_coords:
-        screenshot = screenshot_failure("GTK 4 screenshot skipped: Orca can't tell where this window sits on screen; "
+        screenshot = screenshot_failure("GTK 4 screenshot skipped: Sunshine can't tell where this window sits on screen; "
                                         "use --no-screenshot and trust the tree")
     geometry = GeometryReader()
     for item in records:
@@ -1723,7 +1723,7 @@ def activate_focused_entry(app, window):
 
 def screen_point(placed, saved_element=None, x=None, y=None, node=None):
     if placed.window_coords and placed.origin is None:
-        raise RuntimeError("unsupported capability: Orca can't tell where this GTK 4 window sits on screen, so "
+        raise RuntimeError("unsupported capability: Sunshine can't tell where this GTK 4 window sits on screen, so "
                            "pointer input would miss; nothing was sent. Use an element's accessibility action or set-value")
     window_rect = placed.screen(placed.window)
     rect = placed.screen(node) if node is not None else None
@@ -2215,7 +2215,7 @@ def temporary_x11_keymap(value, read_receipt):
 
     if Gdk is None and not value.isascii():
         raise RuntimeError("unsupported capability: synthetic Unicode text requires GDK on X11")
-    lock = open(os.path.join(os.environ["XDG_RUNTIME_DIR"], "orca-personal-computer-keyboard.lock"), "a")
+    lock = open(os.path.join(os.environ["XDG_RUNTIME_DIR"], "sunshine-computer-keyboard.lock"), "a")
     try:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

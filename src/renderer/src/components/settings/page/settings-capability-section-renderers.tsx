@@ -126,7 +126,7 @@ export function renderAccountsSettingsSection(
       title={t('auto.components.settings.Settings.4198aae333', 'AI provider accounts')}
       description={t(
         'auto.components.settings.Settings.21f09426ea',
-        'Orca uses your existing logins. Add accounts here to switch between them.'
+        'Sunshine uses your existing logins. Add accounts here to switch between them.'
       )}
       searchEntries={navigation.getSectionSearchEntries('accounts')}
     >
@@ -179,7 +179,7 @@ export function renderOrchestrationSettingsSection(
       title={t('auto.components.settings.Settings.00c3a7950d', 'Orchestration')}
       description={t(
         'auto.components.settings.Settings.475980f53d',
-        'Coordinate multiple coding agents through Orca.'
+        'Coordinate multiple coding agents through Sunshine.'
       )}
       searchEntries={navigation.getSectionSearchEntries('orchestration')}
     >
@@ -205,7 +205,7 @@ export function renderLinearSettingsSection(
       title={t('auto.components.settings.Settings.linearTitle', 'Linear')}
       description={t(
         'auto.components.settings.Settings.linearDescription',
-        'How Linear works in Orca, setup checklist, agent skill, and example prompts.'
+        'How Linear works in Sunshine, setup checklist, agent skill, and example prompts.'
       )}
       searchEntries={navigation.getSectionSearchEntries('linear')}
     >

@@ -8,12 +8,12 @@ case "${1-}" in
   *) exit 0 ;;
 esac
 
-link="/usr/bin/orca-personal"
+link="/usr/bin/sunshine"
 
 if [ -L "$link" ]; then
   target="$(readlink "$link" || true)"
   case "$target" in
-    "/opt/Orca Personal/"*|/opt/orca-personal/*)
+    "/opt/Sunshine/"*|/opt/sunshine/*)
       rm -f "$link"
       ;;
   esac

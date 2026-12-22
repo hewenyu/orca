@@ -245,7 +245,7 @@ export const pluginContributesFields = {
     PLUGIN_MCP_SERVER_LIMIT,
     PERSONAL_PHASE1_SURFACES.mcpManagement
       ? 'MCP servers Orca offers to the agents it launches on this host, listed under From plugins in Settings → MCP servers.'
-      : 'MCP server declarations parsed for manifest compatibility; ignored in Orca Personal (MCP server management is disabled).',
+      : 'MCP server declarations parsed for manifest compatibility; ignored in Sunshine (MCP server management is disabled).',
     PLUGIN_MCP_SERVERS_SINCE
   )
 } satisfies Record<PluginContributionPoint, z.ZodType>

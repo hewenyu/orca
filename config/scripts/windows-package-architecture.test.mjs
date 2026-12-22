@@ -44,9 +44,9 @@ function loadBuilderConfigWithEnv(overrides) {
 describe('Windows package architecture', () => {
   it('gives native ARM64 installers a distinct name', () => {
     expect(getWindowsInstallerArtifactName({ ORCA_WINDOWS_ARM64_BUILD: '1' })).toBe(
-      'orca-personal-windows-setup-arm64.${ext}'
+      'sunshine-windows-setup-arm64.${ext}'
     )
-    expect(getWindowsInstallerArtifactName({})).toBe('orca-personal-windows-setup.${ext}')
+    expect(getWindowsInstallerArtifactName({})).toBe('sunshine-windows-setup.${ext}')
   })
 
   it('publishes native ARM64 installers on their own update channel', () => {

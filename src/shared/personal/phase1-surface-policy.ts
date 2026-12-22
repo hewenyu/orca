@@ -12,7 +12,7 @@ export function isSupportedPersonalTuiAgent(agent: unknown): agent is PersonalSu
 
 export function unsupportedPersonalAgentMessage(agent?: string | null): string {
   const label = agent?.trim() ? ` "${agent.trim()}"` : ''
-  return `Unsupported agent${label}. Orca Personal supports only: antigravity (agy), claude (Claude Code), and codex (Codex).`
+  return `Unsupported agent${label}. Sunshine supports only: antigravity (agy), claude (Claude Code), and codex (Codex).`
 }
 
 export const PERSONAL_PHASE1_SURFACES = {
@@ -46,25 +46,25 @@ export function isSettingsSectionStrippedInPhase1(sectionId: string): boolean {
 
 export function remoteDispatchDisabledMessage(server?: string | null): string {
   const suffix = server?.trim() ? ` (--on ${server.trim()})` : ''
-  return `Cross-machine remote pairing and remote dispatch${suffix} are disabled in Orca Personal Phase 1. Run orchestration locally.`
+  return `Cross-machine remote pairing and remote dispatch${suffix} are disabled in Sunshine Phase 1. Run orchestration locally.`
 }
 
 export function embeddedBrowserDisabledMessage(): string {
-  return 'Embedded Browser is disabled in Orca Personal Phase 1.'
+  return 'Embedded Browser is disabled in Sunshine Phase 1.'
 }
 
 export function remotePairingDisabledMessage(): string {
-  return 'Cross-machine remote pairing is disabled in Orca Personal Phase 1.'
+  return 'Cross-machine remote pairing is disabled in Sunshine Phase 1.'
 }
 
 export function aiProviderAccountsDisabledMessage(): string {
-  return 'AI Provider Account Management is disabled in Orca Personal. Manage credentials directly in agy, Claude Code, and Codex.'
+  return 'AI Provider Account Management is disabled in Sunshine. Manage credentials directly in agy, Claude Code, and Codex.'
 }
 
 export function mcpManagementDisabledMessage(): string {
-  return 'MCP server management is disabled in Orca Personal. Configure MCP servers directly in each agent harness.'
+  return 'MCP server management is disabled in Sunshine. Configure MCP servers directly in each agent harness.'
 }
 
 export function orcaCloudAccountDisabledMessage(): string {
-  return 'Orca Cloud sign-in and cloud sharing are disabled in Orca Personal. All workspace and orchestration data stays local.'
+  return 'Orca Cloud sign-in and cloud sharing are disabled in Sunshine. All workspace and orchestration data stays local.'
 }

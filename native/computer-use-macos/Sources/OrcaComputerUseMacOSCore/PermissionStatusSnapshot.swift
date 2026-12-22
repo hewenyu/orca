@@ -15,7 +15,7 @@ public enum PermissionStatusSnapshotProbe {
     public typealias Probe = @Sendable () -> Bool
 
     private static let probeQueue = DispatchQueue(
-        label: "com.hewenyu.orca.personal.computer-use-permission-status",
+        label: "com.hewenyu.sunshine.computer-use-permission-status",
         attributes: .concurrent
     )
 
@@ -54,7 +54,7 @@ public final class PermissionStatusRefreshCoordinator: @unchecked Sendable {
 
     public init(
         workerQueue: DispatchQueue = DispatchQueue(
-            label: "com.hewenyu.orca.personal.computer-use-permission-refresh",
+            label: "com.hewenyu.sunshine.computer-use-permission-refresh",
             qos: .userInitiated
         ),
         callbackQueue: DispatchQueue = .main,

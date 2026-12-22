@@ -11,6 +11,7 @@ import {
   DISPATCH_STALE_THRESHOLD,
   parseAllowStaleBaseFromSpec
 } from './coordinator-stale-base-flag'
+import { PERSONAL_BRAND } from '../../../../../shared/app-lifecycle/identity/personal-brand'
 import { isAgentPromptStalledError } from '../../../terminal/input/agent-prompt-submission-verification'
 import { takesNewWork } from '../../db/worker-terminal/worker-terminal-transfer'
 
@@ -100,8 +101,12 @@ export async function dispatchTaskToWorker(params: {
     maxDepth: params.nestedWorkerMaxDepth
   })
 
-  // Dev workers need orca-dev to reach the dev socket.
-  const devMode = process.env.ORCA_USER_DATA_PATH?.includes('orca-dev')
+  // Dev workers need the dev CLI to reach the dev socket.
+  const userDataPath = process.env.ORCA_USER_DATA_PATH ?? ''
+  const devMode =
+    userDataPath.includes('orca-dev') ||
+    userDataPath.includes(PERSONAL_BRAND.devUserDataDirName) ||
+    userDataPath.includes(PERSONAL_BRAND.worktreeDevProfilesDirName)
   const cliTarget = runtime.getTerminalOrchestrationCliTarget?.(targetHandle)
   const preamble = buildDispatchPreamble({
     taskId: task.id,

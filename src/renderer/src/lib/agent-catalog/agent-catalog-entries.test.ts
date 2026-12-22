@@ -4,7 +4,7 @@ import { TUI_AGENT_AUTO_PICK_ORDER } from '../../../../shared/agent-launch/catal
 import { buildAgentCatalogEntries } from './agent-catalog-entries'
 
 describe('agent launcher order', () => {
-  it('lists only the 3 supported Orca Personal agents once, Antigravity right below Codex', () => {
+  it('lists only the 3 supported Sunshine agents once, Antigravity right below Codex', () => {
     expect(TUI_AGENT_AUTO_PICK_ORDER).toEqual(['claude', 'codex', 'antigravity'])
     expect([...TUI_AGENT_AUTO_PICK_ORDER].sort()).toEqual([...ALL_TUI_AGENTS].sort())
     expect(buildAgentCatalogEntries().map((entry) => entry.id)).toEqual([

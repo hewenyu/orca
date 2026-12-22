@@ -3,7 +3,10 @@ import type { ForkFallbackValue } from '../../../../shared/terminal/daemon/daemo
 
 export type MacDaemonForkReason = Exclude<ForkFallbackValue, 'none' | 'unknown'>
 
-const MAC_STABLE_BUNDLE_EXEC_SUFFIX = '/orca agents.app/contents/macos/orca agents'
+const MAC_STABLE_BUNDLE_EXEC_SUFFIXES = [
+  '/sunshine agents.app/contents/macos/sunshine agents',
+  '/orca agents.app/contents/macos/orca agents'
+]
 const MAC_STABLE_BUNDLE_DIR_MARKER = '/daemon-host/macos/terminal-host-'
 
 // Why this app's latest launch forked instead of using launchd; null after a launchd launch.
@@ -26,7 +29,7 @@ export function macDaemonForkDowngradesLaunchd(
 
 /**
  * Fail-closed check: returns true unless the incumbent identity positively proves it was NOT
- * launched from the macOS stable-bundle (`Orca Agents.app`) launchd helper.
+ * launched from the macOS stable-bundle (`Sunshine Agents.app`) launchd helper.
  */
 export function isMacLaunchdIncumbentIdentity(
   identity: { providerSpawn?: boolean; spawnerExecPath?: string | null } | null | undefined,
@@ -44,7 +47,7 @@ export function isMacLaunchdIncumbentIdentity(
     ? posix.join(userDataPath, 'daemon-host', 'macos', 'terminal-host-').toLowerCase()
     : null
   return (
-    normalizedPath.endsWith(MAC_STABLE_BUNDLE_EXEC_SUFFIX) ||
+    MAC_STABLE_BUNDLE_EXEC_SUFFIXES.some((suffix) => normalizedPath.endsWith(suffix)) ||
     normalizedPath.includes(MAC_STABLE_BUNDLE_DIR_MARKER) ||
     Boolean(stableCopyPrefix && normalizedPath.startsWith(stableCopyPrefix))
   )

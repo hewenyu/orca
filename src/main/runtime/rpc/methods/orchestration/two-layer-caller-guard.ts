@@ -52,7 +52,7 @@ export function assertNotLayer2WorkerLifecycleControl(ctx: RpcContext, action: s
   if (workerDispatch) {
     throw new OrchestrationError(
       TWO_LAYER_TOPOLOGY_VIOLATION_CODE,
-      `Orca Personal forbids Layer 2 workers from calling ${action}. Only the Layer 1 Dictator may control worker lifecycles (run:${workerDispatch.run_id}).`,
+      `Sunshine forbids Layer 2 workers from calling ${action}. Only the Layer 1 Dictator may control worker lifecycles (run:${workerDispatch.run_id}).`,
       { effectsApplied: false }
     )
   }

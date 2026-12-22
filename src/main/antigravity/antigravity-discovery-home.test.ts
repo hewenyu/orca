@@ -524,7 +524,7 @@ it('copies ~/.gemini/config/config.json into personal discovery homes only and d
   if (orcaSpec.modelDiscovery.kind !== 'session') {
     throw new Error('expected session model discovery')
   }
-  const personalFolder = mkdtempSync(join(host.root, 'probe-orca-personal-'))
+  const personalFolder = mkdtempSync(join(host.root, 'probe-sunshine-'))
   const personalArgs = await orcaSpec.modelDiscovery.argsInSessionFolder!(
     personalFolder,
     ['acp'],

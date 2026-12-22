@@ -88,7 +88,7 @@ function antigravitySandboxLine(cli: string, runsInAntigravity: boolean | undefi
     return ''
   }
   return `Run only these \`${cli} orchestration\` commands (\`check\`, \`ask\`, \`send\`, \`task-update\`, \`reply\`)
-with the terminal sandbox bypassed (\`BypassSandbox: true\`); Antigravity's sandbox blocks Orca runtime access.
+with the terminal sandbox bypassed (\`BypassSandbox: true\`); Antigravity's sandbox blocks Sunshine runtime access.
 
 `
 }
@@ -114,7 +114,7 @@ function checkLines({
   }
   const comment = unreadMail
     ? 'Messages for this task are waiting; read them'
-    : 'When Orca says you have messages, read them'
+    : 'When Sunshine says you have messages, read them'
   return `  # ${comment}:
   ${cli} orchestration check --terminal ${workerHandle}
 
@@ -141,7 +141,7 @@ below: ask, report a blocker, and finish with one worker_done; it needs no progr
 the task asks. An unthreaded status to your own coordinator is recorded passively and does not wake it when sent without --item.
 Use task-update --note for progress. ${AGENT_MAIL_ANSWER_RULE}
 Unless the task asks you to keep waiting, if your work is waiting on CI or a review, send worker_done now and say what is still pending; task waiting instructions override this rule.
-${windowsSandboxLine(cli, params.runsOnNativeWindows, params.runsInAntigravity)}Do NOT call Orca (\`worker-start\`, \`run-create\`, \`run-use\`, \`dispatch\`, \`agent launch\`, \`agent send\`) to spawn Layer 3 workers or message sibling workers; report exclusively to your Layer 1 Dictator.
+${windowsSandboxLine(cli, params.runsOnNativeWindows, params.runsInAntigravity)}Do NOT call Sunshine (\`worker-start\`, \`run-create\`, \`run-use\`, \`dispatch\`, \`agent launch\`, \`agent send\`) to spawn Layer 3 workers or message sibling workers; report exclusively to your Layer 1 Dictator.
 You MAY freely use your harness's own native internal subagents inside this Layer 2 task as a black-box implementation while remaining solely responsible for the final deliverable back to your Layer 1 Dictator.
 Terminals you open with \`${cli} terminal create\` or \`split\` close with this worker; add --keep-open to one the user keeps.
 
@@ -149,7 +149,7 @@ Terminals you open with \`${cli} terminal create\` or \`split\` close with this 
 
 ${antigravitySandboxLine(cli, params.runsInAntigravity)}\`\`\`sh
 ${checkLines({ chat, unreadMail: params.unreadMail, cli, workerHandle: params.workerHandle })}  # ${AGENT_MAIL_QUOTING_RULE}
-  # Ask the coordinator, then end your turn; Orca wakes you with the answer.
+  # Ask the coordinator, then end your turn; Sunshine wakes you with the answer.
   # Never use a local question prompt such as AskUserQuestion; the
   # coordinator cannot see or answer it.
   ${cli} orchestration ask --from ${params.workerHandle} --question '<your question>'
@@ -227,7 +227,7 @@ do NOT run a sleep/poll loop, and do NOT keep calling
 \`${cli} orchestration check\`.
 
 Exit the shell after completion. Bare-shell workers have no idle agent prompt
-for Orca to reuse.`
+for Sunshine to reuse.`
   }
 
   return `=== AFTER YOU SEND worker_done ===

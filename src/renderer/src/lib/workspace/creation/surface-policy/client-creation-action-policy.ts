@@ -61,7 +61,7 @@ function getMobileEmulatorUnavailableMessage(): string {
 function getSharedHostEmulatorUnavailableMessage(): string {
   return translate(
     'auto.lib.clientCreationActionPolicy.sharedHostEmulatorUnavailable',
-    "Mobile Emulator needs a newer Orca on this shared workspace's computer."
+    "Mobile Emulator needs a newer Sunshine on this shared workspace's computer."
   )
 }
 
@@ -91,7 +91,7 @@ export function resolveClientCreationActionPolicy(args: {
       'managed-browser': { state: 'hidden', reason: embeddedBrowserDisabledMessage() },
       'mobile-emulator': {
         state: 'hidden',
-        reason: 'Mobile Emulator is disabled in Orca Personal Phase 1.'
+        reason: 'Mobile Emulator is disabled in Sunshine Phase 1.'
       }
     }
   }

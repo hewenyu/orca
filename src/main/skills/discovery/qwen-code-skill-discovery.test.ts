@@ -11,7 +11,7 @@ describe('Qwen Code skill discovery', () => {
     clearSkillDiscoveryCaches()
   })
 
-  it('excludes Qwen Code home and project roots in Orca Personal', async () => {
+  it('excludes Qwen Code home and project roots in Sunshine', async () => {
     const base = join(tmpdir(), 'relocated-qwen-test', 'home')
     const qwenRootPath = (args: Parameters<typeof buildSkillDiscoverySources>[0]) =>
       buildSkillDiscoverySources(args).find((source) => source.id === 'home-qwen-code')?.path

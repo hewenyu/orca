@@ -122,18 +122,18 @@ describe('orchestration CLI command resolution', () => {
         connectionId: null,
         isWsl: false,
         worktreeId: 'repo::/Users/alice/repo',
-        runtimeCliCommand: 'orca-personal',
+        runtimeCliCommand: 'sunshine',
         hostPlatform: 'darwin'
       })
-    ).toBe('orca-personal')
+    ).toBe('sunshine')
     expect(
       resolveTerminalOrchestrationCliCommand({
         connectionId: null,
         isWsl: false,
         worktreeId: 'repo::/Users/alice/repo',
-        runtimeCliCommand: 'orca-personal-dev',
+        runtimeCliCommand: 'sunshine-dev',
         hostPlatform: 'darwin'
       })
-    ).toBe('orca-personal-dev')
+    ).toBe('sunshine-dev')
   })
 })

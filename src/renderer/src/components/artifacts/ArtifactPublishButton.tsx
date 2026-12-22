@@ -271,7 +271,7 @@ function ArtifactPublishButtonInner({
                 <p className="text-xs font-medium">
                   {t(
                     'auto.components.artifacts.ArtifactPublishButton.accountTitle',
-                    'Orca account'
+                    'Sunshine account'
                   )}
                 </p>
                 <p className="text-[11px] leading-4 text-muted-foreground">

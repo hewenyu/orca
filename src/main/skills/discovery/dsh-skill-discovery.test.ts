@@ -11,7 +11,7 @@ describe('DSH skill discovery', () => {
     clearSkillDiscoveryCaches()
   })
 
-  it('excludes DSH home and project roots in Orca Personal', async () => {
+  it('excludes DSH home and project roots in Sunshine', async () => {
     const dshHome = join(tmpdir(), 'relocated-dsh')
     vi.stubEnv('DSH_HOME', dshHome)
     const dshRootPath = (args: Parameters<typeof buildSkillDiscoverySources>[0]) =>

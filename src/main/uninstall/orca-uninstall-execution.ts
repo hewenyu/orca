@@ -54,7 +54,7 @@ export async function previewUninstall(
       error instanceof UnverifiedTerminalDaemonError
         ? translateMain(
             'settings.uninstall.detail.unverifiedDaemon',
-            'Orca could not verify the process ID. Stop the terminal background process manually.'
+            'Sunshine could not verify the process ID. Stop the terminal background process manually.'
           )
         : orcaUninstallErrorText(error)
   }
@@ -211,7 +211,7 @@ export async function commitOrcaUninstall(
         plan = markOrcaUninstallStepFailed(
           plan,
           { step },
-          translateMain('settings.uninstall.stepFailed', 'Orca could not finish this step.')
+          translateMain('settings.uninstall.stepFailed', 'Sunshine could not finish this step.')
         )
       }
     }

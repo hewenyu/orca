@@ -13,7 +13,7 @@ function assertRegisteredRepoPath(store: Store, rawRepoPath: string): string {
   const candidate = resolve(rawRepoPath)
   const matched = store.getRepos().find((repo) => resolve(repo.path) === candidate)
   if (!matched) {
-    throw new Error(`Unauthorized repository path for Orca Personal orchestration: ${candidate}`)
+    throw new Error(`Unauthorized repository path for Sunshine orchestration: ${candidate}`)
   }
   return matched.path
 }

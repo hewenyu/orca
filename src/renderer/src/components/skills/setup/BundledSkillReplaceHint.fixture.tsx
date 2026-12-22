@@ -79,7 +79,7 @@ function replaceButtonFixture(host: SkillBackupHost) {
         >
           <Button type="button" variant="outline" size="sm">
             <Download className="size-3.5" />
-            Replace with Orca’s
+            Replace with Sunshine’s
           </Button>
         </BundledSkillReplaceHint>
       </div>

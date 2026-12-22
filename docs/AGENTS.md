@@ -9,7 +9,7 @@ Defines where facts live for `README.md`, `docs/`, and `AGENTS.md`; [Agent Notes
 | Root `AGENTS.md`             | Session standing orders (1–3 lines each) linking their home         | Examples, procedures, restating |
 | Subtree `AGENTS.md`          | Subtree-specific orders                                             | Repo-wide rules                 |
 | `docs/architecture.md`       | Boundaries, two-layer topology, modes, harnesses, disabled features | Types, module detail, rationale |
-| `docs/packaging-and-sync.md` | `Orca Personal` brand identity, CLI launcher, upstream cherry-picks | Rationale or history            |
+| `docs/packaging-and-sync.md` | `Sunshine` brand identity, CLI launcher, upstream cherry-picks      | Rationale or history            |
 | `docs/development.md`        | Setup, dev profiles, builds, troubleshooting                        | Architecture or rationale       |
 | `docs/archive/upstream/`     | Frozen `stablyai/orca` docs for `git cherry-pick` reference         | Active contracts or new docs    |
 | `.agents/notes/`             | Decision rationale and rejected alternatives                        | Current-state reference         |

@@ -1,6 +1,6 @@
-# Contributing to Orca Personal
+# Contributing to Sunshine
 
-Orca Personal (`hewenyu/orca`) develops on `personal`. Report security vulnerabilities privately via [`SECURITY.md`](./SECURITY.md).
+Sunshine (`hewenyu/orca`) develops on `personal`. Report security vulnerabilities privately via [`SECURITY.md`](./SECURITY.md).
 
 ## Local Setup
 
@@ -8,8 +8,10 @@ Follow [`docs/development.md`](../docs/development.md) for OS prerequisites, dev
 
 ```bash
 pnpm install
-ORCA_BACKGROUND_LAUNCH=1 pnpm dev
+pnpm dev
 ```
+
+For agent-launched or automated dev runs that should not steal desktop focus, run `ORCA_BACKGROUND_LAUNCH=1 pnpm dev`.
 
 ## Standing Rules and Governance
 

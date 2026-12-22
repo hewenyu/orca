@@ -129,7 +129,7 @@ it('refreshes personal account capabilities 15 s after start, then hourly', asyn
     linkedAt: 1
   }
   const profile = { ...createDefaultLocalOrcaProfile(1), cloud }
-  const connect = initializeActiveTeamProfile('/orca-personal', profile)
+  const connect = initializeActiveTeamProfile('/sunshine', profile)
   const session = {
     accessToken: 'access',
     refreshToken: 'refresh',
@@ -143,7 +143,7 @@ it('refreshes personal account capabilities 15 s after start, then hourly', asyn
     refreshedAt: 2
   }
   const refreshAuth = vi.fn<OrcaAccountService['refreshAuth']>().mockImplementation(async () => {
-    observeActiveTeamSession('/orca-personal', profile.id, { ...session, capabilities: updated })
+    observeActiveTeamSession('/sunshine', profile.id, { ...session, capabilities: updated })
     return {
       status: 'refreshed',
       activeProfileId: profile.id,

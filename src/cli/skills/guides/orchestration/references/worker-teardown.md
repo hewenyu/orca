@@ -11,7 +11,7 @@ can still have live or unverifiable resources.
 - `worker_done` settles the Dispatch and its Task: `succeeded` completes both,
   `failed` fails both. A reported failure is a conclusion; never mark it
   completed. A worker's Layer 2 identity persists even after `worker_done`.
-- If a terminal worker exits without reporting, Orca fails the Dispatch (the
+- If a terminal worker exits without reporting, Sunshine fails the Dispatch (the
   Task ordinarily returns to `ready`, or becomes `failed` at the circuit
   breaker) and mails the Layer 1 Dictator. A pending or unknown stop takes a
   separate path and can suppress the exit escalation.

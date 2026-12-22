@@ -47,7 +47,7 @@ export async function sendToAgentConversation(
     // Without a request ID there is no receipt to wait on and no safe retry.
     throw new AgentConversationRefusal(
       CODES.sendUnkeyed,
-      'This client sent `agent send` without a request ID, so Orca did not send it. Use the Orca CLI. Nothing was sent.'
+      'This client sent `agent send` without a request ID, so Sunshine did not send it. Use the Sunshine CLI. Nothing was sent.'
     )
   }
   // A restart's pending send resumes its saved operation, so the chat replays it, never takes it twice.
@@ -61,7 +61,7 @@ export async function sendToAgentConversation(
     if (workerDispatch) {
       throw new OrchestrationError(
         PHASE1_STRIPPED_SURFACE_CODE,
-        `Orca Personal forbids Layer 2 workers from messaging other agents via \`agent send\`. Report directly to your Layer 1 Dictator (run:${workerDispatch.run_id}).`,
+        `Sunshine forbids Layer 2 workers from messaging other agents via \`agent send\`. Report directly to your Layer 1 Dictator (run:${workerDispatch.run_id}).`,
         { effectsApplied: false }
       )
     }
@@ -167,7 +167,7 @@ async function admitTarget(
   if (resolved.kind === 'terminal') {
     throw new AgentConversationRefusal(
       CODES.terminalUnsupported,
-      `Agent ${resolved.orcaSessionId} is a terminal agent. This Orca host can't send to terminal agents by ID yet; message it with \`orca orchestration send\` to its terminal handle, which \`orca agent show\` lists. Nothing was sent.`
+      `Agent ${resolved.orcaSessionId} is a terminal agent. This Sunshine host can't send to terminal agents by ID yet; message it with \`orca orchestration send\` to its terminal handle, which \`orca agent show\` lists. Nothing was sent.`
     )
   }
   const { record, store, orcaSessionId } = resolved
@@ -183,7 +183,7 @@ async function admitTarget(
   if (running.kind === 'unverifiable') {
     throw new AgentConversationRefusal(
       CODES.unavailable,
-      `Orca can't verify agent ${orcaSessionId}'s current conversation after /clear. Open the agent in Orca and try again. Nothing was sent.`
+      `Sunshine can't verify agent ${orcaSessionId}'s current conversation after /clear. Open the agent in Sunshine and try again. Nothing was sent.`
     )
   }
   const { sessionId } = running
@@ -200,7 +200,7 @@ async function admitTarget(
     const command = request.text.trimEnd().toLowerCase()
     throw new AgentConversationRefusal(
       CODES.unavailable,
-      `\`orca agent send\` can't run ${command} on a chat. Clear the conversation in Orca instead. Nothing was sent.`
+      `\`orca agent send\` can't run ${command} on a chat. Clear the conversation in Sunshine instead. Nothing was sent.`
     )
   }
   // Minted here on this host's clock: the chat admits only its own `<ms>-<hex>` operation shape.

@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url)
 const personalBrand = require('../../../../src/shared/app-lifecycle/identity/personal-brand.json')
 
 export const SHARED_DEV_PROFILE_DIR_NAME = personalBrand.devUserDataDirName
-// Why the "orca-dev" prefix: CLI/orchestration dev-mode checks match "orca-dev" in ORCA_USER_DATA_PATH.
+// Dev-mode checks match personalBrand.devUserDataDirName / worktreeDevProfilesDirName (plus legacy "orca-dev") in ORCA_USER_DATA_PATH.
 // Why short: runtime sockets live in userData and macOS caps socket paths at 104 bytes.
 export const WORKTREE_DEV_PROFILES_DIR_NAME = personalBrand.worktreeDevProfilesDirName
 export const WORKTREE_PROFILE_MARKER_FILE = 'orca-dev-worktree.json'

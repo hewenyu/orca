@@ -128,7 +128,7 @@ export function PersonalAgentSlotsSection({
         </div>
         <p className="text-xs text-muted-foreground">
           槽位角色与底层工具及模型解耦：同一个工具可以同时运行多个独立实例（例如由 agy
-          独裁者派发另一个 agy 独立做界面审查），并可填写偏好备注。严格两层只禁止 Orca 层派生 Layer
+          独裁者派发另一个 agy 独立做界面审查），并可填写偏好备注。严格两层只禁止 Sunshine 层派生 Layer
           3 以及一线节点互聊，各工具自带的内部子代理在 Layer 2
           任务中仍可正常使用；模型与鉴权由各工具后台自行维护。
         </p>

@@ -21,12 +21,12 @@ export function getBrowserLinkRoutingDescription(
   if (modifierInverts) {
     return t(
       'auto.components.settings.BrowserLinkRoutingSetting.descriptionBase',
-      'Open web links in Orca. Sign-in pages still use your system browser.'
+      'Open web links in Sunshine. Sign-in pages still use your system browser.'
     )
   }
   return t(
     'auto.components.settings.BrowserLinkRoutingSetting.description',
-    'Open web links in Orca. Sign-in pages and {{shortcut}} use your system browser.',
+    'Open web links in Sunshine. Sign-in pages and {{shortcut}} use your system browser.',
     { shortcut: getBrowserLinkRoutingShortcutLabel(platform, t) }
   )
 }
@@ -43,7 +43,7 @@ export function getLinkRoutingModifierTitle(
       )
     : t(
         'auto.components.settings.BrowserLinkRoutingModifierSetting.titleOrca',
-        'Hold Shift to open in Orca'
+        'Hold Shift to open in Sunshine'
       )
 }
 
@@ -67,7 +67,7 @@ export function getLinkRoutingModifierDescription(
       )
     : t(
         'auto.components.settings.BrowserLinkRoutingModifierSetting.descriptionOrca',
-        'Use {{chord}}+click to open a link in Orca instead of your system browser.',
+        'Use {{chord}}+click to open a link in Sunshine instead of your system browser.',
         { chord }
       )
 }

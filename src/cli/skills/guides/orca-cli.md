@@ -1,31 +1,31 @@
 ---
 name: orca-cli
 description: >-
-  Operate local Orca Personal worktrees, folder contexts, terminals, repos,
-  automations, and worktree comments through the `orca-personal` CLI. Use when
-  the user says "$orca-cli", "Orca worktree", "child worktree", "spawn
-  antigravity/claude/codex in a worktree", "read/wait/send Orca terminal",
+  Operate local Sunshine worktrees, folder contexts, terminals, repos,
+  automations, and worktree comments through the `sunshine` CLI. Use when
+  the user says "$orca-cli", "Sunshine worktree", "child worktree", "spawn
+  antigravity/claude/codex in a worktree", "read/wait/send Sunshine terminal",
   "handoff" / "handover" / "give this to another agent", or "ask/tell/message
   another agent". Prefer it over raw git worktree, ad hoc PTYs, or Computer Use
-  when Orca state is involved. Use Computer Use only when a visible window needs
+  when Sunshine state is involved. Use Computer Use only when a visible window needs
   GUI control that a CLI, filesystem, or API cannot do.
 ---
 
-# Orca Personal CLI
+# Sunshine CLI
 
-Use `ORCA` when Orca Personal's running editor/runtime is the source of truth. Use plain shell tools when Orca state does not matter.
+Use `ORCA` when Sunshine's running editor/runtime is the source of truth. Use plain shell tools when Sunshine state does not matter.
 
 ## Start Here
 
 `ORCA` is a placeholder for the executable you resolved in the stub; substitute it before running.
 
-**Dev builds (`pnpm dev`):** after `pnpm build:cli` the dev CLI is `orca-personal-dev`, and `./config/scripts/development/launch/orca-dev.mjs` invokes it worktree-locally without depending on a global PATH symlink. `orca-personal` targets an installed production Orca Personal build.
+**Dev builds (`pnpm dev`):** after `pnpm build:cli` the dev CLI is `sunshine-dev`, and `./config/scripts/development/launch/orca-dev.mjs` invokes it worktree-locally without depending on a global PATH symlink. `sunshine` targets an installed production Sunshine build.
 
 Prefer `--json` for agent-driven calls, but run `skills get` without it so the guide stays Markdown. If the CLI is missing, say so explicitly instead of inspecting source files first.
 
-**Supported agents (3):** Orca Personal supports only `antigravity` (`agy`), `claude` (Claude Code), and `codex` (Codex).
+**Supported agents (3):** Sunshine supports only `antigravity` (`agy`), `claude` (Claude Code), and `codex` (Codex).
 
-**Strict two-layer boundary:** Under Orca Personal's two-layer topology (Layer 1 Sole Dictator -> Layer 2 Workers), `agent launch`, `agent send`, and `worktree create --agent` are **Layer 1 / operator-only**. Dispatched Layer 2 workers are refused from launching new agents or sending messages to other agents (they can only reply or report back to their Layer 1 Dictator).
+**Strict two-layer boundary:** Under Sunshine's two-layer topology (Layer 1 Sole Dictator -> Layer 2 Workers), `agent launch`, `agent send`, and `worktree create --agent` are **Layer 1 / operator-only**. Dispatched Layer 2 workers are refused from launching new agents or sending messages to other agents (they can only reply or report back to their Layer 1 Dictator).
 
 ## Full Handoffs (Layer 1 / Operator Only)
 
@@ -35,7 +35,7 @@ A handoff is done when the new worktree id and agent handle have been reported a
 
 Do not use `ORCA orchestration task-create`, `ORCA orchestration dispatch --inject`, or `ORCA orchestration check --wait` for full handoffs. `task-create` is also forbidden because it records coordinator-owned tracking state; if a task row is needed, the user asked for supervised orchestration. Deliver the prompt with the agent launch, or with `orchestration send` for an agent that is already running (see Messaging agents); a one-way message needs no Task or Run.
 
-For local work in the caller's project, omit `--repo` and `--project`. Pass one to target another local project or when Orca asks you to disambiguate; do not pick a repo from a list for unambiguous same-project work. The project comes from the caller's directory, not the project visible in the app.
+For local work in the caller's project, omit `--repo` and `--project`. Pass one to target another local project or when Sunshine asks you to disambiguate; do not pick a repo from a list for unambiguous same-project work. The project comes from the caller's directory, not the project visible in the app.
 
 Independent new-worktree handoff:
 
@@ -67,27 +67,27 @@ ORCA orchestration send --to <terminal handle or orca_session_id:<chat id>> --su
 
 ## Starting agents (Layer 1 / Operator Only)
 
-`worktree create --agent` (new checkout) and `agent launch` (existing worktree) are how Layer 1 or an operator starts an agent. Dispatched Layer 2 workers are refused from calling `agent launch` under strict two-layer topology. They go through Orca's agent launch, the same one the app's new-agent tab uses: the user's Chat | CLI choice for that agent decides whether it opens as a chat or a terminal, and the result reports which (`outcome.kind`) and why (`receipt.detail`). When a chat is not possible, the launch starts a terminal and the receipt says so. `--surface chat|terminal` picks one for that launch instead of the setting; pass it only when the user asked for a chat or a terminal. `--surface chat` is refused when Orca can establish before starting anything that the agent cannot open as a chat. If support cannot be checked, the launch can fall back to a terminal. If chat becomes unavailable only after a new workspace is created, Orca keeps that workspace, its setup and default tabs, then opens a terminal; the receipt explains the fallback. `terminal create` makes a terminal for shells and commands.
+`worktree create --agent` (new checkout) and `agent launch` (existing worktree) are how Layer 1 or an operator starts an agent. Dispatched Layer 2 workers are refused from calling `agent launch` under strict two-layer topology. They go through Sunshine's agent launch, the same one the app's new-agent tab uses: the user's Chat | CLI choice for that agent decides whether it opens as a chat or a terminal, and the result reports which (`outcome.kind`) and why (`receipt.detail`). When a chat is not possible, the launch starts a terminal and the receipt says so. `--surface chat|terminal` picks one for that launch instead of the setting; pass it only when the user asked for a chat or a terminal. `--surface chat` is refused when Sunshine can establish before starting anything that the agent cannot open as a chat. If support cannot be checked, the launch can fall back to a terminal. If chat becomes unavailable only after a new workspace is created, Sunshine keeps that workspace, its setup and default tabs, then opens a terminal; the receipt explains the fallback. `terminal create` makes a terminal for shells and commands.
 
 To see which of the 3 supported agents (`antigravity`, `claude`, `codex`) can start here, run `ORCA agent installed --json`: each `agents[].id` is a valid `--agent` value, and `default: true` marks the user's default agent. When the user names no agent, use the default. It lists installed agent CLIs, not running agents; for those, use `agent list` below.
 
-If a launch reply is lost, use the returned `operationId` to re-issue the exact same command from the same directory with `--retry-launch <operationId>`. Keep that ID on every retry: Orca replays the accepted launch instead of starting another agent or submitting the brief twice. Do not retry as a fresh launch. If replay says the outcome is unknown or expired, inspect the workspace and agent without sending input before deciding whether another launch is needed.
+If a launch reply is lost, use the returned `operationId` to re-issue the exact same command from the same directory with `--retry-launch <operationId>`. Keep that ID on every retry: Sunshine replays the accepted launch instead of starting another agent or submitting the brief twice. Do not retry as a fresh launch. If replay says the outcome is unknown or expired, inspect the workspace and agent without sending input before deciding whether another launch is needed.
 
 ## Agents by ID
 
-Every agent, chat or terminal, has an Orca session ID (`orca_session_id:<id>`; what Copy Orca Session ID copies). Use it to find, read, and (for Layer 1 / operator) message agents:
+Every agent, chat or terminal, has a Sunshine session ID (`orca_session_id:<id>`; what Copy Session ID copies). Use it to find, read, and (for Layer 1 / operator) message agents:
 
-- `ORCA agent list --json` lists agents in local workspaces, with `orcaSessionId`, `kind` (chat or terminal), state, workspace and last reply. A terminal agent has no ID until it first reports to Orca. A finished terminal agent stays listed as done while asleep, even after Orca restarts, unless it was reopened and slept again before doing anything new. An agent put to sleep mid-turn is not listed. After reopening, a terminal agent reappears only once it reports to Orca (for Codex, on its next turn). `agent read <id>` still reads it in all these cases.
+- `ORCA agent list --json` lists agents in local workspaces, with `orcaSessionId`, `kind` (chat or terminal), state, workspace and last reply. A terminal agent has no ID until it first reports to Sunshine. A finished terminal agent stays listed as done while asleep, even after Sunshine restarts, unless it was reopened and slept again before doing anything new. An agent put to sleep mid-turn is not listed. After reopening, a terminal agent reappears only once it reports to Sunshine (for Codex, on its next turn). `agent read <id>` still reads it in all these cases.
 - `ORCA agent show <id> --json` shows where one agent is (none if closed, two if resumed in two panes). A listed sleeping terminal agent shows its last state and where it wakes when its workspace is reopened.
-- `ORCA agent read <id> --json` reads what the agent said: a chat's history or a terminal agent's transcript, never its screen. It needs no running agent and never starts one. `state` describes the latest turn in this read's own history: `working` means that history shows an unfinished turn and the reply may not be there yet; a missing `state` means unknown, never done. A terminal agent that exited mid-turn may keep reading `working`; check `ORCA agent show`. `agent list`/`show` report the last state known to Orca, which may differ. A terminal agent is readable while Orca knows its transcript (open, or asleep in a workspace).
+- `ORCA agent read <id> --json` reads what the agent said: a chat's history or a terminal agent's transcript, never its screen. It needs no running agent and never starts one. `state` describes the latest turn in this read's own history: `working` means that history shows an unfinished turn and the reply may not be there yet; a missing `state` means unknown, never done. A terminal agent that exited mid-turn may keep reading `working`; check `ORCA agent show`. `agent list`/`show` report the last state known to Sunshine, which may differ. A terminal agent is readable while Sunshine knows its transcript (open, or asleep in a workspace).
 - `ORCA agent send <id> "<text>" --json` sends a message to a local chat agent (**Layer 1 / operator-only**; refused for dispatched Layer 2 workers, even after `worker_done`). A busy chat queues it behind its current turn; `--now` steers the running turn instead. "Accepted" means the chat took the message, not that the agent read or answered it. Terminal agents are refused; message them with `orchestration send` to their terminal handle. If the reply is lost, rerun the exact command with `--retry-request <requestId>`: it only replays that send and never sends twice, and refuses once the host no longer keeps its receipt (normally up to about 30 days, same caller only).
-- `ORCA agent wait <requestId> [--timeout <seconds>] --json` waits for the turn that took that message. `done` means that turn ended, with its `outcome`; only `success` means it answered, and `turn: shared` means the message joined a turn another message opened. `timed_out` means still queued or running (run the wait again); `unproven` means Orca can't tell which turn handled it; `fenced` means the chat's conversation was replaced; `refused` means the agent refused it before any turn. Read the reply with `agent read`.
+- `ORCA agent wait <requestId> [--timeout <seconds>] --json` waits for the turn that took that message. `done` means that turn ended, with its `outcome`; only `success` means it answered, and `turn: shared` means the message joined a turn another message opened. `timed_out` means still queued or running (run the wait again); `unproven` means Sunshine can't tell which turn handled it; `fenced` means the chat's conversation was replaced; `refused` means the agent refused it before any turn. Read the reply with `agent read`.
 
 A chat keeps its ID across `/clear`; a terminal agent gets a new one, and its old ID stops finding it. Find the current ID with `ORCA agent list --json`; the agent's terminal handle doesn't change with `/clear`. A provider's own conversation id or a `term_…` handle is refused with the ID to use. To message a chat and follow its turn (Layer 1 / operator-only), use `agent send` and `agent wait`; for mail, use `orchestration send` (see Messaging agents). A sleeping terminal agent can't be messaged, so reopen its workspace first.
 
 ## Messaging agents
 
-Send another agent a message with Orca mail, never by typing into its terminal. Under Orca Personal's strict two-layer topology, Layer 2 workers can only reply or report back to their Layer 1 Dictator; sibling-to-sibling mail is refused.
+Send another agent a message with Sunshine mail, never by typing into its terminal. Under Sunshine's strict two-layer topology, Layer 2 workers can only reply or report back to their Layer 1 Dictator; sibling-to-sibling mail is refused.
 
 Single-quote `--body`, `--subject`, `--question` and `--note` to keep backticks and `$()` literal. In fish, double literal backslashes first. Write an apostrophe as `'\''` in Bash, zsh or fish. In PowerShell double each apostrophe, including curly ones (`'I''m ready'` or `'I’’m ready'`). In cmd.exe use double quotes for simple values, as in `--subject "Blocked" --body "Need access"`, `--question "Which file?"` or `--note "In progress"`. For embedded quotes or trailing backslashes in Windows PowerShell 5.1 or cmd.exe, or `%` or `!` in cmd.exe, put the text in a file and pass `--body-file <path>` or `--note-file <path>`. Keep subjects and questions simple.
 Write multiline text to a file with your file tool, then pass that file: `--body-file`, `--spec-file`, `git commit -F`, `gh ... --body-file`.
@@ -99,25 +99,25 @@ ORCA orchestration send --to <terminal handle or orca_session_id:<chat id>> [--t
 ```
 
 - Set `--type` for what you need: `question` when you want an answer (the receiver gets a reply hint), `dispatch` to give it a task, `merge_ready` when your branch is ready to merge, `handoff` to pass work on. Without `--type` the mail is `status`, an update that needs no answer.
-- Address a terminal agent by its terminal handle (`launch.outcome.handle`, or from `terminal list`); its Orca session ID is refused for sending. Address a chat by `orca_session_id:<id>`.
+- Address a terminal agent by its terminal handle (`launch.outcome.handle`, or from `terminal list`); its Sunshine session ID is refused for sending. Address a chat by `orca_session_id:<id>`.
 - To find a terminal agent by its tab's name, match that name to a tab `title` in `terminal list --include-visual-layouts --json` and use the handle of the terminal in that tab. A terminal's own `title` is the agent's running title, and an agent may put the task's words in it, so it can repeat the name you are looking for. Chat tabs are not in that list; find a chat by its `title` in `agent list --json`. If no tab or several terminals match, ask the user. In a terminal, `ORCA_TERMINAL_HANDLE`, when set, is your own handle; never send to it.
 - A one-way message needs no Task or Run. For a terminal, the warning that it "is a live terminal-only mailbox" and delivery "is not durable after that terminal closes" is expected; it only means the mail is lost if that terminal closes.
-- For ordinary mail, the receipt means the mail was stored, not that the agent read it or started work. Exception: a send to a finished worker's `dispatch:<id>` can start a follow-up Task, and Orca enters its body in the worker as that task's prompt (the receipt says so). Follow progress with `agent read` or `terminal read`.
-- For ordinary mail, a chat gets the whole message with its sender header; one too large for a chat message gets a note to run `ORCA orchestration check` instead. Ordinary mail never types your words into a terminal agent's input: when Orca wakes one, it types only that note, and the agent reads the mail by running the `check` command the note names (an agent already waiting in `check --wait` gets it as that call's result). Either answers with `ORCA orchestration reply --id <message_id> --body '<answer>' --json`.
-- In a terminal, Orca types that note only once the agent's live status shows it takes input (idle or working). Until then the mail waits unread, and the send receipt says so in a `recipient_delivery_held` warning; the warning stays true whether the status is late or never comes. The command it names is for the agent in that terminal to run in its own terminal; don't run it yourself, because it would read that agent's mail. If the receipt says that terminal won't read the mail, do what it says instead (message that terminal's handle or its coordinator); its own check can't read that message. An agent already waiting in `check --wait` (with no `--types`, or with types that include this message's) gets the mail without a note or warning. For a Run, the receipt reports its current coordinator. Start agents with `agent launch` or `worktree create --agent`, and put the first task in `--prompt`.
-- On Windows, send and reply with `orca` or `orca.exe` (or `orca-personal-dev` in a local dev checkout); `.cmd` wrappers refuse `orchestration send` and `reply` because cmd.exe can't pass a message body safely.
+- For ordinary mail, the receipt means the mail was stored, not that the agent read it or started work. Exception: a send to a finished worker's `dispatch:<id>` can start a follow-up Task, and Sunshine enters its body in the worker as that task's prompt (the receipt says so). Follow progress with `agent read` or `terminal read`.
+- For ordinary mail, a chat gets the whole message with its sender header; one too large for a chat message gets a note to run `ORCA orchestration check` instead. Ordinary mail never types your words into a terminal agent's input: when Sunshine wakes one, it types only that note, and the agent reads the mail by running the `check` command the note names (an agent already waiting in `check --wait` gets it as that call's result). Either answers with `ORCA orchestration reply --id <message_id> --body '<answer>' --json`.
+- In a terminal, Sunshine types that note only once the agent's live status shows it takes input (idle or working). Until then the mail waits unread, and the send receipt says so in a `recipient_delivery_held` warning; the warning stays true whether the status is late or never comes. The command it names is for the agent in that terminal to run in its own terminal; don't run it yourself, because it would read that agent's mail. If the receipt says that terminal won't read the mail, do what it says instead (message that terminal's handle or its coordinator); its own check can't read that message. An agent already waiting in `check --wait` (with no `--types`, or with types that include this message's) gets the mail without a note or warning. For a Run, the receipt reports its current coordinator. Start agents with `agent launch` or `worktree create --agent`, and put the first task in `--prompt`.
+- On Windows, send and reply with `orca` or `orca.exe` (or `sunshine-dev` in a local dev checkout); `.cmd` wrappers refuse `orchestration send` and `reply` because cmd.exe can't pass a message body safely.
 - Mail comes from you, not the user. An agent waiting for its user's answer may still ask the user before acting on it; when it does, tell the user to answer that agent themselves.
 - If mail is refused, follow the refusal or tell the user. Never fall back to `terminal send`.
 
 ## Worktrees
 
-An Orca worktree is Orca's tracked view of a local repo checkout, its metadata, terminals, and UI state.
+A Sunshine worktree is Sunshine's tracked view of a local repo checkout, its metadata, terminals, and UI state.
 
 Its id is a two-part address, `<repoId>::<worktreePath>`, such as `repo-123::/Users/me/orca/fix-login`. Copy the whole `id` field from `ORCA worktree create --json` or `ORCA worktree list --json`. `repo-123` alone names only the repo.
 
-For local creation, omit `--repo` and `--project` to stay in the caller's project. Use `--parent-worktree active` for a child of the current workspace. Project selection and parent selection are separate: a native folder parent supplies lineage, not a Git destination, so pass an explicit Git target when creating from a folder outside any managed checkout. Otherwise, pass `--repo` or `--project` only when deliberately creating in another local project, or when Orca asks you to disambiguate. Outside any Orca-managed project, pass an explicit target.
+For local creation, omit `--repo` and `--project` to stay in the caller's project. Use `--parent-worktree active` for a child of the current workspace. Project selection and parent selection are separate: a native folder parent supplies lineage, not a Git destination, so pass an explicit Git target when creating from a folder outside any managed checkout. Otherwise, pass `--repo` or `--project` only when deliberately creating in another local project, or when Sunshine asks you to disambiguate. Outside any Sunshine-managed project, pass an explicit target.
 
-If several Orca workspaces share the checkout and no caller identity selects one, workspace-specific commands ask you to choose an exact selector. Inspect a listed workspace with `ORCA worktree show --worktree <exact-selector> --json`, then use the command's workspace target flag. For an implicit-create refusal, use `ORCA worktree list --limit 10000 --json`; match path, increasing `--limit` if truncated. Pass `--parent-worktree <exact-selector>` or deliberately use `--no-parent` on a fresh request without `--retry-launch`. Retrying the refused ID returns its original explanation. Pass each exact selector as one argument quoted for your shell. Native folder choices are shown in the local error; exact show inspection is supported, while native folders are not enumerated by `worktree list`.
+If several Sunshine workspaces share the checkout and no caller identity selects one, workspace-specific commands ask you to choose an exact selector. Inspect a listed workspace with `ORCA worktree show --worktree <exact-selector> --json`, then use the command's workspace target flag. For an implicit-create refusal, use `ORCA worktree list --limit 10000 --json`; match path, increasing `--limit` if truncated. Pass `--parent-worktree <exact-selector>` or deliberately use `--no-parent` on a fresh request without `--retry-launch`. Retrying the refused ID returns its original explanation. Pass each exact selector as one argument quoted for your shell. Native folder choices are shown in the local error; exact show inspection is supported, while native folders are not enumerated by `worktree list`.
 
 Same-project creation:
 
@@ -167,32 +167,32 @@ ORCA worktree rm --worktree id:<repoId>::<worktreePath> --force --json
 
 `repo add` defaults to Git. Use `--kind folder` for an ordinary directory or a parent of separate Git repositories; worktrees attached to a folder workspace appear in its Source Control panel, one section each.
 
-Ports: `ORCA ports --json` lists the listening ports Orca tied to the current workspace (`--worktree <selector>` for another one, `--all` for every listener on this machine). Each row has `port`, `pid`, `processName`, `connectHost`, `protocol`, and `kind` (`workspace`, `container`, or `external`). Only `workspace` rows have `owner` (with `owner.confidence`: `cwd` or `command`) and, when the dev server printed one in an Orca terminal, `advertisedUrl`. Use this to find a dev server's port instead of running `lsof` yourself. If `unavailableReason` is set, the scan could not run. Native folder workspaces need `--all`, because Orca does not tie ports to them.
+Ports: `ORCA ports --json` lists the listening ports Sunshine tied to the current workspace (`--worktree <selector>` for another one, `--all` for every listener on this machine). Each row has `port`, `pid`, `processName`, `connectHost`, `protocol`, and `kind` (`workspace`, `container`, or `external`). Only `workspace` rows have `owner` (with `owner.confidence`: `cwd` or `command`) and, when the dev server printed one in a Sunshine terminal, `advertisedUrl`. Use this to find a dev server's port instead of running `lsof` yourself. If `unavailableReason` is set, the scan could not run. Native folder workspaces need `--all`, because Sunshine does not tie ports to them.
 
 Workspace cleanup: `ORCA workspace cleanup preview --json` shows what the user's cleanup rules would remove now and why each other workspace stays (`rows[].evaluation`). `ORCA workspace cleanup run --json` runs the rules now, on the same path as the scheduled runner (every workspace is re-checked right before removal, nothing is forced), and prints the finished run's rows. `ORCA workspace cleanup report --json` lists recent runs; `nextRunAt` is null when no rule is on. `ORCA workspace cleanup rules --json` reads the cleanup rules. `ORCA workspace cleanup rules set --rule bot-workspaces --off` turns one rule off while keeping other settings; `--on` turns it on. Project overrides still apply. Saving can schedule automatic cleanup under enabled rules; disabling does not undo removals or cancel an already-running deletion. Run cleanup or change rules only when the user explicitly asks.
 
-Use `repo set --external-worktree-visibility show` to show a repo's non-Orca worktrees.
+Use `repo set --external-worktree-visibility show` to show a repo's non-Sunshine worktrees.
 `hide` hides them; `inherit` clears the repo override and follows the global default.
 Per-worktree visibility rules still apply.
 
 Selectors:
 
 - `id:<repoId>::<worktreePath>`, `name:<displayName>`, `path:<absolutePath>`, `branch:<branchName>`, `issue:<number>`, `identity:<identityKey>`
-- `folder:<folderId>` names a folder workspace, for commands that take one (`worktree activate` doesn't yet). On a folder workspace, `worktree set` changes `--display-name`, `--comment`, `--workspace-status` and `--unread`/`--read` (links go through `reference add`), and `worktree rm` makes Orca forget it while the folder stays on disk. `path:` and `name:` also match folder workspaces, so `--worktree path:<folderPath>` reaches the folder; `branch:`, `issue:` and `identity:` match worktrees only. `ORCA worktree ps --json` lists folder workspaces; `worktree list` does not.
+- `folder:<folderId>` names a folder workspace, for commands that take one (`worktree activate` doesn't yet). On a folder workspace, `worktree set` changes `--display-name`, `--comment`, `--workspace-status` and `--unread`/`--read` (links go through `reference add`), and `worktree rm` makes Sunshine forget it while the folder stays on disk. `path:` and `name:` also match folder workspaces, so `--worktree path:<folderPath>` reaches the folder; `branch:`, `issue:` and `identity:` match worktrees only. `ORCA worktree ps --json` lists folder workspaces; `worktree list` does not.
 - When several workspaces match, the error usually lists each choice's kind, path and exact selector; pass one of those. If it lists none, find the row with `ORCA worktree ps --json` (if `truncated`, repeat with `--limit <totalCount>`) and pass `identity:<identity.key>`, `folder:<folderId>`, or `id:<worktreeId>` when no other row has that id. A folder id that two folder workspaces share can't be selected; the error says how to repair it.
 - The full id is the exact `<repo-id>::<path>` value returned by `ORCA worktree create --json` or `ORCA worktree list --json`; a bare repo id is not a worktree id.
-- `active` / `current` for the Orca workspace enclosing the shell cwd, worktree or folder workspace: the innermost one wins, so a worktree nested inside a folder workspace is picked over the folder; at equal depth this terminal's own workspace wins, otherwise the error lists the choices. Pass `folder:<folderId>` to get the folder itself. `worktree rm` refuses `current`/`active` and needs an explicit selector; its error prints the one `current` resolves to. Run from a terminal or agent session inside the workspace it removes, `worktree rm` answers `removing: true` with `stopsCaller: true` once its pre-stop checks pass, then Orca stops that session and continues removing the workspace, so report anything you still need to before running it; `removing: true` is not confirmation, and any later failure reaches only the Orca log (leaving the workspace in place or partially removed).
+- `active` / `current` for the Sunshine workspace enclosing the shell cwd, worktree or folder workspace: the innermost one wins, so a worktree nested inside a folder workspace is picked over the folder; at equal depth this terminal's own workspace wins, otherwise the error lists the choices. Pass `folder:<folderId>` to get the folder itself. `worktree rm` refuses `current`/`active` and needs an explicit selector; its error prints the one `current` resolves to. Run from a terminal or agent session inside the workspace it removes, `worktree rm` answers `removing: true` with `stopsCaller: true` once its pre-stop checks pass, then Sunshine stops that session and continues removing the workspace, so report anything you still need to before running it; `removing: true` is not confirmation, and any later failure reaches only the Sunshine log (leaving the workspace in place or partially removed).
 - For `worktree create --parent-worktree`, folder/worktree parent context keys are also valid: `folder:<folderId>`, `worktree:<repoId>::<worktreePath>`, `id:folder:<folderId>`, `id:worktree:<repoId>::<worktreePath>`. `worktree set --parent-worktree` also takes the folder keys, `folder:<folderId>` or `id:folder:<folderId>`. On both, `path:` and `name:` record a folder workspace parent when they match one.
 
 Lineage rules:
 
-- When creating from inside an Orca-managed worktree or folder context, Orca infers the current parent context when it can.
+- When creating from inside a Sunshine-managed worktree or folder context, Sunshine infers the current parent context when it can.
 - Use `--parent-worktree active` when the child worktree relationship should be explicit.
 - Use `--parent-worktree folder:<folderId>` or `--parent-worktree worktree:<repoId>::<worktreePath>` when a folder or worktree parent context should be explicit.
 - Use `--no-parent` only when the new work is independent.
 - A parent can be in a different local project from its child, such as `worktree create --repo id:<otherRepoId> --name related-task --parent-worktree id:<parentRepoId>::<parentPath>`.
 - To move an existing worktree under a different parent, or make it top-level, use `worktree set` with `--parent-worktree <selector>` or `--no-parent`.
-- `--no-parent` only controls Orca lineage; it does not choose the Git base. For independent top-level work, omit `--base-branch` so Orca uses the repo default base, or explicitly pass the repo default base. Never base it on the current feature branch unless the user asks for stacked work or "branch from current".
+- `--no-parent` only controls Sunshine lineage; it does not choose the Git base. For independent top-level work, omit `--base-branch` so Sunshine uses the repo default base, or explicitly pass the repo default base. Never base it on the current feature branch unless the user asks for stacked work or "branch from current".
 
 Agent/setup flags:
 
@@ -204,11 +204,11 @@ ORCA worktree create --name task --parent-worktree active --agent antigravity --
 
 - `--agent <id>` starts that agent (`antigravity`, `claude`, or `codex`) with the worktree, as a chat or a terminal per the user's Chat | CLI choice for that agent (see Starting agents); `--prompt <text>` sends initial work to it, `--model <id>` / `--effort <level>` pick its model and reasoning effort, and `--surface chat|terminal` picks chat or terminal for this launch. `ORCA agent installed --json` lists the ids available locally.
 - Repo setup or default-terminal settings may still add tabs or splits. Configured default tabs are intentional; never close one without verifying it is an unused shell.
-- Address the agent through exactly one handle: `launch.outcome.handle`. Handles are runtime-scoped: after an Orca restart or a `terminal_handle_stale` error, re-list and continue with the replacement only; never dual-send to old and replacement handles. `--agent` already started the agent, so do not start it again.
+- Address the agent through exactly one handle: `launch.outcome.handle`. Handles are runtime-scoped: after a Sunshine restart or a `terminal_handle_stale` error, re-list and continue with the replacement only; never dual-send to old and replacement handles. `--agent` already started the agent, so do not start it again.
 - `--setup run|skip|inherit` controls repo setup hooks. Default is `inherit`, which follows the repo's setup policy.
 - `--run-hooks` is a legacy alias for `--setup run` that also reveals the new worktree; use `--setup run` instead.
 - `--activate` and `--run-hooks` switch the user's view to the new worktree, so pass them only when the user asked to switch to it. `--agent` alone stays in the background.
-- Let Orca choose setup terminal placement from repo settings, including tab vs split behavior.
+- Let Sunshine choose setup terminal placement from repo settings, including tab vs split behavior.
 - `worktree create` makes a new checkout. For a fresh agent in the **current** checkout (Layer 1 / operator-only), use `ORCA agent launch --agent codex --json`.
 
 ## Review and issue references
@@ -242,7 +242,7 @@ A worktree comment is the short status line on the workspace card. Update it at 
 ORCA worktree set --worktree active --comment "fix implemented; running integration tests" --json
 ```
 
-Update after a repro, fix, validation, handoff, or blocker. Keep it short and current. A failed comment update is not an error to report unless the user asked for Orca state.
+Update after a repro, fix, validation, handoff, or blocker. Keep it short and current. A failed comment update is not an error to report unless the user asked for Sunshine state.
 
 Card status uses `--workspace-status <id>`; defaults are `todo`, `in-progress`, `in-review`, `completed`. `--unread` puts the workspace's unread dot in the sidebar to ask for a person's attention; `--read` clears it.
 
@@ -286,13 +286,13 @@ Terminal rules:
 
 - `--terminal` is optional for most commands; omitted means the active terminal in the current worktree.
 - Use `terminal close --terminal <handle>` to close one terminal. Use `terminal close --worktree <selector> --all` to stop every terminal process in exactly that workspace and durably remove its terminal tabs, layouts, and agent-resume records.
-- A bulk close fails when Orca cannot confirm every PTY stopped. Treat that as `unverifiable`; do not report the processes as exited.
+- A bulk close fails when Sunshine cannot confirm every PTY stopped. Treat that as `unverifiable`; do not report the processes as exited.
 - Use workspace Sleep, not close, when the terminals and agent sessions should resume later. `terminal stop` is a legacy compatibility command and should not be used in new agent workflows.
 - `terminal list --json` omits `visualLayouts` to keep the common agent payload bounded. Add `--include-visual-layouts` only when tab and pane topology is required.
 - A chat tab has no terminal handle, so `terminal rename` cannot rename it. Use `ORCA chat rename --session <sessionId> --name "New Name" --json` with the `sessionId` `agent launch` printed; inside a chat, omit `--session` to rename that chat.
 - `terminal create --title` and `terminal rename` set the tab title, which `terminal list` reports under `visualLayouts`. `terminal set-pane-title` sets one pane's title, reported as `terminals[].paneTitle`. `terminals[].title` may be the tab title or the running program's own title, which agents repaint constantly, so never match on it to re-find a terminal.
 - `terminals[].agentIdentity`, when present, is only the agent type (e.g. `codex`, `claude`, `antigravity`), not a session identity, so two Codex panes share it. To find a specific agent's terminal, join `worktree ps --json` `agents[].paneKey` (`<tabId>:<leafId>`) to the `tabId` and `leafId` of a `terminal list` row to get its handle.
-- `terminal switch` asks the Orca window to show a terminal, so run it only when the user asked to switch. Commands that act on one terminal take `--terminal <handle>`, so they never need a switch.
+- `terminal switch` asks the Sunshine window to show a terminal, so run it only when the user asked to switch. Commands that act on one terminal take `--terminal <handle>`, so they never need a switch.
 - Use `terminal read` before `terminal send` unless the next input is obvious.
 - `terminal read` returns accumulated output with escape sequences stripped, not the rendered screen, so anything that repaints (shells, progress bars, TUIs) reads as stacked fragments. Use `--screen` whenever the answer depends on what the terminal actually shows.
 - `--screen` and `--cursor` are mutually exclusive: a screen read is the current frame and has no history to page.
@@ -310,7 +310,7 @@ Terminal rules:
 
 ## Plugins
 
-Make, validate, load, install, update and manage Orca plugins with `ORCA plugin ...`. Themes,
+Make, validate, load, install, update and manage Sunshine plugins with `ORCA plugin ...`. Themes,
 icons, syntaxes and translations install without approval; anything that runs code returns
 `approval_required` with exactly what it would get and an `--approve <fingerprint>` re-run
 command. Load `references/plugins.md` before creating, loading, installing, enabling or publishing
@@ -360,4 +360,4 @@ This guide covers worktrees, terminals, and handoffs on its own. At a gate below
 | Running as a bot that uses or sets up an app through Composio, or starts on its events | `references/composio.md` |
 | Running as a bot that is setting up Google for its owner: paths, step checks, misses, recovery | `references/google-setup.md` |
 | Running as a bot made to take over a bot from another app (OpenClaw, Hermes, OpenBot, an export): what to read, the plan | `references/bot-import.md` |
-| Creating, loading, installing, updating, approving, or publishing an Orca plugin, or adding a plugin catalog | `references/plugins.md` |
+| Creating, loading, installing, updating, approving, or publishing a Sunshine plugin, or adding a plugin catalog | `references/plugins.md` |

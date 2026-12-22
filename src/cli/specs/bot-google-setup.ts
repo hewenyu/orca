@@ -33,7 +33,7 @@ export const BOT_GOOGLE_SETUP_COMMAND_SPECS: CommandSpec[] = [
       '--new-app makes a new Google app when this computer already has one (without it, start shows the Connect card): for another company, when Google refused a sign-in through the current app, or for a work account without the unverified-app warning. Not for adding another account the current app works for. New sign-ins then use the new app; accounts already connected keep theirs.',
       PERSONAL_PHASE1_SURFACES.embeddedBrowser
         ? 'Until your owner picks a path on the card, you only read pages (Guide me here); --mode guide-browser when they asked to use their own browser.'
-        : 'Orca Personal has no embedded browser; Google setup always uses `--mode guide-browser` so the owner completes steps in their own browser.'
+        : 'Sunshine has no embedded browser; Google setup always uses `--mode guide-browser` so the owner completes steps in their own browser.'
     ]
   },
   {

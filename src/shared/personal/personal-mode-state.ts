@@ -204,7 +204,7 @@ export function buildDictatorModePrompt(args: {
 }): string {
   const { repoPath, state, slots, repoConfig } = args
   const sections: string[] = [
-    '# Orca Personal — Layer 1 Dictator Context',
+    '# Sunshine — Layer 1 Dictator Context',
     `- Target repository: \`${repoPath}\``,
     `- Active mode: **${state.mode === 'create' ? 'Create Mode (创造模式)' : 'Dev Mode (开发模式)'}**`,
     '- Topology law: You are the sole Layer 1 Dictator. Only Layer 1 may dispatch Layer 2 workers via Orca; Layer 2 workers cannot use Orca to spawn Layer 3 workers or chat with each other. Each Layer 2 harness may still use its own native internal subagents as a black-box single-node implementation while remaining solely responsible for its deliverable.',

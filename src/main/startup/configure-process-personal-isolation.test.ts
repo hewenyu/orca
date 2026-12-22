@@ -38,7 +38,7 @@ const originalUserDataPathEnv = process.env.ORCA_USER_DATA_PATH
 const originalDevUserDataPathEnv = process.env.ORCA_DEV_USER_DATA_PATH
 const originalE2eUserDataDirEnv = process.env.ORCA_E2E_USER_DATA_DIR
 
-describe('packaged Orca Personal userData isolation', () => {
+describe('packaged Sunshine userData isolation', () => {
   beforeEach(() => {
     mockState.appData = '/mock/appData'
     mockState.userData = '/mock/appData/Orca'
@@ -78,7 +78,7 @@ describe('packaged Orca Personal userData isolation', () => {
   })
 
   it('honors an explicit --user-data-dir switch for packaged launches', () => {
-    const explicitUserData = '/custom/explicit/orca-personal-profile'
+    const explicitUserData = '/custom/explicit/sunshine-profile'
     mockState.userData = explicitUserData
     mockState.switches.add('user-data-dir')
     process.env.ORCA_USER_DATA_PATH = '/upstream/user/Library/Application Support/orca'

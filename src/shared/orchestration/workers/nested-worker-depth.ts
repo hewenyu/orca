@@ -13,7 +13,7 @@ export const NESTED_WORKER_DEPTH_EXCEEDED_CODE = 'nested_worker_depth_exceeded'
 
 export function nestedWorkerDepthExceededMessage(childDepth: number, maxDepth: number): string {
   return (
-    `Orca Personal enforces a strict two-layer topology (max depth ${maxDepth}): Layer 2 workers cannot ` +
+    `Sunshine enforces a strict two-layer topology (max depth ${maxDepth}): Layer 2 workers cannot ` +
     `spawn Orca-layer Layer ${childDepth + 1} sub-workers (depth ${childDepth}). ` +
     `You may still use your harness's own native internal subagents inside this Layer 2 task, and report back to your Layer 1 Dictator.`
   )

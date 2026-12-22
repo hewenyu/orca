@@ -8,7 +8,7 @@ import { SessionMcpTools } from './session-mcp-tools'
 const tempDirs: string[] = []
 
 function makeTempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'orca-personal-mcp-launch-'))
+  const dir = mkdtempSync(join(tmpdir(), 'sunshine-mcp-launch-'))
   tempDirs.push(dir)
   return dir
 }
@@ -19,7 +19,7 @@ afterEach(() => {
   }
 })
 
-describe('sessionMcpLaunchTools under Orca Personal (mcpManagement disabled)', () => {
+describe('sessionMcpLaunchTools under Sunshine (mcpManagement disabled)', () => {
   it('returns SessionMcpTools.none and never grants relay tokens for non-bot or bot sessions', async () => {
     const hostFolder = makeTempDir()
     const botFolder = makeTempDir()

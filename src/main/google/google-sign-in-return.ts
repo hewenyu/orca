@@ -29,7 +29,7 @@ export const GOOGLE_RETURN_PAGES = {
       heading: translate('bots.google.callback.signedIn', 'Signed in to Google'),
       line: translate(
         'auth.callback.closeTabReturnOrca',
-        'You can close this tab and return to Orca.'
+        'You can close this tab and return to Sunshine.'
       )
     })
   },
@@ -50,7 +50,7 @@ export const GOOGLE_RETURN_PAGES = {
       heading: translate('bots.google.callback.cancelled', 'Google sign-in was cancelled'),
       line: translate(
         'auth.callback.stoppedWaiting',
-        'Orca stopped waiting for this sign-in. Return to Orca to sign in again.'
+        'Sunshine stopped waiting for this sign-in. Return to Sunshine to sign in again.'
       )
     })
   }
@@ -66,7 +66,7 @@ export function googleFailedReturnPage(stopped: SignInFlowStop | null, error: un
       ? HOST_ACCOUNT_SIGN_IN_FAILURE_COPY[stopped === 'silent' ? 'ownerSilent' : 'noPrompt']
       : error instanceof Error
         ? error.message
-        : translate('auth.callback.returnAndTryAgain', 'Return to Orca and try again.')
+        : translate('auth.callback.returnAndTryAgain', 'Return to Sunshine and try again.')
   )
 }
 

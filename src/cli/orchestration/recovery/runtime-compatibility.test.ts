@@ -41,16 +41,16 @@ describe('resolvePackagedWindowsCompatibilityCommand', () => {
     expect(() => resolvePackagedWindowsCompatibilityCommand()).toThrow(
       'did not provide a valid resume command'
     )
-    vi.stubEnv('ORCA_CLI_COMMAND', 'C:\\Tools\\orca-personal-dev.exe')
+    vi.stubEnv('ORCA_CLI_COMMAND', 'C:\\Tools\\sunshine-dev.exe')
     expect(() => resolvePackagedWindowsCompatibilityCommand()).toThrow(
       'did not provide a valid resume command'
     )
   })
 
-  it('accepts a packaged orca-personal launcher path', () => {
+  it('accepts a packaged sunshine launcher path', () => {
     vi.stubEnv('ORCA_WINDOWS_PACKAGED_CLI_LAUNCHER', '1')
-    vi.stubEnv('ORCA_CLI_COMMAND', '/usr/local/bin/orca-personal')
-    expect(resolvePackagedWindowsCompatibilityCommand()).toBe('orca-personal')
+    vi.stubEnv('ORCA_CLI_COMMAND', '/usr/local/bin/sunshine')
+    expect(resolvePackagedWindowsCompatibilityCommand()).toBe('sunshine')
   })
 })
 
@@ -59,11 +59,11 @@ describe('resolveCompatibilityCliCommand', () => {
     vi.stubEnv('ORCA_CLI_COMMAND', '/home/alice/orca/out/orca-dev')
     expect(resolveCompatibilityCliCommand()).toBe('orca-dev')
 
-    vi.stubEnv('ORCA_CLI_COMMAND', '/usr/local/bin/orca-personal')
-    expect(resolveCompatibilityCliCommand()).toBe('orca-personal')
+    vi.stubEnv('ORCA_CLI_COMMAND', '/usr/local/bin/sunshine')
+    expect(resolveCompatibilityCliCommand()).toBe('sunshine')
 
-    vi.stubEnv('ORCA_CLI_COMMAND', '/home/alice/orca/out/orca-personal-dev')
-    expect(resolveCompatibilityCliCommand()).toBe('orca-personal-dev')
+    vi.stubEnv('ORCA_CLI_COMMAND', '/home/alice/orca/out/sunshine-dev')
+    expect(resolveCompatibilityCliCommand()).toBe('sunshine-dev')
   })
 })
 
@@ -92,34 +92,34 @@ describe('resolveOrchestrationCliExecutable', () => {
     ).toBe(PERSONAL_BRAND.devCliCommandName)
     expect(
       resolveOrchestrationCliExecutable(
-        { ORCA_USER_DATA_PATH: '/Users/orca-dev/Library/Application Support/orca-personal' },
+        { ORCA_USER_DATA_PATH: '/Users/orca-dev/Library/Application Support/sunshine' },
         'darwin'
       )
     ).toBe(PERSONAL_BRAND.cliCommandName)
     expect(
       isDevCliInvocation({
-        ORCA_USER_DATA_PATH: '/Users/orca-dev/Library/Application Support/orca-personal'
+        ORCA_USER_DATA_PATH: '/Users/orca-dev/Library/Application Support/sunshine'
       })
     ).toBe(false)
     expect(
       isDevCliInvocation({
-        ORCA_USER_DATA_PATH: 'C:\\Users\\orca-dev\\AppData\\Roaming\\orca-personal'
+        ORCA_USER_DATA_PATH: 'C:\\Users\\orca-dev\\AppData\\Roaming\\sunshine'
       })
     ).toBe(false)
     expect(
       isDevCliInvocation({
-        ORCA_USER_DATA_PATH: 'C:\\Users\\alice\\AppData\\Roaming\\orca-dev-personal-wt\\foo'
+        ORCA_USER_DATA_PATH: 'C:\\Users\\alice\\AppData\\Roaming\\sunshine-dev-wt\\foo'
       })
     ).toBe(true)
   })
 })
 
 describe('resolveInvokedCliCommand', () => {
-  it('honors ORCA_CLI_COMMAND on macOS/Windows and falls back to platform Personal shims', () => {
-    vi.stubEnv('ORCA_CLI_COMMAND', '/usr/local/bin/orca-personal')
-    expect(resolveInvokedCliCommand('darwin')).toBe('orca-personal')
+  it('honors ORCA_CLI_COMMAND on macOS/Windows and falls back to platform Sunshine shims', () => {
+    vi.stubEnv('ORCA_CLI_COMMAND', '/usr/local/bin/sunshine')
+    expect(resolveInvokedCliCommand('darwin')).toBe('sunshine')
 
-    vi.stubEnv('ORCA_CLI_COMMAND', 'C:\\Program Files\\Orca Personal\\resources\\bin\\orca.exe')
+    vi.stubEnv('ORCA_CLI_COMMAND', 'C:\\Program Files\\Sunshine\\resources\\bin\\orca.exe')
     expect(resolveInvokedCliCommand('win32')).toBe('orca')
 
     vi.stubEnv('ORCA_CLI_COMMAND', '')

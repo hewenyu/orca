@@ -8,7 +8,7 @@ describe('Muse skill discovery', () => {
     vi.unstubAllEnvs()
   })
 
-  it('excludes Muse roots in Orca Personal', () => {
+  it('excludes Muse roots in Sunshine', () => {
     const configHome = join(tmpdir(), 'relocated-xdg-config')
     vi.stubEnv('XDG_CONFIG_HOME', configHome)
     const museRootPath = (args: Parameters<typeof buildSkillDiscoverySources>[0]) =>
