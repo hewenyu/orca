@@ -126,12 +126,7 @@ jobs:
           export APPLE_KEYCHAIN="$KILN_KEYCHAIN"
           export APPLE_KEYCHAIN_PROFILE=sunshine-notary
           unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD
-          if ! pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dmg zip --arm64 --publish never; then
-            echo "[release] Mirror electron-builder attempt failed; retrying with upstream GitHub..." >&2
-            rm -rf dist
-            env -u ELECTRON_MIRROR -u ELECTRON_CUSTOM_DIR -u ELECTRON_BUILDER_BINARIES_MIRROR \
-              pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dmg zip --arm64 --publish never
-          fi
+          pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dmg zip --arm64 --publish never
           node config/scripts/desktop-distribution/macos/finalize-mac-release-artifacts.mjs dist arm64
     outputs:
       dmg: dist/sunshine-macos-arm64.dmg
