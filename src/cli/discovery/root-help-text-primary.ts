@@ -1,3 +1,5 @@
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
+
 export const ROOT_HELP_TEXT_PRIMARY = [
   'orca',
   '',
@@ -21,13 +23,17 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  reference find            Find workspaces and agents by URL or issue key',
   '',
   'Agent Sessions:',
-  '  search                    Search the full text of agent sessions on one Orca host',
-  '',
-  'Accounts:',
-  '  account add               Add a managed agent account on this Orca host',
-  '  account list              List managed agent accounts on this Orca host',
-  '  account select            Select the account new agent launches use',
-  '  account rm                Remove a managed agent account and its private data',
+  '  search                    Search the full text of agent sessions on this Orca host',
+  ...(PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+    ? [
+        '',
+        'Accounts:',
+        '  account add               Add a managed agent account on this Orca host',
+        '  account list              List managed agent accounts on this Orca host',
+        '  account select            Select the account new agent launches use',
+        '  account rm                Remove a managed agent account and its private data'
+      ]
+    : []),
   '',
   'Skills:',
   '  skills installed          List installed skill selectors',
@@ -39,19 +45,27 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '',
   'Artifacts:',
   '  artifacts                 Publish, list, update, and manage shared Orca artifacts',
-  '',
-  'Hosts:',
-  '  host list                 List targetable machines and how to name each one',
-  '  host rm                   Remove a saved SSH target',
-  '',
-  'Environments:',
-  '  environment add           Save a remote Orca runtime from a pairing code',
-  '  environment list          List saved remote Orca runtimes',
-  '  environment show          Show one saved remote Orca runtime',
-  '  environment rm            Remove a saved remote Orca runtime',
-  '',
-  'MCP servers:',
-  '  mcp list                  List the MCP servers configured in Orca on the selected host',
+  ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+    ? [
+        '',
+        'Hosts:',
+        '  host list                 List targetable machines and how to name each one',
+        '  host rm                   Remove a saved SSH target',
+        '',
+        'Environments:',
+        '  environment add           Save a remote Orca runtime from a pairing code',
+        '  environment list          List saved remote Orca runtimes',
+        '  environment show          Show one saved remote Orca runtime',
+        '  environment rm            Remove a saved remote Orca runtime'
+      ]
+    : []),
+  ...(PERSONAL_PHASE1_SURFACES.mcpManagement
+    ? [
+        '',
+        'MCP servers:',
+        '  mcp list                  List the MCP servers configured in Orca on the selected host'
+      ]
+    : []),
   '',
   'Plugins:',
   '  plugin create             Scaffold a plugin from a template',
@@ -126,7 +140,9 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  repo list                 List repos registered in Orca',
   '  repo add                  Add a project to Orca by filesystem path',
   '  repo show                 Show one registered repo',
-  "  repo set                  Set a repo's non-Orca worktree visibility or browser profile",
+  PERSONAL_PHASE1_SURFACES.embeddedBrowser
+    ? "  repo set                  Set a repo's non-Orca worktree visibility or browser profile"
+    : "  repo set                  Set a repo's non-Orca worktree visibility",
   "  repo hide                 Hide a project from Orca's sidebar",
   "  repo unhide               Show a hidden project in Orca's sidebar again",
   "  repo set-base-ref         Set the repo's default base ref for future worktrees",
@@ -156,7 +172,9 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  agent list                List open agents, chats and terminals, with their Orca session IDs',
   '  agent show                Show where an agent is open, by its Orca session ID',
   '  agent read                Read what an agent said, by its Orca session ID',
-  '  agent send                Send a message to a chat agent, by its Orca session ID',
+  PERSONAL_PHASE1_SURFACES.workerToWorkerChat
+    ? '  agent send                Send a message to a chat agent, by its Orca session ID'
+    : '  agent send                Send a message to a chat agent, by its Orca session ID (operator / Layer 1)',
   '  agent wait                Wait for the turn that took an agent send to end',
   '  agent hooks               Inspect and toggle Orca agent lifecycle hooks',
   '  claude-teams              Start Claude Code Agent Teams in the current Orca terminal',
@@ -185,7 +203,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '',
   'Orchestration:',
   '  orchestration run-create  Create and bind a lightweight orchestration Run',
-  '  orchestration run-use     Resume coordinating a Run (workers never use this)',
+  '  orchestration run-use     Resume coordinating a Run (Layer 1 only; workers never use this)',
   "  orchestration run-current Show this coordinator's bound Run",
   '  orchestration run-list    List lightweight orchestration Runs',
   '  orchestration run-show    Show one lightweight orchestration Run',
@@ -200,10 +218,14 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  orchestration dispatch    Dispatch a task to a terminal',
   '  orchestration dispatch-show Show dispatch context for a task',
   '  orchestration brief       Print the full dispatch brief for a Dispatch',
-  '  orchestration worker-start Start a supervised worker locally or on a connected Orca server',
+  PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+    ? '  orchestration worker-start Start a supervised worker locally or on a connected Orca server'
+    : '  orchestration worker-start Start a local supervised Layer 2 worker (strict two-layer orchestration)',
   '  orchestration worker-show Inspect one supervised worker',
   '  orchestration worker-read Read bounded output from one supervised worker',
-  '  orchestration worker-stop Fence one Dispatch; stop its supervised worker and its helpers',
+  PERSONAL_PHASE1_SURFACES.nestedLayer3Orchestration
+    ? '  orchestration worker-stop Fence one Dispatch; stop its supervised worker and its helpers'
+    : '  orchestration worker-stop Fence one Dispatch and stop its supervised worker',
   '  orchestration worker-abandon Fence an uncertain worker without claiming it stopped',
   "  orchestration worker-release Release a settled worker's terminal after archiving its output",
   '  orchestration worker-keep-open Keep a worker open after it finishes',
@@ -235,51 +257,5 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  linear                    Read and write Linear issues for agents',
   '',
   'Jira:',
-  '  jira                      Read and write Jira issues for agents',
-  '',
-  'Mobile Emulator (iOS Simulator / Android):',
-  "  emulator list             List the worktree's attached emulator sessions (iOS and Android)",
-  '  emulator attach <device>  Attach/start helper and make active for the worktree',
-  '  emulator tap <x> <y>      Tap at normalized 0..1 coords (preferred for single taps)',
-  '  emulator type <text>      Type any text (Android without a stream: US ASCII)',
-  '  emulator gesture <json>   Send begin/move/end touch points',
-  '  emulator button <name>    Hardware button (home, side_button, etc.)',
-  '  emulator rotate <o>       Rotate device (portrait|landscape_left|...)',
-  '  emulator exec --command   Raw serve-sim subcommand passthrough (no "serve-sim" prefix)',
-  '  emulator kill             Stop helper for device',
-  '',
-  'Browser Automation:',
-  '  tab create                Create a new browser tab (navigates to --url)',
-  '  tab list                  List open browser tabs',
-  '  tab show                  Show one browser tab by page id',
-  "  tab annotations           Show a tab's unsent notes from the user",
-  '  tab current               Show the current browser tab',
-  '  tab profile list          List browser session profiles',
-  '  tab profile create        Create a browser session profile',
-  '  tab profile delete        Delete a browser session profile',
-  '  tab profile set-default   Set the default browser profile for new tabs',
-  '  tab profile set           Switch a browser tab to a different profile',
-  '  tab profile show          Show the profile bound to a browser tab',
-  '  tab profile use-default   Switch a browser tab back to the default profile',
-  '  tab profile clone         Clone a browser tab into another profile',
-  '  tab switch                Switch the active browser tab by --index or --page',
-  '  tab close                 Close a browser tab by --index/--page or the current tab',
-  '  extension list            List installed browser extensions',
-  '  extension reload          Reload an unpacked extension across enabled profiles',
-  '  snapshot                  Accessibility snapshot with element refs (e.g. @e1, @e2)',
-  '  goto                      Navigate the active tab to --url',
-  '  click                     Click element by --element ref or --selector CSS/XPath',
-  '  fill                      Clear and fill input by --element/--selector with --value',
-  '  type                      Type --input text at the current focus (no element needed)',
-  '  select                    Select dropdown option by --element/--selector and --value',
-  '  hover                     Hover element by --element/--selector',
-  '  mouse click               Click at viewport CSS pixel --x/--y coordinates',
-  '  keypress                  Press a key (e.g. --key Enter, --key Tab)',
-  '  scroll                    Scroll --direction (up/down) by --amount pixels',
-  '  back                      Navigate back in browser history',
-  '  reload                    Reload the active browser tab',
-  '  screenshot                Capture viewport screenshot (--format png|jpeg)',
-  '  eval                      Evaluate --expression JavaScript in the page context',
-  '  wait                      Wait for page idle or --timeout ms',
-  '  check                     Check a checkbox by --element/--selector'
+  '  jira                      Read and write Jira issues for agents'
 ].join('\n')

@@ -1,5 +1,5 @@
 import type { CommandSpec } from './command-spec'
-import { effectiveAllowedFlags } from '../arguments/args'
+import { visibleAllowedFlags } from '../arguments/args'
 import { withInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
 
 const SCHEMA_VERSION = 1
@@ -36,8 +36,7 @@ export function buildAgentContext(specs: CommandSpec[]): AgentContextSchema {
       argumentMode: spec.argumentMode ?? 'parsed',
       summary: withInvokedCliCommand(spec.summary),
       usage: withInvokedCliCommand(spec.usage),
-      // Include globals and conditional flags so discovery matches validation.
-      flags: effectiveAllowedFlags(spec),
+      flags: visibleAllowedFlags(spec),
       positionalArgs: spec.positionalArgs ?? [],
       ...(spec.variadicPositional ? { variadicPositional: true } : {}),
       ...(spec.repeatableFlags ? { repeatableFlags: spec.repeatableFlags } : {}),

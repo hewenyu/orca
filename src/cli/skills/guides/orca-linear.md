@@ -70,9 +70,7 @@ ORCA linear project list --query <project-name> --workspace <workspaceId> --json
 
 Prefer IDs for automation. Names are accepted only when they exactly and uniquely match in the relevant team or workspace.
 
-`save-issue` matches Linear MCP's create-or-update shape: omit an issue target to create, or pass an id/`--current` to update. Repeated labels replace the complete label set. Use the literal `null` to clear assignee, estimate, due date, project, or parent.
-
-SSH/remoting note: when running through an SSH-backed remote Orca CLI, body files are only supported via stdin (`--body-file -`), not arbitrary remote file paths. Pipe or redirect the body content explicitly.
+`save-issue` creates or updates an issue: omit an issue target to create, or pass an id/`--current` to update. Repeated labels replace the complete label set. Use the literal `null` to clear assignee, estimate, due date, project, or parent.
 
 Use task listing for queue-style work:
 
@@ -81,7 +79,7 @@ ORCA linear list --filter assigned --limit 10 --workspace all --json
 ORCA linear list --filter open --team <key-or-id> --workspace <workspaceId> --json
 ```
 
-Use `ORCA linear list-issues` when MCP-compatible filters or cursor pagination are needed.
+Use `ORCA linear list-issues` when advanced filters or cursor pagination are needed.
 
 - Omitting `--limit` returns every match and reports `result.meta.limit` as `null`, so filter before listing a large workspace. `--limit <n>` caps the read.
 - When a cap held results back, `--json` sets `result.truncated` and `result.meta.hasMore`; human output prints `truncated: showing N`. Check `truncated` before reporting a count, then page with `--cursor` until it is false.

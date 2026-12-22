@@ -6,6 +6,7 @@ import {
   botToolDetail,
   type BotToolServer
 } from '../../bot-tools'
+import { PERSONAL_PHASE1_SURFACES } from '../../personal/phase1-surface-policy'
 import { pluginFieldDoc } from '../manifest/plugin-schema-field-docs'
 
 /** First release that reads `contributes.mcpServers`. */
@@ -64,7 +65,9 @@ export const pluginMcpServerContributionSchema = z
   })
   .meta({
     id: 'McpServerContribution',
-    description: 'An MCP server Orca offers to the agents it launches, beside the user’s own.'
+    description: PERSONAL_PHASE1_SURFACES.mcpManagement
+      ? 'An MCP server Orca offers to the agents it launches, beside the user’s own.'
+      : 'An MCP server declaration parsed for manifest compatibility; ignored in Orca Personal (MCP server management is disabled).'
   })
 
 export type PluginMcpServerContribution = z.infer<typeof pluginMcpServerContributionSchema>

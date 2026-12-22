@@ -5,6 +5,8 @@ import {
 import { windowsSandboxCliEscalationRule } from '../../../../../shared/cli/windows-sandbox-cli-escalation'
 import { buildWindowsDispatchBriefPointer } from '../../../../../shared/orchestration/workers/dispatch-brief-pointer'
 
+import type { OrchestrationCliCommand } from './orchestration-cli-command'
+
 export type WindowsDispatchBriefSandboxHint = 'windows-codex'
 
 /** Emit the Windows CLI escalation hint only for Codex workers not running on Full access. */
@@ -23,7 +25,7 @@ export function resolveWindowsBriefPointerSandboxHint(args: {
 /** Build the single-line Windows brief pointer, optionally appending the reused Codex sandbox sentence. */
 export function buildWindowsDispatchBriefPointerWithHint(
   dispatchId: string,
-  cli: 'orca' | 'orca-dev' | 'orca-ide' = 'orca',
+  cli: OrchestrationCliCommand = 'orca',
   sandboxHint?: WindowsDispatchBriefSandboxHint
 ): string {
   const base = buildWindowsDispatchBriefPointer(dispatchId, cli)

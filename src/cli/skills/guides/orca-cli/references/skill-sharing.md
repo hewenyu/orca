@@ -31,9 +31,7 @@ ORCA skills share --skill <selector> [--skill <selector> ...] --bundle-name <nam
 - Sharing again under a `--bundle-name` the account already published adds a new version to
   that package. `agent_skill_bundle_name_taken` means the name is already in use; do not
   retry, ask the user for a different name.
-- Run the command in an Orca terminal on the machine that stores the skills. Forwarded WSL,
-  SSH, and paired-runtime invocations fail before discovery so Orca cannot read from the
-  wrong filesystem.
+- Run the command in an Orca Personal terminal on the machine that stores the skills.
 - The JSON result contains the unlisted URL and public share/package/version IDs. It never
   includes cloud authentication tokens.
 

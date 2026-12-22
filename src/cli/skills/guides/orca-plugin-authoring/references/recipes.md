@@ -97,12 +97,8 @@ Code waits, so `{ deny }` refuses the call and `next` can change its `input`), a
 `editor.save.before` (format on save: return `next({ ...event, text: formatted })`, or `{ deny }` to
 stop the save; autosaves are not hooked).
 
-Workers run on the desktop machine. An `agent.launch.before` hook that adds desktop script paths
-or a worker socket to a command must leave WSL, SSH and `runtime:` launches unchanged: use
-`workspace.list` and rewrite only when `hostId` is `local` or null and `path` is not a
-`\\wsl.localhost\`, `\\wsl$\` or `//wsl.localhost/` path (any case). When `workspaceId` is null or the
-lookup finds nothing, leave the launch unchanged. A Windows-drive project whose runtime is WSL
-can't be detected yet.
+Workers run locally on the desktop machine. When an `agent.launch.before` hook inspects
+`workspace.list`, leave the launch unchanged if `workspaceId` is null or the lookup finds nothing.
 
 Return `{ deny }` to stop, nothing (or `next(event)`) to pass. Past 2 s or on a throw Orca carries
 on as if the hook passed and logs it (`ORCA plugin logs`); a guard that must fail closed lists the
@@ -164,7 +160,7 @@ file, without changing it; read the image to check what you built.
 
 ## Driving workspaces, terminals and agents from a worker
 
-A `trusted-worker` can act as the `orca` CLI does, on whichever host owns the workspace:
+A `trusted-worker` can act as the `ORCA` CLI does for local workspaces:
 `host.call('workspace.list')` (`workspace:read`) for ids, kinds, paths and branches;
 `terminal.create({ workspaceId, command })` (`terminal:send`) then `terminal.read({ terminalId,
 maxLines })` (`terminal:read`) for its output; `agent.launch({ workspaceId, agent: 'claude', prompt })`

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS,
   NESTED_WORKER_MAX_DEPTH_DEFAULT,
   STRICT_TWO_LAYER_MAX_DEPTH,
   migrateNestedWorkerMaxDepthDefault,
+  nestedWorkerDepthExceededMessage,
   resolveNestedWorkerMaxDepth
 } from '../workers/nested-worker-depth'
 import {
@@ -30,6 +32,18 @@ describe('strict two-layer topology invariants', () => {
       nestedWorkerMaxDepth: 1,
       nestedWorkerMaxDepthDefaultedToFour: true
     })
+  })
+
+  it('explains that Orca-layer Layer 3 workers are blocked while harness-native internal subagents remain allowed', () => {
+    const message = nestedWorkerDepthExceededMessage(2, STRICT_TWO_LAYER_MAX_DEPTH)
+    expect(message).toContain('Orca-layer Layer 3 sub-workers')
+    expect(message).toContain("harness's own native internal subagents")
+    expect(NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS.join(' ')).toContain(
+      'Orca-layer Layer 3 workers'
+    )
+    expect(NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS.join(' ')).toContain(
+      'native internal subagents remain allowed'
+    )
   })
 
   it('allows Layer 1 Dictator (no active Layer 2 dispatch) to address Layer 2 workers and groups', () => {

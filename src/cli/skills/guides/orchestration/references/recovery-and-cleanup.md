@@ -1,7 +1,10 @@
 # Recovery and cleanup
 
-Act only on proof. `worker-list --run <run_id> --include-remote` gives
-each worker's liveness and `next`; follow it.
+Only the Layer 1 Dictator may recover, stop, abandon, release, or retry Layer 2
+workers.
+
+Act only on proof. `ORCA orchestration worker-list --run <run_id>` gives each
+worker's liveness and `next`; follow it.
 
 Retry a failed or stopped attempt on the same Task; `--spec` would create a new
 one. Placement is not inherited:
@@ -10,15 +13,9 @@ one. Placement is not inherited:
 ORCA orchestration worker-start --task <task_id> --retry-of <dispatch_id> --worktree <placement> --agent <agent>
 ```
 
-An attempt that ran on a paired server may be retried on that server, or here
-once it is settled, and nowhere else. Choose between the two with "Which
-machine" in `references/placement-and-remote.md`, which also covers a machine
-the user named earlier. A retry or a fresh start here carries
-`--environment local`; one on a server carries `--on <server>` instead.
-
 `--retry-of` names the newest failed attempt. Retry only after the cause
-changes; the same start against an unchanged failure (an unreachable host)
-fails the same way, so report it instead.
+changes; the same start against an unchanged failure fails the same way, so
+report it instead.
 
 `worker-stop` exits 1 with `stop_unknown` when it cannot prove the agent
 stopped; check `worker-show` before acting again.
@@ -34,8 +31,8 @@ Report the failure and stop automatic retries; never route around the breaker
 with a new Run or Task, or reset its count, including on restart.
 
 Only when the user explicitly asks to retry or reassign this Task may its Run's
-current coordinator reopen the **same Task**. Use `worker-list` above to find
-every retained attempt, then inspect each:
+Layer 1 Dictator reopen the **same Task**. Use `worker-list` above to find every
+retained attempt, then inspect each:
 
 ```text
 ORCA orchestration worker-show --dispatch <dispatch_id>
@@ -88,6 +85,6 @@ ORCA orchestration worker-start --task <task_id> --run <owning_run_id> --termina
 ```
 
 It starts in that terminal's workspace; omit `--agent`, `--model`, `--effort`, and
-new-worktree creation. Follow [Placement and remote execution](placement-and-remote.md)
-for execution-host selection and Dispatch-addressed follow-ups. After starting
+new-worktree creation. Follow [Local workspace placement](placement-and-remote.md)
+for workspace selection and Dispatch-addressed follow-ups. After starting
 independent work, end your turn; Orca wakes you. Follow a receipt's `next` action.

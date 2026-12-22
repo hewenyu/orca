@@ -3,7 +3,7 @@ import type { CommandSpec } from '../discovery/command-spec'
 
 // Hidden until the bot preamble teaches them; the owner's panel comes with it.
 const ITEM_NOTES = [
-  "Run from a bot's chat: the item belongs to that bot and chat. Numbers are per computer; --environment reads another one.",
+  "Run from a bot's chat: the item belongs to that bot and chat.",
   'Each text flag has a -file twin that reads a file or - (stdin), so quotes and backticks need no escaping.'
 ]
 

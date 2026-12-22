@@ -42,7 +42,6 @@ describe('parseArgs', () => {
 
   it.each([
     [['terminal', 'send', '--text', 'hi', '--enter=true'], 'enter'],
-    [['cookie', 'set', '--name', 's', '--value', 'v', '--secure=false', '--secure'], 'secure'],
     [['orchestration', 'reset', '--all=false'], 'all'],
     [['bot', 'reply', '--leave-thread=false'], 'leave-thread'],
     [['orchestration', 'send', '--subject', 'hi', '--interrupt=yes'], 'interrupt'],
@@ -51,13 +50,11 @@ describe('parseArgs', () => {
     [['worktree', 'set', '--worktree', 'active', '--no-parent=true'], 'no-parent'],
     [['google', 'disconnect', '--revoke=true'], 'revoke'],
     [['calendar', 'list', '--calendars=true'], 'calendars'],
-    [['browser', 'identity', 'set', '--mode', 'clean', '--reset=true'], 'reset'],
     [['bot', 'look-around', 'set', '--weekdays-only=true'], 'weekdays-only'],
     [['bot', 'look-around', 'set', '--on=true'], 'on'],
     [['bot', 'look-around', 'set', '--off=true'], 'off'],
     [['bot', 'look-around', 'set', '--every-day=true'], 'every-day'],
-    [['bot', 'item', 'list', '--everyone=false'], 'everyone'],
-    [['mcp', 'exec', '--agent', 'codex', '--outside-workspace=true'], 'outside-workspace']
+    [['bot', 'item', 'list', '--everyone=false'], 'everyone']
   ])('refuses a value for the switch in %j', (argv, flag) => {
     const paths = COMMAND_SPECS.map((spec) => spec.path)
     const parsed = parseArgs(argv, paths, COMMAND_SPECS)

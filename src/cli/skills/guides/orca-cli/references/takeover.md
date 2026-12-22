@@ -1,4 +1,4 @@
-# Bots: Take over a workspace, paired servers, other bots & chats
+# Bots: Take over a workspace, other bots & chats
 
 ## Inspecting workspaces
 
@@ -9,11 +9,10 @@
 A workspace under your home is yours, however it got there; moving it out only moves it. Take one over only when your owner hands it to you or agrees to your offer. Only a git worktree can move under your home; a folder workspace cannot be taken over yet.
 
 1. Move it under your home, using its `address` from `ORCA worktree ps --json`:
-   - On this computer: `ORCA worktree set --worktree <address.worktree> --parent-worktree current` (`current` is your home).
-   - On a paired server: `ORCA worktree set --environment <address.environment> --worktree <address.worktree> --parent-environment local --parent-worktree current`.
-2. If `worktree ps` shows an agent open there with its handle, ask it what you need: write your question to a file, then run `ORCA orchestration send --to <handle> --type question --subject 'Taking over <workspace>' --body-file <file>`; its reply arrives in your mail. On a paired server, run `ORCA orchestration send --on <address.environment> --to <handle> --type question --subject 'Taking over <workspace>' --body-file <file>` instead; it reaches a terminal or chat agent there, and its reply comes back to your own `check`.
-   - "No handle yet" means run `ORCA terminal list --worktree <address.worktree>` first (with `--environment <address.environment>` on a paired server).
-   - With no agent open there is no one to ask; read its pull request and commits instead, and to continue code work there start a worker in it with `ORCA orchestration worker-start --worktree <address.worktree> --agent <agent> --spec '...'` (omit `--repo`; add `--on <address.environment>` on a paired server).
+   - `ORCA worktree set --worktree <address.worktree> --parent-worktree current` (`current` is your home).
+2. If `worktree ps` shows an agent open there with its handle, ask it what you need: write your question to a file, then run `ORCA orchestration send --to <handle> --type question --subject 'Taking over <workspace>' --body-file <file>`; its reply arrives in your mail.
+   - "No handle yet" means run `ORCA terminal list --worktree <address.worktree>` first.
+   - With no agent open there is no one to ask; read its pull request and commits instead, and to continue code work there start a worker in it with `ORCA orchestration worker-start --worktree <address.worktree> --agent <agent> --spec '...'` (omit `--repo`; `<agent>` is `antigravity`, `claude`, or `codex`).
 
 What to ask is yours to decide. A suggested starting point, to adapt or skip:
 
@@ -43,22 +42,9 @@ When you stopped following this work, and anything that could have changed since
 Write it to a new file outside the repository and send the whole file back with --body-file (as your reply, or your worker_done if you were started as a worker). Don't open PRs, push, or change code for this.
 ```
 
-## Agents on a paired server
-
-- Mail one with `ORCA orchestration send --on <server> --to <term_…|orca_session_id:…> --subject '<text>' --body-file <file>`. Your own Orca carries it; replies arrive in your own `check`.
-- A bot there takes `--to bot:<name>` with `--on <server>`, and `--chat <id|new>` or `--item <n>` as on this computer. It treats the request as its owner's, and its answer comes back to your own `check` as a local bot's does.
-- Answer mail from another server with plain `ORCA orchestration reply --id <msg_id> --body-file <file>`; it goes back where it came from. `reply --on` is refused.
-- Your mail and workers stay on your own Orca. `send` and `worker-start` with `--environment` (or an inherited `ORCA_ENVIRONMENT`) are refused with the `--on` command to run instead. `check` takes no `--on` and no server: replies from other servers already arrive in it. With `--environment` (or `ORCA_ENVIRONMENT`) it is refused with `mailbox_is_local`; drop the server. Read-only `inbox`, `worker-list`, and `run-list` with `--environment` show that server's records.
-- If an Orca is too old to carry mail between servers, the send fails with `server_mail_unsupported` and nothing is sent.
-
-## Bots on a computer paired to this one
-
-- On a paired server, `ORCA bot list` also lists connected paired computers and the bots each lets you ask; ask one with `ORCA orchestration send --on-client <computer> --to bot:<id> ...`.
-- No bots listed means either that computer has no active bots, or always-allow is off in Settings → Bots → Messages from other computers; sending still goes through and asks the owner. An `@`-mention only names a bot; it grants nothing.
-
 ## Other bots & cross-bot coordination
 
-- **List bots**: `ORCA bot list` shows other bots and what each is for (on a paired server, also connected paired computers' bots). Check it for work outside your purpose, missing access or expertise, a named bot, or a question about who handles something.
+- **List bots**: `ORCA bot list` shows other bots and what each is for. Check it for work outside your purpose, missing access or expertise, a named bot, or a question about who handles something.
 - **Hand off or ask**: hand over another bot's job (`--type handoff`); ask for input when the job stays yours (`--type question`):
   ```text
   ORCA orchestration send --to bot:<name> --type handoff|question --subject '<topic>' --body-file <file>

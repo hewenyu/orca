@@ -1,4 +1,7 @@
-# Low-level topology
+# Low-level topology (Layer 1 Dictator only)
+
+Only the **Layer 1 Dictator** may run `dispatch` or `worker-start`. Dispatched
+Layer 2 workers are refused under Orca Personal's strict two-layer topology.
 
 ```text
 ORCA terminal create --worktree active --title <task_name> --command "<agent_command>" --json

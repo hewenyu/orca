@@ -1,8 +1,7 @@
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 
-const HOST_NOTE =
-  'Runs on the Orca that owns the repos: this computer by default, or a paired server with --environment or --pairing-code.'
+const HOST_NOTE = 'Runs on this local Orca host.'
 const RULES_UNCHANGED_NOTE =
   'Rules are changed in Orca settings or `orca workspace cleanup rules set`; this command never changes them.'
 
@@ -14,10 +13,7 @@ export const WORKSPACE_CLEANUP_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca workspace cleanup rules [--json]',
     allowedFlags: [...GLOBAL_FLAGS],
     notes: [HOST_NOTE, 'Read-only. Project-specific cleanup overrides still apply.'],
-    examples: [
-      'orca workspace cleanup rules',
-      'orca workspace cleanup rules --environment server --json'
-    ]
+    examples: ['orca workspace cleanup rules', 'orca workspace cleanup rules --json']
   },
   {
     path: ['workspace', 'cleanup', 'rules', 'set'],
@@ -35,7 +31,7 @@ export const WORKSPACE_CLEANUP_COMMAND_SPECS: CommandSpec[] = [
     ],
     examples: [
       'orca workspace cleanup rules set --rule bot-workspaces --off',
-      'orca workspace cleanup rules set --rule merged --on --environment server --json'
+      'orca workspace cleanup rules set --rule merged --on --json'
     ]
   },
   {

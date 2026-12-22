@@ -12,6 +12,8 @@ import { ORCHESTRATION_METHODS } from '../orchestration'
 import { eraseRpcMethods, isStreamingMethod, type RpcContext } from '../../../core'
 import { COORDINATOR_PANE_KEY } from '../rpc-test-harness'
 import { buildDispatchPreamble } from '../../../../orchestration/workers/launch/worker-dispatch-preamble'
+import { PERSONAL_BRAND } from '../../../../../../shared/app-lifecycle/identity/personal-brand'
+import { ORCA_DISPATCH_STATUS_PREAMBLE_PREFIX } from '../../../../../../shared/orchestration/workers/orca-dispatch-status-prompt'
 import { deliverWorkerDispatchPreamble } from '../worker/start/readiness/deliver-worker-dispatch-preamble'
 import type { TerminalAgent } from '../../../../../../shared/agent-status/identity/terminal-agent'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
@@ -184,11 +186,11 @@ describe('orchestration.dispatch Antigravity sandbox bypass preamble', () => {
       receipt.preamble.indexOf('```sh')
     )
     expect(bypassSection).toContain(
-      'Run only these `orca-dev orchestration` commands (`check`, `ask`, `send`, `task-update`, `reply`)'
+      `Run only these \`${PERSONAL_BRAND.devCliCommandName} orchestration\` commands (\`check\`, \`ask\`, \`send\`, \`task-update\`, \`reply\`)`
     )
     expect(bypassSection).toContain('with the terminal sandbox bypassed (`BypassSandbox: true`)')
     expect(bypassSection).not.toContain('such as')
-    expect(bypassSection).not.toContain('Run `orca-dev` commands')
+    expect(bypassSection).not.toContain(`Run \`${PERSONAL_BRAND.devCliCommandName}\` commands`)
     expect(bypassSection).not.toContain('Run `orca` commands')
   })
 
@@ -241,7 +243,7 @@ describe('orchestration.dispatch Antigravity sandbox bypass preamble', () => {
     expect(agy.delivered).toHaveLength(1)
     expect(agy.delivered[0]).toBe(
       'You are a worker started by Orca, the multi-agent IDE you are running in. Get your task ' +
-        `from Orca by running \`orca-dev orchestration brief --dispatch ${agyReceipt.dispatchId}\`, ` +
+        `from Orca by running \`${PERSONAL_BRAND.devCliCommandName} orchestration brief --dispatch ${agyReceipt.dispatchId}\`, ` +
         'then follow it.'
     )
     expect(getOrcaDispatchBriefPointerDispatchId(agy.delivered[0])).toBe(agyReceipt.dispatchId)
@@ -526,8 +528,31 @@ describe('orchestration.dispatch Antigravity sandbox bypass preamble', () => {
       runsInAntigravity: true
     })
     expect(dev).toContain(
-      'Run only these `orca-dev orchestration` commands (`check`, `ask`, `send`, `task-update`, `reply`)'
+      `Run only these \`${PERSONAL_BRAND.devCliCommandName} orchestration\` commands (\`check\`, \`ask\`, \`send\`, \`task-update\`, \`reply\`)`
     )
-    expect(dev).not.toContain('Run `orca-dev` commands')
+    expect(dev).not.toContain(`Run \`${PERSONAL_BRAND.devCliCommandName}\` commands`)
+  })
+
+  it('enforces Orca Personal Layer 2 rules, preserves the status prefix, and omits sub-dispatch and remote pairing copy', () => {
+    const preamble = buildDispatchPreamble({
+      taskId: 'task_l2',
+      dispatchId: 'ctx_l2',
+      taskSpec: 'Complete Layer 2 task',
+      coordinatorHandle: 'term_dictator',
+      coordinatedFrom: 'RemoteMac',
+      workerHandle: WORKER_HANDLE,
+      canDispatchSubWorkers: true,
+      subWorkersInOwnRun: true
+    })
+
+    expect(preamble.startsWith(ORCA_DISPATCH_STATUS_PREAMBLE_PREFIX)).toBe(true)
+    expect(preamble).toContain(
+      'Do NOT call Orca (`worker-start`, `run-create`, `run-use`, `dispatch`, `agent launch`, `agent send`) to spawn Layer 3 workers or message sibling workers; report exclusively to your Layer 1 Dictator.'
+    )
+    expect(preamble).toContain(
+      "You MAY freely use your harness's own native internal subagents inside this Layer 2 task as a black-box implementation while remaining solely responsible for the final deliverable back to your Layer 1 Dictator."
+    )
+    expect(preamble).not.toContain('=== SUB-DISPATCH ===')
+    expect(preamble).not.toContain('You are coordinated from RemoteMac')
   })
 })

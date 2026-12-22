@@ -7,6 +7,7 @@ import {
   type GoogleServiceChoice
 } from './google-scopes'
 import type { GoogleSetupAction, GoogleSetupBlocker } from './google-setup-blocker'
+import { PERSONAL_PHASE1_SURFACES } from '../personal/phase1-surface-policy'
 import {
   currentGoogleSetupStep,
   GOOGLE_SETUP_STEPS,
@@ -203,8 +204,12 @@ export function googleSetupStepCardView(
     handedBack,
     acts,
     ended,
-    takeOver: step !== 'branding',
-    watching: acts && run.mode === 'guide-here' && status === 'active'
+    takeOver: PERSONAL_PHASE1_SURFACES.embeddedBrowser && step !== 'branding',
+    watching:
+      PERSONAL_PHASE1_SURFACES.embeddedBrowser &&
+      acts &&
+      run.mode === 'guide-here' &&
+      status === 'active'
   }
 }
 

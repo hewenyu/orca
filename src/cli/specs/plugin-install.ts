@@ -26,7 +26,7 @@ export const PLUGIN_INSTALL_COMMAND_SPECS: CommandSpec[] = [
       PRIVATE_NOTE,
       APPROVE_NOTE,
       'Plugins not from Orca’s official catalog also show their publisher (the repository owner) and source repository, so your user can decide whether to trust them.',
-      '--catalog picks the catalog when more than one lists the id. A folder path is on the Orca host; with --environment pass it absolute.',
+      '--catalog picks the catalog when more than one lists the id. A folder path is on this local Orca host.',
       EXIT_CODES_NOTE
     ],
     examples: [

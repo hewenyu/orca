@@ -347,7 +347,7 @@
         },
         "mcpServers": {
           "default": [],
-          "description": "MCP servers Orca offers to the agents it launches on this host, listed under From plugins in Settings → MCP servers. At most 16.",
+          "description": "MCP server declarations parsed for manifest compatibility; ignored in Orca Personal (MCP server management is disabled). At most 16.",
           "x-orca-since": "1.4.276",
           "maxItems": 16,
           "type": "array",
@@ -1690,7 +1690,7 @@
         "name"
       ],
       "additionalProperties": false,
-      "description": "An MCP server Orca offers to the agents it launches, beside the user’s own."
+      "description": "An MCP server declaration parsed for manifest compatibility; ignored in Orca Personal (MCP server management is disabled)."
     },
     "Capability": {
       "type": "object",

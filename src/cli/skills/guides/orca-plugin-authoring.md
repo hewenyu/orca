@@ -17,8 +17,8 @@ Pass `--json` to every `ORCA plugin` command and branch on `error.code`, not on 
 ## Where things live
 
 - **Your files:** a new folder, ideally its own Git repository, with `orca-plugin.json` at its
-  root, made by `ORCA plugin create` (never overwrites). Paths are on the machine that runs Orca;
-  with `--environment` pass an absolute path on that server.
+  root, made by `ORCA plugin create` (never overwrites). Paths are on the local machine that runs
+  Orca Personal.
 - **Types:** `ORCA plugin types <dir>` (also run by `dev watch`) writes `.orca/types/` for every
   surface; the plugin's `tsconfig.json` extends `./.orca/types/tsconfig.json`. Never edit `.orca/`.
 - **Ground truth:** the references below match this Orca. Read them instead of guessing.
@@ -45,9 +45,8 @@ Use the lowest `execution` profile that covers the request; it decides what the 
 | Changing or refusing terminal text, workspace creates or agent launches and prompts | `trusted-worker`; `main`, `contributes.hooks`                       | `--template hook`; `references/recipes.md`       |
 | A virtual machine environment recipe                                                | `declarative`; `contributes.vmRecipes`                              | hand-written; fields in `references/manifest.md` |
 | A status bar item (a worker can update it)                                          | `declarative`; `contributes.statusBarItems`                         | `references/recipes.md`                          |
-| An MCP server for agents Orca launches                                              | `declarative`; `contributes.mcpServers`                             | hand-written; fields in `references/manifest.md` |
 
-Examples are in `examples/plugins/` of github.com/stablyai/orca. Sidebar cards, task sources,
+Examples are in `examples/plugins/` in the Orca repository. Sidebar cards, task sources,
 connections and skills are reserved and not buildable yet: say so instead of faking
 them. A panel cannot type into a terminal; only a worker
 with `terminal:send` can.

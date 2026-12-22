@@ -16,7 +16,7 @@ const RAW_BOT_COMMAND_SPECS: CommandSpec[] = [
     summary:
       'Propose a new bot to your owner as a card in your chat; it is created only when they accept',
     usage:
-      'orca bot create --offer --name <name> --purpose <one sentence> [--on <saved Orca server>] [--template <id>] [--agent <agent>] [--model <id>] [--effort <level>] [--watches <text>] [--does <text>] [--reports <text>] [--worktree <selector>]... [--json]',
+      'orca bot create --offer --name <name> --purpose <one sentence> [--template <id>] [--agent <agent>] [--model <id>] [--effort <level>] [--watches <text>] [--does <text>] [--reports <text>] [--worktree <selector>]... [--json]',
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'name',
@@ -36,10 +36,9 @@ const RAW_BOT_COMMAND_SPECS: CommandSpec[] = [
     booleanFlags: ['offer'],
     notes: [
       "Run it from a bot's chat when your owner asks for a new bot, or work fits no bot `orca bot list` shows. Nothing is created until they press Create bot (or Edit it first).",
-      '--on names the saved Orca server where the bot would live. Omit it to propose a bot on this chat’s computer. --environment still selects the runtime receiving the command. A remote offer requires remote creation support to accept and cannot include --worktree.',
       '--purpose becomes the first line of its SOUL.md, written before its first turn; it starts by reading and reporting only. --template takes a built-in template id (pr-review, release, support…; a wrong id lists them all) and fills --name, --purpose, --watches, --does and --reports when you leave them out.',
       "--worktree takes id:<id> or name:<workspace name>, as `orca worktree ps` shows them; the new bot's first turn takes each over. Repeat it for several.",
-      '--agent: the agent the new bot runs on (claude, codex…; a wrong id lists them all). Your owner sees it on the card and can change it. Default: the agent you run on.',
+      '--agent: the agent the new bot runs on (antigravity, claude, or codex). Your owner sees it on the card and can change it. Default: the agent you run on.',
       '--model and --effort propose a model id and reasoning effort for that agent.'
     ]
   },
@@ -50,8 +49,7 @@ const RAW_BOT_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS],
     notes: [
       ...BOT_NOTES,
-      "What each is for is the first paragraph of its SOUL.md. `orca orchestration send --to bot:<name>` mails that bot's Chat.",
-      "It also lists paired servers' bots (`--on <server>`) and, on a paired server, its connected paired computers with the bots each lets this Orca ask (`--on-client <computer>`)."
+      "What each is for is the first paragraph of its SOUL.md. `orca orchestration send --to bot:<name>` mails that bot's Chat."
     ]
   },
   {
@@ -251,8 +249,7 @@ const RAW_BOT_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['name'],
     notes: [
       'Prints the page to open; the sign-in finishes when it is done in the browser.',
-      "Signed in on another computer? Its browser ends on a page that can't load: pass that address with --finish.",
-      'For a paired server’s bot (--environment), an app Orca signs in to prints its page and waits: paste the address you landed on.'
+      "Signed in on another computer? Its browser ends on a page that can't load: pass that address with --finish."
     ]
   },
   {

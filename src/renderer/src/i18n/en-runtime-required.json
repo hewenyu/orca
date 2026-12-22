@@ -120,6 +120,9 @@
     }
   },
   "auto": {
+    "App": {
+      "5096cbbc86": "Orca"
+    },
     "components": {
       "GitHubItemDialog": {
         "filesViewed_one": "{{viewed}} / {{count}} file viewed",
@@ -132,6 +135,10 @@
         "approvalsRemainingOfRequired_other": "{{count}} approvals remaining of {{required}} required",
         "approvalsRemaining_one": "{{count}} approval remaining",
         "approvalsRemaining_other": "{{count}} approvals remaining"
+      },
+      "Landing": {
+        "520304a067": "Orca logo",
+        "6ca6ff404e": "ORCA"
       },
       "NativeChatResumeOnRestartModal": {
         "activityMonitorCount_one": "Monitoring {{count}} background task",
@@ -466,6 +473,11 @@
           "showMoreAgents": "Show {{value0}} more agents →",
           "showMoreAgents_one": "Show {{count}} more agent →",
           "showMoreAgents_other": "Show {{count}} more agents →"
+        },
+        "OnboardingFlow": {
+          "1b5e182e9f": "Welcome to Orca",
+          "277ba45540": "Orca onboarding",
+          "a249f81538": "Orca"
         }
       },
       "prCheckCounts": {
@@ -503,12 +515,15 @@
             "fileCount_other": "{{value0}} files"
           },
           "AiVaultSessionDetails": {
+            "agentRole": "Agent",
             "queuedMessageCount_one": "{{count}} queued message",
             "queuedMessageCount_other": "{{count}} queued messages",
             "recoverableEmptyDetailCount_one": "This session has no saved conversation, but {{count}} recoverable item survives.",
             "recoverableEmptyDetailCount_other": "This session has no saved conversation, but {{count}} recoverable items survive.",
             "subagentTranscriptCount_one": "{{count}} subagent transcript",
-            "subagentTranscriptCount_other": "{{count}} subagent transcripts"
+            "subagentTranscriptCount_other": "{{count}} subagent transcripts",
+            "systemRole": "System",
+            "toolRole": "Tool"
           },
           "BulkActionBar": {
             "selectedCount_one": "{{count}} selected",
@@ -761,6 +776,12 @@
           "0c9a33f468": "Capture app windows so agents can inspect visual state.",
           "4d03dec2d0": "Read app interface trees and perform requested actions.",
           "6b5a2cd3a5": "Accessibility"
+        },
+        "GeneralSupportSection": {
+          "6922c1fa2b": "Star Orca on GitHub"
+        },
+        "GeneralUpdateSettingsSection": {
+          "ceb579abaf": "Check for app updates and install a newer Orca version."
         },
         "McpConfigSection": {
           "detectedServers_one": "{{detected}} detected · {{count}} server",
@@ -1158,9 +1179,34 @@
         }
       },
       "stats": {
+        "StatsPane": {
+          "1e696db2f6": "OpenCode",
+          "grokUsageTab": "Grok"
+        },
         "UsageOverviewPane": {
+          "2d13e57f72": "Enable OpenCode",
+          "enableMuse": "Enable Muse",
+          "noLocalUsageYet": "No local Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.",
           "sessionCount_one": "{{formatted}} session",
           "sessionCount_other": "{{formatted}} sessions"
+        },
+        "share": {
+          "card": {
+            "utils": {
+              "19f4b4dc75": "github.com/stablyai/orca"
+            }
+          }
+        },
+        "stats": {
+          "search": {
+            "26bb901fcd": "Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
+            "6953af58e6": "opencode",
+            "9f2a3b4c5d": "xai",
+            "a3b6c7d8e9": "grok usage",
+            "e7f0a1b2c3": "subscription",
+            "f8a1b2c3d4": "grok",
+            "museKeyword": "muse"
+          }
         },
         "usage": {
           "overview": {
@@ -1349,6 +1395,9 @@
         "nativeDropTempCopyFailed": "Orca couldn't copy {{count}} dropped files.",
         "nativeDropTempCopyFailed_one": "Orca couldn't copy {{count}} dropped file.",
         "nativeDropTempCopyFailed_other": "Orca couldn't copy {{count}} dropped files."
+      },
+      "useSettingsNavigationMetadata": {
+        "b351014180": "Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage."
       }
     },
     "lib": {
@@ -3443,6 +3492,13 @@
     "moreRefs_one": "{{count}} more branch or tag",
     "moreRefs_other": "{{count}} more branches and tags"
   },
+  "gpuFallback": {
+    "restartPrompt": {
+      "detail": "Safe graphics mode disables hardware acceleration and WebGL for this Orca version. Terminals and 3D content may render more slowly. Keep Running leaves graphics settings unchanged.",
+      "message": "Orca's graphics process has crashed repeatedly.",
+      "title": "Restart Orca in Safe Graphics Mode?"
+    }
+  },
   "hostCopy": {
     "antigravityIdentifyUnreachable": "Could not reach Google to identify the Antigravity account; nothing was saved.",
     "antigravityKeychainDenied": "Orca was denied access to agy's login in the keychain. Allow it when asked to show or switch accounts.",
@@ -3505,19 +3561,42 @@
   "menu": {
     "about": "About Orca",
     "bringAllToFront": "Bring All to Front",
+    "exploreOrca": "Explore Orca",
+    "gettingStarted": "Getting Started with Orca",
     "hide": "Hide Orca",
     "hideOthers": "Hide Others",
     "minimize": "Minimize",
     "quitApp": "Quit {{appName}}",
     "services": "Services",
+    "showAutomationsButton": "Show Automations Button",
+    "showMobileButton": "Show Orca Mobile Button",
+    "showStatusBar": "Show Status Bar",
+    "showTasksButton": "Show Tasks Button",
+    "showTitlebarAppName": "Show Titlebar App Name",
     "toggleFullScreen": "Toggle Full Screen",
     "unhide": "Show All",
+    "windowTitleFormat": "{{title}} — Orca",
     "zoom": "Zoom"
+  },
+  "native": {
+    "dialog": {
+      "dashboardTitle": "Orca Agent Dashboard",
+      "spaceTitle": "Orca Space Beta"
+    }
   },
   "newWorkspace": {
     "memberBaseBranches": {
       "selected_one": "{{count}} of {{total}}",
       "selected_other": "{{count}} of {{total}}"
+    }
+  },
+  "notifications": {
+    "permissionProbe": {
+      "body": "Orca will alert you when agents finish or terminals need attention."
+    },
+    "test": {
+      "body": "This is a test notification from Orca.",
+      "title": "Orca notifications are on"
     }
   },
   "perfNotices": {
@@ -3760,6 +3839,11 @@
         "sendingNotConfigured": "sending diagnostics is not configured for this build"
       }
     },
+    "general": {
+      "about": {
+        "version": "Orca {{version}}"
+      }
+    },
     "mcp": {
       "serverCount_one": "{{count}} server",
       "serverCount_other": "{{count}} servers"
@@ -3961,10 +4045,15 @@
         "sshHosts_one": "1 SSH host",
         "sshHosts_other": "{{count}} SSH hosts"
       },
+      "loadFailed": "Orca could not check what it installed.",
+      "searchDescription": "Remove agent hooks, the orca command, the orca serve server and hooks on SSH hosts.",
       "summary": {
+        "loading": "Checking what Orca installed…",
         "problems_one": "1 item needs you before you delete the app.",
-        "problems_other": "{{count}} items need you before you delete the app."
-      }
+        "problems_other": "{{count}} items need you before you delete the app.",
+        "stillInUse": "Some Orca files are still in use, so they stay for now."
+      },
+      "title": "Uninstall Orca"
     }
   },
   "sidebar": {
@@ -4284,6 +4373,10 @@
       "count_other": "{{count}} running terminals"
     }
   },
+  "tray": {
+    "activityWaiting": "Orca - activity waiting",
+    "openOrca": "Open Orca"
+  },
   "updates": {
     "failure": {
       "automaticInstallCheckpointFailed": "Orca could not save the current window before restarting. Try installing the update again.",
@@ -4325,6 +4418,10 @@
       "unknownReleaseChannel": "Unknown release channel \"{{channel}}\".",
       "unsignedDevChannel": "{{channel}} builds are unsigned, and this signed build only installs updates signed by Orca's publisher. Download the installer from the release page and run it once — updates work normally from there, including back to Stable.",
       "updateServerUnreachable": "Couldn't reach the update server. Try again in a few minutes."
+    },
+    "installOnQuit": {
+      "quit": "Quit Orca",
+      "summary": "Quit Orca. Reopen after installation."
     }
   },
   "workspace": {

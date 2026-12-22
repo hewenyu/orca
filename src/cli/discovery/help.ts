@@ -1,10 +1,12 @@
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 import { withInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
 import type { CommandSpec } from './command-spec'
 import {
   findCommandSpec,
   isCommandGroup,
   matches,
-  supportsBrowserPageFlag
+  supportsBrowserPageFlag,
+  visibleAllowedFlags
 } from '../arguments/args'
 import { unknownCommandData } from './command-suggestion'
 import { formatCommandScopedFlagHelp } from './command-scoped-flag-help'
@@ -39,12 +41,10 @@ function formatHelp(specs: CommandSpec[], commandPath: string[]): string {
 
 export function formatCommandHelp(spec: CommandSpec): string {
   const lines = [`orca ${spec.path.join(' ')}`, '', `Usage: ${spec.usage}`, '', spec.summary]
-  const displayedFlags =
-    spec.argumentMode === 'passthrough'
-      ? []
-      : supportsBrowserPageFlag(spec)
-        ? [...spec.allowedFlags, 'page']
-        : spec.allowedFlags
+  const displayedFlags = visibleAllowedFlags(spec).filter(
+    (flag) =>
+      flag !== 'page' || PERSONAL_PHASE1_SURFACES.embeddedBrowser || !supportsBrowserPageFlag(spec)
+  )
 
   if (displayedFlags.length > 0) {
     lines.push('', 'Options:')
@@ -144,7 +144,11 @@ function formatCommandFlagHelp(flag: string, commandPath: string[]): string {
   if (command === 'skills get' && flag === 'full') {
     return '--full                 Print the full guide with bundled references'
   }
-  if (command === 'orchestration worker-list' && flag === 'include-remote') {
+  if (
+    PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
+    command === 'orchestration worker-list' &&
+    flag === 'include-remote'
+  ) {
     return '--include-remote      Include connected-server worker observations'
   }
   if (command.startsWith('linear view ') && flag === 'id') {
@@ -213,14 +217,22 @@ function formatCommandFlagHelp(flag: string, commandPath: string[]): string {
   if (command === 'orchestration task-create' && flag === 'display-name') {
     return '--display-name <text> UI label shown for dispatched worker rows'
   }
-  if (command === 'account add' && flag === 'agent') {
-    return '--agent <id>           Account provider: claude, codex, opencode, or devin (default claude)'
+  if (
+    PERSONAL_PHASE1_SURFACES.aiProviderAccounts &&
+    command === 'account add' &&
+    flag === 'agent'
+  ) {
+    return '--agent <id>           Account provider: antigravity, claude, or codex (default claude)'
   }
   if (command === 'agent models' && flag === 'agent') {
     return '--agent <id>           Agent ID from orca agent installed (omit to list all installed agents)'
   }
-  if (command.startsWith('account ') && flag === 'agent') {
-    return '--agent <id>           Account provider: claude, codex, opencode, devin, or antigravity'
+  if (
+    PERSONAL_PHASE1_SURFACES.aiProviderAccounts &&
+    command.startsWith('account ') &&
+    flag === 'agent'
+  ) {
+    return '--agent <id>           Account provider: antigravity, claude, or codex'
   }
   if (command === 'chat rename' && flag === 'session') {
     return '--session <id>        Chat session id (defaults to the chat this runs in)'

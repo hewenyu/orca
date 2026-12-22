@@ -65,10 +65,10 @@ export const getAdvancedSearchEntry = createLocalizedCatalog(
         ]
       },
       uninstall: {
-        title: translate('settings.uninstall.title', 'Uninstall Orca'),
+        title: translate('settings.uninstall.title', 'Uninstall Orca Personal'),
         description: translate(
           'settings.uninstall.searchDescription',
-          'Remove agent hooks, the orca command, the orca serve server and hooks on SSH hosts.'
+          'Remove agent hooks, the orca-personal command, and the local orca serve server.'
         ),
         keywords: [
           ...translateSearchKeyword('settings.uninstall.keywords.uninstall', 'uninstall'),

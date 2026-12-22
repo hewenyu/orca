@@ -157,7 +157,7 @@ export function OrcaUninstallFooter({
     return (
       <div className="flex items-center justify-between gap-3 pt-3 pb-3.5">
         <p className={HINT_CLASS}>
-          {t('settings.uninstall.loadFailed', 'Orca could not check what it installed.')}
+          {t('settings.uninstall.loadFailed', 'Orca Personal could not check what it installed.')}
         </p>
         <Button variant="outline" size="sm" onClick={model.reload}>
           {t('settings.uninstall.tryAgain', 'Try again')}

@@ -1,3 +1,6 @@
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
+import { isDevCliInvocation } from './runtime-compatibility'
+
 export function resolveOrchestrationCliExecutable(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform
@@ -6,10 +9,10 @@ export function resolveOrchestrationCliExecutable(
   if (configured) {
     return configured
   }
-  if (env.ORCA_DEV_REPO_ROOT) {
-    return 'orca-dev'
+  if (isDevCliInvocation(env)) {
+    return PERSONAL_BRAND.devCliCommandName
   }
-  return platform === 'linux' ? 'orca-ide' : 'orca'
+  return platform === 'win32' ? 'orca' : PERSONAL_BRAND.cliCommandName
 }
 
 export function buildOrchestrationRecoveryCommand(

@@ -5,9 +5,11 @@ import {
   setAppEnvironment,
   type AppEnvironment
 } from '../../../../../shared/app-lifecycle/app-environment'
+import { PERSONAL_BRAND } from '../../../../../shared/app-lifecycle/identity/personal-brand'
 import {
   localOrchestrationCliCommand,
-  resolveTerminalOrchestrationCliCommand
+  resolveTerminalOrchestrationCliCommand,
+  runtimeOrchestrationCliCommand
 } from './orchestration-cli-command'
 
 const APP_ENV_SLOT = Symbol.for('orca.host.appEnvironment')
@@ -109,5 +111,29 @@ describe('orchestration CLI command resolution', () => {
       getCliLauncherPath: () => '/usr/local/bin/orca'
     })
     expect(localOrchestrationCliCommand('linux')).toBe('orca')
+
+    setAppEnvironment({
+      ...baseAppEnv,
+      isPackaged: () => false
+    })
+    expect(runtimeOrchestrationCliCommand()).toBe(PERSONAL_BRAND.devCliCommandName)
+    expect(
+      resolveTerminalOrchestrationCliCommand({
+        connectionId: null,
+        isWsl: false,
+        worktreeId: 'repo::/Users/alice/repo',
+        runtimeCliCommand: 'orca-personal',
+        hostPlatform: 'darwin'
+      })
+    ).toBe('orca-personal')
+    expect(
+      resolveTerminalOrchestrationCliCommand({
+        connectionId: null,
+        isWsl: false,
+        worktreeId: 'repo::/Users/alice/repo',
+        runtimeCliCommand: 'orca-personal-dev',
+        hostPlatform: 'darwin'
+      })
+    ).toBe('orca-personal-dev')
   })
 })

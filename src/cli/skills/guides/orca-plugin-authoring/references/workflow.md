@@ -67,7 +67,7 @@ re-checks changed commands and shortcuts), `ORCA plugin dev unload <dir>`.
   a dev plugin, run inside its folder. The result adds `replay: true` and `scenario`, and
   `errors` has what the render reported; an unknown name fails and lists the scenarios. Limits:
   a still frame (host-owned control values start from the tree's props), images show their
-  placeholder, no `--act`, local only (no `--environment`), and Orca's window must be hidden
+  placeholder, no `--act`, local only, and Orca's window must be hidden
   or minimized. Default file `.orca/shots/<plugin-key>-<panel>.<scenario>.png`.
 - `ORCA plugin open <plugin-key> [--panel <id> | --editor <file>]` shows the panel in the right
   sidebar, or a file in the plugin's custom editor. Neither raises the window. `--editor` opens the
@@ -98,7 +98,8 @@ status bar items draw, and `--window` the whole window, both from the hidden win
 - Both need the desktop app with a workspace. With none showing, a shot selects one of this
   machine's workspaces in the hidden window. A shot never changes the view: it fails with
   `no_workspace` while Orca shows Settings or another full page. Without them, use `plugin check`.
-- From an Orca source checkout, `ORCA` is `node config/scripts/orca-dev.mjs` after
+- From an Orca Personal source checkout, `ORCA` is `orca-personal-dev` (or
+  `node config/scripts/development/launch/orca-dev.mjs`) after
   `pnpm run build:cli` and `pnpm run build:electron-vite`; `ORCA open` starts that checkout's dev
   app (`ORCA_BACKGROUND_LAUNCH=1` keeps its window hidden). The CLI has no quit command: stop a
   hidden dev app by ending the Electron process whose arguments name the checkout.

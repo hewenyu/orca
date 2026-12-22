@@ -1,6 +1,7 @@
 // An MCP server the bot is asked to use isn't blocked by a signed-out native connector (#69097).
 import { describe, expect, it } from 'vitest'
 import { BOT_AGENTS } from '../../shared/bot-types'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 import { botRulesSections } from './bot-preamble'
 import { withTeamSharingOn } from './team-share/team-sharing-switch.test-fixture'
 
@@ -23,10 +24,17 @@ function expectMcpRoute(): void {
     expect(offerLine).not.toContain('signed out here')
     expect(block).toContain(OFFER)
 
-    const mcpLine = bullet(identity, 'MCP servers')
-    expect(mcpLine).toContain('skip native setup and are not working around signed-out connectors')
-    expect(mcpLine).toContain('`orca bot tools`')
-    expect(mcpLine).toContain('pass on its own sign-in error.')
+    if (PERSONAL_PHASE1_SURFACES.mcpManagement) {
+      const mcpLine = bullet(identity, 'MCP servers')
+      expect(mcpLine).toContain(
+        'skip native setup and are not working around signed-out connectors'
+      )
+      expect(mcpLine).toContain('`orca bot tools`')
+      expect(mcpLine).toContain('pass on its own sign-in error.')
+    } else {
+      expect(identity).not.toContain('`orca bot tools`')
+      expect(identity).not.toContain('bot tools add')
+    }
 
     const woken = bullet(identity, 'Never comment, review or post there')
     expect(woken).toContain('`orca slack` or an MCP server: that answers twice')

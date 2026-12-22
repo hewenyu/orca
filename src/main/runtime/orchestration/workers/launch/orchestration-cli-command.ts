@@ -8,6 +8,7 @@ import {
   getAppEnvironment,
   hasAppEnvironment
 } from '../../../../../shared/app-lifecycle/app-environment'
+import { PERSONAL_BRAND } from '../../../../../shared/app-lifecycle/identity/personal-brand'
 import { skipsLinuxOrcaCliRename } from '../../../../../shared/cli/orca-cli-command-name'
 import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { TerminalAgent } from '../../../../../shared/agent-status/identity/terminal-agent'
@@ -17,11 +18,34 @@ import {
   structuredWorkerSession
 } from '../../terminal-authority/structured-sessions/structured-worker-authority'
 
-export type OrchestrationCliCommand = 'orca' | 'orca-dev' | 'orca-ide'
+export type OrchestrationCliCommand =
+  | 'orca'
+  | 'orca-dev'
+  | 'orca-ide'
+  | 'orca-personal'
+  | 'orca-personal-dev'
 
-/** Dev builds run the CLI as `orca-dev`; a packaged app, or a process with no app, must not advertise it. */
+export function isOrchestrationCliCommand(value: string): value is OrchestrationCliCommand {
+  return (
+    value === 'orca' ||
+    value === 'orca-dev' ||
+    value === 'orca-ide' ||
+    value === 'orca-personal' ||
+    value === 'orca-personal-dev'
+  )
+}
+
+export const DEV_ORCHESTRATION_CLI_COMMAND: OrchestrationCliCommand = isOrchestrationCliCommand(
+  PERSONAL_BRAND.devCliCommandName
+)
+  ? PERSONAL_BRAND.devCliCommandName
+  : 'orca-personal-dev'
+
+/** Dev builds run the branded dev CLI; a packaged app, or a process with no app, must not advertise it. */
 export function runtimeOrchestrationCliCommand(): OrchestrationCliCommand | undefined {
-  return hasAppEnvironment() && !getAppEnvironment().isPackaged() ? 'orca-dev' : undefined
+  return hasAppEnvironment() && !getAppEnvironment().isPackaged()
+    ? DEV_ORCHESTRATION_CLI_COMMAND
+    : undefined
 }
 
 function nativeHostOrchestrationCliCommand(
@@ -200,11 +224,11 @@ export function resolveRuntimeTerminalOrchestrationCliTarget(
   const terminalAgent = pty.foregroundAgent ?? pty.launchAgent ?? pty.launchCommandAgent
   return {
     cliCommand,
-    // Native means this host, not SSH or WSL; dev builds name every pane orca-dev, so WSL is resolved without it.
+    // Native means this host, not SSH or WSL; dev builds name every pane with the dev CLI, so WSL is resolved without it.
     runsOnNativeWindows:
       process.platform === 'win32' &&
       !pty.connectionId &&
-      (cliCommand === 'orca-dev'
+      (cliCommand === DEV_ORCHESTRATION_CLI_COMMAND || cliCommand === 'orca-dev'
         ? resolveTerminalOrchestrationCliCommand(terminal)
         : cliCommand) === 'orca',
     ...(terminalAgent

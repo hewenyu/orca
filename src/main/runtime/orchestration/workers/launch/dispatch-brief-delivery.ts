@@ -12,10 +12,13 @@ import type { DispatchContextRow, TaskRow } from '../../db/orchestration-records
 import { isEquivalentPaneKey } from '../../db/pane-key-match'
 import { OrchestrationError } from '../../orchestration-error'
 import {
+  DEV_ORCHESTRATION_CLI_COMMAND,
+  isOrchestrationCliCommand,
   resolveDispatchCliTarget,
   type OrchestrationCliCommand,
   type OrchestrationCliTarget
 } from './orchestration-cli-command'
+import { PERSONAL_BRAND } from '../../../../../shared/app-lifecycle/identity/personal-brand'
 import {
   buildWindowsDispatchBriefPointerWithHint,
   resolveWindowsBriefPointerSandboxHint
@@ -35,7 +38,12 @@ export function resolveBriefPointerCliCommand(
   cliTarget: Pick<OrchestrationCliTarget, 'cliCommand'>,
   devMode: boolean | undefined
 ): OrchestrationCliCommand {
-  return devMode ? 'orca-dev' : cliTarget.cliCommand
+  if (!devMode) {
+    return cliTarget.cliCommand
+  }
+  return isOrchestrationCliCommand(PERSONAL_BRAND.devCliCommandName)
+    ? PERSONAL_BRAND.devCliCommandName
+    : DEV_ORCHESTRATION_CLI_COMMAND
 }
 
 function readRuntimeLaunchProfileSettings(

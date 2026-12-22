@@ -11,7 +11,10 @@ import {
 import { parseWorkspaceKey } from '../../../../../../../../shared/workspace/identity/workspace-scope'
 import { splitWorktreeIdForFilesystem } from '../../../../../../../../shared/worktree/id'
 import type { OrcaRuntimeService } from '../../../../../../orca-runtime'
-import { localOrchestrationCliCommand } from '../../../../../../orchestration/workers/launch/orchestration-cli-command'
+import {
+  DEV_ORCHESTRATION_CLI_COMMAND,
+  localOrchestrationCliCommand
+} from '../../../../../../orchestration/workers/launch/orchestration-cli-command'
 import {
   agentLaunchProjectRuntime,
   newWorktreeLaunchScope
@@ -77,7 +80,9 @@ export async function resolveWindowsWorkerStartupPrompt(args: {
   if (!isNativeWindows) {
     return undefined
   }
-  const cli = args.devMode ? 'orca-dev' : localOrchestrationCliCommand(hostPlatform)
+  const cli = args.devMode
+    ? DEV_ORCHESTRATION_CLI_COMMAND
+    : localOrchestrationCliCommand(hostPlatform)
   return buildWindowsDispatchBriefPointer(args.dispatchId, cli)
 }
 

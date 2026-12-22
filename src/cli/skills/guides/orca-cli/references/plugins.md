@@ -92,13 +92,10 @@ Exit codes: `0` ok, `1` error, `2` `plugin_invalid`, `3` `approval_required` or 
    Both need the desktop app with a workspace showing and never raise the window.
 6. `plugin dev unload <dir>` when done.
 
-Paths are on the machine that runs Orca. With `--environment <server>`, pass an absolute path
-on that server. From an SSH or WSL shell that forwards `orca` to another machine, the authoring
-and dev commands refuse; work on the Orca host instead.
+Paths are on the local machine that runs Orca Personal.
 
-`plugin_system_disabled` means plugins are off on that host. Ask the user to click "Turn on
-plugins" in Settings → Plugins, or on a host with no window (`orca serve`) to run
-`plugin system on` with the same `--environment`. It approves nothing; only plugins approved
+`plugin_system_disabled` means plugins are off. Ask the user to click "Turn on
+plugins" in Settings → Plugins. It approves nothing; only plugins approved
 earlier start.
 
 ## Install, update and remove
@@ -138,8 +135,8 @@ returns `approval_required` with a `cat1-…` fingerprint for that exact URL and
 
 ## Private repositories
 
-Git runs on the Orca host (the `--environment` server when given) with that machine's own Git
-credentials and never prompts. Nothing to pass to `orca`; set up Git there once:
+Git runs locally with this machine's own Git credentials and never prompts. Nothing to pass to
+`ORCA`; set up Git once:
 
 - HTTPS on GitHub: `gh auth login` then `gh auth setup-git`. GitLab: `glab auth login`. Elsewhere:
   any credential helper (Git Credential Manager, osxkeychain, libsecret).
@@ -166,7 +163,7 @@ that host. Never put a token or password in the URL; Orca refuses it.
 - The fingerprint is bound to that plugin, version, files and access. A different plugin,
   version, set of files, or more access gets `approval_stale` with the new grants and a new
   fingerprint.
-- Approving grants real access on the user's machine or server. Ask your user before re-running
+- Approving grants real access on the user's machine. Ask your user before re-running
   with `--approve` unless they already asked for exactly this plugin and this access. Never pass a
   fingerprint you did not get from Orca for this exact command. Each approval is written to the
   plugin audit log as approved via CLI.

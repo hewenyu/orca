@@ -9,6 +9,7 @@ import {
   findCliCommandIndex,
   isCliSwitchValueOn
 } from '../../shared/cli/cli-argument-boundary'
+export { visibleAllowedFlags } from '../discovery/visible-flags'
 
 export type ParsedArgs = {
   commandPath: string[]

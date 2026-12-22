@@ -12,7 +12,6 @@ export const AGENT_CONVERSATION_COMMAND_SPECS: CommandSpec[] = [
       'A chat keeps its ID across /clear; a terminal agent gets a new one when /clear starts a new conversation.',
       '--state keeps agents in one state: working, blocked, waiting or done. blocked and waiting both mean the agent needs a person; which one appears depends on the agent, so check both.',
       'To see which agent CLIs are installed and can be launched, use `orca agent installed`.',
-      'Agents on other hosts are not listed here; the output names those hosts and the `--environment` that lists them.',
       'A finished terminal agent stays listed as done while asleep, even after Orca restarts, unless it was reopened and slept again before doing anything new. An agent put to sleep mid-turn is not listed. After reopening, a terminal agent reappears only once it reports to Orca (for Codex, on its next turn). `orca agent read <id>` still reads it, except a sleeping WSL agent on Windows.'
     ],
     examples: ['orca agent list --json', 'orca agent list --worktree active --state working']
@@ -48,13 +47,14 @@ export const AGENT_CONVERSATION_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['agent', 'send'],
-    summary: 'Send a message to a chat agent, by its Orca session ID',
+    summary: 'Send a message to a chat agent, by its Orca session ID (operator / Layer 1)',
     usage: 'orca agent send <id> <text> [--now] [--retry-request <id>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'id', 'text', 'now', 'retry-request'],
     booleanFlags: ['now'],
     positionalArgs: ['id', 'text'],
     notes: [
-      'Sends <text> to the chat <id> names, on the host it runs on; add `--environment <host>` for a chat on a paired host. Terminal agents are refused; message one with `orca orchestration send` to its terminal handle, which `orca agent show` lists.',
+      'Operator / Layer 1 only: Layer 2 workers cannot use `agent send` for worker-to-worker chat; use `orca orchestration send` or `orca orchestration ask` to message the coordinator.',
+      'Sends <text> to the local chat <id> names. Terminal agents are refused; message one with `orca orchestration send` to its terminal handle, which `orca agent show` lists.',
       "A busy chat queues the message behind its current turn, as a person's message would; --now steers the running turn instead.",
       '"Accepted" means the chat took the message, not that the agent read or answered it. Follow it with `orca agent wait <request-id>`.',
       'If the reply is lost, rerun the exact command with `--retry-request <request-id>`: it only replays the earlier send, never sends twice, and refuses when the host no longer has its receipt. Replay is available while the host still retains the receipt (normally up to about 30 days), only on the same host and from the same caller.'
@@ -70,7 +70,7 @@ export const AGENT_CONVERSATION_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS, 'request-id', 'timeout'],
     positionalArgs: ['request-id'],
     notes: [
-      '<request-id> is the one `orca agent send` printed. Run it against the same host as the send (the same `--environment`).',
+      '<request-id> is the one `orca agent send` printed.',
       "done: the turn that took the message ended, with its outcome; only success means it answered. shared: the message joined a turn another message opened. timed_out: still queued or running when --timeout ran out (default 60, at most 600). unproven: Orca can't tell which turn handled it, or the host no longer keeps the send's receipt. fenced: the chat's conversation was replaced. refused: the agent refused it before any turn.",
       'Exits 0 only for done; 2 for timed_out; 1 otherwise. Read the reply with `orca agent read <id>`.'
     ],

@@ -1,10 +1,22 @@
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
+
 export const FLAG_HELP_TEXT: Record<string, string> = {
   org: '--org <id|name>        Organization to use when your Orca account has more than one',
   switch: '--switch               Replace the Orca account this host is already signed in to',
   'external-worktree-visibility':
     '--external-worktree-visibility show|hide|inherit  Override or inherit non-Orca worktree visibility',
-  'browser-profile':
-    '--browser-profile <id>|inherit  Browser profile for new tabs in this repo, or inherit the Browser setting',
+  ...(PERSONAL_PHASE1_SURFACES.embeddedBrowser
+    ? {
+        'browser-profile':
+          '--browser-profile <id>|inherit  Browser profile for new tabs in this repo, or inherit the Browser setting',
+        headless:
+          '--headless             On a server or SSH host, open the tab in its own headless browser',
+        'expect-url':
+          '--expect-url <url>     Fail before acting unless the page is at this exact absolute URL',
+        profile: '--profile <id>        Browser profile id',
+        'show-profile': '--show-profile        Include tab profile in text output'
+      }
+    : {}),
   agent: '--agent <id>          Launch a known TUI agent in the first terminal',
   'agent-wait': "--agent-wait           Add each agent row's terminal wait verdict to JSON output",
   'base-branch': '--base-branch <ref>    Base branch/ref to create the worktree from',
@@ -19,10 +31,17 @@ export const FLAG_HELP_TEXT: Record<string, string> = {
   direction:
     '--direction <dir>      Direction: up|down|left|right for scroll, horizontal|vertical for split',
   'display-name': '--display-name <name>  Override the Orca display name',
-  environment:
-    "--environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them",
-  'pairing-code':
-    '--pairing-code <code>  Run against a remote Orca server using an orca://pair?... code',
+  ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+    ? {
+        environment:
+          "--environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them",
+        'pairing-code':
+          '--pairing-code <code>  Run against a remote Orca server using an orca://pair?... code',
+        'include-wsl': '--include-wsl         Ask paired desktops for their WSL hosts',
+        'parent-environment':
+          "--parent-environment <environment> Environment holding --parent-worktree: local, or a saved environment id or name (default: the worktree's own)"
+      }
+    : {}),
   'element-index': '--element-index <n>   Element index from get-app-state',
   title: '--title <text>         Custom title for the terminal tab (omit to reset)',
   enter: '--enter                Append Enter after sending text',
@@ -33,13 +52,10 @@ export const FLAG_HELP_TEXT: Record<string, string> = {
   'retry-launch':
     '--retry-launch <operationId> Re-issue a lost agent launch with the operation ID from its error',
   focus: '--focus                Reveal the created terminal session in Orca',
-  headless:
-    '--headless             On a server or SSH host, open the tab in its own headless browser',
   'from-element-index': '--from-element-index <n> Source element index from get-app-state',
   'from-x': '--from-x <x>           Source window-local x coordinate',
   'from-y': '--from-y <y>           Source window-local y coordinate',
   help: '--help                 Show this help message',
-  'include-wsl': '--include-wsl         Ask paired desktops for their WSL hosts',
   'include-visual-layouts': '--include-visual-layouts Include tab and pane topology in JSON output',
   interrupt: '--interrupt            Send as an interrupt-style input when supported',
   'keep-open': '--keep-open            Stay open after the worker finishes',
@@ -73,8 +89,6 @@ export const FLAG_HELP_TEXT: Record<string, string> = {
   pages: '--pages <n>           Number of scroll pages',
   'parent-worktree':
     '--parent-worktree <selector> Parent worktree selector such as identity:<identity>, id:<repo-id>::<path>, folder:<id>, name:<displayName>, branch:<branch>, issue:<number>, path:<path>, or active/current',
-  'parent-environment':
-    "--parent-environment <environment> Environment holding --parent-worktree: local, or a saved environment id or name (default: the worktree's own)",
   path: '--path <path>          Path argument for the command',
   pr: '--pr <number|null>     Linked GitHub pull request number; null clears on set',
   prompt: '--prompt <text>        Prompt text for agent-backed commands',
@@ -141,16 +155,18 @@ export const FLAG_HELP_TEXT: Record<string, string> = {
   element:
     '--element <ref|sel>    Element ref from snapshot (e.g. @e3), CSS selector, or xpath=//...',
   selector: '--selector <css|xpath> CSS selector or xpath=//... (alias for --element)',
-  url: '--url <url>            URL to navigate to',
-  value: '--value <text>         Value to fill or select',
+  url: PERSONAL_PHASE1_SURFACES.embeddedBrowser
+    ? '--url <url>            URL to navigate to'
+    : '--url <url>            URL argument for this command',
+  value: PERSONAL_PHASE1_SURFACES.embeddedBrowser
+    ? '--value <text>         Value to fill or select'
+    : '--value <text>         Value to set',
   input: '--input <text>         Text to type at current focus',
   expression: '--expression <js>     JavaScript expression to evaluate',
   amount: '--amount <pixels>      Scroll distance in pixels',
-  index: '--index <n>            Tab index to switch to',
-  page: '--page <id>            Stable browser page id from `orca tab list --json`',
-  'expect-url':
-    '--expect-url <url>     Fail before acting unless the page is at this exact absolute URL',
-  profile: '--profile <id>        Browser profile id',
-  'show-profile': '--show-profile        Include tab profile in text output',
+  index: '--index <n>            Index value for this command',
+  page: PERSONAL_PHASE1_SURFACES.embeddedBrowser
+    ? '--page <id>            Stable browser page id from `orca tab list --json`'
+    : '--page <token>         Page token from a previous paged result',
   format: '--format <png|jpeg>    Screenshot image format'
 }

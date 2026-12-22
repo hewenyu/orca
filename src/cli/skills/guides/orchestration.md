@@ -1,120 +1,151 @@
 ---
 name: orchestration
 description: >-
-  Run work in separate Orca worker agents and get their results back. Use when
-  the user invokes /orchestration, asks for Orca workers or supervision
-  (monitor, task DAGs, ask/reply, decision gates), or asks to split,
-  parallelize or fan out code changes across agents, worktrees or branches;
-  use Orca workers for those. Also use when the work needs a different agent
-  (such as Codex from Claude) or its own Orca workspace: "Have Codex (or
-  Claude) review this and report back" means an Orca worker of that agent.
-  Also use when you are a dispatched worker (a prompt with Task and Dispatch
-  IDs: ask, worker_done). Unless the user asks for Orca workers or a named
-  agent, searches, reads and research in your workspace stay with your own
-  subagents, even in parallel. Use `orca-cli` to hand work off
-  with nothing expected back ("hand off", "handover", "give this to another
-  agent", "another worktree"), and for terminal control, shell commands,
-  worktree management, and reading or waiting on terminals.
+  Run work in separate Orca Personal Layer 2 worker agents and get their results
+  back under a strict two-layer topology (Layer 1 Sole Dictator -> Layer 2
+  Workers). Use when the user invokes /orchestration, asks for Orca workers or
+  supervision (monitor, task DAGs, ask/reply, decision gates), or asks to split,
+  parallelize, or fan out code changes across agents, Agent Slots, worktrees, or
+  branches. Also use when the work needs a specific supported agent
+  (`antigravity`/`agy`, `claude`, `codex`) or its own local Orca workspace, or
+  when you are a dispatched Layer 2 worker (a prompt with Task and Dispatch IDs:
+  ask, worker_done). Harness-native internal subagents remain allowed for Layer
+  1 in-workspace research and inside a single Layer 2 worker task. Use
+  `orca-cli` for one-way handoffs with nothing expected back, terminal control,
+  shell commands, and worktree management.
 ---
 
-# Orca orchestration
+# Orca Personal Orchestration
 
-If your prompt has a preamble with Task and Dispatch IDs, you are a worker:
-follow the preamble. To ask your coordinator, run `ask`, then end your turn;
-Orca wakes you with the answer. To hand work off with nothing back, use `orca-cli`.
-If asked, quote the settings line or report unknown. Never infer effort from numeric `reasoning_effort`.
+If your prompt has a preamble with Task and Dispatch IDs, you are a **Layer 2
+worker**: follow the preamble. To ask the Layer 1 Dictator, run `ask`, then end
+your turn; Orca wakes you with the answer. Report completion with `worker_done`.
+Layer 2 workers cannot call Orca orchestration to launch other workers or message
+sibling workers. To hand work off with nothing expected back (Layer 1 / operator
+only), use `orca-cli`. If asked, quote the settings line or report unknown. Never
+infer effort from numeric `reasoning_effort`.
 
-## Recipe
+## Orca Personal Architecture
+
+1. **Strict Two-Layer Orca Topology**: Every orchestration run has exactly two
+   Orca layers — a **Layer 1 Sole Dictator** and **Layer 2 Frontline Workers**.
+   - Only Layer 1 may call Orca orchestration (`worker-start`, `run-create`,
+     `run-use`, `task-create`, `dispatch`, `agent launch`).
+   - Layer 2 workers cannot spawn Layer 3 Orca workers or message sibling workers.
+   - Mail from Layer 2 is **star-only** back to the Layer 1 Dictator. `agent send`
+     is refused for Layer 2 workers.
+   - A worker's Layer 2 identity persists even after `worker_done`, so completed
+     workers still cannot cross the Layer 1 boundary.
+2. **Harness-Native Internal Subagents Allowed**: Each supported harness
+   (`antigravity`/`agy`, `claude`, `codex`) may freely use its own native
+   internal subagents for Layer 1 in-workspace research or inside a single Layer 2
+   task as a black-box implementation detail, while the Layer 2 worker remains
+   solely responsible for its deliverable back to the Layer 1 Dictator.
+3. **3 Supported Agents & Same-Harness Multi-Instance Decoupling**: Only three
+   agent harnesses are supported in Orca Personal:
+   - `antigravity` (`agy`)
+   - `claude` (Claude Code)
+   - `codex` (Codex)
+
+   Roles are decoupled from harnesses and models via **Agent Slots**: a Layer 1
+   Dictator running `antigravity` (`agy`) can independently launch a Layer 2
+   Aesthetic `antigravity` (`agy`) — or multiple concurrent same-harness
+   instances — each with completely isolated sessions, role contexts, and runtime
+   state.
+
+4. **Create Mode / Dev Mode & `.orca/orchestration.json` Hot-Modify**: Repo-local
+   `.orca/orchestration.json` defines `dictatorSlotId`, Layer 2 `workerBindings`,
+   and `workflow` batons with per-step `dictatorAcceptanceCriteria`. Switching to
+   Create Mode and saving a new revision mid-run never kills in-flight Layer 2
+   workers; the updated revision activates automatically once the current wave
+   returns.
+
+## Recipe (Layer 1 Dictator)
 
 `ORCA` stands for the executable you used to run `skills get`; type it in its
 place and use it for every command.
 
-Single-quote `--body`, `--subject`, `--question` and `--note` to keep backticks and `$()` literal. In fish, double literal backslashes first. Write an apostrophe as `'\''` in Bash, zsh or fish. In PowerShell double each apostrophe, including curly ones (`'I''m ready'` or `'I’’m ready'`). In cmd.exe use double quotes for simple values, as in `--subject "Blocked" --body "Need access"`, `--question "Which host?"` or `--note "In progress"`. For embedded quotes or trailing backslashes in Windows PowerShell 5.1 or cmd.exe, or `%` or `!` in cmd.exe, put the text in a file and pass `--body-file <path>` or `--note-file <path>`. Keep subjects and questions simple.
-Write multiline text to a file with your file tool, then pass that file: --body-file, --spec-file, git commit -F, gh ... --body-file.
-Never use heredocs (<<) or here-strings (<<<); they can hang the shell.
-If send, reply or worker-start fails, do only what the CLI prints and keep that file unchanged. Never retry on your own or with a new ID.
+Single-quote `--body`, `--subject`, `--question` and `--note` to keep backticks
+and `$()` literal. In fish, double literal backslashes first. Write an apostrophe
+as `'\''` in Bash, zsh or fish. In PowerShell double each apostrophe, including
+curly ones (`'I''m ready'` or `'I’’m ready'`). In cmd.exe use double quotes for
+simple values, as in `--subject "Blocked" --body "Need access"`,
+`--question "Which file?"` or `--note "In progress"`. For embedded quotes or
+trailing backslashes in Windows PowerShell 5.1 or cmd.exe, or `%` or `!` in
+cmd.exe, put the text in a file and pass `--body-file <path>` or
+`--note-file <path>`. Keep subjects and questions simple.
+Write multiline text to a file with your file tool, then pass that file:
+`--body-file`, `--spec-file`, `git commit -F`, `gh ... --body-file`.
+Never use heredocs (`<<`) or here-strings (`<<<`); they can hang the shell.
+If `send`, `reply`, or `worker-start` fails, do only what the CLI prints and keep
+that file unchanged. Never retry on your own or with a new ID.
 
 ```text
-ORCA orchestration worker-start --environment local --spec "<task>" --worktree current --agent <agent>
+ORCA orchestration worker-start --spec "<task>" --worktree current --agent <agent>
 ```
 
-`--environment local` keeps a command on this machine's Orca whatever
-`ORCA_ENVIRONMENT` or a pairing code in your shell selects. Put it on every
-start you mean to run here, and on the commands that create or list that
-Run's Tasks and workers (`run-create`, `task-create`, `task-list`,
-`worker-list`) so they reach the same Orca; a start on a paired server takes
-`--on <server>` instead.
+`<agent>` must be one of the 3 supported Orca Personal agent ids:
+`antigravity` (`agy`), `claude`, or `codex` — whichever the user or Agent Slot
+binding specifies (otherwise the agent you are running as). `worker-start` does
+not check that the CLI is installed; a missing one fails as an `agent_readiness`
+timeout.
 
-`<agent>` is an Orca agent id: one the user named, else the agent you are
-running as when the worker shares your execution host. Otherwise, such as a
-different SSH/WSL host or `--on`, ask the user. `worker-start` does not check
-that the CLI is installed; a missing one fails as an `agent_readiness` timeout.
-
-- Start independent workers at the same time, up to about 4 at once, and
+- Start independent Layer 2 workers at the same time, up to about 4 at once, and
   start the rest as those return. Separate tool calls often run one after
   another, so start each group from one shell command: load
-  `references/parallel-start.md` for the POSIX and PowerShell forms.
-  Then **end your turn**. "Report back" and
-  "tell me when it's done" still mean end your turn; Orca wakes you and you
-  report then.
+  `references/parallel-start.md` for the POSIX and PowerShell forms. Then **end
+  your turn**. "Report back" and "tell me when it's done" still mean end your
+  turn; Orca wakes you and you report then.
 - If a receipt has `next`, follow it. When Orca has nothing for you, end your
   turn.
-- `--worktree current` uses your workspace (folder projects stay in `current` or
-  an existing workspace selector; `new-child` and `new-top-level` create Git
-  worktrees only). For another existing workspace—when the user names or passes
-  one, when work is expected to continue on an existing workspace already in
-  progress (such as a branch, PR or lane from `ORCA worktree ps` with no worker
-  of yours to continue), or when `SOUL.md` says to—pass `--worktree <selector>`
-  and omit `--repo` (add `--on <server>` on a paired server); continue a worker
-  you started on that work—live, finished, or closed—with `send` rather than
+- `--worktree current` uses your local workspace (folder projects stay in
+  `current` or an existing workspace selector; `new-child` and `new-top-level`
+  create Git worktrees only). For another existing local workspace — when the
+  user names or passes one, when work is expected to continue on an existing
+  workspace already in progress (such as a branch, PR, or lane from
+  `ORCA worktree ps` with no worker of yours to continue), or when `SOUL.md`
+  says to — pass `--worktree <selector>` and omit `--repo`; continue a worker
+  you started on that work (live, finished, or closed) with `send` rather than
   starting a second one, and never touch unrelated active workspaces. Use a new
-  Git worktree only when the user
-  asks or sharing would conflict (or by default for fresh, unrelated Git code
-  work from a bot): `--worktree new-child --name <short-name>` nests it under
-  yours (bots and multi-repo folder workspaces add `--repo <git-repo>`). For
-  one with no parent, use
-  `--worktree new-top-level --repo id:<repoId> --name <short-name>`
-  (`ORCA repo list --json` gives the id). If nothing needs to come back to you
+  Git worktree only when the user asks or sharing would conflict (or by default
+  for fresh, unrelated Git code work from a bot):
+  `--worktree new-child --name <short-name>` nests it under yours (bots and
+  multi-repo folder workspaces add `--repo <git-repo>`). For one with no parent,
+  use `--worktree new-top-level --repo id:<repoId> --name <short-name>`
+  (`ORCA repo list --json` gives the id). Load `references/placement-and-remote.md`
+  for local workspace placement details. If nothing needs to come back to you
   (the user will work in those chats), don't start workers; per workspace run
   `ORCA worktree create --name <name> --no-parent --agent <agent> --prompt "<brief>" --json`
   and end your turn.
-- Pick the machine before you start when the user named another machine for
-  this project, now or earlier in this Run, when the work is for another
-  project, or when your workspace has no project: load
-  `references/placement-and-remote.md` ("Which machine"). Otherwise your
-  current workspace's project runs where you are, with no host check.
-- Add `--model` only if the user named one. If it is not one of your agent's models, run `ORCA agent models` to find the installed agent that has it, and use that agent.
+- Add `--model` only if the user or Agent Slot named one. If it is not one of
+  your agent's models, run `ORCA agent models` to find which installed supported
+  agent (`antigravity`, `claude`, or `codex`) has it, and use that agent.
 - If `worker-start` fails with a `failedStage`, do not rerun it; load
   `references/recovery-and-cleanup.md`. Without a `failedStage` (such as
-  `runtime_unavailable`), do only what the CLI prints, including a rerun it
-  asks for.
-- To talk to a worker, use
+  `runtime_unavailable`), do only what the CLI prints, including a rerun it asks
+  for.
+- To talk to a Layer 2 worker, use
   `ORCA orchestration send --to dispatch:<dispatch_id> --subject '<clear task title>' --body '<message>'`
   in any state. If the provider accepts input mid-turn, mail can steer a busy
   chat without stopping it. Otherwise mail waits for the turn to end.
   A finished or closed worker you started in this Run can take direct follow-up
-  work too—locally or on a paired server advertising
-  `orchestration.remote-owned-workers.v1`—instead of starting a second worker
-  with `worker-start`: Orca continues it in place or reopens its saved
-  conversation/thread as a follow-up Task that reports with `worker_done` (do
-  not pass `--on` for a Dispatch follow-up). Use the default `--type status`
-  (or `dispatch`/`handoff`), not `--type question` (which refuses finished
-  workers); the `--subject` becomes the follow-up task title, and the receipt
-  reports `follow_up`, `reopened`, or `started_fresh`. Find a finished worker's
+  work too instead of starting a second worker with `worker-start`: Orca
+  continues it in place or reopens its saved conversation/thread as a follow-up
+  Task that reports with `worker_done`. Use the default `--type status` (or
+  `dispatch`/`handoff`), not `--type question` (which refuses finished workers);
+  the `--subject` becomes the follow-up task title, and the receipt reports
+  `follow_up`, `reopened`, or `started_fresh`. Find a finished worker's
   `dispatch:<dispatch_id>` from `ORCA orchestration worker-list`, its Item link,
   or a bot's `ORCA bot work list`; if its Item is closed or no longer listed,
   check `ORCA bot item list --all` then `ORCA bot item show <n>` (do not scan
-  unrelated Items). Only the chat coordinating that Run can send follow-ups to
-  its finished worker; if `send` refuses with `consumer_fenced` (started from
-  another chat) or if a legacy paired-server attachment refuses with
-  `dispatch_inactive`, start a new worker in its workspace with
-  `worker-start --worktree <selector>` (adding `--on <server>` on a paired
-  server; load `references/placement-and-remote.md` first). In the same chat,
-  `send` without `--item` continues a finished worker even when it belonged to
-  an earlier Item; pass `--item <n>` only for a local finished worker that has
-  no Item or already belongs to open Item `<n>` (never pass `--item` to a
-  paired-server worker, and do not rebind a worker to a different Item—omit
-  `--item`, or reopen its completed Item with
+  unrelated Items). Only the Layer 1 Dictator chat coordinating that Run can send
+  follow-ups to its finished worker; if `send` refuses with `consumer_fenced`
+  (started from another chat) or `dispatch_inactive`, start a new worker in its
+  workspace with `worker-start --worktree <selector>`. In the same chat, `send`
+  without `--item` continues a finished worker even when it belonged to an
+  earlier Item; pass `--item <n>` only for a finished worker that has no Item or
+  already belongs to open Item `<n>` (do not rebind a worker to a different Item
+  — omit `--item`, or reopen its completed Item with
   `ORCA bot item set <n> --status in-progress`, asking first if your owner
   canceled it). Only a worker you started counts; unrelated work, an
   independent/blind review, an explicit fresh start, and parallel work each get
@@ -122,12 +153,12 @@ that the CLI is installed; a missing one fails as an `agent_readiness` timeout.
   Add `--interrupt` to stop a running worker's current turn and make the message
   the next input. Check the receipt; if the worker couldn't be interrupted, it
   gets normal mail.
-- Bots: status never wakes. A bot's `--type status` to another bot or to its
-  own other chat goes on an item, and the other bot reads it there. To answer a
-  bot waiting on you, use `ORCA orchestration reply --id <message_id>`; to make
-  one act, send `--type question` or `--type handoff`. While that bot waits on
-  your answer to its question or handoff (24 hours, or until its item closes),
-  a status to it is refused: reply to it instead. A reply can follow an earlier
+- Bots: status never wakes. A bot's `--type status` to another bot or to its own
+  other chat goes on an item, and the other bot reads it there. To answer a bot
+  waiting on you, use `ORCA orchestration reply --id <message_id>`; to make one
+  act, send `--type question` or `--type handoff`. While that bot waits on your
+  answer to its question or handoff (24 hours, or until its item closes), a
+  status to it is refused: reply to it instead. A reply can follow an earlier
   acceptance, and each reply wakes the asker.
 
 Never:
@@ -139,8 +170,10 @@ Never:
   `ORCA orchestration worker-read --dispatch <dispatch_id>` to read its recent
   output; both work for every worker.
 - Make checkouts yourself; let `worker-start` create a worker's workspace.
+- Attempt to launch Layer 3 Orca workers or message sibling workers from inside a
+  Layer 2 worker session.
 
-## When Orca wakes you
+## When Orca Wakes You
 
 - In a chat, each message arrives whole as its own message: act on it. A wake
   that names a `check` command (a terminal, or one message too large for a chat
@@ -156,64 +189,52 @@ Never:
   is confirmed — stop if needed, then retry it or tell the user; for other stop
   reasons, steer it with `send`, stop and retry it, or tell the user.
 - A `worker_done` settles its Task; never mark a reported failure completed.
-- When every worker has settled, report to the user per Task: outcome,
-  evidence, open blockers.
+- When every worker in the wave has settled, evaluate deliverables against the
+  step's `dictatorAcceptanceCriteria` (when running a `.orca/orchestration.json`
+  workflow) and report to the user per Task: outcome, evidence, open blockers.
 - Lost track? `ORCA orchestration inbox --terminal run:<run_id> --limit 50`
   shows mail `check` already handled.
 
-Finished workers close on their own unless `worker-list` gives one a `next`; follow
-it. Kept-open workers, including new-workspace ones, stay open for the user.
-A closing worker also closes the setup terminal and startup tabs its start opened,
-and terminals it created without `--keep-open` (workers started before this version,
-or on a legacy paired host, have none); a failed setup stays open.
-`send` reopens a closed worker when you need it again.
-Start a worker in your workspace with `--keep-open` when the user will keep using
-its chat after it reports: they want to watch it or talk to it. To keep one already
-started, run
-`ORCA orchestration worker-keep-open --dispatch <dispatch_id>`.
+Finished workers close on their own unless `worker-list` gives one a `next`;
+follow it. Kept-open workers, including new-workspace ones, stay open for the
+user. A closing worker also closes the setup terminal and startup tabs its start
+opened, and terminals it created without `--keep-open`; a failed setup stays
+open. `send` reopens a closed worker when you need it again. Start a worker in
+your workspace with `--keep-open` when the user will keep using its chat after
+it reports: they want to watch it or talk to it. To keep one already started,
+run `ORCA orchestration worker-keep-open --dispatch <dispatch_id>`.
 
-## Task spec
+## Task Spec
 
 Make each spec self-contained: the target, the change, constraints, what the
 worker may edit, and the evidence that proves it is done. Say what the
-deliverable is. A failing command or check the worker runs is a result to
-report (succeeded), not a failed Task, unless it keeps the worker from
-finishing. A Task that succeeds unblocks its dependents even when its report
-lists problems; if a later Task should start only on good results, start it
-yourself after reading the report instead of making it depend on this one.
-Send fixes to a worker unless the user gave them to you.
-
-If the user said which machine to use, this one ("here") included, or "Which
-machine" picked it, a new Task's spec ends with a second line, either a line
-break inside the quotes or the last line of a `--spec-file`:
-
-```text
---spec "<task>
-Placement: <machine name> (<kind> <id>), <reason>."
-```
-
-This machine is `this machine (local)`; a reason is `the user named it`.
+deliverable is. A failing command or check the worker runs is a result to report
+(succeeded), not a failed Task, unless it keeps the worker from finishing. A Task
+that succeeds unblocks its dependents even when its report lists problems; if a
+later Task should start only on good results, start it yourself after reading
+the report instead of making it depend on this one. Send fixes to a worker unless
+the user gave them to you.
 
 Fetch this guide once. Summarize the worker's evidence; rerun checks only for a
 gap or contradiction.
 
 ## Safety
 
-Silence, a timeout, or `unverifiable` liveness alone never proves exit or authorizes
-autonomous recovery. For explicit user cancellation or assignment abandonment,
-load `references/recovery-and-cleanup.md`: requesting a guarded stop or fencing an
-assignment does not prove its agent stopped.
+Silence, a timeout, or `unverifiable` liveness alone never proves exit or
+authorizes autonomous recovery. For explicit user cancellation or assignment
+abandonment, load `references/recovery-and-cleanup.md`: requesting a guarded stop
+or fencing an assignment does not prove its agent stopped.
 
 ## References
 
 `ORCA skills get orchestration --reference references/<file>.md`
 
-| Situation                                                                 | Reference                            |
-| ------------------------------------------------------------------------- | ------------------------------------ |
-| Task DAGs, several Runs                                                   | `references/coordinator-loop.md`     |
-| Another project or machine, child worktrees, SSH, WSL, a connected server | `references/placement-and-remote.md` |
-| Group messages                                                            | `references/messaging-and-gates.md`  |
-| A failed or unknown worker; retry, stop, reset                            | `references/recovery-and-cleanup.md` |
-| How a worker ends: settled, ended, destroyed                              | `references/worker-teardown.md`      |
-| Several independent workers at once                                       | `references/parallel-start.md`       |
-| Custom argv or terminal layout                                            | `references/low-level-topology.md`   |
+| Situation                                                          | Reference                            |
+| ------------------------------------------------------------------ | ------------------------------------ |
+| Task DAGs, several Runs (Layer 1 Dictator only)                    | `references/coordinator-loop.md`     |
+| Local workspace placement: child/top-level Git worktrees & folders | `references/placement-and-remote.md` |
+| Group messages & star-only Layer 2 mail rules                      | `references/messaging-and-gates.md`  |
+| A failed or unknown worker; retry, stop, reset                     | `references/recovery-and-cleanup.md` |
+| How a worker ends: settled, ended, destroyed                       | `references/worker-teardown.md`      |
+| Several independent workers at once (Layer 1 Dictator only)        | `references/parallel-start.md`       |
+| Custom argv or terminal layout (Layer 1 Dictator only)             | `references/low-level-topology.md`   |

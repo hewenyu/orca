@@ -7,6 +7,8 @@ import {
 import type { RuntimeAgentPromptWriteOptions } from '../../../terminal/input/agent-prompt-write-options'
 import { ORCA_DISPATCH_PROMPT_LEAD_LINE } from '../../../../../shared/orchestration/workers/orca-dispatch-status-prompt'
 import { ORCA_SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
+import { PERSONAL_BRAND } from '../../../../../shared/app-lifecycle/identity/personal-brand'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { windowsSandboxCliEscalationRule } from '../../../../../shared/cli/windows-sandbox-cli-escalation'
 
 export type PreambleParams = {
@@ -54,7 +56,7 @@ function dispatchIdentityLines(params: PreambleParams): string {
     .map(([key, value]) => `${key}=${value}`)
     .join(' ')
   return [
-    params.coordinatedFrom
+    PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && params.coordinatedFrom
       ? `You are coordinated from ${params.coordinatedFrom}. Your coordinator's address here is: ${params.coordinatorHandle}`
       : isSessionHandle(params.coordinatorHandle)
         ? `Your coordinator's Orca session ID is: ${params.coordinatorHandle}`
@@ -121,8 +123,7 @@ function checkLines({
 
 // Place behavior rules beside CLI examples, where agent readers use them.
 export function buildDispatchPreamble(params: PreambleParams): string {
-  // Dev agents must reach the dev socket through orca-dev.
-  const cli = params.devMode ? 'orca-dev' : (params.cliCommand ?? 'orca')
+  const cli = params.devMode ? PERSONAL_BRAND.devCliCommandName : (params.cliCommand ?? 'orca')
   const chat = isSessionHandle(params.workerHandle)
   const surface = chat ? 'chat' : 'terminal'
   const postDoneInstructions = buildPostWorkerDoneInstructions({
@@ -140,7 +141,8 @@ below: ask, report a blocker, and finish with one worker_done; it needs no progr
 the task asks. An unthreaded status to your own coordinator is recorded passively and does not wake it when sent without --item.
 Use task-update --note for progress. ${AGENT_MAIL_ANSWER_RULE}
 Unless the task asks you to keep waiting, if your work is waiting on CI or a review, send worker_done now and say what is still pending; task waiting instructions override this rule.
-${windowsSandboxLine(cli, params.runsOnNativeWindows, params.runsInAntigravity)}Do only this task, yourself: no subagents or helper workers unless the task asks.
+${windowsSandboxLine(cli, params.runsOnNativeWindows, params.runsInAntigravity)}Do NOT call Orca (\`worker-start\`, \`run-create\`, \`run-use\`, \`dispatch\`, \`agent launch\`, \`agent send\`) to spawn Layer 3 workers or message sibling workers; report exclusively to your Layer 1 Dictator.
+You MAY freely use your harness's own native internal subagents inside this Layer 2 task as a black-box implementation while remaining solely responsible for the final deliverable back to your Layer 1 Dictator.
 Terminals you open with \`${cli} terminal create\` or \`split\` close with this worker; add --keep-open to one the user keeps.
 
 === CLI COMMANDS ===
@@ -172,11 +174,12 @@ ${postDoneInstructions}`
   const drift =
     params.baseDrift && params.baseDrift.behind > 0 ? buildDriftSection(params.baseDrift) : ''
 
-  const subDispatch = params.canDispatchSubWorkers
-    ? params.subWorkersInOwnRun
-      ? buildOwnRunSubDispatchSection(cli)
-      : buildSubDispatchSection(cli, params.workerHandle)
-    : ''
+  const subDispatch =
+    PERSONAL_PHASE1_SURFACES.nestedLayer3Orchestration && params.canDispatchSubWorkers
+      ? params.subWorkersInOwnRun
+        ? buildOwnRunSubDispatchSection(cli)
+        : buildSubDispatchSection(cli, params.workerHandle)
+      : ''
 
   return `${header}${drift}${subDispatch}
 

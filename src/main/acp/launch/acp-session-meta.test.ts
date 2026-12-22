@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { acpSessionOpenFields } from './acp-session-meta'
-import { antigravityOrcaHostSessionMeta } from '../../antigravity/antigravity-orca-host-prompt'
+import {
+  ANTIGRAVITY_ORCA_HOST_PROMPT,
+  antigravityOrcaHostSessionMeta
+} from '../../antigravity/antigravity-orca-host-prompt'
 import type { InitializeResponse } from '../generated/acp-protocol.generated'
 
 const WITH_APPEND: InitializeResponse = {
@@ -47,5 +50,12 @@ describe('acpSessionOpenFields', () => {
 
   it('omits Antigravity host session meta when systemPrompt.append is not advertised', () => {
     expect(antigravityOrcaHostSessionMeta(WITHOUT_APPEND)).toBeUndefined()
+  })
+
+  it('describes Orca Personal desktop UI without mobile UI wording', () => {
+    expect(ANTIGRAVITY_ORCA_HOST_PROMPT).toContain(
+      'This session runs inside Orca Personal (desktop UI), not a plain terminal.'
+    )
+    expect(ANTIGRAVITY_ORCA_HOST_PROMPT).not.toContain('mobile UI')
   })
 })

@@ -1,6 +1,13 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
-import { RESUMABLE_TUI_AGENTS } from '../../agent-session/lifecycle/agent-session-resume'
+import {
+  RESUMABLE_TUI_AGENTS,
+  type ResumableTuiAgent
+} from '../../agent-session/lifecycle/agent-session-resume'
+import {
+  isSupportedPersonalTuiAgent,
+  PERSONAL_PHASE1_SURFACES
+} from '../../personal/phase1-surface-policy'
 import { pluginAgentSessionIdSchema } from './plugin-host-api-panel-methods'
 import { pluginResumeKey } from './plugin-agent-resume-key'
 import {
@@ -59,12 +66,17 @@ const workspaceCreateResult = lazyZodSchema(() =>
   })
 )
 
+const PLUGIN_RESUMABLE_TUI_AGENTS = RESUMABLE_TUI_AGENTS.filter(isSupportedPersonalTuiAgent) as [
+  ResumableTuiAgent,
+  ...ResumableTuiAgent[]
+]
+
 const agentResumeParams = lazyZodSchema(() =>
   z.strictObject({
     workspaceId: pluginWorkspaceIdSchema,
     /** The agent that ran the session; agents that resume from a transcript file are refused. */
     agent: z
-      .enum(RESUMABLE_TUI_AGENTS)
+      .enum(PLUGIN_RESUMABLE_TUI_AGENTS)
       .refine((agent) => pluginResumeKey(agent) !== null, 'this agent cannot resume by session id'),
     /** The session, as `agents.list`, `agent.status.changed` and `agent.listSessions` give its
      *  `sessionId`. */
@@ -95,7 +107,10 @@ export const PLUGIN_WORKSPACE_CREATE_API = {
   }),
   'agent.resume': spec({
     summary:
-      "Resumes an agent's earlier session by its `sessionId` in a new terminal of a workspace, in the background; `started` is false when an Orca terminal already runs it. From host API 1.9, a session no Orca pane runs that Agent Session History lists on this computer (among the workspace's own sessions and the 200 newest) is prepared and started as Orca's own Resume does, in the agent account Orca would pick; only `agent:launch` is needed, since the plugin must already know the id. Other sessions, and workspaces on another host, resume by id. In WSL it uses the distro's default agent account, as `agent.launch` does.",
+      PERSONAL_PHASE1_SURFACES.aiProviderAccounts &&
+      PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+        ? "Resumes an agent's earlier session by its `sessionId` in a new terminal of a workspace, in the background; `started` is false when an Orca terminal already runs it. From host API 1.9, a session no Orca pane runs that Agent Session History lists on this computer (among the workspace's own sessions and the 200 newest) is prepared and started as Orca's own Resume does, in the agent account Orca would pick; only `agent:launch` is needed, since the plugin must already know the id. Other sessions, and workspaces on another host, resume by id. In WSL it uses the distro's default agent account, as `agent.launch` does."
+        : "Resumes a supported agent's (`antigravity`, `claude`, `codex`) earlier local session by its `sessionId` in a new terminal of a workspace, in the background; `started` is false when an Orca terminal already runs it. From host API 1.9, a session no Orca pane runs that Agent Session History lists on this computer (among the workspace's own sessions and the 200 newest) is prepared and started using the harness's own local default state; only `agent:launch` is needed, since the plugin must already know the id.",
     since: 8,
     scope: 'any-workspace',
     capability: 'agent:launch',

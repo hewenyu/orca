@@ -13,6 +13,7 @@ import {
   type GoogleSetupCard,
   type GoogleSetupRun
 } from '../../../../../../shared/google/google-setup-run'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 import type { GoogleServiceChoice } from '../../../../../../shared/google/google-scopes'
 import {
   googleSetupAnsweredServices,
@@ -141,7 +142,10 @@ export function GoogleSetupPathCard({
           </p>
         ) : null}
         <div className="mt-2 space-y-2">
-          {GOOGLE_SETUP_MODES.map((mode) => (
+          {(PERSONAL_PHASE1_SURFACES.embeddedBrowser
+            ? GOOGLE_SETUP_MODES
+            : GOOGLE_SETUP_MODES.filter((mode) => mode === 'guide-browser')
+          ).map((mode) => (
             <GoogleSetupChoiceRow
               key={mode}
               title={googleSetupPathTitle(mode)}

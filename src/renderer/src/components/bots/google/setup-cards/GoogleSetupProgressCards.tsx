@@ -11,6 +11,7 @@ import {
   type GoogleSetupRun,
   type GoogleSetupStep
 } from '../../../../../../shared/google/google-setup-run'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 import {
   googleSetupProgressView,
   googleSetupShownStepStatus,
@@ -342,7 +343,7 @@ export function GoogleSetupStepCard({
                 {t('bots.googleSetup.step.done', 'Done')}
               </Button>
             </div>
-            {takeOver ? (
+            {PERSONAL_PHASE1_SURFACES.embeddedBrowser && takeOver ? (
               <div className="mt-1.5">
                 <Button
                   variant="link"

@@ -11,6 +11,7 @@ import {
   type GoogleSetupStep
 } from '../../shared/google/google-setup-run'
 import { GOOGLE_SERVICE_CHOICES, type GoogleServiceChoice } from '../../shared/google/google-scopes'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 import type { GoogleSetupChange } from './google-setup-runs'
 
 const GOOGLE_SETUP_STEPS_SET: ReadonlySet<string> = new Set(GOOGLE_SETUP_STEPS)
@@ -33,6 +34,14 @@ export function startMode(
   actor: GoogleSetupActor,
   asked: GoogleSetupRunMode | undefined
 ): GoogleSetupRunMode {
+  if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+    if (asked === 'do-it-for-me' || asked === 'guide-here') {
+      throw new GoogleSetupError(
+        'Orca Personal has no embedded browser; use --mode guide-browser so your owner uses their own browser.'
+      )
+    }
+    return asked ?? 'guide-browser'
+  }
   if (actor === 'owner') {
     return asked ?? 'do-it-for-me'
   }
@@ -111,7 +120,16 @@ export function recordAnswer(
       }
       const mode = GOOGLE_SETUP_MODE_OF[first ?? '']
       if (!mode) {
-        throw new GoogleSetupError('Choose do-it-for-me, guide-here or guide-browser.')
+        throw new GoogleSetupError(
+          PERSONAL_PHASE1_SURFACES.embeddedBrowser
+            ? 'Choose do-it-for-me, guide-here or guide-browser.'
+            : 'Choose guide-browser.'
+        )
+      }
+      if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser && mode !== 'guide-browser') {
+        throw new GoogleSetupError(
+          'Orca Personal has no embedded browser; choose guide-browser so your owner uses their own browser.'
+        )
       }
       if (actor === 'bot' && mode === 'do-it-for-me' && run.mode !== 'do-it-for-me') {
         // Before the owner picks a path, the path card is where they hand the clicks over.
@@ -137,6 +155,11 @@ export function recordAnswer(
           delete run.keyMissed
         }
       } else if (first === 'take-over') {
+        if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+          throw new GoogleSetupError(
+            'Orca Personal has no embedded browser; Take over from here is unavailable.'
+          )
+        }
         if (actor === 'bot') {
           throw new GoogleSetupOwnerCardError(BOT_CANNOT_TAKE_CLICKS)
         }

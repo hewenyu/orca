@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PERSONAL_PHASE1_SURFACES } from '../../personal/phase1-surface-policy'
 import type { PluginCatalogType } from '../catalog/plugin-catalog-types'
 import {
   PLUGIN_COMMAND_LIMIT,
@@ -242,7 +243,9 @@ export const pluginContributesFields = {
   mcpServers: contributionList(
     pluginMcpServerContributionSchema,
     PLUGIN_MCP_SERVER_LIMIT,
-    'MCP servers Orca offers to the agents it launches on this host, listed under From plugins in Settings → MCP servers.',
+    PERSONAL_PHASE1_SURFACES.mcpManagement
+      ? 'MCP servers Orca offers to the agents it launches on this host, listed under From plugins in Settings → MCP servers.'
+      : 'MCP server declarations parsed for manifest compatibility; ignored in Orca Personal (MCP server management is disabled).',
     PLUGIN_MCP_SERVERS_SINCE
   )
 } satisfies Record<PluginContributionPoint, z.ZodType>

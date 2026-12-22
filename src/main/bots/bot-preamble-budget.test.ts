@@ -13,6 +13,7 @@ import {
   installBotItemSlackQuestionCardsReader
 } from './bot-item-question-origin-card'
 import { botRulesBlock, buildBotPreamble } from './bot-preamble'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 import { withTeamSharingOn } from './team-share/team-sharing-switch.test-fixture'
 
 // Trim before raising: static core stays at or under 11,000 chars (~2.75k tokens) per agent,
@@ -80,6 +81,13 @@ describe('bot preamble size, placement and safety budget', () => {
       expect(full).toContain('never touch unrelated active workspaces')
       expect(full).toContain('small, clear local file edits or renames in a folder the user names')
       expect(full).toContain(`--agent ${agent}`)
+      if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+        expect(full).not.toContain('--on <server>')
+        expect(full).not.toContain('paired servers (`--on`/`--on-client`)')
+      }
+      if (!PERSONAL_PHASE1_SURFACES.mcpManagement) {
+        expect(full).not.toContain('`orca bot tools`')
+      }
 
       // Woken-place identity rule.
       expect(full).toContain('you speak as yourself, the bot; GitHub and Linear show the Orca app')

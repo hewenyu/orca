@@ -19,6 +19,7 @@ export const AGENT_LAUNCH_COMMAND_SPECS: CommandSpec[] = [
       'retry-launch'
     ],
     notes: [
+      'Operator / Layer 1 launch surface: starts a local agent session (antigravity, claude, or codex). For supervised Layer 2 worker orchestration, use `orca orchestration worker-start`.',
       'Starts the agent the way a new agent tab does: as a chat when your Chat | CLI choice for the agent is Chat and the agent and host support it, otherwise as a terminal. The result says which (`outcome.kind`) and why (`receipt.detail`).',
       '--surface chat|terminal picks for this launch instead of your setting. --surface terminal always runs the agent CLI; --surface chat is refused when Orca can establish before starting anything that this agent cannot open as a chat there. If support cannot be checked, the launch can fall back to a terminal. If chat becomes unavailable after creating a workspace, Orca keeps the workspace, setup and default tabs, then opens a terminal; the receipt explains the fallback.',
       '--worktree defaults to the native folder workspace or worktree containing the current directory. For a new checkout with its agent, use `orca worktree create --agent`.',
@@ -40,7 +41,7 @@ export const AGENT_LAUNCH_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       "Lists the agents Orca detects on the host that can start: ones turned off in Settings → Agents are left out, and ones set up there with a custom command are included. Each `id` is what `orca agent launch --agent` and `orca worktree create --agent` take; `default` marks the user's default agent.",
       'This lists installed agent CLIs, not running agents; use `orca agent list` for those.',
-      '--worktree checks where that workspace runs agents, such as its SSH host or WSL distro. A stopped WSL distro is not started to check.'
+      '--worktree checks where that workspace runs agents. A stopped WSL distro is not started to check.'
     ],
     examples: ['orca agent installed --json', 'orca agent installed --worktree active']
   },
@@ -52,7 +53,7 @@ export const AGENT_LAUNCH_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       'Omit --agent to list models across every installed agent that supports model listing, grouped by agent. Pass --agent <id> to query one agent (find IDs with `orca agent installed`).',
       'Use a listed model ID with --model in `orca agent launch` or `orca orchestration worker-start`.',
-      'Pass --worktree to read the catalog where that workspace runs agents. An Orca terminal uses its caller workspace by default. Other shells and explicitly selected remote servers use the connected host catalog.',
+      'Pass --worktree to read the catalog where that workspace runs agents. An Orca terminal uses its caller workspace by default. Other shells use the local host catalog.',
       'On the first query, Orca waits for the provider to list models. Some providers open a temporary discovery session. With --agent, JSON includes result.models[].id, the catalog origin and its timestamp; without --agent, JSON returns an array of `{ agent, models }` entries.'
     ],
     examples: [
