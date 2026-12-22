@@ -262,10 +262,21 @@ function formatShareError(error) {
 async function downloadElectronArtifactWithRetry(downloadOptions, { cacheRootIsPersistent }) {
   const { downloadArtifact } = electronRequire('@electron/get')
   const retryDelays = getDownloadRetryDelays()
+  const attemptTimeoutMs = getDownloadAttemptTimeoutMs()
 
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await downloadArtifact(downloadOptions)
+      const attemptOptions =
+        attemptTimeoutMs > 0
+          ? {
+              ...downloadOptions,
+              downloadOptions: {
+                ...downloadOptions.downloadOptions,
+                signal: AbortSignal.timeout(attemptTimeoutMs)
+              }
+            }
+          : downloadOptions
+      return await downloadArtifact(attemptOptions)
     } catch (error) {
       const retryDelay = retryDelays[attempt]
       if (retryDelay === undefined || !isTransientDownloadError(error)) {
@@ -284,6 +295,18 @@ async function downloadElectronArtifactWithRetry(downloadOptions, { cacheRootIsP
   }
 }
 
+function getDownloadAttemptTimeoutMs() {
+  const configured = process.env.ORCA_ELECTRON_PACKAGE_DOWNLOAD_TIMEOUT_MS
+  if (!configured) {
+    return 180_000
+  }
+  const timeoutMs = Number(configured)
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 0) {
+    throw new Error('ORCA_ELECTRON_PACKAGE_DOWNLOAD_TIMEOUT_MS must be a non-negative integer')
+  }
+  return timeoutMs
+}
+
 function getDownloadRetryDelays() {
   const configured = process.env.ORCA_ELECTRON_PACKAGE_RETRY_DELAYS_MS
   if (!configured) {
@@ -300,7 +323,11 @@ function getDownloadRetryDelays() {
 
 function isTransientDownloadError(error) {
   for (const candidate of getErrorChain(error)) {
-    if (transientDownloadErrorCodes.has(candidate?.code)) {
+    if (
+      transientDownloadErrorCodes.has(candidate?.code) ||
+      candidate?.name === 'TimeoutError' ||
+      candidate?.name === 'AbortError'
+    ) {
       return true
     }
     const statusCode = getDownloadErrorStatusCode(candidate)
@@ -341,6 +368,9 @@ function formatDownloadError(error) {
     }
     if (candidate?.code) {
       return candidate.code
+    }
+    if (candidate?.name === 'TimeoutError' || candidate?.name === 'AbortError') {
+      return candidate.name
     }
   }
   return error instanceof Error ? error.message : String(error)

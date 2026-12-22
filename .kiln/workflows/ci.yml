@@ -23,9 +23,13 @@ jobs:
       ORCA_BACKGROUND_LAUNCH: "1"
       ORCA_BUILD_COMMIT: ${{ github.sha }}
       NODE_OPTIONS: "--max-old-space-size=6144"
+      ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
+      ELECTRON_CUSTOM_DIR: "{{ version }}"
       npm_config_manage_package_manager_versions: "false"
     toolcache:
       - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
+      - { name: electron-cache, env: ELECTRON_CACHE }
+      - { name: node-gyp-cache, env: npm_config_devdir }
     steps:
       - name: 安装桌面端依赖与受管工具
         run: |

@@ -358,6 +358,7 @@ const macUsageDescriptions = {
   ...MACOS_FOLDER_USAGE_DESCRIPTIONS
 }
 const ORCA_MAC_TEAM_ID = resolveMacTeamId(process.env)
+const ORCA_ELECTRON_CACHE_DIR = process.env.ELECTRON_CACHE?.trim() || ''
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
@@ -365,6 +366,7 @@ module.exports = {
   productName: personalBrand.productName,
   protocols: [{ name: personalBrand.protocolName, schemes: [personalBrand.protocolScheme] }],
   releaseInfo: createUpdateManifestReleaseInfo(),
+  ...(ORCA_ELECTRON_CACHE_DIR ? { electronDownload: { cache: ORCA_ELECTRON_CACHE_DIR } } : {}),
   toolsets: { appimage: '1.0.3' },
   // Temporary while on SignPath quota: omit the INTEGRITY/ELECTRONASAR resource from Orca.exe
   // so Orca.exe stays byte-identical across patch releases and hits the signed PE cache.
