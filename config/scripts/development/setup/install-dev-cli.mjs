@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Symlink the branded dev CLI into /usr/local/bin after build:cli for global dev access.
 import { existsSync, lstatSync, readFileSync, readlinkSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'

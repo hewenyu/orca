@@ -1,17 +1,17 @@
 # Orca Personal — Standing Orders
 
-Orca Personal (`hewenyu/orca`) is a fork of `stablyai/orca` focused on a strict two-layer dictator multi-agent IDE. See [architecture](docs/personal/architecture.md) and [packaging & sync](docs/personal/packaging-and-sync.md).
+Orca Personal (`hewenyu/orca`) is a fork of `stablyai/orca` focused on a strict two-layer dictator multi-agent IDE. See [architecture](docs/architecture.md) and [packaging & sync](docs/packaging-and-sync.md).
 
 ## Fork, Branch, and Brand
 
-- Keep `main` as a clean mirror of `upstream/main`; cut all feature branches from `personal` and open all PRs against `personal`.
+- Keep `main` as a clean mirror of `upstream/main`; cut all feature branches from `personal` and open all PRs against `personal`. Sync selected upstream fixes into `personal` via `git cherry-pick`.
 - Never hardcode `com.stablyai.orca` or `Orca` for fork identity; read [personal-brand.json](src/shared/app-lifecycle/identity/personal-brand.json) (`Orca Personal` / `com.hewenyu.orca.personal`) ([note](.agents/notes/implemented/architecture/2026-12-21-orca-personal-fork-identity-and-branch-model.md)).
-- Place fork docs under `docs/personal/` so upstream `docs/` merges stay conflict-free.
+- `docs/` is Orca Personal's unified documentation tree; upstream-only docs live archived under `docs/archive/upstream/` ([note](.agents/notes/implemented/process/2026-12-22-dsh-osc-doc-consolidation-and-unslop.md)).
 
 ## Governance (`dsh-osc`) and Audit Loop
 
-- Follow [docs/AGENTS.md](docs/AGENTS.md) (one home per fact; current state in `docs/personal/`, rationale in `.agents/notes/`).
-- Search `.agents/notes/{implemented,rejected,proposed}` before non-trivial design; record new architectural/process decisions in `.agents/notes/` with `## Alternatives considered` ([format](.agents/notes/README.md)).
+- Follow [docs/AGENTS.md](docs/AGENTS.md) (one home per fact; current state in `docs/`, rationale in `.agents/notes/`).
+- Search `.agents/notes/{implemented,rejected,proposed}` before non-trivial design; record new architectural or process decisions in `.agents/notes/` with `## Alternatives considered` ([format](.agents/notes/README.md)).
 - Collaboration loop: `agy` builds and coordinates; dispatch a `Codex` worker via Orca orchestration for read-only adversarial audit before committing or merging non-trivial slices to `personal` ([note](.agents/notes/implemented/process/2026-12-21-dsh-osc-governance-and-codex-audit-loop.md)).
 - Run `pnpm run check:governance` on every change touching docs, notes, or governance scripts.
 
@@ -23,20 +23,20 @@ Orca Personal (`hewenyu/orca`) is a fork of `stablyai/orca` focused on a strict 
 
 - Run `pnpm check:changed` once before pushing. Never `--no-verify`.
 - While iterating, run only touched scopes: `pnpm test <file> --maxWorkers=2`, `pnpm tc:node|tc:web|tc:cli`, `oxlint`/`oxfmt` on touched files. Never run the full test suite locally.
-- If a check fails, fix the cause before re-running. If it fails twice, stop and report.
-- **Never run raw `tsc`**. Use `pnpm tc:node|tc:web|tc:cli` (incremental `bun check`).
+- When a check fails, fix the cause before re-running. When it fails twice, stop and report.
+- **Never run raw `tsc`.** Use `pnpm tc:node|tc:web|tc:cli` (incremental `bun check`).
 
 ## Repo Rules
 
 - **Tests are the exception.** Prove changes by running them (CDP screenshot, CLI, script). Commit unit tests only for costly silent regressions (parsers/codecs, security boundaries, persistence/migrations, concurrency/state-machine invariants, cross-platform paths). See [test anti-patterns](docs/agents-md-refs/test-antipatterns.md).
 - **Renderer store:** Use `useAppStoreKey`, `useAppStoreEntry`, or `useAppStoreFields` from `@/store/use-app-store-keys` and `appStoreActions` for writes ([store guidance](src/renderer/src/store/AGENTS.md)).
-- **Design system:** Follow [docs/STYLEGUIDE.md](docs/STYLEGUIDE.md), tokens in `src/renderer/src/assets/main.css`, and shadcn primitives in `src/renderer/src/components/ui/`.
-- **Electron UI validation:** Use `ORCA_BACKGROUND_LAUNCH=1`, Playwright CDP on hidden renderers, and `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)); seeded/fixture data only.
-- **Code style:** Default to no comments; only add a concise one-line `why` when code cannot speak for itself.
+- **Design system:** Follow [docs/STYLEGUIDE.md](docs/STYLEGUIDE.md), tokens in `src/renderer/src/assets/main.css`, and shadcn components in `src/renderer/src/components/ui/`.
+- **Electron UI validation:** Use `ORCA_BACKGROUND_LAUNCH=1`, Playwright CDP on hidden renderers, and `pnpm fixtures:shot <id>` ([fixtures](docs/agents-md-refs/component-fixtures.md)); use seeded or fixture data only.
+- **Code style:** Default to no comments; add a concise one-line `why` only when code cannot speak for itself.
 
 ## Supported Citizens & Footguns
 
 - **Cross-Platform (mac/linux/windows):** Read [cross-platform-support.md](docs/agents-md-refs/cross-platform-support.md) before changing platform paths, shells, shortcuts, or native code.
 - **Folder Workspaces:** Never assume every workspace is a git worktree.
-- **Out of Phase 1 scope:** Remote hosts, mobile, worker-to-worker chat, nested Layer 3 orchestration, and Embedded Browser ([architecture](docs/personal/architecture.md)).
+- **Out of Phase 1 scope:** Remote hosts, mobile, worker-to-worker chat, nested Layer 3 orchestration, Embedded Browser, AI provider account management, and MCP server management ([architecture](docs/architecture.md)).
 - **Git / GitHub:** Read [git-workflow.md](docs/agents-md-refs/git-workflow.md) before changing `git`, `gh`, or source-control code.

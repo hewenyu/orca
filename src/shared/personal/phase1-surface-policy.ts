@@ -15,10 +15,6 @@ export function unsupportedPersonalAgentMessage(agent?: string | null): string {
   return `Unsupported agent${label}. Orca Personal supports only: antigravity (agy), claude (Claude Code), and codex (Codex).`
 }
 
-/**
- * Surfaces explicitly stripped in Orca Personal Phase 1.
- * Keep this table as the single source of truth across main RPC, CLI, and renderer UI boundaries.
- */
 export const PERSONAL_PHASE1_SURFACES = {
   remotePairingAndDispatch: false,
   workerToWorkerChat: false,

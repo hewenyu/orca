@@ -1,68 +1,83 @@
-# Orca Development Environment
+# Orca Personal Development Environment
 
-Setup details beyond [`CONTRIBUTING.md`](../.github/CONTRIBUTING.md).
+Setup and build procedures beyond [`CONTRIBUTING.md`](../.github/CONTRIBUTING.md).
 
 ## Prerequisites
 
-Install Node 24 (24.16.0 or later), the pnpm version in `packageManager` in [`package.json`](../package.json), and the Bun version in [`config/.bun-version`](../config/.bun-version).
+Install Node 24 (`>= 24.16.0`), the `pnpm` version in `packageManager` in [`package.json`](../package.json), and the Bun version in [`config/.bun-version`](../config/.bun-version).
 
-The server, its workers, and its packaged dependencies target Node 24. Older builds of `node:sqlite` truncate saved operation keys at the first NUL. If you run the server with your own Node executable, use 24.16.0 or later in the 24.x line, or 26.1.0 or newer.
+The server, workers, and packaged dependencies target Node 24. Older `node:sqlite` builds truncate saved operation keys at the first NUL; when running with a custom Node binary, use Node 24.16.0+ or Node 26.1.0+.
 
-The compatibility launcher and CLI still target Node 18. The launcher hands off to bundled Node 24 before loading server code. WSL guest programs and host discovery retain their Node 18 minimum. Keep Node 24 APIs and server imports out of these host compatibility paths.
+The compatibility launcher and CLI target Node 18 and hand off to bundled Node 24 before loading server code. Keep Node 24 APIs and server imports out of those launcher paths.
 
-`corepack enable` needs Corepack 0.34.5 or newer (`npm install -g corepack@latest`). On Windows it fails with `EPERM` outside an elevated shell when Node is in `C:\Program Files\nodejs`; run `npm install -g pnpm@<that version>` instead.
+`corepack enable` requires Corepack 0.34.5+ (`npm install -g corepack@latest`). On Windows, when Node is in `C:\Program Files\nodejs` outside an elevated shell, Corepack fails with `EPERM`; run `npm install -g pnpm@<version>` instead.
 
-`pnpm install` compiles native modules such as `node-pty`, so a fresh machine also needs:
+`pnpm install` compiles native modules (`node-pty`), so install a C++ toolchain and Python 3:
 
-- **macOS**: Xcode Command Line Tools (`xcode-select --install`).
-- **Windows**: Python 3 and Visual Studio Build Tools with the "Desktop development with C++" workload.
-- **Linux**: a C++ toolchain, Python 3, Electron's libraries, and `xvfb` (used by `*.electron.test.ts` when `DISPLAY` is unset). On Ubuntu 24.04+ and Debian 13+ (older releases name the last package `libasound2`):
+- **macOS:** Xcode Command Line Tools (`xcode-select --install`).
+- **Windows:** Python 3 and Visual Studio Build Tools ("Desktop development with C++").
+- **Linux:** C++ toolchain, Python 3, Electron libraries, and `xvfb` (for `*.electron.test.ts` when `DISPLAY` is unset):
 
   ```bash
+  # Ubuntu 24.04+ / Debian 13+ (older releases use libasound2)
   sudo apt-get update && sudo apt-get install -y build-essential python3 xvfb libgtk-3-0 libnss3 libgbm1 libasound2t64
   ```
 
-  On openSUSE:
-
   ```bash
+  # openSUSE
   sudo zypper install -y gcc gcc-c++ make python3 xorg-x11-server-Xvfb xvfb-run libgtk-3-0 mozilla-nss libgbm1 libasound2
   ```
 
-  On openSUSE Leap 15 / SLES 15 (where default `gcc-c++` is GCC 7, too old for Node 24's C++20 requirement), also install `gcc13 gcc13-c++` (or newer) and export the matching compiler variables (for example `export CC=gcc-13 CXX=g++-13`) before running `pnpm install`, `pnpm test`, and `pnpm dev`.
+  On openSUSE Leap 15 / SLES 15 (default GCC 7 lacks C++20), install `gcc13 gcc13-c++` and export `CC=gcc-13 CXX=g++-13` before running `pnpm install`, `pnpm test`, or `pnpm dev`.
 
-Re-run `pnpm -C mobile install --frozen-lockfile` whenever `mobile/pnpm-lock.yaml` changes.
+Install `mobile/` dependencies (`pnpm -C mobile install --frozen-lockfile`) only when running full lint jobs that scan `mobile/`.
 
 ## Dev Profiles and Parallel Instances
 
-`pnpm dev` in a linked Git worktree uses its own profile, renderer port (from 15200), and CDP port (from 9333), so worktrees run side by side. The main checkout uses the shared `orca-dev` profile. The chosen profile and ports are printed on an `ORCA_DEV_INSTANCE` line and written to `out/dev-instance.json`.
+Always pass `ORCA_BACKGROUND_LAUNCH=1` for agent-launched dev runs and tests so windows never steal desktop focus.
 
-| Option                                                                  | Effect                                                     |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `pnpm dev --shared-profile` or `ORCA_DEV_PROFILE=shared`                | Use the shared `orca-dev` profile                          |
-| `pnpm dev --worktree-profile` or `ORCA_DEV_PROFILE=worktree`            | Use a per-worktree profile, including in the main checkout |
-| `ORCA_DEV_USER_DATA_PATH=<dir>`                                         | Use an explicit profile directory                          |
-| `REMOTE_DEBUGGING_PORT=<port>`, `ORCA_DEV_RENDERER_PORT=<port>`         | Pin a port                                                 |
-| `pnpm dev --seed-profile[=<dir>]` or `ORCA_DEV_SEED_PROFILE=<dir or 1>` | Seed an empty profile on first launch                      |
+`pnpm dev` in a linked Git worktree uses an isolated `orca-dev-personal-wt` profile, renderer port (from 15200), and CDP port (from 9333). The main checkout uses the shared `orca-dev-personal` profile and exposes the `orca-personal-dev` dev CLI shim. Startup prints an `ORCA_DEV_INSTANCE` line and writes `out/dev-instance.json`.
 
-After a worktree is removed and no process still uses its profile, a later `pnpm dev` can automatically delete that profile and its saved state. Back up any state you need before removing the worktree; the `userData` field in `ORCA_DEV_INSTANCE` or `out/dev-instance.json` gives the profile directory.
+| Option                                                                  | Effect                                          |
+| ----------------------------------------------------------------------- | ----------------------------------------------- |
+| `pnpm dev --shared-profile` or `ORCA_DEV_PROFILE=shared`                | Use the shared `orca-dev-personal` profile      |
+| `pnpm dev --worktree-profile` or `ORCA_DEV_PROFILE=worktree`            | Use a per-worktree profile in the main checkout |
+| `ORCA_DEV_USER_DATA_PATH=<dir>`                                         | Use an explicit profile directory               |
+| `REMOTE_DEBUGGING_PORT=<port>`, `ORCA_DEV_RENDERER_PORT=<port>`         | Pin a specific CDP or renderer port             |
+| `pnpm dev --seed-profile[=<dir>]` or `ORCA_DEV_SEED_PROFILE=<dir or 1>` | Seed an empty profile on first launch           |
 
-Seeding copies projects, workspaces, settings, SSH targets, and the Orca account session from another profile (default `orca-dev`, else the installed app's). Seed from `orca-dev` if you need to stay signed in: dev builds cannot decrypt secrets the installed app encrypted.
+When a worktree is deleted and no process holds its profile, a subsequent `pnpm dev` can remove that stale profile. Back up needed state from the `userData` path in `out/dev-instance.json` before deleting a worktree.
+
+Seeding copies local projects, workspaces, and settings from another profile (default `orca-dev-personal`, falling back to packaged `orca-personal`):
 
 ```bash
 pnpm dev:seed-profile [--from=<profile dir>] [--to=<profile dir>] [--reset]
-pnpm dev:fresh [--keep] [--seed-from[=<profile dir>]]   # temporary profile, removed on exit
+pnpm dev:fresh [--keep] [--seed-from[=<profile dir>]]
+```
+
+## Validation and Checks
+
+Run scoped checks while iterating; never run raw `tsc` or the full test suite locally:
+
+```bash
+pnpm tc:node
+pnpm tc:web
+pnpm tc:cli
+pnpm test <path-to-test> --maxWorkers=2
+pnpm run check:governance
+pnpm check:changed
 ```
 
 ## Installs and Builds
 
-- Local installs use pnpm's global virtual store (`~/pnpm/store`) shared by all worktrees. Do not keep a `node_modules` in your home directory: it hides missing-dependency bugs. Set `ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0` in your shell to opt out.
-- Before a cross-architecture build (including `pnpm build:mac`, which builds x64 and arm64), run `pnpm install:release`.
-- On macOS, `pnpm build` and `pnpm build:native` build universal (arm64 + x86_64) Swift helpers, which need full Xcode. If the Command Line Tools are the active developer directory, run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer pnpm build` or `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
-- On Linux, `pnpm build`, `pnpm build:native`, and packaging need a running Docker daemon for the clipboard helper. For native Wayland development, run `pnpm build:native` before `pnpm dev`. See the [clipboard build guide](../native/wayland-clipboard/README.md#building-and-testing).
+- Local installs share pnpm's global virtual store (`~/pnpm/store`) across worktrees. Do not keep `~/node_modules` (it masks missing dependencies). Set `ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0` to opt out.
+- Before cross-architecture packaging (including `pnpm run build:mac`), run `pnpm install:release`.
+- On macOS, `pnpm build` and `pnpm build:native` compile universal Swift helpers and require full Xcode. When Command Line Tools is active, run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer pnpm build` or `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
+- On Linux, `pnpm build`, `pnpm build:native`, and packaging require a running Docker daemon for the Wayland clipboard helper. For Wayland development, run `pnpm build:native` before `pnpm dev`; see [`native/wayland-clipboard/README.md`](../native/wayland-clipboard/README.md#building-and-testing).
 
 ## Troubleshooting
 
-- Main-process source maps are off in local builds and `pnpm dev` to save disk space and build time; set `ORCA_DEV_MAIN_SOURCEMAPS=1` (or `ORCA_MAIN_SOURCEMAPS=1` for `pnpm build`) when you need them.
-- Renderer misbehaving in dev: set `ORCA_DEV_BUNDLED=0` to turn off bundled dev mode, and report it.
-- Test passes alone but fails after others: add `// @orca-isolated-worker` to the file; `ORCA_VITEST_ISOLATE_EVERY_FILE=1` isolates every file to confirm a leak. Windows always isolates every file, because native addons kept across files corrupt the heap.
-- Slow typechecks: where supported, `pnpm tc` keeps incremental caches in `.cache/typecheck/`; delete it to force a fresh check.
+- **Main-process source maps:** Disabled by default in dev and local builds. Set `ORCA_DEV_MAIN_SOURCEMAPS=1` for `pnpm dev` or `ORCA_MAIN_SOURCEMAPS=1` for `pnpm build`.
+- **Renderer dev bundle issues:** Set `ORCA_DEV_BUNDLED=0` to disable bundled dev mode.
+- **Cross-test state leaks:** When a test passes alone but fails in a group, add `// @orca-isolated-worker` to the file. Run with `ORCA_VITEST_ISOLATE_EVERY_FILE=1` to confirm isolation leaks.
+- **Stale typecheck caches:** Delete `.cache/typecheck/` to force a clean `pnpm tc` run.

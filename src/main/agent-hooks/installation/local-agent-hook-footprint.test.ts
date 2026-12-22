@@ -274,7 +274,6 @@ describe('readLocalAgentHookFootprint', () => {
         .filter(([rel, sig]) => sig.startsWith('file:') && before[rel] !== sig)
         .map(([rel]): [string, Buffer] => [rel, readFileSync(join(home, rel))])
         .filter(
-          // Exempt Codex config.toml only while markerless [hooks.state] trust entries.
           ([rel, bytes]) =>
             !(
               name === 'codex' &&
@@ -302,7 +301,6 @@ describe('readLocalAgentHookFootprint', () => {
         )
       }
     }
-    // Unsupported plugin installers leave no detected footprint in Orca Personal.
     for (const [name, install] of PLUGIN_INSTALLERS) {
       const { home, env } = makeTempHome()
       await install(home)

@@ -8,10 +8,13 @@ import {
 import { TWO_LAYER_TOPOLOGY_VIOLATION_CODE } from '../../../../../../shared/orchestration/topology/two-layer-topology-policy'
 import { NESTED_WORKER_DEPTH_EXCEEDED_CODE } from '../../../../../../shared/orchestration/workers/nested-worker-depth'
 import { PHASE1_STRIPPED_SURFACE_CODE } from '../../../../../../shared/personal/phase1-surface-policy'
+import { AgentConversationRefusal } from '../../../../agent-conversations/agent-conversation-refusal'
+import { sendToAgentConversation } from '../../../../agent-conversations/agent-conversation-send'
 import { OrcaRuntimeService } from '../../../../orca-runtime'
 import { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { RpcDispatcher } from '../../../dispatcher'
+import { launchAgentOnHost } from '../../agent-launch/agent-launch'
 import { AUTOMATION_METHODS } from '../../automations/automations'
 import { BOT_KICKOFF_METHODS } from '../../bots-kickoff'
 import { STRUCTURED_AGENT_SESSION_METHODS } from '../../structured-sessions/structured-agent-session'
@@ -22,6 +25,7 @@ import { WORKTREE_METHODS } from '../../workspaces/worktree'
 import { ORCHESTRATION_GATE_METHODS } from '../gates/gates'
 import { ORCHESTRATION_METHODS } from '../orchestration'
 import { resolveLayer2WorkerCallerDispatch } from '../two-layer-caller-guard'
+import { prepareWorkerStart } from '../worker/worker-start-method'
 import { replyAccess } from './reply-access'
 import { resolveAndEnforceTwoLayerSendPolicy } from './two-layer-mail-guard'
 
@@ -35,6 +39,20 @@ function expectOrchestrationErrorCode(fn: () => unknown, code: string): void {
   let caught: unknown
   try {
     fn()
+  } catch (error) {
+    caught = error
+  }
+  expect(caught).toBeInstanceOf(OrchestrationError)
+  expect((caught as OrchestrationError).code).toBe(code)
+}
+
+async function expectAsyncOrchestrationErrorCode(
+  fn: () => Promise<unknown>,
+  code: string
+): Promise<void> {
+  let caught: unknown
+  try {
+    await fn()
   } catch (error) {
     caught = error
   }
@@ -109,6 +127,58 @@ describe('two-layer mail guard and topology wiring', () => {
     return { run, workerA, workerB }
   }
 
+  function mockAttestedCaller(terminalHandle: string, paneKey: string, processIncarnation: string) {
+    vi.spyOn(runtime, 'verifyOrchestrationCompatibilityCaller').mockReturnValue({
+      hostScope: { kind: 'local', hostId: 'local' },
+      terminalHandle,
+      paneKey,
+      processIncarnation,
+      launchTokenHash: `hash_${terminalHandle}`
+    })
+    vi.spyOn(runtime, 'getOrchestrationDispatchAuthority').mockReturnValue({
+      hostScope: { kind: 'local', hostId: 'local' },
+      runtimeId: 'rt_local',
+      ptyId: `pty_${terminalHandle}`,
+      worktreeId: 'repo::/tmp/repo',
+      terminalHandle,
+      paneKey,
+      processIncarnation,
+      launchTokenHash: `hash_${terminalHandle}`
+    })
+    return {
+      terminalHandle,
+      paneKey,
+      launchToken: 'secret'
+    }
+  }
+
+  function mockActiveRemoteAttachment(runId: string) {
+    vi.spyOn(db, 'findActiveRemoteAttachmentForPane').mockReturnValue({
+      home_run_id: runId,
+      dispatch_id: 'ctx_remote_1',
+      task_id: 'task_remote_1',
+      home_peer_fingerprint: 'peer_fp',
+      protocol_version: 1,
+      runtime_epoch: 'epoch_1',
+      capability_hash: null,
+      pane_key: WORKER_A_PANE,
+      process_incarnation: 'pty_a:inc_1',
+      state: 'ready',
+      stage: 'ready',
+      worktree_id: 'wt_1',
+      terminal_handle: 'term_worker_a',
+      setup_state: 'none',
+      effects: '{}',
+      residual_resources: '{}',
+      to_worker_imported_sequence: 0,
+      depth: 1,
+      consumer_generation: 1,
+      last_error: null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    })
+  }
+
   it('allows Layer 1 Dictator to send --to dispatch:<worker> (regression for target dispatchId bug)', async () => {
     const { workerA } = seedRunAndWorkers()
 
@@ -137,7 +207,32 @@ describe('two-layer mail guard and topology wiring', () => {
     expect(response).toMatchObject({ ok: true })
   })
 
-  it('blocks active Layer 2 worker from messaging sibling or @all, but allows owning Dictator including orca_session_id:<id>', () => {
+  it('enforces two-layer send policy before remote attachment handling when a Layer 2 worker targets a sibling', async () => {
+    const { run, workerB } = seedRunAndWorkers()
+    const evidence = mockAttestedCaller('term_worker_a', WORKER_A_PANE, 'pty_a:inc_1')
+    mockActiveRemoteAttachment(run.id)
+
+    const response = await dispatcher.dispatch({
+      id: 'send_worker_to_sibling_with_remote_attachment',
+      authToken: 'local',
+      orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION,
+      orchestrationRequestId: 'req_worker_sibling_remote',
+      orchestrationCompatibilityEvidence: evidence,
+      method: 'orchestration.send',
+      params: {
+        from: 'term_worker_a',
+        to: `dispatch:${workerB.id}`,
+        subject: 'Side channel',
+        body: 'Should be blocked by topology policy first'
+      }
+    })
+    expect(response).toMatchObject({
+      ok: false,
+      error: { code: TWO_LAYER_TOPOLOGY_VIOLATION_CODE }
+    })
+  })
+
+  it('blocks active terminal Layer 2 worker from messaging sibling or @all, while allowing owning Dictator targets', () => {
     const { run, workerA, workerB } = seedRunAndWorkers()
 
     expectOrchestrationErrorCode(
@@ -179,8 +274,10 @@ describe('two-layer mail guard and topology wiring', () => {
         to: formatOrcaSessionAddress(DICTATOR_SESSION)
       })?.id
     ).toBe(workerA.id)
+  })
 
-    // Structured-session Layer 2 worker is also enforced via assignee_orca_session_id.
+  it('enforces two-layer send policy for structured-session Layer 2 workers via assignee_orca_session_id', () => {
+    const { run, workerB } = seedRunAndWorkers()
     const sessionTask = db.createTask({ runId: run.id, spec: 'Structured worker task' })
     const sessionWorker = db.createDispatchContext({
       taskId: sessionTask.id,
@@ -188,6 +285,7 @@ describe('two-layer mail guard and topology wiring', () => {
       creator: { kind: 'session', orcaSessionId: DICTATOR_SESSION },
       maxDepth: 1
     })
+
     expectOrchestrationErrorCode(
       () =>
         resolveAndEnforceTwoLayerSendPolicy(db, {
@@ -206,8 +304,8 @@ describe('two-layer mail guard and topology wiring', () => {
     ).toBe(sessionWorker.id)
   })
 
-  it('exempts self-created bookkeeping dispatches while still catching older delegated worker dispatches', () => {
-    const { run, workerA, workerB } = seedRunAndWorkers()
+  it('exempts Dictator self-created bookkeeping dispatches from Layer 2 send restrictions', () => {
+    const { run, workerB } = seedRunAndWorkers()
     const selfTask = db.createTask({ runId: run.id, spec: 'Dictator self bookkeeping' })
     db.createDispatchContext({
       taskId: selfTask.id,
@@ -224,8 +322,10 @@ describe('two-layer mail guard and topology wiring', () => {
         to: `dispatch:${workerB.id}`
       })
     ).toBeUndefined()
+  })
 
-    // Settled delegated worker cannot mask itself with a newer self-created bookkeeping dispatch.
+  it('prevents a settled Layer 2 worker from masking itself with a newer self-created bookkeeping dispatch', () => {
+    const { run, workerA, workerB } = seedRunAndWorkers()
     db.completeDispatch(workerA.id)
     const maskingTask = db.createTask({ runId: run.id, spec: 'Worker self bookkeeping' })
     db.createDispatchContext({
@@ -236,6 +336,7 @@ describe('two-layer mail guard and topology wiring', () => {
       creator: { kind: 'terminal', handle: 'term_worker_a', paneKey: WORKER_A_PANE },
       maxDepth: 1
     })
+
     expectOrchestrationErrorCode(
       () =>
         resolveAndEnforceTwoLayerSendPolicy(db, {
@@ -248,10 +349,9 @@ describe('two-layer mail guard and topology wiring', () => {
     )
   })
 
-  it('still blocks settled Layer 2 worker after worker_done unless processIncarnation changed (recycled pane, active or settled)', () => {
-    const { workerA, workerB } = seedRunAndWorkers()
+  it('treats a recycled pane with a different processIncarnation as non-worker even while an older dispatch is active', () => {
+    const { workerB } = seedRunAndWorkers()
 
-    // Active pane reuse: a new PTY process on the same pane with a different incarnation is not the prior worker.
     expect(
       resolveAndEnforceTwoLayerSendPolicy(db, {
         senderAddress: 'term_worker_a',
@@ -260,7 +360,10 @@ describe('two-layer mail guard and topology wiring', () => {
         to: `dispatch:${workerB.id}`
       })
     ).toBeUndefined()
+  })
 
+  it('still blocks settled Layer 2 worker after worker_done unless processIncarnation changed', () => {
+    const { workerA, workerB } = seedRunAndWorkers()
     db.completeDispatch(workerA.id)
 
     expectOrchestrationErrorCode(
@@ -294,7 +397,7 @@ describe('two-layer mail guard and topology wiring', () => {
     ).toBeUndefined()
   })
 
-  it('enforces plain-mail reply policy for active, post-worker_done, and omitted-from attested workers', () => {
+  it('allows active Layer 2 worker replies to owning Dictator mail and blocks sibling mail replies', () => {
     const { run, workerA } = seedRunAndWorkers()
     const dictatorMail = db.insertMessage({
       from: 'term_dictator',
@@ -329,8 +432,19 @@ describe('two-layer mail guard and topology wiring', () => {
         }),
       TWO_LAYER_TOPOLOGY_VIOLATION_CODE
     )
+  })
 
-    // Post-worker_done settled worker is still blocked from replying to sibling mail.
+  it('blocks settled, omitted-from, and spoofed-from Layer 2 worker replies and skips desktop callers in caller guard', () => {
+    const { run, workerA } = seedRunAndWorkers()
+    const siblingMail = db.insertMessage({
+      from: 'term_worker_b',
+      to: `dispatch:${workerA.id}`,
+      subject: 'Side note',
+      body: 'Ping from sibling',
+      type: 'status',
+      runId: run.id
+    })
+
     db.completeDispatch(workerA.id)
     expectOrchestrationErrorCode(
       () =>
@@ -342,19 +456,7 @@ describe('two-layer mail guard and topology wiring', () => {
       TWO_LAYER_TOPOLOGY_VIOLATION_CODE
     )
 
-    // Omitted --from with attested terminal evidence is still blocked.
-    vi.spyOn(runtime, 'verifyOrchestrationCompatibilityCaller').mockReturnValue({
-      hostScope: { kind: 'local', hostId: 'local' },
-      terminalHandle: 'term_worker_a',
-      paneKey: WORKER_A_PANE,
-      processIncarnation: 'pty_a:inc_1',
-      launchTokenHash: 'hash_a'
-    })
-    const evidence = {
-      terminalHandle: 'term_worker_a',
-      paneKey: WORKER_A_PANE,
-      launchToken: 'secret'
-    }
+    const evidence = mockAttestedCaller('term_worker_a', WORKER_A_PANE, 'pty_a:inc_1')
     expectOrchestrationErrorCode(
       () =>
         replyAccess({
@@ -365,7 +467,6 @@ describe('two-layer mail guard and topology wiring', () => {
       TWO_LAYER_TOPOLOGY_VIOLATION_CODE
     )
 
-    // Spoofing --from term_dictator from an attested worker PTY is refused.
     expectOrchestrationErrorCode(
       () =>
         replyAccess({
@@ -376,7 +477,6 @@ describe('two-layer mail guard and topology wiring', () => {
       'consumer_fenced'
     )
 
-    // Caller guard resolves the settled worker for non-orchestration methods and skips desktop callers.
     expect(
       resolveLayer2WorkerCallerDispatch({
         runtime,
@@ -392,23 +492,35 @@ describe('two-layer mail guard and topology wiring', () => {
     ).toBeUndefined()
   })
 
-  it('blocks remaining Layer 2 bypass surfaces across orchestration, automations, terminals, worktrees, structured sessions, bots, and remote ask', async () => {
-    const { run } = seedRunAndWorkers()
-    vi.spyOn(runtime, 'verifyOrchestrationCompatibilityCaller').mockReturnValue({
-      hostScope: { kind: 'local', hostId: 'local' },
-      terminalHandle: 'term_worker_a',
-      paneKey: WORKER_A_PANE,
-      processIncarnation: 'pty_a:inc_1',
-      launchTokenHash: 'hash_a'
-    })
+  it('blocks retired coordinator gate handlers directly for Layer 2 workers', () => {
+    seedRunAndWorkers()
+    const evidence = mockAttestedCaller('term_worker_a', WORKER_A_PANE, 'pty_a:inc_1')
+    const gateCtx = {
+      runtime,
+      orchestrationCompatibilityEvidence: evidence
+    }
+    const runMethod = ORCHESTRATION_GATE_METHODS.find((m) => m.name === 'orchestration.run')!
+    const runStopMethod = ORCHESTRATION_GATE_METHODS.find(
+      (m) => m.name === 'orchestration.runStop'
+    )!
+
+    expectOrchestrationErrorCode(
+      () => runMethod.handler({ spec: 'nested coordinator run' } as never, gateCtx as never),
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+    expectOrchestrationErrorCode(
+      () => runStopMethod.handler({} as never, gateCtx as never),
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+  })
+
+  it('blocks Layer 2 bypass surfaces across automations, terminals, worktrees, structured sessions, and bots', async () => {
+    seedRunAndWorkers()
+    const evidence = mockAttestedCaller('term_worker_a', WORKER_A_PANE, 'pty_a:inc_1')
     const workerEnvelope = {
       authToken: 'local',
       orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION,
-      orchestrationCompatibilityEvidence: {
-        terminalHandle: 'term_worker_a',
-        paneKey: WORKER_A_PANE,
-        launchToken: 'secret'
-      }
+      orchestrationCompatibilityEvidence: evidence
     }
 
     const expectBlocked = async (
@@ -425,24 +537,6 @@ describe('two-layer mail guard and topology wiring', () => {
       })
       expect(res).toMatchObject({ ok: false, error: { code: expectedCode } })
     }
-
-    // Retired coordinator gate handlers enforce the Layer 2 guard directly in addition to the contract fence.
-    const gateCtx = {
-      runtime,
-      orchestrationCompatibilityEvidence: workerEnvelope.orchestrationCompatibilityEvidence
-    }
-    const runMethod = ORCHESTRATION_GATE_METHODS.find((m) => m.name === 'orchestration.run')!
-    const runStopMethod = ORCHESTRATION_GATE_METHODS.find(
-      (m) => m.name === 'orchestration.runStop'
-    )!
-    expectOrchestrationErrorCode(
-      () => runMethod.handler({ spec: 'nested coordinator run' } as never, gateCtx as never),
-      NESTED_WORKER_DEPTH_EXCEEDED_CODE
-    )
-    expectOrchestrationErrorCode(
-      () => runStopMethod.handler({} as never, gateCtx as never),
-      NESTED_WORKER_DEPTH_EXCEEDED_CODE
-    )
 
     await expectBlocked(
       'automation.create',
@@ -550,36 +644,221 @@ describe('two-layer mail guard and topology wiring', () => {
     )
     await expectBlocked('bots.kickoff.retry', { botId: 'bot_1' }, NESTED_WORKER_DEPTH_EXCEEDED_CODE)
     await expectBlocked('bots.chat.open', { botId: 'bot_1' }, NESTED_WORKER_DEPTH_EXCEEDED_CODE)
+  })
 
-    // Remote ask attachment path is stripped in Phase 1.
-    vi.spyOn(db, 'findActiveRemoteAttachmentForPane').mockReturnValue({
-      home_run_id: run.id,
-      dispatch_id: 'ctx_remote_1',
-      task_id: 'task_remote_1',
-      home_peer_fingerprint: 'peer_fp',
-      protocol_version: 1,
-      runtime_epoch: 'epoch_1',
-      capability_hash: null,
-      pane_key: WORKER_A_PANE,
-      process_incarnation: 'pty_a:inc_1',
-      state: 'ready',
-      stage: 'ready',
-      worktree_id: 'wt_1',
-      terminal_handle: 'term_worker_a',
-      setup_state: 'none',
-      effects: '{}',
-      residual_resources: '{}',
-      to_worker_imported_sequence: 0,
-      depth: 1,
-      consumer_generation: 1,
-      last_error: null,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+  it('strips remote ask attachment delivery in Phase 1', async () => {
+    const { run } = seedRunAndWorkers()
+    const evidence = mockAttestedCaller('term_worker_a', WORKER_A_PANE, 'pty_a:inc_1')
+    mockActiveRemoteAttachment(run.id)
+
+    const res = await dispatcher.dispatch({
+      id: 'req_orchestration.ask',
+      authToken: 'local',
+      orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION,
+      orchestrationRequestId: 'req_orchestration.ask',
+      orchestrationCompatibilityEvidence: evidence,
+      method: 'orchestration.ask',
+      params: { from: 'term_worker_a', question: 'Need remote guidance?' }
     })
-    await expectBlocked(
-      'orchestration.ask',
-      { from: 'term_worker_a', question: 'Need remote guidance?' },
+    expect(res).toMatchObject({ ok: false, error: { code: PHASE1_STRIPPED_SURFACE_CODE } })
+  })
+
+  it('refuses sendToAgentConversation for active and settled Layer 2 workers while allowing Layer 1 Dictator and recycled panes', async () => {
+    const { workerA } = seedRunAndWorkers()
+    const buildAgentSendCtx = (
+      evidence: ReturnType<typeof mockAttestedCaller>,
+      requestId: string
+    ) => ({
+      runtime,
+      orchestrationCompatibilityEvidence: evidence,
+      orchestrationMutation: {
+        requestId,
+        method: 'agent.send',
+        callerFingerprint: `fp_${requestId}`,
+        payloadHash: `payload_${requestId}`
+      },
+      checkpointMutationReceipt: vi.fn(),
+      recordMutationReceipt: vi.fn()
+    })
+
+    const activeWorkerEvidence = mockAttestedCaller('term_worker_a', WORKER_A_PANE, 'pty_a:inc_1')
+    await expectAsyncOrchestrationErrorCode(
+      () =>
+        sendToAgentConversation(buildAgentSendCtx(activeWorkerEvidence, 'req_send_active'), {
+          id: 'term_worker_b',
+          text: 'ping sibling'
+        }),
       PHASE1_STRIPPED_SURFACE_CODE
     )
+
+    db.completeDispatch(workerA.id)
+    await expectAsyncOrchestrationErrorCode(
+      () =>
+        sendToAgentConversation(buildAgentSendCtx(activeWorkerEvidence, 'req_send_settled'), {
+          id: 'term_worker_b',
+          text: 'ping sibling after worker_done'
+        }),
+      PHASE1_STRIPPED_SURFACE_CODE
+    )
+
+    const dictatorEvidence = mockAttestedCaller('term_dictator', DICTATOR_PANE, 'pty_dict:inc_1')
+    await expect(
+      sendToAgentConversation(buildAgentSendCtx(dictatorEvidence, 'req_send_dictator'), {
+        id: 'term_worker_b',
+        text: 'dictator check-in'
+      })
+    ).rejects.toBeInstanceOf(AgentConversationRefusal)
+
+    const recycledEvidence = mockAttestedCaller('term_worker_a', WORKER_A_PANE, 'pty_a:inc_2')
+    await expect(
+      sendToAgentConversation(buildAgentSendCtx(recycledEvidence, 'req_send_recycled'), {
+        id: 'term_worker_b',
+        text: 'recycled pane check-in'
+      })
+    ).rejects.toBeInstanceOf(AgentConversationRefusal)
+  })
+
+  it('refuses agent.launch for active and settled Layer 2 workers while allowing Layer 1 Dictator and recycled panes', async () => {
+    const { workerA } = seedRunAndWorkers()
+    const launchParams = {
+      agent: 'claude' as const,
+      target: { kind: 'existing' as const, worktree: 'id:wt_1' }
+    }
+
+    const activeWorkerEvidence = mockAttestedCaller('term_worker_a', WORKER_A_PANE, 'pty_a:inc_1')
+    await expectAsyncOrchestrationErrorCode(
+      () =>
+        launchAgentOnHost(launchParams, {
+          runtime,
+          orchestrationCompatibilityEvidence: activeWorkerEvidence
+        }),
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+
+    db.completeDispatch(workerA.id)
+    await expectAsyncOrchestrationErrorCode(
+      () =>
+        launchAgentOnHost(launchParams, {
+          runtime,
+          orchestrationCompatibilityEvidence: activeWorkerEvidence
+        }),
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+
+    const dictatorEvidence = mockAttestedCaller('term_dictator', DICTATOR_PANE, 'pty_dict:inc_1')
+    let dictatorError: unknown
+    try {
+      await launchAgentOnHost(launchParams, {
+        runtime,
+        orchestrationCompatibilityEvidence: dictatorEvidence
+      })
+    } catch (error) {
+      dictatorError = error
+    }
+    expect(dictatorError).not.toBeInstanceOf(OrchestrationError)
+
+    const recycledEvidence = mockAttestedCaller('term_worker_a', WORKER_A_PANE, 'pty_a:inc_2')
+    let recycledError: unknown
+    try {
+      await launchAgentOnHost(launchParams, {
+        runtime,
+        orchestrationCompatibilityEvidence: recycledEvidence
+      })
+    } catch (error) {
+      recycledError = error
+    }
+    expect(recycledError).not.toBeInstanceOf(OrchestrationError)
+  })
+
+  it('refuses runCreate, runUse, and workerStart for active and settled Layer 2 workers while allowing Layer 1 Dictator and recycled panes', async () => {
+    const { run, workerA } = seedRunAndWorkers()
+
+    const dispatchRunCreate = (
+      from: string,
+      evidence: ReturnType<typeof mockAttestedCaller>,
+      id: string
+    ) =>
+      dispatcher.dispatch({
+        id,
+        authToken: 'local',
+        orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION,
+        orchestrationRequestId: id,
+        orchestrationCompatibilityEvidence: evidence,
+        method: 'orchestration.runCreate',
+        params: { from, objective: `Run from ${id}` }
+      })
+
+    const dispatchRunUse = (
+      from: string,
+      evidence: ReturnType<typeof mockAttestedCaller>,
+      id: string
+    ) =>
+      dispatcher.dispatch({
+        id,
+        authToken: 'local',
+        orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION,
+        orchestrationRequestId: id,
+        orchestrationCompatibilityEvidence: evidence,
+        method: 'orchestration.runUse',
+        params: { from, id: run.id }
+      })
+
+    const activeWorkerEvidence = mockAttestedCaller('term_worker_a', WORKER_A_PANE, 'pty_a:inc_1')
+    expect(
+      await dispatchRunCreate('term_worker_a', activeWorkerEvidence, 'run_create_active')
+    ).toMatchObject({ ok: false, error: { code: NESTED_WORKER_DEPTH_EXCEEDED_CODE } })
+    expect(
+      await dispatchRunUse('term_worker_a', activeWorkerEvidence, 'run_use_active')
+    ).toMatchObject({ ok: false, error: { code: NESTED_WORKER_DEPTH_EXCEEDED_CODE } })
+    await expectAsyncOrchestrationErrorCode(
+      () =>
+        prepareWorkerStart(
+          { from: 'term_worker_a', agent: 'claude', spec: 'Nested worker' },
+          { runtime, orchestrationCompatibilityEvidence: activeWorkerEvidence }
+        ),
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+
+    db.completeDispatch(workerA.id)
+    expect(
+      await dispatchRunCreate('term_worker_a', activeWorkerEvidence, 'run_create_settled')
+    ).toMatchObject({ ok: false, error: { code: NESTED_WORKER_DEPTH_EXCEEDED_CODE } })
+    expect(
+      await dispatchRunUse('term_worker_a', activeWorkerEvidence, 'run_use_settled')
+    ).toMatchObject({ ok: false, error: { code: NESTED_WORKER_DEPTH_EXCEEDED_CODE } })
+    await expectAsyncOrchestrationErrorCode(
+      () =>
+        prepareWorkerStart(
+          { from: 'term_worker_a', agent: 'claude', spec: 'Nested worker after worker_done' },
+          { runtime, orchestrationCompatibilityEvidence: activeWorkerEvidence }
+        ),
+      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+    )
+
+    const dictatorEvidence = mockAttestedCaller('term_dictator', DICTATOR_PANE, 'pty_dict:inc_1')
+    expect(
+      await dispatchRunCreate('term_dictator', dictatorEvidence, 'run_create_dictator')
+    ).toMatchObject({ ok: true })
+    expect(
+      await dispatchRunUse('term_dictator', dictatorEvidence, 'run_use_dictator')
+    ).toMatchObject({ ok: true, result: { run: { id: run.id } } })
+    const dictatorPrepared = await prepareWorkerStart(
+      { from: 'term_dictator', agent: 'claude', spec: 'Dictator worker' },
+      { runtime, orchestrationCompatibilityEvidence: dictatorEvidence }
+    )
+    expect(dictatorPrepared.bindRun().run.id).toBe(run.id)
+
+    const recycledEvidence = mockAttestedCaller('term_worker_a', WORKER_A_PANE, 'pty_a:inc_2')
+    expect(
+      await dispatchRunCreate('term_worker_a', recycledEvidence, 'run_create_recycled')
+    ).toMatchObject({ ok: true })
+    expect(
+      await dispatchRunUse('term_worker_a', recycledEvidence, 'run_use_recycled')
+    ).toMatchObject({ ok: true, result: { run: { id: run.id } } })
+    const recycledPrepared = await prepareWorkerStart(
+      { from: 'term_worker_a', agent: 'claude', spec: 'Recycled pane worker' },
+      { runtime, orchestrationCompatibilityEvidence: recycledEvidence }
+    )
+    expect(recycledPrepared.bindRun().run.id).toBe(run.id)
   })
 })

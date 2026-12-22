@@ -1,22 +1,17 @@
 import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
-// Docs-only CI skips some media owners; check index paths because GitHub cannot render uncommitted docs-site/feature-wall assets.
-const TRANSLATED_README_DIR = path.join('docs', 'readme')
+// Docs-only CI skips some media owners; check index paths because GitHub cannot render uncommitted assets.
 const EXTERNAL_TARGET = /^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i
 const HTML_ATTRIBUTE = /\b(src|srcset|href)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
 // CommonMark allows spaces and parentheses inside an angle-bracket destination.
 const MARKDOWN_LINK = /!?\[[^\]]*\]\((?:<([^<>\n]*)>|([^)\s]+))(?:\s+"[^"]*")?\)/g
 
-function readmeFiles(root) {
-  const translated = readdirSync(path.join(root, TRANSLATED_README_DIR))
-    .filter((name) => name.endsWith('.md'))
-    .sort()
-    .map((name) => path.posix.join('docs', 'readme', name))
-  return ['README.md', ...translated]
+function readmeFiles() {
+  return ['README.md']
 }
 
 // Bound ls-files to referenced pathspecs; full-tree output overflows the child buffer.
@@ -108,7 +103,7 @@ function resolveTarget(readme, target) {
 
 function collectLinks(root) {
   const links = []
-  for (const readme of readmeFiles(root)) {
+  for (const readme of readmeFiles()) {
     const markdown = readFileSync(path.join(root, readme), 'utf8')
     for (const target of new Set(localTargets(markdown))) {
       if (EXTERNAL_TARGET.test(target)) {

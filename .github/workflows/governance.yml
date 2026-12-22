@@ -40,15 +40,21 @@ jobs:
           OVERRIDE: ${{ contains(github.event.pull_request.labels.*.name, 'governance-override') }}
         run: |
           set --
-          if [ -n "$GOV_BASE" ]; then set -- "$@" --base "$GOV_BASE"; fi
-          if [ -n "$BASE_REF" ] && [ "$OVERRIDE" = "true" ]; then set -- "$@" --allow-ceiling-change; fi
+          if [ -n "$GOV_BASE" ]; then
+            set -- "$@" --base "$GOV_BASE"
+            if [ -n "$BASE_REF" ] && [ "$OVERRIDE" = "true" ]; then
+              set -- "$@" --allow-ceiling-change
+            elif [ -z "$BASE_REF" ] && git log -1 --format=%B | git interpret-trailers --parse | grep -Eq '^Governance-Override:[[:space:]]*[^[:space:]]'; then
+              set -- "$@" --allow-ceiling-change
+            fi
+          fi
           node scripts/governance/verify-doc-budgets.mjs "$@"
 
       - name: Agent Notes layout and format
         run: node scripts/governance/verify-agent-notes.mjs ${GOV_BASE:+--base "$GOV_BASE"}
 
       - name: Markdown links
-        run: node scripts/governance/verify-md-links.mjs --exclude "docs/relay-region-correction/**"
+        run: node scripts/governance/verify-md-links.mjs --exclude "docs/archive/**"
 
       - name: Docs ownership manifest
         run: node scripts/governance/docs-context.mjs --check

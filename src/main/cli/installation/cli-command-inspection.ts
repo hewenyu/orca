@@ -134,7 +134,6 @@ export class CliCommandInspection extends CliInstallLocation {
     }
 
     if (this.platform === 'darwin') {
-      // Why: reclaim symlinks only for this fork's app bundle; treat upstream Orca.app and user symlinks as conflicts.
       const escapedBundle = `${PERSONAL_BRAND.productName}.app`.replace(
         /[.*+?^${}()|[\]\\]/g,
         '\\$&'

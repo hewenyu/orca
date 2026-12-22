@@ -114,11 +114,6 @@ export function fromOrcaAgentId(agentId: string): PersonalHarnessId | null {
   return null
 }
 
-/**
- * Normalizes agent slots while guaranteeing:
- * 1. Every slot has a unique valid ID and a first-batch harness (`agy` | `claude` | `codex`).
- * 2. At most ONE slot has `isDictator === true` (if none are marked and list is non-empty, promotes the first).
- */
 export function normalizeAgentSlots(input: unknown): AgentSlot[] {
   if (!Array.isArray(input)) {
     return DEFAULT_AGENT_SLOTS.map((slot) => ({
@@ -215,7 +210,6 @@ export function removeAgentSlot(slots: readonly AgentSlot[], slotId: string): Ag
   return normalizeAgentSlots(remaining)
 }
 
-/** Formats all configured Agent Slots and user preference notes for Layer 1 Dictator prompt injection. */
 export function formatAgentSlotsBriefForDictator(slots: readonly AgentSlot[]): string {
   const normalized = normalizeAgentSlots(slots)
   const dictator = getDictatorSlot(normalized)

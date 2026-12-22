@@ -1,5 +1,7 @@
 # macOS terminal permissions across updates
 
+> **Orca Personal note:** Orca Personal substitutes [`personal-brand.json`](../../src/shared/app-lifecycle/identity/personal-brand.json) bundle identifiers (`com.hewenyu.orca.personal`, `Orca Personal.app`) wherever this upstream reference names `com.stablyai.orca` or `Orca.app`.
+
 Read this before changing how the packaged macOS terminal daemon is launched, copied or cleaned
 up, or before treating a missing executable as a permission denial. Background: issue
 [#13921](https://github.com/stablyai/orca/issues/13921); the signed native evidence is in PR #25848.

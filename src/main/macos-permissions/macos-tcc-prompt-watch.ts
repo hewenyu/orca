@@ -8,8 +8,7 @@ export type LogStreamChild = ChildProcessByStdio<Writable, Readable, Readable>
 
 // AUTHREQ_PROMPTING identifies actual dialogs, including access attributed to Orca’s terminal children (#9756).
 
-// Only watch this fork's bundle IDs so a coexisting upstream Orca install cannot trigger false alerts.
-const ORCA_RESPONSIBLE_IDENTIFIERS = new Set([
+const PERSONAL_APP_RESPONSIBLE_IDENTIFIERS = new Set([
   PERSONAL_BRAND.appId,
   `${PERSONAL_BRAND.appId}.helper`,
   `${PERSONAL_BRAND.appId}.dev`,
@@ -59,7 +58,7 @@ export function parseTccPromptEvent(line: string): TccPromptEvent | null {
 
 export function isOrcaAttributedPrompt(event: TccPromptEvent): boolean {
   return (
-    ORCA_RESPONSIBLE_IDENTIFIERS.has(event.responsibleIdentifier) &&
+    PERSONAL_APP_RESPONSIBLE_IDENTIFIERS.has(event.responsibleIdentifier) &&
     WATCHED_SERVICES.has(event.service)
   )
 }

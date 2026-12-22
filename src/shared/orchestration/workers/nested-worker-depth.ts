@@ -1,15 +1,12 @@
 export type NestedWorkerDepthSettings = {
-  /** Hard-locked to 1 in Orca Personal's strict two-layer topology (Layer 1 Dictator -> Layer 2 Workers). */
   nestedWorkerMaxDepth?: number
   nestedWorkerMaxDepthDefaultedToFour?: boolean
 }
 
-/** Orca Personal enforces a strict two-layer topology: depth 0 (Dictator) -> depth 1 (Worker); Layer 3 is forbidden. */
 export const STRICT_TWO_LAYER_MAX_DEPTH = 1
 
 export const NESTED_WORKER_MAX_DEPTH_DEFAULT = STRICT_TWO_LAYER_MAX_DEPTH
 
-/** Root coordinators (Layer 1 Dictator) are depth 0; frontline workers (Layer 2) are depth 1. */
 export const ROOT_DISPATCH_DEPTH = 0
 
 export const NESTED_WORKER_DEPTH_EXCEEDED_CODE = 'nested_worker_depth_exceeded'
@@ -27,14 +24,13 @@ export const NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS: readonly string[] = [
   'Report deliverables or blockers directly to your Layer 1 Dictator.'
 ]
 
-/** Always returns STRICT_TWO_LAYER_MAX_DEPTH (1); persisted or remote settings cannot weaken the two-layer boundary. */
+// See .agents/notes/implemented/architecture/2026-12-21-two-layer-dictator-ide-and-phase1-strip.md
 export function resolveNestedWorkerMaxDepth(
   _settings?: Pick<NestedWorkerDepthSettings, 'nestedWorkerMaxDepth'> | null
 ): number {
   return STRICT_TWO_LAYER_MAX_DEPTH
 }
 
-/** Clamp legacy settings to the strict two-layer ceiling of 1. */
 export function migrateNestedWorkerMaxDepthDefault(
   _settings?: NestedWorkerDepthSettings
 ): Required<NestedWorkerDepthSettings> {

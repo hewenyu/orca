@@ -6,7 +6,6 @@ import type {
   FeedbackRequestFailure
 } from '../../../shared/feedback/feedback-submit-contract'
 
-// Fork builds refuse posting to upstream orca.dev unless ORCA_FEEDBACK_API_URL is explicitly configured.
 export const FEEDBACK_API_URL = (process.env.ORCA_FEEDBACK_API_URL ?? '').trim()
 const PERSONAL_ISSUES_URL = `https://github.com/${PERSONAL_BRAND.releaseRepo}/issues`
 const FEEDBACK_REQUEST_TIMEOUT_MS = 10_000

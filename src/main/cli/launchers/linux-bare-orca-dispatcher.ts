@@ -19,7 +19,6 @@ import { getBundledLauncherPath } from '../packaged-assets/bundled-cli-launcher-
 import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
 import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 
-// Only marked dispatchers may be replaced; user-owned and upstream commands must survive.
 const DISPATCHER_MARKER = `# ${PERSONAL_BRAND.cliCommandName}-serve-bare-dispatcher`
 const DISPATCHER_COMMAND_NAME = PERSONAL_BRAND.cliCommandName
 

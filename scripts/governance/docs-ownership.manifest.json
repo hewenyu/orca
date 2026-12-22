@@ -3,7 +3,7 @@
   "version": 1,
   "roles": {
     "doc-steward": ["docs/AGENTS.md", ".agents/notes/README.md"],
-    "auditor": ["AGENTS.md", "docs/personal/architecture.md", "docs/personal/packaging-and-sync.md"]
+    "auditor": ["AGENTS.md", "docs/architecture.md", "docs/packaging-and-sync.md"]
   },
   "owners": [
     {
@@ -46,6 +46,7 @@
         "config/scripts/native-build/macos/build-notification-status-macos.mjs",
         "config/scripts/native-build/macos/build-computer-macos.mjs",
         "config/scripts/native-build/macos/build-menu-bar-macos.mjs",
+        "config/scripts/diagnostics/macos-launch/macos-launch-diagnostics.sh",
         "resources/darwin/bin/orca",
         "resources/linux/bin/orca-ide",
         "resources/linux/packaging/**",
@@ -58,6 +59,7 @@
         "src/main/computer/macos-permissions/macos-computer-use-permissions.ts",
         "src/main/startup/profile-startup/dev-instance-identity.ts",
         "src/main/startup/configure-process.ts",
+        "src/main/startup/configure-process-personal-isolation.test.ts",
         "src/main/startup/main-compile-cache.test.ts",
         "src/main/startup/open-routing/orca-protocol-registration.ts",
         "src/main/daemon/executable-host/macos/macos-daemon-job-label.ts",
@@ -66,6 +68,7 @@
         "src/main/macos-permissions/macos-tcc-prompt-watch.ts",
         "src/main/window/desktop-integration/macos-press-and-hold-default.ts",
         "src/main/uninstall/orca-install-identity.ts",
+        "src/main/uninstall/orca-install-identity-nsis-parity.test.ts",
         "src/main/updater/lifecycle/updater-setup.ts",
         "src/main/updater/linux-package/linux-update-package-type.ts",
         "src/main/updater/mac-install/updater-mac-deferred-restart.test.ts",
@@ -149,7 +152,7 @@
         "src/renderer/src/i18n/locales/*.json",
         "src/renderer/src/i18n/en-runtime-required.json"
       ],
-      "docs": ["docs/personal/packaging-and-sync.md"],
+      "docs": ["docs/packaging-and-sync.md"],
       "read": [
         ".agents/notes/implemented/architecture/2026-12-21-orca-personal-fork-identity-and-branch-model.md",
         ".agents/notes/implemented/architecture/2026-12-21-topology-threat-model-and-minimal-surface-cut.md"
@@ -159,14 +162,22 @@
       "id": "governance-system",
       "paths": [
         ".gitignore",
+        ".oxfmtrc.json",
         "scripts/governance/**",
-        ".github/workflows/governance.yml",
-        ".github/pull_request_template.md",
+        ".github/**",
         ".agents/notes/**",
         "AGENTS.md",
         "CLAUDE.md",
         "docs/AGENTS.md",
-        "docs/CLAUDE.md"
+        "docs/CLAUDE.md",
+        "config/performance-audit.md",
+        "config/reliability-gates.jsonc",
+        "config/dependency-security-exceptions.json",
+        "config/scripts/static-analysis/repository-layout/check-readme-local-links.mjs",
+        "config/scripts/preflight/changed-checks/check-changed-selection.mjs",
+        "config/scripts/dependency-security/audit-tools/dependency-security-audit.mjs",
+        "config/scripts/performance/fleet-gate/run-fleet-gate.mjs",
+        "config/scripts/assets/feature-wall/vendor-feature-wall-assets.mjs"
       ],
       "docs": ["docs/AGENTS.md", ".agents/notes/README.md"],
       "read": [
@@ -175,8 +186,15 @@
     },
     {
       "id": "personal-architecture-docs",
-      "paths": ["docs/personal/**"],
-      "docs": ["docs/personal/architecture.md", "docs/personal/packaging-and-sync.md"],
+      "paths": [
+        "README.md",
+        "docs/architecture.md",
+        "docs/packaging-and-sync.md",
+        "docs/development.md",
+        "docs/agents-md-refs/**",
+        "docs/archive/**"
+      ],
+      "docs": ["docs/architecture.md", "docs/packaging-and-sync.md"],
       "read": [
         "docs/AGENTS.md",
         ".agents/notes/implemented/architecture/2026-12-21-two-layer-dictator-ide-and-phase1-strip.md"
@@ -441,7 +459,7 @@
         "docs/reference/plugin-manifest.md",
         "docs/schemas/plugins/orca-plugin.v2.schema.json"
       ],
-      "docs": ["docs/personal/architecture.md"],
+      "docs": ["docs/architecture.md"],
       "read": [
         ".agents/notes/implemented/architecture/2026-12-21-two-layer-dictator-ide-and-phase1-strip.md",
         ".agents/notes/implemented/architecture/2026-12-21-topology-threat-model-and-minimal-surface-cut.md"

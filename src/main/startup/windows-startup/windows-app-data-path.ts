@@ -50,6 +50,5 @@ export function ensureWindowsAppDataPath(
   if (host.commandLine.hasSwitch('user-data-dir')) {
     return
   }
-  // Pin the fork's isolated userData directory while bypassing Electron's unsafe provider.
   host.setPath('userData', win32.join(appData, PERSONAL_BRAND.userDataDirName))
 }

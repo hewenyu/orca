@@ -6,7 +6,6 @@ import {
 } from '../../shared/personal/phase1-surface-policy'
 import { OrchestrationError } from '../runtime/orchestration/orchestration-error'
 
-/** Refuses a new launch of an unsupported or disabled agent, on any surface. */
 export function assertTuiAgentLaunchEnabled(
   agent: TuiAgent,
   disabledTuiAgents: Iterable<unknown> | null | undefined

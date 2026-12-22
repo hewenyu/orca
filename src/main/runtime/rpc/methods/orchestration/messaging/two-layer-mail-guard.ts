@@ -98,7 +98,6 @@ export function resolveAndEnforceTwoLayerSendPolicy(
     to: string
   }
 ): DispatchContextRow | undefined {
-  // Why: never derive sender worker status from routing.dispatchId, which can be the target worker when the Dictator sends `--to dispatch:<worker>`.
   const senderDispatch = db.findDelegatedWorkerDispatchForIdentity({
     handle: args.senderAddress,
     paneKey: args.senderPaneKey,
@@ -121,6 +120,33 @@ export function resolveAndEnforceTwoLayerSendPolicy(
     throw new OrchestrationError(decision.code, decision.message, { effectsApplied: false })
   }
   return senderDispatch
+}
+
+export function createTwoLayerSendPolicyGuard(
+  db: OrchestrationDb,
+  sender: {
+    address: string
+    paneKey?: string | null
+    orcaSessionId?: string | null
+  },
+  processIncarnation: () => string | undefined
+): (to: string | undefined) => DispatchContextRow | undefined {
+  let checkedTo: string | undefined
+  let activeSenderDispatch: DispatchContextRow | undefined
+  return (to) => {
+    if (!to || to === checkedTo) {
+      return activeSenderDispatch
+    }
+    checkedTo = to
+    activeSenderDispatch = resolveAndEnforceTwoLayerSendPolicy(db, {
+      senderAddress: sender.address,
+      senderPaneKey: sender.paneKey,
+      senderOrcaSessionId: sender.orcaSessionId,
+      senderProcessIncarnation: processIncarnation(),
+      to
+    })
+    return activeSenderDispatch
+  }
 }
 
 export function enforceTwoLayerPlainMailReplyPolicy(

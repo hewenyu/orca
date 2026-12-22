@@ -351,7 +351,6 @@ const macUsageDescriptions = {
   NSBonjourServices: ['_http._tcp', '_https._tcp'],
   ...MACOS_FOLDER_USAGE_DESCRIPTIONS
 }
-// Developer ID team that signs release-channel mac builds when explicitly configured.
 const ORCA_MAC_TEAM_ID = (process.env.ORCA_MAC_TEAM_ID ?? '').trim()
 
 /** @type {import('electron-builder').Configuration} */
@@ -930,7 +929,6 @@ module.exports = {
   },
   win: {
     executableName: personalBrand.windowsExecutableName,
-    // Only enforce publisherName when explicitly configured for signed fork releases; unsigned/dev builds omit it.
     // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
     signtoolOptions: {
       sign: signWindowsUninstallerViaSignPath,

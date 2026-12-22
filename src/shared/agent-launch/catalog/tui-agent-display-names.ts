@@ -52,7 +52,6 @@ export const TUI_AGENT_DISPLAY_NAMES: Record<TuiAgent, string> = {
   jcode: 'Jcode'
 }
 
-/** Derive the supported list here so shared modules need no renderer import. */
 export const ALL_TUI_AGENTS: readonly TuiAgent[] = (
   Object.keys(TUI_AGENT_DISPLAY_NAMES) as TuiAgent[]
 ).filter(isSupportedPersonalTuiAgent)

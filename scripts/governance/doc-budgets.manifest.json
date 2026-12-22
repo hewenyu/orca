@@ -1,8 +1,11 @@
 {
   "//": "Word ceilings for Orca Personal standing documents, checked by scripts/governance/verify-doc-budgets.mjs. Exact paths override globs; among matching globs, the lowest ceiling wins.",
+  "README.md": 1200,
   "AGENTS.md": 600,
   "docs/AGENTS.md": 400,
-  "docs/personal/**/*.md": 1200,
+  "docs/architecture.md": 1200,
+  "docs/packaging-and-sync.md": 1200,
+  "docs/development.md": 1000,
   ".agents/notes/README.md": 600,
   ".agents/notes/{proposed,implemented}/**/*.md": 1000
 }

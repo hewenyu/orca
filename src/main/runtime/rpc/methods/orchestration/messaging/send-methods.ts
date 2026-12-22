@@ -39,10 +39,10 @@ import { sentSessionRequestRouting } from './sent-session-request-journal'
 import { prepareGroupMailBinding } from '../../../../../bots/bot-group-peer-mail-binding'
 import { withRecipientWarnings, type SendRecipientWarning } from './send-recipient-warning'
 import {
+  createTwoLayerSendPolicyGuard,
   guardPhase1RemoteSendParams,
   maybeSendRemoteAttachment,
-  notifyTwoLayerWorkerBatonReturned,
-  resolveAndEnforceTwoLayerSendPolicy
+  notifyTwoLayerWorkerBatonReturned
 } from './two-layer-mail-guard'
 
 export const ORCHESTRATION_SEND_METHODS = [
@@ -95,6 +95,8 @@ async function handleLocalSend(
     })
   }
   const processIncarnation = () => reporter.processIncarnation() ?? undefined
+  const enforceTwoLayerSend = createTwoLayerSendPolicyGuard(db, sender, processIncarnation)
+  enforceTwoLayerSend(params.to)
   const remoteReply = maybeSendRemoteAttachment(db, senderPaneKey, {
     params,
     runtime,
@@ -135,14 +137,7 @@ async function handleLocalSend(
     to = reporting ? dispatchReportMailbox(db, reporting) : `run:${routing.run.id}`
   }
   assertSendRecipient(to, routing)
-
-  const activeSenderDispatch = resolveAndEnforceTwoLayerSendPolicy(db, {
-    senderAddress: sender.address,
-    senderPaneKey,
-    senderOrcaSessionId: sender.orcaSessionId,
-    senderProcessIncarnation: processIncarnation(),
-    to
-  })
+  const activeSenderDispatch = enforceTwoLayerSend(to)
 
   // `--to dispatch:<id> --item <n>`: new work for that item, which only a follow-up can take.
   const { forItem, params: forParams } = splitForItem(to, params)

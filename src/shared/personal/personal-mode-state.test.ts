@@ -19,30 +19,26 @@ describe('Create/Dev dual mode and handoff-boundary hot modification', () => {
     state = recordWorkerBatonDispatched(state, 'ctx_baton_1', 0)
 
     expect(state.mode).toBe('dev')
-    expect(state.activeDevRun?.inFlightWorkerDispatchId).toBe('ctx_baton_1')
+    expect(state.activeDevRun?.inFlightWorkerDispatchIds).toEqual(['ctx_baton_1'])
     expect(state.activeDevRun?.appliedRevision).toBe(1)
 
-    // User switches to Create Mode mid-run to update `.orca/orchestration.json`.
     state = switchPersonalMode(state, 'create')
     expect(state.mode).toBe('create')
-    expect(state.activeDevRun?.inFlightWorkerDispatchId).toBe('ctx_baton_1')
+    expect(state.activeDevRun?.inFlightWorkerDispatchIds).toEqual(['ctx_baton_1'])
 
-    // Saving rev 2 queues hot-reload without disturbing the running worker.
     state = notifyRepoConfigSaved(state, 2)
     expect(state.latestConfigRevision).toBe(2)
     expect(state.activeDevRun?.appliedRevision).toBe(1)
-    expect(state.activeDevRun?.inFlightWorkerDispatchId).toBe('ctx_baton_1')
+    expect(state.activeDevRun?.inFlightWorkerDispatchIds).toEqual(['ctx_baton_1'])
     expect(state.pendingHotReload).toBe(true)
 
-    // User switches back to Dev Mode; rev 2 is still queued while ctx_baton_1 finishes.
     state = switchPersonalMode(state, 'dev')
     expect(state.pendingHotReload).toBe(true)
 
-    // When ctx_baton_1 completes and returns to the Dictator, rev 2 immediately activates for the next baton.
     const returned = completeWorkerBatonReturn(state, 'ctx_baton_1')
     expect(returned.hotReloadedToRevision).toBe(2)
     expect(returned.state.activeDevRun?.appliedRevision).toBe(2)
-    expect(returned.state.activeDevRun?.inFlightWorkerDispatchId).toBeNull()
+    expect(returned.state.activeDevRun?.inFlightWorkerDispatchIds).toEqual([])
     expect(returned.state.activeDevRun?.awaitingDictatorReview).toBe(true)
     expect(returned.state.activeDevRun?.currentStepIndex).toBe(1)
     expect(returned.state.pendingHotReload).toBe(false)
@@ -104,7 +100,6 @@ describe('Create/Dev dual mode and handoff-boundary hot modification', () => {
     expect(partial.state.activeDevRun?.currentStepIndex).toBe(0)
     expect(partial.state.activeDevRun?.awaitingDictatorReview).toBe(false)
     expect(partial.state.activeDevRun?.inFlightWorkerDispatchIds).toEqual(['ctx_wave_2'])
-    expect(partial.state.activeDevRun?.inFlightWorkerDispatchId).toBe('ctx_wave_2')
     expect(partial.state.activeDevRun?.appliedRevision).toBe(1)
     expect(partial.state.pendingHotReload).toBe(true)
 
@@ -113,7 +108,6 @@ describe('Create/Dev dual mode and handoff-boundary hot modification', () => {
     expect(drained.state.activeDevRun?.currentStepIndex).toBe(1)
     expect(drained.state.activeDevRun?.awaitingDictatorReview).toBe(true)
     expect(drained.state.activeDevRun?.inFlightWorkerDispatchIds).toEqual([])
-    expect(drained.state.activeDevRun?.inFlightWorkerDispatchId).toBeNull()
     expect(drained.state.activeDevRun?.appliedRevision).toBe(2)
     expect(drained.state.pendingHotReload).toBe(false)
   })

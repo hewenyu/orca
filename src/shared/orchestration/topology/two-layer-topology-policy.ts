@@ -37,13 +37,6 @@ export function isActiveLayer2WorkerDepth(depth: number): boolean {
   return depth >= STRICT_TWO_LAYER_MAX_DEPTH
 }
 
-/**
- * Enforces strict two-layer star communication:
- * - Layer 1 (Dictator, no active Layer 2 dispatch) may address Layer 2 workers directly.
- * - Layer 2 (frontline worker, depth >= 1) may ONLY report to its owning Layer 1 Dictator
- *   (its Run mailbox `run:<runId>` or one of the owning coordinator's direct addresses).
- *   Group broadcasts, `dispatch:<other>`, bot/channel addresses, other Runs, and peer handles are refused.
- */
 export function evaluateTwoLayerSendPolicy(input: {
   senderWorker: Layer2WorkerContext | null
   to: string
@@ -110,10 +103,6 @@ export function evaluateTwoLayerSendPolicy(input: {
   }
 }
 
-/**
- * Enforces strict two-layer reply rules when a Layer 2 worker replies to plain mail:
- * a Layer 2 worker may only reply to messages sent by its owning Layer 1 Dictator, never peer workers.
- */
 export function evaluateTwoLayerReplyPolicy(input: {
   senderWorker: Layer2WorkerContext | null
   originalRunId: string

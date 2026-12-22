@@ -84,7 +84,6 @@ describe('Windows package architecture', () => {
     ])
     expect(signedConfig.win.verifyUpdateCodeSignature).toBeUndefined()
 
-    // Prove electron-updater's CN-only comparison matches configured publisher CNs.
     const subjectA = parseDn('CN=Fork Publisher A, O=Fork Publisher A, C=US')
     const subjectB = parseDn('CN=Fork Publisher B, O=Fork Publisher B, C=US')
     const publishers = signedConfig.win.signtoolOptions.publisherName

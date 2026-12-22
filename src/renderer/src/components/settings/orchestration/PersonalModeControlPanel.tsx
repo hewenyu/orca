@@ -59,7 +59,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
   )
 
   const loadSnapshot = useCallback(
-    async (repoPath: string, preserveDirtyDraft = false): Promise<void> => {
+    async (repoPath: string, options: { preserveDirtyDraft?: boolean } = {}): Promise<void> => {
       if (!repoPath || !window.api?.personal) {
         return
       }
@@ -67,7 +67,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
       setError(null)
       try {
         const next = await window.api.personal.getRepoSnapshot({ repoPath })
-        applySnapshot(next, preserveDirtyDraft)
+        applySnapshot(next, options.preserveDirtyDraft ?? false)
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err))
       } finally {
@@ -79,7 +79,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
 
   useEffect(() => {
     if (effectiveRepoPath) {
-      void loadSnapshot(effectiveRepoPath, false)
+      void loadSnapshot(effectiveRepoPath)
     }
   }, [effectiveRepoPath, loadSnapshot])
 
@@ -89,8 +89,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
     }
     return window.api.personal.onRepoStateChanged(({ repoPath }) => {
       if (repoPath === effectiveRepoPath) {
-        // Preserve unsaved user edits in the JSON editor during live baton state updates.
-        void loadSnapshot(effectiveRepoPath, true)
+        void loadSnapshot(effectiveRepoPath, { preserveDirtyDraft: true })
       }
     })
   }, [effectiveRepoPath, loadSnapshot])
@@ -256,7 +255,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
           size="sm"
           variant="ghost"
           disabled={!effectiveRepoPath || loading}
-          onClick={() => void loadSnapshot(effectiveRepoPath, false)}
+          onClick={() => void loadSnapshot(effectiveRepoPath)}
         >
           <RefreshCw className="mr-1 size-3.5" />
           刷新
@@ -329,12 +328,7 @@ export function PersonalModeControlPanel(): React.JSX.Element {
           {snapshot.state.activeDevRun
             ? (() => {
                 const run = snapshot.state.activeDevRun
-                const inFlightIds =
-                  run.inFlightWorkerDispatchIds.length > 0
-                    ? run.inFlightWorkerDispatchIds
-                    : run.inFlightWorkerDispatchId
-                      ? [run.inFlightWorkerDispatchId]
-                      : []
+                const inFlightIds = run.inFlightWorkerDispatchIds
                 return (
                   <div className="rounded-md bg-muted/60 px-3 py-2 text-xs text-foreground space-y-1.5">
                     <div>

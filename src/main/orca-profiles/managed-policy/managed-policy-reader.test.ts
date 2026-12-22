@@ -72,7 +72,6 @@ describe('managed-policy-paths', () => {
         'HKLM\\SOFTWARE\\Policies'
       )
     ).toBe(false)
-    // Indented value lines and non-HKLM lines must never mimic a subkey even if their value ends with the vendor subkey.
     expect(
       hasWindowsSubkey(
         [

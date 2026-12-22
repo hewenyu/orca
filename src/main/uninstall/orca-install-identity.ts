@@ -26,11 +26,8 @@ export type OrcaInstallIdentityInput = {
 
 // Every channel (stable, RC, dev builds) ships this bundle id; see config/electron-builder.config.cjs.
 const ORCA_BUNDLE_ID = PERSONAL_BRAND.appId
-// Detect both sibling Orca Personal installs and side-by-side upstream Orca so uninstall preserves shared ~/.orca/agent-hooks.
+// Preserve shared ~/.orca/agent-hooks across sibling/upstream builds; see .agents/notes/implemented/architecture/2026-12-21-orca-personal-fork-identity-and-branch-model.md
 const SHARED_HOOK_MAC_BUNDLE_IDS = [ORCA_BUNDLE_ID, 'com.stablyai.orca']
-// Fork installs do not ship via upstream Homebrew casks; never suggest uninstalling upstream Orca.
-const ORCA_CASKS: readonly string[] = []
-const CASKROOMS = ['/opt/homebrew/Caskroom', '/usr/local/Caskroom']
 const LINUX_PACKAGE_NAME = PERSONAL_BRAND.linuxPackageName
 const LINUX_PACKAGE_EXECUTABLE = `/opt/${PERSONAL_BRAND.productName}/${PERSONAL_BRAND.linuxExecutableName}`
 const UPSTREAM_LINUX_PACKAGE_EXECUTABLE = '/opt/Orca/orca-ide'
@@ -81,12 +78,12 @@ async function otherMacBuild(
 
 function windowsInstallCandidates(
   env: NodeJS.ProcessEnv
-): Array<{ dir: string; exeName: string; productName: string }> {
+): { dir: string; exeName: string; productName: string }[] {
   const roots = [
     env.LOCALAPPDATA ? win32.join(env.LOCALAPPDATA, 'Programs') : null,
     env.ProgramFiles ?? null
   ].filter((root): root is string => root !== null)
-  const installs: Array<{ dir: string; exeName: string; productName: string }> = []
+  const installs: { dir: string; exeName: string; productName: string }[] = []
   for (const root of roots) {
     installs.push({
       dir: win32.join(root, PERSONAL_BRAND.productName),
@@ -102,7 +99,6 @@ function windowsInstallCandidates(
   return installs
 }
 
-// Mirrors config/nsis/orca-other-install-check.nsh: detect sibling fork or side-by-side upstream installs so shared hooks survive.
 async function otherWindowsBuild(
   input: Required<OrcaInstallIdentityInput>,
   own: string | null
@@ -113,17 +109,6 @@ async function otherWindowsBuild(
       (await input.exists(win32.join(candidate.dir, candidate.exeName)))
     ) {
       return `${candidate.productName} in ${candidate.dir}`
-    }
-  }
-  return null
-}
-
-async function homebrewCask(input: Required<OrcaInstallIdentityInput>): Promise<string | null> {
-  for (const cask of ORCA_CASKS) {
-    for (const root of CASKROOMS) {
-      if (await input.exists(posix.join(root, cask))) {
-        return cask
-      }
     }
   }
   return null
@@ -152,19 +137,9 @@ export async function resolveOrcaInstallIdentity(
   if (input.platform === 'darwin') {
     const appPath = input.isPackaged ? macBundleOf(input.exePath) : null
     const otherOrcaBuildName = await otherMacBuild(input, appPath)
-    if (!appPath) {
-      return { ...none, installKind: 'unknown', appPath: null, otherOrcaBuildName }
-    }
-    // A cask installs into /Applications; a copy elsewhere is the user's own.
-    const cask = dirname(appPath) === '/Applications' ? await homebrewCask(input) : null
-    return cask
-      ? {
-          installKind: 'mac-homebrew',
-          appPath,
-          removeAppCommand: `brew uninstall --cask ${cask}`,
-          otherOrcaBuildName
-        }
-      : { ...none, installKind: 'mac-app', appPath, otherOrcaBuildName }
+    return appPath
+      ? { ...none, installKind: 'mac-app', appPath, otherOrcaBuildName }
+      : { ...none, installKind: 'unknown', appPath: null, otherOrcaBuildName }
   }
   if (input.platform === 'win32') {
     const appPath = input.isPackaged ? win32.dirname(input.exePath) : null

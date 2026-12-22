@@ -47,6 +47,16 @@ export type SaveRepoConfigDraft = Omit<
   'schemaVersion' | 'revision' | 'updatedAt'
 >
 
+function invokeListenerSafely(
+  listener: (repoPath: string, state: PersonalRepoModeState) => void,
+  repoPath: string,
+  state: PersonalRepoModeState
+): void {
+  try {
+    listener(repoPath, state)
+  } catch {}
+}
+
 export class PersonalOrchestrationService {
   private readonly statesByRepo = new Map<string, PersonalRepoModeState>()
   private readonly repoByInFlightDispatch = new Map<string, string>()
@@ -61,11 +71,7 @@ export class PersonalOrchestrationService {
 
   private emitStateChanged(repoPath: string, state: PersonalRepoModeState): void {
     for (const listener of this.listeners) {
-      try {
-        listener(repoPath, state)
-      } catch {
-        // Keep listener errors isolated from orchestration state transitions.
-      }
+      invokeListenerSafely(listener, repoPath, state)
     }
   }
 
@@ -196,9 +202,6 @@ export class PersonalOrchestrationService {
     return this.buildSnapshot(repoPath, slots)
   }
 
-  /** Hook preserved for local-worker-start; concurrent Layer 2 workers (including same-harness multi-instance) are allowed. */
-  assertBatonDispatchAllowed(_rawRepoPath: string): void {}
-
   recordBatonDispatchedIfActive(rawRepoPath: string, dispatchId: string): boolean {
     const repoPath = resolve(rawRepoPath)
     const current = this.statesByRepo.get(repoPath)
@@ -214,7 +217,6 @@ export class PersonalOrchestrationService {
     return true
   }
 
-  /** Releases an in-flight baton if worker-start fails before handing off to the worker. */
   cancelInFlightBaton(dispatchId: string): boolean {
     const repoPath = this.repoByInFlightDispatch.get(dispatchId)
     if (!repoPath) {
@@ -252,7 +254,6 @@ export class PersonalOrchestrationService {
     return this.buildSnapshot(repoPath, slotsInput)
   }
 
-  /** Called automatically when a Layer 2 worker delivers `worker_done` back to the Layer 1 Dictator. */
   notifyWorkerBatonReturned(dispatchId: string): {
     repoPath: string | null
     hotReloadedToRevision: number | null

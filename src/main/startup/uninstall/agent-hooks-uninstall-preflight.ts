@@ -82,7 +82,6 @@ export function runAgentHooksUninstallPreflight(argv: readonly string[] = proces
       env: process.env,
       linuxPackageType: null
     })
-    // Preserve shared ~/.orca/agent-hooks when a sibling fork or upstream Orca build remains installed.
     if (installIdentity.otherOrcaBuildName) {
       return []
     }

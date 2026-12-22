@@ -84,8 +84,6 @@ export function isDevCliInvocation(env: NodeJS.ProcessEnv = process.env): boolea
   )
 }
 
-// Orca terminals advertise their shim via ORCA_CLI_COMMAND, dev launchers use the branded dev CLI,
-// macOS/Linux packaged installs use `orca-personal`, and packaged Windows installs ship `orca.exe`.
 export function resolveInvokedCliCommand(platform: NodeJS.Platform = process.platform): string {
   const configured = process.env.ORCA_CLI_COMMAND?.trim()
   if (configured) {

@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/**
- * verify-personal-brand-isolation: fail when upstream Stably AI / Orca runtime brand identifiers
- * leak into Orca Personal runtime code or desktop packaging config.
- *
- * Scans `src/` and `config/electron-builder.config.cjs` (excluding tests, fixtures, bot eval
- * harnesses, and `src/renderer/src/i18n/`). Zero dependencies; Node.js >= 18.
- *
- * Exit codes: 0 isolated, 1 brand leak violation, 2 usage or environment error.
- */
 
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
@@ -16,7 +7,8 @@ import { join, relative, resolve, sep } from 'node:path'
 const HELP = `Usage: node verify-personal-brand-isolation.mjs [--root <dir>]
 
 Verify that upstream Stably AI / Orca bundle IDs, managed-policy paths, Windows publisher names,
-and GitHub repo URLs do not leak into Orca Personal runtime code or electron-builder config.
+and GitHub repo URLs do not leak into Orca Personal runtime code, native helpers, packaging
+scripts, active docs, or electron-builder config.
 
 Options:
   --root <dir>   Repository root to scan (default: cwd).
@@ -25,6 +17,8 @@ Options:
 Exit codes: 0 ok, 1 brand-isolation violation, 2 usage or environment error.`
 
 class UsageError extends Error {}
+
+const SCAN_DIRS = ['src', 'native', 'config/scripts', 'docs']
 
 const EXTRA_SCAN_FILES = ['config/electron-builder.config.cjs']
 
@@ -36,31 +30,69 @@ const EXCLUDED_PATH_PATTERNS = [
   /\.(?:test-fixture|fixture)\.[^/]+$/u,
   /(?:-fixture-seeds|-test-fixtures)\.[^/]+$/u,
   /^src\/cli\/bot-[^/]+-eval\//u,
-  /^src\/renderer\/src\/i18n\//u
+  /^src\/renderer\/src\/i18n\//u,
+  /^config\/scripts\/locale-catalog\//u,
+  /^docs\/archive\//u,
+  /^docs\/schemas\/plugins\//u,
+  /^docs\/reference\/plugin-/u
 ]
 
-const UPSTREAM_BUNDLE_ID_ALLOWLIST = new Set([
-  // Coexistence check preserves shared ~/.orca/agent-hooks when upstream Orca is installed beside Orca Personal.
-  'src/main/uninstall/orca-install-identity.ts'
-])
+function flattenAllowlist(groups) {
+  return new Set(Object.values(groups).flat())
+}
 
-const UPSTREAM_REPO_ALLOWLIST_EXACT = new Set([
-  // Upstream PR citation in code comments.
-  'src/shared/agent-launch/catalog/tui-agent-config.ts',
-  'src/main/ipc/ephemeral-vm/ephemeral-vm-recipe-context.ts',
-  // Upstream plugin JSON schema $id base URL and generated plugin template doc link.
-  'src/shared/plugins/manifest/plugin-json-schema.ts',
-  'src/cli/plugins/authoring/plugin-template-files.ts',
-  // CLI help usage examples and bundled plugin-authoring guides that intentionally cite upstream examples.
-  'src/cli/specs/automations.ts',
-  'src/cli/specs/project.ts',
-  'src/cli/specs/worktree-create.ts',
-  'src/cli/skills/guides/orca-plugin-authoring.md',
-  'src/cli/skills/guides/orca-plugin-authoring/references/manifest.md',
-  'src/cli/skills/bundled-skill-guides.ts'
-])
+const UPSTREAM_BUNDLE_ID_ALLOWLIST = flattenAllowlist({
+  sideBySideUninstallCoexistence: ['src/main/uninstall/orca-install-identity.ts'],
+  governanceAndTccReferenceDocs: [
+    'docs/packaging-and-sync.md',
+    'docs/agents-md-refs/macos-daemon-tcc-attribution.md'
+  ],
+  upstreamTerminalHostBundleHeaderComment: [
+    'config/scripts/macos/terminal-host-bundle/macos-terminal-host-bundle.cjs'
+  ]
+})
 
-const JSDOC_COMMENT_LINE = /^\s*(?:\/\*\*|\*(?:\s|\/|$))/u
+const UPSTREAM_WINDOWS_PUBLISHER_ALLOWLIST = flattenAllowlist({
+  upstreamWindowsSigningAndLegacyManifestScripts: [
+    'config/scripts/desktop-distribution/windows/verify-windows-azure-twin.mjs',
+    'config/scripts/release/publication/freeze-windows-legacy-manifests.mjs'
+  ]
+})
+
+const UPSTREAM_REPO_ALLOWLIST = flattenAllowlist({
+  upstreamRemoteSyncContractDoc: ['docs/packaging-and-sync.md'],
+  upstreamPrAndIssueCitations: [
+    'src/shared/agent-launch/catalog/tui-agent-config.ts',
+    'src/main/ipc/ephemeral-vm/ephemeral-vm-recipe-context.ts',
+    'config/scripts/ci/sharding/ci-shard-timings.md',
+    'config/scripts/windows-apphang-repro/repro-windows-apphang-terminal-activation.mjs',
+    'docs/agents-md-refs/macos-daemon-tcc-attribution.md'
+  ],
+  pluginSchemaAndTemplateLinks: [
+    'src/shared/plugins/manifest/plugin-json-schema.ts',
+    'src/cli/plugins/authoring/plugin-template-files.ts'
+  ],
+  cliHelpTypeAndSkillExamples: [
+    'src/cli/specs/automations.ts',
+    'src/cli/specs/project.ts',
+    'src/cli/specs/worktree-create.ts',
+    'src/cli/skills/guides/orca-plugin-authoring.md',
+    'src/cli/skills/guides/orca-plugin-authoring/references/manifest.md',
+    'src/cli/skills/bundled-skill-guides.ts',
+    'src/shared/github/projects/project-types.ts'
+  ],
+  upstreamReleaseAndMobileScripts: [
+    'config/scripts/mobile-crash/symbolicate-mobile-crash.mjs',
+    'config/scripts/release/operations/setup-hourly-release-token.sh',
+    'config/scripts/release/publication/assert-github-release-is-draft.mjs',
+    'config/scripts/release/publication/create-draft-release.mjs',
+    'config/scripts/release/publication/freeze-windows-legacy-manifests.mjs',
+    'config/scripts/release/publication/publish-complete-draft-releases.mjs',
+    'config/scripts/release/publication/verify-release-required-assets.mjs',
+    'config/scripts/release/publication/windows-arm64-carry-forward.mjs',
+    'config/scripts/release/versioning/latest-stable-release.mjs'
+  ]
+})
 
 const RULES = [
   {
@@ -86,15 +118,14 @@ const RULES = [
     pattern: /Lovecast Inc\. d\/b\/a Stably AI/u,
     message:
       'upstream Windows Authenticode publisher name (use opt-in ORCA_WINDOWS_PUBLISHER_NAMES)',
-    isAllowed: () => false
+    isAllowed: (file) => UPSTREAM_WINDOWS_PUBLISHER_ALLOWLIST.has(file)
   },
   {
     id: 'upstream-repo-reference',
     pattern:
-      /github\.com\/stablyai\/orca(?=[/'"\s`]|$)|raw\.githubusercontent\.com\/stablyai\/orca(?=\/)|['"]stablyai\/orca['"]/u,
+      /github\.com\/stablyai\/orca(?=[/'"\s`)\]>.,;?#]|$)|raw\.githubusercontent\.com\/stablyai\/orca(?=\/)|['"]stablyai\/orca['"]/u,
     message: 'upstream GitHub repository reference (use PERSONAL_BRAND.releaseRepo)',
-    isAllowed: (file, line) =>
-      UPSTREAM_REPO_ALLOWLIST_EXACT.has(file) || JSDOC_COMMENT_LINE.test(line)
+    isAllowed: (file) => UPSTREAM_REPO_ALLOWLIST.has(file)
   }
 ]
 
@@ -145,7 +176,7 @@ function listCandidateFiles(root) {
     try {
       output = execFileSync(
         'git',
-        ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'src', 'native'],
+        ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', ...SCAN_DIRS],
         {
           cwd: root,
           encoding: 'utf8',
@@ -166,7 +197,7 @@ function listCandidateFiles(root) {
       }
     }
   } else {
-    for (const rootDirName of ['src', 'native']) {
+    for (const rootDirName of SCAN_DIRS) {
       const scanDir = join(root, rootDirName)
       if (existsSync(scanDir)) {
         const walk = (dir) => {
@@ -194,7 +225,7 @@ function listCandidateFiles(root) {
   }
   return [...candidates]
     .filter((file) => !EXCLUDED_PATH_PATTERNS.some((pattern) => pattern.test(file)))
-    .sort()
+    .sort((left, right) => left.localeCompare(right))
 }
 
 function main() {

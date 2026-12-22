@@ -2,49 +2,43 @@
 
 ## Reporting a Vulnerability
 
-**Please do not report exploitable vulnerabilities through public GitHub issues, pull requests, or discussions.**
+Do not report exploitable vulnerabilities through public GitHub issues, pull requests, or discussions.
 
 Report vulnerabilities privately through GitHub:
-[**Security → Report a vulnerability**](https://github.com/stablyai/orca/security/advisories/new).
+[**Security -> Report a vulnerability**](https://github.com/hewenyu/orca/security/advisories/new).
 
-Reserve private reports for exploitable trust-boundary vulnerabilities where public filing would put users at risk before a fix ships. For hardening suggestions, defense-in-depth improvements, or non-security bugs, please open a normal public issue or pull request.
+Reserve private reports for exploitable trust-boundary vulnerabilities where public filing puts users at risk before a fix lands. For hardening suggestions or non-security bugs, open a normal issue or pull request against `personal`.
 
 ### Required Information
 
-Every report should be concise and include:
+Include:
 
-- The affected component (desktop app, CLI, `orca serve`, SSH relay, mobile app/pairing, runtime RPC, browser pane, agent hooks, or Orca Cloud relay)
-- The exact Orca release version or `main` commit hash, and operating system
-- A complete, self-contained, end-to-end reproducer verified on the latest release or `main`
-- The trust boundary crossed: who the attacker is, what access they start with, and what capability they gain
+- The affected component (desktop app, CLI, runtime RPC, daemon launcher, or agent hooks)
+- The exact `personal` commit hash or Orca Personal release version and operating system
+- A self-contained end-to-end reproducer verified on current `personal`
+- The trust boundary crossed: attacker starting access and capability gained
 
-AI-assisted research is welcome when a researcher personally verifies the complete reproducer against a current build and confirms it crosses a trust boundary in our threat model below. Reports that omit a working end-to-end reproducer, fall outside the threat model, or consist of unverified automated output may be closed without follow-up.
+## Threat Model and Scope
 
-## Threat Model & Scope
-
-Orca is a local-first developer workspace that intentionally runs terminals, coding agents, and Git with the local user's permissions, and connects to remote SSH hosts and paired devices the user explicitly authorizes.
+Orca Personal (`hewenyu/orca`) is a single-user, local-first desktop IDE that runs local terminals, Git, and three local agent harnesses (`antigravity`, `claude`, `codex`) with the local OS user's permissions. The local runtime socket token is the process trust boundary.
 
 ### In Scope
 
-Real trust-boundary crossings on a properly configured installation:
+Real trust-boundary crossings on a properly configured local installation:
 
-- **Credential boundary leaks**: Orca secrets or credentials (agent-hook tokens, pairing keys, saved MCP/provider/Git credentials) reaching a process, host, web page, or remote party that should not have them
-- **Privilege / IPC / RPC boundary bypasses**: a renderer, untrusted web page, deep link, paired client with restricted scope, or remote host gaining capabilities outside its grant
-- **Injection from untrusted input**: command, argument, or path injection triggered by repository content, branch names, file names, PR/issue text, or deep links (outside normal Git/build execution the user initiates)
-- **Unauthenticated access**: reaching a local or network-reachable Orca service without valid authorization
+- **Credential boundary leaks:** Local runtime tokens or agent-hook secrets exposed to an unauthorized process or external origin.
+- **IPC / RPC / deep-link boundary bypasses:** Untrusted content or an `orca-personal://` deep link gaining capabilities outside its grant.
+- **Injection from untrusted repository input:** Command, argument, or path injection triggered by repository content, branch names, file names, or deep links outside user-initiated Git or build execution.
+- **Unauthenticated access:** Reaching a local Orca Personal runtime endpoint without valid authorization.
 
 ### Out of Scope
 
-- **Same-user local execution**: anything that requires already running code or shell commands as the same local OS user (for example: reading files owned by that user, invoking the local `orca` CLI with owner credentials, an agent inspecting or printing its own environment variables, or Git running repository-local `.git/config`/hooks). Local user-to-local user is not a privilege boundary.
-- **Best-effort mitigations vs. hard guarantees**: heuristic secret scrubbers, LLM prose relayed to a Slack/Linear/GitHub channel the operator explicitly connected, or data stored in owner-only local files (`0600`). Best-effort redaction reduces accidental noise; an LLM choosing to emit text it already has access to is not a security boundary breach.
-- **Non-security bugs & privacy/UX tweaks**: crashes without exploitability, diagnostic/log-redaction mismatches in user-initiated reports, or general code-hardening suggestions with no attacker. File these as normal issues or PRs.
-- **Third-party software**: vulnerabilities in third-party agent CLIs, the user's own Git or SSH binaries, or upstream dependencies, unless Orca's use of them makes the problem worse. Report those to their maintainers.
+- **Same-user local execution:** Anything requiring code execution as the same local OS user (reading owner-only files, invoking `orca-personal` with owner credentials, or stripping environment variables while holding the local runtime token). As documented in [`docs/architecture.md`](../docs/architecture.md), two-layer topology enforcement is a coordination invariant for cooperative local agents, not a cryptographic sandbox against a hostile local process holding the runtime token.
+- **Disabled upstream features:** Remote SSH hosts, mobile pairing, Embedded Browser, AI provider account management, and MCP server management are disabled in Orca Personal.
+- **Third-party software:** Vulnerabilities in `agy`, `Claude Code`, `Codex`, Git, or upstream dependencies unless Orca Personal worsens their impact.
 
-## Supported Versions, Advisories & Disclosure
+## Supported Versions and Disclosure
 
-- **Supported versions**: Fixes land on `main` and ship in the next release. Verify against the latest release or `main` before reporting.
-- **Bug bounties**: While we appreciate security research, Orca does not currently run a bug bounty program.
-- **CVEs**: Orca does not request or assign CVEs.
-- **Advisories**: Published GitHub Security Advisories are reserved for Critical vulnerabilities that require urgent user notification to upgrade. Confirmed High, Medium, and Low fixes land in normal releases without publishing a separate advisory or requesting a CVE.
-- **Credit**: Confirmed fixes are credited in commit trailers (`Reported-by:`) and release notes, including named co-researchers when requested.
-- **Disclosure**: We prioritize fast fixes over extended embargoes. Non-Critical issues may be fixed in normal pull requests without an embargo window; for Critical vulnerabilities, please allow a reasonable window for a release containing the fix to ship before publishing exploit details.
+- **Supported branch:** Fixes land on `personal`.
+- **Bug bounties and CVEs:** This personal fork does not run a bug bounty program or assign CVEs.
+- **Disclosure:** Confirmed fixes land directly on `personal` and ship in subsequent fork builds.

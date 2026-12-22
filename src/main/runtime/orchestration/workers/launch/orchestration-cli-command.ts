@@ -41,7 +41,6 @@ export const DEV_ORCHESTRATION_CLI_COMMAND: OrchestrationCliCommand = isOrchestr
   ? PERSONAL_BRAND.devCliCommandName
   : 'orca-personal-dev'
 
-/** Dev builds run the branded dev CLI; a packaged app, or a process with no app, must not advertise it. */
 export function runtimeOrchestrationCliCommand(): OrchestrationCliCommand | undefined {
   return hasAppEnvironment() && !getAppEnvironment().isPackaged()
     ? DEV_ORCHESTRATION_CLI_COMMAND
@@ -178,6 +177,21 @@ export function resolveStructuredSessionAgent(
   }
 }
 
+function resolveHostCliCommandForNativeWindowsCheck(
+  cliCommand: OrchestrationCliCommand,
+  terminal: {
+    connectionId: string | null
+    isWsl: boolean | null | undefined
+    worktreeId: string
+    getProjectRuntime: () => ProjectExecutionRuntimeResolution | undefined
+  }
+): OrchestrationCliCommand {
+  if (cliCommand === DEV_ORCHESTRATION_CLI_COMMAND || cliCommand === 'orca-dev') {
+    return resolveTerminalOrchestrationCliCommand(terminal)
+  }
+  return cliCommand
+}
+
 export function resolveRuntimeTerminalOrchestrationCliTarget(
   handle: string,
   source: {
@@ -224,13 +238,10 @@ export function resolveRuntimeTerminalOrchestrationCliTarget(
   const terminalAgent = pty.foregroundAgent ?? pty.launchAgent ?? pty.launchCommandAgent
   return {
     cliCommand,
-    // Native means this host, not SSH or WSL; dev builds name every pane with the dev CLI, so WSL is resolved without it.
     runsOnNativeWindows:
       process.platform === 'win32' &&
       !pty.connectionId &&
-      (cliCommand === DEV_ORCHESTRATION_CLI_COMMAND || cliCommand === 'orca-dev'
-        ? resolveTerminalOrchestrationCliCommand(terminal)
-        : cliCommand) === 'orca',
+      resolveHostCliCommandForNativeWindowsCheck(cliCommand, terminal) === 'orca',
     ...(terminalAgent
       ? { agent: terminalAgent, runsInAntigravity: terminalAgent === 'antigravity' }
       : {})

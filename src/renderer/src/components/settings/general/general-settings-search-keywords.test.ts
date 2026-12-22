@@ -170,7 +170,6 @@ describe('Remaining settings search keywords and gates across locales', () => {
       )
     ).toBe(false)
 
-    // ZCode CLI setup: gated by showZcodeCliSetup (defaults to !isWebClient), omitted when accounts is stripped
     expect(
       matchesSettingsSearch(
         'GLM mit ZCode verwenden',

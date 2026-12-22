@@ -8,8 +8,7 @@ export const AGENT_CLI_UPDATE_MOBILE_RUNTIME_CAPABILITY = 'agent-cli-update.mobi
 export const AGENT_CLI_UPDATE_FINISH_EVENT_CLIENT_CAPABILITY =
   'agent-cli-update.finish-event.v1' as const
 
-/** Full upstream agent list kept for union compatibility across exhaustive records. */
-const ALL_AGENT_CLI_UPDATE_AGENTS = [
+const UPSTREAM_COMPAT_AGENT_CLI_UPDATE_AGENTS = [
   'claude',
   'codex',
   'grok',
@@ -30,14 +29,13 @@ const ALL_AGENT_CLI_UPDATE_AGENTS = [
   'antigravity',
   'dsh'
 ] as const
-export type AgentCliUpdateAgent = (typeof ALL_AGENT_CLI_UPDATE_AGENTS)[number]
+export type AgentCliUpdateAgent = (typeof UPSTREAM_COMPAT_AGENT_CLI_UPDATE_AGENTS)[number]
 
-const SUPPORTED_AGENT_CLI_UPDATE_AGENTS = ALL_AGENT_CLI_UPDATE_AGENTS.filter(
+const SUPPORTED_AGENT_CLI_UPDATE_AGENTS = UPSTREAM_COMPAT_AGENT_CLI_UPDATE_AGENTS.filter(
   isSupportedPersonalTuiAgent
 )
 const [firstAgentCliUpdateAgent, ...restAgentCliUpdateAgents] = SUPPORTED_AGENT_CLI_UPDATE_AGENTS
 
-/** Every supported Orca Personal agent whose own CLI a native chat runs. */
 export const AGENT_CLI_UPDATE_AGENTS: readonly [AgentCliUpdateAgent, ...AgentCliUpdateAgent[]] =
   firstAgentCliUpdateAgent ? [firstAgentCliUpdateAgent, ...restAgentCliUpdateAgents] : ['claude']
 

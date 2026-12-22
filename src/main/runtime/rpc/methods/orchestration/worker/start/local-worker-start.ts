@@ -113,10 +113,6 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<u
       runtime.listRepos().find((repo) => repo.id === directId)?.path ??
       (await runtime.showRepo(selector).catch(() => undefined))?.path
   }
-  if (activeTargetRepoPath) {
-    // Allow Personal Dev Mode admission checks before inserting a dispatch row (concurrent Layer 2 workers allowed).
-    personalOrchestrationService.assertBatonDispatchAllowed(activeTargetRepoPath)
-  }
   const { run, started, retained, effects } = createLocalWorkerStartDispatch(args, {
     params,
     requestedWorktree,

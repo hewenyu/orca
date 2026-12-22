@@ -17,6 +17,7 @@
     "resources/plugins/declarative/orca.d.ts",
     "examples/plugins/*/dist/**",
     "docs/schemas/plugins/**/*.schema.json",
+    "docs/archive/**",
     "docs/reference/plugin-manifest.md",
     "docs/reference/plugin-catalog.md",
     "docs/reference/plugin-host-api.md",

@@ -226,8 +226,6 @@ export function configureDevUserDataPath(isDev: boolean): void {
   }
 
   if (!isDev) {
-    // Isolate packaged Orca Personal userData from upstream Orca before initDataPath() captures it.
-    // Honor only an explicit --user-data-dir flag; never inherit ORCA_USER_DATA_PATH from an upstream terminal.
     if (!app.commandLine.hasSwitch('user-data-dir')) {
       app.setPath('userData', join(app.getPath('appData'), PERSONAL_BRAND.userDataDirName))
     }
@@ -271,8 +269,7 @@ export function configureOrcaUserDataPathEnv(): void {
   stampRuntimeSourceEnv(process.env, null)
 }
 
-export function shouldInstallManagedHooks(isDev: boolean): boolean {
-  void isDev
+export function shouldInstallManagedHooks(_isDev: boolean): boolean {
   // Codex hooks now target Orca-owned homes; retain installation until every agent has its own seam.
   return true
 }

@@ -44,7 +44,7 @@ per process), without retries, and inherit the full suite's setup and forced-GC 
 macOS and Windows, and on every PR that changes a contract or this tooling. Ready PRs already run
 every contract on Linux in the full unit suite; dependency selection applies only to drafts.
 It uploads per-OS JSON test results, plus the source inventory once from Linux
-because that scan is OS-independent. Its schedule starts after merge. The rendered typing/frame benchmark was retired ([historical guide](../docs/readme/terminal-perf.md)). Unit tests do not
+because that scan is OS-independent. Its schedule starts after merge. The rendered typing/frame benchmark was retired ([historical guide](../docs/archive/upstream/readme/terminal-perf.md)). Unit tests do not
 measure SSH RTT, WSL scheduling or a packaged Electron renderer.
 
 To extend coverage, select a production-path regression with an operation-count,
