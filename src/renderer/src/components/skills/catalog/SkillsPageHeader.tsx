@@ -8,6 +8,7 @@ import {
   RailPageRefreshButton,
   RailPageSecondaryButton
 } from '@/components/rail-page/RailPageHeader'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { useTranslate } from '@/i18n/use-translate'
 import { SkillsSourcesPopover } from './SkillsSourcesPopover'
 import type { SkillSourceInventoryEntry } from './skill-source-inventory'
@@ -78,21 +79,27 @@ export function SkillsPageHeader({
             busy={refreshing}
             onRefresh={onRefresh}
           />
-          <RailPageSecondaryButton
-            icon={<Share2 className="size-3.5" />}
-            label={shareLabel}
-            aria-label={shareLabel}
-            onClick={onStartShare}
-          />
+          {PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? (
+            <RailPageSecondaryButton
+              icon={<Share2 className="size-3.5" />}
+              label={shareLabel}
+              aria-label={shareLabel}
+              onClick={onStartShare}
+            />
+          ) : null}
           <RailPageMoreMenu>
-            <DropdownMenuItem onSelect={onManageInstalls}>
-              <History />
-              {t('auto.components.skills.SkillsPage.c13b82793c', 'Manage installs')}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={onOpenSharedLinks}>
-              <Link2 />
-              {t('auto.components.skills.SkillsPage.sharedLinks', 'Shared links')}
-            </DropdownMenuItem>
+            {PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? (
+              <>
+                <DropdownMenuItem onSelect={onManageInstalls}>
+                  <History />
+                  {t('auto.components.skills.SkillsPage.c13b82793c', 'Manage installs')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={onOpenSharedLinks}>
+                  <Link2 />
+                  {t('auto.components.skills.SkillsPage.sharedLinks', 'Shared links')}
+                </DropdownMenuItem>
+              </>
+            ) : null}
             <Tooltip>
               <TooltipTrigger asChild>
                 <span className="pointer-events-auto block">
@@ -113,12 +120,14 @@ export function SkillsPageHeader({
               )}
             </Tooltip>
           </RailPageMoreMenu>
-          <RailPagePrimaryButton
-            icon={<Download className="size-3.5" />}
-            label={installLabel}
-            aria-label={installLabel}
-            onClick={onInstallFromLink}
-          />
+          {PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? (
+            <RailPagePrimaryButton
+              icon={<Download className="size-3.5" />}
+              label={installLabel}
+              aria-label={installLabel}
+              onClick={onInstallFromLink}
+            />
+          ) : null}
         </>
       }
     />

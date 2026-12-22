@@ -1,4 +1,9 @@
 import { ipcMain } from 'electron'
+import {
+  orcaCloudAccountDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../shared/personal/phase1-surface-policy'
+import { disabledOrcaProfileAuthStatus } from './orca-profiles'
 import type { Store } from '../../persistence/loading-store/store'
 import type {
   CreateLocalOrcaProfileArgs,
@@ -122,7 +127,7 @@ async function runBeforeProfileRelaunch(
 
 export function registerOrcaProfileActionHandlers(
   store: Store,
-  orcaAccount: OrcaAccountService,
+  orcaAccount: OrcaAccountService | null,
   options: RegisterOrcaProfileHandlersOptions = {},
   ipc: IpcHandleRegistrar = ipcMain
 ): void {
@@ -224,41 +229,77 @@ export function registerOrcaProfileActionHandlers(
       )
   )
 
-  ipc.handle('orcaProfiles:connectCurrent', (): Promise<ConnectCurrentOrcaProfileResult> =>
-    orcaAccount.connect()
-  )
+  ipc.handle('orcaProfiles:connectCurrent', (): Promise<ConnectCurrentOrcaProfileResult> => {
+    if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount || !orcaAccount) {
+      return Promise.resolve({
+        status: 'unconfigured',
+        auth: disabledOrcaProfileAuthStatus()
+      })
+    }
+    return orcaAccount.connect()
+  })
 
-  ipc.handle('orcaProfiles:cancelSignIn', (): void => cancelOrcaCloudSignIn())
+  ipc.handle('orcaProfiles:cancelSignIn', (): void => {
+    if (PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+      cancelOrcaCloudSignIn()
+    }
+  })
 
   ipc.handle(
     'orcaProfiles:createCloudLinked',
     async (
       _event,
       rawArgs?: CreateCloudLinkedOrcaProfileArgs
-    ): Promise<CreateCloudLinkedOrcaProfileResult> =>
-      orcaAccount.createCloudLinked(
+    ): Promise<CreateCloudLinkedOrcaProfileResult> => {
+      if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount || !orcaAccount) {
+        return { status: 'unconfigured', auth: disabledOrcaProfileAuthStatus() }
+      }
+      return orcaAccount.createCloudLinked(
         createCloudLinkedProfileArgsFromUnknown(rawArgs),
         initializeProfile
       )
+    }
   )
 
-  ipc.handle('orcaProfiles:refreshAuth', (): Promise<RefreshCurrentOrcaProfileAuthResult> =>
-    orcaAccount.refreshAuth()
-  )
+  ipc.handle('orcaProfiles:refreshAuth', (): Promise<RefreshCurrentOrcaProfileAuthResult> => {
+    if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount || !orcaAccount) {
+      return Promise.resolve({
+        status: 'unconfigured',
+        auth: disabledOrcaProfileAuthStatus()
+      })
+    }
+    return orcaAccount.refreshAuth()
+  })
 
-  ipc.handle('orcaProfiles:signOutCurrent', (): Promise<SignOutCurrentOrcaProfileResult> =>
-    orcaAccount.signOut()
-  )
+  ipc.handle('orcaProfiles:signOutCurrent', (): Promise<SignOutCurrentOrcaProfileResult> => {
+    if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount || !orcaAccount) {
+      const list = getOrcaProfileListState()
+      return Promise.resolve({
+        status: 'signed-out',
+        auth: disabledOrcaProfileAuthStatus(),
+        activeProfileId: list.activeProfileId,
+        profiles: list.profiles
+      })
+    }
+    return orcaAccount.signOut()
+  })
 
   ipc.handle(
     'orcaProfiles:selectOrg',
-    async (_event, rawArgs: SelectOrcaProfileOrgArgs): Promise<SelectOrcaProfileOrgResult> =>
-      orcaAccount.selectOrg(orgIdFromUnknown(rawArgs))
+    async (_event, rawArgs: SelectOrcaProfileOrgArgs): Promise<SelectOrcaProfileOrgResult> => {
+      if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount || !orcaAccount) {
+        return { status: 'unconfigured', auth: disabledOrcaProfileAuthStatus() }
+      }
+      return orcaAccount.selectOrg(orgIdFromUnknown(rawArgs))
+    }
   )
 
   ipc.handle(
     'orcaProfiles:openCloudConsole',
     async (_event, rawArgs: unknown): Promise<OrcaCloudConsoleOpenResult> => {
+      if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount || !orcaAccount) {
+        return { status: 'failed', error: orcaCloudAccountDisabledMessage() }
+      }
       const section =
         typeof rawArgs === 'object' && rawArgs !== null && 'section' in rawArgs
           ? rawArgs.section

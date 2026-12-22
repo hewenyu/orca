@@ -13,7 +13,18 @@ import {
 } from '../../shared/orca-account-server-sign-in'
 import { type AuthInterruptSource, processInterrupts } from './auth-interrupts'
 import { assertHostCapability, driveHostSignIn } from './host-sign-in-driver'
+import {
+  orcaCloudAccountDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../shared/personal/phase1-surface-policy'
 import { resolveInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
+
+function assertOrcaCloudAuthEnabled(): void {
+  if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, orcaCloudAccountDisabledMessage())
+  }
+}
 
 function assertHostSupportsSignIn(
   ctx: HandlerContext,
@@ -86,6 +97,7 @@ export async function runAuthLogin(
   ctx: HandlerContext,
   interrupts: AuthInterruptSource = processInterrupts
 ): Promise<void> {
+  assertOrcaCloudAuthEnabled()
   rejectRemoteFlags(ctx, 'orca auth login')
   const orgFlag = ctx.flags.get('org')
   if (orgFlag === true) {
@@ -159,6 +171,7 @@ export async function runAuthLogin(
 export const AUTH_HANDLERS: Record<string, CommandHandler> = {
   'auth login': (ctx) => runAuthLogin(ctx),
   'auth status': async (ctx) => {
+    assertOrcaCloudAuthEnabled()
     rejectRemoteFlags(ctx, 'orca auth status')
     await assertHostSupportsSignIn(ctx)
     const status = await ctx.client.call<OrcaAccountServerStatus>('orcaAccount.status')
@@ -168,6 +181,7 @@ export const AUTH_HANDLERS: Record<string, CommandHandler> = {
     }
   },
   'auth logout': async (ctx) => {
+    assertOrcaCloudAuthEnabled()
     rejectRemoteFlags(ctx, 'orca auth logout')
     await assertHostSupportsSignIn(ctx)
     const status = await ctx.client.call<OrcaAccountServerStatus>('orcaAccount.signOut')

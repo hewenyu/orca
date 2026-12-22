@@ -28,7 +28,7 @@ export type CoreHandlerLifecycleOptions = {
   onBeforeRelaunch?: () => void | Promise<void>
   onRelaunchCommitted?: () => void
   onQuit?: () => void
-  orcaAccount?: OrcaAccountService
+  orcaAccount?: OrcaAccountService | null
   rendererCheckpoint?: RendererShutdownCheckpointService
   getAdditionalAiVaultCodexHomePaths?: () => readonly string[]
   prepareAiVaultSessionResume?: (

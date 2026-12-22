@@ -16,6 +16,7 @@ import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { getTitlebarSidebarToggle } from '@/app-shell/chrome/titlebar-sidebar-toggle-ref'
 import { APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH, AppRailButton } from './AppRailButton'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 const LazyAppRailAccountMenuContent = lazyWithRetry(
   () =>
@@ -70,7 +71,8 @@ export function AppRailAccountMenu({
   const t = useTranslate()
   const signedIn = useAppStoreKey(
     'orcaProfileAuthStatus',
-    (orcaProfileAuthStatus) => orcaProfileAuthStatus?.state === 'connected'
+    (orcaProfileAuthStatus) =>
+      PERSONAL_PHASE1_SURFACES.orcaCloudAccount && orcaProfileAuthStatus?.state === 'connected'
   )
   // A stable store reference, so the rail re-renders only when the auth status changes.
   const cloud = useAppStoreKey(

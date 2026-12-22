@@ -15,6 +15,7 @@ import { botFolderDisplay } from '../bot-presentation'
 import { BotComputerPage } from './BotComputerPage'
 import { BotMemoryTopicFiles } from './BotMemoryTopicFiles'
 import type { BotSettingsPlace } from './bot-settings-place'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { BotSharingPage } from './BotSharingPage'
 import { BotWhoCanAskPage } from './BotWhoCanAskPage'
 
@@ -86,6 +87,9 @@ export function BotSettingsSubpage({
         <BotSkillsSection bot={bot} onChange={(skillProjects) => void update({ skillProjects })} />
       )
     case 'sharing':
+      if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+        return null
+      }
       // Keyed, so an update or picks in flight for one agent never land on the next.
       return <BotSharingPage key={bot.id} bot={bot} />
   }

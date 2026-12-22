@@ -8,6 +8,7 @@ import {
   isSettingsSectionStrippedInPhase1,
   isSupportedPersonalTuiAgent,
   mcpManagementDisabledMessage,
+  orcaCloudAccountDisabledMessage,
   remoteDispatchDisabledMessage,
   remotePairingDisabledMessage,
   unsupportedPersonalAgentMessage
@@ -21,7 +22,9 @@ describe('Phase 1 stripped surface policy', () => {
       nestedLayer3Orchestration: false,
       embeddedBrowser: false,
       aiProviderAccounts: false,
-      mcpManagement: false
+      mcpManagement: false,
+      orcaCloudAccount: false,
+      osKeychainIntegration: false
     })
     expect(PHASE1_STRIPPED_SURFACE_CODE).toBe('phase1_surface_disabled')
   })
@@ -37,7 +40,7 @@ describe('Phase 1 stripped surface policy', () => {
     expect(unsupportedPersonalAgentMessage('cursor')).toContain('antigravity')
   })
 
-  it('strips remote, mobile, browser, ai accounts, and mcp sections while keeping core local IDE sections', () => {
+  it('strips remote, mobile, browser, ai accounts, mcp, and cloud sections while keeping core local IDE sections', () => {
     for (const stripped of [
       'servers',
       'ssh',
@@ -45,11 +48,15 @@ describe('Phase 1 stripped surface policy', () => {
       'mobile-emulator',
       'browser',
       'accounts',
-      'mcp-servers'
+      'mcp-servers',
+      'orca-account',
+      'artifacts',
+      'shared-links',
+      'share-skills'
     ]) {
       expect(isSettingsSectionStrippedInPhase1(stripped)).toBe(true)
     }
-    for (const kept of ['general', 'agents', 'orchestration', 'share-skills', 'computer-use']) {
+    for (const kept of ['general', 'agents', 'orchestration', 'stats', 'computer-use']) {
       expect(isSettingsSectionStrippedInPhase1(kept)).toBe(false)
     }
   })
@@ -60,5 +67,6 @@ describe('Phase 1 stripped surface policy', () => {
     expect(embeddedBrowserDisabledMessage()).toContain('Embedded Browser')
     expect(aiProviderAccountsDisabledMessage()).toContain('AI Provider Account Management')
     expect(mcpManagementDisabledMessage()).toContain('MCP server management')
+    expect(orcaCloudAccountDisabledMessage()).toContain('Orca Cloud')
   })
 })

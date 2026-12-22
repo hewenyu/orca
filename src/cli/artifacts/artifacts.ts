@@ -27,6 +27,11 @@ import {
   readPublishingServerName,
   withOldHostRecovery
 } from '../hosts/publishing-host-name'
+import {
+  orcaCloudAccountDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../shared/personal/phase1-surface-policy'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { formatArtifactListPage, formatArtifactShared } from './artifact-format'
 import { printResult } from '../output/command-result-output'
@@ -241,6 +246,14 @@ const ARTIFACT_COMMANDS: Record<string, CommandHandler> = {
 export const ARTIFACT_HANDLERS: Record<string, CommandHandler> = Object.fromEntries(
   Object.entries(ARTIFACT_COMMANDS).map(([key, handler]) => [
     key,
-    withOldHostRecovery('artifacts', handler)
+    withOldHostRecovery('artifacts', async (ctx) => {
+      if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+        throw new RuntimeClientError(
+          PHASE1_STRIPPED_SURFACE_CODE,
+          orcaCloudAccountDisabledMessage()
+        )
+      }
+      return handler(ctx)
+    })
   ])
 )

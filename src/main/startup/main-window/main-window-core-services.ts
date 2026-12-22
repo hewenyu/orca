@@ -1,6 +1,7 @@
 import type { BrowserWindow } from 'electron'
 import { registerCoreHandlers } from '../../ipc/register-core-handlers/register-core-handlers'
 import { attachMainWindowServices } from '../../window/attach-main-window-services'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 import { initTccPromptNotice } from '../../macos-permissions/macos-tcc-prompt-notice'
 import { fenceMainProcessCloudOnQuit } from '../cloud-startup/cloud-lifecycle'
 import { mainProcessState as state } from '../main-process-state'
@@ -66,7 +67,7 @@ async function installMainWindowCoreServices(
     !keybindings ||
     !codexRuntimeHome ||
     !claudeRuntimeAuth ||
-    !orcaAccount
+    (PERSONAL_PHASE1_SURFACES.orcaCloudAccount && !orcaAccount)
   ) {
     throw new Error('Main window services must be initialized before attaching')
   }
@@ -200,7 +201,9 @@ async function installMainWindowCoreServices(
   }
   // Attach durable diagnostic pulls now, defer process launch past first paint.
   initTccPromptNotice(window, { deferWatchUntilReadyToShow: true })
-  rateLimits.attach(window, (rateLimitState) => {
-    sendToAllFullWindows('rateLimits:update', rateLimitState)
-  })
+  if (PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    rateLimits.attach(window, (rateLimitState) => {
+      sendToAllFullWindows('rateLimits:update', rateLimitState)
+    })
+  }
 }

@@ -3,6 +3,7 @@ import { RailPageNotice } from '@/components/rail-page/RailPage'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { SKILLS_PAGE_COLUMN } from './skills-page-column'
 
 const SKELETON_ROWS = [0, 1, 2, 3, 4, 5, 6, 7]
@@ -74,17 +75,24 @@ export function SkillsEmptyState({
           {t('auto.components.skills.SkillsPage.4acd6d68ec', 'No skills found')}
         </h2>
         <p className="max-w-sm text-xs leading-5 text-muted-foreground">
-          {t(
-            'auto.components.skills.SkillsPage.emptyCopy',
-            'The scanned skill folders are empty. Install a shared bundle, or refresh after adding a skill.'
-          )}
+          {PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+            ? t(
+                'auto.components.skills.SkillsPage.emptyCopy',
+                'The scanned skill folders are empty. Install a shared bundle, or refresh after adding a skill.'
+              )
+            : t(
+                'auto.components.skills.SkillsPage.emptyCopyLocal',
+                'The scanned skill folders are empty. Refresh after adding a local skill.'
+              )}
         </p>
       </div>
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" onClick={onInstallFromLink}>
-          <Download className="size-4" />
-          {t('auto.components.skills.SkillsPage.aee7b99cc6', 'Install from link')}
-        </Button>
+        {PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? (
+          <Button variant="outline" size="sm" onClick={onInstallFromLink}>
+            <Download className="size-4" />
+            {t('auto.components.skills.SkillsPage.aee7b99cc6', 'Install from link')}
+          </Button>
+        ) : null}
         <Button variant="ghost" size="sm" onClick={onRefresh}>
           <RefreshCw className="size-4" />
           {t('auto.components.skills.SkillsPage.cb142070b4', 'Refresh')}

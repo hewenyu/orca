@@ -203,7 +203,9 @@ async function launchDesktopMode(
   if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
     startMainProcessRelayService(runtimeRpc)
   }
-  connectMainProcessConnectorCloud()
+  if (PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    connectMainProcessConnectorCloud()
+  }
   // Create the window before awaiting proxy readiness; the request guard already fences fetches.
   await state.initialProxyApplicationReady
   // Apply persisted proxy before the push gateway's first request.
@@ -248,7 +250,9 @@ export async function initializeMainProcessRuntimeLaunch(
     }
   }
   state.serveOptions = serveOptions
-  installCloudSessionShutdownFlush()
+  if (PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    installCloudSessionShutdownFlush()
+  }
   const runtimeRpc = installRuntimeRpc(runtime, serveOptions)
   installMainProcessConnectorCloud(serveOptions !== null)
   const shellPathReady = shellPathHydration ? shellPathHydration.whenReady() : Promise.resolve()

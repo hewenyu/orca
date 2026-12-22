@@ -41,6 +41,9 @@ export function shouldShowAutomationsButton(
 export function shouldShowArtifactsButton(
   settings: Partial<Pick<GlobalSettings, 'showArtifactsButton'>> | null | undefined
 ): boolean {
+  if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    return false
+  }
   return settings?.showArtifactsButton === true
 }
 

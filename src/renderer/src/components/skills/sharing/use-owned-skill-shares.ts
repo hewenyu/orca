@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { toast } from 'sonner'
 import type { SkillCloudOwnedShare } from '../../../../../shared/skills/sharing/skill-cloud-contract'
 import { translate } from '@/i18n/i18n'
@@ -32,6 +33,12 @@ export function useOwnedSkillShares(): OwnedSkillShares {
   const generation = useRef(0)
 
   const load = useCallback(async (): Promise<void> => {
+    if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+      setShares([])
+      setError(null)
+      setLoading(false)
+      return
+    }
     const current = ++generation.current
     setLoading(true)
     setError(null)

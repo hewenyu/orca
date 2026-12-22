@@ -21,7 +21,9 @@ export const PERSONAL_PHASE1_SURFACES = {
   nestedLayer3Orchestration: false,
   embeddedBrowser: false,
   aiProviderAccounts: false,
-  mcpManagement: false
+  mcpManagement: false,
+  orcaCloudAccount: false,
+  osKeychainIntegration: false
 } as const
 
 export const STRIPPED_SETTINGS_SECTION_IDS: ReadonlySet<string> = new Set([
@@ -31,7 +33,11 @@ export const STRIPPED_SETTINGS_SECTION_IDS: ReadonlySet<string> = new Set([
   'mobile-emulator',
   'browser',
   'accounts',
-  'mcp-servers'
+  'mcp-servers',
+  'orca-account',
+  'artifacts',
+  'shared-links',
+  'share-skills'
 ])
 
 export function isSettingsSectionStrippedInPhase1(sectionId: string): boolean {
@@ -57,4 +63,8 @@ export function aiProviderAccountsDisabledMessage(): string {
 
 export function mcpManagementDisabledMessage(): string {
   return 'MCP server management is disabled in Orca Personal. Configure MCP servers directly in each agent harness.'
+}
+
+export function orcaCloudAccountDisabledMessage(): string {
+  return 'Orca Cloud sign-in and cloud sharing are disabled in Orca Personal. All workspace and orchestration data stays local.'
 }

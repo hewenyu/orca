@@ -1,3 +1,4 @@
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 import { PERSONAL_BRAND } from '../../shared/app-lifecycle/identity/personal-brand'
 import {
   formatBotAccessRequestDeepLink,
@@ -36,12 +37,15 @@ function deepLinkOf(value: string): DeepLink | null {
   if (connector) {
     return { kind: 'connector-link', link: connector }
   }
-  const botShareId = botShareIdFromArguments([value])
-  if (botShareId) {
-    return { kind: 'bot-share', shareId: botShareId }
+  if (PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    const botShareId = botShareIdFromArguments([value])
+    if (botShareId) {
+      return { kind: 'bot-share', shareId: botShareId }
+    }
+    const shareId = skillShareIdFromArguments([value])
+    return shareId ? { kind: 'skill-share', shareId } : null
   }
-  const shareId = skillShareIdFromArguments([value])
-  return shareId ? { kind: 'skill-share', shareId } : null
+  return null
 }
 
 /** Holds the latest link of each kind until the renderer pulls it. */

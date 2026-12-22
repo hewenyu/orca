@@ -1,3 +1,4 @@
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 import { teamSharingOn } from '../../bots/team-share/team-sharing-switch'
 import { app } from 'electron'
 import { SharedBotHostStore } from '../../bots/shared-with-me/shared-bot-host-store'
@@ -29,6 +30,18 @@ export function installMainProcessConnectorCloud(serve: boolean): void {
   }
   const runtime = state.core.runtime
   const userDataPath = getProfileUserDataPath()
+  // `orca serve` runs agents too, with its own offscreen browser or a paired desktop's.
+  installGoogleSetupHostWatch(runtime, {
+    setStandingDownloadClaim: (resolver) =>
+      whenBrowserHubLoaded(({ browserManager }) =>
+        browserManager.setStandingDownloadClaim(resolver)
+      ),
+    getWorktreeIdForTab: (id) => getLoadedBrowserHub()?.browserManager.getWorktreeIdForTab(id),
+    keyStagingDir: join(userDataPath, 'google-setup-keys')
+  })
+  if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    return
+  }
   let host: ConnectorHost | null = null
   // Now for a profile that loaded the bot subsystems before its runtime; else once they load on demand.
   whenBotSubsystemsLoaded(({ installConnectorHost }) => {
@@ -48,15 +61,6 @@ export function installMainProcessConnectorCloud(serve: boolean): void {
       // Shares read while no connector ran found none.
       refreshSharedBotHosts()
     }
-  })
-  // `orca serve` runs agents too, with its own offscreen browser or a paired desktop's.
-  installGoogleSetupHostWatch(runtime, {
-    setStandingDownloadClaim: (resolver) =>
-      whenBrowserHubLoaded(({ browserManager }) =>
-        browserManager.setStandingDownloadClaim(resolver)
-      ),
-    getWorktreeIdForTab: (id) => getLoadedBrowserHub()?.browserManager.getWorktreeIdForTab(id),
-    keyStagingDir: join(userDataPath, 'google-setup-keys')
   })
   if (serve) {
     // Its profile's kept shares, read only, so their mail is never taken for a share that ended.
@@ -115,6 +119,9 @@ function connectWhenProxyReady(): void {
 
 // Registered with the relay; like it, the first request waits for the persisted proxy.
 export function connectMainProcessConnectorCloud(): void {
+  if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    return
+  }
   connectAsked = true
   connectWhenProxyReady()
 }

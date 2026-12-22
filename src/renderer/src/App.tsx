@@ -94,11 +94,11 @@ function App(): React.JSX.Element {
     'settings',
     (settings) => supportsLinuxTilingWindowMode && settings?.linuxTilingWindowMode === true
   )
-  const managedAuthBlocked = useAppStoreKey(
-    'orcaProfileAuthStatus',
-    (orcaProfileAuthStatus) =>
-      isManagedAuthBlocked(orcaProfileAuthStatus) ||
-      (window.api.orcaProfiles?.initialManagedDevice === true && orcaProfileAuthStatus === null)
+  const managedAuthBlocked = useAppStoreKey('orcaProfileAuthStatus', (orcaProfileAuthStatus) =>
+    PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+      ? isManagedAuthBlocked(orcaProfileAuthStatus) ||
+        (window.api.orcaProfiles?.initialManagedDevice === true && orcaProfileAuthStatus === null)
+      : false
   )
   const nativeControls = useWindowControlsOverlay()
   // A native overlay was fixed at window creation; tiling's close-only chrome applies to frameless windows only.

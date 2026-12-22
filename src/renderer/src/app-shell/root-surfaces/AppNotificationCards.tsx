@@ -17,6 +17,7 @@ import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { OverlayBoundary } from './app-root-surface-boundaries'
 import { useAppStore } from '../../store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 const AgentCliUpdateCard = lazy(() =>
   import('../../components/agent-cli-update/AgentCliUpdateCard').then((module) => ({
@@ -144,7 +145,7 @@ export function AppNotificationCards({
             </OverlayBoundary>
           </Suspense>
         ) : null}
-        {mainWindow ? (
+        {mainWindow && PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? (
           <Suspense fallback={null}>
             <OverlayBoundary boundaryId="overlay.unexpected-signout" resetKey={activeView}>
               <UnexpectedSignoutCard />

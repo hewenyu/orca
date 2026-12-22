@@ -11,6 +11,7 @@ import type {
   TransferOrcaProfileProjectResult
 } from '../../../../../shared/orca-profiles/orca-profiles'
 import type { AppState } from '../../types'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { deferAsyncActions } from '../../lazy-async-slice-actions'
 import type { OrcaProfilesAuthActions } from './orca-profiles-auth-actions'
 
@@ -85,6 +86,9 @@ const createAuthStatusReader: StateCreator<
     // Gate mounts and retries share a read. An auth-change notification needs a fresh snapshot.
     if (pending && reason !== 'refresh') {
       return pending
+    }
+    if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+      return Promise.resolve(null)
     }
     const request = Promise.resolve()
       .then(() => window.api.orcaProfiles.authStatus())

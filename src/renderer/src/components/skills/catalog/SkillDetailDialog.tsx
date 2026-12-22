@@ -15,6 +15,7 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { formatClipboardFilePath } from '@/lib/clipboard/clipboard-file-path'
 import { copyPathText } from '@/lib/clipboard/copy-path-text'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import type { DiscoveredSkill } from '../../../../../shared/skills/discovery/skills'
 import { sourceKindLabel } from '../presentation/skill-display-labels'
 import { skillAgentLabel } from './skill-agent-filter'
@@ -170,10 +171,12 @@ export function SkillDetailDialog({
               </TooltipContent>
             ) : null}
           </Tooltip>
-          <Button type="button" size="sm" disabled={!shareable} onClick={onShare}>
-            <Share2 className="size-3.5" />
-            {t('auto.components.skills.SkillCard.d25a1b8ae6', 'Share skill')}
-          </Button>
+          {PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? (
+            <Button type="button" size="sm" disabled={!shareable} onClick={onShare}>
+              <Share2 className="size-3.5" />
+              {t('auto.components.skills.SkillCard.d25a1b8ae6', 'Share skill')}
+            </Button>
+          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>

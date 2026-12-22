@@ -1,3 +1,4 @@
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import type { DiscoveredSkill } from '../../../../../shared/skills/discovery/skills'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
@@ -9,6 +10,9 @@ import {
 } from '../catalog/skill-selection'
 
 export function isSkillShareEligible(skill: DiscoveredSkill, local: boolean): boolean {
+  if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    return false
+  }
   return local && skill.installed && (skill.sourceKind === 'home' || skill.sourceKind === 'repo')
 }
 

@@ -5,6 +5,7 @@ import { publishHeadlessRuntimeGraph } from '../../runtime/session-graph/headles
 import { loadBrowserHub } from '../../browser/hub/browser-hub-loader'
 import { setAgentBrowserUseEnabledResolver } from '../../browser/browser-team-policy'
 import { setGiteaApiBaseUrlResolver } from '../../gitea/auth-config'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 import { startMainProcessRelayService } from '../cloud-startup/main-process-relay-startup'
 import type { ServeOptions } from '../serve-launch/serve-options'
 import { printServeReady } from '../serve-launch/main-process-serve'
@@ -44,7 +45,9 @@ export async function launchServeMode(
   )
   setGiteaApiBaseUrlResolver(() => state.store?.getSettings().giteaApiBaseUrl)
   await state.initialProxyApplicationReady
-  connectMainProcessConnectorCloud()
+  if (PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    connectMainProcessConnectorCloud()
+  }
   // Give WSL registration brief migration time without letting slow repair hold all RPC readiness.
   logStartupMilestone('wsl-cli-barrier-start')
   await state.managedWslCliStartupBarrierReady
@@ -97,10 +100,14 @@ export async function launchServeMode(
     throw error
   })
   // After RPC has its pairing identity, so a signed-in server reaches phones through the relay too.
-  startMainProcessRelayService(runtimeRpc)
+  if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    startMainProcessRelayService(runtimeRpc)
+  }
   scheduleAgentLaunchRecordWarmup(null)
   // Serve pushes like the desktop: its own attention (chat turns, bot runs) reaches paired phones through this service.
-  startDesktopPushService(runtimeRpc)
+  if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    startDesktopPushService(runtimeRpc)
+  }
   settleDesktopActivation()
   installServeQuitHandling()
   await registerCliForHeadlessServe()

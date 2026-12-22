@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import process from 'node:process'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 import { withFileTransactionLock } from '../../filesystem/file-transaction-lock'
 import { profileStateAccessMachineIdentity } from '../../persistence/profile-state/access/profile-state-access-identity'
 import {
@@ -114,6 +115,9 @@ async function loadStoredRecord(
   context: Context
 ): Promise<StoreState | 'reload'> {
   if (stored.backend === 'os-keyring') {
+    if (!PERSONAL_PHASE1_SURFACES.osKeychainIntegration) {
+      return context.unavailable('OS keyring integration is disabled in Orca Personal')
+    }
     // Serialize concurrent key migrations.
     // Retry beyond the bounded keyring read budget.
     return withFileTransactionLock(
@@ -208,9 +212,11 @@ export async function resolveState(
     machineId,
     statePath,
     legacyKeyring: () =>
-      options.legacyKeyring === undefined
-        ? resolveOrcadLegacyKeyringReader(platform, env)
-        : options.legacyKeyring,
+      !PERSONAL_PHASE1_SURFACES.osKeychainIntegration
+        ? null
+        : options.legacyKeyring === undefined
+          ? resolveOrcadLegacyKeyringReader(platform, env)
+          : options.legacyKeyring,
     log,
     unavailable: (reason) => ({
       kind: 'unavailable',

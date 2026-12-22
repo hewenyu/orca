@@ -37,14 +37,20 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '',
   'Skills:',
   '  skills installed          List installed skill selectors',
-  '  skills share              Publish selected skills behind one unlisted link',
+  ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+    ? ['  skills share              Publish selected skills behind one unlisted link']
+    : []),
   '  skills list               List version-matched skill guides bundled with this Orca CLI',
   '  skills get                Print a version-matched skill guide as Markdown',
   '  skills install            Install bundled Orca skills globally via the community skills CLI',
   '  skills update             Update Orca skills to the version this Orca build ships',
-  '',
-  'Artifacts:',
-  '  artifacts                 Publish, list, update, and manage shared Orca artifacts',
+  ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+    ? [
+        '',
+        'Artifacts:',
+        '  artifacts                 Publish, list, update, and manage shared Orca artifacts'
+      ]
+    : []),
   ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
     ? [
         '',

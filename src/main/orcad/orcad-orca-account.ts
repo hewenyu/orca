@@ -1,4 +1,5 @@
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 import { botAccountSwitchBlocker } from '../bots/bot-account-switch-blocker'
 import { OrcaAccountService } from '../orca-profiles/orca-account-service'
 import { flushUnsavedCloudSessions } from '../orca-profiles/cloud-session/profile-cloud-session-owner'
@@ -49,6 +50,13 @@ export function installOrcadOrcaAccount(
   if (profileId) {
     runtime.serveOrcaProfile(profileId)
   }
+  // No browser here: Google sign-in prints its link and takes the pasted address, or a paired desktop's.
+  installGoogleConnect(new GoogleConnect())
+  registerCleanup(() => installGoogleConnect(null))
+  if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    installOrcaServerSignIn(null)
+    return
+  }
   const account = new OrcaAccountService({
     openBrowser: async () => {
       throw new Error(
@@ -80,7 +88,4 @@ export function installOrcadOrcaAccount(
   // A rotation saved only in memory would be replayed after restart and end the session family.
   getAppEnvironment().onWillQuit(flushUnsavedCloudSessions)
   registerCleanup(() => installOrcaServerSignIn(null))
-  // No browser here: Google sign-in prints its link and takes the pasted address, or a paired desktop's.
-  installGoogleConnect(new GoogleConnect())
-  registerCleanup(() => installGoogleConnect(null))
 }

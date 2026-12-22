@@ -1,9 +1,13 @@
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 import { toast } from 'sonner'
 import { useAppStore } from '../../store'
 import { SIGN_IN_FAILED_TOAST_ID } from '../../store/slices/orca-profiles/orca-sign-in-failed-toast-id'
 import { subscribeAppStoreKeys } from '../../store/use-app-store-keys'
 
 export function registerOrcaProfileAuthIpcBridge(unsubs: (() => void)[]): void {
+  if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    return
+  }
   const api = window.api.orcaProfiles
   let wasConnected = useAppStore.getState().orcaProfileAuthStatus?.state === 'connected'
   unsubs.push(

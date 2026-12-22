@@ -1,4 +1,9 @@
 import { ipcMain } from 'electron'
+import {
+  orcaCloudAccountDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../../shared/personal/phase1-surface-policy'
 import type {
   AccountDeletionPreviewResult,
   AccountDeletionStartResult
@@ -18,12 +23,15 @@ export function registerOrcaProfileAccountDeletionHandlers(
   orcaAccount: Pick<
     OrcaAccountService,
     'getAuthStatus' | 'accountDeletionPreview' | 'accountDeletionStart'
-  >,
+  > | null,
   ipc: IpcHandleRegistrar = ipcMain
 ): void {
   ipc.handle(
     'orcaProfiles:accountDeletionPreview',
     async (event): Promise<AccountDeletionPreviewResult> => {
+      if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount || !orcaAccount) {
+        return { status: 'failed', error: orcaCloudAccountDisabledMessage() }
+      }
       if (!isFullTrustUIRendererMainFrame(event)) {
         return { status: 'failed', error: 'unauthorized_sender' }
       }
@@ -34,6 +42,13 @@ export function registerOrcaProfileAccountDeletionHandlers(
   ipc.handle(
     'orcaProfiles:accountDeletionStart',
     async (event, rawArgs: unknown): Promise<AccountDeletionStartResult> => {
+      if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount || !orcaAccount) {
+        return {
+          status: 'failed',
+          error: orcaCloudAccountDisabledMessage(),
+          errorCode: PHASE1_STRIPPED_SURFACE_CODE
+        }
+      }
       if (!isFullTrustUIRendererMainFrame(event)) {
         return {
           status: 'failed',

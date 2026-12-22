@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { useAppStore } from '@/store/index'
 
 afterEach(() => {
@@ -7,21 +8,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-// PR #70882 put the Orca account pane above Stats, so opening Usage details re-read auth on every visit.
-it('reuses a recent auth status read for surface mounts but not for explicit refreshes', async () => {
+it('skips cloud auth status IPC reads when Orca Cloud account is disabled in Phase 1', async () => {
+  expect(PERSONAL_PHASE1_SURFACES.orcaCloudAccount).toBe(false)
   vi.useFakeTimers()
   const authStatus = vi.fn().mockResolvedValue({ state: 'local', configured: true })
   vi.stubGlobal('api', { orcaProfiles: { authStatus } })
   const { fetchOrcaProfileAuthStatus } = useAppStore.getState()
 
-  await fetchOrcaProfileAuthStatus('mount')
-  await fetchOrcaProfileAuthStatus('mount')
-  expect(authStatus).toHaveBeenCalledTimes(1)
-
-  await fetchOrcaProfileAuthStatus()
-  expect(authStatus).toHaveBeenCalledTimes(2)
-
+  expect(await fetchOrcaProfileAuthStatus('mount')).toBeNull()
+  expect(await fetchOrcaProfileAuthStatus()).toBeNull()
   vi.advanceTimersByTime(60_000)
-  await fetchOrcaProfileAuthStatus('mount')
-  expect(authStatus).toHaveBeenCalledTimes(3)
+  expect(await fetchOrcaProfileAuthStatus('mount')).toBeNull()
+  expect(authStatus).not.toHaveBeenCalled()
 })

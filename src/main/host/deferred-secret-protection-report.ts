@@ -1,3 +1,4 @@
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 import { runAfterFirstWindowShown } from '../startup/main-window/first-window-deferral'
 import { reportSecretProtectionGap } from './secret-protection-report'
 
@@ -19,7 +20,7 @@ export function scheduleSecretProtectionGapReport({
   /** Development profiles are disposable/isolated and must not trigger OS keychain UI. */
   skipInDevelopment?: boolean
 }): void {
-  if (skipInDevelopment && !options.force) {
+  if ((!PERSONAL_PHASE1_SURFACES.osKeychainIntegration || skipInDevelopment) && !options.force) {
     return
   }
 

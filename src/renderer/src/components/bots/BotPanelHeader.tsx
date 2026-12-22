@@ -23,6 +23,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { BotNow } from '../../../../shared/bots/bot-now'
 import { lookedDay } from '../../../../shared/bots/bot-look-around'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 import type { useBotPictureSetting } from '../settings/bots/use-bot-picture-setting'
 import { copyPathText } from '@/lib/clipboard/copy-path-text'
 import { botErrorMessage } from './bot-presentation'
@@ -293,7 +294,7 @@ function BotPanelHeaderActions({
             </TooltipContent>
           </Tooltip>
           <DropdownMenuContent align="end">
-            {sharingOffered ? (
+            {PERSONAL_PHASE1_SURFACES.orcaCloudAccount && sharingOffered ? (
               <DropdownMenuItem onSelect={() => setSharing('people')}>
                 <UserPlus />
                 {t('bots.teamShare.shareWithTeammates', 'Share with teammates…')}
@@ -309,12 +310,14 @@ function BotPanelHeaderActions({
               {bot.paused ? <Play /> : <Pause />}
               {bot.paused ? t('bots.row.resume', 'Resume bot') : t('bots.row.pause', 'Pause bot')}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setSharing('copy')}>
-              <Share2 />
-              {sharingOffered
-                ? t('bots.share.shareCopy', 'Send a copy…')
-                : t('bots.share.shareBot', 'Share bot…')}
-            </DropdownMenuItem>
+            {PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? (
+              <DropdownMenuItem onSelect={() => setSharing('copy')}>
+                <Share2 />
+                {sharingOffered
+                  ? t('bots.share.shareCopy', 'Send a copy…')
+                  : t('bots.share.shareBot', 'Share bot…')}
+              </DropdownMenuItem>
+            ) : null}
             {folderPath ? (
               <>
                 <DropdownMenuSeparator />
@@ -327,10 +330,12 @@ function BotPanelHeaderActions({
           </DropdownMenuContent>
         </DropdownMenu>
       </fieldset>
-      {sharing === 'people' ? (
+      {PERSONAL_PHASE1_SURFACES.orcaCloudAccount && sharing === 'people' ? (
         <BotTeamShareDialogHost bot={bot} onClose={() => setSharing(null)} />
       ) : null}
-      {sharing === 'copy' ? <BotShareFlow bot={bot} onClose={() => setSharing(null)} /> : null}
+      {PERSONAL_PHASE1_SURFACES.orcaCloudAccount && sharing === 'copy' ? (
+        <BotShareFlow bot={bot} onClose={() => setSharing(null)} />
+      ) : null}
     </>
   )
 }

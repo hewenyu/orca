@@ -71,13 +71,17 @@ export async function initializeMainProcessAccountServices(
   core.codexAccounts = services.codexAccounts
   core.claudeRuntimeAuth = services.claudeRuntimeAuth
   core.claudeAccounts = services.claudeAccounts
-  core.orcaAccount = createDesktopOrcaAccountService(openExternal)
-  const orcaAccount = core.orcaAccount
-  // A paired client may sign this host in too (D3); the desktop keeps its own window sign-in.
-  installOrcaServerSignIn(async () => {
-    const { OrcaServerSignIn } = await import('../../orca-profiles/orca-server-sign-in')
-    return new OrcaServerSignIn({ account: orcaAccount })
-  })
+  if (PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    core.orcaAccount = createDesktopOrcaAccountService(openExternal)
+    const orcaAccount = core.orcaAccount
+    // A paired client may sign this host in too (D3); the desktop keeps its own window sign-in.
+    installOrcaServerSignIn(async () => {
+      const { OrcaServerSignIn } = await import('../../orca-profiles/orca-server-sign-in')
+      return new OrcaServerSignIn({ account: orcaAccount })
+    })
+  } else {
+    core.orcaAccount = null
+  }
   installGoogleConnect(async () => {
     const { GoogleConnect } = await import('../../google/google-connect')
     return new GoogleConnect({ openBrowser: openExternal })

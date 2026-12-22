@@ -1,4 +1,10 @@
 import { defineMethod } from '../../core'
+import { OrchestrationError } from '../../../orchestration/orchestration-error'
+import {
+  orcaCloudAccountDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../../../../shared/personal/phase1-surface-policy'
 import {
   AGENT_SKILL_SHARING_UNSUPPORTED_ENVIRONMENT_CODE,
   AgentSkillShareRequestSchema,
@@ -14,6 +20,13 @@ export const SKILLS_SHARE_METHOD = defineMethod({
   share: 'not-shared',
   params: AgentSkillShareRequestSchema,
   handler: async (params, { runtime, signal, clientKind }) => {
+    if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+      throw new OrchestrationError(
+        PHASE1_STRIPPED_SURFACE_CODE,
+        orcaCloudAccountDisabledMessage(),
+        { retryable: false }
+      )
+    }
     runtime.assertAgentSkillSharingAllowed()
     if (clientKind !== undefined) {
       throw new AgentSkillSharingError(

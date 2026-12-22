@@ -191,8 +191,10 @@ const RAW_SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
   {
     id: 'usage-accounts',
     group: 'pinned',
-    titleKey: 'settings.pages.usageAccounts',
-    titleDefault: 'Usage & accounts',
+    titleKey: PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+      ? 'settings.pages.usageAccounts'
+      : 'auto.components.settings.SettingsNav.stats',
+    titleDefault: PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? 'Usage & accounts' : 'Stats',
     members: ['orca-account', 'stats']
   }
 ]

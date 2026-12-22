@@ -4,6 +4,10 @@ import {
 } from '../../../shared/network/cloud-service-url'
 import { resolvePushGatewayOrigin } from '../../runtime/push/push-gateway-origin'
 import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import {
+  orcaCloudAccountDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../shared/personal/phase1-surface-policy'
 import { isDeviceManaged } from '../managed-policy/managed-policy-state'
 
 export type OrcaCloudAuthConfig = {
@@ -42,6 +46,12 @@ export function getOrcaCloudAuthConfig(
   packaged: boolean = isPackagedOrcaBuild(),
   managed: boolean = isDeviceManaged()
 ): { configured: true; config: OrcaCloudAuthConfig } | { configured: false; setupMessage: string } {
+  if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    return {
+      configured: false,
+      setupMessage: orcaCloudAccountDisabledMessage()
+    }
+  }
   // Packaged managed builds pin first-party endpoints so local env vars cannot spoof orca-cloud.
   const effectiveEnv: NodeJS.ProcessEnv = packaged && managed ? {} : env
   // Plain HTTP token endpoints are development-only.

@@ -18,6 +18,7 @@ import {
 } from '@/components/sidebar/chrome/help-menu-controller'
 import { refocusTriggerIfFocusLost } from './app-rail-menu-focus'
 import type { AppRailAccount } from './AppRailAccountMenu'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 export type AppRailAccountMenuContentProps = {
   account: AppRailAccount | null
@@ -45,7 +46,8 @@ export function AppRailAccountMenuContent({
   const t = useTranslate()
   const canSignIn = useAppStoreKey(
     'orcaProfileAuthStatus',
-    (orcaProfileAuthStatus) => orcaProfileAuthStatus?.configured === true
+    (orcaProfileAuthStatus) =>
+      PERSONAL_PHASE1_SURFACES.orcaCloudAccount && orcaProfileAuthStatus?.configured === true
   )
   const reconnect = useAppStoreKey(
     'orcaProfileAuthStatus',

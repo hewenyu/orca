@@ -1,5 +1,6 @@
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 import { LOCAL_COMMAND_FLAGS } from '../arguments/args'
 
 const SKILL_UPDATE_NOTE =
@@ -16,32 +17,38 @@ export const SKILL_COMMAND_SPECS: CommandSpec[] = [
     summary: 'List installed skill selectors',
     usage: 'orca skills installed [--json]',
     allowedFlags: [...GLOBAL_FLAGS],
-    notes: [
-      'Lists discovery IDs and names without reading skill contents into the CLI.',
-      'Package metadata is validated when the selected skills are shared.',
-      'Use an exact ID or an unambiguous name with `orca skills share --skill <selector>`.'
-    ]
+    notes: PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+      ? [
+          'Lists discovery IDs and names without reading skill contents into the CLI.',
+          'Package metadata is validated when the selected skills are shared.',
+          'Use an exact ID or an unambiguous name with `orca skills share --skill <selector>`.'
+        ]
+      : ['Lists discovery IDs and names without reading skill contents into the CLI.']
   },
-  {
-    path: ['skills', 'share'],
-    summary: 'Publish explicitly selected installed skills behind one unlisted link',
-    usage:
-      'orca skills share --skill <selector> [--skill <selector> ...] --bundle-name <name> ' +
-      '[--release-notes <text>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'skill', 'bundle-name', 'release-notes'],
-    repeatableFlags: ['skill'],
-    notes: [
-      'Requires the default-off permission in Settings → Share Skills.',
-      'The bundle name may be human-readable; Orca converts it to a portable lowercase package name.',
-      'Selectors are exact discovery IDs or unambiguous names from `orca skills installed`.',
-      'Only discovered skill directories can be selected; arbitrary paths and --all are not supported.',
-      'The resulting link is unlisted. Anyone with it can inspect and install the bundle.'
-    ],
-    examples: [
-      'orca skills share --skill frontend --bundle-name "Frontend Skills"',
-      'orca skills share --skill frontend --skill testing --bundle-name "Team Toolkit" --json'
-    ]
-  },
+  ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+    ? [
+        {
+          path: ['skills', 'share'],
+          summary: 'Publish explicitly selected installed skills behind one unlisted link',
+          usage:
+            'orca skills share --skill <selector> [--skill <selector> ...] --bundle-name <name> ' +
+            '[--release-notes <text>] [--json]',
+          allowedFlags: [...GLOBAL_FLAGS, 'skill', 'bundle-name', 'release-notes'],
+          repeatableFlags: ['skill'],
+          notes: [
+            'Requires the default-off permission in Settings → Share Skills.',
+            'The bundle name may be human-readable; Orca converts it to a portable lowercase package name.',
+            'Selectors are exact discovery IDs or unambiguous names from `orca skills installed`.',
+            'Only discovered skill directories can be selected; arbitrary paths and --all are not supported.',
+            'The resulting link is unlisted. Anyone with it can inspect and install the bundle.'
+          ],
+          examples: [
+            'orca skills share --skill frontend --bundle-name "Frontend Skills"',
+            'orca skills share --skill frontend --skill testing --bundle-name "Team Toolkit" --json'
+          ]
+        } satisfies CommandSpec
+      ]
+    : []),
   {
     path: ['skills', 'list'],
     summary: 'List version-matched skill guides bundled with this Orca CLI',

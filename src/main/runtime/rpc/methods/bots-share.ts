@@ -8,6 +8,12 @@ import {
   BotShareStop
 } from '../../../../shared/rpc-contract/bots-share-params'
 import type { OrcaRuntimeService } from '../../orca-runtime'
+import { OrchestrationError } from '../../orchestration/orchestration-error'
+import {
+  orcaCloudAccountDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../../../shared/personal/phase1-surface-policy'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 
 export const BOT_SHARE_UNKNOWN_CALLER = 'Share a bot from Orca or its `orca` CLI.'
@@ -16,6 +22,11 @@ export const BOT_SHARE_UNKNOWN_CALLER = 'Share a bot from Orca or its `orca` CLI
  *  here or over a pairing) can already read and paste its files, so all of them may share; only a
  *  client with no proven identity is refused. */
 export function assertTrustedCaller(context: RpcContext): void {
+  if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    throw new OrchestrationError(PHASE1_STRIPPED_SURFACE_CODE, orcaCloudAccountDisabledMessage(), {
+      retryable: false
+    })
+  }
   context.runtime.bots.assertEnabled()
   if (!context.caller) {
     throw new InvalidArgumentError(BOT_SHARE_UNKNOWN_CALLER)
@@ -44,14 +55,16 @@ export const BOT_SHARE_METHODS = [
     handler: async (
       { botId, setupNote, last, localOnly, skillsSession, reuseSkills, ...selection },
       context
-    ) =>
-      (await context.runtime.botShares()).prepare(authorizedBot(context, botId), selection, {
+    ) => {
+      const bot = authorizedBot(context, botId)
+      return (await context.runtime.botShares()).prepare(bot, selection, {
         setupNote,
         last,
         localOnly,
         session: skillsSession,
         reuseSkills
       })
+    }
   }),
   defineMethod({
     name: 'bots.share.publish',
@@ -71,11 +84,12 @@ export const BOT_SHARE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: BotSharePartView,
-    handler: async ({ botId, candidateId, part }, context) => ({
-      files: await (
-        await context.runtime.botShares()
-      ).view(authorizedBot(context, botId), candidateId, part)
-    })
+    handler: async ({ botId, candidateId, part }, context) => {
+      const bot = authorizedBot(context, botId)
+      return {
+        files: await (await context.runtime.botShares()).view(bot, candidateId, part)
+      }
+    }
   }),
   defineMethod({
     name: 'bots.share.stop',

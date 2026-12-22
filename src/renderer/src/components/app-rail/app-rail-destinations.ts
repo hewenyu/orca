@@ -16,7 +16,9 @@ export { APP_RAIL_DESTINATION_IDS, type AppRailDestinationId } from './app-rail-
 
 export const AVAILABLE_APP_RAIL_DESTINATION_IDS: readonly AppRailDestinationId[] =
   APP_RAIL_DESTINATION_IDS.filter(
-    (id) => id !== 'mobile' || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+    (id) =>
+      (id !== 'mobile' || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) &&
+      (id !== 'artifacts' || PERSONAL_PHASE1_SURFACES.orcaCloudAccount)
   )
 
 // The same visibility preferences the list rows read.
@@ -75,6 +77,9 @@ export function isRailDestinationShown(
   if (id === 'mobile' && !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
     return false
   }
+  if (id === 'artifacts' && !PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    return false
+  }
   if (id === 'skills' && !s.settings?.skillsPageAvailable) {
     return false
   }
@@ -94,7 +99,9 @@ export function shownRailDestinationsFromKey(key: string): AppRailDestinationId[
   const shown = key.split(',')
   return APP_RAIL_DESTINATION_IDS.filter(
     (id) =>
-      shown.includes(id) && (id !== 'mobile' || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch)
+      shown.includes(id) &&
+      (id !== 'mobile' || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) &&
+      (id !== 'artifacts' || PERSONAL_PHASE1_SURFACES.orcaCloudAccount)
   )
 }
 
@@ -103,6 +110,9 @@ export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId 
     return null
   }
   if (s.activeView === 'mobile' && !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return null
+  }
+  if (s.activeView === 'artifacts' && !PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
     return null
   }
   return s.activeView
@@ -115,6 +125,9 @@ export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId 
  */
 export function activateRailDestination(id: AppRailDestinationId): void {
   if (id === 'mobile' && !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return
+  }
+  if (id === 'artifacts' && !PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
     return
   }
   navigateFromRail(() => {

@@ -1,4 +1,5 @@
 import { isTuiAgentEnabled } from '../../../shared/agent-launch/catalog/tui-agent-selection'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { DEFAULT_STATUS_BAR_ITEMS } from '../../../shared/status-bar/status-bar-defaults'
 import type { StatusBarItem } from '../../../shared/ui-chrome/ui-chrome-types'
@@ -27,6 +28,9 @@ export function resolveProviderUsagePolicy(
   ui: UsagePolicyUI | undefined,
   context: ProviderUsagePolicyContext
 ): ProviderUsagePolicy {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    return 'disabled'
+  }
   const statusBarVisible = ui?.statusBarVisible !== false
   const statusBarItems = ui?.statusBarItems ?? DEFAULT_STATUS_BAR_ITEMS
   const statusBarItemShown = statusBarItems.includes(provider)

@@ -1,4 +1,8 @@
 import { ipcMain } from 'electron'
+import {
+  orcaCloudAccountDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../shared/personal/phase1-surface-policy'
 import type { Store } from '../../persistence/loading-store/store'
 import type {
   OrcaCloudSignInProgress,
@@ -40,9 +44,19 @@ const ORCA_PROFILE_ACCOUNT_DELETION_IPC_CHANNELS = [
   'orcaProfiles:accountDeletionStart'
 ] as const
 
+export function disabledOrcaProfileAuthStatus(): OrcaProfileAuthStatus {
+  return {
+    activeProfileId: getOrcaProfileListState().activeProfileId,
+    configured: false,
+    state: 'unconfigured',
+    persistence: 'none',
+    setupMessage: orcaCloudAccountDisabledMessage()
+  }
+}
+
 export function registerOrcaProfileHandlers(
   store: Store,
-  orcaAccount: OrcaAccountService,
+  orcaAccount: OrcaAccountService | null,
   options: RegisterOrcaProfileHandlersOptions = {}
 ): void {
   ipcMain.handle('orcaProfiles:list', (): OrcaProfileListResult => ({
@@ -51,17 +65,21 @@ export function registerOrcaProfileHandlers(
   }))
 
   ipcMain.handle('orcaProfiles:authStatus', (): OrcaProfileAuthStatus =>
-    orcaAccount.getAuthStatus()
+    PERSONAL_PHASE1_SURFACES.orcaCloudAccount && orcaAccount
+      ? orcaAccount.getAuthStatus()
+      : disabledOrcaProfileAuthStatus()
   )
 
   ipcMain.handle('orcaProfiles:signInProgress', (): OrcaCloudSignInProgress | null =>
-    getOrcaCloudSignInProgress()
+    PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? getOrcaCloudSignInProgress() : null
   )
 
-  // Push background invalidation; re-entering onAuthMutation would loop into the relay coordinator that just failed.
-  onOrcaCloudSessionInvalidated(broadcastOrcaProfileAuthStatusChanged)
-  broadcastTeamPolicyChanges()
-  onOrcaCloudSignInProgressChanged(broadcastOrcaProfileSignInProgressChanged)
+  if (PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    // Push background invalidation; re-entering onAuthMutation would loop into the relay coordinator that just failed.
+    onOrcaCloudSessionInvalidated(broadcastOrcaProfileAuthStatusChanged)
+    broadcastTeamPolicyChanges()
+    onOrcaCloudSignInProgressChanged(broadcastOrcaProfileSignInProgressChanged)
+  }
 
   registerLazyIpcHandleGroup(ORCA_PROFILE_ACTION_IPC_CHANNELS, async (ipc) => {
     const { registerOrcaProfileActionHandlers } = await import('./orca-profile-action-handlers')
