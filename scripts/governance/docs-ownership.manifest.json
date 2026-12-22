@@ -24,6 +24,7 @@
         "src/main/cli/installation/cli-command-inspection.ts",
         "src/main/cli/launchers/linux-bare-orca-dispatcher.ts",
         "src/main/startup/uninstall/agent-hooks-uninstall-preflight.ts",
+        "src/shared/updater/profile-state-build-compatibility.ts",
         "src/shared/updater/release-channel.ts",
         "src/shared/connectors/connector-return-link-url.ts",
         "src/shared/skills/sharing/skill-share-link.ts",
