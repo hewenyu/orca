@@ -181,7 +181,7 @@ export async function waitForBrowserGuestReady(
               const url = webview.getURL()
               const loading = webview.isLoading()
               const wcId = webview.getWebContentsId()
-              const registered = await window.api.browser.isGuestRegistered({
+              const registered = await window.api.browser?.isGuestRegistered({
                 browserPageId: pageId,
                 webContentsId: wcId
               })

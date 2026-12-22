@@ -15,10 +15,8 @@ import {
 import { eventually } from '../../../../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig-provider.test-fixture'
 import {
   createQueuedMessageTestRig,
-  QUEUED_RIG_CALLER,
   type QueuedMessageTestRig
 } from '../../../../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig.test-fixture'
-import { usageLimitContinueMutation } from '../../../../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-continue-message'
 import type { StructuredAgentSessionRequestFailure } from '../../../../native-chat/agent-session-wire/observations/structured-agent-session-request-failures'
 import { OrchestrationDb } from '../../db/orchestration-db'
 import { readWorkerPresence } from '../../db/worker-presence/worker-presence-store'
@@ -144,8 +142,7 @@ function seed(paired = false, stage: 'ready' | 'stopping' = 'ready') {
 
 async function startChat(
   paired = false,
-  wrap?: (f: StructuredAgentSessionRequestFailure) => StructuredAgentSessionRequestFailure,
-  autoContinue = { enabled: false }
+  wrap?: (f: StructuredAgentSessionRequestFailure) => StructuredAgentSessionRequestFailure
 ) {
   const base = seed(paired)
   const reports: Promise<void>[] = []
@@ -154,11 +151,6 @@ async function startChat(
     restartable: true,
     accountKey: () => 'fixture-payer',
     hostDeps: {
-      usageLimitAutoContinue: {
-        isEnabled: () => autoContinue.enabled,
-        isWorkspaceAsleep: () => false,
-        subscribe: () => () => {}
-      },
       onRequestFailure: (f) => void reports.push(escalateChatWorkerError(wrap?.(f) ?? f, base.deps))
     }
   })
@@ -296,56 +288,6 @@ describe('settleFailedWorkerTurn', () => {
     expect([rStop.settle(), rStop.relayed()]).toEqual(['refused', []])
   })
 
-  it('keeps paired auto-retries quiet until the limit or worker activity changes', async () => {
-    const autoContinue = { enabled: true }
-    const w = await startChat(true, undefined, autoContinue)
-    const current = rig!
-    const journal = current.host.collaboratorsForTests().sessions.get(SESSION)!.journal!
-    const resetsAt = NOW + 60_000
-    const escalations = () => w.relayed().filter(({ kind }) => kind === 'escalation')
-    await w.failTurn('usageLimitReached', 'work', resetsAt)
-    await w.mail()
-    expect(escalations()).toHaveLength(1)
-    expect(escalations()[0]?.payload).toContain('orcaContinues')
-
-    for (const [index, nextReset] of [
-      resetsAt,
-      resetsAt,
-      resetsAt,
-      resetsAt + 60_000,
-      resetsAt + 60_000
-    ].entries()) {
-      const cut = (await journal.reads.usageLimitCut())!
-      const mutation = await usageLimitContinueMutation({
-        sessionId: SESSION,
-        cut,
-        at: NOW + index,
-        expectedRuntimeFence: current.store.requireWritableRecord(SESSION).lease.runtimeFence
-      })
-      expect(await current.host.send(QUEUED_RIG_CALLER, mutation)).toMatchObject({ ok: true })
-      const id = mutation.envelope.clientOperationId
-      await current.settleAccepted(id, id)
-      if (index === 1) {
-        w.d.enqueueFederationRelay({
-          dispatchId: w.id,
-          direction: 'to_home',
-          kind: 'status',
-          payload: '{}'
-        })
-      }
-      if (index === 2) {
-        w.d.insertMessage({ from: 'coord', to: `dispatch:${w.id}`, subject: 'New work' })
-      }
-      if (index === 4) {
-        autoContinue.enabled = false
-      }
-      await w.failTurn('usageLimitReached', `retry-${index}`, nextReset, id)
-      await w.mail()
-      expect(escalations()).toHaveLength(index + 1)
-    }
-    expect(escalations().at(-1)?.payload).not.toContain('orcaContinues')
-  })
-
   it('queues one remote quota escalation before output drains, including after a rolled-back enqueue', async () => {
     let failure: StructuredAgentSessionRequestFailure | undefined
     const pending = vi.fn(() => true)
@@ -368,7 +310,7 @@ describe('settleFailedWorkerTurn', () => {
     expect(w.target()).toMatchObject({ attachment: { state: 'ready' } })
   })
 
-  it.each(['new generation', 'closed attachment', 'reassigned attachment', 'accepted move'])(
+  it.each(['new generation', 'closed attachment', 'reassigned attachment'])(
     'discards a remote quota escalation on %s',
     async (change) => {
       const entered = deferred<void>()
@@ -377,18 +319,11 @@ describe('settleFailedWorkerTurn', () => {
         ...request,
         read: async () => {
           const snapshot = await request.read()
-          if (change === 'new generation') {
-            entered.resolve(undefined)
-            await resume.promise
-          }
+          entered.resolve(undefined)
+          await resume.promise
           return snapshot
         }
       }))
-      vi.spyOn(rig!.host.usageLimitContinue, 'awaitLimitSwitch').mockImplementation(async () => {
-        entered.resolve(undefined)
-        await resume.promise
-        return change === 'accepted move' ? 'moved' : 'stays'
-      })
       try {
         await w.failTurn('usageLimitReached')
         await entered.promise

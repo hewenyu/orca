@@ -18,7 +18,7 @@ const TERMINAL_SETTINGS = { agentDefaultSurface: 'terminal' as const, nativeChat
 describe('a chat-lineage worker start', () => {
   it('never picks a terminal for an agent whose chat can run here, whatever the settings say', () => {
     const agents = STRUCTURED_AGENT_RUNTIME_METADATA.map(({ definition }) => definition.agent)
-    expect(agents.length).toBeGreaterThan(20)
+    expect(agents.sort()).toEqual(['antigravity', 'claude', 'codex'])
     for (const agent of agents) {
       const settings = { ...TERMINAL_SETTINGS, nativeChatProviders: { [agent]: false } }
       expect(decideWorkerStartMode({ params: { agent }, settings, chatLineage: true }).mode).toBe(
@@ -48,8 +48,7 @@ describe('a chat-lineage worker start', () => {
   })
 
   it("starts a terminal where the agent's chat couldn't run Orca commands as itself", async () => {
-    const gap =
-      "Orca's agent status hooks for Hermes are off in the Hermes profile its chats run in"
+    const gap = 'the current agy profile has no chat tool identity'
     const getStructuredAgentSessionCreateSupport = vi.fn(
       async (_place: unknown, _agent: unknown, options?: { requireChatToolIdentity?: boolean }) =>
         options?.requireChatToolIdentity
@@ -59,26 +58,26 @@ describe('a chat-lineage worker start', () => {
     const runtime = { getStructuredAgentSessionCreateSupport }
     const place = { worktreeId: 'bot-home' }
     const lineage = decideWorkerStartMode({
-      params: { agent: 'hermes' },
+      params: { agent: 'antigravity' },
       settings: TERMINAL_SETTINGS,
       chatLineage: true
     })
-    const fallback = await resolveWorkerStartModeOnHost(runtime, lineage, place, 'hermes')
+    const fallback = await resolveWorkerStartModeOnHost(runtime, lineage, place, 'antigravity')
     expect(fallback).toMatchObject({ mode: 'terminal', reason: 'chat_cannot_run_orca_commands' })
     expect(fallback.detail).toBe(
       `Workers started from a persistent agent's home, and their workers, run as structured chat sessions, but ${gap}, so its chats here can't run Orca commands as themselves; started a terminal agent worker instead.`
     )
     // A chat the settings chose keeps the check it had.
     const chosen = decideWorkerStartMode({
-      params: { agent: 'hermes' },
-      settings: { ...TERMINAL_SETTINGS, nativeChatProviders: { hermes: true } }
+      params: { agent: 'antigravity' },
+      settings: { ...TERMINAL_SETTINGS, nativeChatProviders: { antigravity: true } }
     })
-    await expect(resolveWorkerStartModeOnHost(runtime, chosen, place, 'hermes')).resolves.toBe(
+    await expect(resolveWorkerStartModeOnHost(runtime, chosen, place, 'antigravity')).resolves.toBe(
       chosen
     )
     expect(getStructuredAgentSessionCreateSupport).toHaveBeenLastCalledWith(
       'id:bot-home',
-      'hermes',
+      'antigravity',
       { requireInstalledChatProgram: true, requireChatToolIdentity: false }
     )
   })

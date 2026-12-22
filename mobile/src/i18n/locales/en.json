@@ -239,7 +239,7 @@
         "chat": "Chat “{{title}}”",
         "aChat": "A chat",
         "chatFrom": "{{chat}} · from {{source}}",
-        "kept": "Orca · {{chat}} wrote over it",
+        "kept": "Yueban IDE · {{chat}} wrote over it",
         "owner": "You, in Settings",
         "bot": "Forget, from {{chat}}",
         "undo": "Undo",
@@ -2065,9 +2065,7 @@
         "permissionAgentSettings": "{{agent}} settings",
         "permissionFromAgentSettings": "{{mode}}, from {{agent}} settings",
         "clearDescription": "Clear conversation context",
-        "mcpSkillConnecting": "Connecting… its skills appear once it’s ready.",
-        "mcpSkillNeedsSignIn": "Needs sign-in. Sign in from /mcp to use its skills.",
-        "mcpSkillSignInNotShared": "Chat can’t check this server for skills: Claude Code holds its sign-in."
+        "mcpSkillConnecting": "Connecting… its skills appear once it’s ready."
       },
       "goal": {
         "sentAsGoal": "Sent as goal"
@@ -2177,8 +2175,7 @@
         "antigravityLearn": "Reflect on recent successes or corrections to capture reusable skills or rules.",
         "antigravityPlan": "Plan carefully before executing a task.",
         "antigravitySchedule": "Run an instruction on a recurring schedule or as a one-time timer.",
-        "antigravityTeamwork": "Invoke a team of agents to autonomously tackle large projects.",
-        "antigravityUsage": "Show session token usage and account quota"
+        "antigravityTeamwork": "Invoke a team of agents to autonomously tackle large projects."
       },
       "steer": {
         "notAnswered": "Not answered",
@@ -3658,36 +3655,18 @@
       "terminalAgentHoldsChat": "This chat is still open in a terminal agent.",
       "quitTerminalAgent": "Quit that agent to continue the chat here.",
       "startNewChat": "Start a new chat to continue.",
-      "notSignedIn": "{{agent}} is not signed in.",
-      "claudeSystemNotSignedIn": "Claude isn't signed in. Run `{{loginCommand}}`, or choose an account in Claude Accounts settings.",
-      "claudeManagedNotSignedIn": "This Claude account isn't signed in. Sign in again in Claude Accounts settings.",
-      "codexSystemNotSignedIn": "Codex isn't signed in. Run `{{loginCommand}}`.",
-      "codexManagedNotSignedIn": "This Codex account isn't signed in. Sign in again in Codex Accounts settings.",
-      "antigravityNotSignedIn": "Antigravity isn't signed in. Sign in under Settings → Accounts → Antigravity. Then send your message again.",
-      "antigravitySystemNotSignedIn": "Antigravity isn't signed in. Sign in by running `agy` on the computer running this chat, then send your message again.",
       "antigravityAuthUnreachable": "Antigravity couldn't reach Google to verify your sign-in.",
       "antigravityAccountTypeUnsupported": "Antigravity does not support the selected account type. Update Antigravity or change the account type in Settings.",
       "antigravityCloudProjectMissing": "Google Agent Platform needs a Google Cloud project. Run `gcloud config set project <id>` or enter one in Settings.",
       "antigravityApiKeyUnreadable": "The Gemini API key saved for Antigravity can't be read on this computer. Save it again under Settings → Accounts → Antigravity.",
       "antigravityApiKeyMissing": "No Gemini API key is saved for Antigravity, and GEMINI_API_KEY isn't set. Add a key under Settings → Accounts → Antigravity.",
-      "agentCommandNotSignedIn": "Sign in to {{agent}} with `{{loginCommand}}` on the computer running this chat.",
-      "interactiveAgentNotSignedIn": "Sign in to {{agent}} by running `{{loginCommand}}` and using `{{slashCommand}}` on the computer running this chat.",
-      "agentNotSignedIn": "Sign in to {{agent}}.",
+      "agentNotSignedIn": "Check authentication for {{agent}} in your local terminal.",
       "cliMissing": "{{agent}} wasn't found on the computer running this chat. Install it, or check its Command in Settings → Agents.",
       "cliMissingInWslDistro": "{{agent}} isn't installed in the WSL distro {{distro}}. Install it inside {{distro}}, or check its Command in Settings → Agents.",
-      "signInFirst": "Sign in first.",
-      "signInThenRunCommand": "Sign in, then run /{{command}} again.",
-      "signInThenSend": "Sign in, then send your message again.",
       "thenSendAgain": "Then send your message again.",
       "historyTooLarge": "This conversation's history is too large to restore here.",
-      "managedAccountEnvOverride": "This Claude launch sets its own Anthropic sign-in variables. Remove them to use a managed Claude account.",
       "accountSwitchInProgress": "{{agent}}'s setup is changing on this host. Try again after it finishes.",
-      "managedAccountUnsupported": "While a Claude account is added in WSL, Claude chats need a Windows Claude account.",
       "launchFolderMissing": "The folder this chat ran in no longer exists. Restore it to continue this chat.",
-      "historyInOtherAccount": "This chat's history is in another Claude account. Switch back to that account to continue it.",
-      "claudeAccountFolderMissing": "The selected Claude account's folder is missing. Sign in to it again or choose another account.",
-      "claudeAccountSetupFailed": "The selected Claude account could not be set up. Try again or choose another account.",
-      "codexSystemHomeMissing": "Codex’s System Default folder was missing when this chat tried to start. On the computer running this chat, use a terminal with the same HOME as this chat and run `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server` with the same supported Codex installation. Once Codex has created ~/.codex, stop that command and retry the chat.",
       "agentCommandNotRunnable": "{{agent}}'s Command in Settings → Agents must be a program path or name Orca can find, with no arguments or variables. Change it or reset it.",
       "agentCommandFailed": "{{agent}}'s Command in Settings → Agents didn't start {{agent}}: {{detail}}. Change it or reset it.",
       "runtimeNotInstalled": "{{agent}} isn't installed on the computer running this chat. Install it from the chat in a current version of Orca.",
@@ -3698,9 +3677,6 @@
       "launchPreparationFailed": "Orca couldn't prepare {{agent}} to start on the computer running this chat.",
       "conversationOpenElsewhere": "Another Codex window, terminal or chat has this conversation open. Close it there and try again.",
       "conversationOpenInTerminal": "{{agent}} is already running this conversation in another terminal. Quit {{agent}} there or close that terminal to continue here.",
-      "chooseClaudeAccount": "Choose or add one in Claude Accounts settings.",
-      "chooseClaudeAccountThenRunCommand": "Choose or add one in Claude Accounts settings, then run /{{command}} again.",
-      "chooseClaudeAccountThenSend": "Choose or add one in Claude Accounts settings, then send your message again.",
       "unconfirmed": "Couldn't confirm whether this was sent. It hasn't been resent.",
       "permissionCheckUnavailable": "{{agent}} couldn't check tool permissions. Some actions did not run. You can continue in this chat."
     },
@@ -8234,9 +8210,9 @@
       "reading": "Getting to know your setup…",
       "read": "Getting to know your setup",
       "namesMore": "{{names}} and {{count}} more",
-      "projectsReading": "Projects: looking at what you have in Orca…",
+      "projectsReading": "Projects: looking at what you have in Yueban IDE…",
       "projectsDone": "Looked at your projects",
-      "projectsNone": "No projects in Orca yet",
+      "projectsNone": "No projects in Yueban IDE yet",
       "projectsOne": "Found 1 project: {{names}}",
       "projectsMany": "Found {{count}} projects: {{names}}",
       "githubReading": "GitHub: reading your open PRs…",
@@ -8406,7 +8382,7 @@
         "unsupported": "This app isn’t supported yet.",
         "unavailable": "Can’t reach this app. Check the address, then try again.",
         "noTool": "This bot no longer has that tool.",
-        "desktopOnly": "Sign in from Orca on {{host}}.",
+        "desktopOnly": "Sign in from Yueban IDE on {{host}}.",
         "denied": "Access wasn’t allowed.",
         "expired": "The sign-in expired. Try again.",
         "couldNotSignIn": "Couldn’t sign in. Try again."
@@ -9711,7 +9687,7 @@
             "cursor": {
               "expired": {
                 "label": "Sign-in expired",
-                "message": "Run cursor-agent login in a terminal on the computer running Orca, then retry usage."
+                "message": "Run cursor-agent login in a terminal on the computer running Yueban IDE, then retry usage."
               }
             },
             "usage": {
@@ -9722,8 +9698,8 @@
             "7ad719c4bf": "Limited",
             "e740f92596": "Refresh failed",
             "2c35eca8d4": "Unable to fetch usage",
-            "d1b7f509ac": "Run grok in a terminal on the computer running Orca and wait for it to start. If prompted, complete sign-in, then retry usage. You do not need to send a chat message.",
-            "a37e8c15d4": "Run kimi in a terminal on the computer running Orca and wait for it to start, then retry usage.",
+            "d1b7f509ac": "Run grok in a terminal on the computer running Yueban IDE and wait for it to start. If prompted, complete sign-in, then retry usage. You do not need to send a chat message.",
+            "a37e8c15d4": "Run kimi in a terminal on the computer running Yueban IDE and wait for it to start, then retry usage.",
             "3d3c9c0c1f": "Claude usage will refresh after the live Claude terminal rotates its credentials.",
             "42fdd4da1d": "Claude sign-in is being refreshed. Agent sessions may still be signed in.",
             "c06c1d215d": "Claude usage could not be refreshed because the network request failed.",
@@ -9738,7 +9714,7 @@
             "mistralVibe": {
               "refresh": {
                 "label": "Run Vibe to refresh",
-                "message": "Run vibe in a terminal on the computer running Orca and wait for it to start, then retry usage."
+                "message": "Run vibe in a terminal on the computer running Yueban IDE and wait for it to start, then retry usage."
               }
             }
           },

@@ -30,7 +30,6 @@ import { registerMainProcessIpcHandlers } from './startup/main-process-ipc-boots
 import { initializeMainProcessReady } from './startup/main-process-ready'
 import { installMainProcessQuitHandlers } from './startup/quit/main-process-quit'
 import { shouldActivateDesktopForSecondInstance } from './startup/profile-startup/single-instance-lock'
-import type { DeepLink } from './startup/deep-link-state'
 import { resolveOsOpenedDocuments } from './startup/open-routing/os-opened-documents'
 import {
   formatProfileStateStartupFailure,
@@ -103,17 +102,7 @@ const requestDesktopHandoff = createDesktopHandoff({
   drainArguments: () => desktopHandoffArguments(state)
 })
 
-function publishDeepLink(link: DeepLink): void {
-  if (link.kind === 'skill-share') {
-    sendToMainWindow('ui:openSkillShare', link.shareId)
-  } else {
-    // Only a doorbell: the renderer pulls the link, so it is delivered exactly once.
-    sendToMainWindow('ui:botLinkPending')
-  }
-}
-
 function requestDesktopActivation(argv: readonly string[] = []): void {
-  state.deepLinks.capture(argv, publishDeepLink)
   state.pluginInstallLinks.capture(argv, (link) => {
     sendToMainWindow('ui:openPluginInstallLink', link)
   })
@@ -201,7 +190,7 @@ if (preflightReady) {
     )
   }
   app.on('open-url', (event, url) => {
-    if (!state.deepLinks.accepts(url) && !isRoutedOrcaDeepLink(url)) {
+    if (!isRoutedOrcaDeepLink(url)) {
       return
     }
     event.preventDefault()
@@ -222,7 +211,6 @@ if (preflightReady) {
     platform: process.platform,
     desktopLaunch: !state.isServeMode && !isBackgroundLaunch() && !isOrcadSidecarLaunch()
   })
-  state.deepLinks.capture(process.argv)
   state.pluginInstallLinks.capture(process.argv)
   // The first renderer pulls on mount; nothing listens this early.
   state.osOpenedDocuments.capture(process.argv)
@@ -303,7 +291,7 @@ if (preflightReady) {
               formatProfileStateStartupFailure(error, translateMain) ??
               translateMain(
                 'startupFailure.finishFailed',
-                'Orca could not finish starting: {{detail}}',
+                'Yueban IDE could not finish starting: {{detail}}',
                 { detail }
               ),
             ...(failureClass === 'recovery-required' || failureClass === 'ambiguous-authority'

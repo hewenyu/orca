@@ -71,15 +71,12 @@ export function startStructuredAgentSessionIdleCompaction(
 
   const stillIdle = async (sessionId: string, turnId: string): Promise<boolean> => {
     const context = ctx()
-    const { store, usageLimitAutoContinue } = context.deps
+    const { store, isWorkspaceAsleep } = context.deps
     const record = store.getRecord(sessionId)
     if (
       !record ||
       store.isSessionExplicitlyClosed(sessionId) ||
-      usageLimitAutoContinue?.isWorkspaceAsleep(
-        record.location.workspaceId,
-        record.location.executionHostId
-      ) === true
+      isWorkspaceAsleep?.(record.location.workspaceId, record.location.executionHostId) === true
     ) {
       return false
     }

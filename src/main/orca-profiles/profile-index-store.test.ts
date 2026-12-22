@@ -146,15 +146,15 @@ describe('profile index store', () => {
     expect(first.profiles.slice(-2).map((profile) => profile.name)).toEqual(['Second', 'First'])
   })
 
-  it('supersedes a sign-in still in flight before the switch is published', async () => {
-    const { createLocalOrcaProfile, setActiveOrcaProfile } = await loadProfileIndexStore()
-    const attempts = await import('./cloud-auth/profile-cloud-connect-attempts')
-    const created = await createLocalOrcaProfile({ name: 'Work' })
-    const attempt = attempts.beginCloudConnectAttempt()
-
-    setActiveOrcaProfile(created.profile.id)
-
-    expect(attempts.isCloudConnectAttemptSuperseded(attempt)).toBe(true)
+  it('keeps the local data owner when reading an index with a former cloud binding', async () => {
+    const { normalizeProfileIndex } = await import('./profile-index-schema')
+    const profile = createDefaultLocalOrcaProfile(1)
+    const index = normalizeProfileIndex({
+      activeProfileId: profile.id,
+      profiles: [{ ...profile, kind: 'cloud-linked', cloud: { email: 'old@example.org' } }]
+    })
+    expect(index?.profiles).toEqual([profile])
+    expect(index?.activeProfileId).toBe(profile.id)
   })
 
   const posixIt = process.platform === 'win32' ? it.skip : it

@@ -21,9 +21,6 @@ function setTeamKeepAwakeFlag(allowed: boolean | undefined): void {
   const profile = { ...createDefaultLocalOrcaProfile(1), cloud }
   const finish = initializeActiveTeamProfile(ROOT, profile)
   finish({
-    accessToken: 'access',
-    refreshToken: 'refresh',
-    expiresAt: 2,
     identity: cloud,
     capabilities: {
       flags: {

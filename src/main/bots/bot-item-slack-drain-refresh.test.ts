@@ -8,17 +8,13 @@ import {
   CONNECTOR_ITEM_ASK_CARD_FEATURE,
   CONNECTOR_ITEM_ASK_CARD_REFRESH_FEATURE
 } from '../../shared/connector-cloud-features'
-import {
+import type {
   ConnectorItemAskSyncResponse,
-  type ConnectorItemAskSyncRequest
+  ConnectorItemAskSyncRequest
 } from '../../shared/connector-item-ask-contract'
-import { CONNECTOR_PATHS } from '../../shared/connectors/connector-cloud-paths'
 import type { ExternalConversationLink } from '../../shared/connectors/external-conversation-link'
-import { ConnectorCloud } from '../connector-cloud/connector-cloud'
 import type { ConnectorResult } from '../connector-cloud/connector-cloud-request'
 import { ConnectorTurnEvents } from '../connector-cloud/connector-turn-events'
-import { FakeConnectorCloud } from '../connector-cloud/fake-connector-cloud.test-fixture'
-import { fakeMachine, fakeSeam } from '../connector-cloud/fake-connector-seam.test-fixture'
 import { BotItemSlackDrain, type BotItemSlackDrainDeps } from './bot-item-slack-drain'
 import { SLACK_ITEM_ASK_REFRESH_INTERVAL_MS } from './bot-item-slack-drain-refresh'
 import type { BotItemSlackOrigin } from './bot-item-slack-origin'
@@ -256,121 +252,6 @@ describe('Slack question-card refresh and close metadata', () => {
     expect(openRefreshes).toHaveLength(2)
 
     drain.dispose()
-    store.dispose()
-  })
-
-  it('wires poll refillItemAsks: true through ConnectorCloud and ConnectorPollClient', async () => {
-    vi.useFakeTimers({
-      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'],
-      now: 1_800_000_000_000
-    })
-    const { dir, store } = openDb()
-    const card = addAskedItem(store, 'Refill card', 'Approve deploy?', 1_000)
-    store.ackSlackIntent(card.uid, card.cycle, 1)
-
-    const fake = new FakeConnectorCloud()
-    fake.signedIn.add(ORIGIN.accountId)
-    fake.features = [CONNECTOR_ITEM_ASK_CARD_FEATURE, CONNECTOR_ITEM_ASK_CARD_REFRESH_FEATURE]
-
-    const wireItemAsks: ConnectorItemAskSyncRequest[] = []
-    const cloudFetch: typeof globalThis.fetch = async (input, init) => {
-      const url = new URL(String(input))
-      if (url.pathname === CONNECTOR_PATHS.itemAsks) {
-        const parsed = CloudItemAskSyncRequestSchema.safeParse(
-          JSON.parse(String(init?.body ?? 'null'))
-        )
-        if (!parsed.success) {
-          return Response.json({ error: 'invalid_request' }, { status: 400 })
-        }
-        wireItemAsks.push(parsed.data)
-        return Response.json(
-          {
-            status: 'posted',
-            cycle: parsed.data.cycle,
-            revision: parsed.data.revision,
-            receiptId: `item-ask:${ORIGIN.hostId}:${parsed.data.botId}:${parsed.data.itemUid}:${parsed.data.cycle}`
-          },
-          { status: 200 }
-        )
-      }
-      return await fake.fetch(input, init)
-    }
-
-    const seam = fakeSeam()
-    const machine = fakeMachine(() => seam)
-    machine.itemAnswer = async () => ({ outcome: 'accepted' })
-    machine.itemAskCardsEnabled = () => true
-
-    let drain!: BotItemSlackDrain
-    const cloud = new ConnectorCloud({
-      userDataPath: dir,
-      origin: fake.origin,
-      machine: { ...machine, helloAnswered: () => drain.onHello() },
-      account: () => ORIGIN.accountId,
-      isFenced: () => false,
-      mintFor: (account) => fake.mintFor(account),
-      fetchImpl: cloudFetch,
-      onRefillItemAsks: () => drain.refreshOpenCards()
-    })
-
-    drain = new BotItemSlackDrain({
-      enabled: () => true,
-      existingStore: async () => remoteOf(store),
-      accountId: () => cloud.signedInAccount(),
-      hostId: () => ORIGIN.hostId,
-      cloudFeatures: () => cloud.cloudFeatures(),
-      hasActiveHello: () => cloud.hasActiveHello(),
-      bot: (id) =>
-        id === BOT.botId
-          ? { id, paused: false, notifications: { needsPermission: true } }
-          : undefined,
-      linkOfChat: async () => LIVE_LINK,
-      sync: async (request, signal) =>
-        await cloud.call(CONNECTOR_PATHS.itemAsks, request, ConnectorItemAskSyncResponse, {
-          signal,
-          timeoutMs: 30_000
-        }),
-      note: async () => {},
-      warn: () => {}
-    })
-
-    const settle = async (ms = 0) => {
-      for (let i = 0; i < 40; i++) {
-        await vi.advanceTimersByTimeAsync(ms / 40)
-      }
-    }
-
-    cloud.connect()
-    await settle()
-    expect(fake.hellos[0]).toMatchObject({
-      features: expect.arrayContaining([
-        CONNECTOR_ITEM_ASK_CARD_FEATURE,
-        CONNECTOR_ITEM_ASK_CARD_REFRESH_FEATURE
-      ])
-    })
-    expect(wireItemAsks).toHaveLength(1)
-
-    wireItemAsks.length = 0
-    fake.answerPoll({
-      status: 200,
-      body: {
-        v: 1,
-        serverNow: 1_800_000_001_000,
-        holdMs: 50_000,
-        deliveries: [],
-        refillItemAsks: true
-      }
-    })
-    await settle()
-    expect(wireItemAsks).toHaveLength(1)
-    expect(wireItemAsks[0]).toMatchObject({
-      itemUid: card.uid,
-      state: 'open',
-      refresh: true
-    })
-
-    drain.dispose()
-    cloud.signOutStarted()
     store.dispose()
   })
 

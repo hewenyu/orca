@@ -9,7 +9,7 @@ import {
   onStream,
   sendStream,
   streamListenerCount
-} from '../../usage/backend-port-client'
+} from '../../backend/backend-port-client'
 import { subscribeToIpc } from '../subscribe-to-ipc'
 
 let dispatcherReadySent = false

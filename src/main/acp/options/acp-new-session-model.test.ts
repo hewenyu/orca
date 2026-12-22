@@ -214,7 +214,7 @@ describe('a new Antigravity chat and the model in agy settings.json', () => {
     expect(JSON.parse(resumeCursor ?? '{}').model).toBe('gemini-4-carbon-high')
   })
 
-  it('reads the host settings.json for personal and Enterprise Google sign-in, not API-key or Agent Platform', async () => {
+  it('reads the configured host model on a new agy session', async () => {
     const home = mkdtempSync(join(tmpdir(), 'orca-agy-configured-model-'))
     try {
       mkdirSync(join(home, '.gemini', 'antigravity-cli'), { recursive: true })
@@ -222,11 +222,6 @@ describe('a new Antigravity chat and the model in agy settings.json', () => {
         join(home, '.gemini', 'antigravity-cli', 'settings.json'),
         '{"model":"Gemini 4 Carbon (High)"}'
       )
-      const orcaHome = ANTIGRAVITY_LAUNCH_SPEC.hostBackend.specFor({
-        variable: 'GEMINI_HOME',
-        path: join(home, 'antigravity-agy-chat')
-      })!
-
       const host = await startNewAgyChat({
         host: {
           spec: ANTIGRAVITY_LAUNCH_SPEC,
@@ -234,46 +229,8 @@ describe('a new Antigravity chat and the model in agy settings.json', () => {
           antigravityChatAuth: { method: 'oauth-personal' }
         }
       })
-      const enterprise = await startNewAgyChat({
-        host: {
-          spec: orcaHome,
-          home,
-          antigravityChatAuth: {
-            method: 'oauth-business',
-            gcpProject: 'enterprise-proj',
-            gcpLocation: 'us-central1'
-          }
-        }
-      })
-      const keyed = await startNewAgyChat({
-        host: { spec: orcaHome, home, antigravityChatAuth: { method: 'gemini-api-key' } }
-      })
-      const agentPlatform = await startNewAgyChat({
-        host: {
-          spec: orcaHome,
-          home,
-          antigravityChatAuth: {
-            method: 'agent-platform',
-            gcpProject: 'enterprise-proj',
-            gcpLocation: 'us-central1'
-          }
-        }
-      })
-      const hostKeyOverride = await startNewAgyChat({
-        host: {
-          spec: ANTIGRAVITY_LAUNCH_SPEC,
-          home,
-          antigravityChatAuth: { method: 'gemini-api-key' }
-        }
-      })
-
       expect(host.writes).toEqual(['model=gemini-4-carbon', 'thought_level=high'])
-      expect(enterprise.writes).toEqual(['model=gemini-4-carbon', 'thought_level=high'])
-      expect(JSON.parse(enterprise.resumeCursor ?? '{}').model).toBe('gemini-4-carbon-high')
-      expect(keyed.writes).toEqual([])
-      expect(JSON.parse(keyed.resumeCursor ?? '{}').model).toBe('gemini-3.1-pro-low')
-      expect(agentPlatform.writes).toEqual([])
-      expect(hostKeyOverride.writes).toEqual([])
+      expect(JSON.parse(host.resumeCursor ?? '{}').model).toBe('gemini-4-carbon-high')
     } finally {
       rmSync(home, { recursive: true, force: true })
     }

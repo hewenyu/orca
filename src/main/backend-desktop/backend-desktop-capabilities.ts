@@ -6,13 +6,6 @@ import {
   type WebFrameMain
 } from 'electron'
 import { pathToFileURL } from 'node:url'
-import { agentTokenUsageDailySchema } from '../../shared/telemetry/schemas/telemetry-agent-token-usage-schema'
-import { claudeProfileTranscriptDirs } from '../claude-usage/transcript-file-discovery'
-import { managedOpenCodeAccountDataDirs } from '../opencode/accounts/opencode-managed-account-data-dirs'
-import { readUsageWorktreeCatalog } from '../usage/worktree-attribution/usage-worktree-metadata'
-import { isTelemetryEnabled } from '../telemetry/client'
-import { captureAgentTokenUsageDaily } from '../telemetry/agent-token-usage-capture'
-import type { UsageWorktreeSource } from '../usage/worktree-attribution/usage-worktree-metadata'
 import { windowOfSender } from '../window/app-window-registry'
 import { desktopRendererHtmlPath } from '../window/desktop-bundle-paths'
 import { isRendererDocumentNavigation } from '../window/security/renderer-document-navigation'
@@ -25,9 +18,7 @@ import {
   BACKEND_RUNTIME_CORE_IPC_HOST_METHOD,
   BACKEND_RUNTIME_STREAM_EVENT_METHOD
 } from '../../shared/backend/backend-runtime-contract'
-import { DESKTOP_JIRA_HTTP_FETCH_METHOD } from '../../shared/backend/desktop-http-contract'
 import { createDesktopSecretsHost, type DesktopSecretsHost } from '../host/desktop-secrets-host'
-import { relayDesktopHttpFetch } from '../host/desktop-http-relay'
 import type {
   BackendConnectionPurpose,
   BackendDocumentRole,
@@ -69,38 +60,16 @@ export function listBackendWindows(trustedOnly: boolean): WebContents[] {
 }
 
 export function createBackendDesktopCapabilities(
-  store: UsageWorktreeSource | null,
   secretsHost: DesktopSecretsHost = createDesktopSecretsHost(),
   onRuntimeControl?: (method: string, params: unknown) => Promise<unknown>
 ): (method: string, params: unknown, signal: AbortSignal) => Promise<unknown> {
-  return async (method, params, signal) => {
+  return async (method, params) => {
     if (
       (method === BACKEND_RUNTIME_STREAM_EVENT_METHOD ||
         method === BACKEND_RUNTIME_CORE_IPC_HOST_METHOD) &&
       onRuntimeControl
     ) {
       return onRuntimeControl(method, params)
-    }
-    if (method === 'usage.catalog') {
-      if (!store) {
-        throw new Error('Usage catalog is owned by the backend runtime.')
-      }
-      return readUsageWorktreeCatalog(store)
-    }
-    if (method === 'usage.claudeProfileDirs') {
-      return claudeProfileTranscriptDirs()
-    }
-    if (method === 'usage.openCodeAccountDataDirs') {
-      return managedOpenCodeAccountDataDirs()
-    }
-    if (method === 'usage.telemetry.enabled') {
-      return isTelemetryEnabled()
-    }
-    if (method === 'usage.telemetry.captureDaily') {
-      return captureAgentTokenUsageDaily(agentTokenUsageDailySchema.parse(params))
-    }
-    if (method === DESKTOP_JIRA_HTTP_FETCH_METHOD) {
-      return relayDesktopHttpFetch(params, signal)
     }
     if (method === DESKTOP_SECRETS_STATUS_METHOD) {
       return secretsHost.status()
@@ -148,7 +117,7 @@ export function admitBackendPortRequest(
     entry.window.webContents !== sender ||
     role !== (entry.trust === 'full' ? 'main' : entry.kind === 'space' ? 'space' : 'popout')
   ) {
-    throw new Error('This document cannot connect to Orca.')
+    throw new Error('This document cannot connect to Yueban IDE.')
   }
   const { webContentsId, windowKey, trust } = entry
   return {
@@ -161,31 +130,6 @@ export function admitBackendPortRequest(
     windowKey,
     trust,
     isRegistered: () => windowOfSender(sender) === entry && backendDocumentRole(sender) === role
-  }
-}
-
-export const BACKEND_IDLE_STOP_MS = 2 * 60_000
-
-/** Schedules one-shot idle teardown when no renderer documents or control calls remain. */
-export class BackendIdleStopTimer {
-  private timer: ReturnType<typeof setTimeout> | undefined
-
-  constructor(private readonly delayMs = BACKEND_IDLE_STOP_MS) {}
-
-  schedule(onIdle: () => void): void {
-    this.clear()
-    this.timer = setTimeout(() => {
-      this.timer = undefined
-      onIdle()
-    }, this.delayMs)
-    this.timer.unref?.()
-  }
-
-  clear(): void {
-    if (this.timer !== undefined) {
-      clearTimeout(this.timer)
-      this.timer = undefined
-    }
   }
 }
 
@@ -259,7 +203,7 @@ export type BackendChildMessage = {
 
 export function isBackendReadyMessage(
   message: BackendChildMessage,
-  requiredCapabilities: readonly string[] = ['usage']
+  requiredCapabilities: readonly string[] = ['runtime']
 ): message is BackendChildMessage & { incarnation: string } {
   return (
     message.type === 'ready' &&

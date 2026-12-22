@@ -1,8 +1,7 @@
-import { realpath, stat } from 'node:fs/promises'
-import { isAbsolute, join } from 'node:path'
+import { stat } from 'node:fs/promises'
+import { isAbsolute } from 'node:path'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import { agentSessionProviderHandleChainHead } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
-import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { findCodexThreadRollout } from '../../../codex/history/rollouts/codex-store-rollout'
 import { agentSessionPinnedLaunchDirectory } from '../records/agent-session-record-launch-directory'
 import { structuredAgentRuntimeMetadata } from '../installation/structured-agent-runtime-metadata'
@@ -111,31 +110,8 @@ export async function structuredSessionRecoveryOptions(
     if (!transcriptPath) {
       return { canSwitchAccount: false }
     }
-    if (assertCurrent) {
-      assertCurrent()
-      return { canSwitchAccount: false, transcriptPath }
-    }
-    const router = getClaudeProfileRouter()
-    let canSwitchAccount = false
-    if (
-      router &&
-      record.provider === 'claude' &&
-      record.location.wslDistro === null &&
-      metadata.launchFollowsSelection?.()
-    ) {
-      try {
-        const roots = await Promise.all(
-          [
-            store,
-            ...(await router.accountSelectionHomes(launchEnv)).map((home) => join(home, 'projects'))
-          ].map((root) => realpath(root))
-        )
-        canSwitchAccount = roots.every((root) => root === roots[0])
-      } catch {
-        canSwitchAccount = false
-      }
-    }
-    return { canSwitchAccount, transcriptPath }
+    assertCurrent?.()
+    return { canSwitchAccount: false, transcriptPath }
   } catch (error) {
     console.warn('Could not read chat recovery options', error)
     return { canSwitchAccount: false }

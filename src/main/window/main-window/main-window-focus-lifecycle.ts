@@ -5,7 +5,6 @@ import { createLowCommitOomRecoveryGate } from '../../crash-reporting/recovery/l
 import { installLazyEditableContextMenu } from '../editing/lazy-editable-context-menu'
 import { installRendererFocusMirror } from '../renderer-focus-mirror'
 import type { CreateMainWindowOptions, MainWindowLoadObserver } from './main-window-contracts'
-import { installBrowserClientPagesWhenHubLoads } from '../../browser/hub/browser-hub-loader'
 import { registerRendererDocumentNavigation } from '../security/renderer-document-navigation'
 import { createLazyRendererRecoveryReloadWatchdog } from '../renderer-recovery/lazy-renderer-recovery-reload-watchdog'
 import { createRendererLaunchFailureBackoff } from '../renderer-recovery/renderer-launch-failure-backoff'
@@ -52,7 +51,6 @@ export function installMainWindowFocusLifecycle(args: {
     focusMirror.reset()
   }
   let rendererProcessGone = false
-  installBrowserClientPagesWhenHubLoads(rendererWebContents, { primary: true })
   registerRendererDocumentNavigation(rendererWebContents, () => {
     resetAllFocus()
   })

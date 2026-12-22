@@ -4,8 +4,6 @@
 1 src/renderer/src/components/automations/runs/AutomationRunsDashboard.tsx
 1 src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanelControls.tsx
 1 src/renderer/src/components/right-sidebar/source-control/ai/SourceControlAgentActionDialogForm.tsx
-1 src/renderer/src/components/settings/browser/profiles/BrowserSessionCookiesSection.tsx
-1 src/renderer/src/components/settings/browser/routing/BrowserSshWorkspaceRoutingSetting.tsx
 1 src/renderer/src/components/settings/quick-commands/QuickCommandsToolbar.tsx
 1 src/renderer/src/components/sidebar/host-admission/ssh/AddRemoteHostSshConfigPicker.tsx
 4 src/renderer/src/components/status-bar/host-connections/SshStatusSegment.tsx

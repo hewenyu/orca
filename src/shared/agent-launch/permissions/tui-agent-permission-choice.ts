@@ -1,5 +1,6 @@
 import { agentChatPermissionModes } from './agent-chat-permission-support'
 import type { AgentChatPermissionMode } from './agent-chat-permission-mode'
+import { isLocalAgent } from '../catalog/local-agents'
 import { isTuiAgent, TUI_AGENT_CONFIG } from '../catalog/tui-agent-config'
 import {
   AUTO_TUI_AGENT_ARGS,
@@ -103,6 +104,9 @@ export function agentPermissionChoices(agent: TuiAgent): readonly AgentPermissio
 export const PERMISSION_CHOICE_AGENTS: readonly TuiAgent[] = Object.keys(TUI_AGENT_CONFIG).filter(
   (agent): agent is TuiAgent => isTuiAgent(agent) && agentPermissionChoices(agent).length > 1
 )
+
+// Old settings may contain other IDs. Never offer them for new launches or overrides.
+export const LOCAL_PERMISSION_CHOICE_AGENTS = PERMISSION_CHOICE_AGENTS.filter(isLocalAgent)
 
 export type AgentPermissionSettings = AgentPermissionGlobalSettings
 

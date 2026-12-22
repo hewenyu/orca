@@ -156,7 +156,7 @@ async function runMove(sc: string) {
     const lim = { fence: oldFence, resetsAt: hostData.HOST_TEST_NOW + 60_000 }
     const addLimit = () => appendUsageLimitedTurn(rig.journal(), lim)
     const handBack = (waitNull = false) => moveRig.handBack(server, waitNull)
-    const expectMoved = async (sentId: string, accept = true) => {
+    const expectReopened = async (sentId: string, accept = true) => {
       const exp = { route: 'managed', accountId: 'B', accountHome: cHome(B) }
       const params = expect.objectContaining({ threadId: thread, clientUserMessageId: sentId })
       await ev(() => {
@@ -164,7 +164,8 @@ async function runMove(sc: string) {
         eq(payloads(relays()[1], 'turn/start'), [{ method: 'turn/start', params }])
       })
       const moved = [codexPooledRunOf(S)?.workload !== oldW, record().lease.runtimeFence > oldFence]
-      eq([await readFile(rollout(B), 'utf8'), ...moved], [contents, true, true])
+      await noB()
+      eq([await readFile(rollout(A), 'utf8'), ...moved], [contents, true, true])
       await (accept && st(sentId, 'accepted'))
     }
     const waitFallback = async (sendFn: () => Promise<string>, u: PromiseWithResolvers<void>) => {
@@ -185,7 +186,7 @@ async function runMove(sc: string) {
         eq([relays().length, server.exited], [1, false])
         eq((closed(thread), await closingsMod.waitForConfirmedCodexThreadUnload(thread)), false)
         await rejNoB(await sendLim())
-        return await (closed(h), expectMoved(await sendLim()))
+        return await (closed(h), expectReopened(await sendLim()))
       }
       await ((state.home = B), handBack(true))
       if (sc === 'opener') {
@@ -202,7 +203,7 @@ async function runMove(sc: string) {
         relayPatch = { ...ENDED, treeCloseUnproven: true, treeCloseRetryable: true }
         await rejNoB(await sendCont())
         eq([codexPooledRunOf(S), relays().length], [old, 1])
-        return await ((relayPatch = ENDED), expectMoved(await sendCont()))
+        return await ((relayPatch = ENDED), expectReopened(await sendCont()))
       }
       if (defU || notL) {
         const unsubs = [defer(), defer()]
@@ -210,12 +211,12 @@ async function runMove(sc: string) {
         const status = notL ? 'notLoaded' : 'unsubscribed'
         mockReads(a, () => [thread], { onUnsub: () => (unsubs[calls++]?.resolve(), { status }) })
         if (notL) {
-          return await expectMoved(await sendCont())
+          return await expectReopened(await sendCont())
         }
         await waitFallback(sendCont, unsubs[0]!)
         const id2 = (eq(relays().length, 1), await sendCont())
         await settled(unsubs[1]!.promise)
-        return await (closed(thread, relays()[0]!), expectMoved(id2))
+        return await (closed(thread, relays()[0]!), expectReopened(id2))
       }
       const [rk, idle] = [vi.spyOn(pool.kept, 'serverForDelete'), pool['idleTimers'].size]
       await rejCode(pool.preparePlacedRun(S, target, nonQ, thread), 'held-by-other')
@@ -284,7 +285,7 @@ async function runMove(sc: string) {
     } else {
       retry.resolve(true)
     }
-    await expectMoved(sentId, false)
+    await expectReopened(sentId, false)
     const late = { method: 'thread/unsubscribe', params: { threadId: 'late-helper' } }
     await (delW
       ? eq([sweeps, endWrites], [1, 2])
@@ -299,4 +300,8 @@ async function runMove(sc: string) {
 
 const cases = ['delayed-sweep', 'persistent', 'delayed-write', 'opener', 'unproven', 'ordinary']
 const more = ['deferred', 'not-loaded', ...(process.platform === 'linux' ? ['detached'] : [])]
-itShared.each([...cases, ...more])('moves a limited chat after workload ends (%s)', runMove, 15000)
+itShared.each([...cases, ...more])(
+  'waits for workload release without copying CLI history (%s)',
+  runMove,
+  15000
+)

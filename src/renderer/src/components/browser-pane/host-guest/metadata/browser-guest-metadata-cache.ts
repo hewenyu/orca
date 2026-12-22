@@ -86,7 +86,7 @@ function refreshGuest(id: number, browserPageId: string): void {
     return
   }
   const request = Promise.resolve()
-    .then(() => window.api.browser.getGuestMetadata({ browserPageId, webContentsId: id }))
+    .then(() => window.api.browser?.getGuestMetadata({ browserPageId, webContentsId: id }))
     .then((received) => {
       const state = received ? redactBrowserMetadata(received) : received
       if (initialReads.get(id) !== request) {

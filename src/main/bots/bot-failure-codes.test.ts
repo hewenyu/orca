@@ -23,14 +23,9 @@ const english = (_key: string, fallback: string, values?: Record<string, unknown
   )
 
 describe('bot failure codes', () => {
-  it('ships every code in the desktop and phone English catalogs, word for word', () => {
-    for (const catalog of [
-      'src/renderer/src/i18n/locales/en.json',
-      'mobile/src/i18n/locales/en.json'
-    ]) {
-      const en = JSON.parse(readFileSync(join(ROOT, catalog), 'utf8'))
-      expect(en.bots.failures).toEqual(BOT_FAILURE_COPY)
-    }
+  it('ships every code in the desktop English catalog, word for word', () => {
+    const en = JSON.parse(readFileSync(join(ROOT, 'src/renderer/src/i18n/locales/en.json'), 'utf8'))
+    expect(en.bots.failures).toEqual(BOT_FAILURE_COPY)
   })
 
   it('keeps the English main sent before codes', () => {
@@ -85,12 +80,12 @@ describe('bot failure codes', () => {
       'Choose a current room member in Room replies.'
     )
     expect(automationRunFailure('botPaused', { bot: 'Ada' })).toEqual({
-      error: 'Ada is paused, so Orca skipped this run.',
+      error: 'Ada is paused, so Yueban IDE skipped this run.',
       errorCode: 'botPaused',
       errorParams: { bot: 'Ada' }
     })
     expect(automationRunFailure('botsOff').error).toBe(
-      'Bots are turned off in Settings, so Orca skipped this run.'
+      'Bots are turned off in Settings, so Yueban IDE skipped this run.'
     )
   })
 
@@ -117,6 +112,6 @@ describe('bot failure codes', () => {
       code: 'tidyUpAllSkipped' satisfies BotFailureCode,
       params: { detail: 'line 3 is a decision' }
     })
-    expect(botRunFailure('Something a newer Orca wrote.')).toBeUndefined()
+    expect(botRunFailure('Something a newer Yueban IDE wrote.')).toBeUndefined()
   })
 })

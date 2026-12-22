@@ -3,12 +3,10 @@ import { requireLegacyAgentSessionAccountHome } from '../../../../shared/agent-s
 import { resolveTuiAgentLaunchEnv } from '../../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import { overlayEnvironmentVariables } from '../../../../shared/shell/launch/environment-overlay'
 import { acpLaunchSpecFor } from '../../../acp/launch/acp-launch-registry'
-import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import {
   claudeConfigDirEnvPatch,
   withoutInheritedClaudeConfigDir
 } from '../../../claude/structured/launch/claude-config-dir-pin'
-import { resolveClaudeStructuredLaunchHome } from '../../../claude/structured/launch/claude-structured-launch-home'
 import type { CommitMessageGenerationTarget } from '../../../text-generation/source-control-text-generation-types'
 
 /** Default naming follows the native account binding; explicit recipes retain CLI routing. */
@@ -36,8 +34,7 @@ export async function chatNamingAgentTarget(
       resolveTuiAgentLaunchEnv('claude', settings),
       process.platform
     )
-    const path = await resolveClaudeStructuredLaunchHome(getClaudeProfileRouter(), env, home.path)
-    const patch = claudeConfigDirEnvPatch(path, { env })
+    const patch = claudeConfigDirEnvPatch(home.path, { env })
     return { kind: 'local', cwd, env: { CLAUDE_CONFIG_DIR: undefined, ...env, ...patch } }
   }
   return { kind: 'local', cwd, env: { ...env, [home.variable]: home.path } }

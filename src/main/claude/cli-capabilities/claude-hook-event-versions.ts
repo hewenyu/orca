@@ -85,10 +85,6 @@ export function claudeKnowsHookEvent(
   return claudeKnowsSince(version, CLAUDE_HOOK_EVENT_FIRST_VERSIONS[eventName])
 }
 
-export function claudeKnowsStatusLine(version: string | null | undefined): boolean {
-  return claudeKnowsSince(version, CLAUDE_STATUS_LINE_FIRST_VERSION)
-}
-
 export function claudeLoadsCustomThemes(version: string | null | undefined): boolean {
   return claudeVersionReaches(version, CLAUDE_CUSTOM_THEME_FIRST_VERSION)
 }

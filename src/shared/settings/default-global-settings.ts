@@ -1,3 +1,4 @@
+import { TASK_PROVIDERS } from '../work-items/task-providers'
 import type { GlobalSettings } from './global-settings-types'
 import { DEFAULT_EXPERIMENTAL_SETTINGS } from './default-experimental-settings'
 import { DEFAULT_LINK_OPENING_SETTINGS } from './default-link-opening-settings'
@@ -6,7 +7,6 @@ import type { NotificationSettings } from '../notifications/notification-setting
 import type { VoiceSettings } from '../speech/speech-types'
 import { DEFAULT_TERMINAL_FONT_WEIGHT_BOLD } from '../terminal/appearance/terminal-fonts'
 import { getDefaultTerminalQuickCommands } from '../terminal/quick-commands/terminal-quick-commands'
-import { TASK_PROVIDERS } from '../work-items/task-providers'
 import * as sourceControlAiSettings from '../source-control/ai/settings/source-control-ai-settings'
 import { DEFAULT_APP_ICON_ID } from '../app-lifecycle/identity/app-icon'
 import { DEFAULT_OPEN_IN_APPLICATIONS } from '../editor/launch/open-in-applications'
@@ -167,7 +167,7 @@ export function buildDefaultSettings(args: {
     showAutomationsButton: true,
     artifactsEnabled: true,
     // New profiles only; stored profiles without the key load as false (normalizeLoadedGlobalSettings).
-    artifactSharingEnabled: true,
+    artifactSharingEnabled: false,
     agentSkillSharingEnabled: false,
     nestedWorkerMaxDepth: NESTED_WORKER_MAX_DEPTH_DEFAULT,
     nestedWorkerMaxDepthDefaultedToFour: true,
@@ -251,7 +251,7 @@ export function buildDefaultSettings(args: {
     minimaxEndpoint: 'overseas',
     zcodePlanSite: 'zai',
     geminiCliOAuthEnabled: false,
-    claudeOAuthUsageEnabled: true,
+    claudeOAuthUsageEnabled: false,
     agentCmdOverrides: {},
     // Arguments hold only the user's own text; the permission flag comes from the choice below.
     agentDefaultArgs: {},
@@ -260,7 +260,7 @@ export function buildDefaultSettings(args: {
     agentYoloDefaultsMigrated: true,
     agentPermissionDefault: 'full-access',
     agentPermissionOverrides: {},
-    agentStatusHooksEnabled: true,
+    agentStatusHooksEnabled: false,
     claudeSubagentNavigationEnabled: true,
     agentWorkspaceTrustEnabled: true,
     agentWorkspaceTrustExistingReposMigrated: true,
@@ -277,7 +277,7 @@ export function buildDefaultSettings(args: {
     terminalJISYenToBackslash: false,
     experimentalMobile: false,
     mobileEmulatorEnabled: true,
-    botsEnabled: true,
+    botsEnabled: false,
     mobileEmulatorDefaultDeviceUdid: null,
     androidSdkPath: null,
     mobileEmulatorAndroidClipboardSync: true,

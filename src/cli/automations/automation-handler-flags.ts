@@ -3,13 +3,12 @@ import {
   normalizeTaskSourceContext,
   type TaskSourceContext
 } from '../../shared/work-items/task-source-context'
+import { isLocalAgent } from '../../shared/agent-launch/catalog/local-agents'
 import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 import { buildAutomationRrule } from '../../shared/automations/scheduling/automation-schedule-occurrences'
 import { getAutomationScheduleInputError } from '../../shared/automations/scheduling/automation-schedule-parsing'
 import { canonicalAutomationSchedule } from '../../shared/automations/scheduling/automation-schedule-canonical-form'
-import { EVENT_ONLY_SCHEDULE } from '../../shared/automation-event-triggers'
 import { TRIGGER_REFUSAL_HINTS } from '../specs/automation-trigger-hints'
-import { isTuiAgent } from '../../shared/agent-launch/catalog/tui-agent-config'
 import {
   getOptionalStringFlag,
   getOptionalStringFlagAllowingEmpty,
@@ -72,7 +71,7 @@ function getOptionalDayFlag(flags: Map<string, string | boolean>): number | unde
 
 export function getProviderFlag(flags: Map<string, string | boolean>): TuiAgent {
   const provider = getRequiredStringFlag(flags, 'provider')
-  if (!isTuiAgent(provider)) {
+  if (!isLocalAgent(provider)) {
     throw new RuntimeClientError('invalid_argument', `Unknown provider: ${provider}`)
   }
   return provider
@@ -85,7 +84,7 @@ export function getOptionalProviderFlag(
   if (provider === undefined) {
     return undefined
   }
-  if (!isTuiAgent(provider)) {
+  if (!isLocalAgent(provider)) {
     throw new RuntimeClientError('invalid_argument', `Unknown provider: ${provider}`)
   }
   return provider
@@ -116,8 +115,7 @@ function parseTimeFlag(value: string): { hour: number; minute: number } {
 }
 
 export function getScheduleFlag(
-  flags: Map<string, string | boolean>,
-  { allowEventOnly = false }: { allowEventOnly?: boolean } = {}
+  flags: Map<string, string | boolean>
 ): { rrule: string; dtstart: number } | undefined {
   const trigger = getOptionalStringFlag(flags, 'trigger')
   const schedule = getOptionalStringFlag(flags, 'schedule')
@@ -137,12 +135,6 @@ export function getScheduleFlag(
       )
     }
     return undefined
-  }
-  if (allowEventOnly && raw === 'none') {
-    if (getScheduleModifierFlag(flags)) {
-      throw new RuntimeClientError('invalid_argument', '--time and --day need a schedule')
-    }
-    return { ...EVENT_ONLY_SCHEDULE }
   }
   if (raw === 'manual') {
     throw new RuntimeClientError(

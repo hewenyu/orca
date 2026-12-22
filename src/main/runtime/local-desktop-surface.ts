@@ -1,5 +1,23 @@
 const omittedFamilies = new Set([
   'accounts',
+  'artifacts',
+  'bots',
+  'botShare',
+  'sharedBots',
+  'connector',
+  'connectors',
+  'orcaAccount',
+  'agentCliUpdate',
+  'updater',
+  'usage',
+  'google',
+  'bitbucket',
+  'linear',
+  'jira',
+  'composio',
+  'slack',
+  'lark',
+  'webhooks',
   'mcpServers',
   'agentTeams',
   'browser',
@@ -15,7 +33,10 @@ const omittedFamilies = new Set([
 ])
 
 const omittedMethods = new Set([
+  'github.listBindableAccounts',
+  'github.validateAccountBinding',
   'agent.send',
+  'worktree.releaseBotHome',
   'agentSession.accountUsage',
   'agentSession.signInEnv',
   'agentSession.cancelUsageLimitContinue',
@@ -34,14 +55,21 @@ const omittedMethods = new Set([
   'sidebarInputs.pairedServerRows'
 ])
 
+const localSkills = new Set([
+  'skills.discover',
+  'skills.previewDelete',
+  'skills.delete',
+  'skills.planBundledOrca',
+  'skills.executeBundledOrca',
+  'skills.autoUpdateBundledOrca'
+])
+
 export function localDesktopMethodAvailable(name: string): boolean {
   return (
     !omittedFamilies.has(name.split('.', 1)[0]) &&
     !omittedMethods.has(name) &&
     !name.startsWith('agentSession.mcp') &&
-    !name.startsWith('bots.groups.') &&
-    !name.startsWith('bots.tools.') &&
-    !name.startsWith('orcaAccount.signIn.')
+    (!name.startsWith('skills.') || localSkills.has(name))
   )
 }
 
@@ -58,7 +86,11 @@ const omittedCapabilityPrefixes = [
   'agent.launch.dsh-',
   'remote-runtime',
   'remote-server',
-  'orca-account.server-sign-in',
+  'orca-account.',
+  'agent-cli-',
+  'session.tabs.qoderOwnedCreate',
+  'github.account-expectation',
+  'usage.',
   'bots.share-paired',
   'bots.group-',
   'bots.tools-',
@@ -78,7 +110,7 @@ export function localDesktopCapability(name: string): boolean {
     !/^agent-session\.(?:structured\.)?(?:copilot|kimi|cursor|opencode2|muse|dsh|kiro|hermes|qoder(?:-cn)?|qwen-code|codebuddy|zcode|gemini)-resume\./.test(
       name
     ) &&
-    !/(?:^|\.)mobile(?:[.-]|$)/.test(name) &&
+    !/(?:^|\.)(?:mobile|phone)(?:[.-]|$)/.test(name) &&
     !omittedCapabilityPrefixes.some((prefix) => name.startsWith(prefix))
   )
 }

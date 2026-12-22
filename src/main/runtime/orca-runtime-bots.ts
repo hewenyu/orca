@@ -5,7 +5,6 @@ import type { AgentStatusOrchestrationContext } from '../../shared/agent-status/
 import type { BotAccessRequestWatch } from '../bots/bot-access-request-watch'
 import type { ConnectorGitHubInstallations } from '../connector-cloud/connector-github-installations'
 import type { InstalledTelegramHost, TelegramHostService } from '../telegram/telegram-host-install'
-import type { IMessageHost } from '../imessage/imessage-host'
 import type { InstalledLarkHost, LarkHostService } from '../lark/lark-host-install'
 import { BotChangeNotices } from '../bots/bot-change-notices'
 import { deleteAutomationsOfBot } from '../bots/bot-automations-removal'
@@ -20,15 +19,10 @@ import { botsRootFolder, localBotHomeFilesystem } from '../bots/bot-home'
 import { journaledItemsNotice } from '../bots/bot-memory-journal-runtime'
 import { botMemoryEditorSave } from '../bots/bot-memory-editor-save'
 import { hostSalvageStore } from '../bots/bot-memory-salvage-store'
-import type { BotSharePicksStore } from '../bots/sharing/bot-share-picks-store'
-import type { BotShareDownloadPolicy } from '../bots/sharing/bot-share-receive'
-import type { BotShareService } from '../bots/sharing/bot-share-service'
-import { LazyBotShareServices, type BotShareClientSource } from './orca-runtime-bot-shares'
 import { runtimeBotWork, type BotWorkRuntime } from '../bots/bot-work-runtime'
 import type { WorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import type { WorkspaceLineage } from '../../shared/worktree/lineage-types'
 import { BotsDbWorkerClient } from '../bots/db-worker/bots-db-worker-client'
-import { profileAccountUserId } from '../orca-profiles/profile-account-user-id'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { OrcaRuntimeWithBotTeamShare } from './orca-runtime-bot-team-share'
 import { watchBotSettingsChangeSources } from '../bots/bot-settings-change-sources'
@@ -41,11 +35,6 @@ import { runtimeBotItems } from '../bots/runtime-bot-items'
 import { botItemOfReport } from '../bots/bot-item-report-fact'
 import { botItemOwnerOfMail } from '../bots/bot-item-owner-admission'
 import { UnsettledBotSessions } from '../bots/bot-unsettled-sessions'
-import {
-  diffProjectBoundBotMcpScopes,
-  snapshotProjectBoundBotMcpScopes,
-  type ProjectBoundBotMcpScopesSnapshot
-} from '../bots/bot-project-session-context'
 
 export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
   /** Set at construction (orcad: as its account installs); a profile switch publishes another
@@ -69,10 +58,8 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
   /** Local Feishu/Lark host lifecycle manager; lazily initialized once a bot has a Lark app or setup starts. */
   larkHost: LarkHostService | null = null
   larkHostLifecycle: Omit<InstalledLarkHost, 'stop'> | null = null
-  imessageHost: IMessageHost | null = null
 
   private readonly botWriteListeners = new Set<() => void>()
-  private lastProjectBoundBotMcpScopes: ProjectBoundBotMcpScopesSnapshot | null = null
   readonly unsettledBotSessions = new UnsettledBotSessions()
 
   override beforeEditorSave(path: string): Promise<((saved: string) => void) | null> {
@@ -97,8 +84,6 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
       this.botChatTreeIndex?.botCatalogChanged()
       if (catalogChanged) {
         this.notifyReposChanged()
-      } else {
-        this.syncProjectBoundBotMcpScopesSnapshot()
       }
       this.botWriteListeners.forEach((listener) => listener())
       this.botChangeNotices.changed({ kinds: ['bot'] })
@@ -124,13 +109,8 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
     botsRoot: () => botsRootFolder(),
     slackIconsRoot: () => join(getProfileUserDataPath(), 'bot-slack-icons'),
     filesystem: localBotHomeFilesystem,
-    accountUserId: () =>
-      this.servedOrcaProfileId
-        ? profileAccountUserId(this.servedOrcaProfileId, getProfileUserDataPath())
-        : null,
+    accountUserId: () => null,
     forgetBot: async (botId) => {
-      const pendingPicks = this.botSharePicks()
-      void pendingPicks.then((picks) => picks.forget(botId)).catch(() => undefined)
       this.lookAround.forget(botId)
       this.unsettledBotSessions.forget(botId)
       void this.botWork.forgetBot(botId)
@@ -148,28 +128,6 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
       void this.bots.slackIcons.forget(botId).catch(() => undefined)
     }
   })
-
-  private readonly shareServices = new LazyBotShareServices({
-    listAutomations: () => this.store?.listAutomations?.() ?? [],
-    listRepos: () => this.listRepos()
-  })
-
-  /** Each bot's last published picks on this host; kept apart from the cloud client so a delete
-   *  clears them on a runtime that never shares. */
-  botSharePicks(): Promise<BotSharePicksStore> {
-    return this.shareServices.picks()
-  }
-
-  /** The desktop app hands in its Orca Cloud client and where shared bots download; the headless
-   *  runtime has none. */
-  setBotShareClient(client: BotShareClientSource, download: BotShareDownloadPolicy): void {
-    this.shareServices.setClient(client, download)
-  }
-
-  /** Sharing bots by link, loaded and made on first use (it needs the app's data folder). */
-  botShares(): Promise<BotShareService> {
-    return this.shareServices.service()
-  }
 
   /** The scheduler's per-automation lane once bot automations bind to it; until then nothing runs there. */
   inAutomationLane: <T>(automationId: string, operation: () => Promise<T>) => Promise<T> = (
@@ -277,7 +235,6 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
 
   abstract deleteAutomation(id: string): Promise<{ removed: boolean; id: string }>
   abstract updateAutomations(entries: BotAutomationSync['entries']): BotAutomationSync['results']
-  abstract notifyMcpServersChanged(): void
 
   protected abstract leaveBotGroups(botId: string): Promise<void>
 
@@ -304,37 +261,6 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
   protected readonly stopSettingsChangeSources = watchBotSettingsChangeSources(() =>
     this.botChangeNotices.changed({ kinds: ['settings'] })
   )
-
-  private syncProjectBoundBotMcpScopesSnapshot(): void {
-    if (!this.bots.enabled()) {
-      this.lastProjectBoundBotMcpScopes = null
-      return
-    }
-    this.lastProjectBoundBotMcpScopes = snapshotProjectBoundBotMcpScopes(
-      this.bots.list(),
-      this.store ?? undefined
-    )
-  }
-
-  /** Project/repo catalog changes can shift a project-bound bot's MCP workspace key and checklist exclusions. */
-  notifyProjectBoundBotMcpScopesChanged(): void {
-    if (!this.bots.enabled()) {
-      this.lastProjectBoundBotMcpScopes = null
-      return
-    }
-    const next = snapshotProjectBoundBotMcpScopes(this.bots.list(), this.store ?? undefined)
-    const { changedBotIds, homeKeysChanged } = diffProjectBoundBotMcpScopes(
-      this.lastProjectBoundBotMcpScopes,
-      next
-    )
-    this.lastProjectBoundBotMcpScopes = next
-    if (homeKeysChanged) {
-      this.notifyMcpServersChanged()
-    }
-    if (changedBotIds.length > 0) {
-      this.botChangeNotices.changed({ botIds: changedBotIds, kinds: ['settings'] })
-    }
-  }
 
   notifyBotsChanged = (scope: BotChangeScope = {}): void => this.botChangeNotices.changed(scope)
 

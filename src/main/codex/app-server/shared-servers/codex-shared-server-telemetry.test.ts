@@ -18,7 +18,6 @@ import { RelayedProviderChild } from '../../../provider-relay/relayed-provider-c
 import { spawnCodexAppServerConnection } from '../codex-app-server-connection'
 import { codexAppServerExitFacts } from '../codex-app-server-exit-error'
 import {
-  dedupeCodexSharedServerProblemTelemetry,
   setCodexServerLaunchTelemetry,
   setCodexSharedServerProblemTelemetry,
   type CodexSharedServerProblemFacts,
@@ -353,30 +352,6 @@ describe('shared Codex server isolation and telemetry', () => {
     expect(codexSharedServerProblemFacts(server, 'running').props.server_age).toBe('ge_1h')
     server.keep.serverStartTimeMs = undefined
     expect(codexSharedServerProblemFacts(server, 'running').props).not.toHaveProperty('server_age')
-  })
-
-  it('releases a dedupe reservation when telemetry declines the event', async () => {
-    const authMode = Promise.withResolvers<'unknown'>()
-    const facts = codexSharedServerProblemFacts(null, 'initialize')
-    facts.readAuthMode = () => authMode.promise
-    const attempts: unknown[] = []
-    const report = dedupeCodexSharedServerProblemTelemetry(
-      () => true,
-      (props) => {
-        attempts.push(codexSharedServerProblemSchema.parse(props))
-        return attempts.length > 1
-      }
-    )
-    report('join_failed', facts)
-    report('join_failed', facts)
-    authMode.resolve('unknown')
-    await authMode.promise
-    expect(attempts).toHaveLength(1)
-    report('join_failed', facts)
-    await authMode.promise
-    report('join_failed', facts)
-    await authMode.promise
-    expect(attempts).toHaveLength(2)
   })
 
   it('classifies daemon-stopped relayed exits as relay_stopped instead of exit_code', async () => {

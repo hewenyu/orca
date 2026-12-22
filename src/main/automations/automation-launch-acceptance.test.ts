@@ -51,10 +51,6 @@ vi.mock('../bots/bot-group-turn-reservation', () => ({
   })
 }))
 // The terminal test runs the runtime wiring with its runtime-only parts stubbed.
-vi.mock('./bot-automation-service-wiring', () => ({
-  bindBotAutomations: () => {},
-  botAutomationServiceOptions: () => ({})
-}))
 vi.mock('./terminal-retention/runtime-run-terminal-retention', () => ({
   createRuntimeRunTerminalRetention: () => ({ sweep: async () => {}, drain: async () => {} })
 }))

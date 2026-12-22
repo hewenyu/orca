@@ -31,17 +31,12 @@ export const UNPACKED_MAIN_WORKER_ENTRY_NAMES = [
   'wsl-transcript-fs-process-entry',
   'foreign-sqlite-reader-entry',
   'agent-identity-worker-entry',
-  'imessage-worker-entry',
-  'bots-db-worker-entry',
-  'orchestration-reader-entry',
   'session-search-worker-entry',
   'journal-sql-worker-entry',
   'journal-sql-reader-entry',
   'plugin-host-entry',
-  'browser-extension-native-host-supervisor-entry',
   'computer-sidecar',
-  'parcel-watcher-process-entry',
-  'orcad/orcad-local-serve-selection-entry'
+  'parcel-watcher-process-entry'
 ] as const
 
 export const UNPACKED_MAIN_ENTRY_NAMES = [
@@ -66,8 +61,7 @@ export const LIGHTWEIGHT_WORKER_ENTRY_NAMES = [
   'port-scan-command-worker-entry',
   'workspace-space-scan-worker-entry',
   'worktree-stat-worker-entry',
-  'worker-thread-child-process-entry',
-  'cdp-screenshot-stitch-worker-entry'
+  'worker-thread-child-process-entry'
 ] as const
 
 export const WATCHDOG_WORKER_ENTRY_NAMES = ['main-thread-hang-watchdog-entry'] as const
@@ -85,9 +79,7 @@ export const SESSION_SCANNER_WORKER_ENTRY_NAMES = [
 // Isolate Zod-free unpacked/packed workers from mega CLI/daemon/worker startup bundles
 // so each V8 isolate stays small instead of loading ~4.5 MB of unrelated modules (~35 MB V8 heap).
 export const ZOD_FREE_WORKER_ENTRY_NAMES = [
-  'imessage-worker-entry',
   'agent-identity-worker-entry',
-  'orchestration-reader-entry',
   'worktree-catalog-worker-entry',
   'profile-state-writer-worker-entry',
   'codex-project-trust-worker-entry',
@@ -104,7 +96,6 @@ export const ZOD_FREE_WORKER_ENTRY_NAMES = [
 // Small Zod-using workers isolated from journal/markdown/CLI/daemon startup bundles.
 export const ZOD_LIGHT_WORKER_ENTRY_NAMES = [
   'runtime-environment-store-worker-entry',
-  'bots-db-worker-entry',
   'foreign-sqlite-reader-entry'
 ] as const
 

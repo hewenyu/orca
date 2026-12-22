@@ -2,13 +2,11 @@ import { app, type BrowserWindow, type WebContents } from 'electron'
 import type { BackendChannelLimits } from '../../shared/backend/backend-port-rpc'
 import {
   BACKEND_CONNECTION_CHANGED,
-  type BackendConnectionState,
-  type BackendSupervisorRole
+  type BackendConnectionState
 } from '../../shared/backend/backend-service-contract'
 import { backendDocumentRole } from './backend-desktop-capabilities'
 
 export type BackendSupervisorOptions = {
-  role?: BackendSupervisorRole
   rpcLimits?: BackendChannelLimits
   stallTimeoutMs?: number
   probeTimeoutMs?: number
@@ -23,9 +21,9 @@ export type BackendSupervisorOptions = {
   onRuntimeControl?: (method: string, params: unknown) => Promise<unknown>
 }
 
-export function backendRoleMessages(role: BackendSupervisorRole) {
-  const n = role === 'runtime' ? 'Orca backend' : 'Usage'
-  const a = role === 'runtime' ? 'restarting it' : 'refreshing the usage view'
+export function backendRoleMessages() {
+  const n = 'Yueban IDE backend'
+  const a = 'restarting it'
   return {
     disconnected: `${n} disconnected. Try again after it reconnects.`,
     startFailed: `${n} could not start. Try ${a}.`,
@@ -96,7 +94,6 @@ export function createChildExitWatcher(args: {
 }
 
 export function createConnectionStateTracker(
-  role: BackendSupervisorRole,
   isDesiredRunning: () => boolean,
   broadcast: (connected: boolean, unavailable: boolean) => void,
   listExisting?: () => WebContents[]
@@ -104,7 +101,7 @@ export function createConnectionStateTracker(
   let state: BackendConnectionState = {
     connected: false,
     unavailable: false,
-    phase: role === 'runtime' ? 'starting' : 'stopped',
+    phase: 'starting',
     incarnation: null
   }
   const listeners = new Set<(state: BackendConnectionState) => void>()
@@ -135,12 +132,10 @@ export function createConnectionStateTracker(
   }
   const onWindowCreated = (_event: unknown, win: BrowserWindow): void =>
     attachWindow(win?.webContents)
-  if (role === 'runtime') {
-    app.on('browser-window-created', onWindowCreated)
-    listExisting?.().forEach(
-      (c) => typeof c.on === 'function' && typeof c.once === 'function' && attachWindow(c)
-    )
-  }
+  app.on('browser-window-created', onWindowCreated)
+  listExisting?.().forEach(
+    (c) => typeof c.on === 'function' && typeof c.once === 'function' && attachWindow(c)
+  )
   const update = (next: BackendConnectionState, notifyDocs: boolean): void => {
     const prev = state
     state = next
@@ -170,9 +165,7 @@ export function createConnectionStateTracker(
     },
     update,
     dispose(): void {
-      if (role === 'runtime') {
-        app.off('browser-window-created', onWindowCreated)
-      }
+      app.off('browser-window-created', onWindowCreated)
       Array.from(windowCleanups).forEach((fn) => fn())
       windowCleanups.clear()
       update({ connected: false, unavailable: false, phase: 'stopped', incarnation: null }, false)

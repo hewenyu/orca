@@ -9,7 +9,7 @@ it('acknowledges direct preview output synchronously without allocating promises
   let sent = 0
   const frames = new Set<unknown>()
   const payloads = new Set<unknown>()
-  vi.doMock('../../usage/backend-port-client', () => ({
+  vi.doMock('../../backend/backend-port-client', () => ({
     sendStream: (frame: { p: unknown }) => {
       frames.add(frame)
       payloads.add(frame.p)

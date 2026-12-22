@@ -1,12 +1,13 @@
+import { PRODUCT_HOME_DIR } from '../../../../../../shared/yueban'
 export type GitAvailability = 'checking' | 'available' | 'unavailable' | 'unknown'
 
 function pathSeparatorFor(pathValue: string): '/' | '\\' {
   return pathValue.includes('\\') ? '\\' : '/'
 }
 
-/** Use ~ only for recognized OS home layouts; suffix-matching arbitrary orca/projects paths would mislabel them. */
+/** Use ~ only for recognized OS home layouts; suffix-matching arbitrary yueban/projects paths would mislabel them. */
 function isHomeProjectsFallback(pathValue: string): boolean {
-  return /^(?:\/(?:Users|home)\/[^/]+|[A-Za-z]:[\\/]Users[\\/][^\\/]+)[\\/]orca[\\/]projects$/.test(
+  return /^(?:\/(?:Users|home)\/[^/]+|[A-Za-z]:[\\/]Users[\\/][^\\/]+)[\\/]yueban[\\/]projects$/.test(
     pathValue
   )
 }
@@ -40,7 +41,7 @@ export function getDefaultCreateProjectParent(homeDir: string): string {
   if (!trimmedHomeDir) {
     return ''
   }
-  return joinCreateProjectPath(joinCreateProjectPath(trimmedHomeDir, 'orca'), 'projects')
+  return joinCreateProjectPath(joinCreateProjectPath(trimmedHomeDir, PRODUCT_HOME_DIR), 'projects')
 }
 
 export function getCreateProjectDefaultParentAutoFill({
@@ -95,7 +96,7 @@ export function formatCreateProjectParentSummary({
     !isRemoteHost &&
     isHomeProjectsFallback(trimmedParent)
   ) {
-    return '~/orca/projects'
+    return `~/${PRODUCT_HOME_DIR}/projects`
   }
   return trimmedParent
 }

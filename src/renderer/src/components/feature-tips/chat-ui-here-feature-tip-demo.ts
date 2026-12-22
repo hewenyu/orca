@@ -1,7 +1,7 @@
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 
-export const CHAT_DEMO_FILE = 'auth.ts'
+export const CHAT_DEMO_FILE = 'index.ts'
 export const CHAT_DEMO_MODEL = 'Opus'
 // Stands in for the file link so translations keep their own word order around it.
 const FILE_SLOT = '\u0001'
@@ -35,12 +35,12 @@ export function chatDemoRevealTokens(
 export function getChatDemoCopy(t: Translate = translate, intlLocale?: string): ChatDemoCopy {
   const [before, ...after] = t(
     'featureTips.chatUiHere.demoReply',
-    'Login starts in {{file}}: the browser posts to /login, the server checks the password and creates a session, then redirects you to the app. Here’s the flow:',
+    'To save your change to {{file}}, stage the file, then commit the staged snapshot to the repository.',
     { file: FILE_SLOT }
   ).split(FILE_SLOT)
   return {
-    tabTitle: t('featureTips.chatUiHere.demoTabTitle', 'Explain login'),
-    prompt: t('featureTips.chatUiHere.demoPrompt', 'Map out how login works'),
+    tabTitle: t('featureTips.chatUiHere.demoTabTitle', 'Explain Git'),
+    prompt: t('featureTips.chatUiHere.demoPrompt', 'How do I save my changes in Git?'),
     reply: [
       ...chatDemoRevealTokens(before, intlLocale),
       ...(after.length > 0
@@ -52,15 +52,15 @@ export function getChatDemoCopy(t: Translate = translate, intlLocale?: string): 
     ],
     flow: [
       {
-        name: t('featureTips.chatUiHere.demoBrowser', 'Browser'),
-        arrow: t('featureTips.chatUiHere.demoPassword', 'password')
+        name: t('featureTips.chatUiHere.demoEdit', 'Edit'),
+        arrow: t('featureTips.chatUiHere.demoStage', 'stage')
       },
-      { name: '/login', arrow: '' },
+      { name: 'git add', arrow: '' },
       {
-        name: t('featureTips.chatUiHere.demoSession', 'Session'),
-        arrow: t('featureTips.chatUiHere.demoCookie', 'cookie')
+        name: t('featureTips.chatUiHere.demoSnapshot', 'Snapshot'),
+        arrow: t('featureTips.chatUiHere.demoSave', 'commit')
       },
-      { name: t('featureTips.chatUiHere.demoApp', 'App'), arrow: null }
+      { name: t('featureTips.chatUiHere.demoRepo', 'Repo'), arrow: null }
     ]
   }
 }

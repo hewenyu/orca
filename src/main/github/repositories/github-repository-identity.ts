@@ -16,7 +16,6 @@ import { isStableMissingGitRemoteError } from '../../git/remotes/stable-missing-
 import type { GitAdmissionTier } from '../../../shared/rpc-contract/source-control/git-admission-tier-params'
 import { requireReachableGitRoute } from '../../providers/execution-host-provider-dispatch'
 import { getConnectionExecutionHostId } from '../../../shared/execution-host/execution-host'
-import { resolveGitHubProjectAccount } from '../accounts/github-project-account'
 
 export type GitHubRepoContext = {
   repoPath: string
@@ -98,25 +97,11 @@ export function githubRepoContext(
     repoPath,
     connectionId: connectionId ?? null,
     ...(localGitOptions.wslDistro ? { wslDistro: localGitOptions.wslDistro } : {}),
-    ...(localGitOptions.admissionTier ? { admissionTier: localGitOptions.admissionTier } : {}),
-    ...(localGitOptions.ghAccount ? { ghAccount: localGitOptions.ghAccount } : {})
+    ...(localGitOptions.admissionTier ? { admissionTier: localGitOptions.admissionTier } : {})
   }
-  const scope = operations.getStore()
-  const pinned =
-    scope &&
-    scope.repoPath === repoPath &&
-    scope.connectionId === context.connectionId &&
-    scope.wslDistro === context.wslDistro
-      ? scope
-      : null
-  const project = pinned ? null : resolveGitHubProjectAccount(context)
-  const account = pinned ?? project ?? context
-  const binding = account.ghAccount ? Object.freeze({ ...account.ghAccount }) : undefined
-  return Object.freeze({
-    ...context,
-    ghAccount: binding,
-    ghAccountFromProject: pinned ? pinned.ghAccountFromProject === true : project !== null
-  })
+  // gh resolves its own active configuration for this host. Old per-project bindings
+  // are intentionally absent, so edits made in a local terminal take effect immediately.
+  return Object.freeze(context)
 }
 
 export function ghRepoExecOptions(context: GitHubRepoContext): {
@@ -124,16 +109,13 @@ export function ghRepoExecOptions(context: GitHubRepoContext): {
   encoding?: BufferEncoding
   wslDistro?: string
   admissionTier?: GitAdmissionTier
-  ghAccount?: GhAccountBinding
 } {
-  const account = context.ghAccount ? { ghAccount: context.ghAccount } : {}
   return context.connectionId
-    ? { ...account }
+    ? {}
     : {
         cwd: context.repoPath,
         ...(context.wslDistro ? { wslDistro: context.wslDistro } : {}),
-        ...(context.admissionTier ? { admissionTier: context.admissionTier } : {}),
-        ...account
+        ...(context.admissionTier ? { admissionTier: context.admissionTier } : {})
       }
 }
 

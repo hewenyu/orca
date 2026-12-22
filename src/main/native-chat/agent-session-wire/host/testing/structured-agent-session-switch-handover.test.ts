@@ -340,11 +340,11 @@ describe('send-bound in-chat switching at handover', () => {
         : undefined
       expect(rejected).toMatchObject({
         dispatchState: 'rejected',
-        reason: "Codex isn't signed in. Run `codex login`."
+        reason: 'Check authentication for Codex in your local terminal.'
       })
       expect(await card(current, failedId)).toMatchObject({
         state: 'returned',
-        returnedReason: "Codex isn't signed in. Run `codex login`.",
+        returnedReason: 'Check authentication for Codex in your local terminal.',
         targetSelection: { agent: 'codex' }
       })
     })
@@ -383,7 +383,7 @@ describe('send-bound in-chat switching at handover', () => {
     await eventually(async () =>
       expect(await card(current, queuedCardId)).toMatchObject({
         state: 'returned',
-        returnedReason: "Codex isn't signed in. Run `codex login`."
+        returnedReason: 'Check authentication for Codex in your local terminal.'
       })
     )
     const beforeRetry = current.dispatch.mock.calls.length

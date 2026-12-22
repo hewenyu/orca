@@ -4,10 +4,7 @@ import { editorFormatterSchema } from '../../../shared/editor/formatting/editor-
 import type { GitRemoteIdentity } from '../../../shared/git/remotes/git-remote-identity'
 import { normalizeRepoBadgeColor } from '../../../shared/repository/appearance/repo-badge-color'
 import { sanitizeRepoIcon } from '../../../shared/repository/appearance/repo-icon'
-import {
-  normalizeGhAccountBinding,
-  type GhAccountBinding
-} from '../../../shared/github/accounts/account-binding'
+import type { GhAccountBinding } from '../../../shared/github/accounts/account-binding'
 import { normalizeJiraProjectReference } from '../../../shared/jira/jira-project-reference'
 
 import { sanitizeAgentWorkspaceTrustDecision } from '../../../shared/agent-launch/permissions/agent-workspace-trust-decision'
@@ -167,22 +164,9 @@ export function sanitizeRepoUpdatesForPersistence<
       sanitized.agentWorkspaceTrust = agentWorkspaceTrust
     }
   }
-  if (
-    'browserProfileId' in sanitized &&
-    sanitized.browserProfileId != null &&
-    (typeof sanitized.browserProfileId !== 'string' || !sanitized.browserProfileId.trim())
-  ) {
-    delete sanitized.browserProfileId
-  }
-  // Null explicitly clears ghAccount; only malformed shapes are discarded.
-  if ('ghAccount' in sanitized && sanitized.ghAccount != null) {
-    const ghAccount = normalizeGhAccountBinding(sanitized.ghAccount)
-    if (!ghAccount) {
-      delete sanitized.ghAccount
-    } else {
-      sanitized.ghAccount = ghAccount
-    }
-  }
+  delete sanitized.browserProfileId
+  // Let git and gh select the identity from the user's environment.
+  delete sanitized.ghAccount
   if ('customWorktreeVisibilitySources' in sanitized) {
     const sources = normalizeCustomWorktreeVisibilitySources(
       sanitized.customWorktreeVisibilitySources

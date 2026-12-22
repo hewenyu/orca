@@ -3,7 +3,6 @@ import {
   _resetGhRateLimitBreaker,
   getGhRateLimitBlockedUntilMs,
   ghRateLimitScopeKey,
-  parseGhRateLimitScopeKey,
   recordGhPrimaryRateLimit
 } from './gh-rate-limit-breaker'
 
@@ -11,43 +10,16 @@ afterEach(() => {
   _resetGhRateLimitBreaker()
 })
 
-describe('gh-rate-limit-breaker account scope codec and isolation', () => {
-  it('round-trips native and WSL scopes while preserving login casing and LDAP @ logins', () => {
-    const cases = [
-      {
-        scope: ghRateLimitScopeKey('native', 'GitHub.com'),
-        expected: { runtime: 'native', host: 'github.com' }
-      },
-      {
-        scope: ghRateLimitScopeKey('native', 'GitHub.com', 'AmethystLiang'),
-        expected: { runtime: 'native', host: 'github.com', accountUser: 'AmethystLiang' }
-      },
-      {
-        scope: ghRateLimitScopeKey('wsl:ubuntu', 'GHE.Corp.Com:8443', 'Alice@Corp.Com'),
-        expected: {
-          runtime: 'wsl',
-          wslDistro: 'ubuntu',
-          host: 'ghe.corp.com:8443',
-          accountUser: 'Alice@Corp.Com'
-        }
-      }
-    ]
-    for (const { scope, expected } of cases) {
-      expect(parseGhRateLimitScopeKey(scope)).toEqual(expected)
-    }
-  })
-
-  it('isolates primary rate-limit blocks per bound account on the same host', () => {
+describe('GitHub request backoff', () => {
+  it('isolates hosts and execution environments, then retries when the backoff expires', () => {
     const now = 1_000_000
-    const blockedUntil = now + 60_000
-    const aliceScope = ghRateLimitScopeKey('native', 'github.com', 'Alice')
-    const bobScope = ghRateLimitScopeKey('native', 'github.com', 'Bob')
-    const ambientScope = ghRateLimitScopeKey('native', 'github.com')
-
-    recordGhPrimaryRateLimit('core', blockedUntil, aliceScope)
-
-    expect(getGhRateLimitBlockedUntilMs('core', now, aliceScope)).toBe(blockedUntil)
-    expect(getGhRateLimitBlockedUntilMs('core', now, bobScope)).toBeNull()
-    expect(getGhRateLimitBlockedUntilMs('core', now, ambientScope)).toBeNull()
+    const native = ghRateLimitScopeKey('native', 'GitHub.com')
+    const enterprise = ghRateLimitScopeKey('native', 'ghe.test:8443')
+    const guest = ghRateLimitScopeKey('wsl:ubuntu', 'github.com')
+    recordGhPrimaryRateLimit('core', now + 60_000, native)
+    expect(getGhRateLimitBlockedUntilMs('core', now)).toBe(now + 60_000)
+    expect(getGhRateLimitBlockedUntilMs('core', now, guest)).toBeNull()
+    expect(getGhRateLimitBlockedUntilMs('core', now, enterprise)).toBeNull()
+    expect(getGhRateLimitBlockedUntilMs('core', now + 60_000, native)).toBeNull()
   })
 })

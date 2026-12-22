@@ -10,12 +10,10 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { isStackedReviewFailureReason } from '../../../../../../shared/source-control/hosted-review/stacked-hosted-review-failure-copy'
 import { stackedFailureMessage } from './stacked-review-create-failure-copy'
-import { authRequiredDetail } from './hosted-review-sign-in-copy'
 import {
   localizedHostedReviewCopy,
   resolveSupportedHostedReviewCopyProvider,
-  type LocalizedHostedReviewCopy,
-  type SupportedHostedReviewCopyProvider
+  type LocalizedHostedReviewCopy
 } from '@/i18n/hosted-review-localized-copy'
 
 type FailedCreateResult =
@@ -28,7 +26,6 @@ type CreateFailureCopy = { kind: 'detail' | 'message'; text: string }
 // Returns undefined for a reason from a newer host that this build does not know.
 function createFailureCopy(
   reason: CreateHostedReviewFailureReason,
-  provider: SupportedHostedReviewCopyProvider,
   copy: LocalizedHostedReviewCopy,
   base: string | undefined,
   head?: string,
@@ -48,7 +45,13 @@ function createFailureCopy(
   const message = (text: string): CreateFailureCopy => ({ kind: 'message', text })
   switch (reason) {
     case 'auth_required':
-      return detail(authRequiredDetail(provider, copy, t))
+      return detail(
+        t(
+          'sourceControl.createReviewFailure.authRequiredCommand',
+          'Check your local {{providerName}} configuration and try again.',
+          { providerName: copy.providerName }
+        )
+      )
     case 'dirty':
       return detail(
         t(
@@ -130,7 +133,7 @@ function createFailureCopy(
       return detail(
         t(
           'sourceControl.createReviewFailure.reviewLookupUnavailable',
-          'Orca could not confirm whether this branch already has a {{reviewLabel}}. Retry once the {{providerName}} lookup succeeds.',
+          'Yueban IDE could not confirm whether this branch already has a {{reviewLabel}}. Retry once the {{providerName}} lookup succeeds.',
           vars
         )
       )
@@ -224,7 +227,7 @@ function failureCopyFor(
 ): { copy: CreateFailureCopy; shortLabel: string } | null {
   const supported = resolveSupportedHostedReviewCopyProvider(provider)
   const labels = localizedHostedReviewCopy(supported, t)
-  const copy = createFailureCopy(reason, supported, labels, base, head, t, upstreamStatus)
+  const copy = createFailureCopy(reason, labels, base, head, t, upstreamStatus)
   return copy ? { copy, shortLabel: labels.shortLabel } : null
 }
 

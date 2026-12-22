@@ -7,7 +7,7 @@ import { resolveXdgAppConfigDirectory } from '../../../shared/agent-launch/envir
 import { hermesProfileRoot } from '../../../shared/agent-launch/startup/hermes-profile'
 import { readEnvironmentVariable } from '../../../shared/shell/launch/environment-overlay'
 import { AMP_PLUGIN_FILE } from '../../amp/agent-status-plugin-source'
-import { readUserClaudeConfigDirAsSet } from '../../claude-accounts/profiles/claude-profile-paths'
+import { readUserClaudeConfigDirAsSet } from '../../claude/configuration/claude-user-config-dir'
 import { GROK_SYMLINK_CLEANUP_MARKER_SUFFIX } from '../../grok/grok-hook-symlink-cleanup-marker'
 import { HERMES_PLUGIN_NAME } from '../../hermes/hermes-managed-plugin-source'
 import { KIRO_STANDALONE_HOOKS_FILE_NAME } from '../../kiro/standalone-hook-settings'

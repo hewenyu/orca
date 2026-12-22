@@ -24,7 +24,7 @@ import { SessionSearchStore } from '../../../ai-vault-search/storage/session-sea
 import { isolatedScanRoots } from '../../scanner-fixtures/session-scanner-test-fixtures'
 import { orcaJournalDiscoveries } from './session-scanner-orca-journal-sources'
 
-function seedSingleDevinSession(dbPath: string, workspaceDir: string): void {
+function seedSingleClaudeSession(dbPath: string, workspaceDir: string): void {
   const db = new Database(dbPath)
   try {
     db.exec(JOURNAL_DOMAIN_SCHEMA_001)
@@ -34,24 +34,13 @@ function seedSingleDevinSession(dbPath: string, workspaceDir: string): void {
     const record = {
       ...base,
       sessionId: 'orca-preserve-fts-1',
-      provider: 'devin' as const,
+      provider: 'claude' as const,
       location: {
         ...base.location,
         workspaceId,
         workspaceKind: 'git-worktree' as const
       },
-      launchDirectory: workspaceDir,
-      providerHandleChain: [
-        {
-          ...base.providerHandleChain[0]!,
-          linkId: 'link-orca-preserve-fts-1',
-          handle: {
-            kind: 'acp' as const,
-            provider: 'devin' as const,
-            sessionId: 'devin-preserve-native-1'
-          }
-        }
-      ]
+      launchDirectory: workspaceDir
     }
     db.prepare('INSERT INTO agent_session_records(session_id, record_json) VALUES (?, ?)').run(
       record.sessionId,
@@ -106,7 +95,7 @@ describe('Orca journal FTS preservation on skipped or non-ENOENT discovery failu
 
   it('preserves indexed journal FTS rows when journal discovery is skipped or hits a non-ENOENT probe error', async () => {
     const roots = isolatedScanRoots(root)
-    seedSingleDevinSession(roots.orcaJournalDbPath, join(root, 'ws-preserve'))
+    seedSingleClaudeSession(roots.orcaJournalDbPath, join(root, 'ws-preserve'))
 
     // Skipped or unenumerated journal discovery must not seed an empty enumerated container.
     expect(sessionSearchEnumeratedContainers([], [], []).has(roots.orcaJournalDbPath)).toBe(false)
@@ -116,7 +105,7 @@ describe('Orca journal FTS preservation on skipped or non-ENOENT discovery failu
         [],
         [
           {
-            agent: 'devin',
+            agent: 'claude',
             rootDir: root,
             orcaJournal: true,
             sqliteContainer: { path: roots.orcaJournalDbPath, fullyEnumerated: false },
@@ -176,7 +165,7 @@ describe('Orca journal FTS preservation on skipped or non-ENOENT discovery failu
           new SessionSearchEngine(db)
             .search({ query: 'heliosphere' })
             .hits.map((hit) => hit.sessionId)
-        ).toEqual(['devin-preserve-native-1'])
+        ).toEqual(['provider-session-alpha-1'])
       } finally {
         db.close()
       }

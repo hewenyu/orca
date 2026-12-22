@@ -1,5 +1,4 @@
-import { BookOpen, Download, RefreshCw } from 'lucide-react'
-import { RailPageNotice } from '@/components/rail-page/RailPage'
+import { BookOpen, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -58,13 +57,7 @@ export function SkillsNoMatchesState({
   )
 }
 
-export function SkillsEmptyState({
-  onRefresh,
-  onInstallFromLink
-}: {
-  onRefresh: () => void
-  onInstallFromLink: () => void
-}): React.JSX.Element {
+export function SkillsEmptyState({ onRefresh }: { onRefresh: () => void }): React.JSX.Element {
   const t = useTranslate()
   return (
     <div className="flex flex-col items-center gap-3 px-2 py-12 text-center">
@@ -74,17 +67,10 @@ export function SkillsEmptyState({
           {t('auto.components.skills.SkillsPage.4acd6d68ec', 'No skills found')}
         </h2>
         <p className="max-w-sm text-xs leading-5 text-muted-foreground">
-          {t(
-            'auto.components.skills.SkillsPage.emptyCopy',
-            'The scanned skill folders are empty. Install a shared bundle, or refresh after adding a skill.'
-          )}
+          {t('yueban.skills.empty', 'Add a skill to your local CLI, then refresh this list.')}
         </p>
       </div>
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" onClick={onInstallFromLink}>
-          <Download className="size-4" />
-          {t('auto.components.skills.SkillsPage.aee7b99cc6', 'Install from link')}
-        </Button>
         <Button variant="ghost" size="sm" onClick={onRefresh}>
           <RefreshCw className="size-4" />
           {t('auto.components.skills.SkillsPage.cb142070b4', 'Refresh')}
@@ -130,17 +116,3 @@ export function SkillsScanErrorBand({
 }
 
 /** One page-level sentence instead of the same reason repeated on every row. */
-export function SkillsRemoteShareNotice({ hostLabel }: { hostLabel: string }): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <RailPageNotice>
-      <p className="text-xs text-muted-foreground">
-        {t(
-          'auto.components.skills.SkillsPage.remoteShareNotice',
-          'These skills live on {{host}}. Open Skills on that machine to share them.',
-          { host: hostLabel }
-        )}
-      </p>
-    </RailPageNotice>
-  )
-}

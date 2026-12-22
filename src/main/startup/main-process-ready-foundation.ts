@@ -8,7 +8,6 @@ import { setNodeDistMirrorSettingReader } from '../node-runtime/node-dist-mirror
 import { installMainThreadHangWatchdog } from '../hang-watchdog/main-thread-hang-watchdog'
 import { preservePreviousHangDetection } from '../hang-watchdog/previous-hang-detection'
 import { ensureActiveOrcaProfile } from '../orca-profiles/profile-index-store'
-import { initializeTeamCapabilities } from '../orca-profiles/cloud-auth/initialize-team-capabilities'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { prepareFirstRunEducationState } from './profile-startup/onboarding-settlement'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
@@ -17,7 +16,6 @@ import { mayHaveWslDriveUncConversions } from '../wsl/filesystem/wsl-drive-unc-c
 import { wslHostsGateOpen, wslHostsServing } from '../wsl/host-lifecycle/wsl-host-gate'
 import { createProfileStateStoreForStartup } from '../persistence/profile-state/startup/profile-state-startup-authority'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
-import { initializeBrowserClientHostId } from '../browser/client-hosts/lifecycle/browser-client-host-id'
 import { scheduleSecretProtectionGapReport } from '../host/deferred-secret-protection-report'
 import { scheduleWindowsToastActivatorRegistration } from '../ipc/notifications/windows-toast-activator-registration'
 import { initSshHostKeyStoreFile } from '../ssh/host-keys/ssh-host-key-store'
@@ -27,12 +25,8 @@ import { configureWindowsHostGitEnvironmentReadiness } from '../git/command-runn
 import { setDefaultWslDistroOverride } from '../git/command-runner/host-routing/wsl-command-resolution'
 import * as LazyWslHookRelay from '../agent-hooks/wsl-relay/lazy-wsl-hook-relay'
 import { applyAppIcon } from '../window/desktop-integration/app-icon'
-import { setBrowserNetworkProxySettingsResolver } from '../browser/sessions/proxy/browser-session-proxy'
 import { installPreviewProtocolHandlers } from './preview-protocol-handlers'
 import { registerLazyDocPreviewGrantHandlers } from '../ipc/register-lazy-doc-preview-grant-handlers'
-import { getLoadedBrowserHub } from '../browser/hub/browser-hub-loader'
-import { startDesktopBrowserHub } from './browser-hub-startup'
-import { initializeBrowserExtensionSupportIfEnabled } from '../browser/extensions/browser-extension-support'
 import { logStartupMilestone } from './diagnostics/startup-diagnostics'
 import { writeHttp1CompatibilityMarker } from './network-compatibility/http1-compatibility-marker'
 import { mainProcessState as state } from './main-process-state'
@@ -65,32 +59,10 @@ export async function initializeReadyFoundation(): Promise<void> {
       callback,
       session.defaultSession
     )
-    getLoadedBrowserHub()?.handleBrowserGuestLogin(event, webContents, details, authInfo, callback)
   })
   const canonicalUserDataPath = getCanonicalUserDataPath()
   preservePreviousHangDetection(canonicalUserDataPath)
   const hangWatchdog = installMainThreadHangWatchdog({ userDataPath: canonicalUserDataPath })
-  // Install certificate decisions before any webview/headless window can issue TLS.
-  app.on(
-    'certificate-error',
-    (event, webContents, url, error, certificate, callback, isMainFrame) => {
-      const hub = getLoadedBrowserHub()
-      // No browser guest exists before the hub loads; reject like its unmanaged-guest path.
-      if (!hub) {
-        callback(false)
-        return
-      }
-      hub.browserCertificateTrustController.handleCertificateError({
-        event,
-        webContents,
-        url,
-        error,
-        certificate,
-        callback,
-        isMainFrame
-      })
-    }
-  )
   const identity = state.devInstanceIdentity
   if (!identity) {
     throw new Error('Development identity is unavailable')
@@ -146,9 +118,6 @@ export async function initializeReadyFoundation(): Promise<void> {
   }
   const profile = ensureActiveOrcaProfile()
   state.activeOrcaProfile = profile
-  await initializeTeamCapabilities(getProfileUserDataPath(), profile.profile)
-  // Read durable browser hosting ID before window argv stamps it or renderer and lease ownership diverge.
-  initializeBrowserClientHostId(profile.profileDirectory)
   // Recover journaled conversions before the profile opens, on every platform.
   const userDataPath = getAppEnvironment().getPath('userData')
   if (wslHostsGateOpen() && mayHaveWslDriveUncConversions(userDataPath, profile.profile.id)) {
@@ -172,7 +141,6 @@ export async function initializeReadyFoundation(): Promise<void> {
     profileId: profile.profile.id,
     runtime: 'desktop',
     onboardingAgentSurfaceLaunch: activation.isBackgroundLaunch() ? 'background' : 'interactive',
-    initializeHomeWorkspace: !state.isServeMode,
     storageAuthority: state.isServeMode ? 'runtime' : 'desktop',
     onPersistenceFailure: reportProfileStateWriteFailure,
     onPersistenceSaveDelayChanged: reportProfileStateSaveDelay
@@ -306,19 +274,6 @@ export async function initializeReadyFoundation(): Promise<void> {
     isDev: !app.isPackaged,
     isServeMode: state.isServeMode
   })
-  // Install the proxy resolver before partitions materialize.
-  setBrowserNetworkProxySettingsResolver(() => nativeSettings.getSettings())
   installPreviewProtocolHandlers()
   registerLazyDocPreviewGrantHandlers()
-  // Session setup needs the extension support decision before loading profiles.
-  await initializeBrowserExtensionSupportIfEnabled({
-    enabled: nativeSettings.getSettings().browserExtensionsEnabled !== false,
-    savedBrowserTabs: store
-  })
-  await startDesktopBrowserHub({
-    orcaProfileId: profile.profile.id,
-    profileDirectory: profile.profileDirectory,
-    nativeSettings,
-    store
-  })
 }

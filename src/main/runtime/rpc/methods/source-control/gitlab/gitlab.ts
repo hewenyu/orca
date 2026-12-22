@@ -6,8 +6,6 @@ import {
   AddMRComment,
   AddMRInlineComment,
   CreateIssue,
-  EmptyParams,
-  GitLabRateLimit,
   IssuesList,
   JobTrace,
   MergeMr,
@@ -82,20 +80,6 @@ export const GITLAB_METHODS = [
     params: RepoReadWithWslWake,
     handler: async (params, { runtime }) =>
       runtime.listGitLabRepoTodos(params.repo, params.wakeWslDistro === true)
-  }),
-  defineMethod({
-    name: 'gitlab.diagnoseAuth',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: EmptyParams,
-    handler: async (_params, { runtime }) => runtime.diagnoseGitLabAuth()
-  }),
-  defineMethod({
-    name: 'gitlab.rateLimit',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: GitLabRateLimit,
-    handler: async (params, { runtime }) => runtime.getGitLabRateLimit(params)
   }),
   defineMethod({
     name: 'gitlab.listLabels',

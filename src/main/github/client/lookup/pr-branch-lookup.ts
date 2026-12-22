@@ -27,7 +27,6 @@ import { getPRByNumber } from './pr-number-lookup'
 import { hydratePullRequestLookupData } from './pull-request-lookup-hydration'
 import type { PRProviderReadOptions } from './shared-pr-provider-reads'
 import { revalidateGitHubRestJson } from '../../api/github-rest-revalidation'
-import { noteRepositoryRateLimitSpend } from '../../api/rate-limit'
 import { ownerRepoFromPullRequestUrl } from '../github-exec-scope'
 
 const BRANCH_PR_LOOKUP_PAGE_SIZE = 10
@@ -77,7 +76,6 @@ export async function getFallbackPRListForBranch(
 ): Promise<PullRequestLookupData | null> {
   const read = async (state: 'all' | 'open', limit: number): Promise<PullRequestLookupData[]> => {
     await assertRateLimitBudget('graphql', prRepo, ghOptions)
-    noteRepositoryRateLimitSpend(prRepo, 'graphql', 1, ghOptions)
     const { stdout } = await ghExecFileAsync(
       [
         'pr',
@@ -224,7 +222,6 @@ export async function lookupPRByBranchName(args: {
   }
 
   try {
-    noteRepositoryRateLimitSpend(null, 'graphql', 1, args.ghOptions)
     const { stdout } = await ghExecFileAsync(
       ['pr', 'view', args.branchName, '--json', PR_LOOKUP_JSON_FIELDS],
       args.ghOptions

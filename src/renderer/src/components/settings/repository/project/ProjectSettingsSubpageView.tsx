@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import type { OrcaHooks } from '../../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import type { Project, ProjectUpdateArgs } from '../../../../../../shared/project/project-types'
@@ -16,7 +15,6 @@ import type { RepositoryPaneRepoUpdate } from '../repository-pane-repo-update'
 import { getRepositoryIconSectionId } from '../repository-settings-targets'
 import { RepositoryIconPicker } from '../identity/RepositoryIconPicker'
 import { RepoSettingsDraftInput } from '../RepositorySettingsDraftInput'
-import { RepositoryJiraProjectSection } from '../RepositoryJiraProjectSection'
 import { RepositorySidebarVisibilitySection } from '../RepositorySidebarVisibilitySection'
 import { RepositoryWorkspaceCleanupSection } from '../workspace-cleanup/RepositoryWorkspaceCleanupSection'
 import { RepositoryWorktreeDefaultsSection } from '../worktrees/RepositoryWorktreeDefaultsSection'
@@ -26,15 +24,10 @@ import { RepositoryFormatterSection } from '../RepositoryFormatterSection'
 import { RepositoryWindowsRuntimeSection } from '../runtime/RepositoryWindowsRuntimeSection'
 import { RepositoryAgentTrustSection } from '../RepositoryAgentTrustSection'
 import { RepositoryForkSyncSection } from '../source-control/RepositoryForkSyncSection'
-import { RepositoryGitHubAccountSection } from '../source-control/RepositoryGitHubAccountSection'
 import { RepositorySourceControlAiSection } from '../source-control/RepositorySourceControlAiSection'
 import type { ProjectRuntimeSessionSummary } from '../runtime/repository-runtime-session-summary'
 import { ProjectMembersSection } from './ProjectMembersSection'
 import { ProjectEnvVarsSection } from './ProjectEnvVarsSection'
-import {
-  ProjectSecretConnectorsSection,
-  type SecretProviderDialogKind
-} from './ProjectSecretConnectorsSection'
 import { ProjectSecretsSection } from './ProjectSecretsSection'
 import type { ProjectSettingsSubpage } from './ProjectSettingsHub'
 
@@ -67,10 +60,8 @@ type ProjectSettingsSubpageViewProps = {
 export function ProjectSettingsSubpageView(
   props: ProjectSettingsSubpageViewProps
 ): React.JSX.Element {
-  const { subpage, repo, project, yamlHooks, selectedHostId, updateSelectedRepo, updateProject } =
-    props
+  const { subpage, repo, project, yamlHooks, updateSelectedRepo, updateProject } = props
   const t = useTranslate()
-  const [openProviderDialog, setOpenProviderDialog] = useState<SecretProviderDialogKind>(null)
   const isFolder = isFolderRepo(repo)
   const projectName = project?.displayName || repo.displayName
 
@@ -105,12 +96,6 @@ export function ProjectSettingsSubpageView(
             >
               <RepositoryIconPicker repo={repo} updateRepo={updateSelectedRepo} />
             </div>
-            <RepositoryJiraProjectSection
-              key={`${selectedHostId}:${repo.id}`}
-              repo={repo}
-              updateRepo={updateSelectedRepo}
-              forceVisible
-            />
           </SettingsGroup>
           <RepositorySidebarVisibilitySection
             repo={repo}
@@ -144,15 +129,6 @@ export function ProjectSettingsSubpageView(
             project={project}
             yamlHooks={yamlHooks}
             updateProject={updateProject}
-            onRequestProviderSetup={(provider) => setOpenProviderDialog(provider)}
-            forceVisible
-          />
-          <ProjectSecretConnectorsSection
-            key={`providers:${project?.id ?? 'none'}`}
-            project={project}
-            updateProject={updateProject}
-            openProvider={openProviderDialog}
-            onOpenProviderChange={setOpenProviderDialog}
             forceVisible
           />
         </>
@@ -229,11 +205,6 @@ export function ProjectSettingsSubpageView(
         <>
           <SettingsGroup title={t('settings.project.hub.sourceControl', 'Source Control & GitHub')}>
             <RepositoryForkSyncSection repo={repo} updateRepo={updateSelectedRepo} forceVisible />
-            <RepositoryGitHubAccountSection
-              repo={repo}
-              updateRepo={updateSelectedRepo}
-              forceVisible
-            />
           </SettingsGroup>
           <RepositorySourceControlAiSection
             repo={repo}

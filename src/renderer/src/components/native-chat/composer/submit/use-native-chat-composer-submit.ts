@@ -304,7 +304,7 @@ export function useNativeChatComposerSubmit(args: {
         threadGoal !== undefined,
         args.agent,
         structuredTransport.optionSnapshot,
-        structuredTransport.mcpPanel !== undefined,
+        false,
         structuredTransport
       )
     )

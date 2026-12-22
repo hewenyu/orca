@@ -12,9 +12,6 @@ import {
   followWorktreeLifecycleForBots
 } from '../../bots/bot-change-notices'
 import type { ConnectorCloud } from '../../connector-cloud/connector-cloud'
-import { botsCloudClient } from '../../connector-cloud/bots-cloud-client'
-import type { ConnectorCloudFeature } from '../../../shared/connectors/connector-cloud-contract'
-import { cloudTriggerPeopleSearch } from '../../automations/bot-trigger-people'
 import type { ExternalConversationSeam } from '../../external-conversations/external-conversation-seam'
 import { deferredExternalConversations } from './deferred-external-conversations'
 import { HEADLESS_RUNTIME_WINDOW_ID } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
@@ -44,23 +41,12 @@ import {
   TerminalAgentPhonePush,
   type TerminalAgentWorkspaceLabels
 } from '../push/notifications/terminal-agent-phone-push'
-import { TerminalUsageLimit } from '../terminal/recovery/terminal-usage-limit'
 
 /** All hosts/builds own transition detection and windowless phone pushes. */
 export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTerminalWorkerRestartResume {
   readonly agentTransitions = new AgentTransitionDetector({
     resolveTabWorktreeId: (tabId) => this.tabs.get(tabId)?.worktreeId,
     subscribeToPtyExit: (ptyId, listener) => this.subscribeToPtyExit(ptyId, listener),
-    now: Date.now
-  })
-  protected readonly terminalUsageLimit = new TerminalUsageLimit({
-    isSwitchingEnabled: () => false,
-    adapters: () => this.getAutomaticSwitchRuntime().adapters,
-    paneMover: () => this.getAutomaticSwitchRuntime().paneMover,
-    hostLaunchHome: (provider) => this.resolveStructuredAgentAccountHome(provider, 'read'),
-    readHookRow: (paneKey) => this.agentTransitions.latestRow(paneKey),
-    phaseOf: (paneKey) => this.agentTransitions.phaseOf(paneKey),
-    readCooldowns: (provider) => this.getAutomaticSwitchRuntime().readCooldowns(provider),
     now: Date.now
   })
   protected readonly terminalAgentPhonePush = new TerminalAgentPhonePush({
@@ -108,9 +94,6 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
     ...this.workerTurnStopReportDeps,
     ...this.terminalWorkerResolution,
     readHookRow: (paneKey) => this.agentTransitions.latestRow(paneKey),
-    awaitLimitSwitch: (paneKey, stateStartedAt) =>
-      this.terminalUsageLimit.awaitLimitSwitch(paneKey, stateStartedAt),
-    classifyLimit: (row, now) => this.terminalUsageLimit.classifyLimit(row, now),
     setTimer: unrefTimer,
     readScreen: (handle) => this.readTerminal(handle, { screen: true, limit: 15 }),
     takeOpenApproval: (paneKey, dispatchId) =>
@@ -128,9 +111,6 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
   protected override hasOpenApproval(paneKey?: string): boolean {
     return this.terminalWorkerApprovals.hasOpenApproval(paneKey)
   }
-  readonly reconcileHydratedTerminalLimit = (k: string): void =>
-    this.terminalUsageLimit.reconcileHydratedPane(k)
-
   protected onTitleAgentStatusChanged(): void {
     this.worktreeRowsChanges?.changed()
   }
@@ -182,44 +162,21 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
     void this.botItems.slackDrain?.onUnlinked(dropped)
   }
 
-  private connectorCloud: ConnectorCloud | null = null
-
   declare protected readonly getPairedDeviceAccountFn: PairedDeviceAccountLookup
 
   /** The Orca account a paired device says it is signed in to; null when it named none. */
   readonly pairedDeviceAccount: PairedDeviceAccountLookup = (...args) =>
     this.getPairedDeviceAccountFn(...args)
 
-  /** The desktop's link to the Orca Cloud connector; null in `orca serve` and in builds without cloud auth. */
+  // Historical transcripts can refer to connectors, but this local runtime never installs one.
   getConnectorCloud(): ConnectorCloud | null {
-    return this.connectorCloud
-  }
-
-  setConnectorCloud(cloud: ConnectorCloud | null): void {
-    this.connectorCloud = cloud
-    this.automation.takesThreadReplies = () => cloud?.takesThreadReplies() ?? false
-    this.automation.placeRefs = () => cloud?.refResolver() ?? null
-    this.automation.triggerPeople = (bot) =>
-      cloud?.cloudFeatures()?.has('triggers.people' satisfies ConnectorCloudFeature)
-        ? cloudTriggerPeopleSearch(botsCloudClient(cloud), bot)
-        : null
-    const takes = (feature: ConnectorCloudFeature) => cloud?.cloudFeatures()?.has(feature) ?? false
-    this.automation.cloudTriggers = () => ({
-      own: takes('triggers.own'),
-      github2: takes('triggers.github2'),
-      workflows: takes('triggers.workflows'),
-      ciFinished: takes('triggers.ci_finished'),
-      except: takes('triggers.except'),
-      project: takes('triggers.project')
-    })
+    return null
   }
 
   constructor(...args: ConstructorParameters<typeof OrcaRuntimeWithTerminalWorkerRestartResume>) {
     super(...args)
     this.servedOrcaProfileId = args[2]?.servedOrcaProfileId ?? null
     this.automation.botChat = (bot, id) => botChatTakingMail(this, bot, id)
-    // Subscribe before phone push and worker turn-stops so in-flight switches register synchronously.
-    this.agentTransitions.subscribe((change) => this.terminalUsageLimit.observe(change))
     this.agentTransitions.subscribeHostLists((change) =>
       this.terminalAgentPhonePush.observe(change)
     )

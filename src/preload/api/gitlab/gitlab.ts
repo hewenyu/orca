@@ -10,9 +10,6 @@ type GitLabRepoSelectorArgs = {
 
 export const glApi = {
   viewer: () => ipcRenderer.invoke('gitlab:viewer'),
-  diagnoseAuth: () => ipcRenderer.invoke('gitlab:diagnoseAuth'),
-  rateLimit: (args?: { force?: boolean; host?: string | null }) =>
-    ipcRenderer.invoke('gitlab:rateLimit', args),
 
   projectSlug: (args: GitLabRepoSelectorArgs) => ipcRenderer.invoke('gitlab:projectSlug', args),
 

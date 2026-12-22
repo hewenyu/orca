@@ -128,6 +128,17 @@ it("answers a live Antigravity chat's saved level id as the family row and level
   expect(host.record.options).toEqual({ model: 'gemini-4-neon-high' })
 })
 
+it('does not advertise account balances for local harnesses', async () => {
+  const hosts = [
+    antigravityHost({}),
+    optionRefreshHost({ provider: 'claude', options: {}, definition: CLAUDE_STRUCTURED_AGENT }),
+    optionRefreshHost({ provider: 'codex', options: {}, definition: CODEX_STRUCTURED_AGENT })
+  ]
+  for (const host of hosts) {
+    expect(await host.read()).not.toHaveProperty('accountUsage')
+  }
+})
+
 it('narrows live steering from declared capability and never widens it', async () => {
   const queueOnly = optionRefreshHost({
     provider: 'antigravity',

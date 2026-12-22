@@ -19,7 +19,6 @@ function baseInput(overrides: Partial<Parameters<typeof nativeChatComposerSendSt
       sendFollowUp: undefined,
       steerInterrupts: false,
       optionSnapshot: [],
-      mcpPanel: undefined,
       promptSuggestion: { id: 's-1', text: 'Try asking…' }
     },
     editSession: undefined,

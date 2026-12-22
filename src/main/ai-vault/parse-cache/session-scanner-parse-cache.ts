@@ -128,14 +128,18 @@ async function parseCachedInLane(
   if (listed) {
     noteSessionParseCacheListed(key)
   }
+  // A transcript path can have a cached row or cursor from a retired parser.
+  const cached = requireRead === 'whole' ? undefined : getSessionParseCacheEntry(key)
+  const owner = cached?.agent ?? cached?.session?.agent
   const forceWholeRead =
     requireRead === 'whole' ||
+    (owner !== undefined && owner !== candidate.agent) ||
     (requireRead === 'any' && sessionParseCacheCoversTranscript(candidate, key, platform))
   if (forceWholeRead) {
     requestWholeTranscriptRead(file.path)
   }
   // Not looked up again after a forced read: a failed database delete would hand the row back.
-  const entry = forceWholeRead ? undefined : getSessionParseCacheEntry(key)
+  const entry = forceWholeRead ? undefined : cached
 
   if (entry !== undefined && sessionParseCacheCoversTranscript(candidate, key, platform)) {
     if (sidecarUnchanged(entry.sidecar, file.sidecar)) {

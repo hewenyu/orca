@@ -1,6 +1,5 @@
 import { RuntimeAgentStatusSources } from './runtime-agent-status-sources'
 import type { WorkspaceSessionPartitionId } from '../../../shared/workspace-session/teammate-homes-session-partition'
-import type { ClaudeAccountSelectedHandler } from '../../../shared/agent-accounts/managed-account-types'
 
 import type * as Calls from './runtime-host-service-calls'
 import type { RuntimeConstructionBindings as HostBindings } from './runtime-construction-dependencies'
@@ -24,7 +23,7 @@ import type { AgentStatus } from '../../../shared/agent-status/title/agent-title
 import { RuntimeLegacyWorkerTerminalRecoveryPersistence } from '../orchestration/terminal-authority/runtime-legacy-worker-terminal-recovery-persistence'
 import { RuntimeLegacyWorkerTerminalRecoveryController } from '../orchestration/terminal-authority/runtime-legacy-worker-terminal-recovery-controller'
 
-import { RuntimeAccountController } from '../agent-session/environment/runtime-account-controller'
+import { RuntimeAgentEnvironment } from '../agent-session/environment/runtime-agent-environment'
 import { createLazyMobileSpeechOwners } from '../speech/lazy-mobile-speech-owners'
 import { RuntimeProjectHostSetupController } from '../repositories/runtime-project-host-setup-controller'
 import { RuntimeProjectGroupController } from '../repositories/runtime-project-group-controller'
@@ -244,13 +243,7 @@ export abstract class OrcaRuntimeWithPreservedBranchCleanup extends RuntimeAgent
 
   protected ptyControllerInventoryGenerationByProvider = new Map<string, number>()
 
-  protected readonly accounts = new RuntimeAccountController((change) =>
-    this.onClaudeAccountSelected(change)
-  )
-
-  protected abstract onClaudeAccountSelected(
-    ...change: Parameters<ClaudeAccountSelectedHandler>
-  ): ReturnType<ClaudeAccountSelectedHandler>
+  protected readonly agentEnvironment = new RuntimeAgentEnvironment()
 
   protected readonly mobileSpeechOwners = createLazyMobileSpeechOwners(() => this.store)
 

@@ -131,10 +131,10 @@ export function installMainWindowCloseLifecycle(args: {
     if (nativeSettings && nativeSettings.getUI().trayMinimizeNoticeShown !== true) {
       try {
         new Notification({
-          title: 'Orca',
+          title: 'Yueban IDE',
           body: translateMain(
             'tray.minimizeNotice.body',
-            'Orca is still running in the system tray'
+            'Yueban IDE is still running in the system tray'
           )
         }).show()
       } catch {

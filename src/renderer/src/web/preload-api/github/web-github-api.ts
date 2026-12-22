@@ -7,7 +7,6 @@ import {
   GITHUB_MARK_PR_READY_RUNTIME_CAPABILITY,
   GITHUB_MARK_PR_READY_UPDATE_REQUIRED_MESSAGE
 } from '../../../../../shared/source-control/runtime/source-control-runtime-capabilities'
-import { translate } from '@/i18n/i18n'
 import { GITHUB_WEB_RPC_METHODS, type WebGitHubRuntimeMethod } from './web-github-routes'
 
 import { mapRepoPathArg } from '@/runtime/source-control/forge/runtime-repo-selector-params'
@@ -181,25 +180,6 @@ export function createGitHubApi(): WebGitHubApi {
         local: (exact) => route(GITHUB_WEB_RPC_METHODS.listAssignableUsers, { ...args, ...exact })
       }),
     onWorkItemMutated: () => noopUnsubscribe,
-    checkOrcaStarred: () => Promise.resolve(null),
-    starOrca: () => Promise.resolve(false),
-    rateLimit: (args) =>
-      route<WebGitHubResult<'rateLimit'>>(GITHUB_WEB_RPC_METHODS.rateLimit, args),
-    listBindableAccounts: (args) =>
-      route<WebGitHubResult<'listBindableAccounts'>>(
-        GITHUB_WEB_RPC_METHODS.listBindableAccounts,
-        args
-      ),
-    validateAccountBinding: (args) =>
-      route<WebGitHubResult<'validateAccountBinding'>>(
-        GITHUB_WEB_RPC_METHODS.validateAccountBinding,
-        args
-      ),
-    diagnoseAuth: () =>
-      Promise.resolve({
-        ok: false,
-        message: translate('auto.web.web.preload.api.31bfe8ae1a', 'Unavailable in the web client.')
-      } as never),
     listAccessibleProjects: (args) =>
       route<WebGitHubResult<'listAccessibleProjects'>>(
         GITHUB_WEB_RPC_METHODS.listAccessibleProjects,

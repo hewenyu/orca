@@ -6,7 +6,6 @@ import { stripUnsafeDisplayCharacters } from '../../../../../../shared/text/disp
 import { sliceAtCodeUnitLimit } from '../../../../../../shared/text/surrogate-safe-text-slice'
 import {
   BUNDLED_SKILL_ENTRIES,
-  LIVE_SLASH_COMMAND_ENTRIES,
   type DescriptionCatalogEntry
 } from './native-chat-description-catalog'
 import {
@@ -93,11 +92,6 @@ describe('source-defaulted description catalog', () => {
     Object.fromEntries(entries.map(([, keySuffix, english]) => [keySuffix, english]))
 
   it('en.json holds exactly the registered English', () => {
-    const liveKeys = Object.entries(nativeChat.slashCommandDescriptions).filter(([key]) =>
-      /^(?:omp|opencode)[A-Z]/.test(key)
-    )
-    expect(Object.fromEntries(liveKeys)).toEqual(catalogWords(LIVE_SLASH_COMMAND_ENTRIES))
-    expect(LIVE_SLASH_COMMAND_ENTRIES).toHaveLength(liveKeys.length)
     expect(nativeChat.builtinSkillDescriptions).toEqual(catalogWords(BUNDLED_SKILL_ENTRIES))
     expect(BUNDLED_SKILL_ENTRIES).toHaveLength(
       Object.keys(nativeChat.builtinSkillDescriptions).length
@@ -106,11 +100,6 @@ describe('source-defaulted description catalog', () => {
 
   it('resolves every registered entry, including after 240-code-unit sanitization', () => {
     const keyOf: Translate = (key) => key
-    for (const [name, keySuffix, english] of LIVE_SLASH_COMMAND_ENTRIES) {
-      const key = `components.native-chat.slashCommandDescriptions.${keySuffix}`
-      expect(localizeSlashCommandDescription(name, english, keyOf)).toBe(key)
-      expect(localizeSlashCommandDescription(name, pickerSanitize(english), keyOf)).toBe(key)
-    }
     for (const [name, keySuffix, english] of BUNDLED_SKILL_ENTRIES) {
       const key = `components.native-chat.builtinSkillDescriptions.${keySuffix}`
       expect(localizeBuiltinSkillDescription(name, pickerSanitize(english), keyOf)).toBe(key)

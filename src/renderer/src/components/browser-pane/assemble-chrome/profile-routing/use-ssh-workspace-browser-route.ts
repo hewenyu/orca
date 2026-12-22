@@ -149,7 +149,7 @@ export function useSshWorkspaceBrowserRoute(
     const verified = verifiedRouteState(routeKey, targetId, expectedSshTargetGeneration)
     setState(verified ?? { kind: 'preparing' })
     // Preparing during dial can only fail ssh-unavailable; wait for the connected transition.
-    if (!verified && awaitingHost) {
+    if (!window.api.browser || (!verified && awaitingHost)) {
       return
     }
     let cancelled = false

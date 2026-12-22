@@ -1,10 +1,10 @@
 import { ORCA_DESKTOP_CORE_OWNER_IS_BACKEND as direct } from '../../../shared/backend/desktop-core-owner-switch'
 import {
-  backendUsageTransport,
+  onBackendConnectionChanged,
   onPortOpen,
   sendStream,
   unsubscribePreview
-} from '../../usage/backend-port-client'
+} from '../../backend/backend-port-client'
 import { invokePty, subscribeToPty } from './pty-direct-port-bridge'
 import type {
   TerminalPreviewConnectResult,
@@ -45,7 +45,7 @@ export const terminalPreviewApi = {
 
 function onDeliveryChanged(listener: (available: boolean) => void): () => void {
   let interrupted = false
-  const offConnection = backendUsageTransport.onConnectionChanged((connected, detail) => {
+  const offConnection = onBackendConnectionChanged((connected, detail) => {
     if (!connected && !detail?.initial && !interrupted) {
       interrupted = true
       listener(false)

@@ -2,7 +2,6 @@ import {
   ghExecFileAsync,
   type GhExecOptions
 } from '../../git/command-runner/hosted-cli/gh-exec-file'
-import { parseAuthStatus } from '../accounts/auth-diagnose'
 
 type NormalizedGitHubHost = {
   hostname: string
@@ -52,8 +51,9 @@ export async function readGitHubHostAuthInventory(
   }
   const hosts = Array.from(
     new Map(
-      parseAuthStatus(output)
-        .map((account) => normalizeGitHubHost(account.host))
+      Array.from(output.matchAll(/Logged in to (\S+) account \S+/gi), (match) =>
+        normalizeGitHubHost(match[1])
+      )
         .filter((candidate): candidate is NormalizedGitHubHost => candidate !== null)
         .map((candidate) => [candidate.authority, candidate])
     ).values()

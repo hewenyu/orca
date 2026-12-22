@@ -45,7 +45,6 @@ type QuickSubmitActionInput = Pick<
   | 'setCreating'
   | 'setupDecision'
   | 'showProjectRequiredError'
-  | 'sourceIntentBlocksCreate'
   | 'sparseError'
   | 'submitFolderTarget'
   | 'taskSourceContext'
@@ -76,7 +75,6 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
     setCreating,
     setupDecision,
     showProjectRequiredError,
-    sourceIntentBlocksCreate,
     sparseError,
     submitFolderTarget,
     taskSourceContext,
@@ -105,7 +103,6 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
 
       if (
         !workspaceNameSeed ||
-        sourceIntentBlocksCreate ||
         selectedRepoRequiresConnection ||
         selectedTargetNeedsVisibleHost ||
         sparseError !== null
@@ -274,7 +271,6 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
       setCreating,
       setupDecision,
       showProjectRequiredError,
-      sourceIntentBlocksCreate,
       sparseError,
       submitFolderTarget,
       taskSourceContext,

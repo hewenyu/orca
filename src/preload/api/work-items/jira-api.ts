@@ -20,24 +20,11 @@ import type {
   JiraProjectStatusOrder,
   JiraSiteSelection,
   JiraTransition,
-  JiraUser,
-  JiraViewer
+  JiraUser
 } from '../../../shared/jira/jira-types'
 
 export type JiraApi = {
-  connect: (args: {
-    siteUrl: string
-    email: string
-    apiToken: string
-    authType?: 'cloud' | 'server'
-  }) => Promise<{ ok: true; viewer: JiraViewer } | { ok: false; error: string }>
-  disconnect: (args?: { siteId?: string }) => Promise<void>
   selectSite: (args: { siteId: JiraSiteSelection }) => Promise<JiraConnectionStatus>
-  status: () => Promise<JiraConnectionStatus>
-  readStatus: () => Promise<JiraConnectionStatus>
-  testConnection: (args?: {
-    siteId?: string
-  }) => Promise<{ ok: true; viewer: JiraViewer } | { ok: false; error: string }>
   searchIssues: (args: {
     jql: string
     limit?: number

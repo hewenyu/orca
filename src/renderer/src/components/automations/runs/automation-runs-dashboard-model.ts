@@ -25,11 +25,7 @@ export type AutomationRunsDashboardRun = AutomationRunWorkspaceRecord &
     | 'workspaceDisplayName'
     | 'occurrenceCount'
     | 'lastOccurrenceAt'
-  > & {
-    /** Only the spend survives projection; the full usage record stays with the host. */
-    estimatedCostUsd: number | null
-    usageKnown: boolean
-  }
+  > & {}
 
 export function projectAutomationRunsDashboardRun(run: AutomationRun): AutomationRunsDashboardRun {
   return {
@@ -48,9 +44,7 @@ export function projectAutomationRunsDashboardRun(run: AutomationRun): Automatio
     workspaceId: run.workspaceId,
     workspaceDisplayName: run.workspaceDisplayName,
     occurrenceCount: run.occurrenceCount,
-    lastOccurrenceAt: run.lastOccurrenceAt,
-    estimatedCostUsd: run.usage?.estimatedCostUsd ?? null,
-    usageKnown: run.usage?.status === 'known'
+    lastOccurrenceAt: run.lastOccurrenceAt
   }
 }
 

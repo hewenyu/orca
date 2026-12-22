@@ -1,3 +1,5 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
+import { ORCA_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
 import { queueKagiPrivateInitialNavigation } from '@/lib/kagi-private-initial-navigation'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { translate } from '@/i18n/i18n'
@@ -36,7 +38,15 @@ export function createBrowserTabActions(
   return {
     createBrowserTab: (worktreeId, url, options) => {
       options?.validateLinkPlacement?.(get())
-      assertManagedBrowserMaterializationAllowed(get(), options?.browserRuntimeEnvironmentId)
+      const localDocument =
+        isLocalDirectorDesktop() &&
+        url === ORCA_BROWSER_BLANK_URL &&
+        options?.docLocation?.kind === 'workspace-doc' &&
+        /\.html?$/i.test(options.docLocation.filePath) &&
+        !options.browserRuntimeEnvironmentId
+      if (!localDocument) {
+        assertManagedBrowserMaterializationAllowed(get(), options?.browserRuntimeEnvironmentId)
+      }
       const browserPageId = options?.browserPageId
       // A frame-drawn server names the tab by its page, so the frame that lists it is this tab.
       const workspaceId = (options?.namedByPage && browserPageId) || createBrowserUuid()
@@ -61,8 +71,9 @@ export function createBrowserTabActions(
         admitBrowserPageMount(page.id)
       }
       // Why: with no explicit profile, Settings decides, so the profile scope applies to every way a tab opens.
-      const { sessionProfileId, sessionPartition } =
-        options?.sessionProfileId !== undefined
+      const { sessionProfileId, sessionPartition } = localDocument
+        ? { sessionProfileId: null, sessionPartition: undefined }
+        : options?.sessionProfileId !== undefined
           ? options
           : resolveNewBrowserTabProfile(
               get(),

@@ -18,11 +18,9 @@ export function getHostedReviewLocalGitOptions(
 ): HostedReviewLocalGitOptions {
   const wslDistro = options.localGitExecOptions?.wslDistro
   const admissionTier = options.localGitExecOptions?.admissionTier
-  const ghAccount = options.localGitExecOptions?.ghAccount
   return {
     ...(wslDistro ? { wslDistro } : {}),
-    ...(admissionTier ? { admissionTier } : {}),
-    ...(ghAccount ? { ghAccount } : {})
+    ...(admissionTier ? { admissionTier } : {})
   }
 }
 

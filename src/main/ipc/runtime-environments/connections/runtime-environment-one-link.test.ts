@@ -52,9 +52,6 @@ function signInWithRelayOneLink(on: boolean): void {
     linkedAt: 1
   }
   initializeActiveTeamProfile('/orca-one-link', { ...createDefaultLocalOrcaProfile(1), cloud })({
-    accessToken: 'access',
-    refreshToken: 'refresh',
-    expiresAt: 2,
     identity: cloud,
     capabilities: { flags: on ? { 'relay.oneLink': true } : {}, refreshedAt: 1 }
   })

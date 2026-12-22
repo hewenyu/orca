@@ -7,8 +7,6 @@ import {
 } from '../../shared/backend/backend-terminal-port-contract'
 import {
   BackendDocumentAdmissionSchema,
-  UsageActionSchema,
-  UsageProviderSchema,
   type BackendDocumentRetirement,
   type BackendDocumentBinding
 } from '../../shared/backend/backend-service-contract'
@@ -33,16 +31,6 @@ export type BackendDocumentDirect = {
   onStream(binding: BackendDocumentBinding, frame: BackendStreamFrame): void
 }
 
-/** Public usage operations are available on every admitted document. */
-export function isBackendDocumentMethod(method: string): boolean {
-  const [provider, action, ...rest] = method.split(':')
-  return (
-    rest.length === 0 &&
-    UsageProviderSchema.safeParse(provider).success &&
-    UsageActionSchema.safeParse(action).success
-  )
-}
-
 /** Ports main admitted for this incarnation, keyed by the document id main minted. */
 export class BackendDocumentPeers {
   private readonly peers = new Map<
@@ -58,9 +46,8 @@ export class BackendDocumentPeers {
 
   constructor(
     private readonly incarnation: string,
-    private readonly serve: BackendDocumentOperation,
-    private readonly rpcOptions?: BackendPortRpcOptions,
-    private readonly direct?: BackendDocumentDirect
+    private readonly direct: BackendDocumentDirect,
+    private readonly rpcOptions?: BackendPortRpcOptions
   ) {}
 
   get size(): number {
@@ -102,18 +89,10 @@ export class BackendDocumentPeers {
       transport,
       this.incarnation,
       async (method, params, signal) => {
-        if (
-          runtime &&
-          this.direct &&
-          isDirectMethod(method) &&
-          allowsTerminalChannel(binding, method)
-        ) {
+        if (runtime && isDirectMethod(method) && allowsTerminalChannel(binding, method)) {
           return this.direct.invoke(binding, method, params, signal)
         }
-        if (!isBackendDocumentMethod(method)) {
-          throw new Error('This operation is not available to Orca windows.')
-        }
-        return this.serve(binding, method, params, signal)
+        throw new Error('This operation is not available to Yueban IDE windows.')
       },
       () => {
         const current = this.peers.get(binding.id)

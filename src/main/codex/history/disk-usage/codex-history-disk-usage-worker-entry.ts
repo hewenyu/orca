@@ -4,10 +4,6 @@ import { parentPort } from 'node:worker_threads'
 import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
 import type { CodexHistoryDiskUsage } from '../../../../shared/workspace-cleanup/codex-history-disk-usage'
 import { installWorkerSendLedger } from '../../../worker-threads/worker-send-ledger'
-import {
-  assertOwnedHostCodexManagedHomePath,
-  UntrustedManagedCodexHomeError
-} from '../../../codex-accounts/managed-homes/host-codex-managed-home-ownership'
 import type {
   CodexHistoryDiskUsageBudget,
   CodexHistoryDiskUsageWorkerRequest,
@@ -213,32 +209,10 @@ if (port) {
   port.on('message', (request: CodexHistoryDiskUsageWorkerRequest) => {
     let response: CodexHistoryDiskUsageWorkerResponse
     try {
-      const accountHomes: string[] = []
-      let unreadableAccount = false
-      // The deleter's ownership rule (codex-host-rollout-homes), checked here since it reads sync.
-      for (const { accountsRoot, accountId } of request.accounts) {
-        const home = join(accountsRoot, accountId, 'home')
-        try {
-          assertOwnedHostCodexManagedHomePath({
-            candidatePath: home,
-            managedAccountsRoot: accountsRoot,
-            systemCodexHomePath: request.systemCodexHomePath,
-            expectedAccountId: accountId
-          })
-          accountHomes.push(home)
-        } catch (error) {
-          unreadableAccount ||= !(error instanceof UntrustedManagedCodexHomeError)
-        }
-      }
-      const usage = measureCodexHistoryDiskUsage(
-        [...request.homes, ...accountHomes],
-        request.budget
-      )
       response = {
         id: request.id,
         ok: true,
-        // An account home that couldn't be checked may hold history this total misses.
-        usage: unreadableAccount ? { ...usage, complete: false } : usage
+        usage: measureCodexHistoryDiskUsage(request.homes, request.budget)
       }
     } catch (error) {
       response = {

@@ -1,10 +1,4 @@
-import { isAbsolute, join } from 'node:path'
 import { CODEX_PROBLEM_VERSION_PATTERN } from '../../../../shared/telemetry/schemas/telemetry-daemon-runtime-event-schemas'
-import { resolveStoredAuthMode } from '../../../codex-accounts/credentials/codex-account-identity'
-import {
-  openLocalRegularFile,
-  readLocalFileBounded
-} from '../../../filesystem/local-file-io/local-regular-file-read'
 import { AgentSessionJournalError } from '../../../native-chat/agent-session-journal/writing/journal-write-guards'
 import { findInErrorChain } from '../../../provider-process/provider-error-chain'
 import type { ProviderRelayStopReason } from '../../../provider-process/managed-provider-process'
@@ -20,7 +14,6 @@ import type {
 } from '../codex-server-launch-telemetry'
 import type { CodexSharedServer } from './codex-shared-server'
 
-const MAX_AUTH_BYTES = 64 * 1024
 const joinStages = [
   'spawn',
   'initialize',
@@ -100,8 +93,6 @@ export function codexSharedServerProblemFacts(
   stage: CodexSharedServerProblemStage,
   context: ProblemContext = {}
 ): CodexSharedServerProblemFacts {
-  const launch = server?.spec.launch ?? context.launch
-  const home = launch?.env?.CODEX_HOME
   const version = server?.spec.codexVersion ?? context.codexVersion
   const leases = server?.leases.size ?? 0
   const exit = context.exit
@@ -135,8 +126,7 @@ export function codexSharedServerProblemFacts(
       }),
       ...(context.readerPaused !== undefined && { reader_paused: context.readerPaused }),
       fallback: 'none'
-    },
-    readAuthMode: () => readStoredAuthMode(home)
+    }
   }
 }
 
@@ -226,39 +216,4 @@ function errorClass(
       return undefined
     }) ?? (stage === 'spawn' ? 'spawn_other' : 'other')
   )
-}
-
-async function readStoredAuthMode(
-  home: string | undefined
-): ReturnType<CodexSharedServerProblemFacts['readAuthMode']> {
-  if (!home || !isAbsolute(home)) {
-    return 'unknown'
-  }
-  try {
-    const { handle, stats } = await openLocalRegularFile(join(home, 'auth.json'))
-    try {
-      if (stats.size > MAX_AUTH_BYTES) {
-        return 'unknown'
-      }
-      const bytes = await readLocalFileBounded(handle, MAX_AUTH_BYTES, stats.size)
-      const mode = resolveStoredAuthMode(JSON.parse(bytes.toString('utf8')))
-      switch (mode) {
-        case 'chatgpt':
-        case 'chatgptAuthTokens':
-          return 'chatgpt'
-        case 'apikey':
-        case 'bedrockApiKey':
-        case 'bedrockAccessKeys':
-          return 'api_key'
-        case null:
-          return 'unknown'
-        default:
-          return 'other'
-      }
-    } finally {
-      await handle.close()
-    }
-  } catch {
-    return 'unknown'
-  }
 }

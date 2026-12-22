@@ -4,15 +4,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Automation } from '../../../shared/automations/automation-definition'
 import { EVENT_ONLY_SCHEDULE } from '../../../shared/automation-event-triggers'
-import { ORCHESTRATION_CONTRACT_VERSION } from '../../../shared/orchestration/orchestration-runtime-capabilities'
-import { isOrcaSessionId } from '../../../shared/agent-session/identity/orca-session-address'
-import { structuredMailboxCustody } from '../../runtime/orchestration/mailbox/routing/structured-session-mail-target'
 import { RpcDispatcher } from '../../runtime/rpc/dispatcher'
 import { AUTOMATION_METHODS } from '../../runtime/rpc/methods/automations/automations'
 import { botItemMailId, sendBotItemMail } from '../../runtime/rpc/methods/bots-items-mail'
 import { deliverPeerMailToBot } from '../../runtime/rpc/methods/orchestration/federation/peer-mail-bot-delivery'
 import { runtimeBotChats } from '../bot-chat-session'
-import { botHomeOfChat, readBotConversationActsFor } from '../bot-conversation-acts-for'
+import { readBotConversationActsFor } from '../bot-conversation-acts-for'
 import { closeMemberChat } from '../bot-mail-chat'
 import { runtimeBotWaits } from '../bot-waits'
 import { teammateTabListKey } from './teammate-rules'
@@ -209,76 +206,6 @@ describe("closed mixed chat's fallback mail lands in the teammate's Home", () =>
     return ids
   }
 
-  it("routes a closed mixed chat's worker report to the teammate's Home", async () => {
-    const { r, chats, expectedHome } = await setupClosedFallbackRig()
-    const db = r.runtime.getOrchestrationDb()
-    const agentId = bot(r).id
-
-    const results: Record<string, string | null> = {}
-    for (const kind of FALLBACK_CHATS) {
-      const chatId = chats[kind]
-      expect(isOrcaSessionId(chatId)).toBe(true)
-      if (!isOrcaSessionId(chatId)) {
-        continue
-      }
-      const run = db.createRun({
-        objective: `work-${kind}`,
-        coordinatorHandle: null,
-        coordinatorPaneKey: null,
-        coordinatorOrcaSessionId: chatId
-      })
-      const task = db.createTask({ runId: run.id, spec: `spec-${kind}` })
-      const workerHandle = `worker-${kind}`
-      const dispatch = db.createDispatchContext({
-        taskId: task.id,
-        assigneeHandle: workerHandle,
-        creator: sessionCreator(chatId),
-        maxDepth: Number.MAX_SAFE_INTEGER
-      })
-
-      await closeChat(r, agentId, chatId)
-
-      const sent = await r.send(
-        'owner-desk',
-        'orchestration.send',
-        {
-          from: workerHandle,
-          type: 'worker_done',
-          subject: `done-${kind}`,
-          body: 'completed',
-          payload: JSON.stringify({
-            taskId: task.id,
-            dispatchId: dispatch.id,
-            outcome: 'succeeded'
-          })
-        },
-        'runtime',
-        ORCHESTRATION_CONTRACT_VERSION
-      )
-      expect(sent, JSON.stringify(sent)).toMatchObject({ ok: true })
-      const mailbox = `run:${run.id}`
-      expect(db.getUnreadMessages(mailbox)).toMatchObject([
-        { type: 'worker_done', subject: `done-${kind}` }
-      ])
-      const custody = structuredMailboxCustody(mailbox, db)
-      results[kind] = typeof custody === 'object' ? custody.sessionId : null
-    }
-
-    expect(results).toEqual(expectedHome)
-
-    // Share removed: mixed chat falls back to owner's Home, same as a plain teammate chat.
-    r.profile.saveBot({
-      ...bot(r),
-      shares: bot(r).shares?.filter(
-        (share) => share.kind !== 'account' || share.accountId !== TEAMMATE.accountId
-      )
-    })
-    expect({
-      plain: botHomeOfChat(r.runtime, bot(r), chats.plain),
-      mixed: botHomeOfChat(r.runtime, bot(r), chats.mixed)
-    }).toEqual({ plain: 'owner', mixed: 'owner' })
-  })
-
   it("routes a closed mixed chat's item mail to the teammate's Home", async () => {
     const { r, chats, expectedHome } = await setupClosedFallbackRig()
     const db = r.runtime.getOrchestrationDb()
@@ -320,6 +247,7 @@ describe("closed mixed chat's fallback mail lands in the teammate's Home", () =>
   it("routes a wait made in a closed mixed chat to the teammate's Home", async () => {
     const { r, mateHome, ownerHome, chats } = await setupClosedFallbackRig()
     const agentId = bot(r).id
+    r.profile.updateSettings({ botsEnabled: true })
     const waitTrigger = {
       ...EVENT_ONLY_SCHEDULE,
       // ast-grep-ignore: test-no-wall-clock -- automation.create validates once.by against createdAt (real wall clock).

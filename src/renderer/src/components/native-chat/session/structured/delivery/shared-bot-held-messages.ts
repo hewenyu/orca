@@ -105,7 +105,7 @@ export function useSharedBotHeldMessages(
           return
         }
         void window.api.sharedBotHosts
-          .sendAgain({ environmentId: host.environmentId, clientMessageId })
+          ?.sendAgain({ environmentId: host.environmentId, clientMessageId })
           .then(
             (held) => {
               if (!held) {

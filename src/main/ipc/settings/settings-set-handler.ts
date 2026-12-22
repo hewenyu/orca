@@ -1,4 +1,3 @@
-import { prepareAgentCliConsent } from '../../agent-cli-update/agent-cli-consent'
 import { nativeTheme, type IpcMainInvokeEvent } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
@@ -12,17 +11,9 @@ import { normalizeTerminalCustomThemes } from '../../../shared/terminal-themes/t
 import { normalizeDesktopTerminalScrollbackRows } from '../../../shared/terminal/replay/terminal-scrollback-policy'
 import { normalizeTerminalLineHeight } from '../../../shared/terminal/appearance/terminal-line-height-settings'
 import {
-  normalizeMobilePairingCustomAddress,
-  normalizeMobilePairingCustomAddresses
-} from '../../../shared/remote-runtime/pairing/mobile-pairing-custom-address'
-import {
   computerAwakeSettingsForMode,
   normalizeComputerAwakeMode
 } from '../../../shared/app-lifecycle/computer-awake-mode'
-import {
-  automaticUpdateSettingsForMode,
-  normalizeAutomaticUpdateMode
-} from '../../../shared/updater/automatic-update-mode'
 import { resolveAiVaultSearchSettings } from '../../../shared/ai-vault/search/ai-vault-search-settings'
 import { normalizeGiteaApiBaseUrlSetting } from '../../../shared/source-control/gitea-settings'
 import { normalizeDefaultWorktreeHostId } from '../../../shared/execution-host/default-worktree-host'
@@ -52,25 +43,10 @@ export async function handleSettingsSet(
   delete sanitizedArgs.automaticAccountSwitchHandledCuts
   delete sanitizedArgs.automaticAccountSwitchFloors
   delete sanitizedArgs.automaticAccountSwitchHistory
-  const changesCli =
-    'agentCliUpdateMode' in sanitizedArgs || 'checkAgentCliUpdates' in sanitizedArgs
-  const saveConsent = changesCli ? prepareAgentCliConsent(store, sanitizedArgs) : undefined
-  if ('automaticUpdateMode' in sanitizedArgs) {
-    Object.assign(
-      sanitizedArgs,
-      automaticUpdateSettingsForMode(
-        normalizeAutomaticUpdateMode(
-          sanitizedArgs.automaticUpdateMode,
-          sanitizedArgs.automaticUpdates
-        )
-      )
-    )
-  } else if ('automaticUpdates' in sanitizedArgs) {
-    Object.assign(
-      sanitizedArgs,
-      automaticUpdateSettingsForMode(sanitizedArgs.automaticUpdates ? 'auto' : 'notify')
-    )
-  }
+  delete sanitizedArgs.checkAgentCliUpdates
+  delete sanitizedArgs.agentCliUpdateMode
+  delete sanitizedArgs.automaticUpdates
+  delete sanitizedArgs.automaticUpdateMode
   if ('computerAwakeMode' in sanitizedArgs) {
     Object.assign(
       sanitizedArgs,
@@ -120,29 +96,6 @@ export async function handleSettingsSet(
   if ('defaultWorktreeHostId' in args) {
     sanitizedArgs.defaultWorktreeHostId = normalizeDefaultWorktreeHostId(args.defaultWorktreeHostId)
   }
-  if ('mobilePairingCustomAddress' in args) {
-    sanitizedArgs.mobilePairingCustomAddress = normalizeMobilePairingCustomAddress(
-      args.mobilePairingCustomAddress
-    )
-  }
-  if ('mobilePairingCustomAddresses' in args) {
-    sanitizedArgs.mobilePairingCustomAddresses = normalizeMobilePairingCustomAddresses(
-      args.mobilePairingCustomAddresses
-    )
-  }
-  if (sanitizedArgs.browserPasswordsFillRequiresReauth === false) {
-    const { confirmBrowserPasswordOwner } =
-      await import('../../browser-passwords/browser-password-reauth')
-    if (
-      store.getSettings().browserPasswordsFillRequiresReauth !== true ||
-      !(await confirmBrowserPasswordOwner('turn off saved password fill authentication', {
-        always: true
-      }))
-    ) {
-      delete sanitizedArgs.browserPasswordsFillRequiresReauth
-    }
-  }
-  // No-op UI saves must not inflate settings_changed adoption telemetry.
   const before = store.getSettings()
   const updateOptions = {
     notifyListeners: true,
@@ -151,9 +104,7 @@ export async function handleSettingsSet(
   const enablingRailAndInbox =
     sanitizedArgs.experimentalAppRail === true && sanitizedArgs.experimentalActivityCenter === true
   let result: GlobalSettings
-  if (saveConsent) {
-    result = await saveConsent(event.sender.id)
-  } else if (enablingRailAndInbox) {
+  if (enablingRailAndInbox) {
     // A native menu edit can land while this write waits for an earlier profile save.
     const edited = new Set<string>()
     const unsubscribe = store.onSettingsChanged((updates) => {

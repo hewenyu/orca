@@ -34,11 +34,6 @@ import { sshDesktopHost } from '../../ssh/application/ssh-desktop-host'
 import { runTargetLifecycle, targetLifecycleInFlight } from './ssh-target-lifecycle-queue'
 import { fingerprintRuntimeSshTarget } from '../../ssh/runtime-access/runtime-ssh-target-fingerprint'
 import { removeRegisteredSshTarget } from './ssh-session-teardown'
-import {
-  requestDesktopBrowserBridgeReconcile,
-  setDesktopBrowserBridgeHostStopped
-} from '../browser/desktop-browser-bridge-reconcile'
-import { isRemoteCliControlAllowed } from '../../../shared/remote-runtime/ssh/ssh-remote-cli-control'
 
 // Add/import can re-adopt orphaned workspaces; report them so the renderer refreshes repo ownership.
 function takeRepoReadoptions(): SshRepoReadoption[] {
@@ -161,11 +156,6 @@ function updateSshTarget(id: string, updates: SshTargetUpdateInput): SshTarget |
     id,
     omitRendererSshTargetGeneration(updates)
   )
-  // Revoke desktop-browser control immediately when permission is disabled.
-  requestDesktopBrowserBridgeReconcile()
-  if (isRemoteCliControlAllowed(updated)) {
-    setDesktopBrowserBridgeHostStopped(id, false)
-  }
   const environmentId = getManagedOrcadFenceEnvironmentId(updated ?? undefined)
   if (environmentId && updated) {
     // Edited managed hosts need fresh tunnels and transports; unserved hosts have no managed route to redial.
@@ -196,7 +186,6 @@ async function removeSshTarget(id: string): Promise<void> {
   assertRemovalNotRefusedNow(id)
   // Rechecked for every host: a deploy queued ahead can claim one that is direct right now.
   await removeRegisteredSshTarget(id, () => assertNotManagedServerHost(id))
-  requestDesktopBrowserBridgeReconcile()
 }
 
 /**

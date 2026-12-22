@@ -21,8 +21,7 @@ export const QODER_HOOK_EVENTS = [
 // Qoder owns this event contract; Claude version gates and statusline usage do not apply.
 export const QODER_MANAGED_HOOK_PLAN: ClaudeManagedHookPlan = {
   install: QODER_HOOK_EVENTS.map((eventName) => ({ eventName, definition: {} })),
-  retire: [],
-  statusLine: 'leave'
+  retire: []
 }
 
 export const qoderHookService = new ClaudeHookService({

@@ -4,7 +4,7 @@ import { currentPlacement } from '../../../provider-relay/provider-relay-placed-
 import { journalSqlReads } from '../../agent-session-journal/journal-sql-reads'
 import { isOwnerObservationAtRest } from '../host/structured-agent-session-at-rest-history-refresh'
 import { openStructuredAgentSessionConversationJournal } from '../host/structured-agent-session-conversation-open'
-import type { UnopenedRootRecoveryDeps } from './structured-agent-session-unopened-root-recovery'
+import type { UnopenedRootRecoveryDeps } from './structured-agent-session-unopened-root-contract'
 export function recoverUnopenedRoot(
   deps: UnopenedRootRecoveryDeps,
   id: string,

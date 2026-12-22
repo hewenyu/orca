@@ -1,7 +1,6 @@
 import type { RestoredMailRedrive } from './orchestration/mailbox/notifications/restored-mail-redrive'
 import { restoredMailNeedsRunningAgent } from './orchestration/mailbox/structured-pointer/restored-mail-admission'
 import { botGroupSessionMembershipCurrent } from '../bots/bot-group-session-access'
-import type { BotAgent } from '../../shared/bot-types'
 import { createChatOrcaSessionIdResolver } from './orchestration/addressing/session-lineage/canonical-orca-session-id'
 import type { OrcaRuntimeService } from './orca-runtime'
 import { sessionRepliesInSlack } from '../external-conversations/external-conversation-links'
@@ -31,8 +30,6 @@ import { OrcaRuntimeWithBots } from './orca-runtime-bots'
 
 /** The bot side of the structured chat host and phone attention, layered on the bots it reads. */
 export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots {
-  protected abstract scrubBotToolSecrets(bot: WiredBot, agent?: BotAgent): Promise<void>
-
   protected abstract readonly restoredMailRedrive: RestoredMailRedrive
 
   redriveVerifiedGroupMail(sessionId: string, handles: ReadonlySet<string>): void {
@@ -85,7 +82,6 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
         this.botItems.owedCommentAttachmentUploads(stateDirectory, root),
       ...wire({
         store,
-        botsAtInstall: this.store?.getBots?.() ?? [],
         bots: this.bots,
         rootOfSession: (sessionId) => createChatOrcaSessionIdResolver()(sessionId),
         chats: botChatJournal(),
@@ -99,8 +95,7 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
         botChats: (bot, sessionId) => this.botSessions.chatsOf(bot, sessionId),
         pairedBotRosters: this.pairedBotRosters.read,
         clientName: (installationId) => listeningClients(this, installationId)[0]?.name ?? null,
-        scrubToolSecrets: (bot, agent) => this.scrubBotToolSecrets(bot, agent),
-        imessageBotId: () => this.imessageHost?.connectedBotId() ?? null
+        imessageBotId: () => null
       }),
       assertQueuedMessageAllowed: (sessionId: string, messageId: string) =>
         this.assertStructuredQueuedMessageAllowed(sessionId, messageId),

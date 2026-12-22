@@ -4,7 +4,7 @@ import { acquire, release } from '../../execution/github-operation-slots'
 import type { LocalGitExecOptions } from '../../repositories/github-repository-identity'
 import { resolveGitHubRepoExecution } from '../../repositories/github-api-repository'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../../shared/github/repositories/repository-identity'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../../api/rate-limit'
+import { repositoryRateLimitGuard } from '../../api/rate-limit'
 export async function setPRFileViewed(args: {
   repoPath: string
   connectionId?: string | null
@@ -34,14 +34,11 @@ export async function setPRFileViewed(args: {
   // Per-file viewed toggles can produce high GraphQL volume; respect the budget floor.
   const guard = repositoryRateLimitGuard(ownerRepo, 'graphql', ghOptions)
   if (guard.blocked) {
-    console.warn(
-      `${mutation} skipped: GitHub GraphQL rate limit nearly exhausted (${guard.remaining}/${guard.limit})`
-    )
+    console.warn(`${mutation} skipped: GitHub is temporarily limiting GraphQL requests`)
     return false
   }
   await acquire()
   try {
-    noteRepositoryRateLimitSpend(ownerRepo, 'graphql', 1, ghOptions)
     await ghExecFileAsync(
       [
         'api',

@@ -6,12 +6,6 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 
-import {
-  CLAUDE_STATUSLINE_PATHNAME,
-  readClaudeStatusLineForm,
-  readClaudeStatusLineRateLimits
-} from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
-import { readClaudeStatusLineModel } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-statusline-model'
 import { mergeAgentHookRequestHeaders } from '../../../shared/agent-hook-listener/hook-envelope'
 import { readWindowsHookAgentProcess } from './windows-hook-agent-process'
 import { readRequestBody } from '../../../shared/agent-hook-listener/request-body'
@@ -21,13 +15,13 @@ import { isMatchingAgentHookToken } from '../../../shared/agent-hook-listener/tr
 import { isHookRequestTruncatedError } from '../../../shared/agent-hook-listener/transport/agent-hook-transport-interference'
 import { clearAllListenerCaches } from '../../../shared/agent-hook-listener/listener-state'
 import { trackEmptyPaneKeyHook } from './server-transport-rules'
-import { AgentHookServerClaudeStatusLineModel } from './server-claude-statusline-model'
+import { AgentHookServerStatusHookLifecycle } from './server-status-hook-lifecycle'
 import { OPENCODE_STARTUP_PROMPT_CLAIM_PATH } from '../../../shared/agent-launch/startup/opencode-startup-prompt'
 import { CLAUDE_AGENT_VIEW_PATH } from '../../../shared/agent-hook-listener/providers/claude/view/claude-agent-view'
 
 import type { HookServerStartOptions, NormalizedLocalHook } from './server-types'
 
-export abstract class AgentHookServerLifecycle extends AgentHookServerClaudeStatusLineModel {
+export abstract class AgentHookServerLifecycle extends AgentHookServerStatusHookLifecycle {
   private readonly startup = new AgentHookStartup()
 
   start(options?: HookServerStartOptions): Promise<void> {
@@ -127,22 +121,6 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerClaudeStat
           res.end()
           return
         }
-        if (pathname === CLAUDE_STATUSLINE_PATHNAME) {
-          const form = readClaudeStatusLineForm(body)
-          if (form) {
-            const statusLineEvent = readClaudeStatusLineRateLimits(form)
-            if (statusLineEvent) {
-              this.onClaudeStatusLine?.(statusLineEvent)
-            }
-            const modelReport = readClaudeStatusLineModel(form)
-            if (modelReport) {
-              this.applyClaudeStatusLineModel(modelReport)
-            }
-          }
-          res.writeHead(204)
-          res.end()
-          return
-        }
         const source = resolveHookSource(pathname)
         if (!source) {
           res.writeHead(404)
@@ -228,9 +206,6 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerClaudeStat
         this.rollbackTransportStart()
         throw error
       }
-      if (isCurrent() && this.statusHooksEnabled) {
-        this.startOpenCodeBinderLoop()
-      }
     }
     await (this.heldIngress ? undefined : openIngress())
   }
@@ -260,12 +235,10 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerClaudeStat
     if (this.statusHooksEnabled || this.statusPersistTimer) {
       this.flushStatusPersistSync()
     }
-    this.stopOpenCodeBinderLoop()
     this.stopTmuxStatus()
     this.rollbackTransportStart()
     this.env = 'production'
     this.onAgentStatus = null
-    this.onClaudeStatusLine = null
     this.clearStartupPromptClaims?.()
     this.clearStartupPromptClaims = null
     this.onStartupPromptClaim = null

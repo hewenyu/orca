@@ -44,8 +44,6 @@ import {
   stripRetiredGlobalSettings
 } from './terminal-settings-migrations'
 import { chatHistoryDeletionUpdates } from '../../../shared/settings/workspace-chat-history-settings'
-import { applyProviderAccountOrderUpdate } from './provider-account-order-update'
-import { applyAutomaticAccountSwitchSettingsUpdate } from './automatic-account-switch-settings-update'
 
 export type SettingsMutationOperations = {
   state: PersistedState
@@ -61,15 +59,6 @@ export function updateSettings(
   options: { notifyListeners?: boolean; originWebContentsId?: number } = {}
 ): GlobalSettings {
   const sanitizedUpdates = normalizeWorkspaceDirSetting(stripRetiredGlobalSettings(updates))
-  applyProviderAccountOrderUpdate(operations.state.settings, sanitizedUpdates)
-  applyAutomaticAccountSwitchSettingsUpdate(operations.state.settings, updates, sanitizedUpdates)
-  if (
-    Object.keys(updates).length === 1 &&
-    (('providerAccountOrder' in updates && sanitizedUpdates.providerAccountOrder === undefined) ||
-      ('pausedAccounts' in updates && sanitizedUpdates.pausedAccounts === undefined))
-  ) {
-    return operations.state.settings
-  }
   Object.assign(sanitizedUpdates, chatHistoryDeletionUpdates(operations.state.settings, updates))
   const linkBehavior = updates.terminalLinkClickBehavior
   if (linkBehavior === 'actions' || linkBehavior === 'open' || linkBehavior === 'none') {
@@ -93,12 +82,6 @@ export function updateSettings(
   }
   if ('linuxTilingWindowMode' in updates) {
     sanitizedUpdates.linuxTilingWindowMode = updates.linuxTilingWindowMode === true
-  }
-  if ('artifactSharingEnabled' in updates) {
-    sanitizedUpdates.artifactSharingEnabled = updates.artifactSharingEnabled === true
-  }
-  if ('agentSkillSharingEnabled' in updates) {
-    sanitizedUpdates.agentSkillSharingEnabled = updates.agentSkillSharingEnabled === true
   }
   if ('experimentalAppRail' in updates) {
     sanitizedUpdates.experimentalAppRail = updates.experimentalAppRail === true

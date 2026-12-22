@@ -61,7 +61,7 @@ export function wslHostWindowsDriveFolderUpdateCopy(
 ): string {
   return t(
     'wslHostWindowsDriveFolder.updateHost',
-    'Update Orca in {{distro}} to run agents on a Windows-drive folder there.',
+    'Update Yueban IDE in {{distro}} to run agents on a Windows-drive folder there.',
     { distro }
   )
 }

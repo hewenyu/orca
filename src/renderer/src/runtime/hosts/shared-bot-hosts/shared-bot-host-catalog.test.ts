@@ -338,8 +338,11 @@ describe('whether a host is a shared agent’s, once main has listed them', () =
   it('waits for main’s answer, and never takes a failed read for "not shared"', async () => {
     uninstall()
     let fail: (error: Error) => void = () => {}
-    window.api.sharedBotHosts.list = () =>
-      new Promise<SharedBotHostsState>((_resolve, reject) => (fail = reject))
+    const hosts = window.api.sharedBotHosts
+    if (!hosts) {
+      throw new Error('Shared host fixture was not installed')
+    }
+    hosts.list = () => new Promise<SharedBotHostsState>((_resolve, reject) => (fail = reject))
     uninstall = installSharedBotHostCatalog()
     let answer: boolean | undefined
     void isSharedBotHostOnceListed(HOST.environmentId).then((shared) => (answer = shared))

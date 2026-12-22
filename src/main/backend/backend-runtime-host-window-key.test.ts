@@ -28,10 +28,6 @@ vi.mock('../persistence/profile-state/access/profile-state-access', () => ({
 vi.mock('../browser/network/execution-routes/browser-network-proxy-settings-source', () => ({
   setNetworkProxySettingsSource: () => {}
 }))
-vi.mock('./backend-jira-bridge', () => ({
-  installBackendJiraBridge: () => () => {},
-  readBackendJiraImage: async () => null
-}))
 vi.mock('./backend-core-ipc-registration', () => ({
   installBackendAgentStatusPublisher: () => {},
   registerBackendCoreIpcHandlers: () => {}

@@ -23,7 +23,6 @@ import {
 import { hydratePullRequestLookupData } from './pull-request-lookup-hydration'
 import { isGitObjectId, isUsableRestStackMetadata } from './rest-stack-metadata-validation'
 import { revalidateGitHubRestJson } from '../../api/github-rest-revalidation'
-import { noteRepositoryRateLimitSpend } from '../../api/rate-limit'
 import { ownerRepoFromPullRequestUrl, sameOwnerRepo } from '../github-exec-scope'
 import {
   readSharedPullRequestSidebarQuery,
@@ -137,7 +136,6 @@ export async function getPRByNumber(
         reads
       )
     }
-    noteRepositoryRateLimitSpend(ownerRepo, 'graphql', 1, ghOptions)
     const { stdout } = await ghExecFileAsync(
       [
         'pr',
@@ -232,7 +230,6 @@ export async function lookupPRByNumber(args: {
   }
 
   try {
-    noteRepositoryRateLimitSpend(null, 'graphql', 1, args.ghOptions)
     const { stdout } = await ghExecFileAsync(
       ['pr', 'view', String(args.number), '--json', PR_LOOKUP_JSON_FIELDS],
       args.ghOptions

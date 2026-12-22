@@ -1,3 +1,4 @@
+import { PRODUCT_DATA_DIR, PRODUCT_DEV_DATA_DIR } from '../../shared/yueban'
 import { app } from 'electron'
 import { installBestEffortSocketTypeOfService } from '../network/best-effort-socket-type-of-service'
 import { guardExternalOpensInE2E } from './testing/e2e-external-open-guard'
@@ -164,16 +165,7 @@ export function patchPackagedProcessPath(): void {
     appendPaths.push('/nix/var/nix/profiles/default/bin', '/usr/bin', '/bin')
 
     if (home) {
-      appendPaths.push(
-        join(home, 'bin'),
-        join(home, '.local/bin'),
-        join(home, '.nix-profile/bin'),
-        // GUI PATH omits agent-specific install directories (#829).
-        join(home, '.opencode/bin'),
-        join(home, '.vite-plus/bin'),
-        join(home, '.grok/bin'),
-        join(home, '.minimax-code/bin')
-      )
+      appendPaths.push(join(home, 'bin'), join(home, '.local/bin'), join(home, '.nix-profile/bin'))
     }
 
     if (process.platform === 'darwin' && existsSync('/opt/local/bin/port')) {
@@ -225,6 +217,8 @@ export function configureDevUserDataPath(isDev: boolean): void {
   }
 
   if (!isDev) {
+    // The desktop and CLI share one stable directory even if Electron localizes the display name.
+    app.setPath('userData', join(app.getPath('appData'), PRODUCT_DATA_DIR))
     return
   }
   const overrideUserDataPath = process.env.ORCA_DEV_USER_DATA_PATH
@@ -234,7 +228,7 @@ export function configureDevUserDataPath(isDev: boolean): void {
     return
   }
   // Why: launches that bypass the dev runner still need a dev-only path, or they overwrite the packaged app's runtime pointer under userData and break the orca CLI.
-  app.setPath('userData', join(app.getPath('appData'), 'orca-dev'))
+  app.setPath('userData', join(app.getPath('appData'), PRODUCT_DEV_DATA_DIR))
 }
 
 function areSameE2EHomePath(left: string, right: string): boolean {

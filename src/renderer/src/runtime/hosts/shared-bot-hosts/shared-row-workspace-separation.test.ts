@@ -310,10 +310,10 @@ describe('paired + share workspace identity separation', () => {
     expect(pairedTabs.map((t) => t.entityId)).toEqual(['sess-owner-home', 'sess-owner-side'])
     expect(shareTabs.map((t) => t.entityId)).toEqual(['sess-teammate-home', 'sess-teammate-side'])
 
-    // Each strip has exactly one Home tab and resolves to its own row's Bot.
+    // Preserve separate saved identities without turning either tab into a locked bot home.
     const bots = readBots()
-    expect(pairedTabs.filter((t) => isBotChatTab(t, state))).toHaveLength(1)
-    expect(shareTabs.filter((t) => isBotChatTab(t, state))).toHaveLength(1)
+    expect(pairedTabs.filter((t) => isBotChatTab(t, state))).toHaveLength(0)
+    expect(shareTabs.filter((t) => isBotChatTab(t, state))).toHaveLength(0)
     expect(
       findBotHomeTab(pairedTabs, (hostId) =>
         findBotForChatTab(bots, PAIRED_KEY, hostId, () => false)

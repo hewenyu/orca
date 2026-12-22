@@ -96,9 +96,6 @@ export type RuntimeClientSettings = Pick<
   hostNotifications: HostNotificationSettings
   /** This host's conversationName recipe, model override, and custom naming command. Projected only for paired desktop callers (#72122). */
   chatNaming?: HostChatNamingSettings
-  /** Where a phone's Linear account setup goes (the "New projects open on" host); the phone reads it once
-   *  when setup starts so a later change cannot move the key. Absent on older hosts. */
-  trackerAccountHost: ExecutionHostId
 } & ReportedHostOwnedSettings
 
 export function projectRuntimeClientSettingsDefaults(

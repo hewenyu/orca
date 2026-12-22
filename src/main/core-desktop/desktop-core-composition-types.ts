@@ -1,7 +1,5 @@
 import type { RuntimeDesktopHostPorts } from '../backend/runtime-desktop-host-ports'
 import type { Store } from '../persistence/loading-store/store'
-import type { AutomationUsageClient } from '../../shared/backend/backend-service-contract'
-import type { UsageWorktreeHistory } from '../usage/worktree-attribution/usage-worktree-history'
 
 export type DesktopCorePaths = {
   userData: string
@@ -12,7 +10,6 @@ export type DesktopCorePaths = {
 /** What the composing process supplies: native effects and facts the core cannot own. */
 export type DesktopCoreNative = {
   isQuitting(): boolean
-  isNativeUpdateInstallUnderWay(): boolean
   isServeMode(): boolean
   servedOrcaProfileId(): string | undefined
   openExternal(url: string): Promise<void>
@@ -22,10 +19,6 @@ export type DesktopCoreNative = {
   subscribeBattery(listener: () => void): () => void
   getWorkingAgentCount(): number
   getMaintenanceActiveWorktreeIds?(): readonly (string | undefined)[]
-  startUsageBackend(history: UsageWorktreeHistory): {
-    claudeUsage: AutomationUsageClient
-    codexUsage: AutomationUsageClient
-  }
   desktopHost: RuntimeDesktopHostPorts
   afterFirstWindowShown(task: () => void, fallbackMs: number): void
   /** Speech warmup, theme sync and theme source, at their place after core's deferred maintenance. */

@@ -3,7 +3,7 @@ import { acquire, release } from '../execution/github-operation-slots'
 import { assertPositiveInt, validateSlugArgs } from './project-argument-validation'
 import { extractExecError } from '../../git/command-runner/process-capture/exec-error'
 import { ghExecFileAsync } from '../../git/command-runner/hosted-cli/gh-exec-file'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../api/rate-limit'
+import { repositoryRateLimitGuard } from '../api/rate-limit'
 import { projectGhExecOptions, projectHostAuthenticationError } from './project-host-execution'
 import { runRest } from './project-rest'
 import { classifyProjectError, rateLimitedError } from './project-error-classification'
@@ -119,7 +119,7 @@ async function updateIssueState(args: UpdateIssueBySlugArgs): Promise<GitHubProj
   }
   const guard = repositoryRateLimitGuard(args, 'graphql')
   if (guard.blocked) {
-    return { ok: false, error: rateLimitedError(guard) }
+    return { ok: false, error: rateLimitedError() }
   }
   const stateArgs =
     state === 'closed'
@@ -135,7 +135,6 @@ async function updateIssueState(args: UpdateIssueBySlugArgs): Promise<GitHubProj
     }
   }
   await acquire()
-  noteRepositoryRateLimitSpend(args, 'graphql')
   try {
     await ghExecFileAsync(stateArgs, {
       encoding: 'utf-8',

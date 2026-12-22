@@ -9,7 +9,6 @@ export type StartupActions = Pick<
   | 'fetchAllWorktrees'
   | 'fetchWorktrees'
   | 'fetchWorktreeLineage'
-  | 'fetchOrcaProfiles'
   | 'fetchSettings'
   | 'awaitOwnerWorktreeVisibilityDefaultsHydration'
   | 'fetchKeybindings'
@@ -18,7 +17,6 @@ export type StartupActions = Pick<
   | 'hydrateTabsSession'
   | 'hydrateEditorSession'
   | 'hydrateBrowserSession'
-  | 'fetchBrowserSessionProfiles'
   | 'reconnectPersistedTerminals'
   | 'setTerminalStartupRestorationReady'
   | 'setDeferredSshReconnectTargets'
@@ -45,7 +43,6 @@ export function selectStartupActions(state: StartupActions): StartupActions {
     cachedStartupActions.fetchAllWorktrees === state.fetchAllWorktrees &&
     cachedStartupActions.fetchWorktrees === state.fetchWorktrees &&
     cachedStartupActions.fetchWorktreeLineage === state.fetchWorktreeLineage &&
-    cachedStartupActions.fetchOrcaProfiles === state.fetchOrcaProfiles &&
     cachedStartupActions.fetchSettings === state.fetchSettings &&
     cachedStartupActions.awaitOwnerWorktreeVisibilityDefaultsHydration ===
       state.awaitOwnerWorktreeVisibilityDefaultsHydration &&
@@ -55,7 +52,6 @@ export function selectStartupActions(state: StartupActions): StartupActions {
     cachedStartupActions.hydrateTabsSession === state.hydrateTabsSession &&
     cachedStartupActions.hydrateEditorSession === state.hydrateEditorSession &&
     cachedStartupActions.hydrateBrowserSession === state.hydrateBrowserSession &&
-    cachedStartupActions.fetchBrowserSessionProfiles === state.fetchBrowserSessionProfiles &&
     cachedStartupActions.reconnectPersistedTerminals === state.reconnectPersistedTerminals &&
     cachedStartupActions.setTerminalStartupRestorationReady ===
       state.setTerminalStartupRestorationReady &&
@@ -80,7 +76,6 @@ export function selectStartupActions(state: StartupActions): StartupActions {
     fetchAllWorktrees: state.fetchAllWorktrees,
     fetchWorktrees: state.fetchWorktrees,
     fetchWorktreeLineage: state.fetchWorktreeLineage,
-    fetchOrcaProfiles: state.fetchOrcaProfiles,
     fetchSettings: state.fetchSettings,
     awaitOwnerWorktreeVisibilityDefaultsHydration:
       state.awaitOwnerWorktreeVisibilityDefaultsHydration,
@@ -90,7 +85,6 @@ export function selectStartupActions(state: StartupActions): StartupActions {
     hydrateTabsSession: state.hydrateTabsSession,
     hydrateEditorSession: state.hydrateEditorSession,
     hydrateBrowserSession: state.hydrateBrowserSession,
-    fetchBrowserSessionProfiles: state.fetchBrowserSessionProfiles,
     reconnectPersistedTerminals: state.reconnectPersistedTerminals,
     setTerminalStartupRestorationReady: state.setTerminalStartupRestorationReady,
     setDeferredSshReconnectTargets: state.setDeferredSshReconnectTargets,

@@ -43,8 +43,8 @@ export const FEATURE_WALL_SETUP_STEPS: readonly FeatureWallSetupStep[] = [
   },
   {
     id: 'agent-capabilities',
-    name: 'Give agents Orca skills',
-    subtitle: 'Give agents Orca skills',
+    name: 'Give agents Yueban IDE skills',
+    subtitle: 'Give agents Yueban IDE skills',
     description: 'Choose which local skills to install for agents.'
   },
   {
@@ -65,7 +65,7 @@ export const FEATURE_WALL_SETUP_STEPS: readonly FeatureWallSetupStep[] = [
     name: 'Start work in multiple repos',
     subtitle: 'Start work in multiple repos',
     description:
-      'Bring your key repos into Orca so you can start agent work without hunting for folders.'
+      'Bring your key repos into Yueban IDE so you can start agent work without hunting for folders.'
   }
 ] as const
 

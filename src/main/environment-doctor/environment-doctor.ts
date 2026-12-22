@@ -7,8 +7,6 @@ import { tuiAgentDisplayName } from '../../shared/agent-launch/catalog/tui-agent
 import { inferRepoToolRequirements } from './repo-tool-requirements'
 import {
   check,
-  PROBE_TIMEOUT_MS,
-  runSafely,
   type EnvironmentDoctorDeps,
   type EnvironmentDoctorOptions
 } from './environment-doctor-check'
@@ -24,14 +22,6 @@ export type {
 const GIB = 1024 ** 3
 const DISK_FAIL_BYTES = 1 * GIB
 const DISK_WARN_BYTES = 5 * GIB
-
-// Exit codes only: CLI status wording changes between releases (skill §4).
-const AGENT_SIGN_IN_PROBES: Readonly<
-  Record<string, { command: string; args: string[]; signIn: string }>
-> = {
-  claude: { command: 'claude', args: ['auth', 'status'], signIn: 'claude auth login' },
-  codex: { command: 'codex', args: ['login', 'status'], signIn: 'codex login --device-auth' }
-}
 
 export async function runEnvironmentDoctor(
   options: EnvironmentDoctorOptions,
@@ -88,7 +78,7 @@ export async function runEnvironmentDoctor(
   ]
 
   const [agentChecks, gitChecks, diskChecks] = await Promise.all([
-    checkAgents(root, deps),
+    checkAgents(deps),
     hasGit ? checkGit(checkout, deps) : Promise.resolve([]),
     checkDisk(root, deps)
   ])
@@ -109,10 +99,7 @@ export async function runEnvironmentDoctor(
   ])
 }
 
-async function checkAgents(
-  worktreePath: string,
-  deps: EnvironmentDoctorDeps
-): Promise<EnvironmentDoctorCheck[]> {
+async function checkAgents(deps: EnvironmentDoctorDeps): Promise<EnvironmentDoctorCheck[]> {
   const agents = await deps.detectAgents().catch((): string[] => [])
   if (agents.length === 0) {
     return [
@@ -121,36 +108,14 @@ async function checkAgents(
       })
     ]
   }
-  const probed = agents.filter((agent) => AGENT_SIGN_IN_PROBES[agent])
-  const others = agents.filter((agent) => !AGENT_SIGN_IN_PROBES[agent])
-  const checks = await Promise.all(
-    probed.map(async (agent): Promise<EnvironmentDoctorCheck> => {
-      const name = tuiAgentDisplayName(agent) ?? agent
-      const probe = AGENT_SIGN_IN_PROBES[agent]
-      const result = await runSafely(deps, probe.command, probe.args, {
-        cwd: worktreePath,
-        timeoutMs: PROBE_TIMEOUT_MS
-      })
-      if (result.code === 0) {
-        return check('agents', `agent.${agent}`, 'pass', `${name} is installed and signed in.`)
-      }
-      // A CLI too old for the status verb also lands here, so this never fails the run.
-      return check(
-        'agents',
-        `agent.${agent}`,
-        'warn',
-        result.timedOut
-          ? `${name} is installed, but its sign-in check timed out.`
-          : `${name} is installed but not signed in.`,
-        { remediation: `Run \`${probe.signIn}\` in this environment.` }
-      )
-    })
+  return agents.map((agent) =>
+    check(
+      'agents',
+      `agent.${agent}`,
+      'pass',
+      `${tuiAgentDisplayName(agent) ?? agent} is installed.`
+    )
   )
-  if (others.length > 0) {
-    const names = others.map((agent) => tuiAgentDisplayName(agent) ?? agent)
-    checks.push(check('agents', 'agent.cli', 'pass', `Also installed: ${names.join(', ')}.`))
-  }
-  return checks
 }
 
 async function checkDisk(

@@ -7,12 +7,10 @@ import {
 } from '../../agent-hooks/installation/configuration/hook-config-schema'
 import {
   createManagedCommandMatcher,
-  hasNonEmptySiblingArgs,
   removeManagedCommands,
   withPreviousManagedAsync
 } from '../../agent-hooks/installation/commands/managed-hook-command-matching'
 import { getSharedManagedScriptPath } from '../../agent-hooks/installation/scripts/managed-hook-script-path'
-import { isPlainObject } from '../../agent-hooks/installation/configuration/hooks-json-read'
 import { isSafeUnicodeWindowsBatchHookPath } from '../../agent-hooks/installation/commands/windows-hook-command'
 import { wrapWindowsPowerShellEncodedCommand } from '../../agent-hooks/installation/commands/windows-powershell-hook-launcher'
 import { quotePowerShellLiteral } from '../../../shared/shell/launch/powershell-native-argument'
@@ -62,24 +60,6 @@ export type NativeHookFormOptions = { execForm?: boolean; unguarded?: boolean }
 
 export function getConfigPath(settings = CLAUDE_HOOK_SETTINGS, configDir?: string): string {
   return join(configDir ?? hookDefaultConfigDir(settings), 'settings.json')
-}
-
-export function getStatusLineScriptBaseName(settings = CLAUDE_HOOK_SETTINGS): string {
-  return settings.scriptBaseName.replace(/-hook$/, '-statusline')
-}
-
-export function getStatusLineScriptFileName(settings = CLAUDE_HOOK_SETTINGS): string {
-  return process.platform === 'win32'
-    ? `${getStatusLineScriptBaseName(settings)}.cmd`
-    : getPosixStatusLineScriptFileName(settings)
-}
-
-export function getPosixStatusLineScriptFileName(settings = CLAUDE_HOOK_SETTINGS): string {
-  return `${getStatusLineScriptBaseName(settings)}.sh`
-}
-
-export function getStatusLineScriptPath(settings = CLAUDE_HOOK_SETTINGS): string {
-  return getSharedManagedScriptPath(getStatusLineScriptFileName(settings))
 }
 
 export function getManagedScriptFileName(settings = CLAUDE_HOOK_SETTINGS): string {
@@ -174,7 +154,7 @@ export function getWindowsManagedLifecycleHook(scriptPath: string): HookCommandC
 
 function getWindowsPowerShellLifecycleCommand(scriptPath: string): string {
   const scriptFileName = win32.basename(scriptPath)
-  const quotedRelativePath = quotePowerShellLiteral(`.orca\\agent-hooks\\${scriptFileName}`)
+  const quotedRelativePath = quotePowerShellLiteral(`.yueban\\agent-hooks\\${scriptFileName}`)
   return (
     `$scriptPath = Join-Path $env:USERPROFILE ${quotedRelativePath}; ` +
     'if (Test-Path -LiteralPath $scriptPath -PathType Leaf) { & $scriptPath; exit $LASTEXITCODE }; ' +
@@ -260,49 +240,6 @@ export function applyManagedHooks(
   }
 
   return { ...config, hooks: nextHooks }
-}
-
-export type StatusLineSlotState = 'managed' | 'user' | 'empty'
-
-// An empty slot after a prior install is a user opt-out, distinct from a fresh empty slot.
-export function getStatusLineSlotState(
-  config: HooksConfig,
-  scriptFileName = getStatusLineScriptFileName()
-): StatusLineSlotState {
-  const current = config.statusLine
-  if (!isPlainObject(current) || typeof current.command !== 'string' || !current.command) {
-    return 'empty'
-  }
-  const isManagedCommand = createManagedCommandMatcher(scriptFileName)
-  return !hasNonEmptySiblingArgs(current) && isManagedCommand(current.command) ? 'managed' : 'user'
-}
-
-export function getStatusLineInstallMarkerPath(settings = CLAUDE_HOOK_SETTINGS): string {
-  return getSharedManagedScriptPath(`${getStatusLineScriptBaseName(settings)}.installed`)
-}
-
-// A user-owned status line takes precedence over Orca's usage feed.
-export function applyManagedStatusLine(
-  config: HooksConfig,
-  command: string,
-  scriptFileName = getStatusLineScriptFileName()
-): HooksConfig {
-  if (getStatusLineSlotState(config, scriptFileName) === 'user') {
-    return config
-  }
-  return { ...config, statusLine: { type: 'command', command } }
-}
-
-export function removeManagedStatusLine(
-  config: HooksConfig,
-  scriptFileName = getStatusLineScriptFileName()
-): { config: HooksConfig; changed: boolean } {
-  if (getStatusLineSlotState(config, scriptFileName) !== 'managed') {
-    return { config, changed: false }
-  }
-  const next = { ...config }
-  delete next.statusLine
-  return { config: next, changed: true }
 }
 
 export function removeManagedHooks(

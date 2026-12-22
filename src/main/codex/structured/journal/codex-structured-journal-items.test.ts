@@ -60,13 +60,6 @@ it('journals Codex throttles as provider unavailability and quota errors as usag
       return CODEX_JOURNAL_ADMITTED
     }
   })
-  failures.observe('notification:account/rateLimits/updated', {
-    rateLimits: {
-      limitId: 'codex',
-      secondary: { usedPercent: 78, windowDurationMins: 10080, resetsAt: null }
-    }
-  })
-
   const errors = [
     {
       message: 'exceeded retry limit, last status: 429 Too Many Requests',

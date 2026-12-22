@@ -5,7 +5,6 @@ import {
   getCommitMessageAgentSpec,
   getCommitMessageModel,
   isCustomAgentId,
-  isNamingOnlyTextAgent,
   listCommitMessageAgentCapabilities,
   resolveCommitMessageAgentChoice
 } from './generation/commit-message-agent-spec'
@@ -212,10 +211,10 @@ export function resolveSourceControlAiForOperation(
     return agentUnsupported()
   }
   const spec = getCommitMessageAgentSpec(resolvedAgent)
-  if (!spec || (input.operation !== 'conversationName' && isNamingOnlyTextAgent(resolvedAgent))) {
+  if (!spec) {
     return resolveFailure(
       textGenerationFailure(AGENT_CANNOT_GENERATE[input.operation], {
-        agent: spec?.label ?? resolvedAgent,
+        agent: resolvedAgent,
         agents: supportedAgentLabels(input.operation)
       })
     )

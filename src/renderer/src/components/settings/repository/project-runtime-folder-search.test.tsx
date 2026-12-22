@@ -17,17 +17,9 @@ vi.mock('../../../runtime/hosts/wsl/use-wsl-hosts-enabled', async (importOrigina
   ...(await importOriginal<object>()),
   useWslHostsAcceptNewWork: () => false
 }))
-vi.mock('./RepositoryJiraProjectSection', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  RepositoryJiraProjectSection: () => null
-}))
 vi.mock('./RepositoryAgentTrustSection', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   RepositoryAgentTrustSection: () => null
-}))
-vi.mock('./RepositoryBrowserProfileSection', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  RepositoryBrowserProfileSection: () => null
 }))
 vi.mock('./identity/RepositoryIconPicker', () => ({ RepositoryIconPicker: () => null }))
 vi.mock('./RepositorySettingsDraftInput', () => ({ RepoSettingsDraftInput: () => null }))

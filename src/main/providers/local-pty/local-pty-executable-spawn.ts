@@ -5,7 +5,6 @@ import {
   nodePtyNativeBuildEntryDir,
   usesNodePtySpawnHelper
 } from '../../orcad/native-runtime/node-pty-spawn-helper'
-import { TERMINAL_SPAWN_ISSUE_REQUEST } from '../../../shared/terminal/pty/lifecycle/terminal-spawn-error-copy'
 import {
   hostReportsChildExitStatus,
   wrapShellSpawnForMacosTccAttribution
@@ -297,6 +296,6 @@ export function spawnShellWithFallback(params: ShellSpawnParams): ShellSpawnResu
 
   const diag = formatLocalPtyEnvironmentDiag({ shell: shellPath, cwd })
   throw new Error(
-    `Failed to spawn shell "${shellPath}": ${primaryError ?? 'unknown error'} (${diag}). ${TERMINAL_SPAWN_ISSUE_REQUEST}`
+    `Failed to spawn shell "${shellPath}": ${primaryError ?? 'unknown error'} (${diag}).`
   )
 }

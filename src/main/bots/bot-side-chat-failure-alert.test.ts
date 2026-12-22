@@ -59,10 +59,8 @@ let journalDb: Database
 let db: OrchestrationDb
 let now = 1_800_000_000_000
 let woke: { to: string; type: string }[] = []
-let usageLimitContinue: { state: 'scheduled' } | undefined
 let currentWorkRunning = false
 let closeWorkOnCall = 0
-let scheduleContinueOnWorkCall = 0
 let currentWorkCalls = 0
 let lookAroundSession: string | null = null
 let journalClosed = false
@@ -318,10 +316,8 @@ beforeEach(() => {
   db = new OrchestrationDb(join(dir, 'orchestration.db'))
   now = 1_800_000_000_000
   woke = []
-  usageLimitContinue = undefined
   currentWorkRunning = false
   closeWorkOnCall = 0
-  scheduleContinueOnWorkCall = 0
   currentWorkCalls = 0
   lookAroundSession = null
   journalClosed = false
@@ -386,12 +382,8 @@ beforeEach(() => {
         getVisibleSessionTabIndex: () => new Map()
       }
     },
-    readUsageLimitContinue: async () => usageLimitContinue,
     currentWork: async (sessionId: string): Promise<ObservedWork> => {
       currentWorkCalls += 1
-      if (scheduleContinueOnWorkCall > 0 && currentWorkCalls >= scheduleContinueOnWorkCall) {
-        usageLimitContinue = { state: 'scheduled' }
-      }
       if (journalClosed || (closeWorkOnCall > 0 && currentWorkCalls >= closeWorkOnCall)) {
         throw new AgentSessionJournalError('journal_closed', 'closed')
       }
@@ -549,14 +541,7 @@ it('alerts on a latest refused send and skips when a newer turn or prompt supers
   expect(homeMail()).toHaveLength(1)
 })
 
-it('skips usage-limit continues, worker chats, Home Chat, background/automation chats, superseded/cleared turns, sender rejections, and closed journals', async () => {
-  // 1. failed-continues
-  const t1 = writeTurn(SIDE, 'turn-ul', 'completed', 'failure')
-  usageLimitContinue = { state: 'scheduled' }
-  await settleBotRequestFailure(runtime(), failedTurn(SIDE, t1))
-  expect(homeMail()).toHaveLength(0)
-  usageLimitContinue = undefined
-
+it('skips worker chats, Home Chat, background/automation chats, superseded/cleared turns, sender rejections, and closed journals', async () => {
   // 2. dispatched worker chat
   const t2 = writeTurn(SIDE, 'turn-worker', 'completed', 'failure')
   const run = db.createRun({
@@ -629,14 +614,6 @@ it('skips usage-limit continues, worker chats, Home Chat, background/automation 
   await settleBotRequestFailure(runtime(), failedTurn(SIDE, tRej))
   expect(homeMail()).toHaveLength(0)
   closeWorkOnCall = 0
-
-  // 7. usage-limit continue becomes scheduled while waiting for the Home lock
-  currentWorkCalls = 0
-  scheduleContinueOnWorkCall = 1
-  await settleBotRequestFailure(runtime(), failedTurn(SIDE, tRej))
-  expect(homeMail()).toHaveLength(0)
-  scheduleContinueOnWorkCall = 0
-  usageLimitContinue = undefined
 })
 
 it('falls back to owner Home when a teammate share is revoked before or during the teammate Home lock', async () => {

@@ -13,7 +13,7 @@ import { StructuredAgentRegistry } from '../../native-chat/agent-session-wire/pr
 import type { AgentMessageSource } from '../../../shared/agent-session/journal/agent-session-message-source'
 import { connectorReplyTurnOutcome } from '../../../shared/agent-session/journal/journal-connector-reply-turn'
 import { agentJournalSubmissionKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
-import { acpLaunchSpecFor } from '../launch/acp-launch-registry'
+import { OMP } from '../discovery/testing/acp-command-discovery.test-fixture'
 import { FakeAcpChild } from '../process/testing/acp-scripted-connection.test-fixture'
 import { AcpScriptedAgent, tick } from '../process/testing/acp-scripted-agent.test-support'
 import { acpStructuredAgentDefinition } from './acp-structured-agent-definitions'
@@ -48,7 +48,7 @@ async function openChat(
   } = {}
 ) {
   const spec = {
-    ...(provider === 'omp' ? acpLaunchSpecFor('omp')! : CURSOR_LAUNCH_SPEC),
+    ...(provider === 'omp' ? OMP : CURSOR_LAUNCH_SPEC),
     ...(options.dialect ? { dialect: options.dialect } : {}),
     resumePreference: 'resume' as const
   }

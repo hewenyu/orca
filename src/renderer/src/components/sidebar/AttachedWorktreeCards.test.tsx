@@ -1,9 +1,7 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
-import { makeBot } from '@/components/automations/automations-page-fixtures'
-import { useBotsActiveHome } from '@/components/bots/bots-keyboard-cycle-publication'
 import {
   readSidebarCycleOrigin,
   setSidebarKeyboardPreview
@@ -77,21 +75,4 @@ it('highlights a descendant SSH line through its runtime owner only in compact m
   expect(screen.getByText('Child').getAttribute('aria-current')).toBe('true')
   rerender(<AttachedWorktreeCards {...props} />)
   expect(screen.getByText('Child').getAttribute('aria-current')).toBe('false')
-})
-
-it('matches Projects aliases by home and host and restores selection on stale previews', () => {
-  const bot = makeBot()
-  const entries = [{ kind: 'bot' as const, id: 'bot', bot, home: { id: 'a' } }]
-  const { result } = renderHook(() => useBotsActiveHome('folder:a', entries))
-  const from = readSidebarCycleOrigin(useAppStore.getState())
-  const target = { worktreeId: 'folder:a', executionHostId: 'local' as const, from }
-  act(() => setSidebarKeyboardPreview(target))
-  expect(result.current.isActiveHome(bot, 'a')).toBe(true)
-  act(() => setSidebarKeyboardPreview({ ...target, executionHostId: 'runtime:other' }))
-  expect(result.current.isActiveHome(bot, 'a')).toBe(false)
-  act(() => setSidebarKeyboardPreview({ ...target, worktreeId: 'other' }))
-  expect(result.current.isActiveHome(bot, 'a')).toBe(false)
-  act(() => setSidebarKeyboardPreview({ ...target, from: { ...from, worktreeId: 'stale' } }))
-  expect(result.current.keyboardPreview).toBeNull()
-  expect(result.current.isActiveHome(bot, 'a')).toBe(true)
 })

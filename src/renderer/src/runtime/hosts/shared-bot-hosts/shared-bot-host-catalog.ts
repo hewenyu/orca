@@ -71,6 +71,11 @@ function applyHosts(before: ReadonlySet<string>): void {
 export function installSharedBotHostCatalog(
   onHostsChanged: SharedBotHostsChanged = () => {}
 ): () => void {
+  if (!window.api.sharedBotHosts) {
+    // The local edition has an authoritative empty catalog, including on a first launch.
+    setState({ sharing: false, hosts: [] })
+    return () => {}
+  }
   hostsChanged = onHostsChanged
   const stop = window.api.sharedBotHosts.onChanged(setState)
   firstAnswer = window.api.sharedBotHosts.list().then(setState, () => {})

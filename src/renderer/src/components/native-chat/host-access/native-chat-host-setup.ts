@@ -1,53 +1,20 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
-import { runtimeHostStatusEntry } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
 import { readAgentInventoryForTarget } from '@/lib/agent-session/launch/inventory/agent-detection-target-inventory'
 import { runtimeHostPlatform } from '@/components/terminal-pane/pty-transport/host-ownership/pty-owner-machine-platform'
-import {
-  agentSessionInstallCommand,
-  agentSessionSignInCommand,
-  agentSessionSignInDisplayCommand
-} from '../../../../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
+import { agentSessionInstallCommand } from '../../../../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import type { AgentJournalRenderItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { isAgentSessionSetupFailureKind } from '../../../../../shared/agent-session/failures/agent-session-visible-failures'
-import type { AgentSessionAccountKind } from '../../../../../shared/agent-session/failures/agent-session-availability'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import { lastVerifiedRuntimeStatus } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
-import { resolveHostAgentStartupShell } from '../../../../../shared/shell/launch/windows-terminal-shell'
-import { readLocalGitBashAvailability } from '@/runtime/hosts/capabilities/local-git-bash-availability'
 import {
   useNativeChatHostCommandTerminal,
   type NativeChatHostCommandTerminal
 } from './native-chat-host-command-terminal'
-import type { AgentCliUpdateView } from '@/components/agent-cli-update/use-agent-cli-update'
-import { useNativeChatCliUpdate } from './native-chat-cli-update'
 import { useNativeChatUnresolvedFailureRows } from './use-native-chat-unresolved-failure-rows'
-import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
-import { useNativeChatTerminalSignIn } from './native-chat-terminal-sign-in'
-import { nativeChatSignInHostLabel } from '../pane/ownership/use-structured-agent-session-host-label'
-
-const SIGN_IN_FAILURE_KINDS: ReadonlySet<string> = new Set([
-  'notSignedIn',
-  'claudeAccountFolderMissing'
-])
-
-export function isNativeChatSignInFailureKind(
-  kind: string | undefined,
-  signIn?: NativeChatSignIn | null
-): boolean {
-  // The current no-model producer names /login; recheck this if another dialect adopts the kind.
-  return (
-    kind !== undefined &&
-    (SIGN_IN_FAILURE_KINDS.has(kind) ||
-      (kind === 'modelNotSelected' && Boolean(signIn?.loginCommand)))
-  )
-}
 
 /** Failure kinds a host setup step can fix; rows check this before subscribing to the setup context. */
 export const isNativeChatSetupFailureKind = isAgentSessionSetupFailureKind
@@ -64,14 +31,6 @@ export function isNativeChatFailureRowResolved(
   )
 }
 
-export type NativeChatSignIn = {
-  signingIn: boolean
-  /** Signed in since this failure; nothing to press until the user sends again. */
-  signedIn?: boolean
-  signIn: () => void
-  loginCommand?: string
-}
-
 type NativeChatInstall = {
   /** `recheck` after the installer opened: re-reads the host's agents instead of opening another. */
   phase: 'install' | 'recheck'
@@ -80,22 +39,11 @@ type NativeChatInstall = {
 }
 
 export type NativeChatHostSetup = {
-  signIn: NativeChatSignIn | null
   install: NativeChatInstall | null
-  /** The user's own CLI update on the chat's host; null for agents Orca can't update. */
-  update?: AgentCliUpdateView | null
   /** The chat's host, so setup links open Settings on it. */
   host?: RuntimeClientTarget
   /** Rows whose failure no later successful turn resolved; absent when the transcript is unknown. */
   unresolvedFailureRows?: ReadonlySet<string>
-  /** The composer's notice shows Sign in, so transcript rows only say what wasn't sent. */
-  signInInComposer?: boolean
-  /** The saved account this chat's sign-in targets, when known. */
-  signInAccountLabel?: string
-  /** True when this chat's latest automatic-switch note moved it to `signInAccountLabel`. */
-  switchedToSignInAccount?: boolean
-  /** Host display name so a not-signed-in notice says which host's login was checked. */
-  hostLabel?: string
 }
 
 export const NativeChatHostSetupContext = createContext<NativeChatHostSetup | null>(null)
@@ -110,58 +58,11 @@ type NativeChatHostSetupInput = {
   target: RuntimeClientTarget
   worktreeId: string | null
   groupId?: string
-  account: AgentSessionAccountKind | undefined
-  /** True only when a sign-in notice can render; skips switch-note scans during normal turns. */
-  hasSignInNotice?: boolean
   failure: unknown
   startFailures: readonly { kind: string }[]
   journalItems: readonly AgentJournalRenderItem[]
   /** After a recheck reads the host's agents, so the chat can retry what the install fixed. */
   onRechecked: () => void
-}
-
-function useNativeChatSignIn(
-  input: NativeChatHostSetupInput,
-  terminal: NativeChatHostCommandTerminal | null
-): NativeChatSignIn | null {
-  const shell = useAppStoreWithHostStatuses((s, statuses) => {
-    const status =
-      input.target.kind === 'environment'
-        ? lastVerifiedRuntimeStatus(runtimeHostStatusEntry(statuses, input.target.environmentId))
-        : null
-    const platform = input.target.kind === 'local' ? getRendererAppPlatform() : status?.hostPlatform
-    if (!platform) {
-      return null
-    }
-    return (
-      resolveHostAgentStartupShell({
-        platform,
-        isRemote: input.target.kind !== 'local',
-        hostTerminalWindowsShell:
-          input.target.kind === 'local'
-            ? s.settings?.terminalWindowsShell
-            : status?.terminalWindowsShell,
-        gitBashAvailable:
-          input.target.kind === 'local' ? readLocalGitBashAvailability() : status?.gitBashAvailable
-      }) ?? (platform === 'win32' ? null : 'posix')
-    )
-  })
-  // Why local only: a remote host's Command setting lives in that host's settings.
-  const commandOverride = useAppStoreKey('settings', (settings) =>
-    input.target.kind === 'local' && isTuiAgent(input.agent)
-      ? settings?.agentCmdOverrides?.[input.agent]
-      : undefined
-  )
-  const signInOptions = {
-    account: input.account,
-    remote: input.target.kind !== 'local',
-    shell,
-    commandOverride,
-    platform: input.target.kind === 'local' ? getRendererAppPlatform() : undefined
-  }
-  const command = agentSessionSignInCommand(input.agent, signInOptions)
-  const displayCommand = agentSessionSignInDisplayCommand(input.agent, signInOptions)
-  return useNativeChatTerminalSignIn(input, terminal, command, displayCommand)
 }
 
 function useNativeChatInstall(
@@ -232,27 +133,17 @@ function useNativeChatInstall(
   )
 }
 
-/** Sign-in and install for a chat's own host; each is null where that host can't run it. */
+/** Local CLI setup leaves authentication to the user's own shell. */
 export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeChatHostSetup {
-  const t = useTranslate()
-  const hostLabel = useAppStore((s) =>
-    input.hasSignInNotice ? nativeChatSignInHostLabel(s, input.target, t) : null
-  )
-  // One terminal for both, so a double press across them can't open two.
   const terminal = useNativeChatHostCommandTerminal(input)
-  const signIn = useNativeChatSignIn(input, terminal)
   const install = useNativeChatInstall(input, terminal)
-  const update = useNativeChatCliUpdate(input.target, input.agent, input.onRechecked)
   const unresolvedFailureRows = useNativeChatUnresolvedFailureRows(input.journalItems)
   return useMemo(
     () => ({
-      signIn,
       install,
-      update,
       host: input.target,
-      unresolvedFailureRows,
-      ...(hostLabel ? { hostLabel } : {})
+      unresolvedFailureRows
     }),
-    [signIn, install, update, input.target, unresolvedFailureRows, hostLabel]
+    [install, input.target, unresolvedFailureRows]
   )
 }

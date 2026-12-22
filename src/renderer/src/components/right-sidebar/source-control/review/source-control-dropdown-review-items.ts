@@ -8,7 +8,6 @@ import {
   resolveSupportedHostedReviewCopyProvider
 } from '@/i18n/hosted-review-localized-copy'
 import { canClickBlockedCreateReviewReason } from './source-control-create-review-blocked-action'
-import { hostedReviewSignInHint } from '../../hosted-review/provider-actions/hosted-review-sign-in-copy'
 import type { DropdownItem } from '../../../../../../shared/source-control/dropdown/source-control-dropdown-item-types'
 import type { DropdownActionContext } from '../../../../../../shared/source-control/dropdown/source-control-dropdown-action-context'
 
@@ -72,7 +71,10 @@ export function buildHostedReviewDropdownItems(
                 'Sync first'
               )
       case 'auth_required':
-        return hostedReviewSignInHint(hostedReviewCreation?.provider, t)
+        return t(
+          'auto.components.right.sidebar.source.control.dropdown.items.statusSignIn',
+          'Check local configuration'
+        )
       case 'unsupported_provider':
         return t(
           'auto.components.right.sidebar.source.control.dropdown.items.blockedUnsupportedProvider',
@@ -136,7 +138,7 @@ export function buildHostedReviewDropdownItems(
       case 'auth_required':
         return t(
           'auto.components.right.sidebar.source.control.dropdown.items.statusSignIn',
-          'Sign in'
+          'Check local configuration'
         )
       case 'base_not_on_remote':
         return t(

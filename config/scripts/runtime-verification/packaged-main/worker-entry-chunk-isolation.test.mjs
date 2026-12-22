@@ -41,7 +41,6 @@ describe('main-build worker and plain-Node entry isolation', () => {
 
     expect(guarded).toEqual(nonIndexInputs)
     expect(WORKER_THREAD_ENTRY_NAMES).toContain('claude-conversation-fork-worker-entry')
-    expect(WORKER_THREAD_ENTRY_NAMES).toContain('google-pdf-text-worker-entry')
   })
 
   it('rejects unguarded non-index rollup inputs in buildStart', () => {
@@ -154,7 +153,7 @@ describe('main-build worker and plain-Node entry isolation', () => {
     expect(auditBuiltOutMainEntries(dir, ['cli'])).toEqual([])
   })
 
-  it.each(['backend/node-service-environment', 'usage-scan-worker-entry'])(
+  it.each(['backend/node-service-environment', 'worktree-catalog-worker-entry'])(
     'rejects a host token in a generically named lazy chunk reached by %s',
     async (name) => {
       const dir = makeTempOutMain()

@@ -13,7 +13,6 @@ const WORKTREE_ID = `${REPO_ID}::${WORKTREE_PATH}`
 
 function setupWorktreeRemovalStore(removeImpl: () => Promise<RemoveWorktreeResult>) {
   const fetchWorktrees = vi.fn().mockResolvedValue(true)
-  const deleteManagedBrowserSessionProfile = vi.fn().mockResolvedValue(undefined)
   const shutdownWorktreeBrowsers = vi.fn().mockResolvedValue(undefined)
   const shutdownWorktreeTerminals = vi.fn().mockResolvedValue(undefined)
 
@@ -72,7 +71,6 @@ function setupWorktreeRemovalStore(removeImpl: () => Promise<RemoveWorktreeResul
     tabsByWorktree: { [WORKTREE_ID]: [tab] },
     activeWorktreeId: WORKTREE_ID,
     fetchWorktrees,
-    deleteManagedBrowserSessionProfile,
     shutdownWorktreeBrowsers,
     shutdownWorktreeTerminals
   })
@@ -81,7 +79,6 @@ function setupWorktreeRemovalStore(removeImpl: () => Promise<RemoveWorktreeResul
   return {
     store,
     fetchWorktrees,
-    deleteManagedBrowserSessionProfile,
     shutdownWorktreeBrowsers,
     shutdownWorktreeTerminals
   }
@@ -105,7 +102,6 @@ describe('removeWorktree replacement checkout outcome', () => {
     expect(replacement.store.getState().tabsByWorktree[WORKTREE_ID]).toHaveLength(1)
     expect(replacement.store.getState().deleteStateByWorktreeId).toEqual({})
     expect(loadSessionCommitDrafts()[WORKTREE_ID]).toBe('wip commit draft')
-    expect(replacement.deleteManagedBrowserSessionProfile).not.toHaveBeenCalled()
     expect(replacement.shutdownWorktreeBrowsers).not.toHaveBeenCalled()
     expect(replacement.shutdownWorktreeTerminals).not.toHaveBeenCalled()
     expect(replacement.fetchWorktrees).not.toHaveBeenCalled()
@@ -120,10 +116,6 @@ describe('removeWorktree replacement checkout outcome', () => {
     expect(normal.store.getState().worktreesByRepo[REPO_ID]).toHaveLength(0)
     expect(normal.store.getState().tabsByWorktree[WORKTREE_ID]).toBeUndefined()
     expect(loadSessionCommitDrafts()[WORKTREE_ID]).toBeUndefined()
-    expect(normal.deleteManagedBrowserSessionProfile).toHaveBeenCalledWith({
-      kind: 'worktree',
-      id: WORKTREE_ID
-    })
     expect(normal.shutdownWorktreeBrowsers).toHaveBeenCalledTimes(1)
     expect(normal.shutdownWorktreeTerminals).toHaveBeenCalledTimes(1)
     expect(normal.fetchWorktrees).not.toHaveBeenCalled()

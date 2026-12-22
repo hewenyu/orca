@@ -14,7 +14,6 @@ import type {
   LinearLabel,
   LinearMember,
   LinearTeam,
-  LinearViewer,
   LinearWorkflowState,
   LinearWorkspaceSelection
 } from '../../../shared/linear/workspace-types'
@@ -26,17 +25,9 @@ export type LinearLinkedIssueUpdated = Extract<
 
 export type LinearApi = {
   onLinkedIssueUpdated?: (callback: (event: LinearLinkedIssueUpdated) => void) => () => void
-  connect: (args: {
-    apiKey: string
-  }) => Promise<{ ok: true; viewer: LinearViewer } | { ok: false; error: string }>
-  disconnect: (args?: { workspaceId?: string }) => Promise<void>
   selectWorkspace: (args: {
     workspaceId: LinearWorkspaceSelection
   }) => Promise<LinearConnectionStatus>
-  status: () => Promise<LinearConnectionStatus>
-  testConnection: (args?: {
-    workspaceId?: string
-  }) => Promise<{ ok: true; viewer: LinearViewer } | { ok: false; error: string }>
   searchIssues: (args: {
     query: string
     limit?: number

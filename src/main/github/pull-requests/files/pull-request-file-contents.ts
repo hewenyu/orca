@@ -1,6 +1,4 @@
 import { BoundedMap } from '../../../../shared/collections/bounded-map'
-import { InFlightPromiseDedupe } from '../../../../shared/concurrency/in-flight-promise-dedupe'
-import { codeHostReadExecutionScope } from '../../../source-control/code-host-read-execution-scope'
 import {
   withGitHubRepoExecution,
   ghRepoExecOptions,
@@ -19,7 +17,7 @@ import { githubHostExecOptions } from '../../repositories/github-repository-host
 import { resolveGitHubRepoExecution } from '../../repositories/github-api-repository'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../../shared/github/repositories/repository-identity'
 import { isMaxBufferOverflowError } from '../../../git/command-runner/process-capture/max-buffer-overflow'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../../api/rate-limit'
+import { repositoryRateLimitGuard } from '../../api/rate-limit'
 import { assertRateLimitBudget } from '../../client/lookup/pr-lookup-rate-limit'
 
 const GITHUB_RAW_CONTENT_MAX_BUFFER_BYTES = 8 * 1024 * 1024
@@ -27,7 +25,6 @@ const IMMUTABLE_SHA_RE = /^[0-9a-f]{40}$/i
 
 type PRFileRefContent = { content: string; isBinary: boolean; tooLarge?: boolean }
 
-const prFileContentInFlight = new InFlightPromiseDedupe<PRFileRefContent>(60_000)
 const mergeBaseByCommits = new BoundedMap<string, Promise<string>>({ maxEntries: 128 })
 
 function encodeGitHubContentPath(path: string): string {
@@ -47,52 +44,33 @@ async function fetchContentAtRef(args: {
     ...githubHostExecOptions(args.ownerRepo),
     maxBuffer: GITHUB_RAW_CONTENT_MAX_BUFFER_BYTES
   }
-  const load = async (): Promise<PRFileRefContent> => {
-    const guard = repositoryRateLimitGuard(args.ownerRepo, 'core', ghOptions)
-    if (guard.blocked) {
-      throw createGhRateLimitBlockedError('core', guard.resetAt * 1000)
-    }
-    try {
-      noteRepositoryRateLimitSpend(args.ownerRepo, 'core', 1, ghOptions)
-      const { stdout } = await ghExecFileAsync(
-        [
-          'api',
-          '--cache',
-          '300s',
-          '-H',
-          'Accept: application/vnd.github.raw',
-          `repos/${args.ownerRepo.owner}/${args.ownerRepo.repo}/contents/${encodeGitHubContentPath(args.path)}?ref=${encodeURIComponent(args.ref)}`
-        ],
-        ghOptions
-      )
-      const sample = stdout.slice(0, 2048)
-      return sample.includes('\u0000')
-        ? { content: '', isBinary: true }
-        : { content: stdout, isBinary: false }
-    } catch (error) {
-      if (isMaxBufferOverflowError(error)) {
-        return { content: '', isBinary: false, tooLarge: true }
-      }
-      // Empty text here would show the whole file as added or deleted.
-      throw error
-    }
+  const guard = repositoryRateLimitGuard(args.ownerRepo, 'core', ghOptions)
+  if (guard.blocked) {
+    throw createGhRateLimitBlockedError('core', guard.resetAt * 1000)
   }
-  // An unbound CLI can switch accounts without changing the execution environment.
-  if (!ghOptions.ghAccount || !IMMUTABLE_SHA_RE.test(args.ref)) {
-    return load()
+  try {
+    const { stdout } = await ghExecFileAsync(
+      [
+        'api',
+        '--cache',
+        '300s',
+        '-H',
+        'Accept: application/vnd.github.raw',
+        `repos/${args.ownerRepo.owner}/${args.ownerRepo.repo}/contents/${encodeGitHubContentPath(args.path)}?ref=${encodeURIComponent(args.ref)}`
+      ],
+      ghOptions
+    )
+    const sample = stdout.slice(0, 2048)
+    return sample.includes('\u0000')
+      ? { content: '', isBinary: true }
+      : { content: stdout, isBinary: false }
+  } catch (error) {
+    if (isMaxBufferOverflowError(error)) {
+      return { content: '', isBinary: false, tooLarge: true }
+    }
+    // Empty text here would show the whole file as added or deleted.
+    throw error
   }
-  const key = JSON.stringify([
-    codeHostReadExecutionScope(ghOptions),
-    args.connectionId,
-    args.repoPath,
-    args.localGitOptions?.admissionTier,
-    args.ownerRepo.host,
-    args.ownerRepo.owner,
-    args.ownerRepo.repo,
-    args.ref,
-    args.path
-  ])
-  return prFileContentInFlight.run(key, load)
 }
 
 type PRCommitRange = {
@@ -111,7 +89,6 @@ async function fetchMergeBase(args: PRCommitRange): Promise<string> {
     ...githubHostExecOptions(ownerRepo)
   }
   await assertRateLimitBudget('core', ownerRepo, ghOptions)
-  noteRepositoryRateLimitSpend(ownerRepo, 'core', 1, ghOptions)
   const { stdout } = await ghExecFileAsync(
     [
       'api',

@@ -2,7 +2,6 @@ import type { TeammateHomeBots } from '../records/agent-session-record-home-name
 import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import type { SessionMcpTools } from '../../../mcp-servers/session-mcp-tools'
 import type { StructuredAgentSessionHostDeps } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host-types'
-import type { AgentSessionAccountKind } from '../../../../shared/agent-session/failures/agent-session-availability'
 import type { StructuredAgentSessionTransportOverrides } from './structured-agent-session-transport-overrides'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { CodexPreparedLaunchAccount } from '../../../codex/structured/launch/codex-structured-launch-account'
@@ -13,14 +12,13 @@ import type {
   StructuredAgentCommandSettings
 } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
 import type { NativeChatShellEnvironmentPolicy } from '../../../../shared/native-chat/settings/native-chat-shell-environment'
-import type { ClaudeStructuredAuthPolicy } from '../../../claude-accounts/runtime-auth/claude-structured-auth-policy'
+import type { ClaudeStructuredAuthPolicy } from '../../../claude/structured/launch/claude-config-dir-pin'
 import type { RuntimeAgentAccountHomeResolver } from '../model-catalog/structured-agent-model-catalog-wiring'
 import type { ClaudeCliFlagSupport } from '../../../claude/cli-capabilities/claude-cli-flag-support'
 import type { StructuredAgentSessionLogger } from '../../../native-chat/agent-session-wire/host/structured-agent-session-logger'
 import type { AgentSessionStatusSummary } from '../../../../shared/agent-session/agent-session-wire'
 import type { AgentSessionTurnCompletionEvent } from '../../../../shared/agent-session/view/agent-session-turn-completion-wire'
 import type { LinkedSkills } from '../../../native-chat/native-chat-skill-roots'
-import type { ClaudeStructuredSessionAdapterDeps } from '../../../claude/structured/claude-structured-session-state'
 import type { StructuredChatWorkspaceTrust } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
 
 export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportOverrides & {
@@ -59,7 +57,6 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
     isEnabled: () => boolean
   }
   /** This host's opt-in to Claude's Artifact tool in Claude chats, read at each Claude process start. */
-  nativeChatClaudeArtifactTool?: () => boolean
   /** This host's opt-in to background compaction while an agent works where supported. */
   nativeChatBackgroundCompaction?: () => boolean
   /** Whether Pi chats refresh Orca's managed extensions in their agent dir. */
@@ -70,13 +67,12 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   sharedCodexServers?: () => boolean
   /** This desktop's current Codex selection is the real System Default, read without side effects. */
   codexSystemDefaultHomeSelected?: () => boolean
-  bindClaudeRateLimits?: ClaudeStructuredSessionAdapterDeps['bindAccountRateLimits']
   /** Required, and asserted at install time — saved Arguments must never be silently omitted. */
   resolveLaunchArgs: (provider: AgentSessionRecord['provider']) => Promise<string[]> | string[]
   /** Required, and asserted at install time — an absent policy must not degrade to a guess. */
   resolveClaudeAuthPolicy: () => Promise<ClaudeStructuredAuthPolicy> | ClaudeStructuredAuthPolicy
   assertQueuedMessageAllowed?: StructuredAgentSessionHostDeps['assertQueuedMessageAllowed']
-  usageLimitAutoContinue?: StructuredAgentSessionHostDeps['usageLimitAutoContinue']
+  isWorkspaceAsleep?: StructuredAgentSessionHostDeps['isWorkspaceAsleep']
   isWorkspaceGone?: StructuredAgentSessionHostDeps['isWorkspaceGone']
   idleSweep?: StructuredAgentSessionHostDeps['idleSweep']
   idleCompaction?: StructuredAgentSessionHostDeps['idleCompaction']
@@ -144,7 +140,6 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   autoVersionFallback?: StructuredAgentSessionHostDeps['autoVersionFallback']
   /** See `StructuredAgentSessionHostDeps.queuedAgentMessageOwed`. */
   queuedAgentMessageOwed?: StructuredAgentSessionHostDeps['queuedAgentMessageOwed']
-  resolveCodexAccountKind?: (home: string) => AgentSessionAccountKind | undefined
   /** Launch prep's sync for a probed home; see `CodexModelCatalogProbeDeps.prepareHome`. */
   prepareCodexCatalogProbeHome?: (homePath: string) => void | Promise<void>
   /** Selected managed Codex account home for non-Codex chat spawns; null leaves CODEX_HOME untouched. */

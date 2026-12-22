@@ -1,17 +1,12 @@
-import { ComposioSetupChatCard } from '../bots/composio/ComposioSetupChatCard'
-import { GoogleSetupChatCard } from '../bots/google/setup-cards/GoogleSetupChatCard'
 import type {
   NativeChatBlockBotCardKind,
   NativeChatBotCardValues,
   NativeChatMessageBotCard
 } from '../../../../shared/native-chat/bot-cards/native-chat-bot-card-kind'
-import { NativeChatBotCreateOfferCard } from './NativeChatBotCreateOfferCard'
 import { NativeChatBotRequestCard } from './NativeChatBotRequestCard'
-import { NativeChatConnectorOfferCard } from './NativeChatConnectorOfferCard'
 import { NativeChatImportDoneCard } from './NativeChatImportDoneCard'
 import { NativeChatImportPlanCard } from './NativeChatImportPlanCard'
 import { NativeChatMemoryUpdatedRow } from './NativeChatMemoryUpdatedRow'
-import { NativeChatToolAddedCard } from './NativeChatToolAddedCard'
 import { NativeChatSentSessionRequest } from './messages/events/NativeChatSentSessionRequest'
 
 export type NativeChatBotCardContext = {
@@ -32,9 +27,7 @@ const DESKTOP_BOT_CARDS: {
   ) => React.JSX.Element
 } = {
   memoryUpdated: (note) => <NativeChatMemoryUpdatedRow note={note} />,
-  connectorOffer: (offer, { messageId, fallback }) => (
-    <NativeChatConnectorOfferCard offer={offer} messageId={messageId} fallback={fallback} />
-  ),
+  connectorOffer: (_offer, { fallback }) => <>{fallback}</>,
   importPlan: (plan, { messageId }) => (
     <NativeChatImportPlanCard plan={plan} messageId={messageId} />
   ),
@@ -50,11 +43,9 @@ const DESKTOP_BOT_CARDS: {
   sentSessionRequest: (card, { timestamp }) => (
     <NativeChatSentSessionRequest card={card} timestamp={timestamp} />
   ),
-  googleSetup: (card, { fallback }) => <GoogleSetupChatCard card={card} fallback={fallback} />,
-  composioSetup: (card, { fallback }) => <ComposioSetupChatCard card={card} fallback={fallback} />,
-  createOffer: (offer, { messageId, fallback }) => (
-    <NativeChatBotCreateOfferCard offer={offer} messageId={messageId} fallback={fallback} />
-  )
+  googleSetup: (_card, { fallback }) => <>{fallback}</>,
+  composioSetup: (_card, { fallback }) => <>{fallback}</>,
+  createOffer: (_card, { fallback }) => <>{fallback}</>
 }
 
 function drawCard<K extends NativeChatBlockBotCardKind>(
@@ -78,15 +69,10 @@ export function NativeChatBotBlockCardSurface({
   return drawCard(card, context)
 }
 
-export function NativeChatMessageBotCardSurface({
-  card,
-  timestamp
-}: {
+// Older conversations may contain connector receipts. They have no local action.
+export function NativeChatMessageBotCardSurface(_props: {
   card: NativeChatMessageBotCard
   timestamp: number | null
-}): React.JSX.Element {
-  switch (card.kind) {
-    case 'toolAdded':
-      return <NativeChatToolAddedCard added={card.value} timestamp={timestamp} />
-  }
+}): null {
+  return null
 }

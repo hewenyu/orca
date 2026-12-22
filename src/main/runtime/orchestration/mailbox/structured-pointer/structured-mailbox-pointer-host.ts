@@ -1,9 +1,6 @@
 import { structuredAgentSessionSendBlock } from '../../../../native-chat/agent-session-wire/operations/structured-agent-session-send-preparation'
 import { mailStartBlock, wakeStructuredMailQueue } from './restored-mail-admission'
-import type {
-  ChatMailAdmitFacts,
-  UsageLimitContinueOff
-} from '../delivery-hold/mailbox-delivery-hold'
+import type { ChatMailAdmitFacts } from '../delivery-hold/mailbox-delivery-hold'
 /** Adapt host reads/sends for the pure structured-pointer policy; do not decide delivery here. */
 
 import '../../../../native-chat/agent-session-wire/operations/structured-agent-session-mutation-admission'
@@ -89,7 +86,7 @@ export async function readStructuredMailAdmitFacts(
   }
 }
 
-/** Send admission queues agent mail behind a usage-limited last turn; say whether Orca will lift it. */
+/** Keep queued mail on hold until the failed turn is handled. */
 async function readFailedTurnHold(
   host: NonNullable<ReturnType<typeof getStructuredAgentSessionHost>>,
   sessionId: string
@@ -99,34 +96,11 @@ async function readFailedTurnHold(
     if (!(await journal.queuedMessages.pauses()).some(failureHoldsMail)) {
       return null
     }
-    const cut = await journal.reads.usageLimitCut()
-    if (!cut) {
-      return {}
-    }
-    const state = host.usageLimitContinue.readState(sessionId, cut)
-    if (!state) {
-      return { usageLimit: { state: 'none' } }
-    }
-    return state.state === 'off'
-      ? { usageLimit: { ...state, off: usageLimitContinueOff(host, sessionId) } }
-      : { usageLimit: state }
+    return {}
   } catch {
     // An unreadable journal proves nothing about a failure.
     return null
   }
-}
-
-/** Why the host publishes `off`: only the setting means a person must continue the chat. */
-function usageLimitContinueOff(
-  host: NonNullable<ReturnType<typeof getStructuredAgentSessionHost>>,
-  sessionId: string
-): UsageLimitContinueOff {
-  const continues = host.deps.usageLimitAutoContinue
-  if (continues?.isEnabled() !== true) {
-    return 'setting'
-  }
-  const workspaceId = host.deps.store.getRecord(sessionId)?.location.workspaceId
-  return workspaceId !== undefined && continues.isWorkspaceAsleep(workspaceId) ? 'asleep' : 'other'
 }
 
 export function createStructuredMailboxPointerHost(

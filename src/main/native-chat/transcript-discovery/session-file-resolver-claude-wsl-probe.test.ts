@@ -58,7 +58,6 @@ describe('Claude WSL UNC cwd-bucket transcript probe', () => {
     // cwdBucketOnly must not match a transcript in an unrelated project bucket.
     expect(
       await claudeLaunchResumesTranscript({
-        router: undefined,
         leafUuid: null,
         providerSessionId: SESSION_ID,
         claudeConfigDir: TEST_WSL_UNC_CLAUDE_HOME,
@@ -89,7 +88,6 @@ describe('Claude WSL UNC cwd-bucket transcript probe', () => {
 
     expect(
       await claudeLaunchResumesTranscript({
-        router: undefined,
         leafUuid: null,
         providerSessionId: SESSION_ID,
         claudeConfigDir: '//wsl.localhost/Ubuntu/home/alice/.claude',

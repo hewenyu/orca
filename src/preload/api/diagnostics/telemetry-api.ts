@@ -1,7 +1,5 @@
-import type { BrowserExtensionsBannerAssignmentReply } from '../../../shared/browser/extensions/browser-extensions-banner'
 import type { ResourceViewAdmission } from '../../../shared/diagnostics/resource-view-admission'
 import type { PerfNoticeSignals } from '../../../shared/diagnostics/perf-notice-signals'
-import type { TelemetryConsentState } from '../../../shared/telemetry/telemetry-consent-types'
 import type { FrameMainWindowState } from '../../../shared/diagnostics/frame-window-state'
 import type { MemorySnapshot, StatsSummary } from '../../../shared/diagnostics/process-stats-types'
 
@@ -37,7 +35,6 @@ export type DiagnosticsUploadPayload =
 export type MemoryApi = {
   getSnapshot: (admission?: ResourceViewAdmission) => Promise<MemorySnapshot | null>
   readPerfNoticeSignals: () => Promise<PerfNoticeSignals | null>
-  countHiddenBrowserPages: (hiddenForMs: number) => Promise<number>
   resourceWindowVisible: () => Promise<boolean>
   onResourceWindowVisibility: (callback: (visible: boolean) => void) => () => void
 }
@@ -53,17 +50,8 @@ export type DiagnosticsApi = {
 }
 
 export type TelemetryApi = {
-  /** Use lib/telemetry.ts; true means captured/already recorded today, void is a legacy reply. */
-  telemetryTrack: (name: string, props: Record<string, unknown>) => Promise<boolean | void>
-  /** Main permits at most five consent mutations per session. */
-  telemetrySetOptIn: (optedIn: boolean) => Promise<void>
   /** Main retains upload payloads so the renderer cannot read or substitute arbitrary bytes. */
   diagnostics: DiagnosticsApi
-  telemetryGetConsentState: () => Promise<TelemetryConsentState>
-  /** Asks main which browser extensions banner this install follows. */
-  telemetryAssignBrowserExtensionsBanner: () => Promise<BrowserExtensionsBannerAssignmentReply>
-  /** Banner dismissal opts in without emitting telemetry_opted_in; shares the consent rate limit. */
-  telemetryAcknowledgeBanner: () => Promise<void>
   stats: StatsApi
   memory: MemoryApi
 }

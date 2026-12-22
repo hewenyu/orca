@@ -45,9 +45,6 @@ vi.mock('../../../shared/backend/desktop-core-owner-switch', () => ({
 vi.mock('../../startup/main-process-state', () => ({
   mainProcessState: quitMocks.mainProcessState
 }))
-vi.mock('../../startup/cloud-startup/cloud-lifecycle', () => ({
-  fenceMainProcessCloudOnQuit: vi.fn()
-}))
 vi.mock('../../tray/system-tray', () => ({ destroySystemTray: vi.fn() }))
 vi.mock('../../tray/mac-menu-bar-tray', () => ({
   waitForMacMenuBarRetirement: vi.fn(() => Promise.resolve())
@@ -58,13 +55,6 @@ vi.mock('../../dock/unread-badge', () => ({
 }))
 vi.mock('../../macos-permissions/macos-tcc-prompt-notice', () => ({ stopTccPromptNotice: vi.fn() }))
 vi.mock('../../startup/configure-process', () => ({ isDevParentShutdownRequested: () => false }))
-vi.mock('../../browser/hub/browser-hub-loader', () => ({
-  closeBrowserHubLoader: () => null,
-  getLoadedBrowserHub: () => null
-}))
-vi.mock('../../updater/lifecycle/serve-supervisor-install-park', () => ({
-  pendingServeSupervisorQuitCommit: () => Promise.resolve()
-}))
 vi.mock(
   '../../../shared/remote-runtime/host-store/runtime-environment-store-worker-client',
   () => ({

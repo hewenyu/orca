@@ -3,7 +3,6 @@ import type { ParsedTaskQuery } from '../../../../shared/work-items/task-query'
 import { ghExecFileAsync } from '../../../git/command-runner/hosted-cli/gh-exec-file'
 import type { LocalGitExecOptions } from '../../repositories/github-repository-identity'
 import type { GitHubRepositoryIdentity as OwnerRepo } from '../../../../shared/github/repositories/repository-identity'
-import { noteRepositoryRateLimitSpend } from '../../api/rate-limit'
 import type { GitHubRepoExecOptions } from '../../repositories/github-api-repository'
 import { fetchIssueWorkItem } from '../fetch/work-item-fetch'
 import { mapIssueWorkItem } from '../map/work-item'
@@ -120,7 +119,6 @@ export async function listIssueWorkItemPage(args: {
     request.args.splice(1, 2)
   }
   const { stdout } = await ghExecFileAsync(request.args, options)
-  noteRepositoryRateLimitSpend(args.ownerRepo, 'search', 1, options)
   return z
     .array(z.record(z.string(), z.unknown()))
     .parse(JSON.parse(stdout))

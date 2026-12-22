@@ -16,8 +16,7 @@ export const CODEBUDDY_HOOK_EVENTS = [
 
 export const CODEBUDDY_MANAGED_HOOK_PLAN: ClaudeManagedHookPlan = {
   install: CODEBUDDY_HOOK_EVENTS.map((eventName) => ({ eventName, definition: {} })),
-  retire: [],
-  statusLine: 'leave'
+  retire: []
 }
 
 export const codebuddyHookService = new ClaudeHookService({

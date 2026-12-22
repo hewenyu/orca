@@ -1,6 +1,4 @@
 export type WebGitLabRouteKey =
-  | 'diagnoseAuth'
-  | 'rateLimit'
   | 'listMRs'
   | 'listWorkItems'
   | 'listIssues'
@@ -24,8 +22,6 @@ export type WebGitLabRouteKey =
   | 'workItemByPath'
 
 export type WebGitLabRuntimeMethod =
-  | 'gitlab.diagnoseAuth'
-  | 'gitlab.rateLimit'
   | 'gitlab.listMRs'
   | 'gitlab.listWorkItems'
   | 'gitlab.listIssues'
@@ -48,8 +44,6 @@ export type WebGitLabRuntimeMethod =
   | 'gitlab.workItemByPath'
 
 export const GITLAB_WEB_RPC_METHODS = {
-  diagnoseAuth: 'gitlab.diagnoseAuth',
-  rateLimit: 'gitlab.rateLimit',
   listMRs: 'gitlab.listMRs',
   listWorkItems: 'gitlab.listWorkItems',
   listIssues: 'gitlab.listIssues',

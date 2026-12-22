@@ -59,7 +59,6 @@ const COMPOSER_TARGET_ACTIONS = {
   closeModal: appStoreActions.closeModal,
   openSettingsPage: appStoreActions.openSettingsPage,
   openSettingsTarget: appStoreActions.openSettingsTarget,
-  setActiveRuntimeEnvironmentPreference: appStoreActions.setActiveRuntimeEnvironmentPreference,
   prefetchWorktreeCreateBase: appStoreActions.prefetchWorktreeCreateBase,
   prefetchWorkItems: appStoreActions.prefetchWorkItems,
   fetchSparsePresets: appStoreActions.fetchSparsePresets
@@ -99,7 +98,6 @@ export function useComposerTargetStore(options: ComposerStateInput, decisions: C
     closeModal,
     openSettingsPage,
     openSettingsTarget,
-    setActiveRuntimeEnvironmentPreference,
     prefetchWorktreeCreateBase,
     prefetchWorkItems,
     fetchSparsePresets
@@ -230,7 +228,6 @@ export function useComposerTargetStore(options: ComposerStateInput, decisions: C
     closeModal,
     openSettingsPage,
     openSettingsTarget,
-    setActiveRuntimeEnvironmentPreference,
     prefetchWorktreeCreateBase,
     prefetchWorkItems,
     fetchSparsePresets,

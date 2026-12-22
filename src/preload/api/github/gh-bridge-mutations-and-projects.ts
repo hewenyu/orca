@@ -5,12 +5,6 @@ import type { GitHubCommentResult } from '../../../shared/github/comments/commen
 import type { GitHubAssignableUser } from '../../../shared/github/pull-requests/pull-request-types'
 import type { GitHubRepositoryIdentity as GitHubOwnerRepo } from '../../../shared/github/repositories/repository-identity'
 import type { GitHubLabelListItem } from '../../../shared/github/work-items/label-colors'
-import type { GetRateLimitResult } from '../../../shared/github/api/rate-limit-types'
-import type {
-  GhAccountBindingInventory,
-  GhAccountBindingValidationResult,
-  GhAuthDiagnostic
-} from '../../../shared/github/accounts/auth-types'
 import type { TaskSourceContext } from '../../../shared/work-items/task-source-context'
 import type {
   GetProjectViewTableResult,
@@ -42,7 +36,6 @@ import type {
   UpdatePullRequestBySlugArgs,
   UpdateProjectItemFieldArgs
 } from '../../../shared/github/projects/project-request-types'
-import type { AppStarSource } from '../../../shared/github/repositories/gh-star-source'
 import type { PreloadApi } from '../../api-types'
 
 export const ghMutationsAndProjectsApi = {
@@ -164,24 +157,6 @@ export const ghMutationsAndProjectsApi = {
     ): void => callback(payload)
     return subscribeToIpc('gh:workItemMutated', listener)
   },
-  checkOrcaStarred: (): Promise<boolean | null> => ipcRenderer.invoke('gh:checkOrcaStarred'),
-  starOrca: (source: AppStarSource): Promise<boolean> => ipcRenderer.invoke('gh:starOrca', source),
-  rateLimit: (args?: { force?: boolean }): Promise<GetRateLimitResult> =>
-    ipcRenderer.invoke('gh:rateLimit', args),
-  diagnoseAuth: (args?: { host?: string }): Promise<GhAuthDiagnostic> =>
-    ipcRenderer.invoke('gh:diagnoseAuth', args),
-  listBindableAccounts: (args: {
-    repoPath: string
-    repoId?: string
-    refreshCapability?: boolean
-  }): Promise<GhAccountBindingInventory> => ipcRenderer.invoke('gh:listBindableAccounts', args),
-  validateAccountBinding: (args: {
-    repoPath: string
-    repoId?: string
-    host: string
-    user: string
-  }): Promise<GhAccountBindingValidationResult> =>
-    ipcRenderer.invoke('gh:validateAccountBinding', args),
   listAccessibleProjects: (
     args?: ListAccessibleProjectsArgs
   ): Promise<ListAccessibleProjectsResult> => ipcRenderer.invoke('gh:listAccessibleProjects', args),

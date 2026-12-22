@@ -1,179 +1,200 @@
-import { LOCAL_AGENTS } from '../../../agent-launch/catalog/local-agents'
-import type { GenerationArgument } from './generation-argument'
+import { LOCAL_AGENTS, isLocalAgent } from '../../../agent-launch/catalog/local-agents'
 import {
-  OMP_MODEL_LIST_ARGS,
-  parseOmpModelList
-} from '../../../agent-session/options/model-catalog/omp-model-list-probe'
+  claudeBackgroundArgs,
+  claudeTextGenerationToolArgs
+} from '../../../text-generation/launch/claude-background-run-isolation'
+import {
+  CLAUDE_MODEL_LIST_ARGS,
+  CLAUDE_MODEL_LIST_STDIN
+} from '../../../agent-session/options/model-catalog/claude-model-list-probe'
+
+import { ANTIGRAVITY_EFFORT_FLAGS, ANTIGRAVITY_MODEL_FLAGS } from './antigravity-recipe-options'
 import type { TuiAgent } from '../../../agent-launch/catalog/tui-agent'
 import { isTuiAgentEnabled } from '../../../agent-launch/catalog/tui-agent-selection'
 import { labelFromModelId } from '../../../agent-session/options/model-catalog/model-id-label'
-import { buildPrimaryCommitMessageAgentSpecs } from './commit-message-agent-specs-primary'
-import { buildSecondaryCommitMessageAgentSpecs } from './commit-message-agent-specs-secondary'
 import type { AiTextActionId } from '../recipes/source-control-ai-actions'
 import {
-  BASIC_THINKING_LEVELS,
   CLAUDE_THINKING_LEVELS,
   OPENAI_THINKING_LEVELS,
   parseAntigravityModels,
   parseClaudeModels,
-  parseCursorModels,
-  parseLineModels,
-  parsePiModels,
   withOpenAiThinking
 } from './commit-message-model-parsers'
 
-// Keep noninteractive generation separate from tui-agent-config’s interactive PTY launch contract.
+import type {
+  CommitMessageAgentCapability,
+  CommitMessageAgentSpec,
+  CommitMessageModel
+} from './commit-message-agent-contract'
 
-export type ThinkingLevel = { id: string; label: string }
+export type {
+  ClaudeGenerationArgOptions,
+  CommitMessageAgentCapability,
+  CommitMessageAgentSpec,
+  CommitMessageModel,
+  CommitMessageModelCapability,
+  TextGenerationFlag,
+  ThinkingLevel
+} from './commit-message-agent-contract'
 
-export type CommitMessageModel = {
-  id: string
-  label: string
-  /** Discovery-provided detail, e.g. what a CLI alias resolves to on this host. */
-  description?: string
-  /** Omit when the model does not expose an effort selector — the UI then hides the dropdown. */
-  thinkingLevels?: ThinkingLevel[]
-  /** Required when thinkingLevels is present. */
-  defaultThinkingLevel?: string
-  /** Whether the model exposes Claude's mid-session Fast mode toggle. */
-  supportsFastMode?: boolean
-  /** Whether Claude's listing says the model runs its auto permission mode; absent is unknown. */
-  supportsAutoMode?: boolean
-  /** CLI default model ID; older remote hosts may omit this discovery field. */
-  isDefault?: boolean
-  /** Tokens the model's context window holds, where the listing states it. */
-  contextWindowTokens?: number
-  /** The versioned model an alias row runs; absent from older remote hosts. */
-  resolvedModel?: string
-}
-
-export type TextGenerationFlag = {
-  aliases: readonly string[]
-  configKey?: string
-  modelVariant?: boolean
-}
-
-/** Claude only: the fallback steps runClaudeGenerationAttempts plans with. */
-export type ClaudeGenerationArgOptions = {
-  strictMcp?: boolean
-  /** The tool-policy syntax older CLIs accept. */
-  legacyToolPolicy?: boolean
-  omitSessionPersistence?: boolean
-}
-
-export type CommitMessageAgentSpec = {
-  id: TuiAgent
-  label: string
-  binary: string
-  /** Transport for the prompt; stdin and file delivery avoid argv limits. */
-  promptDelivery: 'argv' | 'stdin' | 'file'
-  buildArgs: <T extends GenerationArgument>(
-    params: ClaudeGenerationArgOptions & {
-      prompt: T
-      model: string
-      thinkingLevel?: string
-      toolFree?: boolean
-      userArgs?: readonly string[]
-    }
-  ) => (string | T)[]
-  /** User recipe args replace generated singleton alias groups; repeats make yargs parse arrays and crash. Default: model flag only. */
-  singletonOptions?: readonly (readonly string[])[]
-  modelFlag: readonly TextGenerationFlag[]
-  effortFlag: readonly TextGenerationFlag[]
-  modelSource: 'static' | 'dynamic'
-  /** Discover models on main for dynamic sources. */
-  modelDiscovery?:
-    | {
-        binary: string
-        args: string[]
-        /** Written to the CLI's stdin, for CLIs whose listing is request-driven. */
-        stdinPayload?: string
-        parse: (stdout: string) => CommitMessageModel[]
-      }
-    | {
-        binary: string
-        /** Listed over the CLI's app-server `model/list`; main owns the app-server arguments. */
-        listing: 'codex-app-server'
-      }
-  models: CommitMessageModel[]
-  defaultModelId: string
-}
-
-export type CommitMessageModelCapability = {
-  id: string
-  label: string
-  description?: string
-  thinkingLevels?: ThinkingLevel[]
-  defaultThinkingLevel?: string
-  supportsFastMode?: boolean
-  /** Absent from an older remote host, which simply yields no default to display. */
-  isDefault?: boolean
-  /** Absent from an older remote host; readers then treat the window as unknown. */
-  contextWindowTokens?: number
-  /** The versioned model an alias row runs; absent from an older remote host. */
-  resolvedModel?: string
-}
-
-export type CommitMessageAgentCapability = {
-  id: TuiAgent
-  label: string
-  modelSource: 'static' | 'dynamic'
-  models: CommitMessageModelCapability[]
-  defaultModelId: string
-}
-
-export const COMMIT_MESSAGE_AGENT_SPECS: Partial<Record<TuiAgent, CommitMessageAgentSpec>> = {
-  omp: {
-    id: 'omp',
-    label: 'OMP',
-    binary: 'omp',
-    promptDelivery: 'file',
-    buildArgs: ({ prompt, model, thinkingLevel }) => [
-      '--print',
-      '--no-session',
-      '--no-tools',
-      '--no-extensions',
-      '--no-skills',
-      '--no-rules',
-      '--mode',
-      'text',
-      ...(model && model !== 'default' ? ['--model', model] : []),
-      ...(thinkingLevel ? ['--thinking', thinkingLevel] : []),
-      prompt
-    ],
-    singletonOptions: [['--model'], ['--thinking']],
+// Only local Harnesses can run background actions, including actions loaded from older repositories.
+const COMMIT_MESSAGE_AGENT_SPECS: Record<(typeof LOCAL_AGENTS)[number], CommitMessageAgentSpec> = {
+  claude: {
+    id: 'claude',
     modelFlag: [{ aliases: ['--model'] }],
-    effortFlag: [{ aliases: ['--thinking'] }],
+    effortFlag: [{ aliases: ['--effort'] }],
+    label: 'Claude',
+    binary: 'claude',
+    // Claude -p accepts large prompts on stdin when no positional prompt is supplied.
+    promptDelivery: 'stdin',
+    buildArgs: ({
+      model,
+      thinkingLevel,
+      strictMcp,
+      legacyToolPolicy,
+      omitSessionPersistence,
+      toolFree,
+      userArgs
+    }) => [
+      '-p',
+      ...(omitSessionPersistence ? [] : ['--no-session-persistence']),
+      '--output-format',
+      'text',
+      '--model',
+      model,
+      ...claudeTextGenerationToolArgs({ strictMcp, legacyToolPolicy, toolFree }),
+      ...(thinkingLevel ? ['--effort', thinkingLevel] : []),
+      ...claudeBackgroundArgs(strictMcp, userArgs)
+    ],
+    singletonOptions: [['--model']],
     modelSource: 'dynamic',
-    modelDiscovery: { binary: 'omp', args: OMP_MODEL_LIST_ARGS, parse: parseOmpModelList },
+    // list_models reads the picker without a listing subcommand; older CLIs exit 0 with control errors, retaining fallback models.
+    modelDiscovery: {
+      binary: 'claude',
+      args: [...CLAUDE_MODEL_LIST_ARGS],
+      stdinPayload: CLAUDE_MODEL_LIST_STDIN,
+      parse: parseClaudeModels
+    },
+    models: [
+      {
+        // Use provider/account aliases; Bedrock/Vertex may reject hardcoded version IDs.
+        id: 'haiku',
+        label: 'Haiku'
+      },
+      {
+        id: 'sonnet',
+        label: 'Sonnet',
+        thinkingLevels: CLAUDE_THINKING_LEVELS,
+        defaultThinkingLevel: 'low'
+      },
+      {
+        id: 'opus',
+        label: 'Opus',
+        thinkingLevels: CLAUDE_THINKING_LEVELS,
+        defaultThinkingLevel: 'low'
+      }
+    ],
+    defaultModelId: 'sonnet'
+  },
+  codex: {
+    id: 'codex',
+    modelFlag: [
+      { aliases: ['--model', '-m'] },
+      { aliases: ['-c', '--config'], configKey: 'model' }
+    ],
+    effortFlag: [{ aliases: ['-c', '--config'], configKey: 'model_reasoning_effort' }],
+    label: 'Codex',
+    binary: 'codex',
+    // codex exec reads stdin without prompt argv, avoiding Windows/SSH/POSIX size limits for staged diffs.
+    promptDelivery: 'stdin',
+    buildArgs: ({ model, thinkingLevel }) => [
+      'exec',
+      // Text generation needs no persisted session or workspace writes; use ephemeral read-only mode.
+      '--ephemeral',
+      '--skip-git-repo-check',
+      '-s',
+      'read-only',
+      '--model',
+      model,
+      ...(thinkingLevel ? ['-c', `model_reasoning_effort=${thinkingLevel}`] : [])
+    ],
+    // `-c` is intentionally absent: Codex accepts repeated overrides.
+    singletonOptions: [['--model', '-m']],
+    modelSource: 'dynamic',
+    modelDiscovery: { binary: 'codex', listing: 'codex-app-server' },
+    // Match the official picker’s descending version order.
+    models: [
+      {
+        id: 'gpt-5.6-terra',
+        label: 'GPT-5.6 Terra',
+        thinkingLevels: OPENAI_THINKING_LEVELS,
+        defaultThinkingLevel: 'low'
+      },
+      {
+        id: 'gpt-5.5',
+        label: 'GPT-5.5',
+        thinkingLevels: OPENAI_THINKING_LEVELS,
+        defaultThinkingLevel: 'low'
+      },
+      {
+        id: 'gpt-5.4',
+        label: 'GPT-5.4',
+        thinkingLevels: OPENAI_THINKING_LEVELS,
+        defaultThinkingLevel: 'low'
+      },
+      {
+        id: 'gpt-5.4-mini',
+        label: 'GPT-5.4 Mini',
+        thinkingLevels: OPENAI_THINKING_LEVELS,
+        defaultThinkingLevel: 'low'
+      },
+      {
+        id: 'gpt-5.3-codex',
+        label: 'GPT-5.3 Codex',
+        thinkingLevels: OPENAI_THINKING_LEVELS,
+        defaultThinkingLevel: 'low'
+      },
+      {
+        // Spark accepts reasoning effort (default medium); unsupported-model refusals concern account tier, not effort.
+        id: 'gpt-5.3-codex-spark',
+        label: 'GPT-5.3 Codex Spark',
+        thinkingLevels: OPENAI_THINKING_LEVELS,
+        defaultThinkingLevel: 'low'
+      },
+      {
+        id: 'gpt-5.2',
+        label: 'GPT-5.2',
+        thinkingLevels: OPENAI_THINKING_LEVELS,
+        defaultThinkingLevel: 'low'
+      }
+    ],
+    defaultModelId: 'gpt-5.6-terra'
+  },
+  antigravity: {
+    id: 'antigravity',
+    modelFlag: [{ aliases: ANTIGRAVITY_MODEL_FLAGS }],
+    effortFlag: [{ aliases: ANTIGRAVITY_EFFORT_FLAGS }],
+    label: 'Antigravity',
+    binary: 'agy',
+    // Empty --print selects stream input without consuming the next flag (agy >= 1.1.15).
+    promptDelivery: 'stdin',
+    buildArgs: ({ model, thinkingLevel }) => [
+      '--print=',
+      '--input-format=stream-json',
+      '--output-format=stream-json',
+      '--sandbox',
+      ...(model && model !== 'default' ? ['--model', model] : []),
+      ...(thinkingLevel ? ['--effort', thinkingLevel] : [])
+    ],
+    singletonOptions: [ANTIGRAVITY_MODEL_FLAGS, ANTIGRAVITY_EFFORT_FLAGS],
+    modelSource: 'dynamic',
+    modelDiscovery: { binary: 'agy', args: ['models'], parse: parseAntigravityModels },
     models: [{ id: 'default', label: 'Config default' }],
     defaultModelId: 'default'
-  },
-  ...buildPrimaryCommitMessageAgentSpecs({
-    CLAUDE_THINKING_LEVELS,
-    OPENAI_THINKING_LEVELS,
-    parseClaudeModels,
-    parseLineModels,
-    parsePiModels,
-    withOpenAiThinking
-  }),
-  ...buildSecondaryCommitMessageAgentSpecs({
-    BASIC_THINKING_LEVELS,
-    OPENAI_THINKING_LEVELS,
-    parseCursorModels,
-    parseAntigravityModels,
-    parseLineModels
-  })
+  }
 }
 
 export const DEFAULT_COMMIT_MESSAGE_AGENT_ID: TuiAgent = 'claude'
-
-// Their CLIs can't take the read-only tool policy, so they run only chat naming (source-control-read-only-policy.ts).
-const NAMING_ONLY_AGENT_IDS: ReadonlySet<string> = new Set<TuiAgent>(['amp', 'muse'])
-
-export function isNamingOnlyTextAgent(agentId: string): boolean {
-  return NAMING_ONLY_AGENT_IDS.has(agentId)
-}
 
 // Keep custom-command sentinel separate from TuiAgent, whose PTY/workspace flows do not accept user templates.
 export const CUSTOM_AGENT_ID = 'custom' as const
@@ -186,7 +207,7 @@ export function isCustomAgentId(id: string | null | undefined): id is CustomAgen
 }
 
 export function getCommitMessageAgentSpec(agentId: TuiAgent): CommitMessageAgentSpec | undefined {
-  return COMMIT_MESSAGE_AGENT_SPECS[agentId]
+  return isLocalAgent(agentId) ? COMMIT_MESSAGE_AGENT_SPECS[agentId] : undefined
 }
 
 export function resolveCommitMessageAgentChoice(
@@ -195,7 +216,9 @@ export function resolveCommitMessageAgentChoice(
   disabledTuiAgents?: Iterable<unknown> | null
 ): CommitMessageAgentChoice | null {
   if (configuredAgentId) {
-    return configuredAgentId
+    return isLocalAgent(configuredAgentId) || isCustomAgentId(configuredAgentId)
+      ? configuredAgentId
+      : null
   }
   if (
     defaultTuiAgent &&
@@ -254,14 +277,11 @@ export function getCommitMessageAgentCapability(
 
 /** Ordered list of agents that have a non-interactive mode wired up. */
 export function listCommitMessageAgentIds(): TuiAgent[] {
-  return LOCAL_AGENTS.filter((id) => COMMIT_MESSAGE_AGENT_SPECS[id] !== undefined)
+  return [...LOCAL_AGENTS]
 }
 
 export function listCommitMessageAgentCapabilities(
-  actionId: AiTextActionId
+  _actionId: AiTextActionId
 ): CommitMessageAgentCapability[] {
-  return listCommitMessageAgentIds()
-    .filter((id) => actionId === 'conversationName' || !isNamingOnlyTextAgent(id))
-    .map((id) => getCommitMessageAgentCapability(id))
-    .filter((capability): capability is CommitMessageAgentCapability => Boolean(capability))
+  return LOCAL_AGENTS.map((id) => toCommitMessageAgentCapability(COMMIT_MESSAGE_AGENT_SPECS[id]))
 }

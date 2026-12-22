@@ -1,11 +1,9 @@
 import {
   isSshReconnectOwnedTerminalError,
   shouldOfferDaemonRestart,
-  isExplainedTerminalError,
   isRemoteTerminalClosedError,
   isPaneOwnerRecoveryError,
   isPaneOwnerUnaskedDaemonError,
-  isFolderWorkspacePathOnlyError,
   humanizeTerminalError
 } from './terminal-error-display'
 import { useEffect, useState } from 'react'
@@ -13,14 +11,11 @@ import { AlertTriangle, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { CopyTextButton } from '@/components/clipboard/CopyTextButton'
-import { isAgentLaunchOnlyError } from '../launch-outcome/agent-launch-pane-notice-text'
 import { hasClientEnvironmentFooter } from '../../../../../shared/feedback/client-environment-info'
 import {
   failedSpawnEnvironmentFooter,
   withoutTerminalSpawnIssueRequest
 } from './terminal-spawn-error-display'
-import { isWslDistroHoldText } from '@/runtime/hosts/wsl/wsl-distro-hold-copy'
-import { isWslDistroMissingOnlyText } from '@/runtime/hosts/wsl/wsl-distro-missing-copy'
 import { isSshSignInRequiredTerminalError } from './terminal-ssh-sign-in-error'
 import { runWithFinally } from '@/lib/run-with-finally'
 import type { PaneOwnerRetryOutcome } from '../pty-transport/pty-transport-types'
@@ -59,27 +54,15 @@ export function TerminalErrorToast({
   wslBridgeDistro?: string | null
 }): React.JSX.Element {
   const t = useTranslate()
-  // An SSH host state (reconnecting, or waiting for the user to sign in), not a bug to report.
   const sshState =
     sshReconnectOwned ||
     isSshSignInRequiredTerminalError(error) ||
     isSshReconnectOwnedTerminalError(error)
-  // A host waiting on the user's Connect is a host state too: no issue link, and Connect fixes it.
   const hostState = sshState || onConnectHost !== undefined
   // Why: the client's OS and shell describe neither the host nor its shell, and the renderer knows neither.
   const showClientEnvironment = paneOnClient && !hostState
   const paneOwnerUnverified = isPaneOwnerRecoveryError(error)
   const showDaemonRestart = !hostState && onRestartDaemon && shouldOfferDaemonRestart(error)
-  // Restart cannot recover a session after its owning daemon exits.
-  const showIssueLink =
-    !hostState &&
-    !paneOwnerUnverified &&
-    !showDaemonRestart &&
-    !isAgentLaunchOnlyError(error) &&
-    !isExplainedTerminalError(error) &&
-    !isFolderWorkspacePathOnlyError(error) &&
-    !isWslDistroHoldText(error) &&
-    !isWslDistroMissingOnlyText(error)
   const [retryResult, setRetryResult] = useState<PaneOwnerRetryOutcome>(true)
   // Why the plain hold copy: a restart cannot help while the session runs in another tab.
   const humanizedError = humanizeTerminalError(
@@ -88,10 +71,7 @@ export function TerminalErrorToast({
     t,
     { bridgeDistro: wslBridgeDistro }
   )
-  // Why: the toast appends its own linked request, so the host's plain-text one would repeat it.
-  const displayError = showIssueLink
-    ? withoutTerminalSpawnIssueRequest(humanizedError)
-    : humanizedError
+  const displayError = withoutTerminalSpawnIssueRequest(humanizedError)
   const [retrying, setRetrying] = useState(false)
   const [connecting, setConnecting] = useState(false)
   const [environmentFooter, setEnvironmentFooter] = useState<{
@@ -199,20 +179,6 @@ export function TerminalErrorToast({
               'Restart the terminal daemon from here to clear stale daemon state.'
             )}
           </p>
-        ) : showIssueLink ? (
-          <p className="mt-3 text-xs text-muted-foreground">
-            {t(
-              'auto.components.terminal.pane.TerminalErrorToast.5c8ce20be6',
-              'If this persists, please'
-            )}{' '}
-            <a
-              href="https://github.com/stablyai/orca/issues"
-              className="underline underline-offset-2"
-            >
-              {t('auto.components.terminal.pane.TerminalErrorToast.a7e2fd2699', 'file an issue')}
-            </a>
-            .
-          </p>
         ) : null}
         {footer ? (
           <div className="mt-3 whitespace-pre-wrap break-words font-mono text-xs text-muted-foreground">
@@ -229,7 +195,7 @@ export function TerminalErrorToast({
               : isPaneOwnerUnaskedDaemonError(error)
                 ? t(
                     'auto.components.terminal.pane.TerminalErrorToast.retryStillHeld',
-                    'Still held. Quit and reopen Orca.'
+                    'Still held. Quit and reopen Yueban IDE.'
                   )
                 : t(
                     'auto.components.terminal.pane.TerminalErrorToast.retryUnavailable',

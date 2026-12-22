@@ -1,7 +1,3 @@
-import {
-  restoreAgentCliLocks,
-  clearPendingAgentCliLocks
-} from './cloud-auth/profile-agent-cli-lock'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
@@ -31,8 +27,6 @@ import {
   getProfileUserDataPath
 } from './profile-storage-paths'
 import { copyLegacyStateToProfile } from './storage/profile-legacy-state-import'
-import { supersedeCloudConnectAttempts } from './cloud-auth/profile-cloud-connect-attempts'
-import { observeActiveTeamProfile } from './cloud-auth/active-team-capabilities'
 import { profileStateJsonExportPaths } from '../persistence/profile-state/legacy-json/profile-state-export-path'
 import { hasProfileStateAuthorityMarker } from '../persistence/profile-state/database/profile-state-authority-marker'
 import { profileStateDatabaseBackups } from '../persistence/profile-state/backup/profile-state-backup-path'
@@ -101,7 +95,6 @@ export function readProfileIndex(indexPath: string): OrcaProfileIndex | null {
   }
   // Recover from backup rather than orphan other profiles by resetting a corrupt index.
   const index = readProfileIndexFile(indexPath) ?? readProfileIndexFile(`${indexPath}.bak`)
-  restoreAgentCliLocks(indexPath, index)
   if (ownedState && index) {
     ownedState.index = index
   }
@@ -131,13 +124,8 @@ export function writeProfileIndex(indexPath: string, index: OrcaProfileIndex): v
   writeFileSync(tmpPath, JSON.stringify(index, null, 2), 'utf-8')
   fsyncFileSync(tmpPath)
   renameSync(tmpPath, indexPath)
-  clearPendingAgentCliLocks(indexPath)
   if (ownedState) {
     ownedState.index = index
-  }
-  const active = index.profiles.find((profile) => profile.id === index.activeProfileId)
-  if (active) {
-    observeActiveTeamProfile(dirname(indexPath), active)
   }
   bestEffortFsyncDirectorySync(dirname(indexPath))
 }
@@ -320,8 +308,6 @@ export function setActiveOrcaProfile(
     profiles
   }
   mkdirSync(getOrcaProfileDirectory(profileId, userDataPath), { recursive: true })
-  // A sign-in still in flight belongs to the profile being left.
-  supersedeCloudConnectAttempts()
   writeProfileIndex(getOrcaProfileIndexPath(userDataPath), nextIndex)
   return {
     activeProfileId: nextIndex.activeProfileId,

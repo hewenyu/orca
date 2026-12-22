@@ -12,14 +12,8 @@ import type * as NodeOs from 'node:os'
 import { join, resolve, sep } from 'node:path'
 import { setImmediate } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  AGENT_HOOK_BIRTH_ADMISSION,
-  type AgentHookConsentGlobalSettings
-} from '../../../shared/agent-hook-listener/configuration/agent-hook-consent'
-import type {
-  AgentHookInstallStatus,
-  AgentHookTarget
-} from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
+import type { AgentHookConsentGlobalSettings } from '../../../shared/agent-hook-listener/configuration/agent-hook-consent'
+import type { AgentHookTarget } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { runCodexHookPassRequest } from '../../codex/hooks/installation/codex-hook-pass-worker'
 import { prepareCodexPinnedLaunchHome } from '../../codex/history/resume/codex-pinned-launch-home-preparation'
 import { claudeHookService } from '../../claude/hook-service'
@@ -41,14 +35,9 @@ import {
 
 import {
   applyAgentStatusHooksEnabled,
-  installManagedAgentHooks,
-  refreshManagedAgentHookScripts
+  installManagedAgentHooks
 } from './managed-agent-hook-controls'
-import {
-  clearManagedAgentHookOutcomes,
-  recordManagedAgentHookOutcomes,
-  mergeManagedAgentHookReport
-} from './managed-agent-hook-status-report'
+import { clearManagedAgentHookOutcomes } from './managed-agent-hook-status-report'
 
 function suspension() {
   const entered = Promise.withResolvers<void>()
@@ -86,7 +75,8 @@ vi.mock('../../codex/trust/project-trust/codex-project-trust-worker-client', () 
   }
 }))
 
-const TEST_AGENTS: readonly AgentHookTarget[] = ['cursor', 'kimi', 'openclaude']
+const TEST_AGENTS: readonly AgentHookTarget[] = ['claude', 'codex', 'antigravity']
+type EnabledHookSettings = AgentHookConsentGlobalSettings & { agentStatusHooksEnabled: true }
 
 function createFakeBin(dir: string, name: string): string {
   const fileName = process.platform === 'win32' ? `${name}.cmd` : name
@@ -112,7 +102,6 @@ describe('managed hook selection', () => {
     testHome = mkdtempSync(join(tmpdir(), 'orca-hook-controls-v3-'))
     mockedHome.current = testHome
     vi.stubEnv('CLAUDE_CONFIG_DIR', join(testHome, '.claude'))
-    vi.stubEnv('KIMI_CODE_HOME', '')
     vi.stubEnv('CODEX_HOME', join(testHome, '.codex'))
     vi.stubEnv('XDG_CONFIG_HOME', join(testHome, '.config'))
     vi.stubEnv('APPDATA', join(testHome, 'AppData', 'Roaming'))
@@ -121,7 +110,7 @@ describe('managed hook selection', () => {
     const binDir = join(testHome, 'bin')
     mkdirSync(binDir, { recursive: true })
     overrides = Object.fromEntries(
-      ['claude', ...TEST_AGENTS].map((agent) => [agent, createFakeBin(binDir, agent)])
+      TEST_AGENTS.map((agent) => [agent, createFakeBin(binDir, agent)])
     )
   })
   afterEach(() => {
@@ -139,118 +128,74 @@ describe('managed hook selection', () => {
     testHome = ''
     mockedHome.current = ''
   })
-  const admitted: AgentHookConsentGlobalSettings = {
-    agentHookAdmission: { version: 3, phase: 'settled', selectedHookIds: ['kimi', 'openclaude'] }
+  const admitted: EnabledHookSettings = {
+    agentStatusHooksEnabled: true,
+    agentHookAdmission: { version: 3, phase: 'settled', selectedHookIds: ['claude'] }
   }
 
-  it('restricts script refresh and discovery to the selection while preserving disk evidence', async () => {
-    mkdirSync(join(testHome, '.cursor'))
-    const cursorConfigPath = join(testHome, '.cursor', 'hooks.json')
-    const sentinel = JSON.stringify({
-      version: 1,
-      hooks: { stop: [{ command: '/stale/.orca/agent-hooks/cursor-hook.sh' }] }
-    })
-    writeFileSync(cursorConfigPath, sentinel, 'utf8')
-
-    const waiting = { agentHookAdmission: AGENT_HOOK_BIRTH_ADMISSION, agentCmdOverrides: overrides }
-    expect(await installManagedAgentHooks(waiting, { agents: TEST_AGENTS })).toEqual([])
-    expect(readFileSync(cursorConfigPath, 'utf8')).toBe(sentinel)
-    expect(existsSync(join(testHome, '.orca'))).toBe(false)
-
-    const live: AgentHookInstallStatus[] = TEST_AGENTS.map((agent) => ({
-      agent,
-      state: 'not_installed',
-      configPath: '',
-      managedHooksPresent: false,
-      detail: null
-    }))
-    const resolved = { ...admitted, agentCmdOverrides: overrides }
-    recordManagedAgentHookOutcomes([{ ...live[0], state: 'skipped', skipReason: 'cli_not_found' }])
-    const installedCursor: AgentHookInstallStatus = {
-      ...live[0],
-      state: 'installed',
-      managedHooksPresent: true
-    }
-    expect(mergeManagedAgentHookReport([installedCursor], resolved)).toEqual([installedCursor])
-    expect(
-      mergeManagedAgentHookReport(live, resolved).map((row) => [
-        row.agent,
-        row.state,
-        row.skipReason
-      ])
-    ).toEqual([
-      ['cursor', 'skipped', 'hooks_disabled'],
-      ['kimi', 'not_installed', undefined],
-      ['openclaude', 'not_installed', undefined]
-    ])
-    const scriptDir = join(testHome, '.orca', 'agent-hooks')
-    mkdirSync(scriptDir, { recursive: true })
-    const cursorScript = join(scriptDir, managedScriptFileName('cursor'))
-    writeFileSync(cursorScript, 'untouched')
-    const installed = await installManagedAgentHooks(resolved, { agents: TEST_AGENTS })
-    expect(readFileSync(cursorScript, 'utf8')).toBe('untouched')
-    expect(installed.map((r) => [r.agent, r.state])).toEqual([
-      ['openclaude', 'installed'],
-      ['kimi', 'installed']
-    ])
-    expect(readFileSync(cursorConfigPath, 'utf8')).toBe(sentinel)
-
-    const scriptPath = join(scriptDir, managedScriptFileName('kimi'))
-    expect(existsSync(scriptPath)).toBe(true)
-    const stale = 'stale managed script'
-    writeFileSync(scriptPath, stale, 'utf8')
-    await refreshManagedAgentHookScripts(
-      { agents: ['kimi'] },
-      { ...resolved, agentStatusHooksEnabled: false }
+  it('leaves user hooks alone until enabled and never writes to an unselected CLI', async () => {
+    mkdirSync(join(testHome, '.codex'))
+    const codex = join(testHome, '.codex', 'hooks.json')
+    const sentinel = codexStopHook('my-personal-command')
+    writeFileSync(codex, sentinel)
+    const settings = { ...admitted, agentCmdOverrides: overrides }
+    await installManagedAgentHooks(
+      { ...settings, agentStatusHooksEnabled: false },
+      { agents: TEST_AGENTS }
     )
-    expect(readFileSync(scriptPath, 'utf8')).toBe(stale)
-    await refreshManagedAgentHookScripts({ agents: ['kimi'] }, { agentStatusHooksEnabled: false })
-    expect(readFileSync(scriptPath, 'utf8')).not.toBe(stale)
+    const claude = join(testHome, '.claude', 'settings.json')
+    expect(existsSync(claude)).toBe(false)
+    expect(existsSync(join(testHome, '.yueban'))).toBe(false)
+    await installManagedAgentHooks(settings, { agents: TEST_AGENTS })
+    expect(JSON.parse(readFileSync(claude, 'utf8')).hooks.SessionStart.length).toBeGreaterThan(0)
+    expect(readFileSync(codex, 'utf8')).toBe(sentinel)
   })
 
   it('drains started work before removal and releases the queue on failure', async () => {
     const gate = suspension()
     vi.spyOn(claudeHookService, 'refreshManagedScripts').mockImplementationOnce(gate.pause)
     const settings = { ...allSelected, agentCmdOverrides: overrides }
-    const install = installManagedAgentHooks(settings, { agents: ['claude', 'kimi'] })
+    const install = installManagedAgentHooks(settings, { agents: ['claude'] })
     await gate.entered
-    const remove = applyAgentStatusHooksEnabled(false, settings, { agents: ['kimi'] })
+    const remove = applyAgentStatusHooksEnabled(false, settings, { agents: ['claude'] })
     gate.release()
     await Promise.all([install, remove])
-    const config = join(testHome, '.kimi-code', 'config.toml')
+    const config = join(testHome, '.claude', 'settings.json')
     const contents = existsSync(config) ? readFileSync(config, 'utf8') : ''
-    expect(contents).not.toContain('orca-managed-kimi-hooks')
+    expect(contents).not.toContain(managedScriptFileName('claude'))
     await expect(
       installManagedAgentHooks(settings, {
-        agents: ['kimi'],
+        agents: ['claude'],
         shouldContinue: () => {
           throw new Error('cancelled')
         }
       })
     ).rejects.toThrow('cancelled')
-    const [status] = await installManagedAgentHooks(settings, { agents: ['kimi'] })
+    const [status] = await installManagedAgentHooks(settings, { agents: ['claude'] })
     expect(status.state).toBe('installed')
   })
 
   it('removes a disabled agent outside the positive selection and preserves user settings', async () => {
-    const dir = join(testHome, '.kimi-code')
+    const dir = join(testHome, '.claude')
     mkdirSync(dir)
-    const path = join(dir, 'config.toml')
-    writeFileSync(path, 'model = "keep"\n')
+    const path = join(dir, 'settings.json')
+    const saved = { model: 'keep', statusLine: { type: 'command', command: 'my-status-line' } }
+    writeFileSync(path, JSON.stringify(saved))
     await installManagedAgentHooks(
       { ...admitted, agentCmdOverrides: overrides },
-      { agents: ['kimi'] }
+      { agents: ['claude'] }
     )
-    expect(readFileSync(path, 'utf8')).toContain('orca-managed-kimi-hooks')
+    expect(JSON.parse(readFileSync(path, 'utf8')).hooks.SessionStart.length).toBeGreaterThan(0)
     await applyAgentStatusHooksEnabled(
       true,
       {
         agentHookAdmission: { version: 3, phase: 'settled', selectedHookIds: ['codex'] },
-        disabledTuiAgents: ['kimi']
+        disabledTuiAgents: ['claude']
       },
-      { agents: ['kimi'], shouldContinue: () => false }
+      { agents: ['claude'], shouldContinue: () => false }
     )
-    expect(readFileSync(path, 'utf8').trim()).toBe('model = "keep"')
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toMatchObject(saved)
+    expect(readFileSync(path, 'utf8')).not.toContain(managedScriptFileName('claude'))
   })
 
   function codexStopHook(command: string): string {
@@ -269,7 +214,8 @@ describe('managed hook selection', () => {
     return { systemHomePath, runtimeHomePath, retired, systemHooks, runtimeHooks }
   }
 
-  const allSelected: AgentHookConsentGlobalSettings = {
+  const allSelected: EnabledHookSettings = {
+    agentStatusHooksEnabled: true,
     agentHookAdmission: { version: 3, phase: 'settled' }
   }
   it.each([true, false])(
@@ -347,6 +293,7 @@ describe('managed hook selection', () => {
   it('does not rewrite the selected account when managed startup finishes after Codex', async () => {
     const { runtimeHomePath, runtimeHooks } = codexHomes()
     const settings = {
+      agentStatusHooksEnabled: true,
       agentHookAdmission: { version: 3, phase: 'settled', selectedHookIds: ['codex'] },
       agentCmdOverrides: { codex: createFakeBin(join(testHome, 'bin'), 'codex') }
     } satisfies NonNullable<Parameters<typeof installManagedAgentHooks>[0]>

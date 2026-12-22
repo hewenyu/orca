@@ -27,11 +27,6 @@ export const AGENT_HANDLER_GROUPS: readonly HandlerGroup[] = [
     load: async () => (await import('./agent-conversations.js')).AGENT_CONVERSATION_HANDLERS
   },
   {
-    name: 'agent-send-wait',
-    keys: ['agent send', 'agent wait'],
-    load: async () => (await import('./agent-send-wait.js')).AGENT_SEND_WAIT_HANDLERS
-  },
-  {
     name: 'chat',
     keys: ['chat rename'],
     load: async () => (await import('./chat.js')).CHAT_HANDLERS

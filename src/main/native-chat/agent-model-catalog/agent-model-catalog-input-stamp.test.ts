@@ -31,7 +31,7 @@ it('invalidates the catalog stamp when the runnable CLI behind a same-named dire
 
     const scoped = {
       ...input,
-      env: { ...input.env, OPENAI_API_KEY: 'fixture-value', OPENCODE_CONFIG_CONTENT: '{}' }
+      env: { ...input.env, OPENAI_API_KEY: 'fixture-value', ANTHROPIC_MODEL: 'original-model' }
     }
     const stamp = await agentModelCatalogInputStamp(scoped)
     expect(stamp).toMatch(/^[0-9a-f]{64}$/)
@@ -44,7 +44,7 @@ it('invalidates the catalog stamp when the runnable CLI behind a same-named dire
     expect(
       await agentModelCatalogInputStamp({
         ...scoped,
-        env: { ...scoped.env, OPENCODE_CONFIG_CONTENT: '{"disabled_providers":["openai"]}' }
+        env: { ...scoped.env, ANTHROPIC_MODEL: 'updated-model' }
       })
     ).not.toBe(stamp)
   } finally {
@@ -52,7 +52,7 @@ it('invalidates the catalog stamp when the runnable CLI behind a same-named dire
   }
 })
 
-it('resolves relative configFiles and credentialFiles against input.cwd', async () => {
+it('resolves relative configuration against input.cwd and ignores credential files', async () => {
   const root = await mkdtemp(join(tmpdir(), 'orca-catalog-rel-files-'))
   try {
     const command = join(root, process.platform === 'win32' ? 'agent.cmd' : 'agent')
@@ -69,15 +69,13 @@ it('resolves relative configFiles and credentialFiles against input.cwd', async 
       command,
       cwd: workspace,
       env: {},
-      configFiles: ['./config/settings.json'],
-      credentialFiles: ['./creds/token.json']
+      configFiles: ['./config/settings.json']
     })
     const absoluteStamp = await agentModelCatalogInputStamp({
       command,
       cwd: workspace,
       env: {},
-      configFiles: [configPath],
-      credentialFiles: [credPath]
+      configFiles: [configPath]
     })
     expect(relativeStamp).toBe(absoluteStamp)
 
@@ -86,8 +84,7 @@ it('resolves relative configFiles and credentialFiles against input.cwd', async 
       command,
       cwd: workspace,
       env: {},
-      configFiles: ['./config/settings.json'],
-      credentialFiles: ['./creds/token.json']
+      configFiles: ['./config/settings.json']
     })
     expect(afterConfigEdit).not.toBe(relativeStamp)
 
@@ -96,10 +93,9 @@ it('resolves relative configFiles and credentialFiles against input.cwd', async 
       command,
       cwd: workspace,
       env: {},
-      configFiles: ['./config/settings.json'],
-      credentialFiles: ['./creds/token.json']
+      configFiles: ['./config/settings.json']
     })
-    expect(afterCredEdit).not.toBe(afterConfigEdit)
+    expect(afterCredEdit).toBe(afterConfigEdit)
   } finally {
     await rm(root, { recursive: true, force: true })
   }

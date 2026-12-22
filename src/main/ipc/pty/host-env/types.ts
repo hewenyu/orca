@@ -1,8 +1,10 @@
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import type { AgentProviderSessionMetadata } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
 import type { NetworkProxySettings } from '../../../../shared/network/network-proxy'
-import type { ClaudeRuntimeAuthPreparation } from '../../../claude-accounts/runtime-auth/runtime-auth-types'
-import type { ClaudeAccountSelectionTarget } from '../../../claude-accounts/selection/runtime-selection'
+import type {
+  ClaudeRuntimeAuthPreparation,
+  ClaudeAccountSelectionTarget
+} from '../../../claude/configuration/claude-launch-context'
 import type { CodexAccountSelectionTarget } from '../../../../shared/agent-accounts/codex/codex-selection-lane'
 import type { CodexPaneHomeRoute } from '../../../codex/configuration/homes/codex-pane-account-registry-types'
 import type { CodexSessionResumePreparation } from '../../../codex/history/resume/codex-session-resume-home'
@@ -64,13 +66,6 @@ export type PrepareCodexSessionResume = (args: {
   providerSession: AgentProviderSessionMetadata
   target: CodexAccountSelectionTarget
   launchEnv?: NodeJS.ProcessEnv
-  useSelectedAccount?: boolean
-  accountRestart?: {
-    ptyId: string
-    homeRoute?: CodexPaneHomeRoute
-    allowIdlePreStopCheck?: boolean
-    stop: () => Promise<void>
-  }
 }) => Promise<CodexSessionResumePreparation | null>
 
 export type CodexHomePtySpawnedLifecycleArgs = {

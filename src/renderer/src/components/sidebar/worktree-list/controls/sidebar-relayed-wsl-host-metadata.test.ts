@@ -21,7 +21,7 @@ afterEach(() => setRelayedWslHosts([]))
 it('tells a stopped host’s user to start it in Orca on its machine', () => {
   setRelayedWslHosts([{ ...view, stopped: true }])
   expect(relayedWslHostMetadata({ id, health: 'disconnected' }, translate)).toBe(
-    'Stopped. Start it in Orca on Desk PC'
+    'Stopped. Start it in Yueban IDE on Desk PC'
   )
 })
 

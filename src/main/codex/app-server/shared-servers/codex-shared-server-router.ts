@@ -32,10 +32,6 @@ const SERVER_WIDE_NOTIFICATIONS: ReadonlySet<string> = new Set([
   'skills/changed',
   'mcpServer/oauthLogin/completed',
   'mcpServer/startupStatus/updated',
-  'account/updated',
-  'account/gatewayOAuth/changed',
-  'account/rateLimits/updated',
-  'account/login/completed',
   'app/list/updated',
   'remoteControl/status/changed',
   'externalAgentConfig/import/progress',
@@ -182,6 +178,10 @@ export class CodexSharedServerRouter {
   }
 
   onNotification(method: string, params: unknown, replayed = false): void {
+    // Never fan account details out to the other sessions sharing a CLI process.
+    if (method.startsWith('account/')) {
+      return
+    }
     if (method === 'serverRequest/resolved') {
       this.requests?.resolved(params)
     }

@@ -1,8 +1,4 @@
 import { recordDurableCrashBreadcrumb } from '../../crash-reporting/breadcrumbs/durable-crash-breadcrumb'
-import {
-  isNativeUpdateInstallUnderWay,
-  isQuittingForUpdate
-} from '../../updater/updater-service-slot'
 import { isSystemSessionEnding } from '../../crash-reporting/process-exits/expected-teardown-state'
 import { mainProcessState as state } from '../main-process-state'
 import { quitForRegisteredRelaunch, relaunchApp } from './app-relaunch'
@@ -10,12 +6,7 @@ import { createInstalledBundleRestartGate } from './installed-bundle-restart-gat
 import { isInstalledBundleReplaced } from './installed-bundle-replacement'
 
 export function isQuittingOrUpdating(): boolean {
-  return (
-    state.isQuitting ||
-    isQuittingForUpdate() ||
-    isNativeUpdateInstallUnderWay() ||
-    isSystemSessionEnding()
-  )
+  return state.isQuitting || isSystemSessionEnding()
 }
 
 export const installedBundleRestart = createInstalledBundleRestartGate({

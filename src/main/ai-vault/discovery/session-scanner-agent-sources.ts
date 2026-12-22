@@ -76,7 +76,7 @@ export type AiVaultAgentSource = {
 }
 
 type AiVaultAgentSourceTable = Record<
-  Exclude<AiVaultFileDeletableAgent, 'antigravity'>,
+  'claude' | 'codex' | Exclude<AiVaultFileDeletableAgent, 'antigravity'>,
   AiVaultAgentSource
 > &
   Partial<Record<AiVaultAgent, AiVaultAgentSource>>

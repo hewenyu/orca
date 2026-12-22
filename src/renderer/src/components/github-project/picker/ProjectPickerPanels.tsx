@@ -1,6 +1,5 @@
 import React from 'react'
 import { AlertTriangle, Loader, Pin } from 'lucide-react'
-import { GhAuthErrorHelp } from '../auth-errors/GhAuthErrorHelp'
 import { projectViewErrorMessage } from '../auth-errors/project-view-error-copy'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -209,15 +208,6 @@ export function ProjectPickerError({
   host: string | undefined
 }): React.JSX.Element {
   const t = useTranslate()
-  if (error.type === 'auth_required' || error.type === 'scope_missing') {
-    return (
-      <GhAuthErrorHelp
-        error={error as GitHubProjectViewError & { type: 'auth_required' | 'scope_missing' }}
-        variant="banner"
-        host={host}
-      />
-    )
-  }
   return (
     <div className="border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
       <div className="wrap-anywhere">{projectViewErrorMessage(error, { host }, t)}</div>

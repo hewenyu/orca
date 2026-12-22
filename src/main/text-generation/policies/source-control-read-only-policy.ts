@@ -1,7 +1,4 @@
-import {
-  generationOptionTokens,
-  type GenerationArgument
-} from '../../../shared/source-control/ai/generation/generation-argument'
+import type { GenerationArgument } from '../../../shared/source-control/ai/generation/generation-argument'
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
@@ -11,17 +8,12 @@ import {
   HAS_ANTIGRAVITY_SETTINGS_FLAG,
   prepareAntigravityTextTaskPolicy
 } from './source-control-antigravity-policy'
-import { prepareKimiTextTaskPolicy } from './source-control-kimi-policy'
 import { z } from 'zod'
-import { findOptionOccurrence } from '../../../shared/cli/command-option-occurrence'
-import { KIMI_VALUE_OPTIONS } from '../../../shared/source-control/ai/generation/commit-message-generation-options'
 import type { CommitMessagePlan } from '../../../shared/source-control/ai/generation/commit-message-plan'
-import { isNamingOnlyTextAgent } from '../../../shared/source-control/ai/generation/commit-message-agent-spec'
 import { wslDistroForCommand } from '../../../shared/file-access/wsl-paths'
 import { CODEX_DISABLE_PLUGINS_ARGS } from '../../codex-cli/codex-read-only-app-server-args'
 import { runWslProcess } from '../../wsl/execution/wsl-runner'
 import { guestUncPath, wslGuestShellPaths } from '../../wsl/filesystem/wsl-guest-drive-path'
-import { TEXT_TASK_DIRECTORY } from '../prompts/source-control-prompt-files'
 import { runSourceControlPolicyProbe } from './source-control-policy-probe'
 import type {
   LocalGenerationTarget,
@@ -70,36 +62,6 @@ async function recipeFile(
   return content
 }
 
-function dshPolicy(
-  plan: CommitMessagePlan<GenerationArgument>
-): CommitMessagePlan<GenerationArgument> {
-  const plugin = `export const inject = ['tools']\nexport function apply(ctx) {\n  ctx.tools.guard(exec => exec.name === 'read' ? undefined : 'This text task permits only file reads')\n  ctx.provide('orcaTextReadPolicy', Object.freeze({}))\n}\n`
-  const patch = JSON.stringify([
-    { id: 'tools', config: { mode: 'native' } },
-    {
-      insert: [{ id: 'orca-text-read-policy', name: `${TEXT_TASK_DIRECTORY}/text-task-policy.mjs` }]
-    },
-    { id: 'headless-runner', inject: ['headlessStartup', 'orcaTextReadPolicy'] }
-  ])
-  // Launcher overlays must precede its task operand and follow the user's overlays.
-  const args = [...plan.args]
-  const task = args.indexOf('-')
-  args.splice(task === -1 ? args.length : task, 0, '--patch', '{text-task-policy}')
-  return {
-    ...plan,
-    args,
-    taskFiles: [
-      { name: 'text-task-policy.mjs', content: plugin },
-      {
-        name: 'text-task-policy.json',
-        content: patch,
-        interpolateDirectory: true,
-        argIndex: task === -1 ? args.length - 1 : task + 1
-      }
-    ]
-  }
-}
-
 export function prepareSourceControlReadOnlyPlan(input: {
   agentId: string
   plan: CommitMessagePlan<GenerationArgument>
@@ -130,12 +92,6 @@ export function prepareSourceControlReadOnlyPlan(input: {
     const { plan, target, signal } = input
     const naming = input.operation === 'conversation-name'
     const toolFree = plan.toolFree === true || input.operation === 'dictation-cleanup'
-    if (isNamingOnlyTextAgent(input.agentId)) {
-      if (naming) {
-        return plan
-      }
-      throw new Error('The agent cannot apply the text task tool policy')
-    }
     if (input.agentId === 'antigravity') {
       const help = await probe([...(plan.policyProbeArgs ?? []), '--help'])
       const helpTexts = [help.stdout, help.stderr]
@@ -156,26 +112,6 @@ export function prepareSourceControlReadOnlyPlan(input: {
           )
         }
       )
-    }
-    if (input.agentId === 'kimi') {
-      const selected = findOptionOccurrence(
-        generationOptionTokens(plan.args),
-        ['--agent', '--session', '-S', '--resume', '-r', '--continue', '-c', '-C'],
-        true,
-        [...KIMI_VALUE_OPTIONS, '--session', '-S', '--resume', '-r'],
-        0,
-        false
-      )
-      if (selected) {
-        if (naming) {
-          return plan
-        }
-        throw new Error('Kimi selected history/profile cannot apply the text task tool policy')
-      }
-      return prepareKimiTextTaskPolicy(plan, (file) => recipeFile(file, target, signal, plan.env))
-    }
-    if (input.agentId === 'dsh') {
-      return dshPolicy(plan)
     }
     if (input.agentId !== 'codex') {
       return plan

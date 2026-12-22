@@ -25,7 +25,7 @@ vi.mock('../wsl/host-lifecycle/wsl-host-gate', () => ({
 
 import { captureBackendBootstrap, sendBackendBootstrap } from './backend-bootstrap'
 
-async function sentConfig(role: 'runtime' | 'usage') {
+async function sentConfig() {
   const postMessage = vi.fn()
   const child: Pick<UtilityProcess, 'postMessage'> = { postMessage }
   const port: Pick<MessagePortMain, 'close'> = { close: () => {} }
@@ -35,18 +35,16 @@ async function sentConfig(role: 'runtime' | 'usage') {
     child as UtilityProcess,
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The port is only forwarded.
     port as MessagePortMain,
-    () => true,
-    role
+    () => true
   )
   await vi.waitFor(() => expect(postMessage).toHaveBeenCalled())
   return BackendBootstrapSchema.parse(postMessage.mock.calls[0][0].config)
 }
 
 it("sends a runtime backend main's resolved gate, which survives the bootstrap schema", async () => {
-  expect((await sentConfig('runtime')).wslHostsGate).toEqual({
+  expect((await sentConfig()).wslHostsGate).toEqual({
     state: 'serve-only',
     policy: 'block',
     movedProjects: 'bring-back'
   })
-  expect((await sentConfig('usage')).wslHostsGate).toBeUndefined()
 })

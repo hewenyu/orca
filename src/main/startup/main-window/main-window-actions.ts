@@ -5,14 +5,8 @@ import {
   type MessageBoxOptions,
   type MessageBoxReturnValue
 } from 'electron'
-import type { UpdateCheckOptions } from '../../../shared/updater/update-status-types'
 import type { AppMenuQuitHandlers } from '../../menu/app-menu-quit-item'
 import { recordCrashBreadcrumb } from '../../crash-reporting/breadcrumbs/crash-breadcrumb-store'
-import {
-  isNativeUpdateInstallUnderWay,
-  isQuittingForUpdate,
-  loadUpdaterService
-} from '../../updater/updater-service-slot'
 import {
   createSystemTray,
   setMacMenuBarIconVisible,
@@ -43,17 +37,12 @@ export function setMainWindowOpener(
   openWindow = opener
   setAppWindowOpenSettingsHandler(openSettingsFromSystemMenu)
   setSelectWorkspaceMainWindowOpener({
-    canOpen: () =>
-      !isWindowRevealBlocked() &&
-      !isQuittingForUpdate() &&
-      !isBlockingInstallDirAclRepairInFlight(),
+    canOpen: () => !isWindowRevealBlocked() && !isBlockingInstallDirAclRepairInFlight(),
     open: () => openWindow()
   })
 }
 
-// Not isQuittingForUpdate: preflight and deferred staging can abort or stall with the app still in use.
-const isWindowRevealBlocked = (): boolean =>
-  isNativeUpdateInstallUnderWay() || quitTeardownStartGate.hasStarted()
+const isWindowRevealBlocked = (): boolean => quitTeardownStartGate.hasStarted()
 
 export function focusExistingWindow(request: DesktopActivationRequest = {}): void {
   focusExistingMainWindow({
@@ -78,11 +67,9 @@ export function showMainWindowFromTray(): void {
     safelyRevealWindow(window)
     return
   }
-  if (!isQuittingForUpdate()) {
-    void Promise.resolve(openWindow()).catch((error: unknown) =>
-      console.warn('[window] Failed to open main window', error)
-    )
-  }
+  void Promise.resolve(openWindow()).catch((error: unknown) =>
+    console.warn('[window] Failed to open main window', error)
+  )
 }
 
 async function ensureMainWindowForUserAction(): Promise<{
@@ -99,7 +86,7 @@ async function ensureMainWindowForUserAction(): Promise<{
       ? { window: existing, created: false }
       : null
   }
-  if (isQuittingForUpdate() || isBlockingInstallDirAclRepairInFlight()) {
+  if (isBlockingInstallDirAclRepairInFlight()) {
     return null
   }
   try {
@@ -254,16 +241,6 @@ export async function quitAfterRendererStoppedAllSessions(
   return true
 }
 
-export function runUserInitiatedUpdateCheck(options?: UpdateCheckOptions): void {
-  void import('../../updater/lifecycle/main-window-updater')
-    .then(({ ensureAutoUpdaterConfigured }) => ensureAutoUpdaterConfigured())
-    .then(() => loadUpdaterService())
-    .then((updaterService) => updaterService.checkForUpdatesFromMenu(options))
-    .catch((error: unknown) => {
-      console.warn('[updater] menu update check failed:', error)
-    })
-}
-
 export function getSystemTrayOptions(): SystemTrayOptions | null {
   const store = state.store
   if (!store) {
@@ -273,16 +250,9 @@ export function getSystemTrayOptions(): SystemTrayOptions | null {
     appIcon: store.getSettings().appIcon,
     isDevInstance: state.devInstanceIdentity?.isDev ?? false,
     devInstanceLabel: state.devInstanceIdentity?.devLabel ?? null,
-    installId: store.getSettings().telemetry?.installId ?? null,
+    installId: null,
     onOpen: showMainWindowFromTray,
     onOpenSettings: openSettingsFromSystemMenu,
-    onCheckForUpdates: () => {
-      if (isWindowRevealBlocked()) {
-        return
-      }
-      showMainWindowFromTray()
-      runUserInitiatedUpdateCheck()
-    },
     onQuit: quitFromSystemTray,
     ...(state.isServeMode
       ? {}

@@ -18,7 +18,6 @@
 1 src/main/ipc/worktrees/removal/register-worktree-removal-handlers.ts
 1 src/main/ipc/worktrees/removal/registered-worktree-root-owner.ts
 1 src/main/ipc/worktrees/repo-host-ownership.ts
-2 src/main/orca-profiles/project-transfer/profile-project-transfer-payload.ts
 1 src/main/orca-profiles/project-transfer/profile-project-worktree-identity.ts
 1 src/main/persistence/leasing-ssh-ptys/ssh-target-reassignment.ts
 1 src/main/persistence/migrating-orcad-catalog/source/catalog/orcad-source-ownership.ts

@@ -1,3 +1,4 @@
+import { legacyTaskProvider } from '../legacy-task-provider'
 import type { LinearIssueUpdate } from '../../../../shared/work-items/issue-mutation-types'
 import type { LinearComment, LinearIssue } from '../../../../shared/linear/issue-types'
 import { callRuntimeRpc } from '../rpc/calls/runtime-rpc-call'
@@ -29,7 +30,7 @@ export async function linearCreateIssue(
     ? callRuntimeRpc<LinearCreateIssueResult>(target, 'linear.createIssue', args, {
         timeoutMs: 30_000
       })
-    : window.api.linear.createIssue(args)
+    : legacyTaskProvider('linear').createIssue(args)
 }
 
 export async function linearCreateSubIssue(
@@ -59,7 +60,7 @@ export async function linearGetIssue(
         { id, workspaceId: workspaceId ?? undefined },
         { timeoutMs: 30_000 }
       )
-    : window.api.linear.getIssue({ id, workspaceId: workspaceId ?? undefined })
+    : legacyTaskProvider('linear').getIssue({ id, workspaceId: workspaceId ?? undefined })
 }
 
 export async function linearUpdateIssue(
@@ -76,7 +77,11 @@ export async function linearUpdateIssue(
         { id, updates, workspaceId: workspaceId ?? undefined },
         { timeoutMs: 30_000 }
       )
-    : window.api.linear.updateIssue({ id, updates, workspaceId: workspaceId ?? undefined })
+    : legacyTaskProvider('linear').updateIssue({
+        id,
+        updates,
+        workspaceId: workspaceId ?? undefined
+      })
 }
 
 export async function linearAddIssueComment(
@@ -93,7 +98,11 @@ export async function linearAddIssueComment(
         { issueId, body, workspaceId: workspaceId ?? undefined },
         { timeoutMs: 30_000 }
       )
-    : window.api.linear.addIssueComment({ issueId, body, workspaceId: workspaceId ?? undefined })
+    : legacyTaskProvider('linear').addIssueComment({
+        issueId,
+        body,
+        workspaceId: workspaceId ?? undefined
+      })
 }
 
 export async function linearIssueComments(
@@ -109,5 +118,5 @@ export async function linearIssueComments(
         { issueId, workspaceId: workspaceId ?? undefined },
         { timeoutMs: 30_000 }
       )
-    : window.api.linear.issueComments({ issueId, workspaceId: workspaceId ?? undefined })
+    : legacyTaskProvider('linear').issueComments({ issueId, workspaceId: workspaceId ?? undefined })
 }

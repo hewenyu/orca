@@ -218,31 +218,6 @@ describe('bot-agent-setup-validation', () => {
     expect(readCatalog).not.toHaveBeenCalled()
   })
 
-  it('uses static seed catalogs for gemini/codebuddy and uncatalogued restingOptions validation for cline', async () => {
-    const g = makeHarness({ bot: botOf('gemini') })
-    await g.ok({ setupEdit: { model: 'gemini-2.5-pro' } }, { launch: { model: 'gemini-2.5-pro' } })
-    await g.fail({ setupEdit: { model: 'not-a-gemini-model' } }, /not available for gemini/)
-    await g.fail({ setupEdit: { model: 'gemini-2.5-pro', effort: 'high' } }, /option "effort"/)
-
-    const cb = makeHarness({ bot: botOf('codebuddy') })
-    await cb.ok(
-      { setupEdit: { model: 'primary-model', effort: 'high' } },
-      { launch: { model: 'primary-model', options: { effort: 'high' } } }
-    )
-    await cb.fail({ setupEdit: { model: 'primary-model', effort: 'bogus' } }, /Supported values:/)
-
-    const cl = makeHarness({ bot: botOf('cline') })
-    await cl.ok(
-      { setupEdit: { model: 'custom/cline-model', effort: 'high' } },
-      { launch: { model: 'custom/cline-model', options: { effort: 'high' } } }
-    )
-    await cl.fail(
-      { launch: { model: 'custom/cline-model', options: { fastMode: 'true' } } },
-      /option "fastMode"/
-    )
-    await cl.fail({ launch: { model: 'default' } }, /--model default/)
-  })
-
   it('refuses cleanly on concurrent agent drift or launch drift when no catalog was loaded', async () => {
     const bot = makeTestBot({ id: 'b1', agent: 'claude', launch: { model: 'claude-sonnet-4-6' } })
     const { prepare, readCatalog } = makeHarness({

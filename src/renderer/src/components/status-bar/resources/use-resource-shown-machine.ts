@@ -1,33 +1,22 @@
 import { useMemo } from 'react'
 import {
   LOCAL_EXECUTION_HOST_ID,
-  parseExecutionHostId,
   toRuntimeExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import { appStoreActions } from '@/store/actions'
 import { useTranslate } from '@/i18n/use-translate'
 import { useRuntimeHostResources } from '../host-connections/use-runtime-host-resources'
-import {
-  useLocalMachineLabel,
-  useUsageMachine,
-  type UsageMachineView
-} from '../usage/use-usage-host-options'
+import { useLocalMachineLabel } from './use-local-machine-label'
 
 const POLL_MS = 2_000
 
 export function useResourceShownMachine(open: boolean, resourceViewActive: boolean) {
-  const usageMachine = useUsageMachine(open)
-  const shownHost = parseExecutionHostId(usageMachine.shownHostId)
-  // SSH workspaces run through this computer's relay, so they show this computer.
-  const serverEnvironmentId = shownHost?.kind === 'runtime' ? shownHost.environmentId : null
-  const localLabel = useLocalMachineLabel(open && usageMachine.hasOtherMachines)
-  const machine = useMemo<UsageMachineView>(
-    () =>
-      serverEnvironmentId || usageMachine.shownHostId === LOCAL_EXECUTION_HOST_ID
-        ? usageMachine
-        : { ...usageMachine, shownHostId: LOCAL_EXECUTION_HOST_ID, shownLabel: localLabel },
-    [usageMachine, serverEnvironmentId, localLabel]
+  const localLabel = useLocalMachineLabel(open)
+  const machine = useMemo(
+    () => ({ shownHostId: LOCAL_EXECUTION_HOST_ID, shownLabel: localLabel }),
+    [localLabel]
   )
+  const serverEnvironmentId: string | null = null
   const server = useRuntimeHostResources(resourceViewActive, serverEnvironmentId, POLL_MS)
   const t = useTranslate()
   const serverProblem =

@@ -21,7 +21,7 @@ export function menuBarAppFiles(appPath) {
 
 export function buildDevMenuBarApp(parentAppPath, parentBundleId) {
   buildMenuBarApp({
-    appPath: path.join(parentAppPath, 'Contents/Resources/Orca Menu Bar.app'),
+    appPath: path.join(parentAppPath, 'Contents/Resources/Yueban Menu Bar.app'),
     bundleId: `${parentBundleId}.menu-bar`,
     singleArch: true
   })
@@ -29,14 +29,14 @@ export function buildDevMenuBarApp(parentAppPath, parentBundleId) {
 
 export function buildMenuBarApp({
   appPath,
-  bundleId = 'com.stablyai.orca.menu-bar',
+  bundleId = 'dev.yueban.ide.menu-bar',
   singleArch = false
 } = {}) {
   if (process.platform !== 'darwin') {
     return
   }
   const root = path.resolve(import.meta.dirname, '../../../..')
-  appPath ??= path.join(root, 'native/menu-bar-macos/.build/release/Orca Menu Bar.app')
+  appPath ??= path.join(root, 'native/menu-bar-macos/.build/release/Yueban Menu Bar.app')
   const version = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version.split(
     /[+-]/
   )[0]
@@ -60,8 +60,8 @@ export function buildMenuBarApp({
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>orca-menu-bar</string>
 <key>CFBundleIdentifier</key><string>${escape(bundleId)}</string>
-<key>CFBundleName</key><string>Orca Menu Bar</string>
-<key>CFBundleDisplayName</key><string>Orca Menu Bar</string>
+<key>CFBundleName</key><string>Yueban Menu Bar</string>
+<key>CFBundleDisplayName</key><string>Yueban Menu Bar</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleVersion</key><string>${escape(version)}</string>
 <key>CFBundleShortVersionString</key><string>${escape(version)}</string>

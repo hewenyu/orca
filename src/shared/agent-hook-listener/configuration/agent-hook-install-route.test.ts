@@ -103,12 +103,14 @@ it("never applies this computer's new-profile record to a WSL guest, SSH host or
 
 it('never widens a damaged selection and resolves teams through Claude', () => {
   const record = { version: 3, phase: 'settled' }
-  const settings = parseAgentHookRoute({
+  const route = parseAgentHookRoute({
     agentHookAdmission: {
       ...record,
       selectedHookIds: ['claude-agent-teams', 'claude', 'pi', 'unknown', false]
     }
   })
+  expect(isAgentStatusHooksEnabledForAgent(route, 'claude')).toBe(false)
+  const settings = { ...route, agentStatusHooksEnabled: true }
   expect(settings.agentHookAdmission).toEqual({ ...record, selectedHookIds: ['claude', 'pi'] })
   expect(isAgentStatusHooksEnabledForAgent(settings, 'claude-agent-teams')).toBe(true)
   expect(
@@ -121,10 +123,15 @@ it('never widens a damaged selection and resolves teams through Claude', () => {
   expect(isAgentStatusHooksEnabledForAgent(settings, 'codex')).toBe(false)
   for (const selectedHookIds of [null, 'codex', [], ['invented']]) {
     const parsed = parseAgentHookRoute({ agentHookAdmission: { ...record, selectedHookIds } })
-    expect(isAgentStatusHooksEnabledForAgent(parsed, 'codex')).toBe(false)
+    expect(
+      isAgentStatusHooksEnabledForAgent({ ...parsed, agentStatusHooksEnabled: true }, 'codex')
+    ).toBe(false)
   }
   expect(
-    isAgentStatusHooksEnabledForAgent(parseAgentHookRoute({ agentHookAdmission: record }), 'codex')
+    isAgentStatusHooksEnabledForAgent(
+      { ...parseAgentHookRoute({ agentHookAdmission: record }), agentStatusHooksEnabled: true },
+      'codex'
+    )
   ).toBe(true)
 })
 

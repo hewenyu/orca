@@ -29,7 +29,7 @@ afterEach(async () => {
   await removeSkillHomes()
 })
 
-async function npxShared(home: SkillHome, agents: ('claude' | 'cursor')[] = ['claude']) {
+async function npxShared(home: SkillHome, agents: ('claude' | 'antigravity')[] = ['claude']) {
   await writeCopy(home.shared, OLD_TEXT)
   await mkdir(dirname(home.claude), { recursive: true })
   await linkDirectory(home.shared, home.claude)
@@ -636,7 +636,7 @@ describe('the disk changing under a plan', () => {
 
   it('stops an op whose target changed after the re-plan and skips its links', async () => {
     const home = await makeSkillHome()
-    const input = await npxShared(home, ['claude', 'cursor'])
+    const input = await npxShared(home, ['claude', 'antigravity'])
     const plan = await previewBundledSkillInstall(input)
     const filesystem: BundledSkillFilesystem = {
       ...nativeBundledSkillFilesystem,
@@ -652,7 +652,7 @@ describe('the disk changing under a plan', () => {
       ['link', 'skipped']
     ])
     expect(await readFile(join(home.shared, 'SKILL.md'), 'utf8')).toBe('raced\n')
-    expect(await snapshot(home.cursor)).toBe('missing')
+    expect(await snapshot(home.antigravity)).toBe('missing')
     expect(await leftoverSiblings(home.shared)).toEqual([])
   })
 

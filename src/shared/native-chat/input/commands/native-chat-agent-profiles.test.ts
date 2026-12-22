@@ -3,13 +3,9 @@ import { nativeChatCommandOpensTerminal } from './native-chat-agent-profiles'
 
 describe('nativeChatCommandOpensTerminal', () => {
   it.each([
-    ['claude', '/usage'],
-    ['claude', '/status'],
     ['claude', '/config'],
     ['claude', '/help'],
-    ['openclaude', '/usage'],
-    ['codex', '/usage'],
-    ['codex', '/status']
+    ['codex', '/subagents']
   ] as const)('switches %s %s to Terminal because it opens a TUI dialog', (agent, command) => {
     expect(nativeChatCommandOpensTerminal(agent, command)).toBe(true)
   })

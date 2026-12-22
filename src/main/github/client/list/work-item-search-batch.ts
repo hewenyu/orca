@@ -7,7 +7,7 @@ import { runCoalescedProbe, type CoalescedProbes } from '../../../git/remotes/co
 import { createGhRateLimitBlockedError } from '../../../git/command-runner/hosted-cli/gh-rate-limit-breaker'
 import { extractExecError } from '../../../git/command-runner/process-capture/exec-error'
 import { ghExecFileAsync } from '../../../git/command-runner/hosted-cli/gh-exec-file'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../../api/rate-limit'
+import { repositoryRateLimitGuard } from '../../api/rate-limit'
 import type { GitHubRepoExecOptions } from '../../repositories/github-api-repository'
 
 const envelopeSchema = lazyZodSchema(() =>
@@ -239,7 +239,7 @@ async function executeSearches(batch: PendingSearch[]): Promise<void> {
       throw createGhRateLimitBlockedError('graphql', guard.resetAt * 1000)
     }
     const selections = batch.map(({ request }, index) => searchSelection(request, index))
-    const query = `query { ${selections.join('\n')} rateLimit { cost } }`
+    const query = `query { ${selections.join('\n')} }`
     // One response cache owns age; a gh cache hit would otherwise renew an older response.
     const args = ['api', 'graphql', '-F', 'query=@-']
     let envelope: Envelope
@@ -265,15 +265,6 @@ async function executeSearches(batch: PendingSearch[]): Promise<void> {
         throw error
       }
     }
-    const rateLimit = envelope.data?.rateLimit
-    const cost =
-      rateLimit && typeof rateLimit === 'object' && 'cost' in rateLimit ? rateLimit.cost : undefined
-    noteRepositoryRateLimitSpend(
-      options,
-      'graphql',
-      typeof cost === 'number' && Number.isFinite(cost) && cost >= 0 ? cost : batch.length,
-      options
-    )
     for (const [index, entry] of batch.entries()) {
       const alias = `r${index}`
       const errors = envelope.errors?.filter(

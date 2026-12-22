@@ -6,18 +6,14 @@ import { readKeptCodexSnapshot } from './codex-kept-snapshot'
 import { settleKeptCodexHelperTurns } from './codex-kept-turn-ordinals'
 
 describe('kept Codex turn failures', () => {
-  it.each([
-    { replayDay: 14, resetsAt: new Date(2026, 11, 14, 15, 6).getTime() },
-    { replayDay: 16, resetsAt: undefined }
-  ])(
-    'uses the failure date for root and helper reset text on Dec $replayDay',
-    async ({ replayDay, resetsAt }) => {
+  it.each([14, 16])(
+    'keeps root and helper failures without generating a quota timer on Dec %i',
+    async (replayDay) => {
       const clock = vi
         .spyOn(Date, 'now')
         .mockReturnValue(new Date(2026, 11, replayDay, 12).getTime())
       const rows: AgentJournalStatusItem[] = []
       const translator = createCodexJournalTranslator({
-        localClock: true,
         primaryThreadId: () => 'main',
         sink: {
           appendItem: (_identity, body) => {
@@ -60,7 +56,7 @@ describe('kept Codex turn failures', () => {
           { threadId: 'helper', turnId: 'helper-turn', ...failed }
         ])
 
-        expect(rows.map((row) => row.failure?.usageLimit?.resetsAt)).toEqual([resetsAt, resetsAt])
+        expect(rows.map((row) => row.failure?.usageLimit?.resetsAt)).toEqual([undefined, undefined])
       } finally {
         clock.mockRestore()
       }

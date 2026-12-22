@@ -24,7 +24,7 @@ import {
 } from '../../native-chat/agent-session-wire/acquisition/structured-agent-session-history-catch-up'
 import { createDeferredStructuredAgentSessionEventSink } from '../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink'
 import { testEventSinkLogging } from '../../native-chat/agent-session-wire/host/testing/structured-agent-session-logger.test-fixture'
-import { acpLaunchSpecFor } from '../launch/acp-launch-registry'
+import { OPENCODE_REACTIVE_ACP_DIALECT as OPENCODE_DIALECT } from '../acp-dialects/opencode-dialect'
 import { ACP_HANDLE_TRANSPORT } from '../session/acp-structured-agent-definitions'
 import { acpNamedTextKey } from '../timeline/acp-turn-messages'
 import { catchUpAcpHistory } from './acp-history-catch-up'
@@ -32,7 +32,6 @@ import type { AcpLoadHistoryFrame } from './acp-history-replay'
 
 const SESSION = 'session-acp-catch-up-batches'
 const PROVIDER_SESSION = 'ses_opencode_batches'
-const OPENCODE_DIALECT = acpLaunchSpecFor('opencode')!.dialect
 const journals = createTrackedJournalOpener({ legacyInputs: true })
 const cleanups: (() => Promise<void>)[] = []
 

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { ExternalLink, KeyRound, Plus, RefreshCw } from 'lucide-react'
+import { KeyRound, Plus, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import type {
   Project,
@@ -8,7 +8,6 @@ import type {
 } from '../../../../../../shared/project/project-types'
 import type { OrcaHooks } from '../../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import { useAppStore } from '@/store/index'
-import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
 import { LoadingSpinner } from '../../../ui/LoadingSpinner'
@@ -27,8 +26,6 @@ import {
 import { ProjectSecretRow } from './ProjectSecretRow'
 import { useProjectSecretsState } from './use-project-secrets-state'
 
-const SECRETS_DOCS_URL = 'https://orca.dev/docs/model/secrets-and-environment'
-
 type ProjectSecretsSectionProps = {
   project: Project | null
   yamlHooks: OrcaHooks | null
@@ -36,7 +33,6 @@ type ProjectSecretsSectionProps = {
     projectId: string,
     updates: ProjectUpdateArgs['updates']
   ) => void | Promise<unknown>
-  onRequestProviderSetup?: (provider: 'aws' | 'onepassword') => void
   forceVisible?: boolean
 }
 
@@ -49,7 +45,6 @@ export function ProjectSecretsSection({
   project,
   yamlHooks,
   updateProject,
-  onRequestProviderSetup,
   forceVisible = false
 }: ProjectSecretsSectionProps): React.JSX.Element | null {
   const t = useTranslate()
@@ -176,8 +171,7 @@ export function ProjectSecretsSection({
         [
           {
             key: 'settings.project.secrets.secretsTitle',
-            fallback: 'Secrets',
-            aliases: ['aws', '1password']
+            fallback: 'Secrets'
           },
           { key: 'auto.components.settings.repository.search.0a3a582794', fallback: 'env' },
           { key: 'settings.browser.passwords.searchKeywords.vault', fallback: 'vault' },
@@ -205,14 +199,6 @@ export function ProjectSecretsSection({
                 })}
               </span>
             ) : null}
-            <button
-              type="button"
-              onClick={() => void openSystemHttpLink(SECRETS_DOCS_URL)}
-              className="inline-flex items-center gap-0.5 text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
-            >
-              {t('settings.project.secrets.docsLink', 'Docs')}
-              <ExternalLink className="size-3" />
-            </button>
           </span>
         }
         wrapAction
@@ -257,7 +243,7 @@ export function ProjectSecretsSection({
             <div data-settings-row="" className="py-6 text-center text-xs text-muted-foreground">
               {t(
                 'settings.project.secrets.hostUnsupported',
-                'Update Orca on {{host}} to manage secrets there.',
+                'Update Yueban IDE on {{host}} to manage secrets there.',
                 { host: state.activeHostLabel }
               )}
             </div>
@@ -286,7 +272,6 @@ export function ProjectSecretsSection({
                   isRemoteHost={Boolean(state.activeTarget?.isRemote)}
                   activeHostLabel={state.activeHostLabel}
                   hostUnsupported={state.hostUnsupported}
-                  connectors={project.config?.secretConnectors}
                   onEdit={() => openEditDialog(decl.name)}
                   onClearValue={() => void state.clearValueOnActiveHost(decl.name)}
                   onRemoveSecret={() => void handleRemoveSecret(decl.name)}
@@ -298,7 +283,7 @@ export function ProjectSecretsSection({
               <div data-settings-row="" className="py-2.5 text-xs text-muted-foreground">
                 {t(
                   'settings.project.secrets.hostUnsupported',
-                  'Update Orca on {{host}} to manage secrets there.',
+                  'Update Yueban IDE on {{host}} to manage secrets there.',
                   { host: state.activeHostLabel }
                 )}
               </div>
@@ -334,18 +319,12 @@ export function ProjectSecretsSection({
           existingNames={existingNames}
           hostLabel={state.activeHostLabel}
           hasExistingBinding={Boolean(editingSummary)}
-          connectors={project.config?.secretConnectors}
-          initialKind={editingSummary?.kind}
-          initialReference={editingSummary?.referenceDisplay}
           onOpenChange={(nextOpen) => {
             if (!nextOpen) {
               setDialogState(null)
             }
           }}
           onSave={handleDialogSave}
-          onRequestProviderSetup={(provider) => {
-            onRequestProviderSetup?.(provider)
-          }}
         />
       ) : null}
     </SearchableSetting>

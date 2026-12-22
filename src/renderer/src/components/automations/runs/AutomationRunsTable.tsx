@@ -18,7 +18,6 @@ import {
   AUTOMATION_RUNS_DASHBOARD_GRID_CLASS,
   AutomationRunIdentityCell,
   AutomationRunResultCell,
-  AutomationRunSpendCell,
   AutomationRunTableHeaderCells,
   AutomationRunWorkspaceCell
 } from './AutomationRunTableCells'
@@ -199,10 +198,6 @@ export function AutomationRunsTable({
                         },
                         t
                       )}
-                    />
-                    <AutomationRunSpendCell
-                      estimatedCostUsd={entry.run.estimatedCostUsd}
-                      usageKnown={entry.run.usageKnown}
                     />
                   </button>
                 </div>

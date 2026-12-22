@@ -1,7 +1,7 @@
 import type { IssueInfo } from '../../../shared/github/pull-requests/pull-request-types'
 import type { GitHubRepositoryIdentity } from '../../../shared/github/repositories/repository-identity'
 import { ghExecFileAsync } from '../../git/command-runner/hosted-cli/gh-exec-file'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../api/rate-limit'
+import { repositoryRateLimitGuard } from '../api/rate-limit'
 import { acquire, release } from '../execution/github-operation-slots'
 import {
   getIssueGitHubApiRepository,
@@ -82,7 +82,6 @@ export async function getGitHubIssueLinkMetadata(
           ],
           execution
         )
-        noteRepositoryRateLimitSpend(ownerRepo, 'graphql', 1, execution)
         const result: IssueLinkQueryResponse = JSON.parse(stdout)
         const issue = result.data?.repository?.issue
         return !result.errors?.length && issue?.number === number ? issue : null
@@ -92,7 +91,6 @@ export async function getGitHubIssueLinkMetadata(
         ['issue', 'view', String(number), '--json', 'number,title,url'],
         execution
       )
-      noteRepositoryRateLimitSpend(null, 'graphql', 1, execution)
       const issue: IssueLinkMetadata = JSON.parse(stdout)
       return issue.number === number && !/\/pull\/\d+$/.test(issue.url) ? issue : null
     } catch {

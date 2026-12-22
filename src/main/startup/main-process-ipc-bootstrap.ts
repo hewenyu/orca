@@ -96,45 +96,6 @@ export function registerMainProcessIpcHandlers(): void {
     }
     return consumePendingOpenMainView(event.sender.id)
   })
-  ipcMain.handle('ui:consumePendingSkillShare', () => state.deepLinks.consumeSkillShare())
-  ipcMain.handle('ui:consumePendingBotLink', async () => {
-    const { areHostBotsEnabled } = await import('../bots/bot-team-policy')
-    // Bots off: the link only brings Orca forward.
-    if (!areHostBotsEnabled(state.store?.getSettings())) {
-      state.deepLinks.discardConnectorLinks()
-      state.deepLinks.consumeBotLink()
-      return null
-    }
-    // Rides the bot link's doorbell; the renderer pulls again for any link pending beside it.
-    const connectorLink = state.deepLinks.consumeConnectorLink()
-    if (connectorLink) {
-      return { kind: 'connector-link', ...connectorLink }
-    }
-    const accessRequest = state.deepLinks.consumeAccessRequest()
-    if (accessRequest) {
-      return { kind: 'access-request', ...accessRequest }
-    }
-    const botShareId = state.deepLinks.consumeBotShare()
-    if (botShareId) {
-      return { kind: 'bot-share', shareId: botShareId }
-    }
-    const link = state.deepLinks.consumeBotLink()
-    if (!link) {
-      return null
-    }
-    if (!state.store) {
-      return { kind: 'missing' }
-    }
-    const { openBotDeepLink } = await import('../bots/bot-deep-link-open')
-    return openBotDeepLink(state.store, link, async (sessionId) => {
-      if (!state.core.runtime) {
-        return []
-      }
-      const { readSessionWorkers } =
-        await import('../runtime/rpc/methods/orchestration/worker/session-workers-method')
-      return readSessionWorkers(state.core.runtime, sessionId, { connectorOnly: true })
-    })
-  })
   ipcMain.handle('ui:consumePendingQuitAndStopAllSessions', (event) =>
     consumeQuitAndStopAllSessionsRequest(event.sender.id)
   )

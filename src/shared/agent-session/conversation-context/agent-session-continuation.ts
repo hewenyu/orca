@@ -28,7 +28,6 @@ export type AgentSessionContinuationRequest = {
   workspacePath: string
   initialCwd?: string | null
   launchSource: LaunchSource
-  avoidSourceAgent?: boolean
   /** Live session being handed off, so a bot Home Chat can adopt the continuation as its new Home. */
   replacedSessionId?: string
 }

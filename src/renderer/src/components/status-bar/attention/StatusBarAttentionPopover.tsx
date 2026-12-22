@@ -3,11 +3,6 @@ import { AlertCircle, CheckCircle2, Loader2, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { MiddleEllipsisLabel } from '../../new-workspace/run-target/MiddleEllipsisLabel'
-import {
-  AgentCliUpdateList,
-  type AgentCliUpdateGroup,
-  type AgentCliUpdateRow
-} from '../updates/AgentCliUpdateList'
 import type { ResumeHostSummary } from './attention-summary'
 import type { AttentionUpdateId, AttentionUpdateNotice } from './attention-update-notices'
 
@@ -25,10 +20,6 @@ export type AttentionPopoverActions = Readonly<{
   onRetryHost: (key: string) => void
   onResumeAll: () => void
   onOpenUpdate: (id: AttentionUpdateId) => void
-  onUpdateCli: (row: AgentCliUpdateRow) => void
-  onUpdateAllClis: () => void
-  onRetryFailedClis?: () => void
-  onDismiss?: () => void
 }>
 
 const ICON = 'size-3.5 shrink-0'
@@ -190,13 +181,11 @@ function UpdateRow({
 export function StatusBarAttentionPopoverBody({
   hosts,
   notices,
-  cliGroups,
   busy,
   actions
 }: {
   hosts: readonly AttentionHostRow[]
   notices: readonly AttentionUpdateNotice[]
-  cliGroups: readonly AgentCliUpdateGroup[]
   /** Computers that refused a Resume or Retry because another action is still running there. */
   busy: ReadonlySet<string>
   actions: AttentionPopoverActions
@@ -204,7 +193,7 @@ export function StatusBarAttentionPopoverBody({
   const t = useTranslate()
   const busyLabel = t('statusBar.attention.busy', 'Busy')
   const hostName = (host: AttentionHostRow): string =>
-    host.name ?? t('agentCliUpdate.thisComputer', 'This computer')
+    host.name ?? t('sessionHistory.settings.thisComputer', 'This computer')
   const busyNames = hosts.filter((host) => busy.has(host.key)).map(hostName)
   const resumable = hosts.filter((host) => host.summary.pendingIds.length > 0).length
   const resume = t('statusBar.attention.resume', 'Resume')
@@ -299,18 +288,6 @@ export function StatusBarAttentionPopoverBody({
           />
         ))}
       </div>
-    )
-  }
-  if (cliGroups.some((group) => group.rows.length > 0)) {
-    sections.push(
-      <AgentCliUpdateList
-        key="clis"
-        groups={cliGroups}
-        onUpdate={actions.onUpdateCli}
-        onUpdateAll={actions.onUpdateAllClis}
-        onRetryFailed={actions.onRetryFailedClis}
-        onDismiss={actions.onDismiss}
-      />
     )
   }
   return <div className="flex flex-col gap-1">{sections}</div>

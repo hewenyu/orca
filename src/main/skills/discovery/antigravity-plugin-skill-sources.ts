@@ -1,6 +1,5 @@
 import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { lastAntigravityChatRunsInOrcaHome } from '../../antigravity/antigravity-chat-route'
 import { mapWithConcurrency } from '../../../shared/concurrency/map-with-concurrency'
 import {
   asRecord,
@@ -74,9 +73,6 @@ export async function discoverAntigravityPluginSkillSources(args: {
   homeDir: string
   signal?: AbortSignal
 }): Promise<SkillScanRoot[]> {
-  if (lastAntigravityChatRunsInOrcaHome()) {
-    return []
-  }
   const configRoot = join(args.homeDir, '.gemini', 'config')
   const pluginsRoot = join(configRoot, 'plugins')
   const folders = (await readdir(pluginsRoot, { withFileTypes: true }).catch(() => []))

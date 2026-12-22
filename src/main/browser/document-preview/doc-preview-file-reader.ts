@@ -1,3 +1,4 @@
+import { readPreviewResource } from './doc-preview-runtime'
 import { extname } from 'node:path'
 import type { RuntimeFilePreviewResult } from '../../../shared/file-content/runtime-file-read'
 import type { DocPreviewFileFailureReason } from '../../../shared/document-preview/doc-preview-scheme'
@@ -5,7 +6,6 @@ import { FONT_FILE_MIME_TYPES } from '../../../shared/file-preview/font-file-ext
 import { MEDIA_FILE_MIME_TYPES } from '../../../shared/file-preview/media-mime-types'
 import { BINARY_PROBE_BYTES, isBinaryBuffer } from '../../../shared/file-preview/binary-buffer'
 import { isDocPreviewHtmlPath } from '../../../shared/document-preview/doc-preview-file-access'
-import { callRuntimeEnvironment } from '../../ipc/runtime-environments/requests/runtime-environment-transport-routing'
 import {
   resolveDocPreviewAuthorityPaths,
   resolveDocPreviewCandidatePath,
@@ -15,7 +15,6 @@ import {
   type DocPreviewGrant
 } from './doc-preview-grant-registry'
 import { takeDocPreviewReadIntent, type DocPreviewReadIntent } from './doc-preview-read-intent'
-import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
 import {
   readDocPreviewGrantedFile,
   readDocPreviewTerminalFile
@@ -148,14 +147,11 @@ async function readRuntimeDocPreviewFile(
   params: RuntimeDocPreviewReadParams,
   intent: DocPreviewReadIntent
 ): Promise<PreviewFileBytes> {
-  const response = await callRuntimeEnvironment(
-    getRuntimeEnvironmentRegistryRoot(),
+  const response = await readPreviewResource(
     environmentId,
     'files.readDocPreview',
     params,
     DOC_PREVIEW_READ_TIMEOUT_MS,
-    undefined,
-    undefined,
     intent
   )
   if (!response.ok) {

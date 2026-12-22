@@ -41,20 +41,6 @@ const NON_UNIT_TEST_RUNNERS = [
     mirrors: ["'tests/e2e/desktop/computer-use/computer-*.e2e.ts'"]
   },
   {
-    name: 'bot automation eval (pnpm eval:bot-automations)',
-    manual: true,
-    include: ['src/cli/bot-automation-eval/*.eval.ts'],
-    sources: ['config/vitest.bot-automation-eval.config.ts'],
-    mirrors: ["'src/cli/bot-automation-eval/*.eval.ts'"]
-  },
-  {
-    name: 'bot orchestration eval (pnpm eval:bot-orchestration)',
-    manual: true,
-    include: ['src/cli/bot-orchestration-eval/*.eval.ts'],
-    sources: ['config/vitest.bot-orchestration-eval.config.ts'],
-    mirrors: ["'src/cli/bot-orchestration-eval/*.eval.ts'"]
-  },
-  {
     name: 'bots chat-tree bench (node tests/tools/benchmarks/bot-chat-tree/bot-chat-tree-bench.mjs)',
     manual: true,
     include: ['tests/tools/benchmarks/bot-chat-tree/*-benchmark.ts'],

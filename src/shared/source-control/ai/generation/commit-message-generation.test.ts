@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { getCommitMessageAgentSpec, listCommitMessageAgentIds } from './commit-message-agent-spec'
 import { buildCommitMessagePrompt } from './commit-message-generation'
+
+it('keeps legacy provider choices out of the local commit generator', () => {
+  expect(listCommitMessageAgentIds().sort()).toEqual(['antigravity', 'claude', 'codex'])
+  for (const retired of ['gemini', 'codebuddy', 'cline'] as const) {
+    expect(getCommitMessageAgentSpec(retired)).toBeUndefined()
+  }
+})
 
 describe('buildCommitMessagePrompt', () => {
   it('keeps an emoji straddling the section cap whole', () => {

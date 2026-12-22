@@ -114,7 +114,7 @@ async function updateRunningRuntime(client: RuntimeClient, enabled: boolean): Pr
     if (status.legacyPidRunning) {
       throw new RuntimeClientError(
         'runtime_error',
-        'Orca is running but unavailable. Retry when it responds, or stop Orca before changing agent hooks offline.'
+        'Yueban IDE is running but unavailable. Retry when it responds, or stop Yueban IDE before changing agent hooks offline.'
       )
     }
     return false
@@ -131,7 +131,7 @@ async function readRunningRuntimeHooksEnabled(client: RuntimeClient): Promise<bo
   const response = await client.call<{
     settings: Pick<GlobalSettings, 'agentStatusHooksEnabled'>
   }>('settings.get')
-  return response.result.settings.agentStatusHooksEnabled !== false
+  return response.result.settings.agentStatusHooksEnabled === true
 }
 
 function localSuccess<TResult>(result: TResult): RuntimeRpcSuccess<TResult> {
@@ -195,7 +195,7 @@ export const AGENT_HOOK_HANDLERS: Record<string, CommandHandler> = {
         if (error instanceof RuntimeClientError && error.code === 'method_not_found') {
           throw new RuntimeClientError(
             'incompatible_runtime',
-            'This Orca server does not report agent hook status yet. Update the server and try again.'
+            'This Yueban IDE server does not report agent hook status yet. Update the server and try again.'
           )
         }
         throw error

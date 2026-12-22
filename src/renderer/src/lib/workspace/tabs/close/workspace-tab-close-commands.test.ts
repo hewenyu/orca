@@ -76,13 +76,12 @@ describe('closing a hostless Home', () => {
     useAppStore.setState(initial, true)
   })
 
-  it('keeps a Home that locked while its close was pending', async () => {
-    // Asked for while unlocked, as a pending admission or confirmation leaves it.
+  it('lets the user close a local tab even if a legacy bot stamp arrives while closing', async () => {
     const commands = createWorkspaceTabCloseCommands({ worktreeId: HOME, groupTabs: [home] })
     useAppStore.setState({ folderWorkspaces: [makeFolderWorkspace({ id: 'home' })] })
     commands.closeItem('home', { skipRunningProcessConfirm: true })
     await main!.settle()
-    expect(openTabIds()).toEqual(['home'])
+    expect(openTabIds()).toEqual([])
   })
 
   it('closes it while nothing proves this app owns the workspace', async () => {

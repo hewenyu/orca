@@ -55,7 +55,6 @@ export function createPtyApi(): NonNullable<Partial<PreloadApi>['pty']> {
     isCodexOnSharedServer: () => Promise.resolve({ joined: false }),
     disableCodexSharedServerAutoStart: () => Promise.resolve(false),
     stopCodexSharedServer: () => Promise.resolve(false),
-    openedBeforeClaudeAccounts: () => Promise.resolve(false),
     claudeDiffPanelMayAutoOpen: () => Promise.resolve(false),
     // Why: the paired host owns its daemons; this client has none to stop.
     readNewerDaemonHeldScreen: () => Promise.resolve(null),

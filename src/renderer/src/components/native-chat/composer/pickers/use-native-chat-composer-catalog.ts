@@ -16,7 +16,7 @@ export type NativeChatComposerCatalog = {
   sessionSkills: readonly NativeChatSessionSkill[] | undefined
 }
 
-/** Structured chats use host and session-loaded commands/skills plus Orca /resume, /btw and /mcp; PTY chats retain curated catalogs. */
+/** Structured chats use host and session-loaded commands/skills plus /resume, /btw and /fork; PTY chats retain curated catalogs. */
 export function useNativeChatComposerCatalog(
   agent: AgentType,
   structuredTransport: NativeChatStructuredComposerTransport | undefined,
@@ -28,8 +28,6 @@ export function useNativeChatComposerCatalog(
   const compactInstructions = structuredTransport?.compactInstructions
   const interactionModeSupported =
     structuredTransport?.optionSnapshot.some((entry) => entry.id === 'interactionMode') === true
-  const accountUsage = structuredTransport?.accountUsage !== undefined
-  const mcpPanel = structuredTransport?.mcpPanel !== undefined
   const fork = structuredTransport?.fork !== undefined
   const sideChat = structuredTransport?.sideChat !== undefined
   const sideChatNotReady = structuredTransport?.sideChat?.notReadyReason ?? null
@@ -41,15 +39,12 @@ export function useNativeChatComposerCatalog(
       structuredSessionSlashCommands(agent, conversationCommands, reported, {
         compactInstructions,
         interactionModeSupported,
-        mcpPanel,
         menuAgent
       }),
-      accountUsage,
       fork
     )
     return sideChat ? withNativeChatSideChatRows(commands, sideChatNotReady) : commands
   }, [
-    accountUsage,
     agent,
     menuAgent,
     fork,
@@ -59,8 +54,7 @@ export function useNativeChatComposerCatalog(
     conversationCommands,
     reported,
     structured,
-    interactionModeSupported,
-    mcpPanel
+    interactionModeSupported
   ])
   const sessionSkills = useMemo(
     () => nativeChatSessionSkills(menuAgent, reported),

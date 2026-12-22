@@ -4,7 +4,7 @@ import {
   DOC_PREVIEW_SCHEME,
   parseDocPreviewUrl
 } from '../../../shared/document-preview/doc-preview-scheme'
-import { installBrowserSessionPartitionPoliciesSync } from '../sessions/partition-policies/browser-session-partition-policies'
+import { noticeDocPreviewDownloadBlocked } from './doc-preview-download-block-notice'
 import { holdBrowserSessionWebRequest } from '../sessions/requests/browser-session-web-request-owner'
 import { MAX_FILE_RANGE_READ_BYTES } from '../../../shared/file-content/file-range-read'
 
@@ -143,6 +143,23 @@ export function isAllowedDocPreviewRequestUrl(url: string): boolean {
 let docPreviewNetworkBlockedSession: Electron.Session | null = null
 let docPreviewProtocolInstalled = false
 
+function denyDownload(
+  event: Electron.Event,
+  _item: Electron.DownloadItem,
+  guest: Electron.WebContents
+): void {
+  event.preventDefault()
+  noticeDocPreviewDownloadBlocked(guest)
+}
+
+function denyRestrictedAccess(
+  _event: Electron.Event,
+  _details: unknown,
+  callback: (response: 'deny') => void
+): void {
+  callback('deny')
+}
+
 export function installDocPreviewProtocolHandler(): void {
   const previewSession = getDocPreviewSession()
   if (
@@ -160,23 +177,20 @@ export function installDocPreviewProtocolHandler(): void {
     })
     docPreviewNetworkBlockedSession = previewSession
   }
-  // Install deny-all permissions/downloads synchronously before exposing the scheme handler.
-  installBrowserSessionPartitionPoliciesSync(
-    {
-      id: DOC_PREVIEW_PARTITION,
-      scope: 'isolated',
-      partition: DOC_PREVIEW_PARTITION,
-      label: 'Document preview',
-      source: null
-    },
-    // Previews have no browsing-page download flow or ambient device permissions. The block above
-    // already cancels all network, and the certificate guard would replace it as onBeforeRequest.
-    {
-      downloads: 'deny',
-      permissions: 'deny',
-      certificateRequestGuard: false
-    }
+  // A document's Copy button can write sanitized text only during a user gesture.
+  previewSession.setPermissionRequestHandler((_guest, permission, callback) =>
+    callback(permission === 'clipboard-sanitized-write')
   )
+  previewSession.setPermissionCheckHandler(
+    (_guest, permission) => permission === 'clipboard-sanitized-write'
+  )
+  previewSession.setDisplayMediaRequestHandler((_request, callback) =>
+    callback({ video: undefined, audio: undefined })
+  )
+  previewSession.removeListener('will-download', denyDownload)
+  previewSession.on('will-download', denyDownload)
+  previewSession.removeListener('file-system-access-restricted', denyRestrictedAccess)
+  previewSession.on('file-system-access-restricted', denyRestrictedAccess)
   if (!previewSession.protocol.isProtocolHandled(DOC_PREVIEW_SCHEME)) {
     previewSession.protocol.handle(DOC_PREVIEW_SCHEME, handleDocPreviewRequest)
   }

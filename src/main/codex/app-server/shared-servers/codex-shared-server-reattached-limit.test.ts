@@ -24,17 +24,11 @@ afterEach(disposeAccountMoveRigs)
 /** A pooled chat on A hits A's limit at its launch fence, is handed back to its daemon, and its
  *  kept agent is reattached at a later fence while B is selected. */
 async function reattachedLimitedChat() {
-  let clock = NOW
   let childWork: AgentChildWorkView[] = []
   const { B, state, rig, child, record, firstLease, handBack } = await openAccountMoveRig({
     sweep: async () => true,
     rig: {
-      now: () => clock,
-      usageLimitAutoContinue: {
-        isEnabled: () => true,
-        isWorkspaceAsleep: () => false,
-        subscribe: () => () => {}
-      },
+      now: () => NOW,
       hostDeps: {
         statusSink: { publish: () => {}, forget: () => {}, readChildWork: () => childWork }
       }
@@ -64,44 +58,17 @@ async function reattachedLimitedChat() {
     rig,
     record,
     /** Turns started on the exhausted account's agent and on a new agent since the reattach. */
-    starts: () => ({ a: turnStarts(a) - startsOnA, b: turnStarts(relays()[1]) }),
-    advance: async (ms: number) => {
-      clock += ms
-      await rig.host.usageLimitContinue.tick()
-      await relayed.settleTurns()
-    }
+    starts: () => ({ a: turnStarts(a) - startsOnA, b: turnStarts(relays()[1]) })
   }
 }
 
 it.skipIf(process.platform === 'win32')(
-  'continues a reattached limited chat once on the selected account, not its exhausted one',
+  'reattaching a limited chat preserves its launch and never schedules a turn on another account',
   async () => {
     const chat = await reattachedLimitedChat()
     try {
-      await chat.advance(1_000)
-      await chat.advance(20_000)
-      await eventually(() => expect(chat.starts()).toEqual({ a: 0, b: 1 }))
-      expect(chat.record().launchedAccount).toMatchObject({ accountId: 'B' })
-    } finally {
-      await chat.rig.dispose()
-    }
-  },
-  20_000
-)
-
-it.skipIf(process.platform === 'win32')(
-  "holds a reattached limited chat on its account until that account's reset while its agent has open work",
-  async () => {
-    const chat = await reattachedLimitedChat()
-    try {
-      chat.rig.host.deps.adapter.holdsDispatch = () => true
-      await chat.advance(1_000)
-      await chat.advance(20_000)
-      const schedule = () => chat.rig.host.readUsageLimitContinue(S)
-      await eventually(async () =>
-        expect(await schedule()).toMatchObject({ resetsAt: NOW + 60_000, state: 'scheduled' })
-      )
-      expect((await schedule())?.continueAt).toBeUndefined()
+      await relayed.settleTurns()
+      expect((await chat.rig.host.readStatusSummary(S))?.usageLimitContinue).toBeUndefined()
       expect(chat.starts()).toEqual({ a: 0, b: 0 })
     } finally {
       await chat.rig.dispose()

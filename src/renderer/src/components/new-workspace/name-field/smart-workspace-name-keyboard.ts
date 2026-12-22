@@ -65,7 +65,7 @@ export function handleSmartWorkspaceNameKeyDown(
   if (!enter) {
     return
   }
-  if (controller.unresolvedLinearUrlIntent || controller.blockingTaskUrlResolution) {
+  if (controller.blockingTaskUrlResolution) {
     event.preventDefault()
     return
   }
@@ -82,10 +82,6 @@ export function handleSmartWorkspaceNameKeyDown(
     } else {
       controller.showResultsLoadingRef.current?.()
     }
-    return
-  }
-  if (controller.mode === 'jira' || controller.jiraSource.intent) {
-    event.preventDefault()
     return
   }
   controller.onPlainEnter?.()

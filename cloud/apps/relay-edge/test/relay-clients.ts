@@ -5,7 +5,7 @@ import { get as httpsGet } from 'node:https'
 import { SignJWT, type KeyLike } from 'jose'
 import nacl from 'tweetnacl'
 import WebSocket from 'ws'
-import { RelayControlClient } from '../../../../src/main/runtime/mobile-cloud-relay/control-channel/relay-control-client'
+import { RelayControlClient } from './fixtures/desktop-client/control-channel/relay-control-client'
 import { CloudRelayTransport } from '../../../../src/main/runtime/rpc/transports/relay-transport'
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))

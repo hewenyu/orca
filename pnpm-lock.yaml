@@ -197,7 +197,7 @@ overrides:
   app-builder-lib@26.15.3>tar: 8.0.2
   node-gyp@12.4.0>tar: 8.0.2
 
-packageExtensionsChecksum: sha256-hD4K546rvu3DGnZW5PX8Tqqr4QjRASqsJM/FInqDNGY=
+packageExtensionsChecksum: sha256-3qrbDqvZfV5BPxkqbvNRy4Thp9WVnh9z5N4lfFHSQUw=
 
 pnpmfileChecksum: sha256-6l6qdgUHKyTLYIQLx/UGfGRnEiFXxIaSlGMgK4mttEw=
 
@@ -217,7 +217,6 @@ patchedDependencies:
   '@xterm/headless@6.1.0-beta.338': 12790e732bfde86fc3750140b52d40ca9afe599aaed13bc02459c1db80e11fb8
   '@xterm/xterm@6.1.0-beta.340': 77401cb0c872422cbeb28ed6ad70ddc94789a58c9900d3d2fc31305f6425cbcd
   app-builder-lib@26.15.3: 9f0d3984f8674cd743144772dd4585bc787803aa26b3389ec1f5a82ee6bdee52
-  electron-updater@6.8.12: 6dbb797b4f94d196c84efcf748306bd54db6f1a0df8aa22ac0f2a4ebabacd400
   i18next-cli@1.74.2: 2ee32eef742615cd133e1a6940f027deb3723a8430bb7953bba3a6769b0aac47
   lint-staged@16.4.0: b3b398fa76585526ea579cbb07949ce69c2456afb5ab0b49e10de2de4ea76f6d
   marked@17.0.6: 9758c95fa4f1279066cd64484e81668d79021b6d18fdec15703ea82e109d266d
@@ -456,9 +455,6 @@ importers:
       '@xterm/xterm':
         specifier: 6.1.0-beta.340
         version: 6.1.0-beta.340(patch_hash=77401cb0c872422cbeb28ed6ad70ddc94789a58c9900d3d2fc31305f6425cbcd)
-      agent-browser:
-        specifier: 0.45.0
-        version: 0.45.0
       bun:
         specifier: 1.5.0
         version: 1.5.0
@@ -489,9 +485,6 @@ importers:
       electron-builder:
         specifier: 26.15.3
         version: 26.15.3(electron-builder-squirrel-windows@26.15.3)(supports-color@7.2.0)
-      electron-updater:
-        specifier: ^6.8.12
-        version: 6.8.12(patch_hash=6dbb797b4f94d196c84efcf748306bd54db6f1a0df8aa22ac0f2a4ebabacd400)(electron@45.6.1(supports-color@7.2.0))(supports-color@7.2.0)
       electron-vite:
         specifier: ^6.0.0
         version: 6.0.0(@swc/core@1.16.22)(electron@45.6.1(supports-color@7.2.0))(supports-color@7.2.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -594,9 +587,6 @@ importers:
       pngjs:
         specifier: ^7.0.0
         version: 7.0.0
-      posthog-node:
-        specifier: ^5.52.5
-        version: 5.52.5
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
@@ -792,45 +782,6 @@ packages:
 
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
-
-  '@agent-browser/cli-darwin-arm64@0.45.0':
-    resolution: {integrity: sha512-5oXJso0waXDJ4JhRlf0HMFWPfzCVGCDsAmQKrN05cDluqCCUj55ImWK0XEtiFkjwdJDpHJIJV3f6OOJD+K85Bg==}
-    cpu: [arm64]
-    os: [darwin]
-
-  '@agent-browser/cli-darwin-x64@0.45.0':
-    resolution: {integrity: sha512-ILY9co+hxsupMFvKsh+qi3+5I2QiDM44eEgf/3S8scKpP4rVX/vXEk6gScJQ9fw4qQyg37A58JLqbVSZbKUsbw==}
-    cpu: [x64]
-    os: [darwin]
-
-  '@agent-browser/cli-linux-arm64-gnu@0.45.0':
-    resolution: {integrity: sha512-CpYFt3QaKtnKoytgXHt/pdQjN5ZSC179YrXXhLATEGxNhyJgfuSyHGPrAtfSJ1EKDEWwhcf7Lm1yn7UKBiT8XQ==}
-    cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
-  '@agent-browser/cli-linux-arm64-musl@0.45.0':
-    resolution: {integrity: sha512-LN9wXyxic18Lotfdm0K3KN/Q5dHkYJgXL+ppx4PyGMe2p0mGdOmvQsrNLF+e2iyk9+KLWWN8Y7DnJ9kejrGs3w==}
-    cpu: [arm64]
-    os: [linux]
-    libc: [musl]
-
-  '@agent-browser/cli-linux-x64-gnu@0.45.0':
-    resolution: {integrity: sha512-3Ep+BDxFHLEqPElw/68w1OWJNs+/ucQ9RvJ47O2weqsXCLvjiDF2pmVhteXcMgbH0hUI3QK6+LG3/2ZIuC2jBQ==}
-    cpu: [x64]
-    os: [linux]
-    libc: [glibc]
-
-  '@agent-browser/cli-linux-x64-musl@0.45.0':
-    resolution: {integrity: sha512-Tv3kZpTPFUZ7HFJj4yv5RX7ZkYaopnV9ARanKqpNI2H+hyHpV1Nb9icVLyshZdUCMRyU5rem6+YD5ZIXjv2HOg==}
-    cpu: [x64]
-    os: [linux]
-    libc: [musl]
-
-  '@agent-browser/cli-win32-x64-msvc@0.45.0':
-    resolution: {integrity: sha512-rxOyErhSwNpEh9o+fJke8NCGrVRJ0j3BtdsX7HV5qpHq2OE0UDPgkIZFPaz+bzjRLCmqTNXLh20NAFqWDYXoRQ==}
-    cpu: [x64, arm64]
-    os: [win32]
 
   '@anthropic-ai/claude-agent-sdk@0.3.346':
     resolution: {integrity: sha512-WLrQu0V0WxareDXVlzk352Cv7Vmuri4GGyUIf1doTs9PfdIuk4zhbN6XzVbrNMJ0KIVIx6te/Fk0QcmPkCx0AQ==}
@@ -2540,12 +2491,6 @@ packages:
     resolution: {integrity: sha512-P+EWb/ZNUIcVi5ohPAEZaNk1udV7Q+aW+AuQ4P2QKKOrU90AGjBL4TV0zZKNTON7KkEX6i7OQJisgwIqfozbAw==}
     engines: {node: '>=20'}
     hasBin: true
-
-  '@posthog/core@1.55.1':
-    resolution: {integrity: sha512-S76bSbCHGVC8oQa1zyue6A6WzkNf1Ue4oRvfvBNLRnFM3UoWnpWnQ4T/4IzrIEtVCQYv1OI7gk8uL8/U6Tuu7w==}
-
-  '@posthog/types@1.412.4':
-    resolution: {integrity: sha512-Q7lV9O9TbLngjOYw1ucm3bS3tn48xb1B4ZQdDy8gv7yfKe99hCTeWYG4xZ36nJM80VxpTF9TriiJt5hngDOkBg==}
 
   '@radix-ui/number@1.1.3':
     resolution: {integrity: sha512-Road2bidD0uu/1BGDOWNdPI06g0lIRy6IF9GZcIrDK2KGItfor8IQwQa+yM2ERgHM1MmHxaxpTzk0/Jp42lNfA==}
@@ -4710,11 +4655,6 @@ packages:
     resolution: {integrity: sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==}
     engines: {node: '>= 14'}
 
-  agent-browser@0.45.0:
-    resolution: {integrity: sha512-lzdtbRwTthLy/2FyxYBWpiI7rg6CGojoVjym1UP59hWwdTYDGSO13XwzQiEvYaInvDstHmNC5UBW7rXp6vMXMA==}
-    engines: {node: '>=22.0.0'}
-    hasBin: true
-
   ajv-formats@3.0.1:
     resolution: {integrity: sha512-8iUql50EUR+uUcdRQ3HDqa6EVyo3docL8g5WJ3FNcWmu62IbkGUue/pEyLBW8VGKKucTPgqeks4fIU1DA4yowQ==}
     peerDependencies:
@@ -4871,10 +4811,6 @@ packages:
 
   builder-util-runtime@9.7.0:
     resolution: {integrity: sha512-g/kR520giAFYkSXTzcmF3kqQq7wi8F6N6SzeDgZrqTBN+VHdmgWOyTdD1yD7AATDId/yXLvuP34CxW46/BwCdw==}
-    engines: {node: '>=12.0.0'}
-
-  builder-util-runtime@9.7.1:
-    resolution: {integrity: sha512-LLAn0Ddqz0YIyysCysBkg18qEdAzMASiADSZl5G8gpxsqu1RJrdFAqoAW9suwg0GHKMqrycISFSD/9RqSm5d6g==}
     engines: {node: '>=12.0.0'}
 
   builder-util@26.15.3:
@@ -5242,17 +5178,6 @@ packages:
 
   electron-to-chromium@1.5.422:
     resolution: {integrity: sha512-UvA/32XqrLDdZSn7Jllo1AYNcWji/G0d5M0GTViE7KoGBiMunw3a34Sb2KO4ZZyrSEhqsxFoVhWWJshdyfKqJA==}
-
-  electron-updater@6.8.12:
-    resolution: {integrity: sha512-AK17iWH8zXu5Qqw2f2P0v+Fx4tAF9dWWOYAe2jgURpNz6i2LQc9ZX3hBq4K7iP9qjNnaDzRHKn8455+MEwlrbw==}
-    peerDependencies:
-      '@types/electron': '*'
-      electron: '*'
-    peerDependenciesMeta:
-      '@types/electron':
-        optional: true
-      electron:
-        optional: true
 
   electron-vite@6.0.0:
     resolution: {integrity: sha512-zafg2uizgll7jdx0BNDkkzO/SowsUBsiHqYN3v9Ieq7XPDHreRGZ4G9IRY/+RslgBktpLOjLM4jlP+IVpV0BGw==}
@@ -6118,13 +6043,6 @@ packages:
     resolution: {integrity: sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==}
     engines: {node: '>=10'}
 
-  lodash.escaperegexp@4.1.2:
-    resolution: {integrity: sha512-TM9YBvyC84ZxE3rgfefxUWiQKLilstD6k7PTGt6wfbtXF8ixIJLOL3VYyV/z+ZiPLsVxAsKAFVwWlWeb2Y8Yyw==}
-
-  lodash.isequal@4.5.0:
-    resolution: {integrity: sha512-pDo3lu8Jhfjqls6GkMgpahsF9kCyayhgykjyLMNFTKWrpVdAQtYyB4muAMWozBB4ig/dtWAmsMxLEI8wuz+DYQ==}
-    deprecated: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
-
   lodash@4.18.1:
     resolution: {integrity: sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==}
 
@@ -6808,18 +6726,6 @@ packages:
     resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
 
-  posthog-node@5.52.5:
-    resolution: {integrity: sha512-r4KRXh2MvcHYh1s3NUca022GqujkJjpmD4qbRzWOLVTu8BfN3fqZj+MyKIxvHPXsS8sKsNVX+MlKk2qzW0Y4GQ==}
-    engines: {node: ^20.20.0 || >=22.22.0}
-    peerDependencies:
-      '@types/rxjs': '*'
-      rxjs: ^7.0.0
-    peerDependenciesMeta:
-      '@types/rxjs':
-        optional: true
-      rxjs:
-        optional: true
-
   postject@1.0.0-alpha.6:
     resolution: {integrity: sha512-b9Eb8h2eVqNE8edvKdwqkrY6O7kAwmI8kcnBv1NScolYJbo59XUF0noFq+lxbC1yN20bmC0WBEbDC5H/7ASb0A==}
     engines: {node: '>=14.0.0'}
@@ -7457,9 +7363,6 @@ packages:
   tiny-async-pool@1.3.0:
     resolution: {integrity: sha512-01EAw5EDrcVrdgyCLgoSPvqznC0sVxDSVeiOz09FUpjh71G79VCqneOr+xvt7T1r76CF6ZZfPjHorN2+d+3mqA==}
 
-  tiny-typed-emitter@2.1.0:
-    resolution: {integrity: sha512-qVtvMxeXbVej0cQWKqVSSAHmKZEHAvxdF8HEUBFWts8h+xEo5m/lEiPakuyZ3BnCBjOD8i24kzNOiOLLgsSxhA==}
-
   tinybench@6.2.5:
     resolution: {integrity: sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==}
     engines: {node: '>=20.0.0'}
@@ -7536,6 +7439,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   tweetnacl@0.14.5:
     resolution: {integrity: sha512-KXXFFdAbFXY4geFIwoyNK+f5Z1b7swfXABfL7HXCmoIWMKU3dmS26672A4EeQtDzLKy7SXmfBu51JolvEKwtGA==}
@@ -8037,27 +7941,6 @@ ignoredOptionalDependencies:
 snapshots:
 
   '@adobe/css-tools@4.5.0': {}
-
-  '@agent-browser/cli-darwin-arm64@0.45.0':
-    optional: true
-
-  '@agent-browser/cli-darwin-x64@0.45.0':
-    optional: true
-
-  '@agent-browser/cli-linux-arm64-gnu@0.45.0':
-    optional: true
-
-  '@agent-browser/cli-linux-arm64-musl@0.45.0':
-    optional: true
-
-  '@agent-browser/cli-linux-x64-gnu@0.45.0':
-    optional: true
-
-  '@agent-browser/cli-linux-x64-musl@0.45.0':
-    optional: true
-
-  '@agent-browser/cli-win32-x64-msvc@0.45.0':
-    optional: true
 
   '@anthropic-ai/claude-agent-sdk@0.3.346(@anthropic-ai/sdk@0.122.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.2(supports-color@7.2.0)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
@@ -9336,12 +9219,6 @@ snapshots:
     transitivePeerDependencies:
       - '@types/electron'
       - electron
-
-  '@posthog/core@1.55.1':
-    dependencies:
-      '@posthog/types': 1.412.4
-
-  '@posthog/types@1.412.4': {}
 
   '@radix-ui/number@1.1.3': {}
 
@@ -11029,16 +10906,6 @@ snapshots:
 
   agent-base@7.1.4: {}
 
-  agent-browser@0.45.0:
-    optionalDependencies:
-      '@agent-browser/cli-darwin-arm64': 0.45.0
-      '@agent-browser/cli-darwin-x64': 0.45.0
-      '@agent-browser/cli-linux-arm64-gnu': 0.45.0
-      '@agent-browser/cli-linux-arm64-musl': 0.45.0
-      '@agent-browser/cli-linux-x64-gnu': 0.45.0
-      '@agent-browser/cli-linux-x64-musl': 0.45.0
-      '@agent-browser/cli-win32-x64-msvc': 0.45.0
-
   ajv-formats@3.0.1:
     dependencies:
       ajv: 8.20.0
@@ -11223,13 +11090,6 @@ snapshots:
     optional: true
 
   builder-util-runtime@9.7.0(supports-color@7.2.0):
-    dependencies:
-      debug: 4.4.3(supports-color@7.2.0)
-      sax: 1.6.0
-    transitivePeerDependencies:
-      - supports-color
-
-  builder-util-runtime@9.7.1(supports-color@7.2.0):
     dependencies:
       debug: 4.4.3(supports-color@7.2.0)
       sax: 1.6.0
@@ -11617,21 +11477,6 @@ snapshots:
       - supports-color
 
   electron-to-chromium@1.5.422: {}
-
-  electron-updater@6.8.12(patch_hash=6dbb797b4f94d196c84efcf748306bd54db6f1a0df8aa22ac0f2a4ebabacd400)(electron@45.6.1(supports-color@7.2.0))(supports-color@7.2.0):
-    dependencies:
-      builder-util-runtime: 9.7.1(supports-color@7.2.0)
-      fs-extra: 10.1.0
-      js-yaml: 4.3.2
-      lazy-val: 1.0.5
-      lodash.escaperegexp: 4.1.2
-      lodash.isequal: 4.5.0
-      semver: 7.7.4
-      tiny-typed-emitter: 2.1.0
-    optionalDependencies:
-      electron: 45.6.1(supports-color@7.2.0)
-    transitivePeerDependencies:
-      - supports-color
 
   electron-vite@6.0.0(@swc/core@1.16.22)(electron@45.6.1(supports-color@7.2.0))(supports-color@7.2.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)):
     dependencies:
@@ -12693,10 +12538,6 @@ snapshots:
       p-locate: 5.0.0
     optional: true
 
-  lodash.escaperegexp@4.1.2: {}
-
-  lodash.isequal@4.5.0: {}
-
   lodash@4.18.1: {}
 
   log-symbols@7.0.1:
@@ -13675,10 +13516,6 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.3.0
 
-  posthog-node@5.52.5:
-    dependencies:
-      '@posthog/core': 1.55.1
-
   postject@1.0.0-alpha.6:
     dependencies:
       commander: 9.5.0
@@ -14506,8 +14343,6 @@ snapshots:
   tiny-async-pool@1.3.0:
     dependencies:
       semver: 5.7.2
-
-  tiny-typed-emitter@2.1.0: {}
 
   tinybench@6.2.5: {}
 

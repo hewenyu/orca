@@ -29,7 +29,7 @@ describe('Kimi hook config ownership', () => {
     homedirMock.mockReturnValue(home)
     vi.stubEnv('KIMI_CODE_HOME', '')
     // Forward slashes keep Windows temp paths free of TOML escape sequences.
-    command = `sh '${home.replaceAll('\\', '/')}/.orca/agent-hooks/kimi-hook.sh'`
+    command = `sh '${home.replaceAll('\\', '/')}/.yueban/agent-hooks/kimi-hook.sh'`
     inline = `default_model = "k"\nhooks = [{ event = "Stop", command = "${command}" }]\n`
   })
 

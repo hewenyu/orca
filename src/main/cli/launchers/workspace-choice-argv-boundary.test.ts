@@ -22,7 +22,7 @@ describe('workspace recovery data at the actual shell/launcher argv boundary', (
       const root = await mkdtemp(join(tmpdir(), 'orca-choice-argv-'))
       try {
         const entry = join(root, 'argv.cjs')
-        const launcher = join(root, 'orca')
+        const launcher = join(root, 'yueban')
         await writeFile(entry, 'process.stdout.write(JSON.stringify(process.argv.slice(2)))')
         await writeFile(launcher, buildUnixCliLauncher(process.execPath, entry, root, 'node'), {
           mode: 0o755
@@ -58,7 +58,7 @@ describe('workspace recovery data at the actual shell/launcher argv boundary', (
       const root = await mkdtemp(join(tmpdir(), 'orca-choice-cmd-'))
       try {
         const entry = join(root, 'argv.cjs')
-        const launcher = join(root, 'orca.cmd')
+        const launcher = join(root, 'yueban.cmd')
         await writeFile(entry, 'process.stdout.write(JSON.stringify(process.argv.slice(2)))')
         await writeFile(launcher, buildWindowsDevLauncher(process.execPath, entry, root))
         for (const selector of selectors.filter((value) => !value.includes('\n'))) {

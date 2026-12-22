@@ -1,6 +1,6 @@
 import { useAppViewExternalStore } from '@/store/retained-views/app-state-view'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
-import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
+import { isLocalAgent } from '../../../../../shared/agent-launch/catalog/local-agents'
 import {
   hostStructuredAgentsVersion,
   readHostStructuredAgents,
@@ -10,7 +10,7 @@ import {
 
 const BUILT_IN_CHAT_AGENTS: readonly TuiAgent[] = ['claude', 'codex']
 
-/** Claude and Codex, which every chat host runs, then the other agents a host registered for chat. */
+/** Keep archived host snapshots from advertising retired chat providers. */
 export function chatProviderAgents(
   executionHostId: string,
   statuses: HostStructuredAgentsStatuses
@@ -19,7 +19,7 @@ export function chatProviderAgents(
   return [
     ...new Set([
       ...BUILT_IN_CHAT_AGENTS,
-      ...registered.map((row) => row.agent).filter((agent) => isTuiAgent(agent))
+      ...registered.map((row) => row.agent).filter((agent) => isLocalAgent(agent))
     ])
   ]
 }
@@ -31,7 +31,7 @@ export function managedRuntimeChatAgents(
 ): Set<string> {
   return new Set(
     readHostStructuredAgents(executionHostId, statuses)
-      ?.filter((row) => row.managedRuntime)
+      ?.filter((row) => isLocalAgent(row.agent) && row.managedRuntime)
       .map((row) => row.agent)
   )
 }

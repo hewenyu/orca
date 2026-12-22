@@ -13,7 +13,6 @@ import { renderResourceUsagePopoverBody } from './resource-usage-popover-body'
 import { OrphanTerminalsBanner, ResourceUsageCleanupPanel } from './resource-usage-cleanup-panel'
 import { HostRecoveryBlock } from './resource-usage-host-notice-row'
 import { LocalOnlyGate } from './resource-usage-machine-scope'
-import { UsageMachineSwitcher } from '../../usage/UsageMachineSwitcher'
 
 export { ResourceUsageDialogs } from './ResourceUsageDialogs'
 
@@ -105,9 +104,6 @@ export function ResourceUsagePopoverPanel({
             {renderResourceUsagePopoverHeaderActions(
               {
                 daemonActions,
-                beforeMenu: controller.machine.hasOtherMachines && (
-                  <UsageMachineSwitcher machine={controller.machine} iconOnly />
-                ),
                 serverShown: serverEnvironmentId !== null,
                 stale:
                   (controller.selectedTab === 'resources' ||

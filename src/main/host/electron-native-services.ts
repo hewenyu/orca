@@ -4,7 +4,6 @@ import { setPtyHostBindings } from '../ipc/pty/pty-host-bindings'
 import { windowOfSender } from '../window/app-window-registry'
 import { electronRuntimeDesktopSurface } from './electron-runtime-desktop-surface'
 import { setRuntimeDesktopSurface } from '../runtime/construction/runtime-desktop-surface'
-import { installElectronBrowserCommands } from './electron-browser-commands'
 import { electronHttpClient } from './electron-http-client'
 import { setMainHttpClient } from '../network/http-client'
 import { setSpeechServiceFactoriesLoader } from '../speech/speech-runtime-service'
@@ -30,8 +29,6 @@ export function installElectronNativeServices(): void {
   })
   // Node hosts omit desktop surfaces and route notifications to paired clients instead.
   setRuntimeDesktopSurface(electronRuntimeDesktopSurface)
-  // Install Chromium browser commands only in Electron; Node hosts advertise no browser capability and reject those RPCs.
-  installElectronBrowserCommands()
   // Electron consults default-session proxy config; Node hosts use environment only.
   setDefaultProxySessionResolver(() => session.defaultSession)
   // Desktop integrations use Chromium networking; Node differs in proxy environment and user agent.

@@ -1,4 +1,3 @@
-import type { AutomationUsageClient } from '../../shared/backend/backend-service-contract'
 import { readAutomationRunReceipt } from './launch/automation-run-receipt'
 import { tuiAgentDisplayName } from '../../shared/agent-launch/catalog/tui-agent-display-names'
 import { automationRunFailure } from '../../shared/automations/history/automation-run-failure-copy'
@@ -16,8 +15,6 @@ import {
   createRuntimeAutomationRunTerminalObserver
 } from './observation/runtime-terminal-run-observer'
 import { createRuntimeTerminalBlockedNotifier } from './observation/automation-run-owner-notice'
-import { bindBotAutomations, botAutomationServiceOptions } from './bot-automation-service-wiring'
-import { runtimeBotRunsNotLaunched } from '../bots/bot-could-not-finish'
 import { automationSystemSettled } from './dispatch/automation-wake-settle'
 import type { AutomationLaunch, AutomationLauncher } from './launch/automation-launch'
 import type { launchAutomationChatAgent } from './launch/automation-chat-agent-launch'
@@ -39,13 +36,11 @@ type TerminalLaunchDeps = {
 export function createRuntimeAutomationService(input: {
   store: Store
   runtime: OrcaRuntimeService
-  claudeUsage?: AutomationUsageClient
-  codexUsage?: AutomationUsageClient
   /** Only server processes execute remote_host_service schedules. */
   allowRemoteHostScheduling: boolean
   isHostQuitting?: () => boolean
 }): AutomationService {
-  const { store, runtime, claudeUsage, codexUsage } = input
+  const { store, runtime } = input
   // Launch handles remain usable before pane-key lookup resolves.
   const launchedHandles = new Map<string, string>()
   let chatLaunchDeps: ChatLaunchDeps | null = null
@@ -146,8 +141,6 @@ export function createRuntimeAutomationService(input: {
     createRuntimeTerminalBlockedNotifier(runtime, () => store.listAutomations())
   )
   const service = new AutomationService(store, {
-    claudeUsage,
-    codexUsage,
     terminalObserver: {
       ...observer,
       resolveRunTerminal: (run) => {
@@ -198,9 +191,6 @@ export function createRuntimeAutomationService(input: {
                 : null)
             const agent = tuiAgentDisplayName(automation?.agentId ?? 'Agent') ?? 'Agent'
             if (!receipt) {
-              if (automation && bot) {
-                runtimeBotRunsNotLaunched(runtime)(automation)
-              }
               return {
                 status: 'dispatch_failed',
                 ...automationRunFailure('agentUnconfirmedAfterRestart', { agent })
@@ -231,9 +221,6 @@ export function createRuntimeAutomationService(input: {
               ...failure
             })
             if (!receipt.accepted) {
-              if (automation && bot) {
-                runtimeBotRunsNotLaunched(runtime)(automation)
-              }
               return { status: 'dispatch_failed', ...failure }
             }
             if (receipt.kind === 'terminal') {
@@ -267,7 +254,6 @@ export function createRuntimeAutomationService(input: {
     isHostQuitting: input.isHostQuitting,
     onAutomationsChanged: (payload) => runtime.notifyAutomationsChanged(payload),
     allowRemoteHostScheduling: input.allowRemoteHostScheduling,
-    ...botAutomationServiceOptions(runtime),
     chatDispatcher,
     terminalLauncher: {
       launch: launchTerminal,
@@ -277,7 +263,6 @@ export function createRuntimeAutomationService(input: {
   })
   service.wakeGate.settled = () => automationSystemSettled()
   runtime.setAutomationService(service)
-  bindBotAutomations(service, store, runtime)
   return service
 }
 

@@ -20,7 +20,7 @@ export const MAX_HASHED_CONFIG_BYTES = 1024 * 1024
 const MAX_WRAPPER_BYTES = 16384
 const PACKAGE_SUBDIRS = new Set(['bundle', 'dist', 'bin', 'lib', 'cli', 'build', 'out'])
 const CATALOG_ENV =
-  /^(OPENAI|CODEX|ANTHROPIC|CLAUDE|OPENCODE|PI|GROK|XAI|GEMINI|GOOGLE|AWS|AZURE|ANTIGRAVITY|AGY|GOOSE|KIMI|KILO|MIMOCODE)_|_(API_KEY|AUTH_TOKEN|ACCESS_TOKEN|BASE_URL|ENDPOINT)$/i
+  /^(OPENAI|CODEX|ANTHROPIC|CLAUDE|GOOGLE|AWS|AZURE|ANTIGRAVITY|AGY)_|_(API_KEY|AUTH_TOKEN|ACCESS_TOKEN|BASE_URL|ENDPOINT)$/i
 
 const wrapperTargetCache = new BoundedMap<string, string | null>({ maxEntries: 64 })
 
@@ -280,7 +280,6 @@ export async function agentModelCatalogInputStamp(input: {
   configFiles?: readonly string[]
   configDigest?: (bytes: Buffer) => string
   referencedFileFor?: (bytes: Buffer) => string | undefined
-  credentialFiles?: readonly string[]
   onConfigFileRead?: (file: string, bytes: Buffer) => void
   /** Follow static wrapper scripts, JS launcher stubs, and owning package.json (opt-in to preserve persisted stamps). */
   inspectInstallPackage?: boolean
@@ -312,9 +311,8 @@ export async function agentModelCatalogInputStamp(input: {
         return referenced ? [stamp, await fileStamp(referenced, true)] : stamp
       })
     ),
-    await Promise.all(
-      (input.credentialFiles ?? []).map((file) => fileStamp(resolve(input.cwd, file)))
-    )
+    // Keep the sixth field empty to preserve the persisted stamp format.
+    []
   ]
   if (installPackage.length > 0) {
     payload.push(installPackage)

@@ -1,4 +1,4 @@
-import type { ClaudeRuntimeAuthPreparation } from '../../../claude-accounts/runtime-auth/runtime-auth-types'
+import type { ClaudeRuntimeAuthPreparation } from '../../../claude/configuration/claude-launch-context'
 
 /** System provenance preserves the explicit agent overlay; managed provenance pins its own home. */
 export function claudeLaunchDestinationHome<T extends string | undefined>(

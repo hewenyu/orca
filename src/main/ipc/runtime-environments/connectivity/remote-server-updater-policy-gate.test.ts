@@ -11,7 +11,6 @@ import { RelayLink } from '../../../runtime/mobile-desktop-relay/mobile-desktop-
 import { RelayedPhoneReplies } from '../../../runtime/mobile-desktop-relay/relayed-phone-replies'
 import { runRelayedRequestPreflight } from '../../../runtime/mobile-desktop-relay/relayed-request-preflight'
 import { RUNTIME_PASSTHROUGH_CODES } from '../../../runtime/rpc/runtime-passthrough-codes'
-import { UpdaterRemoteStatus } from '../../../updater/lifecycle/updater-remote-status'
 import {
   applyClientUpdatePolicyToStatus,
   rewriteUpdaterStatusResultWithClientPolicy
@@ -23,14 +22,6 @@ const FIXED_NOW = Date.UTC(2026, 11, 1)
 vi.mock('electron', () => ({
   app: { isPackaged: true, getVersion: () => '2.0.0' }
 }))
-vi.mock('../../../updater/linux-package/linux-update-package-type', () => ({
-  getLinuxPackageType: () => 'non-root'
-}))
-// The host under test self-updates; a Linux runner has no $APPIMAGE of its own.
-vi.mock('../../../updater/linux-package/appimage-runtime-identity', () => ({
-  hasAppImagePathEnvironment: () => true
-}))
-
 function hostStatus(overrides: Partial<RuntimeStatus> = {}): RuntimeStatus {
   return {
     runtimeId: 'rt_host',
@@ -51,49 +42,6 @@ function hostStatus(overrides: Partial<RuntimeStatus> = {}): RuntimeStatus {
       reason: 'available'
     },
     ...overrides
-  }
-}
-
-class TestHostUpdater extends UpdaterRemoteStatus {
-  restarted = false
-  constructor(downloadedVersion: string) {
-    super()
-    this.autoUpdaterInitialized = true
-    this.updateInstallMode = 'interactive'
-    this.availableVersion = downloadedVersion
-    this.currentStatus = { state: 'downloaded', version: downloadedVersion }
-  }
-  protected downloadUpdate(): void {}
-  protected quitAndInstall(): void {
-    this.restarted = true
-  }
-  protected override holdUpdateForTeamPolicy(): boolean {
-    return false
-  }
-  protected override getActiveLinuxPackageRecovery() {
-    return null
-  }
-  protected override isRequiredTeamUpdate(): boolean {
-    return false
-  }
-  protected override consumeMissingManifestPrereleaseFallbackResult() {
-    return null
-  }
-  protected override recordCompletedUpdateCheck(): void {}
-  protected override async sendCheckFailureStatus(): Promise<void> {}
-  protected override scheduleAutomaticUpdateCheck(): void {}
-  protected override sendStatus(): void {}
-  public runInstall(expectedVersion?: string) {
-    return this.installRemoteServerUpdate(
-      'rt_host',
-      expectedVersion !== undefined ? { expectedVersion } : undefined
-    )
-  }
-  public runCheck(targetTag?: string) {
-    return this.checkForRemoteServerUpdate('rt_host', targetTag ? { targetTag } : undefined)
-  }
-  public setStatus(status: TestHostUpdater['currentStatus']) {
-    this.currentStatus = status
   }
 }
 
@@ -275,7 +223,7 @@ describe('enforceRemoteServerUpdaterPolicy', () => {
     })
   })
 
-  it('host atomically refuses updater.install on version mismatch and desktop blocks un-aged installs under team delay', async () => {
+  it('desktop blocks un-aged installs under team delay', async () => {
     const fetchReleaseTags = async () => ({
       tags: ['v2.1.0'],
       state: 'ready' as const,
@@ -321,20 +269,6 @@ describe('enforceRemoteServerUpdaterPolicy', () => {
       expect(unagedInstall.response.error.code).toBe('remote_update_policy_blocked')
     }
 
-    // Second client replaced the host's download with disallowed 2.2.0 before install arrived.
-    const host = new TestHostUpdater('2.2.0')
-    expect(() => host.runInstall('2.1.0')).toThrow('remote_update_version_mismatch')
-    expect(host.restarted).toBe(false)
-
-    // Matching expectedVersion installs normally.
-    const matchingHost = new TestHostUpdater('2.1.0')
-    expect(matchingHost.runInstall('2.1.0')).toEqual({
-      accepted: true,
-      fromVersion: '2.0.0',
-      targetVersion: '2.1.0',
-      runtimeId: 'rt_host'
-    })
-    expect(matchingHost.restarted).toBe(true)
     expect(RUNTIME_PASSTHROUGH_CODES.has('remote_update_version_mismatch')).toBe(true)
   })
 
@@ -496,25 +430,6 @@ describe('enforceRemoteServerUpdaterPolicy', () => {
     )
     expect(mismatched.phase).toBe('failed')
     expect(mismatched.error).toBe('remote_update_version_mismatch')
-  })
-
-  it('checkForRemoteServerUpdate rejects busy downloads and never substitutes a different pending version for pinnedVersion', () => {
-    const downloadingHost = new TestHostUpdater('2.1.0')
-    downloadingHost.setStatus({ state: 'downloading', version: '2.1.0', percent: 42 })
-    expect(() => downloadingHost.runCheck('v2.1.0')).toThrow()
-
-    const teamRestartHost = new TestHostUpdater('2.1.0')
-    teamRestartHost.setStatus({
-      state: 'downloaded',
-      version: '2.2.0',
-      requiredByTeam: true,
-      teamRestart: { deadlineAt: FIXED_NOW + 60_000, phase: 'ready' }
-    })
-    expect(teamRestartHost.runCheck('v2.1.0')).toMatchObject({
-      pinnedVersion: '2.1.0',
-      pinnedVersionSupported: true,
-      status: { state: 'downloaded', version: '2.2.0' }
-    })
   })
 })
 

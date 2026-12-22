@@ -8,7 +8,12 @@ import type { NativeChatBlock } from './native-chat-types'
 export type TookOverNotice = { workspace: string; goal?: string; home?: true }
 
 /** How the turn's text starts and where the owner's words begin in it, so status can name it. */
-export const TOOK_OVER_TURN_PREFIX = '[Orca: your owner just handed you the workspace '
+export const TOOK_OVER_TURN_PREFIX = '[Yueban IDE: your owner just handed you the workspace '
+// Sessions created before the rebrand can still be replayed from a native transcript.
+export const TOOK_OVER_TURN_PREFIXES = [
+  TOOK_OVER_TURN_PREFIX,
+  '[Orca: your owner just handed you the workspace '
+] as const
 export const TOOK_OVER_GOAL_HEADING = "Your owner's words:\n\n"
 
 export function readTookOverNotice(value: unknown): TookOverNotice | null {
@@ -55,7 +60,8 @@ export function tookOverGoalBlocks(body: AgentJournalItemBody): NativeChatBlock[
  *  divider's words; null for any other prompt. */
 export function tookOverStatusLabel(prompt: string): string | null {
   const text = prompt.trim()
-  if (!text.startsWith(TOOK_OVER_TURN_PREFIX)) {
+  const prefix = TOOK_OVER_TURN_PREFIXES.find((candidate) => text.startsWith(candidate))
+  if (!prefix) {
     return null
   }
   const goal = text.indexOf(TOOK_OVER_GOAL_HEADING)
@@ -63,5 +69,5 @@ export function tookOverStatusLabel(prompt: string): string | null {
     return text.slice(goal + TOOK_OVER_GOAL_HEADING.length)
   }
   const end = text.indexOf(' (id:')
-  return tookOverLabel(text.slice(TOOK_OVER_TURN_PREFIX.length, end === -1 ? undefined : end))
+  return tookOverLabel(text.slice(prefix.length, end === -1 ? undefined : end))
 }

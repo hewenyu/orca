@@ -3,13 +3,8 @@ import {
   installBackendWindowsGitEnvironment,
   registerBackendCatalogIpcHandlers
 } from './backend-catalog-ipc-registration'
-import type { BackendDocumentOperation } from './backend-document-peers'
 import type { BackendPortRpc } from '../../shared/backend/backend-port-rpc'
-import {
-  BACKEND_PUBLIC_USAGE_METHOD,
-  UsageCallParams,
-  type BackendBootstrap
-} from '../../shared/backend/backend-service-contract'
+import type { BackendBootstrap } from '../../shared/backend/backend-service-contract'
 import {
   BACKEND_CORE_IPC_HOST_SEND_CHANNELS,
   BACKEND_RUNTIME_CALL_METHOD,
@@ -17,7 +12,6 @@ import {
   BACKEND_RUNTIME_CORE_IPC_HOST_METHOD,
   BACKEND_RUNTIME_CORE_IPC_INVOKE_METHOD,
   BACKEND_RUNTIME_CORE_IPC_NOTIFY_METHOD,
-  BACKEND_RUNTIME_JIRA_IMAGE_METHOD,
   BACKEND_RUNTIME_STREAM_EVENT_METHOD,
   BACKEND_RUNTIME_SUBSCRIBE_METHOD,
   BACKEND_RUNTIME_TERMINAL_INVOKE_METHOD,
@@ -39,7 +33,6 @@ import { desktopRuntimeDispatchOptions } from '../ipc/runtime-client/desktop-ren
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { RpcDispatcher } from '../runtime/rpc/dispatcher'
 import { LOCAL_DESKTOP_RPC_CONFIG } from '../runtime/rpc/methods/local-desktop-rpc'
-import { invokeHostUsageAnalytics } from '../usage/host-usage-analytics'
 import { acquireProfileStateRuntimeAdmission } from '../persistence/profile-state/access/profile-state-access'
 import type { Store } from '../persistence/loading-store/store'
 import { BackendCoreProfileShutdown } from './core-profile-shutdown'
@@ -51,7 +44,6 @@ import {
   registerBackendCoreIpcHandlers
 } from './backend-core-ipc-registration'
 import { registerBackendIntegrationIpcHandlers } from './backend-integration-ipc-registration'
-import { installBackendJiraBridge, readBackendJiraImage } from './backend-jira-bridge'
 import { createBackendTerminalIpcHost } from './backend-terminal-ipc-host'
 import { installBackendDesktopSync } from './backend-desktop-sync'
 import { installBackendWindowHost } from './backend-window-host'
@@ -64,7 +56,6 @@ import { prepareBackendFirstRunEducation } from '../startup/profile-startup/onbo
 export type DesktopBackendRuntimeHost = {
   terminal: ReturnType<typeof createBackendTerminalIpcHost>['direct']
   invokeControl(method: string, params: unknown, signal: AbortSignal): Promise<unknown>
-  invokeDocument: BackendDocumentOperation
 }
 
 export async function startDesktopBackendRuntimeHost(args: {
@@ -162,7 +153,6 @@ export async function startDesktopBackendRuntimeHost(args: {
   const store = activatedStore
   setNetworkProxySettingsSource(() => store.getSettings())
   registerCleanup(() => setNetworkProxySettingsSource(null))
-  registerCleanup(installBackendJiraBridge(control, abortSignal))
   terminalIpcHost.attachRuntime(runtime)
   const previews = new BackendTerminalPreview(runtime)
   registerCleanup(() => previews.dispose())
@@ -217,9 +207,6 @@ export async function startDesktopBackendRuntimeHost(args: {
         const notify = BackendRuntimeCoreIpcNotifyParamsSchema.parse(params)
         coreIpcHost.notify(notify)
         return null
-      }
-      if (method === BACKEND_RUNTIME_JIRA_IMAGE_METHOD) {
-        return readBackendJiraImage(params, signal)
       }
       if (method === BACKEND_RUNTIME_TERMINAL_INVOKE_METHOD) {
         const invoke = BackendRuntimeTerminalInvokeParamsSchema.parse(params)
@@ -295,13 +282,7 @@ export async function startDesktopBackendRuntimeHost(args: {
         }
         return null
       }
-      if (method === BACKEND_PUBLIC_USAGE_METHOD) {
-        return invokeHostUsageAnalytics(UsageCallParams.parse(params))
-      }
-      return invokeHostUsageAnalytics({ method, params })
-    },
-    async invokeDocument(_binding, method, params) {
-      return invokeHostUsageAnalytics({ method, params })
+      throw new Error(`Unsupported backend method: ${method}`)
     }
   }
 }

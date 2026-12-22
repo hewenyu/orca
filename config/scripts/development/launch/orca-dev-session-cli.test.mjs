@@ -37,9 +37,9 @@ function setupFakeCheckout(dir, checkoutLabel) {
   return path.join(dir, launcherFile)
 }
 
-// Inside an Orca session ORCA_CLI_COMMAND names the session's own (possibly real) app; orca-dev must never run it.
+// Inside a Yueban IDE session ORCA_CLI_COMMAND names the session's own (possibly real) app; yueban-dev must never run it.
 describe.skipIf(process.platform === 'win32')(
-  'orca-dev inside a session',
+  'yueban-dev inside a session',
   { timeout: 60_000 },
   () => {
     let root
@@ -54,18 +54,18 @@ describe.skipIf(process.platform === 'win32')(
     let basePath
 
     beforeAll(() => {
-      root = realpathSync(mkdtempSync(path.join(tmpdir(), 'orca-dev-session-cli-')))
+      root = realpathSync(mkdtempSync(path.join(tmpdir(), 'yueban-dev-session-cli-')))
       checkoutA = path.join(root, 'checkout-a')
       checkoutB = path.join(root, 'checkout-b')
       launcher = setupFakeCheckout(checkoutA, 'A')
       launcherB = setupFakeCheckout(checkoutB, 'B')
       sessionRan = path.join(root, 'session-cli-ran')
-      sessionCli = path.join(root, 'session-bin', 'orca')
+      sessionCli = path.join(root, 'session-bin', 'yueban')
       mkdirSync(path.dirname(sessionCli))
       writeFileSync(sessionCli, `#!/bin/sh\ntouch "${sessionRan}"\nprintf session\n`)
       chmodSync(sessionCli, 0o755)
       // The name the session's CLI has, which the removed handoff used to forward.
-      sameNameLink = path.join(root, 'link-bin', 'orca')
+      sameNameLink = path.join(root, 'link-bin', 'yueban')
       mkdirSync(path.dirname(sameNameLink))
       symlinkSync(launcher, sameNameLink)
       profile = path.join(root, 'dev-profile')
@@ -79,7 +79,7 @@ describe.skipIf(process.platform === 'win32')(
     })
 
     it("runs this checkout's dev build, never the session's CLI, and says so on stderr only", () => {
-      const expectedReplayShim = path.join(profile, 'cli', 'bin', 'orca-dev')
+      const expectedReplayShim = path.join(profile, 'cli', 'bin', 'yueban-dev')
       for (const entry of [launcher, sameNameLink]) {
         const result = spawnSync(nodeExecutable, [entry, 'repo', 'add', 'x'], {
           env: {
@@ -127,7 +127,7 @@ describe.skipIf(process.platform === 'win32')(
         encoding: 'utf8'
       })
       expect(firstRun.status).toBe(0)
-      const expectedShim = path.join(profileP, 'cli', 'bin', 'orca-dev')
+      const expectedShim = path.join(profileP, 'cli', 'bin', 'yueban-dev')
       expect(JSON.parse(firstRun.stdout)).toEqual({
         checkout: 'A',
         argv: ['status'],
@@ -179,7 +179,7 @@ describe.skipIf(process.platform === 'win32')(
 
       for (const testCase of cases) {
         const staleProfile = path.join(root, testCase.name)
-        const shimPath = path.join(staleProfile, 'cli', 'bin', 'orca-dev')
+        const shimPath = path.join(staleProfile, 'cli', 'bin', 'yueban-dev')
         mkdirSync(path.dirname(shimPath), { recursive: true })
         writeFileSync(shimPath, testCase.content(staleProfile), 'utf8')
         chmodSync(shimPath, 0o755)
@@ -224,7 +224,7 @@ describe.skipIf(process.platform === 'win32')(
     it('keeps $(), $VAR, and apostrophes literal in the replay shim path', () => {
       const marker = path.join(root, 'replay-dollar-marker')
       const trickyProfile = path.join(root, `profile $EXPANDED $(touch ${marker}) it's`)
-      const expectedShim = path.join(trickyProfile, 'cli', 'bin', 'orca-dev')
+      const expectedShim = path.join(trickyProfile, 'cli', 'bin', 'yueban-dev')
 
       const run = spawnSync(nodeExecutable, [launcher, 'status'], {
         env: {
@@ -262,8 +262,8 @@ describe.skipIf(process.platform === 'win32')(
 
     it('keeps checkout-local out/bin shims from overwriting an inherited profile-pinned ORCA_CLI_COMMAND', () => {
       const profileP = path.join(root, 'checkout-local-preserve-p')
-      const pinnedShim = path.join(profileP, 'cli', 'bin', 'orca-dev')
-      const outBinShim = path.join(checkoutA, 'out', 'bin', 'orca-dev')
+      const pinnedShim = path.join(profileP, 'cli', 'bin', 'yueban-dev')
+      const outBinShim = path.join(checkoutA, 'out', 'bin', 'yueban-dev')
 
       const run = spawnSync(nodeExecutable, [launcher, 'status'], {
         env: {

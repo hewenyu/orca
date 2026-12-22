@@ -46,7 +46,7 @@ describe('plugin install trust', () => {
     plugin: { url: plugin, ref: 'main' }
   })
   const refused = (key: string): string =>
-    `${key} uses a name reserved for official Orca plugins; Orca installs it only from its official catalog`
+    `${key} uses a name reserved for official Yueban IDE plugins; Yueban IDE installs it only from its official catalog`
 
   it.each<[string, PluginInstallSource, boolean]>([
     [
@@ -75,6 +75,8 @@ describe('plugin install trust', () => {
       false
     ],
     ['github.tools', { kind: 'git', url: 'https://github.com/acme/t.git', ref: '' }, false],
+    ['yueban-team.tools', { kind: 'git', url: 'https://github.com/acme/t.git', ref: '' }, false],
+    ['hewenyu.tools', { kind: 'git', url: 'https://github.com/acme/t.git', ref: '' }, false],
     ['acme.tools', { kind: 'git', url: 'https://github.com/acme/t.git', ref: '' }, true]
   ])('accepts reserved %s only from the official catalog', (key, source, accepted) => {
     expect(pluginInstallTrustError(key, source)).toBe(accepted ? null : refused(key))
@@ -129,7 +131,7 @@ describe('plugin install trust', () => {
       })
     ).resolves.toEqual({
       ok: false,
-      error: "plugin is blocked by Orca's safety list: Security incident"
+      error: "plugin is blocked by Yueban IDE's safety list: Security incident"
     })
   })
 })

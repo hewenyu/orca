@@ -23,7 +23,6 @@ import {
   type TeammateTabListKey
 } from '../../../bots/team-share/teammate-rules'
 import { BOT_HOME_NAME, ownerHomeName } from '../../../../shared/bots/bot-home-of'
-import { hostOwnerName } from '../../../bots/team-share/bot-share-scoped-view'
 import { botHomeSessionId } from '../chat/bot-home-snapshot'
 import {
   sessionTabListName,
@@ -177,9 +176,7 @@ export abstract class OrcaRuntimeWithPersonSessionTabs extends OrcaRuntimeWithRu
     const ownersHome = of === 'owner' ? null : botHomeSessionId(this.store, home)
     const named = (sessionId: string): string | null => {
       const name = namer(sessionId)
-      return sessionId === ownersHome && name === BOT_HOME_NAME
-        ? ownerHomeName(hostOwnerName())
-        : name
+      return sessionId === ownersHome && name === BOT_HOME_NAME ? ownerHomeName(null) : name
     }
     const titled = titleStructuredConversationTabs(snapshot, named, structuredConversationForked)
     const pinned = projectTabsWithBotHomePins(

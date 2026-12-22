@@ -123,7 +123,7 @@ describe('agentHooks.status across managed SSH hosts (#27399)', () => {
     cleanups.push(() => rmSync(root, { recursive: true, force: true }))
 
     const liveRuntime = new OrcaRuntimeService(
-      stubSettingsStore({ agentStatusHooksEnabled: true, disabledTuiAgents: ['gemini'] })
+      stubSettingsStore({ agentStatusHooksEnabled: true, disabledTuiAgents: ['codex'] })
     )
     const oldRuntime = new OrcaRuntimeService(stubSettingsStore({ agentStatusHooksEnabled: true }))
     const downRuntime = new OrcaRuntimeService(stubSettingsStore({ agentStatusHooksEnabled: true }))
@@ -231,8 +231,13 @@ describe('agentHooks.status across managed SSH hosts (#27399)', () => {
     expect(
       managedHosts
         .find((h) => h.environmentId === liveEnv.id)
-        ?.statuses?.find((s) => s.agent === 'gemini')
+        ?.statuses?.find((s) => s.agent === 'codex')
     ).toMatchObject({ state: 'skipped', skipReason: 'agent_disabled' })
+    expect(
+      managedHosts
+        .find((h) => h.environmentId === liveEnv.id)
+        ?.statuses?.some((s) => s.agent === 'gemini')
+    ).toBe(false)
     expect(managedHosts.find((h) => h.environmentId === oldEnv.id)).toMatchObject({
       environmentName: 'old-ssh-box',
       sshTargetId: 'ssh-old',

@@ -15,14 +15,7 @@ import type { EditorSlice } from './slices/editor/types/editor-slice'
 import type { StatsSlice } from './slices/process-stats/stats'
 import type { MemorySlice } from './slices/process-stats/memory'
 import type { WorkspaceSpaceSlice } from './slices/workspace-cleanup/workspace-space'
-import type {
-  ClaudeUsageSlice,
-  CodexUsageSlice,
-  MuseUsageSlice,
-  OpenCodeUsageSlice
-} from './slices/usage/usage-provider-slice-contract'
 import type { BrowserSlice } from './slices/browser/browser-slice-contract'
-import type { RateLimitSlice } from './slices/usage/rate-limits'
 import type { SshSlice } from './slices/ssh/create-ssh-slice'
 import type { RuntimeEnvironmentSshSlice } from './slices/ssh/runtime-environment-ssh'
 import type { WslHostsSlice } from './slices/wsl/wsl-hosts'
@@ -40,12 +33,11 @@ import type { CommitMessageGenerationSlice } from './slices/hosted-review/genera
 import type { PinnedTabCloseConfirmSlice } from './slices/tabs/pinned-tab-close-confirm'
 import type { RecentlyClosedTerminalTabsSlice } from './terminals/tabs/recently-closed-terminal-tabs'
 import type { RecentlyClosedTabsSlice } from './slices/tabs/recently-closed-tabs'
-import type { OrcaProfilesSlice } from './slices/orca-profiles/create-orca-profiles-slice'
+import type { LocalProfileSlice } from './slices/orca-profiles/local-profile'
 import type { NewIssueDraftSlice } from './slices/task-creation/new-issue-draft'
 import type { FeedbackDraftSlice } from './slices/feedback/feedback-draft'
 import type { TaskCreationDraftsSlice } from './slices/task-creation/task-creation-drafts'
 import type { RemoteServerUpdatesSlice } from './slices/runtime-host-updates/remote-server-updates'
-import type { AgentCliUpdatesSlice } from './slices/runtime-host-updates/agent-cli-updates'
 import type { TerminalQuickCommandHostsSlice } from './terminals/quick-commands/terminal-quick-command-hosts'
 import type { StructuredSessionLaunchDirectorySlice } from './slices/agent-status/structured-sessions/structured-session-launch-directories'
 import type { StructuredChatSleptAtSlice } from './slices/agent-status/structured-sessions/structured-chat-slept-at'
@@ -71,12 +63,7 @@ export type AppState = RepoSlice &
   StatsSlice &
   MemorySlice &
   WorkspaceSpaceSlice &
-  ClaudeUsageSlice &
-  CodexUsageSlice &
-  OpenCodeUsageSlice &
-  MuseUsageSlice &
   BrowserSlice &
-  RateLimitSlice &
   SshSlice &
   RuntimeEnvironmentSshSlice &
   WslHostsSlice &
@@ -94,12 +81,11 @@ export type AppState = RepoSlice &
   PinnedTabCloseConfirmSlice &
   RecentlyClosedTerminalTabsSlice &
   RecentlyClosedTabsSlice &
-  OrcaProfilesSlice &
+  LocalProfileSlice &
   NewIssueDraftSlice &
   FeedbackDraftSlice &
   TaskCreationDraftsSlice &
   RemoteServerUpdatesSlice &
-  AgentCliUpdatesSlice &
   TerminalQuickCommandHostsSlice &
   StructuredSessionLaunchDirectorySlice &
   StructuredChatSleptAtSlice &

@@ -49,7 +49,6 @@ function readFrameToken(frame: { readonly frameToken?: string } | null | undefin
 export type BackendDocumentPortBrokerDeps = {
   isDesiredRunning: () => boolean
   tracksTerminalWindows?: boolean
-  onActivity: () => void
   onDocumentRetired: (documentId: string, reason: RetirementReason) => void
   acquireReady: (purpose: BackendConnectionPurpose) => {
     ready: Promise<void> | null
@@ -135,7 +134,6 @@ export class BackendDocumentPortBroker {
   ): Promise<string> {
     const admitted = this.admitRequest(event, token, purpose)
     const { sender, senderFrame, role, webContentsId, windowKey, trust } = admitted
-    this.deps.onActivity()
     const document = this.trackDocument(sender, senderFrame, {
       token: admitted.token,
       identity: { role, webContentsId, windowKey, trust },
@@ -143,7 +141,7 @@ export class BackendDocumentPortBroker {
     })
     if (!this.deps.isDesiredRunning()) {
       document.retire()
-      throw new Error('Orca is shutting down.')
+      throw new Error('Yueban IDE is shutting down.')
     }
     const { ready, child } = this.deps.acquireReady(admitted.purpose)
     if (!ready) {
@@ -162,7 +160,7 @@ export class BackendDocumentPortBroker {
       if (this.documents.get(sender.id) === document && !document.isCurrent()) {
         document.retire()
       }
-      throw new Error('The document was replaced before Orca connected.')
+      throw new Error('The document was replaced before Yueban IDE connected.')
     }
     this.deliverPort(child, document, incarnation)
     return document.token

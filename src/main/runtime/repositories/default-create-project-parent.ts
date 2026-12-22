@@ -1,3 +1,4 @@
+import { PRODUCT_HOME_DIR } from '../../../shared/yueban'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
@@ -27,5 +28,5 @@ export function getDefaultCreateProjectParent(
 }
 
 export function defaultProjectsDirectory(home: string): string {
-  return join(home, 'orca', 'projects')
+  return join(home, PRODUCT_HOME_DIR, 'projects')
 }

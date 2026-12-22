@@ -31,7 +31,6 @@ import {
 } from '../../../../shared/agent-hook-listener/transport/endpoint-publication'
 import { getManagedScript as getAntigravityScript } from '../../../antigravity/hook-script'
 import { getManagedScript as getClaudeScript } from '../../../claude/hooks/hook-script'
-import { getManagedStatusLineScript } from '../../../claude/hooks/statusline-script'
 import { getManagedScript as getCodexScript } from '../../../codex/hooks/definitions/codex-hook-script'
 import { buildCommandCodeManagedScript } from '../../../command-code/command-code-managed-script'
 import { getManagedScript as getCopilotScript } from '../../../copilot/copilot-managed-script'
@@ -183,22 +182,19 @@ describe('agent hook token auth and argv isolation', () => {
         script: string
         pathname: string
         payload: string
-        expectLaunch: boolean
         extraEnv?: Record<string, string>
       }[] = [
         {
           name: 'claude',
           script: getClaudeScript('posix', { source: 'claude', decidesPreToolUse: true }),
           pathname: '/hook/claude',
-          payload: '{"hook_event_name":"PreToolUse","tool_name":"Bash"}',
-          expectLaunch: true
+          payload: '{"hook_event_name":"PreToolUse","tool_name":"Bash"}'
         },
         {
           name: 'codex',
           script: getCodexScript('posix'),
           pathname: '/hook/codex',
-          payload: '{"hook_event_name":"Stop"}',
-          expectLaunch: true
+          payload: '{"hook_event_name":"Stop"}'
         },
         {
           name: 'muse',
@@ -206,52 +202,45 @@ describe('agent hook token auth and argv isolation', () => {
             '\n'
           ),
           pathname: '/hook/muse',
-          payload: '{"event":"Stop"}',
-          expectLaunch: true
+          payload: '{"event":"Stop"}'
         },
         {
           name: 'antigravity',
           script: getAntigravityScript('posix'),
           pathname: '/hook/antigravity',
           payload: '{"step":"1"}',
-          expectLaunch: true,
           extraEnv: { ORCA_ANTIGRAVITY_EVENT: 'Stop' }
         },
         {
           name: 'cursor',
           script: getCursorScript('posix'),
           pathname: '/hook/cursor',
-          payload: '{"event":"afterAgentResponse"}',
-          expectLaunch: true
+          payload: '{"event":"afterAgentResponse"}'
         },
         {
           name: 'gemini',
           script: getGeminiScript('posix'),
           pathname: '/hook/gemini',
-          payload: '{"hook_event_name":"AfterAgent"}',
-          expectLaunch: true
+          payload: '{"hook_event_name":"AfterAgent"}'
         },
         {
           name: 'copilot',
           script: getCopilotScript('posix'),
           pathname: '/hook/copilot',
           payload: '{"tool":"bash"}',
-          expectLaunch: true,
           extraEnv: { ORCA_COPILOT_HOOK_EVENT: 'postToolUse' }
         },
         {
           name: 'command-code',
           script: buildCommandCodeManagedScript('posix'),
           pathname: '/hook/command-code',
-          payload: '{"event":"Stop"}',
-          expectLaunch: true
+          payload: '{"event":"Stop"}'
         },
         {
           name: 'grok',
           script: getGrokManagedScript('posix'),
           pathname: '/hook/grok',
-          payload: '{"event":"Stop"}',
-          expectLaunch: true
+          payload: '{"event":"Stop"}'
         },
         {
           name: 'droid-form',
@@ -271,15 +260,7 @@ describe('agent hook token auth and argv isolation', () => {
             })
           ].join('\n'),
           pathname: '/hook/droid',
-          payload: '{"event":"Stop"}',
-          expectLaunch: true
-        },
-        {
-          name: 'statusline',
-          script: getManagedStatusLineScript('posix'),
-          pathname: '/statusline/claude',
-          payload: '{"rate_limits":{"five_hour":{"utilization":0.4}},"total_duration_ms":10000}',
-          expectLaunch: false
+          payload: '{"event":"Stop"}'
         }
       ]
 
@@ -291,9 +272,6 @@ describe('agent hook token auth and argv isolation', () => {
         for (const withEndpoint of [true, false]) {
           writeFileSync(argvLog, '')
           const before = received.length
-          if (testCase.name === 'statusline') {
-            rmSync(join(workDir, 'orca-claude-statusline-last-pane-argv-test'), { force: true })
-          }
           const runResult = await new Promise<{ code: number | null; stdout: string }>(
             (resolve) => {
               const child = spawn('/bin/sh', [scriptPath], {
@@ -331,13 +309,11 @@ describe('agent hook token auth and argv isolation', () => {
           }
           expect(req.url).toBe(testCase.pathname)
           expect(req.headers['x-orca-agent-hook-token']).toBe(SECRET_TOKEN)
-          if (testCase.expectLaunch) {
-            if (String(req.headers['content-type'] ?? '').includes('application/json')) {
-              const merged = mergeAgentHookRequestHeaders(JSON.parse(req.body), req.headers)
-              expect(merged).toMatchObject({ launchToken: SECRET_LAUNCH })
-            } else {
-              expect(new URLSearchParams(req.body).get('launchToken')).toBe(SECRET_LAUNCH)
-            }
+          if (String(req.headers['content-type'] ?? '').includes('application/json')) {
+            const merged = mergeAgentHookRequestHeaders(JSON.parse(req.body), req.headers)
+            expect(merged).toMatchObject({ launchToken: SECRET_LAUNCH })
+          } else {
+            expect(new URLSearchParams(req.body).get('launchToken')).toBe(SECRET_LAUNCH)
           }
           if (testCase.name === 'claude') {
             expect(runResult.stdout).toContain('"permissionDecision":"allow"')

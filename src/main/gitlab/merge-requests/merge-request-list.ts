@@ -16,7 +16,7 @@ import { glabExecFileAsync } from '../../git/command-runner/hosted-cli/glab-exec
 import { parseGlabJsonList, parseGlabPaginationHeader } from '../requests/glab-api-response'
 import { resolveIssueSource } from '../issues/gitlab-issue-source-resolution'
 import { encodedProject } from '../projects/project-path-encoding'
-import { readGlabViewer } from '../requests/gitlab-auth-and-rate-limit'
+import { readGlabViewer } from '../requests/gitlab-viewer'
 import { isTaskRepositoryIneligible } from '../../git/remotes/task-repository-eligibility'
 import { gitLabSearchParam } from '../requests/gitlab-search-param'
 
@@ -26,7 +26,7 @@ const INVOLVEMENT_PARAM: Record<GitLabMRInvolvement, string> = {
 }
 
 const SIGN_IN_REQUIRED_MESSAGE =
-  "GitLab isn't signed in here, so Orca can't filter merge requests by you. Run glab auth login in this environment, then refresh."
+  "GitLab isn't signed in here, so Yueban IDE can't filter merge requests by you. Run glab auth login in this environment, then refresh."
 
 class GitLabSignInRequiredError extends Error {}
 
@@ -92,7 +92,7 @@ export async function listMergeRequests(
         error: {
           type: 'unknown',
           message:
-            "Orca couldn't identify this repository's GitLab project, so it can't filter its merge requests by you."
+            "Yueban IDE couldn't identify this repository's GitLab project, so it can't filter its merge requests by you."
         }
       }
     }

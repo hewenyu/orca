@@ -1,21 +1,22 @@
-import { agentCliPolicy, type AgentCliPolicy } from '../../../shared/updater/agent-cli-update-mode'
 import type { OrcaCloudCapabilities } from '../../../shared/orca-profiles/orca-cloud-capabilities'
 import {
-  managesUpdates,
   getGoverningTeamCapabilities,
   type OrcaCloudTeamFeatureFlag
 } from '../../../shared/orca-profiles/orca-cloud-team-policy'
-import type { OrcaManagedAuthGateState } from '../../../shared/orca-profiles/orca-managed-policy'
-import { evaluateManagedAuthGate } from '../../../shared/orca-profiles/orca-managed-auth-gate'
 import type { OrcaProfileSummary } from '../../../shared/orca-profiles/orca-profiles'
-import type { OrcaCloudSession } from '../cloud-session/profile-cloud-session-store'
-import { sessionBelongsToProfile } from '../cloud-session/profile-cloud-session-identity'
-import { getManagedPolicyState } from '../managed-policy/managed-policy-state'
+import type { OrcaCloudOrgSummary } from '../../../shared/orca-profiles/orca-profiles'
+
+// Legacy plugin policy readers only need membership metadata. They hold no credentials and start no services.
+type TeamSnapshot = {
+  identity?: { userId: string; cloudProfileId: string }
+  capabilities: OrcaCloudCapabilities
+  organizations?: OrcaCloudOrgSummary[]
+}
 
 type ActiveTeamProfile = {
   root: string
   profile: OrcaProfileSummary
-  session: Pick<OrcaCloudSession, 'identity' | 'capabilities' | 'organizations'> | undefined
+  session: TeamSnapshot | undefined
   sessionRevision: number
 }
 
@@ -26,17 +27,14 @@ const listeners = new Set<() => void>()
 function getActiveCloudSession(): ActiveTeamProfile['session'] {
   const cloud = active?.profile.cloud
   const session = active?.session
-  return cloud && session && sessionBelongsToProfile(session, cloud) ? session : undefined
+  return cloud && session && (!session.identity || session.identity.userId === cloud.userId)
+    ? session
+    : undefined
 }
 
 /** The active profile's authenticated account, fenced by the session owner's clear. */
 export function getActiveOrcaSessionAccount(): string | null {
   return getActiveCloudSession() ? (active?.profile.cloud?.userId ?? null) : null
-}
-
-/** The active profile's signed-in account, current on every index write; its session may still load. */
-export function getActiveOrcaProfileAccount(): string | null {
-  return active?.profile.cloud?.userId ?? null
 }
 
 export function getActiveTeamCapabilities(): OrcaCloudCapabilities | undefined {
@@ -83,76 +81,13 @@ export function getActiveTeamProfileScope():
   return undefined
 }
 
-export function getActiveAgentCliPolicy(): AgentCliPolicy {
-  const cloud = active?.profile.cloud
-  const session = getActiveCloudSession()
-  if (
-    cloud &&
-    session &&
-    getActivePolicyRefreshState() === 'governed' &&
-    session.identity?.cloudProfileId !== cloud.cloudProfileId
-  ) {
-    return 'pending'
-  }
-  const policy = agentCliPolicy({
-    cloud,
-    state: session ? 'connected' : 'reconnect-required',
-    capabilities: session?.capabilities
-  })
-  return policy === 'auto' && managesUpdates(getActiveTeamCapabilities()?.teamPolicy)
-    ? 'pending'
-    : policy
-}
-
-let fence = { cloudIdentity: '', policyGeneration: 0 }
-export function captureAgentCliPolicy() {
-  return fence
-}
-
-function authorization() {
-  return [
-    getActivePolicyRefreshState(),
-    getActiveAgentCliPolicy(),
-    managesUpdates(getActiveTeamCapabilities()?.teamPolicy),
-    isActiveManagedAuthBlocked()
-  ].join(':')
-}
-
-let publishedAuthorization = ''
-export function checkTeamPolicyExpiry(): void {
-  if (publishedAuthorization !== authorization()) {
-    publishChange(publishedAuthorization)
-  }
-}
-
-function publishChange(previous: string, reset = false) {
-  const next = authorization()
-  const cloud = active?.profile.cloud
-  const cloudIdentity = JSON.stringify([
-    active?.root,
-    active?.profile.id,
-    cloud?.userId,
-    cloud?.cloudProfileId
-  ])
-  if (
-    reset ||
-    cloudIdentity !== fence.cloudIdentity ||
-    previous !== next ||
-    publishedAuthorization !== next
-  ) {
-    fence = { cloudIdentity, policyGeneration: fence.policyGeneration + 1 }
-  }
-  publishedAuthorization = next
-  notify()
-}
-
 export function initializeActiveTeamProfile(
   root: string,
   profile: OrcaProfileSummary
-): (session: OrcaCloudSession | undefined) => void {
+): (session: TeamSnapshot | undefined) => void {
   const candidate: ActiveTeamProfile = { root, profile, session: undefined, sessionRevision: 0 }
   active = candidate
-  publishChange('', true)
+  notify()
   return (session) => {
     if (active === candidate && candidate.sessionRevision === 0) {
       observeActiveTeamSession(root, profile.id, session)
@@ -164,24 +99,22 @@ export function observeActiveTeamProfile(root: string, profile: OrcaProfileSumma
   if (active?.root !== root) {
     return
   }
-  const previous = authorization()
   if (active.profile.id !== profile.id) {
     active = { root, profile, session: undefined, sessionRevision: 0 }
   } else {
     active.profile = profile
   }
-  publishChange(previous)
+  notify()
 }
 
 export function observeActiveTeamSession(
   root: string,
   profileId: string,
-  session: OrcaCloudSession | undefined
+  session: TeamSnapshot | undefined
 ): void {
   if (active?.root !== root || active.profile.id !== profileId) {
     return
   }
-  const previous = authorization()
   active.session = session
     ? {
         identity: session.identity,
@@ -190,7 +123,7 @@ export function observeActiveTeamSession(
       }
     : undefined
   active.sessionRevision++
-  publishChange(previous, !session)
+  notify()
 }
 
 function notify(): void {
@@ -213,46 +146,7 @@ export function onTeamCapabilitiesInvalidated(listener: () => void): () => void 
   }
 }
 
-export function getActiveManagedAuthGate(now = Date.now()): OrcaManagedAuthGateState | undefined {
-  const loadState = getManagedPolicyState()
-  if (loadState.status === 'none') {
-    return undefined
-  }
-  const session = getActiveCloudSession()
-  const cloud = active?.profile.cloud
-  return evaluateManagedAuthGate(
-    loadState,
-    {
-      state: cloud && session ? 'connected' : cloud ? 'reconnect-required' : 'local',
-      cloud,
-      organizations: session?.organizations,
-      capabilities: session?.capabilities
-    },
-    now
-  )
-}
-
-export function isActiveManagedAuthBlocked(now = Date.now()): boolean {
-  return getActiveManagedAuthGate(now)?.blocked === true
-}
-
-/** Epoch ms when the active managed session's offline grace window expires, if currently unblocked. */
-export function getActiveManagedOfflineGraceExpiryAt(now = Date.now()): number | undefined {
-  const gate = getActiveManagedAuthGate(now)
-  if (!gate || gate.blocked) {
-    return undefined
-  }
-  const refreshedAt = getActiveCloudSession()?.capabilities?.refreshedAt
-  if (typeof refreshedAt !== 'number' || !Number.isFinite(refreshedAt)) {
-    return undefined
-  }
-  return refreshedAt + gate.offlineGraceHours * 60 * 60 * 1000
-}
-
 export function isTeamFeatureBlocked(flag: OrcaCloudTeamFeatureFlag): boolean {
-  if (isActiveManagedAuthBlocked()) {
-    return true
-  }
   return getActiveTeamCapabilities()?.flags[flag] === false
 }
 

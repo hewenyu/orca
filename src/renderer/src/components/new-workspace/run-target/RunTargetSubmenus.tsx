@@ -278,11 +278,11 @@ export function AddHostSubmenuRow({
               icon={<Cloud className="size-3.5 shrink-0 text-muted-foreground" />}
               label={t(
                 'auto.components.NewWorkspaceComposerCard.addRemoteOrcaServer',
-                'Add Remote Orca Server'
+                'Add Remote Yueban IDE Server'
               )}
               detail={t(
                 'auto.components.NewWorkspaceComposerCard.addRemoteOrcaServerHint',
-                'Orca on another computer'
+                'Yueban IDE on another computer'
               )}
               armed={hoveredKey === 'remote'}
               current={false}

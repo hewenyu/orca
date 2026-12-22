@@ -1,8 +1,8 @@
 import { resolveWorkItemSourceRow } from './work-item-source-selection'
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
-import { getJiraIssueSearchQuery } from '../../../../../shared/new-workspace/smart-workspace-source-results'
+import { isBlockingJiraUrlIntent } from '../../../../../shared/new-workspace/smart-workspace-source-results'
 import { isSmartWorkspaceSourceQueryWithinLimit } from '../../../../../shared/new-workspace/smart-workspace-source-query'
 import { parseBoundedSmartWorkspaceLinearIssueUrlIntent } from '../../../../../shared/new-workspace/smart-workspace-linear-intent'
 import {
@@ -17,7 +17,6 @@ import { useWorkItemSourcePresentation } from './use-work-item-source-presentati
 import { useSmartWorkspaceSecondarySearches } from './use-smart-workspace-secondary-searches'
 
 export function useWorkItemSourceSearch({
-  jiraSourceContext = null,
   disabled = false,
   textOnly = false,
   branchesEnabled = true,
@@ -30,7 +29,6 @@ export function useWorkItemSourceSearch({
   useUiLanguageRevision()
   const normalizedProps: NormalizedWorkItemSourceSearchProps = {
     ...props,
-    jiraSourceContext,
     disabled,
     textOnly,
     branchesEnabled,
@@ -60,56 +58,22 @@ export function useWorkItemSourceSearch({
     }
     return names
   }, [repoWorktrees, detectedRepoWorktrees])
-  const { linearLoading, setLinearUrlLoadingFeedbackQuery } = foundation
-  const linearUrlIntent = useMemo(
-    () => parseBoundedSmartWorkspaceLinearIssueUrlIntent(foundation.value),
-    [foundation.value]
-  )
-  const linearUrlIntentOwnsInput =
-    linearUrlIntent !== null && (foundation.mode === 'smart' || foundation.mode === 'linear')
-  const linearQuery = linearUrlIntentOwnsInput ? foundation.value : foundation.debouncedQuery
+  // Never forward a pasted private issue URL to a different CLI's text search.
+  const otherIssueUrl = (input: string) =>
+    isBlockingJiraUrlIntent('smart', input) ||
+    parseBoundedSmartWorkspaceLinearIssueUrlIntent(input) !== null
+  const skipSearch = otherIssueUrl(foundation.value) || otherIssueUrl(foundation.debouncedQuery)
   const sourceQueryWithinLimit = useMemo(
     () => isSmartWorkspaceSourceQueryWithinLimit(foundation.debouncedQuery),
     [foundation.debouncedQuery]
   )
-  const linearQueryWithinLimit = useMemo(
-    () => isSmartWorkspaceSourceQueryWithinLimit(linearQuery),
-    [linearQuery]
-  )
-  useEffect(() => {
-    if (!linearUrlIntentOwnsInput || !linearLoading) {
-      setLinearUrlLoadingFeedbackQuery(null)
-      return
-    }
-    setLinearUrlLoadingFeedbackQuery(null)
-    const timer = window.setTimeout(() => setLinearUrlLoadingFeedbackQuery(linearQuery), 200)
-    return () => window.clearTimeout(timer)
-  }, [linearLoading, setLinearUrlLoadingFeedbackQuery, linearQuery, linearUrlIntentOwnsInput])
   const shouldQueryGithub =
     sourceQueryWithinLimit &&
     !repoBackedSourcesDisabled &&
-    !foundation.jiraSource.intent &&
-    !linearUrlIntentOwnsInput &&
+    !skipSearch &&
     !textOnly &&
     foundation.repoBackedSearchTargets.length > 0 &&
     (foundation.mode === 'smart' || foundation.mode === 'github')
-  const shouldQueryLinear =
-    linearQueryWithinLimit &&
-    !foundation.jiraSource.intent &&
-    !textOnly &&
-    foundation.linearAvailable &&
-    (foundation.mode === 'smart' || foundation.mode === 'linear')
-  const jiraSearchQuery =
-    foundation.mode === 'jira' && !foundation.jiraSource.intent && sourceQueryWithinLimit
-      ? getJiraIssueSearchQuery(foundation.debouncedQuery)
-      : null
-  const shouldQueryJira =
-    !disabled &&
-    !textOnly &&
-    foundation.jiraSourceConnected &&
-    jiraSourceContext !== null &&
-    jiraSearchQuery !== null
-
   useSmartWorkspaceGithubSearch({
     foundation,
     sourceQueryWithinLimit,
@@ -118,18 +82,12 @@ export function useWorkItemSourceSearch({
   useSmartWorkspaceSecondarySearches({
     foundation,
     excludedBranchCount: excludedBranchNames.size,
-    shouldQueryLinear,
-    linearQuery,
-    linearUrlIntent,
-    linearUrlIntentOwnsInput,
-    shouldQueryJira,
-    jiraSearchQuery
+    skipSearch
   })
   const shouldQueryGitlab =
     sourceQueryWithinLimit &&
     !repoBackedSourcesDisabled &&
-    !foundation.jiraSource.intent &&
-    !linearUrlIntentOwnsInput &&
+    !skipSearch &&
     !textOnly &&
     foundation.gitlabSourceAvailable &&
     foundation.repoBackedSearchTargets.length > 0 &&
@@ -140,37 +98,20 @@ export function useWorkItemSourceSearch({
     shouldQueryGitlab
   })
   const presentation = useWorkItemSourcePresentation(foundation, {
-    excludedBranchNames,
-    linearUrlIntent,
-    linearUrlIntentOwnsInput,
-    linearQuery
+    excludedBranchNames
   })
   const resolveRow = useCallback(
     (row: (typeof presentation.rows)[number]) =>
-      resolveWorkItemSourceRow(
-        row,
-        {
-          github: foundation.githubSourceContext,
-          gitlab: foundation.gitlabSourceContext ?? null,
-          linear: foundation.linearSourceContext,
-          jira: foundation.jiraSource.boundSourceContext ?? foundation.jiraSourceContext
-        },
-        foundation.jiraConnectionStatus?.sites
-      ),
-    [
-      foundation.githubSourceContext,
-      foundation.gitlabSourceContext,
-      foundation.linearSourceContext,
-      foundation.jiraSource.boundSourceContext,
-      foundation.jiraSourceContext,
-      foundation.jiraConnectionStatus?.sites
-    ]
+      resolveWorkItemSourceRow(row, {
+        github: foundation.githubSourceContext,
+        gitlab: foundation.gitlabSourceContext ?? null
+      }),
+    [foundation.githubSourceContext, foundation.gitlabSourceContext]
   )
   return {
     ...foundation,
     ...presentation,
-    resolveRow,
-    linearStatusId: foundation.linearStatusId
+    resolveRow
   }
 }
 

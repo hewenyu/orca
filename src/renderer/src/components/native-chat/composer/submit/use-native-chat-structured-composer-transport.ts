@@ -1,7 +1,3 @@
-import { openNativeChatAccountUsageModal } from '@/components/native-chat/usage/native-chat-account-usage-modal'
-import { useNativeChatMcpTray } from '@/components/native-chat/mcp/use-native-chat-mcp-tray'
-import { useStructuredAgentSessionHostCapabilityState } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
-import { AGENT_SESSION_MCP_RUNTIME_CAPABILITY } from '../../../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { useMemo, type Dispatch, type SetStateAction } from 'react'
 import { dispatchStructuredAgentSessionComposerCommand } from '../../../../../../shared/agent-session/view/structured-agent-session-composer'
 import { localizeStructuredComposerOutcome } from '@/components/native-chat/composer/submit/structured-composer-command-error-text'
@@ -126,16 +122,6 @@ export function useNativeChatStructuredComposerTransport(args: {
     props.agent,
     controller.acceptsImages
   )
-  // The local runtime is this build; a paired host must say it answers agentSession.mcp.
-  const remoteManagesMcp =
-    useStructuredAgentSessionHostCapabilityState(
-      props.target.kind === 'local' ? null : props.target,
-      AGENT_SESSION_MCP_RUNTIME_CAPABILITY
-    ) === 'supported'
-  const managesMcp =
-    hostAgent?.capabilities.mcpServers === true &&
-    (props.target.kind === 'local' || remoteManagesMcp)
-  const mcpTray = useNativeChatMcpTray(props.sessionId, props.isVisible)
   const { fork, sideChat } = forks
   // Turned off while one shows: the read restarts without asking, and this hides what it held.
   const showsPromptSuggestions = useAppStoreKey('settings', (settings) =>
@@ -143,9 +129,6 @@ export function useNativeChatStructuredComposerTransport(args: {
   )
   return useMemo((): NativeChatStructuredComposerTransport => {
     const threadGoal = controller.threadGoal
-    const mcpPanel = managesMcp
-      ? { ...mcpTray, agent: props.agent, agentLabel: structuredAgentLabel(props.agent) }
-      : undefined
     // A held host takes no turn; pausing or clearing a goal starts none.
     const changeThreadGoal = threadGoal?.hostChanges
       ? (change: AgentSessionThreadGoalChange): Promise<AgentSessionThreadGoalOutcome> =>
@@ -156,18 +139,6 @@ export function useNativeChatStructuredComposerTransport(args: {
             : Promise.resolve('refused')
       : null
     return {
-      accountUsage:
-        controller.accountUsage === true
-          ? {
-              open: () =>
-                openNativeChatAccountUsageModal({
-                  provider: props.agent,
-                  sessionId: props.sessionId,
-                  target: props.target
-                })
-            }
-          : undefined,
-      mcpPanel,
       fork: nativeChatForkCommand({ fork, sideChat }, controller.isWorking, props.agent),
       capturePresentation: controller.capturePresentation,
       ...(sideChat ? { sideChat } : {}),
@@ -219,8 +190,7 @@ export function useNativeChatStructuredComposerTransport(args: {
                   changeThreadGoal: async (change: AgentSessionThreadGoalChange) =>
                     (await changeThreadGoal(change)) === 'accepted'
                 }
-              : {}),
-            ...(mcpPanel ? { openMcpPanel: mcpPanel.open } : {})
+              : {})
           },
           onSent,
           options
@@ -267,8 +237,6 @@ export function useNativeChatStructuredComposerTransport(args: {
   }, [
     acceptsImages,
     controller,
-    managesMcp,
-    mcpTray,
     fork,
     sideChat,
     worktreeId,

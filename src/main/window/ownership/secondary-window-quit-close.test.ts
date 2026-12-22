@@ -29,9 +29,6 @@ const mocks = await vi.hoisted(async () => {
       mark: vi.fn(),
       matches: vi.fn(() => false)
     },
-    updaterFlags: {
-      nativeUpdateInstallUnderWay: false
-    },
     systemSessionEnding: {
       value: false
     }
@@ -133,9 +130,6 @@ vi.mock('../../startup/main-process-state', () => ({
   }
 }))
 
-vi.mock('../../startup/cloud-startup/cloud-lifecycle', () => ({
-  fenceMainProcessCloudOnQuit: vi.fn()
-}))
 vi.mock('../../core-desktop/desktop-core-quit-fence', () => ({
   fenceDesktopCore: vi.fn()
 }))
@@ -156,16 +150,8 @@ vi.mock('../../macos-permissions/macos-tcc-prompt-notice', () => ({
   stopTccPromptNotice: vi.fn()
 }))
 vi.mock('../../startup/configure-process', () => ({ isDevParentShutdownRequested: () => false }))
-vi.mock('../../updater/updater-service-slot', () => ({
-  applyTeamPolicyBeforeQuit: vi.fn(),
-  isQuittingForUpdate: () => mocks.updaterFlags.nativeUpdateInstallUnderWay,
-  isNativeUpdateInstallUnderWay: () => mocks.updaterFlags.nativeUpdateInstallUnderWay
-}))
 vi.mock('../../crash-reporting/process-exits/expected-teardown-state', () => ({
   isSystemSessionEnding: () => mocks.systemSessionEnding.value
-}))
-vi.mock('../../updater/updater-lifecycle-diagnostics', () => ({
-  recordUpdaterLifecycle: vi.fn()
 }))
 vi.mock('../../i18n/main-i18n', () => ({
   translateMain: (_key: string, fallback: string) => fallback
@@ -217,7 +203,6 @@ describe('secondary full window quit and cancel lifecycle', () => {
     mocks.app.removeAllListeners()
     mocks.ipcMain.removeAllListeners()
     mocks.fakeWindows.length = 0
-    mocks.updaterFlags.nativeUpdateInstallUnderWay = false
     mocks.systemSessionEnding.value = false
     mainProcessState.isQuitting = false
     quitAttemptCoordinator.resetForTests()
@@ -573,25 +558,14 @@ describe('secondary full window quit and cancel lifecycle', () => {
   it('does not thaw global quit state on secondary will-prevent-unload outside an active cancelable quit', () => {
     const sec = openSecondary('win-sec-gated')
 
-    // Case 1: unrelated unload while not quitting (e.g. installer-owned freeze or Windows session-end).
+    // Unrelated unload while not quitting.
     sec.webContents.emit('will-prevent-unload')
     expect(mocks.appWindowList.resumeAfterQuitAborted).not.toHaveBeenCalled()
     expect(mocks.windowOwnership.resumeAfterQuitAborted).not.toHaveBeenCalled()
     expect(mocks.store.resumeAfterQuitAborted).not.toHaveBeenCalled()
     expect(sec.webContents.sent.some((m) => m.channel === 'window:unload-prevented')).toBe(true)
 
-    // Case 2: committed native update install (before-quit fires with isNativeUpdateInstallUnderWay === true).
-    mocks.updaterFlags.nativeUpdateInstallUnderWay = true
-    triggerBeforeQuit()
-    expect(mainProcessState.isQuitting).toBe(true)
-    sec.webContents.emit('will-prevent-unload')
-    expect(mainProcessState.isQuitting).toBe(true)
-    expect(mocks.appWindowList.resumeAfterQuitAborted).not.toHaveBeenCalled()
-    expect(mocks.windowOwnership.resumeAfterQuitAborted).not.toHaveBeenCalled()
-    expect(mocks.store.resumeAfterQuitAborted).not.toHaveBeenCalled()
-
-    // Case 3: Windows system session end (non-cancelable shutdown).
-    mocks.updaterFlags.nativeUpdateInstallUnderWay = false
+    // Windows session end cannot be vetoed.
     mocks.systemSessionEnding.value = true
     mainProcessState.isQuitting = false
     triggerBeforeQuit()

@@ -14,7 +14,7 @@ import { ghExecFileAsync } from '../../git/command-runner/hosted-cli/gh-exec-fil
 import { acquire, release } from '../execution/github-operation-slots'
 import { classifyListIssuesError } from '../api/gh-error-classification'
 import { revalidateGitHubRestJson } from '../api/github-rest-revalidation'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../api/rate-limit'
+import { repositoryRateLimitGuard } from '../api/rate-limit'
 
 // Keep successful-empty and failed listings distinguishable; fallback toasts belong to the Tasks envelope.
 export type IssueListResult = {
@@ -62,7 +62,6 @@ export async function getIssue(
       ['issue', 'view', String(issueNumber), '--json', 'number,title,state,url,labels,body'],
       ghOptions
     )
-    noteRepositoryRateLimitSpend(null, 'graphql', 1, ghOptions)
     const data = JSON.parse(stdout)
     return mapIssueInfo(data)
   } catch {
@@ -126,7 +125,6 @@ export async function listIssues(
         ],
         ghOptions
       )
-      noteRepositoryRateLimitSpend(ownerRepo, 'core', 1, ghOptions)
       const data = JSON.parse(stdout) as Record<string, unknown>[]
       // GitHub REST issues includes PRs; exclude them from this issue-only result.
       return {
@@ -140,7 +138,6 @@ export async function listIssues(
       ['issue', 'list', '--json', 'number,title,state,url,labels', '--limit', String(limit)],
       ghOptions
     )
-    noteRepositoryRateLimitSpend(null, 'graphql', 1, ghOptions)
     const data = JSON.parse(stdout) as unknown[]
     return {
       items: data.map((d) => mapIssueInfo(d as Parameters<typeof mapIssueInfo>[0]))

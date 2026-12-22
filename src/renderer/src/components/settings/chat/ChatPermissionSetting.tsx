@@ -6,7 +6,7 @@ import {
 } from '../../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import { agentChatPermissionModes } from '../../../../../shared/agent-launch/permissions/agent-chat-permission-support'
 import { TUI_AGENT_DISPLAY_NAMES } from '../../../../../shared/agent-launch/catalog/tui-agent-display-names'
-import { PERMISSION_CHOICE_AGENTS } from '../../../../../shared/agent-launch/permissions/tui-agent-permission-choice'
+import { LOCAL_PERMISSION_CHOICE_AGENTS } from '../../../../../shared/agent-launch/permissions/tui-agent-permission-choice'
 import { Button } from '../../ui/button'
 import { NativeChatPermissionModePicker } from '../../native-chat/session/options/controls/NativeChatPermissionModePicker'
 import { nativeChatPermissionModeLabel } from '../../native-chat/session/options/controls/native-chat-permission-mode-labels'
@@ -36,7 +36,7 @@ export function ChatPermissionSetting({
     return null
   }
   const entry = getChatPermissionSearchEntry(supported)
-  const agents = PERMISSION_CHOICE_AGENTS.filter((agent) => agentChatPermissionModes(agent))
+  const agents = LOCAL_PERMISSION_CHOICE_AGENTS.filter((agent) => agentChatPermissionModes(agent))
   return (
     <SearchableSetting
       {...entry}

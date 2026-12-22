@@ -21,7 +21,6 @@ import {
 import { KeptProviderRelayUnreachableError } from '../../provider-relay/provider-relay-kept-rebind'
 import { listProviderRelayInstance } from '../../provider-relay/provider-relay-launch-inventory'
 import { providerRelayLaunchClaimed } from '../../provider-relay/provider-relay-shared-agents'
-import { AgyAccountSelection } from '../../antigravity/agy-account-selection'
 import {
   ACP_KEPT_TEMP_OWNER_FILE,
   acpKeptTempRoot,
@@ -443,9 +442,7 @@ describe('acp-shared-server-relay', () => {
     })
     installRoute([daemon.client])
 
-    const selection = new AgyAccountSelection()
-    selection.note({ selectedAccountId: 'acct-1', accounts: [{ id: 'acct-1', email: null }] })
-    const gate = new AcpLaunchGate('Antigravity', selection.started)
+    const gate = new AcpLaunchGate('Antigravity')
     const pool = newPool()
     const openerAbort = new AbortController()
     const entered = gate.enter(openerAbort.signal)
@@ -620,19 +617,13 @@ describe('acp-shared-server-relay', () => {
     expect(lease.exited).toBe(true)
     expect(daemon.listCalls).toHaveLength(0)
 
-    // 5B: repeated abandon/recover cycles return both AcpLaunchGate and AgyAccountSelection to baseline.
-    const selection = new AgyAccountSelection()
-    selection.note({
-      selectedAccountId: 'acct-1',
-      accounts: [
-        { id: 'acct-1', email: null },
-        { id: 'acct-2', email: null }
-      ]
-    })
-    const gate = new AcpLaunchGate('Antigravity', selection.started)
-    let oldLoginsGoneCount = 0
-    selection.onOldLoginsGone(() => {
-      oldLoginsGoneCount += 1
+    // A failed open must not leak retained processes after the relay recovers.
+    let retained = 0
+    const gate = new AcpLaunchGate('Antigravity', (connection) => {
+      retained++
+      connection.onExit(() => {
+        retained--
+      })
     })
     for (let i = 0; i < 12; i += 1) {
       const cyclePool = new AcpSharedServerPool({ relayOwnership: true })
@@ -654,15 +645,7 @@ describe('acp-shared-server-relay', () => {
       ).toBeTruthy()
       await cyclePool.closeAll()
     }
-    selection.note({
-      selectedAccountId: 'acct-2',
-      accounts: [
-        { id: 'acct-1', email: null },
-        { id: 'acct-2', email: null }
-      ]
-    })
-    selection.track('acct-1')()
-    expect(oldLoginsGoneCount).toBe(1)
+    expect(retained).toBe(0)
     await expect(
       gate.run(
         async () => {},

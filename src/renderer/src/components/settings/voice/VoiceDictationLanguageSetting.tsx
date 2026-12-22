@@ -9,7 +9,6 @@ import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translat
 import { languageDisplayName, uiCollator } from '@/i18n/ui-intl-formatters'
 import { SettingsRow } from '../form-controls/SettingsFormControls'
 import { SettingsSearchableSelect } from '../form-controls/SettingsSearchableSelect'
-import { speechModelLabel } from './speech-model-label'
 import { VOICE_SETTING_ANCHORS } from './voice-pane-search'
 
 // Intl formatter caches key on option identity, so this must be a module constant.
@@ -23,7 +22,7 @@ function describeLanguageSetting(
   intlLocale?: string
 ): string {
   if (model && modelIgnoresLanguage) {
-    const label = speechModelLabel(model, t)
+    const label = model.label
     // Models without a language hint either know one language or work out which of theirs you speak.
     return model.languages.length === 1
       ? t(
@@ -41,7 +40,7 @@ function describeLanguageSetting(
     return t(
       'components.settings.voice.dictationLanguage.unsupported',
       "{{model}} doesn't support {{language}}, so it detects the language itself.",
-      { model: speechModelLabel(model, t), language: languageDisplayName(language, intlLocale) }
+      { model: model.label, language: languageDisplayName(language, intlLocale) }
     )
   }
   return t(

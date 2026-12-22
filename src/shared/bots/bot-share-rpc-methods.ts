@@ -60,17 +60,9 @@ export const SHARE_BY_BOT_FOLDER: BotShareMethodAccess = {
 
 /** The methods that name nothing: each needs its view in `botShareScopedView`, or the build fails. */
 export const BOT_SHARE_SCOPED_METHODS = [
-  'bots.list',
-  'bots.roster',
-  'bots.chats.own',
-  'bots.agentChoices',
   'agentSession.subscribeStatus',
   'agentSession.subscribeTurnCompletions',
-  'status.get',
-  'bots.linear.state',
-  'bots.github.state',
-  'bots.discord.state',
-  'google.status'
+  'status.get'
 ] as const
 export type BotShareScopedMethod = (typeof BOT_SHARE_SCOPED_METHODS)[number]
 export const SHARE_SCOPED: BotShareMethodAccess = { kind: 'scoped' }

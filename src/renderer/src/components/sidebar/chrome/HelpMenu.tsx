@@ -6,32 +6,39 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import {
-  useHelpMenuController,
-  type HelpMenuController,
-  type SetupMilestones
-} from './help-menu-controller'
+import { BookOpen, ExternalLink, Keyboard, RotateCw } from 'lucide-react'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
+import { appStoreActions } from '@/store/actions'
+import { useMountedRef } from '@/hooks/useMountedRef'
+import { restartOrcaFromUi } from '@/lib/app-restart/restart-orca-from-ui'
+import { openHelpLink } from './help-link-open'
+import { PROJECT_GUIDE_URL } from '../../../../../shared/yueban'
 
-/** Help's dropdown around an existing controller; the controller's owner renders `controller.dialog` once. */
-export function HelpMenuView({
-  controller,
+export function HelpMenu({
   trigger,
   side,
   align
 }: {
-  controller: HelpMenuController
   trigger: React.ReactElement
   side: 'top' | 'right'
   align: 'start' | 'end'
 }): React.JSX.Element {
   const t = useTranslate()
-  const [menuOpen, setMenuOpen] = useState(false)
-  const handleOpenChange = (open: boolean): void => {
-    controller.handleMenuOpenChange(open)
-    setMenuOpen(open)
+  const [restarting, setRestarting] = useState(false)
+  const mountedRef = useMountedRef()
+  const restart = (): void => {
+    if (restarting) {
+      return
+    }
+    setRestarting(true)
+    restartOrcaFromUi(t, {
+      canReport: () => mountedRef.current,
+      onFailed: () => setRestarting(false)
+    })
   }
+
   return (
-    <DropdownMenu modal={false} open={menuOpen} onOpenChange={handleOpenChange}>
+    <DropdownMenu modal={false}>
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
@@ -41,29 +48,26 @@ export function HelpMenuView({
         </TooltipContent>
       </Tooltip>
       <DropdownMenuContent side={side} align={align} sideOffset={8} className="w-52">
-        {controller.items}
+        <DropdownMenuItem
+          onSelect={() => {
+            appStoreActions.openSettingsTarget({ pane: 'shortcuts', repoId: null })
+            appStoreActions.openSettingsPage()
+          }}
+        >
+          <Keyboard className="size-3.5" />
+          {t('auto.components.sidebar.SidebarSettingsHelpMenu.e565171a7c', 'Keyboard Shortcuts')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => openHelpLink(PROJECT_GUIDE_URL)}>
+          <BookOpen className="size-3.5" />
+          {t('yueban.guide', 'Getting started')}
+          <ExternalLink className="ml-auto size-3 text-muted-foreground" />
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={restart} disabled={restarting}>
+          <RotateCw className="size-3.5" />
+          {t('yueban.restart', 'Restart Yueban IDE')}
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
-}
-
-/** Help dropdown with its own controller (the list toolbar's Help). */
-export function HelpMenu({
-  trigger,
-  side,
-  align,
-  milestones
-}: {
-  trigger: React.ReactElement
-  side: 'top' | 'right'
-  align: 'start' | 'end'
-  milestones: SetupMilestones | null
-}): React.JSX.Element {
-  const controller = useHelpMenuController(milestones)
-  return (
-    <>
-      <HelpMenuView controller={controller} trigger={trigger} side={side} align={align} />
-      {controller.dialog}
-    </>
   )
 }

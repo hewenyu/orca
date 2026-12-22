@@ -7,9 +7,6 @@ import {
   hydrateShellPath,
   mergePathSegments
 } from '../startup/shell-environment/hydrate-shell-path'
-import { getAzureDevOpsAuthStatus } from '../azure-devops/client'
-import { getBitbucketAuthStatus } from '../bitbucket/client'
-import { getGiteaAuthStatus } from '../gitea/client'
 import { _resetKnownHostsCache } from '../gitlab/projects/gitlab-known-host-probe'
 import type { WslPreflightTarget } from '../ipc/preflight/preflight-wsl-agent-detection'
 import {
@@ -18,12 +15,6 @@ import {
   type PreflightRuntimeContext
 } from '../ipc/preflight/preflight-runtime-target'
 import { defaultWslCliDistroAsync } from '../git/command-runner/host-routing/wsl-command-resolution'
-import {
-  isGhAuthenticated,
-  isGlabAuthenticated,
-  probeGhAuthentication
-} from './hosted-cli-auth-probe'
-
 export type { PreflightRuntimeContext }
 import { refreshAgentCommandSearchPath } from '../ipc/command-path/agent-detection-shell-path'
 import { isCliSelectionStale } from '../ipc/command-path/command-path-resolver'
@@ -53,7 +44,10 @@ export {
   detectInstalledAgentsWithShellPathHydration
 } from './installed-agent-detection'
 
-import type { PreflightStatus, ProviderCliStatus } from './preflight-status'
+import type {
+  PreflightStatus,
+  ProviderCliStatus
+} from '../../shared/agent-launch/installation/preflight-status'
 export type { PreflightStatus }
 
 export { detectRemoteWindowsTerminalCapabilities }
@@ -89,11 +83,8 @@ export function _resetPreflightCache(): void {
   preflightCacheEpoch += 1
 }
 
-/** A CLI verdict and, on the local path, the exact copy that produced it. */
 type CommandRuntime = {
   installed: boolean
-  wslTarget?: WslPreflightTarget
-  binary?: string
   absent?: boolean
 }
 
@@ -103,14 +94,11 @@ async function detectCommandRuntime(
 ): Promise<CommandRuntime> {
   const wslTarget = getPreflightWslTarget(context)
   if (wslTarget) {
-    return (await isCommandAvailable(command, wslTarget))
-      ? { installed: true, wslTarget }
-      : { installed: false }
+    return { installed: await isCommandAvailable(command, wslTarget) }
   }
-  // Pin auth to the copy that passed --version, so PATH cannot select the dead shim again.
   const probe = await findRunnableLocalCommand(command, { terminationBarrier: command !== 'git' })
   return probe.status === 'available'
-    ? { installed: true, binary: probe.binary }
+    ? { installed: true }
     : { installed: false, absent: probe.status === 'absent' }
 }
 
@@ -161,21 +149,16 @@ export async function refreshShellPathAndDetectAgents(
 
 async function readProviderCliStatus(
   command: 'gh' | 'glab',
-  isAuthenticated: (probe: CommandRuntime) => ReturnType<typeof probeGhAuthentication>,
   context: PreflightRuntimeContext | undefined,
   previous: ProviderCliStatus | undefined
 ): Promise<{ status: ProviderCliStatus; absent?: boolean }> {
-  // A refreshed PATH can invalidate the selected executable for a signed-in CLI.
-  if (previous?.authenticated && (process.platform === 'win32' || !isCliSelectionStale(command))) {
+  // A refreshed PATH can invalidate the selected executable.
+  if (previous?.installed && (process.platform === 'win32' || !isCliSelectionStale(command))) {
     return { status: previous }
   }
   const probe = await detectCommandRuntime(command, context)
-  const auth = probe.installed && (await isAuthenticated(probe))
   return {
-    status: {
-      installed: probe.installed,
-      ...(typeof auth === 'boolean' ? { authenticated: auth } : auth)
-    },
+    status: { installed: probe.installed },
     absent: probe.absent
   }
 }
@@ -258,11 +241,11 @@ async function readPreflightStatus(
           MAX_WSL_PREFLIGHT_DISTRO_ENTRIES
         )
       } else {
-        // Installation and sign-in can change outside Orca while the host stays up.
+        // Recheck missing binaries after the user installs a CLI.
         cachedLocal = {
           result,
           expiresAt:
-            result.gh.authenticated && result.glab?.authenticated
+            result.gh.installed && result.glab?.installed
               ? Infinity
               : Date.now() + LOCAL_UNREADY_PREFLIGHT_TTL_MS
         }
@@ -293,39 +276,20 @@ async function executePreflightCheck(
   await refreshAgentCommandSearchPath(force || (retryUnavailableCli && 'if-idle'), context)
 
   if (force) {
-    // Refresh GitLab host discovery too, or self-hosted login stays invisible until relaunch.
+    // Re-read any self-hosted GitLab configuration.
     _resetKnownHostsCache()
   }
 
-  const previousGhAuthenticated = wslTarget
-    ? cachedByWslDistro.get(preflightCacheKey(wslTarget))?.result.gh.authenticated
-    : cachedLocal?.result.gh.authenticated
-
-  // Preserve unrelated integration results on an automatic retry.
-  const [git, gh, glab, bitbucket, azureDevOps, gitea] = await Promise.all([
+  // CLI discovery must never check accounts or read credentials on startup.
+  const [git, gh, glab] = await Promise.all([
     previousLocalStatus?.git ?? detectCommandRuntime('git', context),
-    readProviderCliStatus(
-      'gh',
-      (probe) =>
-        probe.wslTarget
-          ? probeGhAuthentication(probe, previousGhAuthenticated)
-          : isGhAuthenticated(probe, previousGhAuthenticated),
-      context,
-      previousLocalStatus?.gh
-    ),
-    readProviderCliStatus('glab', isGlabAuthenticated, context, previousLocalStatus?.glab),
-    previousLocalStatus ? previousLocalStatus.bitbucket : getBitbucketAuthStatus(),
-    previousLocalStatus ? previousLocalStatus.azureDevOps : getAzureDevOpsAuthStatus(),
-    previousLocalStatus ? previousLocalStatus.gitea : getGiteaAuthStatus()
+    readProviderCliStatus('gh', context, previousLocalStatus?.gh),
+    readProviderCliStatus('glab', context, previousLocalStatus?.glab)
   ])
-
   const status = {
     git: { installed: git.installed },
     gh: gh.status,
-    glab: glab.status,
-    bitbucket,
-    azureDevOps,
-    gitea
+    glab: glab.status
   }
   if (gh.absent || glab.absent) {
     nativeAbsentClis.set(status, { gh: gh.absent === true, glab: glab.absent === true })

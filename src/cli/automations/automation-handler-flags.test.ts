@@ -1,14 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RuntimeClient } from '../runtime/client'
 import { AUTOMATION_HANDLERS } from './automations'
-import { EVENT_ONLY_SCHEDULE } from '../../shared/automation-event-triggers'
 
 afterEach(() => {
   vi.restoreAllMocks()
 })
 
 describe('automations edit schedule flags', () => {
-  it('rejects --trigger none with --schedule before any runtime call, and none alone clears the schedule', async () => {
+  it('rejects conflicting or event-only schedules before any runtime call', async () => {
     const client = new RuntimeClient('/unused', undefined, null, null, 'orca')
     const call = vi.spyOn(client, 'call').mockRejectedValue(new Error('Unexpected runtime call'))
     const flags = new Map([
@@ -26,19 +25,11 @@ describe('automations edit schedule flags', () => {
     expect(call).not.toHaveBeenCalled()
 
     flags.delete('schedule')
-    const automation = { id: 'automation', workspaceMode: 'new_per_run' }
-    call.mockResolvedValue({
-      id: 'request',
-      ok: true,
-      result: { automation, owner: null },
-      _meta: { runtimeId: 'host' }
+    await expect(edit()).rejects.toMatchObject({
+      code: 'invalid_argument',
+      message: expect.stringContaining('Invalid automation trigger: none')
     })
-    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
-    await edit()
-    expect(call).toHaveBeenCalledWith(
-      'automation.update',
-      expect.objectContaining({ updates: expect.objectContaining(EVENT_ONLY_SCHEDULE) })
-    )
+    expect(call).not.toHaveBeenCalled()
   })
 })
 

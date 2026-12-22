@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { HostCopyError } from '../../../../shared/host-copy/host-copy-error'
-import { AntigravityKeychainAccessError } from '../../../antigravity/native-macos-credentials'
 import { mapRuntimeError } from './rpc-response'
 
 const meta = { runtimeId: 'runtime-1' }
@@ -18,19 +17,6 @@ describe('mapRuntimeError with host copy', () => {
         data: { hostCopy: { code: 'antigravitySigningInSelectLater' } }
       },
       _meta: meta
-    })
-  })
-
-  it('sends a keychain refusal with its code', () => {
-    const response = mapRuntimeError(
-      '2',
-      meta,
-      new AntigravityKeychainAccessError('antigravityKeychainUnanswered')
-    )
-    expect(response.error).toEqual({
-      code: 'runtime_error',
-      message: "The keychain didn't answer. Unlock it and try again.",
-      data: { hostCopy: { code: 'antigravityKeychainUnanswered' } }
     })
   })
 })

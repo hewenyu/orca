@@ -1,4 +1,4 @@
-import { Globe, HardDrive, History } from 'lucide-react'
+import { HardDrive, History } from 'lucide-react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import {
   isPerfNoticeOff,
@@ -23,16 +23,6 @@ export function PerfNoticeToggles({ settings }: { settings: GlobalSettings }): R
         )}
         checked={!isPerfNoticeOff(settings, 'disk-almost-full')}
         onToggle={() => toggle('disk-almost-full')}
-      />
-      <NotificationSettingToggle
-        icon={<Globe className="size-4" />}
-        label={t('settings.notifications.perfNotices.hiddenTabs.label', 'Hidden browser tabs')}
-        description={t(
-          'settings.notifications.perfNotices.hiddenTabs.description',
-          'Suggest Memory Saver when many hidden browser tabs stay loaded.'
-        )}
-        checked={!isPerfNoticeOff(settings, 'hidden-browser-tabs')}
-        onToggle={() => toggle('hidden-browser-tabs')}
       />
       <NotificationSettingToggle
         icon={<History className="size-4" />}

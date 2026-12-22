@@ -1,5 +1,4 @@
 import { BoundedMap } from '../../../../shared/collections/bounded-map'
-import { onAgentCliUpdateFinished } from '../../../agent-cli-update/agent-cli-update-events'
 import { onManagedRuntimeReleasesChanged } from '../../../node-runtime/managed-runtime-installation'
 import { resolveProviderChildEnv } from '../../../provider-process/provider-process-launch'
 import { readRecord } from '../../app-server/codex-item-field-readers'
@@ -217,11 +216,6 @@ function ensureUpdateListeners(): void {
     return
   }
   listening = true
-  onAgentCliUpdateFinished((a) => {
-    if (a === 'codex') {
-      tracker.noteCliUpdateFinished()
-    }
-  })
   onManagedRuntimeReleasesChanged((a, changed) => {
     if (a === 'codex' && changed) {
       tracker.noteManagedRuntimeChanged()

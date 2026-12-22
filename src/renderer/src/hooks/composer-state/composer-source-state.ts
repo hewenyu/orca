@@ -276,11 +276,7 @@ export function useComposerSourceState(
     folderTargetRequiresConnection: target.runtimeTargetSelection.folderTargetRequiresConnection,
     openSettingsPage: target.composerTargetStore.openSettingsPage,
     openSettingsTarget: target.composerTargetStore.openSettingsTarget,
-    selectedProjectGroup: target.initialTargetState.selectedProjectGroup,
-    setActiveRuntimeEnvironmentPreference:
-      target.composerTargetStore.setActiveRuntimeEnvironmentPreference,
-    smartNameJiraSourceContext: target.sourceContextState.smartNameJiraSourceContext,
-    sourceIntentBlocksCreate: target.workspaceIdentityState.sourceIntentBlocksCreate
+    selectedProjectGroup: target.initialTargetState.selectedProjectGroup
   })
   return {
     sourceIdentityActions,

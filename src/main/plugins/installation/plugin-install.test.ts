@@ -391,9 +391,6 @@ describe('removeInstalledPlugin', () => {
     }
     const applyTeamPolicy = (memberSources: boolean, requiredPlugins: string[]) =>
       initializeActiveTeamProfile(userDataPath, { ...localProfile, cloud })({
-        accessToken: 'access',
-        refreshToken: 'refresh',
-        expiresAt: 2,
         identity: cloud,
         capabilities: {
           refreshedAt: 1,
@@ -488,9 +485,6 @@ describe('removeInstalledPlugin', () => {
     const localProfile = createDefaultLocalOrcaProfile(1)
     const applyRequirement = (version: string) =>
       initializeActiveTeamProfile(userDataPath, { ...localProfile, cloud })({
-        accessToken: 'access',
-        refreshToken: 'refresh',
-        expiresAt: 2,
         identity: cloud,
         capabilities: {
           refreshedAt: 1,

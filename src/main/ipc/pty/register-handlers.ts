@@ -13,7 +13,6 @@ import type { GetSelectedCodexHomePath, PrepareClaudeAuth } from './host-env/typ
 import { installPtyInspectIpcHandlers } from './ipc/inspect'
 import { clearPtyIpcChannels } from './ipc/clear-pty-ipc-channels'
 import { installPtyCodexSharedServerIpcHandler } from './ipc/codex-shared-server'
-import { installPtyClaudeOldTerminalIpcHandler } from './ipc/claude-old-terminal'
 import { installPtyClaudeDiffPanelNoticeIpcHandler } from './ipc/claude-diff-panel-notice'
 import { installPtyNewerDaemonHoldIpcHandlers } from './ipc/newer-daemon-hold'
 import {
@@ -237,7 +236,6 @@ export function installPtyIpc(args: InstallPtyIpcArgs = {}): PtyIpcSession {
     ptyRecordOf: (ptyId) => runtime?.ptyRecordOf(ptyId)
   })
   installPtyCodexSharedServerIpcHandler({ getLocalPtyProviderStartupPromise })
-  installPtyClaudeOldTerminalIpcHandler({ getLocalPtyProviderStartupPromise })
   installPtyClaudeDiffPanelNoticeIpcHandler({ getLocalPtyProviderStartupPromise })
   installPtyNewerDaemonHoldIpcHandlers()
   installPtyKillIpcHandler(killDeps)

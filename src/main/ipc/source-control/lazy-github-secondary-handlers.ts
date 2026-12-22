@@ -45,15 +45,7 @@ const GITHUB_ISSUE_MUTATION_CHANNELS = [
   'gh:listAssignableUsers'
 ] as const
 
-const GITHUB_ACCOUNT_CHANNELS = [
-  'gh:viewer',
-  'gh:checkOrcaStarred',
-  'gh:starOrca',
-  'gh:rateLimit',
-  'gh:diagnoseAuth',
-  'gh:listBindableAccounts',
-  'gh:validateAccountBinding'
-] as const
+const GITHUB_VIEWER_CHANNELS = ['gh:viewer'] as const
 
 function clearChannels(channels: readonly string[]): void {
   for (const channel of channels) {
@@ -86,9 +78,9 @@ export function registerLazyGitHubSecondaryHandlers(store: Store): void {
     registerGitHubIssueMutationHandlers(store, ipc)
   })
 
-  clearChannels(GITHUB_ACCOUNT_CHANNELS)
-  registerLazyIpcHandleGroup(GITHUB_ACCOUNT_CHANNELS, async (ipc) => {
+  clearChannels(GITHUB_VIEWER_CHANNELS)
+  registerLazyIpcHandleGroup(GITHUB_VIEWER_CHANNELS, async (ipc) => {
     const { registerGitHubAccountHandlers } = await import('./github-account-handlers')
-    registerGitHubAccountHandlers(store, ipc)
+    registerGitHubAccountHandlers(ipc)
   })
 }

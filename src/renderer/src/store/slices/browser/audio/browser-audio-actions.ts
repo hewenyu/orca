@@ -74,7 +74,7 @@ export function createBrowserAudioActions(
             })
           continue
         }
-        void window.api.browser.setPageAudioMuted({
+        void window.api.browser?.setPageAudioMuted({
           browserPageId: page.id,
           muted,
           browserTabId: tabId,

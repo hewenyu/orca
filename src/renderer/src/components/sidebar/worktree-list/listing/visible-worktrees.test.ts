@@ -79,7 +79,7 @@ it('folds open SSH Pinned with an already folded project and preserves Local Pin
   expect(setAllProjectsCollapsed(folded, keys, false)).toEqual(new Set(['pinned']))
 })
 
-it('pending shortcuts hide bot workers and top-level bot workspaces when hide setting is on', () => {
+it('keeps local rows with retired bot stamps visible while filtering other devices', () => {
   const bot = makeTestBot()
   const owner = { botId: bot.id, installationId: 'local-store', how: 'created' } as const
   const topOwner = { ...owner, placement: 'top-level' } as const
@@ -114,7 +114,14 @@ it('pending shortcuts hide bot workers and top-level bot workspaces when hide se
     getVisibleWorktreeShortcutTargets()
       .map(({ id }) => id)
       .sort()
-  expect(targets()).toEqual(['folder:mine', 'regular'])
+  expect(targets()).toEqual([
+    'folder:mine',
+    'folder:top-folder',
+    'folder:worker',
+    'regular',
+    'top',
+    'worker'
+  ])
   useAppStore.setState({ hideWorkspacesFromOtherDevices: false, hideBotCreatedWorkspaces: false })
   expect(targets()).toEqual([
     'folder:mine',

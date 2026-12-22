@@ -45,7 +45,7 @@ function makeWorkspaceRuntime(store: unknown = null): OrcaRuntimeService {
 }
 
 describe('orcad shared-workspace and isolated-profile agent browser tab placement', () => {
-  it('gates streaming on browser.screencast.local-stream.v1 so older sidecars keep hidden-engine refusal', async () => {
+  it('does not publish a browser capability even when a legacy sidecar accepts streams', async () => {
     const bot = {
       id: 'bot-1',
       folderWorkspaceId: undefined,
@@ -147,13 +147,13 @@ describe('orcad shared-workspace and isolated-profile agent browser tab placemen
       })
     ).rejects.toThrow(/rerun.*--headless/i)
 
-    // Upgrade sidecar capability to include local-stream: now orcad advertises screencast and opens tabs on sidecar.
+    // The legacy provider can handle a local stream without exposing it in the desktop API.
     processHandle['sidecarCapabilities'] = [
       'browser.headless.v1',
       BROWSER_SCREENCAST_RUNTIME_CAPABILITY,
       BROWSER_SCREENCAST_LOCAL_STREAM_RUNTIME_CAPABILITY
     ]
-    expect(runtime.getStatus().capabilities).toContain(BROWSER_SCREENCAST_RUNTIME_CAPABILITY)
+    expect(runtime.getStatus().capabilities).not.toContain(BROWSER_SCREENCAST_RUNTIME_CAPABILITY)
 
     // Attach 1 owner desktop volunteer AND 1 online teammate lease.
     const requests = getBrowserHostRequestRegistry(runtime)

@@ -30,7 +30,7 @@ import { runAsWslLaunchUserAct } from '../../../wsl/discovery/wsl-background-exe
 import {
   codexHomePathsEqual,
   getCompatibleSelectedCodexHomePath,
-  resolveCodexHomeAfterManagedAuthReadiness,
+  CODEX_RESUME_HOME_UNAVAILABLE_MESSAGE,
   shouldSkipCodexHomeEnvForWindowsShell,
   shouldStripInheritedOrcaCodexHome
 } from './codex-home'
@@ -41,7 +41,6 @@ import {
   type PrepareCodexResumeHomeArgs,
   type PreparedCodexResumeHome
 } from './codex-resume'
-import { inheritOmpLaunchEnvironment } from './omp-launch-environment'
 import { createPtyHostBaseEnv, promoteAgentTeamsShimPath } from './path'
 import type { GetSelectedCodexHomePath } from './types'
 import { clearProviderPtyState } from '../provider/state-cleanup'
@@ -99,7 +98,6 @@ type PtySpawnHostEnvArgs = {
   /** A failed env build sweeps per-PTY state only for an id this request minted. */
   mintedSessionId: boolean
   /** An account-switch restart resumes onto the selected account; only the window has one. */
-  resumeOnSelectedAccount: boolean
   /** Host accepts empty IDs without host env; window rejects them. */
   emptySessionIdSkipsHostEnv: boolean
   /** A restore no user act asked for (#35813): its prep must not start a stopped WSL distro. */
@@ -141,13 +139,12 @@ async function resolvePtySpawnHostEnvForAct(args: PtySpawnHostEnvArgs): Promise<
         providerSession: args.resumeProviderSession,
         target,
         // Client-supplied CODEX_HOME can bypass host resume preparation.
-        launchEnv: args.env,
-        ...(args.resumeOnSelectedAccount ? { useSelectedAccount: true } : {})
+        launchEnv: args.env
       })
   const codexResumeLaunch = codexResumePreparation
     ? await deps.resolveCodexResumeLaunch(args.command, codexResumePreparation)
     : deps.noCodexResumeLaunch(args.preAdopted ? undefined : args.command)
-  // Time provenance/hook repair, auth selection and env assembly separately to attribute their different costs.
+  // Time provenance/hook repair, home selection and env assembly separately to attribute their different costs.
   args.mark?.('codex_resume')
   const codexResumeHome = codexResumeLaunch.codexResumeHome
   const launchCommand = codexResumeLaunch.command
@@ -155,7 +152,7 @@ async function resolvePtySpawnHostEnvForAct(args: PtySpawnHostEnvArgs): Promise<
   const launchesCodex = args.launchAgent === 'codex'
   const selectLaunchCodexHome = async (): Promise<string | null> =>
     (await deps.getSelectedCodexHomePath?.(target, baseEnv, { launchesCodex })) ?? null
-  let selectedCodexHomePath = !args.preAdopted
+  const selectedCodexHomePath = !args.preAdopted
     ? getCompatibleSelectedCodexHomePath(
         target,
         codexResumeHome
@@ -165,27 +162,15 @@ async function resolvePtySpawnHostEnvForAct(args: PtySpawnHostEnvArgs): Promise<
           : await selectLaunchCodexHome()
       )
     : null
-  if (!args.preAdopted && launchesCodex && !args.callerNamedSession) {
-    const resolution = resolveCodexHomeAfterManagedAuthReadiness({
-      selectedCodexHomePath,
-      getSettings: () => deps.getSettings?.(),
-      requiredCodexHomePath: codexResumeHome?.codexHomePath,
-      target,
-      resolveCurrent: async () =>
-        getCompatibleSelectedCodexHomePath(
-          target,
-          (await deps.getSelectedCodexHomePath?.(target, baseEnv, { launchesCodex })) ?? null
-        ),
-      resolveAfterUnavailable: async (unavailableManagedHomePath) =>
-        getCompatibleSelectedCodexHomePath(
-          target,
-          (await deps.getSelectedCodexHomePath?.(target, baseEnv, {
-            unavailableManagedHomePath,
-            launchesCodex
-          })) ?? null
-        )
-    })
-    selectedCodexHomePath = resolution instanceof Promise ? await resolution : resolution
+  // A resume stays bound to its original CLI home. Codex owns credential readiness.
+  if (
+    !args.preAdopted &&
+    launchesCodex &&
+    !args.callerNamedSession &&
+    codexResumeHome &&
+    !codexHomePathsEqual(selectedCodexHomePath, codexResumeHome.codexHomePath)
+  ) {
+    throw new Error(CODEX_RESUME_HOME_UNAVAILABLE_MESSAGE)
   }
   const validateCodexResumeDispatch = skipResumePrep
     ? undefined
@@ -244,7 +229,6 @@ async function resolvePtySpawnHostEnvForAct(args: PtySpawnHostEnvArgs): Promise<
   // Preserve caller environment for reused renderer/split requests.
   const env = createPtyHostBaseEnv(baseEnv, isWsl || target.runtime === 'wsl')
   try {
-    await inheritOmpLaunchEnvironment(env, { isWsl, launchAgent: args.launchAgent, launchCommand })
     await awaitWslAgentPluginGuestReadiness({
       settings: ptySettings,
       isWsl,

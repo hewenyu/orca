@@ -7,7 +7,6 @@ import { isAgentStatusHooksEnabledForAgent } from '../../../shared/agent-hook-li
 import { getAgentLaunchExecutableName } from '../../../shared/agent-launch/startup/agent-command-line-intent'
 import { withTimeout } from '../../../shared/concurrency/promise-timeout-fallback'
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
-import { listClaudeProfileHomesAsync } from '../../claude-accounts/profiles/claude-profile-homes'
 import { resolveLoginShellEnvironment } from '../../startup/shell-environment/login-shell-environment'
 import { reconcileClaudeAgentViewConfig } from './agent-view-config'
 import { ensureClaudeAgentViewPluginAsync } from './agent-view-plugin'
@@ -29,7 +28,6 @@ type NavigationSettings = Partial<
 type ServiceDeps = {
   reconcileConfig: typeof reconcileClaudeAgentViewConfig
   ensurePlugin: typeof ensureClaudeAgentViewPluginAsync
-  listProfiles: typeof listClaudeProfileHomesAsync
   loginEnv: typeof resolveLoginShellEnvironment
   claudeOnPath: (settings: NavigationSettings) => Promise<boolean>
 }
@@ -61,7 +59,6 @@ export class ClaudeAgentViewService {
     private readonly deps: ServiceDeps = {
       reconcileConfig: reconcileClaudeAgentViewConfig,
       ensurePlugin: ensureClaudeAgentViewPluginAsync,
-      listProfiles: listClaudeProfileHomesAsync,
       loginEnv: resolveLoginShellEnvironment,
       claudeOnPath: isClaudeOnPath
     }
@@ -79,7 +76,7 @@ export class ClaudeAgentViewService {
           (!enabled &&
             !this.enabled &&
             !settings.disabledTuiAgents?.includes('claude') &&
-            (admission.autoOff || settings.agentStatusHooksEnabled !== false))))
+            (admission.autoOff || settings.agentStatusHooksEnabled === true))))
     ) {
       return this.tail
     }
@@ -102,12 +99,7 @@ export class ClaudeAgentViewService {
       const cachedEnv = enabled ? undefined : await this.deps.loginEnv({ cachedOnly: true })
       this.defaultConfig =
         env.CLAUDE_CONFIG_DIR || process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
-      for (const dir of [
-        this.defaultConfig,
-        cachedEnv?.CLAUDE_CONFIG_DIR,
-        customConfig,
-        ...(await this.deps.listProfiles(this.userDataPath))
-      ]) {
+      for (const dir of [this.defaultConfig, cachedEnv?.CLAUDE_CONFIG_DIR, customConfig]) {
         if (dir) {
           this.configs.add(resolve(dir))
         }

@@ -21,7 +21,7 @@ function buildSummaries(t: Translate = translate): Record<string, SettingOwnersh
       label: t('auto.components.settings.settingOwnership.clientDefault', 'Client default'),
       description: t(
         'auto.components.settings.settingOwnership.sourceControlAiDefaults',
-        'This device shares recipes, prompts and review defaults across hosts. Each host keeps its own model choices and discovery.'
+        'Use these recipes, prompts and review defaults for local projects.'
       )
     },
     repositorySourceControlAi: {
@@ -40,7 +40,7 @@ function buildSummaries(t: Translate = translate): Record<string, SettingOwnersh
       label: t('auto.components.settings.settingOwnership.providerHost', 'Provider host'),
       description: t(
         'auto.components.settings.settingOwnership.agentLaunchDefaults',
-        'The selected host saves agent defaults, commands, arguments and launch variables.'
+        'This device stores agent defaults, commands, arguments and launch variables.'
       )
     },
     terminalQuickCommands: {
@@ -51,7 +51,7 @@ function buildSummaries(t: Translate = translate): Record<string, SettingOwnersh
       ),
       description: t(
         'auto.components.settings.settingOwnership.terminalQuickCommandHostCollections',
-        'Save global or project commands on the selected host. Local commands also work in remote workspaces.'
+        'Save commands on this device for one project or all projects.'
       )
     },
     workspaceDirectory: {

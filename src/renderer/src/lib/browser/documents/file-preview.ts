@@ -1,3 +1,5 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
+import { buildDocPreviewGrantRequest } from './doc-preview-grants'
 import { browserPageDocLocationsEqual } from '../../../../../shared/browser/workspaces/browser-page-doc-location'
 import { openPlannedFileBrowserLink } from './file-preview-link-open'
 import type { FileBrowserLinkTarget } from './file-preview-link-open'
@@ -50,6 +52,13 @@ function getLocalFilePreviewPlan(
   filePath: string,
   hash?: string
 ): WorkspaceFilePreviewPlan {
+  if (
+    isLocalDirectorDesktop() &&
+    /\.html?$/i.test(filePath) &&
+    buildDocPreviewGrantRequest(state, worktreeId, filePath)
+  ) {
+    return { status: 'doc-preview' }
+  }
   const availability = getWorkspaceClientCreationActionPolicy(state, worktreeId)['managed-browser']
   if (availability.state !== 'enabled') {
     return { status: 'unsupported', message: availability.reason, reason: 'no-channel' }
@@ -61,7 +70,6 @@ function getLocalFilePreviewPlan(
   }
 }
 
-/** Use embedded browser tabs locally; remote documents require this desktop’s granted orca-preview scheme because client guests refuse file: and local file URLs would read the wrong machine. */
 export type WorkspaceFilePreviewPlan =
   | { status: 'browser-tab'; url: string; title: string }
   | { status: 'doc-preview' }

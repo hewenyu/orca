@@ -1,4 +1,3 @@
-import { checkpointTerminalPaneAccounts } from '../../../runtime/terminal/identity/terminal-pane-account-registry'
 import { bindDeferredDaemonPreview } from './daemon-deferred-preview'
 import { getLocalPtyProvider, setLocalPtyProvider } from '../../../ipc/pty/provider/registry'
 import { hasInProcessTerminalSessions } from '../../../ipc/pty/provider/kill-all'
@@ -196,7 +195,7 @@ export async function disconnectDaemon(): Promise<void> {
   await adapter?.disconnectOnly()
   adapter = null
   disconnectRetainedRelays()
-  await Promise.all([shutdownLazyRelayClient(), checkpointTerminalPaneAccounts()])
+  await shutdownLazyRelayClient()
 }
 
 /** Uninstall has already stopped its approved targets and must never kill through stale handles. */

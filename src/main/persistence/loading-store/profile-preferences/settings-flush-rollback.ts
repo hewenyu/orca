@@ -1,7 +1,7 @@
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { chatHistoryDeletionUpdates } from '../../../../shared/settings/workspace-chat-history-settings'
 import { retireAtRestCommandSettings } from '../../../native-chat/agent-session-wire/options/at-rest-command-context'
-import { createAgentModelCatalogSettingsExpiry } from '../../../native-chat/agent-model-catalog/agent-model-catalog-account-expiry'
+import { createAgentModelCatalogSettingsExpiry } from '../../../native-chat/agent-model-catalog/agent-model-catalog-launch-expiry'
 import { agentModelCatalogStore } from '../../../native-chat/agent-model-catalog/agent-model-catalog-store'
 
 const trackedSwitches = [
@@ -87,10 +87,10 @@ export function createSettingsFlushRollback(
       restoredSettings.keepComputerAwakeWhileAgentsRun =
         restoredSettings.computerAwakeMode !== 'off'
     }
-    createAgentModelCatalogSettingsExpiry(agentModelCatalogStore, runtime.state.settings)(
-      restoredUpdates,
-      restoredSettings
-    )
+    createAgentModelCatalogSettingsExpiry(
+      agentModelCatalogStore,
+      runtime.state.settings
+    )(restoredSettings)
     runtime.state.settings = restoredSettings
     retireAtRestCommandSettings(updateKeys)
   }

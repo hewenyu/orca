@@ -19,10 +19,6 @@ import { useNativeChatTranscriptThinking } from './conversation/turns/use-native
 import { NativeChatAwaitingInputRow } from './prompts/NativeChatAwaitingInputRow'
 import { NativeChatTurnActivityLine } from './messages/reasoning/NativeChatTurnActivityLine'
 import {
-  NativeChatSwitchingAccountsLine,
-  useNativeChatHeldSettledTurns
-} from './messages/reasoning/NativeChatSwitchingAccountsLine'
-import {
   NativeChatTranscriptItems,
   NativeChatWaitingTranscriptItems
 } from './viewport/virtualization/NativeChatTranscriptItems'
@@ -74,7 +70,7 @@ export function NativeChatMessageList({
   isWorking,
   expandSignal,
   workingStartedAt,
-  settledTurns: journalSettledTurns,
+  settledTurns,
   deliveryNotices,
   timedRows,
   awaitingInput = null,
@@ -87,11 +83,6 @@ export function NativeChatMessageList({
   workerChip
 }: NativeChatMessageListProps): React.JSX.Element {
   const receipts = useNativeChatQuestionReceipts(journalItems)
-  const settledTurns = useNativeChatHeldSettledTurns(
-    journalSettledTurns,
-    journalItems,
-    journalSubmissions
-  )
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const contentRef = useRef<HTMLDivElement | null>(null)
   const transcriptKey = `${session.agent}:${session.sessionId ?? ''}:${subagentView?.agentId ?? ''}:${session.conversationKey ?? ''}`
@@ -379,8 +370,6 @@ export function NativeChatMessageList({
                     <NativeChatTurnActivityLine line={liveLine} context={rowContext} />
                   ) : tailRow === 'awaiting-input' ? (
                     <NativeChatAwaitingInputRow subject={null} pending />
-                  ) : subagentId === null ? (
-                    <NativeChatSwitchingAccountsLine agent={session.agent} />
                   ) : null}
                   <NativeChatWaitingTranscriptItems slots={waitingSlots} context={rowContext} />
                 </NativeChatBotFindUnfoldedContext>

@@ -6,19 +6,14 @@ import {
   type StructuredAgentCliConversations,
   type StructuredAgentSessionHistory
 } from '../../../native-chat/conversation-adoption/structured-agent-cli-conversations'
-import {
-  getOrcaManagedCodexHomePath,
-  getSystemCodexHomePath
-} from '../../configuration/homes/codex-home-paths'
+import { getSystemCodexHomePath } from '../../configuration/homes/codex-home-paths'
 import { findCodexThreadRollout } from '../rollouts/codex-store-rollout'
 
 const CODEX_TRANSCRIPT_IMPORT = directoryTranscriptImport({
   conversationStore: ({ accountHomePath }) => join(accountHomePath, 'sessions'),
-  accountHomeCandidates: ({ settings, selectedAccountHomePath }) => [
+  accountHomeCandidates: ({ selectedAccountHomePath }) => [
     selectedAccountHomePath,
-    ...(settings.codexManagedAccounts ?? []).map((account) => account.managedHomePath),
     ...configuredAdditionalCodexHomePaths(),
-    getOrcaManagedCodexHomePath(),
     getSystemCodexHomePath()
   ],
   findTranscript: ({ providerSessionId, store, launchEnv, strictErrors }) =>

@@ -25,7 +25,6 @@ const MAX_SAVED_ROWS = 250
 // Bump when AiVaultSession changes shape, so rows saved by an older build are never painted.
 const ROW_FORMAT = 1
 // Past this the scan has usually answered, and a saved list arriving later is dropped anyway.
-const PROFILE_WAIT_MS = 5_000
 
 export type SavedAiVaultSessionList = { limit: AiVaultSessionLimit; result: AiVaultListResult }
 
@@ -41,33 +40,11 @@ function savedListsAvailable(): boolean {
   return typeof indexedDB !== 'undefined' && !isWebClientLocation()
 }
 
-// Profiles share one IndexedDB, so each key names its profile.
-function storageKey(
-  key: string,
-  profileId = useAppStore.getState().activeOrcaProfileId
-): string | null {
-  return savedListsAvailable() && profileId ? JSON.stringify([profileId, key]) : null
-}
-
-// After a restart the panel can mount, and even finish a scan, before startup has loaded the profile list.
-function loadedProfileId(): Promise<string | null> {
-  const current = useAppStore.getState().activeOrcaProfileId
-  if (current || !savedListsAvailable()) {
-    return Promise.resolve(current)
-  }
-  return new Promise((resolve) => {
-    const finish = (profileId: string | null) => {
-      clearTimeout(timer)
-      unsubscribe()
-      resolve(profileId)
-    }
-    const timer = setTimeout(() => finish(null), PROFILE_WAIT_MS)
-    const unsubscribe = useAppStore.subscribe((state) => {
-      if (state.activeOrcaProfileId) {
-        finish(state.activeOrcaProfileId)
-      }
-    })
-  })
+// Keep the local namespace so existing project scans can be reused after a restart.
+function storageKey(key: string): string | null {
+  return savedListsAvailable()
+    ? JSON.stringify([useAppStore.getState().activeOrcaProfileId, key])
+    : null
 }
 
 let connection: (() => Promise<IDBDatabase>) | null = null
@@ -143,7 +120,7 @@ function isStoredList(value: unknown): value is StoredList {
 export async function readSavedAiVaultSessionList(
   key: string
 ): Promise<SavedAiVaultSessionList | null> {
-  const stored = storageKey(key, await loadedProfileId())
+  const stored = storageKey(key)
   if (!stored) {
     return null
   }
@@ -166,7 +143,7 @@ export async function saveAiVaultSessionList(
   limit: AiVaultSessionLimit,
   result: AiVaultListResult
 ): Promise<void> {
-  const stored = storageKey(key, await loadedProfileId())
+  const stored = storageKey(key)
   if (!stored) {
     return
   }

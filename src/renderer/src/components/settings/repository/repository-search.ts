@@ -32,25 +32,6 @@ function getRepositorySearchParts(
     options.isLocalWindowsProject ??
     showsProjectRuntimeSetting(repo, Boolean(options.windowsRuntimeSupported))
 
-  const jira = {
-    title: t('components.RepositoryJiraProjectSection.title', 'Default Jira project'),
-    description: t(
-      'components.RepositoryJiraProjectSection.description',
-      'Default Jira project for Tasks and issue selection. Override per worktree.'
-    ),
-    keywords: [
-      repo.displayName,
-      ...translateSearchKeyword('components.RepositoryJiraProjectSection.keywordJira', 'jira'),
-      ...translateSearchKeyword(
-        'components.RepositoryJiraProjectSection.keywordDefaultProject',
-        'default project'
-      ),
-      ...translateSearchKeyword(
-        'components.RepositoryJiraProjectSection.keywordIssuePicker',
-        'issue picker'
-      )
-    ]
-  }
   const displayName = {
     title: t('auto.components.settings.repository.search.7f380f89ea', 'Display name'),
     description: t(
@@ -95,32 +76,6 @@ function getRepositorySearchParts(
       ...translateSearchKeyword('auto.components.settings.repository.search.27733eb6c1', 'favicon')
     ]
   }
-  const github = !isFolder
-    ? {
-        title: t('auto.components.settings.repository.search.eefc3e51ef', 'GitHub account'),
-        description: t(
-          'auto.components.settings.repository.search.githubAccountDescription',
-          'Bind a keyring gh login for this project’s GitHub API calls.'
-        ),
-        keywords: [
-          repo.displayName,
-          ...translateSearchKeyword(
-            'auto.components.settings.repository.search.9dc60d7f6d',
-            'github'
-          ),
-          ...translateSearchKeyword(
-            'auto.components.settings.repository.search.githubAccountKeyword',
-            'github account'
-          ),
-          ...translateSearchKeyword(
-            'auto.components.settings.repository.search.ghAccount',
-            'gh account'
-          ),
-          ...translateSearchKeyword('auto.components.settings.repository.search.login', 'login'),
-          ...translateSearchKeyword('auto.components.settings.repository.search.token', 'token')
-        ]
-      }
-    : undefined
   const fork =
     repo.upstream && !isFolder
       ? {
@@ -198,10 +153,8 @@ function getRepositorySearchParts(
   const { removeProject, sidebarVisibility } = getRepositoryPresenceSearchEntries(repo, t)
   return {
     agentTrust: getRepositoryAgentTrustSearchEntry(),
-    jira,
     displayName,
     icon,
-    github,
     fork,
     projectRuntime,
     sidebarVisibility,
@@ -230,8 +183,8 @@ export function getRepositoryPaneSearchEntries(
   }
   add('worktrees', getRepositoryFormatterSearchEntry(t))
   add('agents', parts.agentTrust)
-  add('general', parts.jira, parts.displayName, parts.icon)
-  add('source-control', parts.github, parts.fork)
+  add('general', parts.displayName, parts.icon)
+  add('source-control', parts.fork)
   add('hosts', parts.projectRuntime)
   if (!isFolderRepo(repo)) {
     add('worktrees', ...getRepositoryGitWorktreeSearchEntries(repo, t))
@@ -251,10 +204,7 @@ export function getRepositoryPaneSearchMetadata(
 ) {
   const parts = getRepositorySearchParts(repo, options, t)
   const worktrees = isFolderRepo(repo) ? undefined : getRepositoryGitWorktreeSearchMetadata(repo, t)
-  const identity = [parts.agentTrust, parts.jira, parts.displayName, parts.icon]
-  if (parts.github) {
-    identity.push(parts.github)
-  }
+  const identity = [parts.agentTrust, parts.displayName, parts.icon]
   if (parts.fork) {
     identity.push(parts.fork)
   }

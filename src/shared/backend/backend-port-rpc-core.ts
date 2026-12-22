@@ -123,7 +123,7 @@ export class BackendPortRpcCore {
     options?: { idleExempt?: boolean }
   ): Promise<unknown> {
     if (this.closed) {
-      return Promise.reject(new Error('Orca disconnected. Try again after it reconnects.'))
+      return Promise.reject(new Error('Yueban IDE disconnected. Try again after it reconnects.'))
     }
     if (signal?.aborted) {
       return Promise.reject(cancelled())
@@ -134,7 +134,7 @@ export class BackendPortRpcCore {
       return Promise.reject(
         new Error(
           channel === DEFAULT_CHANNEL_BUCKET
-            ? 'Too many usage requests. Try again when the current requests finish.'
+            ? 'Too many requests. Try again when the current requests finish.'
             : `Too many ${channel} requests. Try again when the current requests finish.`
         )
       )
@@ -191,7 +191,7 @@ export class BackendPortRpcCore {
     this.port.close()
     this.pending.forEach((call) => {
       call.release?.()
-      call.reject(new Error('Orca disconnected. Try again after it reconnects.'))
+      call.reject(new Error('Yueban IDE disconnected. Try again after it reconnects.'))
     })
     this.pending.clear()
     this.pendingBudget.clear()
@@ -269,7 +269,7 @@ export class BackendPortRpcCore {
         ok: false,
         error: {
           code: 'runtime_error',
-          message: error instanceof Error ? error.message : 'Usage operation failed. Try again.'
+          message: error instanceof Error ? error.message : 'Operation failed. Try again.'
         },
         _meta: { runtimeId: this.incarnation }
       }

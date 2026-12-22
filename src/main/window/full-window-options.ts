@@ -1,7 +1,6 @@
 // BrowserWindow options shared by every full desktop window: main and the secondary windows.
 
 import type { BrowserWindowConstructorOptions } from 'electron'
-import { formatBrowserClientHostIdArgument } from '../../shared/browser/client-hosting/browser-client-host-id-argument'
 import { formatHiddenWindowFramePumpArgument } from '../../shared/app-lifecycle/windows/hidden-window-frame-pump'
 import {
   formatWindowMaterialArgument,
@@ -12,8 +11,6 @@ import {
   formatWindowKindArgument,
   type PreloadWindowKind
 } from '../../shared/window-ownership/window-identity-arguments'
-import { getBrowserClientHostId } from '../browser/client-hosts/lifecycle/browser-client-host-id'
-import { isSignInRequiredByManagedPolicy } from '../orca-profiles/managed-policy/managed-policy-state'
 import {
   TITLEBAR_CSS_CENTER,
   TRAFFIC_LIGHT_RADIUS,
@@ -57,10 +54,8 @@ export function fullWindowPreloadArguments(
   hasNativeTitleBarOverlay: boolean
 ): string[] {
   return [
-    formatBrowserClientHostIdArgument(getBrowserClientHostId()),
     formatWindowKeyArgument(windowKey),
     formatWindowKindArgument(kind),
-    ...(isSignInRequiredByManagedPolicy() ? ['--orca-managed-device'] : []),
     ...(hasNativeTitleBarOverlay ? ['--orca-title-bar-overlay'] : []),
     ...(windowMaterial === 'off' ? [] : [formatWindowMaterialArgument(windowMaterial)]),
     ...(pumpHiddenFrames ? [formatHiddenWindowFramePumpArgument()] : []),

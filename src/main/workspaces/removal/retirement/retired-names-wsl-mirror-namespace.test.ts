@@ -116,6 +116,6 @@ it('writes to the mirrored key once a distro listed while stopped has started', 
   await retireGeneratedWorktreeName(store, repo('later'), fedora, 'new-name')
 
   expect(store.namespaceKeys()).toEqual([
-    'local:windows:\\\\wsl.localhost\\fedora\\home\\me\\orca\\workspaces\\orca-retirement-probe'
+    'local:windows:\\\\wsl.localhost\\fedora\\home\\me\\yueban\\workspaces\\orca-retirement-probe'
   ])
 })

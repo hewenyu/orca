@@ -2,12 +2,10 @@ import React from 'react'
 import { cn } from '@/lib/class-names'
 import type { Automation } from '../../../../../shared/automations/automation-definition'
 import type { AutomationRun } from '../../../../../shared/automations/history/automation-run'
-import { summarizeAutomationRunUsage } from '../../../../../shared/automations/history/automation-usage-summary'
 import { formatAutomationDateTime, formatAutomationRelativeTime } from '../automation-page-parts'
 import { getLocalAutomationLastRunSnapshot } from '../listing/automation-list-last-run'
 import { automationNextRunDisplay } from './automation-when-label'
 import type { AutomationLastRunTone } from '../../../../../shared/automation-last-run'
-import { formatAutomationCost, formatAutomationTokens } from '../runs/automation-usage-model'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 
 function HealthCell({
@@ -76,19 +74,14 @@ function HealthCell({
   )
 }
 
-/** At-a-glance run health: what happened last, what happens next, and what it has cost. */
+/** At-a-glance run health: last and upcoming runs. */
 export function AutomationDetailHealth({
   automation,
-  runs,
   latestRun,
   now,
-  runsUnavailable = false,
   onOpenRun
 }: {
   automation: Automation
-  runs: AutomationRun[]
-  /** The history read failed: spend is unknown, not zero. */
-  runsUnavailable?: boolean
   latestRun: AutomationRun | undefined
   now: number
   onOpenRun?: (run: AutomationRun) => void
@@ -117,33 +110,9 @@ export function AutomationDetailHealth({
     ? formatAutomationDateTime(nextRun.scheduledAt, t, intlLocale)
     : null
 
-  const usage = summarizeAutomationRunUsage(runs)
-  const hasUsage = usage.knownRuns > 0
-  // Why: after a failed refresh the retained runs are stale; don't present their totals.
-  const usageValue = runsUnavailable
-    ? t('auto.components.automations.AutomationDetail.usageUnavailable', 'Unavailable')
-    : hasUsage
-      ? formatAutomationCost(usage.estimatedCostUsd, t)
-      : usage.unavailableRuns > 0
-        ? t('auto.components.automations.AutomationDetail.usageUnavailable', 'Unavailable')
-        : t('auto.components.automations.AutomationDetail.noRuns', 'No runs')
-  const usageDetail =
-    hasUsage && !runsUnavailable
-      ? t(
-          'auto.components.automations.AutomationDetail.usageDetail',
-          '{{tokens}} tokens · {{known}}/{{count}} runs reported',
-          {
-            tokens: formatAutomationTokens(usage.totalTokens, intlLocale),
-            known: usage.knownRuns,
-            count: runs.length,
-            defaultValue_one: '{{tokens}} tokens · {{known}}/{{count}} run reported'
-          }
-        )
-      : null
-
   return (
     <div className="@container overflow-hidden rounded-lg border border-border/60">
-      <div className="grid grid-cols-1 gap-px bg-border/60 @[30rem]:grid-cols-3">
+      <div className="grid grid-cols-1 gap-px bg-border/60 @[30rem]:grid-cols-2">
         <HealthCell
           label={t('auto.components.automations.AutomationDetail.a7c312430d', 'Last run')}
           value={lastRunValue}
@@ -155,11 +124,6 @@ export function AutomationDetailHealth({
           label={t('auto.components.automations.AutomationDetail.578ff46987', 'Next run')}
           value={nextRun.label}
           detail={nextRunDetail}
-        />
-        <HealthCell
-          label={t('auto.components.automations.AutomationDetail.401f40ae79', 'Est. spend')}
-          value={usageValue}
-          detail={usageDetail}
         />
       </div>
     </div>

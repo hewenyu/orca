@@ -207,9 +207,6 @@ describe('installTelegramHost', () => {
         flagValue === null
           ? undefined
           : {
-              accessToken: 'access',
-              refreshToken: 'refresh',
-              expiresAt: 2,
               identity,
               capabilities: {
                 flags: { [ORCA_CLOUD_TELEGRAM_CONNECTOR_FLAG]: flagValue },
@@ -294,9 +291,6 @@ describe('installTelegramHost', () => {
         flagValue === null
           ? undefined
           : {
-              accessToken: 'access',
-              refreshToken: 'refresh',
-              expiresAt: 2,
               identity,
               capabilities: {
                 flags: { [ORCA_CLOUD_TELEGRAM_CONNECTOR_FLAG]: flagValue },

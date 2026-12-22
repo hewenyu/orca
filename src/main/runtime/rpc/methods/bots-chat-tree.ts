@@ -21,7 +21,7 @@ import {
   botShareScopeOf,
   withBotChatPeople
 } from '../../../bots/team-share/bot-share-chats'
-import { botShareScopedView, hostOwnerName } from '../../../bots/team-share/bot-share-scoped-view'
+import { botShareScopedView } from '../../../bots/team-share/bot-share-scoped-view'
 import {
   botChatTreeForViewer,
   hostChatId,
@@ -57,8 +57,8 @@ function chatTreeViewerOf(
   }
   // Their view of the owner's own workspace reads his tree, as a view of a teammate's reads theirs.
   return share.viewsOwnerList
-    ? { person: 'owner', ownerName: hostOwnerName(), teammateReads: true }
-    : { person: { accountId: share.accountId }, ownerName: hostOwnerName() }
+    ? { person: 'owner', ownerName: null, teammateReads: true }
+    : { person: { accountId: share.accountId }, ownerName: null }
 }
 
 const LEGACY_CHAT_ORIGINS = new Set<BotChatOrigin>([

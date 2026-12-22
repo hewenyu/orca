@@ -1,9 +1,7 @@
 import type { TaskSourceContext } from '../../../shared/work-items/task-source-context'
 import type { ClassifiedError } from '../../../shared/errors/classified-error'
 import type {
-  GetGitLabRateLimitResult,
   GitLabAssignableUser,
-  GitLabAuthDiagnostic,
   GitLabCommentResult,
   GitLabDiscussionResolveResult,
   GitLabIssueInfo,
@@ -35,8 +33,6 @@ export type GitLabRepoSelectorArgs = {
 
 export type GitLabApi = {
   viewer: () => Promise<GitLabViewer | null>
-  diagnoseAuth: () => Promise<GitLabAuthDiagnostic>
-  rateLimit: (args?: { force?: boolean; host?: string | null }) => Promise<GetGitLabRateLimitResult>
   projectSlug: (args: GitLabRepoSelectorArgs) => Promise<GitLabProjectRef | null>
   mrForBranch: (
     args: GitLabRepoSelectorArgs & {

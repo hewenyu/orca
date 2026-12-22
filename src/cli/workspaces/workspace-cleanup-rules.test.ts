@@ -359,14 +359,8 @@ describe('workspace cleanup rules CLI', () => {
     expect(pairErr).toMatch(/workspace cleanup rules.*same paired host/)
     expect(pairErr).not.toContain('SECRET9')
 
-    for (const argv of [
-      ['orchestration', 'send', '--to', 'term_1', '--on', 'srv-1', '--subject', 's', '--body', 'b'],
-      ['automations', 'create', '--name', 'nightly', '--prompt', 'run', '--on', 'srv-1'],
-      ['webhooks', 'check', '--hook', 'hk-1', '--on', 'srv-1']
-    ]) {
-      const parsed = parseArgs(argv, PATHS, COMMAND_SPECS)
-      validateCommandAndFlags(COMMAND_SPECS, parsed)
-      expect(parsed.flags.get('on'), argv.join(' ')).toBe('srv-1')
-    }
+    const parsed = parseArgs(set('--rule', 'merged', '--on'), PATHS, COMMAND_SPECS)
+    validateCommandAndFlags(COMMAND_SPECS, parsed)
+    expect(parsed.flags.get('on')).toBe(true)
   })
 })

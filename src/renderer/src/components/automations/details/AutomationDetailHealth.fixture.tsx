@@ -13,7 +13,6 @@ function renderHealth(overrides: Partial<Automation>) {
     <div className="bg-background p-4 text-foreground">
       <AutomationDetailHealth
         automation={makeAutomation(overrides)}
-        runs={[]}
         latestRun={undefined}
         now={NOW}
       />

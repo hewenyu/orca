@@ -5,19 +5,19 @@ import { afterEach, describe, expect, it } from 'vitest'
 import * as appEnv from '../../shared/app-lifecycle/app-environment'
 import { initOrcaProfilePaths } from '../orca-profiles/profile-storage-paths'
 import * as slotLookup from './antigravity-session-slot-lookup'
-import * as store from './antigravity-session-store'
+import * as store from './antigravity-legacy-paths'
 import { ANTIGRAVITY_TRANSCRIPT_IMPORT as imp } from './antigravity-transcript-import'
 
 const dirs: string[] = []
 afterEach(() => Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true }))))
 
 describe('cleared isolated-slot Antigravity resume & import', () => {
-  it('imports, cross-slot migrates, terminal-prepares, and enforces ownership without touching siblings', async () => {
+  it('checks ownership and imports an archived conversation for the terminal without touching siblings', async () => {
     const root = await realpath(await mkdtemp(join(tmpdir(), 'orca-agy-cleared-')))
     dirs.push(root)
     const [dataDir, userHome] = [join(root, 'data'), join(root, 'home')]
     const geminiDir = join(userHome, '.gemini')
-    const canonical = store.antigravityCanonicalAppDataDir(geminiDir, false)
+    const canonical = join(geminiDir, 'antigravity-cli')
     const origin = store.antigravitySessionSlotDir(dataDir, 'chat-origin')
     const [id, sib] = ['conv-1', 'conv-2']
     const dbOf = (dir: string, conv = id) => join(dir, 'conversations', `${conv}.db`)
@@ -51,29 +51,8 @@ describe('cleared isolated-slot Antigravity resume & import', () => {
       expect(
         await slotLookup.withAntigravitySlotTurns([origin, `${origin}/.`], async () => 1)
       ).toBe(1)
-      const base = {
-        dataDirectory: dataDir,
-        sessionId: 'chat-adopted',
-        geminiDir,
-        canonicalAppDataDir: canonical,
-        isOrcaOwnedHome: false,
-        userHome,
-        isGoogleLogin: false,
-        clearOverrideAuthState: false,
-        resumeNativeId: id
-      }
       const owned = () => true
-      const blocked = await store.prepareAntigravitySessionStore({
-        ...base,
-        isConversationOwnedByOtherChat: owned
-      })
-      expect(blocked.commitMigration).toBeUndefined()
-      const adopted = await store.prepareAntigravitySessionStore(base)
-      await adopted.commitMigration?.()
-      expect(await readFile(dbOf(adopted.slotDir), 'utf8')).toBe('cleared-db')
-      expect(await readFile(dbOf(origin, sib), 'utf8')).toBe('sibling-db')
-      await expect(lstat(dbOf(origin))).rejects.toMatchObject({ code: 'ENOENT' })
-      const filePath = join(logsOf(adopted.slotDir), 'transcript_full.jsonl')
+      const filePath = full
       const term = (sessionId: string, isConversationOwned?: () => boolean) =>
         slotLookup.prepareAntigravitySlotResumeForTerminal({
           dataDirectory: dataDir,
@@ -88,7 +67,8 @@ describe('cleared isolated-slot Antigravity resume & import', () => {
         true
       ])
       expect(await readFile(dbOf(canonical), 'utf8')).toBe('cleared-db')
-      await expect(lstat(dbOf(adopted.slotDir))).rejects.toMatchObject({ code: 'ENOENT' })
+      expect(await readFile(dbOf(origin, sib), 'utf8')).toBe('sibling-db')
+      await expect(lstat(dbOf(origin))).rejects.toMatchObject({ code: 'ENOENT' })
     } finally {
       if (prev) {
         appEnv.setAppEnvironment(prev)

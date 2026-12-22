@@ -16,7 +16,6 @@ import {
 } from '@/lib/workspace/ownership/window-ownership-client'
 import { useWorkspaceSidebarResize } from './chrome/use-workspace-sidebar-resize'
 import { LazySetupScriptPromptCard } from './setup-script-prompts/LazySetupScriptPromptCard'
-import { SidebarUpdatePillGate } from './updates/SidebarUpdatePillGate'
 import { WorktreeListGate } from './worktree-list/listing/WorktreeListGate'
 import WslMovedProjectsSection from '../wsl-move/WslMovedProjectsSection'
 import HiddenProjectsSection from './hidden-projects/HiddenProjectsSection'
@@ -30,22 +29,15 @@ import { useWorkspaceBoardPanel } from './workspace-board/surface/useWorkspaceBo
 import { useWorkspaceRevealBodyRedirect } from './worktree-list/navigation/use-workspace-reveal-body-redirect'
 import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-sidebar-appearance'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
-import {
-  AgentDashboardSidebarHost,
-  MainSidebarBotsSection,
-  SidebarBotsSection
-} from './sidebar-lazy-sections'
-import { LoadingMarker, SidebarLoadingBoundary, SidebarLoadingStatus } from './SidebarLoadingStatus'
+import { AgentDashboardSidebarHost } from './sidebar-lazy-sections'
 import { SidebarActivityBody, ThreadsSection } from './sidebar-activity-body'
 import { LocalGitToolchainScanBanner } from '../repo/toolchain/LocalGitToolchainScanBanner'
 import { SeveredTerminalDaemonBanner } from '../maintenance/terminal-daemon/SeveredTerminalDaemonBanner'
 import { StalledTerminalDaemonBanner } from '../maintenance/terminal-daemon/StalledTerminalDaemonBanner'
 import { WslSidebarAskSlot } from '../wsl-move/WslSidebarAskSlot'
-import { SidebarBotsSplit, SidebarProjectsListSlot } from './SidebarBotsSplit'
+import { SidebarProjectsListSlot } from './SidebarBotsSplit'
 import { SidebarContentViewport } from './SidebarContentViewport'
 import { SidebarSectionDragArea } from './SidebarSectionDragOverlay'
-import { PROJECTS_SECTION_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
-import { selectSidebarBotsShown } from './worktree-list/navigation/sidebar-keyboard-cycle-state'
 import { selectActivityInboxEnabled } from '@/lib/activity-center-enabled'
 import { WorktreeCardsIntroNotice } from './workspace-card/template/WorktreeCardsIntroNotice'
 import {
@@ -173,14 +165,9 @@ function Sidebar({
   const sidebarProjectsFirst = useAppStoreKey('sidebarProjectsFirst')
   const sidebarThreadsPosition = useAppStoreKey('sidebarThreadsPosition')
   const sectionOrder = sidebarSectionOrder({ sidebarProjectsFirst, sidebarThreadsPosition })
-  // One reading with the workspace shortcut, which must know a Projects fold applies before Bots mounts.
-  const botsShown = useAppStore((s) => !setScoped && selectSidebarBotsShown(s))
   const threadsEnabled = !setScoped && settings?.experimentalThreadsView === true
   const threadsShown = threadsEnabled && sidebarBody !== 'agents'
-  const projectsCollapsed = useAppStoreKey(
-    'collapsedGroups',
-    (collapsedGroups) => botsShown && collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
-  )
+  const projectsCollapsed = false
   const sidebarRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       containerRef.current = node
@@ -190,24 +177,6 @@ function Sidebar({
     [containerRef, dropOwnerRef, setScoped, sidebarOpen]
   )
 
-  const botsSection =
-    botsShown && (sidebarOpen || MainSidebarBotsSection.isLoaded()) ? (
-      <SidebarBotsSplit
-        key="bots"
-        projectsCollapsed={projectsCollapsed}
-        projectsFirst={sidebarProjectsFirst}
-      >
-        <SidebarLoadingBoundary section="bots">
-          <MainSidebarBotsSection.WithFallback
-            recoveryEnabled={sidebarOpen}
-            sidebarOpen={sidebarOpen}
-            fallback={<LoadingMarker active={sidebarOpen} />}
-            onOpenBot={closeWorkspaceBoard}
-            reorderable
-          />
-        </SidebarLoadingBoundary>
-      </SidebarBotsSplit>
-    ) : null
   const projectsSection = (
     <React.Fragment key="projects">
       <SidebarHeader
@@ -217,8 +186,8 @@ function Sidebar({
         onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
         activityOptionsTarget={setAgentOptionsTarget}
         activityCountTarget={setActivityCountTarget}
-        collapsible={botsShown}
-        reorderable={botsShown || threadsShown}
+        collapsible={false}
+        reorderable={threadsShown}
         projectsCollapseTarget={setCollapseTarget}
         projectScoped={projectScoped}
       />
@@ -256,10 +225,7 @@ function Sidebar({
               <WorktreeCardsIntroNotice />
             </>
           )}
-          <SidebarProjectsListSlot
-            botsShown={botsShown || threadsShown}
-            collapsed={projectsCollapsed}
-          >
+          <SidebarProjectsListSlot botsShown={threadsShown} collapsed={projectsCollapsed}>
             <WorktreeListGate
               visible={sidebarOpen && !projectsCollapsed}
               scrollOffsetRef={worktreeScrollOffsetRef}
@@ -284,7 +250,7 @@ function Sidebar({
     </React.Fragment>
   )
   const sections = {
-    bots: botsSection,
+    bots: null,
     projects: projectsSection,
     threads: threadsEnabled && (
       <ThreadsSection
@@ -318,18 +284,11 @@ function Sidebar({
             <>
               <SidebarSectionDragArea sidebarStyle={leftSidebarStyle}>
                 <SidebarContentViewport>
-                  {botScoped ? (
-                    <SidebarBotsSection.WithFallback
-                      fallback={<SidebarLoadingStatus section="bots" />}
-                      onOpenBot={closeWorkspaceBoard}
-                      windowScoped
-                    />
-                  ) : workspaceScoped || projectScoped ? (
+                  {workspaceScoped || projectScoped ? (
                     <ScopedWindowSidebarHost
                       visible={sidebarOpen}
                       isTab={tabWindow}
                       projectRepoId={projectClaim?.repoId}
-                      onOpenBot={closeWorkspaceBoard}
                       worktreeScrollOffsetRef={worktreeScrollOffsetRef}
                       worktreeScrollAnchorRef={worktreeScrollAnchorRef}
                       workspaceBoardOpen={workspaceBoardOpen}
@@ -358,7 +317,6 @@ function Sidebar({
               {!rowsMounted || setScoped ? null : (
                 <div className="relative mt-auto shrink-0">
                   <LazySetupScriptPromptCard />
-                  <SidebarUpdatePillGate />
 
                   <SidebarToolbar
                     workspaceBoardAvailable={workspaceBoardAvailable}

@@ -1,8 +1,5 @@
 import { useSubmitAttempt } from '@/components/ui/field-error'
 import { useRef, useState } from 'react'
-import { Lock } from 'lucide-react'
-import type { ProjectSecretConnectorsConfig } from '../../../../../../shared/project/project-types'
-import type { ProjectSecretProviderKind } from '../../../../../../shared/project/secrets/project-secret-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { Button } from '../../../ui/button'
@@ -17,16 +14,10 @@ import {
 import { DialogCancel, DialogError } from '../../../ui/dialog-parts'
 import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
-import { ToggleGroup, ToggleGroupItem } from '../../../ui/toggle-group'
 import { PROJECT_ENV_NAME_RE } from './parse-dotenv-block'
 import { ProjectSecretBindingFields } from './ProjectSecretBindingFields'
-import { AwsBrandIcon, OnePasswordBrandIcon } from './SecretProviderIcons'
 
 export type SecretBindingSaveInput = Parameters<typeof window.api.projects.setSecretBinding>[0]
-
-type SelectableSecretProviderKind = Exclude<ProjectSecretProviderKind, 'host-env'>
-
-const OP_REFERENCE_RE = /^op:\/\/[^/\s]+\/[^/\s]+\/[^/\s]+/
 
 type ProjectSecretBindingDialogProps = {
   open: boolean
@@ -36,27 +27,8 @@ type ProjectSecretBindingDialogProps = {
   existingNames?: ReadonlySet<string>
   hostLabel: string
   hasExistingBinding: boolean
-  connectors?: ProjectSecretConnectorsConfig
-  initialKind?: ProjectSecretProviderKind
-  initialReference?: string
   onOpenChange: (open: boolean) => void
   onSave: (args: { name: string; binding: SecretBindingSaveInput | null }) => Promise<void>
-  onRequestProviderSetup: (provider: 'aws' | 'onepassword') => void
-}
-
-function toProviderKind(v: string): SelectableSecretProviderKind {
-  return v === 'aws-secrets-manager' || v === 'onepassword' ? v : 'host-vault'
-}
-
-function splitAwsReference(ref: string | undefined): { secretId: string; jsonKey: string } {
-  if (!ref) {
-    return { secretId: '', jsonKey: '' }
-  }
-  const hashIdx = ref.lastIndexOf('#')
-  if (hashIdx > 0 && hashIdx < ref.length - 1) {
-    return { secretId: ref.slice(0, hashIdx), jsonKey: ref.slice(hashIdx + 1) }
-  }
-  return { secretId: ref, jsonKey: '' }
 }
 
 export function ProjectSecretBindingDialog({
@@ -67,85 +39,32 @@ export function ProjectSecretBindingDialog({
   existingNames,
   hostLabel,
   hasExistingBinding,
-  connectors,
-  initialKind,
-  initialReference,
   onOpenChange,
-  onSave,
-  onRequestProviderSetup
+  onSave
 }: ProjectSecretBindingDialogProps): React.JSX.Element {
   const t = useTranslate()
-  const awsConnected = connectors?.awsSecretsManager?.enabled === true
-  const opConnected = connectors?.onepassword?.enabled === true
   const isCreate = mode === 'create'
-
-  const defaultKind: SelectableSecretProviderKind =
-    initialKind === 'aws-secrets-manager'
-      ? 'aws-secrets-manager'
-      : initialKind === 'onepassword'
-        ? 'onepassword'
-        : 'host-vault'
-
-  const initialAws =
-    defaultKind === 'aws-secrets-manager' ? splitAwsReference(initialReference) : null
 
   const [nameInput, setNameInput] = useState(initialSecretName)
   const [nameError, setNameError] = useState<string | null>(null)
-  const [providerKind, setProviderKind] = useState<SelectableSecretProviderKind>(defaultKind)
-  const [primaryInput, setPrimaryInput] = useState(() => {
-    if (defaultKind === 'aws-secrets-manager') {
-      return initialAws?.secretId ?? ''
-    }
-    if (defaultKind === 'onepassword') {
-      if (initialReference) {
-        return initialReference
-      }
-      return connectors?.onepassword?.vault ? `op://${connectors.onepassword.vault}/` : ''
-    }
-    return ''
-  })
+  const [primaryInput, setPrimaryInput] = useState('')
   const [revealValue, setRevealValue] = useState(false)
-  const [awsJsonKey, setAwsJsonKey] = useState(() => initialAws?.jsonKey ?? '')
-  const [awsRegion, setAwsRegion] = useState('')
   const [saving, setSaving] = useState(false)
   const [errorText, setErrorText] = useState<string | null>(null)
   const primaryInputRef = useRef<HTMLInputElement>(null)
 
   const normalizedName = (isCreate ? nameInput : initialSecretName).trim().toUpperCase()
 
-  const handleKindChange = (nextRaw: string): void => {
-    if (!nextRaw) {
-      return
-    }
-    const next = toProviderKind(nextRaw)
-    if (next === providerKind) {
-      return
-    }
-    setProviderKind(next)
-    setRevealValue(false)
-    setErrorText(null)
-    if (next === 'onepassword') {
-      setPrimaryInput(connectors?.onepassword?.vault ? `op://${connectors.onepassword.vault}/` : '')
-    } else {
-      setPrimaryInput('')
-    }
-  }
-
-  const providerNeedsSetup =
-    (providerKind === 'aws-secrets-manager' && !awsConnected) ||
-    (providerKind === 'onepassword' && !opConnected)
-
   const trimmedPrimary = primaryInput.trim()
   const isWhitespaceOnly = primaryInput.length > 0 && trimmedPrimary.length === 0
-  const opReferenceValid = providerKind !== 'onepassword' || OP_REFERENCE_RE.test(trimmedPrimary)
-  const hasValue = trimmedPrimary.length > 0 && opReferenceValid
-  const allowEmptyValue = isCreate && providerKind === 'host-vault' && primaryInput.length === 0
+  const hasValue = trimmedPrimary.length > 0
+  const allowEmptyValue = isCreate && primaryInput.length === 0
   const [attempted, setAttempted] = useSubmitAttempt(open)
 
   const handleSubmit = (event?: React.FormEvent): void => {
     event?.preventDefault()
     setAttempted(true)
-    if (saving || providerNeedsSetup) {
+    if (saving) {
       return
     }
     if (isCreate) {
@@ -176,29 +95,7 @@ export function ProjectSecretBindingDialog({
 
     const binding: SecretBindingSaveInput | null = !hasValue
       ? null
-      : providerKind === 'host-vault'
-        ? { projectId, name: normalizedName, kind: 'host-vault', literalValue: primaryInput }
-        : providerKind === 'aws-secrets-manager'
-          ? {
-              projectId,
-              name: normalizedName,
-              kind: 'aws-secrets-manager',
-              secretId: trimmedPrimary,
-              ...(awsJsonKey.trim() ? { jsonKey: awsJsonKey.trim() } : {}),
-              ...(awsRegion.trim() ? { region: awsRegion.trim() } : {}),
-              ...(connectors?.awsSecretsManager?.localProfile
-                ? { profile: connectors.awsSecretsManager.localProfile }
-                : {})
-            }
-          : {
-              projectId,
-              name: normalizedName,
-              kind: 'onepassword',
-              reference: trimmedPrimary,
-              ...(connectors?.onepassword?.account
-                ? { account: connectors.onepassword.account }
-                : {})
-            }
+      : { projectId, name: normalizedName, kind: 'host-vault', literalValue: primaryInput }
 
     void onSave({ name: normalizedName, binding }).then(
       () => {
@@ -267,45 +164,14 @@ export function ProjectSecretBindingDialog({
             </div>
           ) : null}
 
-          <div className="space-y-1.5">
-            <Label variant="dialog-field">
-              {t('settings.project.secrets.sourceShort', 'Source')}
-            </Label>
-            <ToggleGroup
-              type="single"
-              variant="segmented-pill"
-              value={providerKind}
-              onValueChange={handleKindChange}
-            >
-              <ToggleGroupItem value="host-vault">
-                <Lock className="size-3" />
-                {t('settings.project.secrets.sourceValue', 'Value')}
-              </ToggleGroupItem>
-              <ToggleGroupItem value="aws-secrets-manager">
-                <AwsBrandIcon className="h-3.5 w-5" />
-                {t('settings.project.secrets.providerAws', 'AWS Secrets Manager')}
-              </ToggleGroupItem>
-              <ToggleGroupItem value="onepassword">
-                <OnePasswordBrandIcon className="size-3.5" />
-                {t('settings.project.secrets.providerOnePassword', '1Password')}
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </div>
-
           <ProjectSecretBindingFields
             isCreate={isCreate}
-            providerKind={providerKind}
-            normalizedName={normalizedName}
-            connectors={connectors}
             primaryInput={primaryInput}
             primaryInputRef={primaryInputRef}
             revealValue={revealValue}
-            awsJsonKey={awsJsonKey}
-            awsRegion={awsRegion}
             saving={saving}
             missing={attempted && !allowEmptyValue && !trimmedPrimary}
             isWhitespaceOnly={isWhitespaceOnly}
-            opReferenceValid={opReferenceValid}
             onPrimaryInputChange={(next) => {
               setPrimaryInput(next)
               if (errorText) {
@@ -313,16 +179,13 @@ export function ProjectSecretBindingDialog({
               }
             }}
             onToggleReveal={() => setRevealValue((prev) => !prev)}
-            onAwsJsonKeyChange={setAwsJsonKey}
-            onAwsRegionChange={setAwsRegion}
-            onRequestProviderSetup={onRequestProviderSetup}
           />
 
           {errorText ? <DialogError>{errorText}</DialogError> : null}
 
           <DialogFooter>
             <DialogCancel variant="ghost" />
-            <Button type="submit" size="sm" disabled={saving || providerNeedsSetup}>
+            <Button type="submit" size="sm" disabled={saving}>
               {isCreate
                 ? t('settings.project.secrets.addSecret', 'Add secret')
                 : t('common.save', 'Save')}

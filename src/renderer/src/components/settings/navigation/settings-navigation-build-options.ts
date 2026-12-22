@@ -28,9 +28,6 @@ export type SettingsNavigationBuildOptions = {
   isDev: boolean
   /** Opt-in-only experiments stay searchable only while the user has them on. */
   optInOnlyExperiments: OptInOnlyExperimentVisibility
-  isLinearConnected: boolean
-  /** Signed-in desktop with the server's `account.selfDelete` capability flag. */
-  accountSelfDeleteAvailable?: boolean
   /** At least one remote host is configured or a default worktree host is saved. */
   defaultWorktreeHostAvailable?: boolean
   /** Settings › Agents › Prompt cache timer is enabled, revealing Timer duration. */
@@ -38,9 +35,7 @@ export type SettingsNavigationBuildOptions = {
   /** Desktop client viewing local notifications, where NotificationsPane replaces ServerNotificationsPane. */
   showLocalNotifications?: boolean
   /** Update delay row is shown in General › Updates. */
-  showUpdateDelay?: boolean
   /** At least one paired remote server has an update entry in General › Updates. */
-  showRemoteServerUpdates?: boolean
   projectGroups?: readonly ProjectGroupSettingsEntry[]
   repos: readonly Repo[]
   bots: readonly Bot[]

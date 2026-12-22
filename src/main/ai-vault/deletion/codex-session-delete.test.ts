@@ -75,6 +75,13 @@ describe('codex delete target and routing', () => {
         wslHomeDirs
       )
     ).toBeNull()
+    expect(
+      wslCodexDeleteTarget(
+        'Ubuntu',
+        `/home/me/.local/share/orca/codex-accounts/a/home/${ROLLOUT}`,
+        wslHomeDirs
+      )
+    ).toBeNull()
     expect(wslCodexDeleteTarget('Debian', `/home/me/.codex/${ROLLOUT}`, wslHomeDirs)).toBeNull()
   })
 

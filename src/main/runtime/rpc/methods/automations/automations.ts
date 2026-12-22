@@ -26,7 +26,7 @@ import {
   targetInCallerChat,
   withCallerHome
 } from './runs-in-caller-chat'
-import { firedWaits, triggerOmissions } from './automation-trigger-omissions'
+import { firedWaits } from './automation-trigger-omissions'
 import { getAppEnvironment } from '../../../../../shared/app-lifecycle/app-environment'
 import {
   assertWslMoveAutomationRunsHere,
@@ -83,7 +83,6 @@ export const AUTOMATION_METHODS = [
       const fired = firedWaits(context.runtime, listed.automations)
       return {
         ...listed,
-        ...(await triggerOmissions(context, listed.automations, fired)),
         ...(readsGoogleRules(context)
           ? {}
           : {
@@ -108,8 +107,7 @@ export const AUTOMATION_METHODS = [
       const owner = runtime.automationOwnerPrecondition(params.id)
       return {
         automation,
-        ...(owner ? { owner } : {}),
-        ...(await triggerOmissions(context, [automation]))
+        ...(owner ? { owner } : {})
       }
     }
   }),
@@ -142,8 +140,7 @@ export const AUTOMATION_METHODS = [
         : await context.runtime.createAutomation(input)
       recordAutomationSavedCard(caller, 'created', automation)
       return {
-        automation: automationForClient(automation, context),
-        ...(await triggerOmissions(context, [automation]))
+        automation: automationForClient(automation, context)
       }
     }
   }),
@@ -167,8 +164,7 @@ export const AUTOMATION_METHODS = [
       })
       recordAutomationSavedCard(caller, 'updated', automation)
       return {
-        automation: automationForClient(automation, context),
-        ...(await triggerOmissions(context, [automation]))
+        automation: automationForClient(automation, context)
       }
     }
   }),

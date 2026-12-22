@@ -2,11 +2,6 @@ import type {
   ForeignSqliteReaderRequest,
   ForeignSqliteReaderResponse
 } from './foreign-sqlite-reader-protocol'
-import { readBrowserHistorySqlite } from './readers/browser-history'
-import { readCursorProfile } from './readers/cursor-profile'
-import { readOpenCodeBinderSessions } from './readers/opencode-binder-sessions'
-import { readOpenCodePromptFailure } from './readers/opencode-prompt-failure'
-import { readOpenCodeGoStoredCredential } from './readers/opencode-go-credential'
 import { readCodexStateThreadInfo } from './readers/codex-state-thread-info'
 import { readCodexGoneRunRollout } from './readers/codex-gone-run-rollout'
 import { readCodexThreadGoalStatus } from './readers/codex-thread-goal-status'
@@ -21,22 +16,6 @@ export function handleForeignSqliteReaderRequest(
   const { id, kind } = request
   try {
     switch (kind) {
-      case 'cursorProfile':
-        return { id, ok: true, value: readCursorProfile(request.dbPath) }
-      case 'openCodeBinderSessions':
-        return {
-          id,
-          ok: true,
-          value: readOpenCodeBinderSessions(request.dbPath, request.cursor)
-        }
-      case 'openCodePromptFailure':
-        return { id, ok: true, value: readOpenCodePromptFailure(request) }
-      case 'openCodeGoCredential':
-        return {
-          id,
-          ok: true,
-          value: readOpenCodeGoStoredCredential(request.dbPath)
-        }
       case 'codexStateThreadInfo':
         return {
           id,
@@ -70,26 +49,6 @@ export function handleForeignSqliteReaderRequest(
             request.sqliteHomeEnv,
             request.threadIds
           )
-        }
-      case 'browserSiteCookieSource':
-        // Lazy: keeps cookie-source detection and public-suffix data out of the worker's static closure.
-        return import('./readers/browser-site-cookie-source')
-          .then(({ readBrowserSiteCookieSource }) =>
-            readBrowserSiteCookieSource(request.site, request.nowMs)
-          )
-          .then(
-            (source): ForeignSqliteReaderResponse => ({ id, ok: true, value: { source } }),
-            (err: unknown): ForeignSqliteReaderResponse => ({
-              id,
-              ok: false,
-              error: err instanceof Error ? err.message : String(err)
-            })
-          )
-      case 'browserHistory':
-        return {
-          id,
-          ok: true,
-          value: readBrowserHistorySqlite(request.dbPath, request.format)
         }
     }
     return unknownKind(id, kind)

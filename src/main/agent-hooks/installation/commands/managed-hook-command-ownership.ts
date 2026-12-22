@@ -37,7 +37,7 @@ export const NATIVE_EXE_SUFFIX = new RegExp(
   `(?:^|/)agent-hooks/${escapeRegExp(WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME)}$`
 )
 const STRICT_ORCA_NATIVE_EXE = new RegExp(
-  `^(?:[A-Za-z]:\\/+|\\/+)(?:[^/\\r\\n]+\\/+)*\\.orca\\/agent-hooks\\/${escapeRegExp(WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME)}$`,
+  `^(?:[A-Za-z]:\\/+|\\/+)(?:[^/\\r\\n]+\\/+)*\\.yueban\\/agent-hooks\\/${escapeRegExp(WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME)}$`,
   'i'
 )
 
@@ -213,7 +213,7 @@ function isManagedPosixWrapperCommand(command: string, deps: PowerShellOwnership
   const runtimeHome = parseOrcaRuntimeHomeCommand(rest)
   if (runtimeHome) {
     const [missing, winScript, psInv, psFb, winFb, posix, scriptBase] = runtimeHome
-    const exactPosixOperand = `"\${HOME-}/.orca/agent-hooks/${scriptBase}.sh"`
+    const exactPosixOperand = `"\${HOME-}/.yueban/agent-hooks/${scriptBase}.sh"`
     return (
       isOrcaRuntimeHomeFallback(missing) &&
       isManagedScriptPath(winScript, deps.scriptNames) &&

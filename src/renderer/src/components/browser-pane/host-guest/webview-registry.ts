@@ -1,13 +1,3 @@
-import type { BrowserGuestIdleDiscardToken } from '../../../../../shared/browser/guest-lifecycle/browser-guest-discard-protection'
-import { clearLiveBrowserUrl } from '../describe-page/live-browser-url-registry'
-import { retireBrowserGuestMetadata } from './metadata/browser-guest-metadata-cache'
-import { releaseBrowserPageMount } from './retention/browser-page-mount-admission'
-import { requestBrowserGuestDiscard } from './browser-guest-page-retention'
-import {
-  registerBrowserGuestActivity,
-  unregisterBrowserGuestActivity,
-  invalidateBrowserGuestActivity
-} from './browser-guest-activity'
 import {
   acquireWebviewsDragPassthrough,
   isWebviewDragPassthroughActive,
@@ -16,10 +6,6 @@ import {
 
 // Keep guest coordination outside React to break the store/slices → components → store cleanup cycle.
 export const webviewRegistry = new Map<string, Electron.WebviewTag>()
-export const registeredWebContentsIds = new Map<string, number>()
-export const BROWSER_GUEST_DISCARDED = 'orca-browser-guest-discarded'
-export const BROWSER_GUEST_LOST_DURING_DISCARD = 'orca-browser-guest-lost-during-discard'
-const pendingDiscards = new WeakSet<Electron.WebviewTag>()
 
 export type BrowserWebviewMemoryProfile = {
   browserWebviewCount: number
@@ -109,7 +95,7 @@ export function hasLiveBrowserGuest(browserPageId: string): boolean {
 export function getBrowserWebviewMemoryProfile(): BrowserWebviewMemoryProfile {
   return {
     browserWebviewCount: webviewRegistry.size,
-    registeredBrowserGuestCount: registeredWebContentsIds.size
+    registeredBrowserGuestCount: webviewRegistry.size
   }
 }
 
@@ -157,7 +143,6 @@ function applyCurrentDragPassthroughToWebview(webview: Electron.WebviewTag): voi
 
 function markRendererRecoveryPending(browserTabId: string): void {
   rendererRecoveryPendingPageIds.add(browserTabId)
-  invalidateBrowserGuestActivity(browserTabId)
 }
 
 export function registerPersistentWebview(
@@ -176,10 +161,9 @@ export function registerPersistentWebview(
   const onRendererGone = (): void => markRendererRecoveryPending(browserTabId)
   const onRendererReady = (): void => {
     rendererRecoveryPendingPageIds.delete(browserTabId)
-    invalidateBrowserGuestActivity(browserTabId)
   }
   const onGuestDestroyed = (): void => {
-    if (webview.isConnected && !pendingDiscards.has(webview)) {
+    if (webview.isConnected) {
       onRendererGone()
     }
   }
@@ -193,7 +177,6 @@ export function registerPersistentWebview(
     onGuestDestroyed
   })
   webviewRegistry.set(browserTabId, webview)
-  registerBrowserGuestActivity(browserTabId, webview)
   applyCurrentDragPassthroughToWebview(webview)
   ensureDragListeners()
 }
@@ -215,7 +198,6 @@ export function unregisterPersistentWebview(browserTabId: string): void {
     dragPassthroughPreviousPointerEvents.delete(webview)
   }
   webviewRegistry.delete(browserTabId)
-  unregisterBrowserGuestActivity(browserTabId)
   if (webviewRegistry.size === 0 && dragListenerRetainers === 0) {
     removeDragListeners()
   }
@@ -240,10 +222,6 @@ export function retainWebviewDragListeners(): () => void {
 
 export function isBrowserPageRendererRecoveryPending(browserTabId: string): boolean {
   return rendererRecoveryPendingPageIds.has(browserTabId)
-}
-
-export function isBrowserGuestDiscardPending(webview: Electron.WebviewTag): boolean {
-  return pendingDiscards.has(webview)
 }
 
 function moveFocusToRendererIfWebviewOwnsFocus(webview: Electron.WebviewTag): boolean {
@@ -273,55 +251,4 @@ export function moveFocusToRendererBeforeFocusedWebviewHidden(): void {
 
 export function moveFocusToRendererBeforeWebviewDetach(webview: Electron.WebviewTag): void {
   moveFocusToRendererIfWebviewOwnsFocus(webview)
-}
-
-/** Main runs the native beforeunload check before destroying the guest and committing history. */
-export async function discardPersistentWebview(
-  browserTabId: string,
-  webview: Electron.WebviewTag,
-  webContentsId: number,
-  policyToken?: BrowserGuestIdleDiscardToken
-): Promise<boolean> {
-  if (
-    webviewRegistry.get(browserTabId) !== webview ||
-    webview.getWebContentsId() !== webContentsId ||
-    pendingDiscards.has(webview)
-  ) {
-    return false
-  }
-  pendingDiscards.add(webview)
-  const reserved = await requestBrowserGuestDiscard(
-    browserTabId,
-    webview,
-    webContentsId,
-    policyToken,
-    () => {
-      if (webview.isConnected && webviewRegistry.get(browserTabId) === webview) {
-        markRendererRecoveryPending(browserTabId)
-        webview.dispatchEvent(new Event(BROWSER_GUEST_LOST_DURING_DISCARD))
-      }
-    }
-  ).finally(() => {
-    pendingDiscards.delete(webview)
-  })
-  if (!reserved) {
-    return false
-  }
-  try {
-    retireBrowserGuestMetadata(webview, webContentsId)
-  } catch {
-    // Metadata subscribers cannot prevent the native guest terminal.
-  }
-  webview.remove()
-  if (webviewRegistry.get(browserTabId) === webview) {
-    unregisterPersistentWebview(browserTabId)
-    registeredWebContentsIds.delete(browserTabId)
-    clearLiveBrowserUrl(browserTabId)
-    releaseBrowserPageMount(browserTabId)
-    webview.dispatchEvent(new Event(BROWSER_GUEST_DISCARDED))
-  }
-  void window.api.browser
-    .acknowledgeGuestRemoval({ browserPageId: browserTabId, webContentsId })
-    .catch(() => {})
-  return true
 }

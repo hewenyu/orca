@@ -38,7 +38,6 @@ import {
   createBotUsageLimitHoldChecker,
   type BotUsageLimitHoldHost
 } from './workspace-cleanup-bot-usage-limit'
-import { evaluateCleanupUsageLimitWait } from '../../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-disposition'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { withSidecarSnapshotQueue } from '../../filesystem/sidecar-snapshot-file'
 import { installRealWorkerThreadChildProcesses } from '../../worker-thread-child-process/worker-thread-child-process-real.test-fixtures'
@@ -426,25 +425,28 @@ describe('bot worktree auto-cleanup recheck and freshness invariants', () => {
     expect(
       await checker.checkWorkspace({ worktreeId: 'repo-1::/tmp/wt-2', path: '/tmp/wt-2', repo })
     ).toBe('waiting')
+
+    const controller = new AbortController()
+    const check = createBotUsageLimitHoldChecker({
+      store,
+      signal: controller.signal,
+      getHost: () => ({
+        ...host,
+        usageLimitContinue: {
+          isSessionCachedOrLoaded: () => true,
+          readCleanupUsageLimitWait: async () => {
+            controller.abort()
+            return 'none'
+          }
+        }
+      })
+    })
+    expect(
+      await check.checkWorkspace({ worktreeId: 'repo-1::/tmp/wt-2', path: '/tmp/wt-2', repo })
+    ).toBe('unverified')
   })
 
-  it('fails closed on mid-read abort, retries failed automation run loads, detects mid-pass opened chats, and notifies observed unrecorded runs', async () => {
-    // 1. Mid-read abort during evaluateCleanupUsageLimitWait must return 'unavailable', never 'none'.
-    const abortCtrl = new AbortController()
-    const waitResult = await evaluateCleanupUsageLimitWait({
-      id: 'sess-abort',
-      options: { signal: abortCtrl.signal },
-      isCachedOrLoaded: true,
-      readCachedOrLoaded: async () => {
-        abortCtrl.abort()
-        return null
-      },
-      withSwitchReset: (cut) => cut,
-      isCancelled: () => false,
-      isScheduledOrEligible: () => false
-    })
-    expect(waitResult).toBe('unavailable')
-
+  it('retries failed automation run loads, detects mid-pass opened chats, and notifies observed unrecorded runs', async () => {
     // 2. Failed listAutomationRuns must not poison getRun cache for subsequent calls.
     let failRuns = true
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture stub provides the subset of fields exercised by this test.

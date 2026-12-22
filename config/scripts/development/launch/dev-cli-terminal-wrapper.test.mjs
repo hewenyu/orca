@@ -63,7 +63,7 @@ describe('dev-cli-terminal-wrapper quoting and shim ownership', { timeout: 60_00
   let checkoutB
 
   beforeAll(() => {
-    root = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'orca-dev-shim-guard-')))
+    root = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'yueban-dev-shim-guard-')))
     const homeRoot = path.join(root, 'home')
     mkdirSync(homeRoot, { recursive: true })
     homeEnv = baseProcessEnv(homeRoot)
@@ -115,7 +115,7 @@ describe('dev-cli-terminal-wrapper quoting and shim ownership', { timeout: 60_00
   it("keeps another checkout's profile shim bytes untouched on non-runtime commands and updates them only for runtime-starting commands", () => {
     const profileP = path.join(root, 'profile-p')
     const shimNames =
-      process.platform === 'win32' ? ['orca.cmd', 'orca-dev.cmd'] : ['orca', 'orca-dev']
+      process.platform === 'win32' ? ['yueban.cmd', 'yueban-dev.cmd'] : ['yueban', 'yueban-dev']
 
     prepareDevCliTerminalWrappers({
       repoRoot: checkoutA.dir,
@@ -205,7 +205,7 @@ describe('dev-cli-terminal-wrapper quoting and shim ownership', { timeout: 60_00
 
       const result = spawnSync(
         'bash',
-        [path.join(userDataBinDir, 'orca-dev'), 'status', '--json'],
+        [path.join(userDataBinDir, 'yueban-dev'), 'status', '--json'],
         {
           env: {
             PATH: `${path.dirname(nodeExecutable)}${path.delimiter}${process.env.PATH ?? '/usr/bin:/bin'}`,

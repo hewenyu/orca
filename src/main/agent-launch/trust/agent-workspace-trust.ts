@@ -5,7 +5,7 @@ import {
 } from './agent-trust-write-deadline'
 import type { AgentTrustPreset } from './agent-trust-presets'
 import { resolveLocalClaudeTrustConfigAsync } from '../../claude/configuration/claude-folder-trust-file-async'
-import type { ClaudeRuntimeAuthPreparation } from '../../claude-accounts/runtime-auth/runtime-auth-types'
+import type { ClaudeRuntimeAuthPreparation } from '../../claude/configuration/claude-launch-context'
 import type { AgentWorkspaceTrustSpawnRequest } from '../../../shared/agent-launch/permissions/agent-workspace-trust-spawn-request'
 import { parseWslUncPath, toLinuxPath } from '../../../shared/file-access/wsl-paths'
 import {

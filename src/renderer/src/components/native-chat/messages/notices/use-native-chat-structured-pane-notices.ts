@@ -1,5 +1,5 @@
 import type { AgentSessionAccountKind } from '../../../../../../shared/agent-session/failures/agent-session-availability'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store/index'
 import {
@@ -7,13 +7,6 @@ import {
   useWslHostChatOfferSettingUp
 } from '@/lib/agent-session/launch/structured-chat-wsl-host-offer'
 import { useNativeChatHostSetup } from '../../host-access/native-chat-host-setup'
-import {
-  nativeChatAgySignedOutBeforeSend,
-  nativeChatSignInAccount
-} from '../../host-access/native-chat-sign-in-account'
-import { useAntigravityChatAuthDetection } from '@/runtime/provider-accounts/sign-in/antigravity-chat-auth-detection'
-import { useAntigravityChatSignIn } from '@/components/provider-accounts/use-antigravity-chat-sign-in'
-import { isAntigravityGoogleMethod } from '@/components/provider-accounts/antigravity-chat-runtime-sign-in-policy'
 import { useNativeChatAvailabilityNotice } from './use-native-chat-availability-notice'
 import { structuredSessionNotices } from './native-chat-structured-session-notices'
 import { structuredAgentSessionHostPlace } from '../../pane/ownership/use-structured-agent-session-host-label'
@@ -27,12 +20,8 @@ import type { StructuredAgentSessionReadFailureNotice } from './structured-agent
 import type { useNativeChatInstallSlot } from '../../host-access/NativeChatInstallSlot'
 import type { useNativeChatHostSendGate } from '../../host-access/use-native-chat-host-send-gate'
 import type { NativeChatComposerNotice } from '../../composer/controls/native-chat-composer-notice'
-import {
-  readAgentSessionFailureFact,
-  type AgentSessionFailureFact
-} from '../../../../../../shared/agent-session/failures/agent-session-failure'
+import type { AgentSessionFailureFact } from '../../../../../../shared/agent-session/failures/agent-session-failure'
 import { useTranslate } from '../../../../i18n/use-translate'
-import { rowsBesideStreamedText } from '../../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
 
 export function useNativeChatStructuredPaneNotices({
   props,
@@ -48,10 +37,8 @@ export function useNativeChatStructuredPaneNotices({
   readFailure,
   composerError,
   install,
-  sessionActive = false,
   hostSendGate,
-  hostNotice,
-  kickoffSignIn
+  hostNotice
 }: {
   props: Omit<NativeChatStructuredViewProps, 'mode'>
   ownerWorktreeId: string | null
@@ -74,8 +61,6 @@ export function useNativeChatStructuredPaneNotices({
 }) {
   const t = useTranslate()
   const launch = { ...provisionalLaunch, retry: submits.retryLaunch }
-  const kickoffOwed = kickoffSignIn != null
-  const details = provisionalLaunch.failure?.details
   const { demandModelCatalog } = controller.optionSurface
   const installing = install.slot.kind === 'install'
   // A listing read before Orca installed the agent said it was missing; read again once installed.
@@ -95,59 +80,16 @@ export function useNativeChatStructuredPaneNotices({
       retryLaunch()
     }
   }, [demandModelCatalog, launchFailed, retryLaunch])
-  // A Google-method Antigravity chat hears agy is signed out before its first send; advisory, as
-  // the host's other verdicts: Send isn't held, since a login agy gets elsewhere isn't seen at once.
-  // A pick of Antigravity isn't the chat's own agent, so its sign-in state says nothing here.
-  const antigravityHost =
-    props.agent === 'antigravity' ? (install.antigravityAuth?.host ?? null) : null
-  const detection = useAntigravityChatAuthDetection(antigravityHost)
-  const antigravitySignIn = useAntigravityChatSignIn(antigravityHost)
-  const agySignedOut =
-    !sessionActive &&
-    isAntigravityGoogleMethod(detection?.method) &&
-    detection?.agySignedOut &&
-    antigravitySignIn.auth !== 'signedIn'
-  const rawUnavailable =
-    controller.unavailable ?? nativeChatAgySignedOutBeforeSend(agySignedOut, controller.submissions)
-  const unavailable =
-    props.agent === 'antigravity' && sessionActive && rawUnavailable?.reason === 'notSignedIn'
-      ? null
-      : rawUnavailable
-  // The host names which account is signed out; a managed-account sign-in can't fix the system one.
-  // Failures are status and turn rows, so a streamed reply's text revision keeps the last walk.
-  const structureRows = rowsBesideStreamedText(controller.journalItems)
-  const account = useMemo(
-    () =>
-      nativeChatSignInAccount({
-        unavailable,
-        launchDetails: details,
-        items: structureRows,
-        submissions: controller.submissions,
-        kickoff: kickoffSignIn
-      }),
-    [unavailable, details, structureRows, controller.submissions, kickoffSignIn]
-  )
-  const latestSubmission = controller.submissions.at(-1)
-  const hasSignInNotice =
-    account !== undefined ||
-    unavailable?.reason === 'notSignedIn' ||
-    details?.reason === 'notSignedIn' ||
-    startFailures.some((fact) => fact.kind === 'notSignedIn') ||
-    (latestSubmission?.dispatchState === 'rejected' &&
-      readAgentSessionFailureFact(latestSubmission.rejection)?.kind === 'notSignedIn')
   const setup = useNativeChatHostSetup({
     ...props,
     worktreeId: ownerWorktreeId,
-    account,
-    hasSignInNotice,
     failure: provisionalLaunch.failure,
     startFailures,
     journalItems: controller.journalItems,
     onRechecked
   })
   const availability = useNativeChatAvailabilityNotice({
-    // While Install or the sign-in strip shows, it already says what is missing and offers the fix.
-    unavailable: installing || install.signIn ? null : unavailable,
+    unavailable: installing ? null : controller.unavailable,
     setup,
     agent: props.agent,
     wslDistro: continuation.view.wslDistro,
@@ -186,12 +128,5 @@ export function useNativeChatStructuredPaneNotices({
   if (hostNotice) {
     notices.push(hostNotice)
   }
-  // One Sign in on screen: while the composer's notice or Antigravity's sign-in strip has it,
-  // transcript rows only say what wasn't sent.
-  const signInInComposer =
-    install.signIn !== null || notices.some((notice) => notice.signIn !== undefined)
-  // A new bot's setup card offers the kickoff's sign-in, so the composer doesn't repeat it.
-  const shown = kickoffOwed ? notices.filter((notice) => notice.signIn === undefined) : notices
-  const rowSetup = useMemo(() => ({ ...setup, signInInComposer }), [setup, signInInComposer])
-  return { setup: rowSetup, notices: shown }
+  return { setup, notices }
 }

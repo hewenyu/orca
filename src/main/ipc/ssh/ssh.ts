@@ -7,21 +7,8 @@ import { getSshTargetRegistryStore } from '../../ssh/targets/ssh-target-registry
 import { registerSshBrowseHandler } from './ssh-browse'
 import { submitCredential } from './ssh-passphrase'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
-import { connectInFlight } from './ssh-connect-attempt-registry'
 import { registerPlainSshTerminalHandlers } from './plain-ssh-terminal-handlers'
 import { connectionManager } from './ssh-ipc-context'
-import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
-import { registerLegacyRelayBridgeIpc } from '../../ssh/legacy-relay/bridge/legacy-relay-bridge-ipc'
-import { installLegacyRelayBridgeApplication } from '../../ssh/legacy-relay/bridge/legacy-relay-bridge-application'
-import {
-  onLastBridgedTerminalExit,
-  retryMoveAfterLastBridgedExit
-} from '../../ssh/legacy-relay/bridge/legacy-relay-move-retry'
-import {
-  getSshHostServerStatus,
-  isSshHostKeptForBridgedTerminals
-} from '../../ssh/host-server/ssh-host-server-status'
-import { connectTarget } from './ssh-connect-flow'
 import { SSH_APPLICATION_REQUESTS } from '../../ssh/application/ssh-application-requests'
 import { startSshApplication } from '../../ssh/application/ssh-application'
 import { setSshDesktopHost } from '../../ssh/application/ssh-desktop-host'
@@ -53,26 +40,7 @@ export async function registerSshHandlers(
     runtime,
     hostInitialization,
     register: (channel, operation) =>
-      ipcMain.handle(channel, (_event, args: unknown) => operation(args)),
-    beforeReady: () => {
-      // COMPAT(legacy-relay-bridge): terminals an older Orca's relay still runs.
-      installLegacyRelayBridgeApplication({
-        store,
-        connection: (targetId) => connectionManager?.getConnection(targetId) ?? null,
-        runtime: () => runtime ?? null
-      })
-      // COMPAT(legacy-relay-bridge): the move waited only on those terminals; finish it (#29626).
-      onLastBridgedTerminalExit(
-        (targetId) =>
-          void retryMoveAfterLastBridgedExit(targetId, {
-            waitingOnBridgedTerminals: (id) =>
-              connectionManager?.getState(id)?.status === 'connected' &&
-              isSshHostKeptForBridgedTerminals(getSshHostServerStatus(id)),
-            connectInFlight: (id) => connectInFlight.get(id)?.promise,
-            connect: (id) => connectTarget(id, { quiet: true })
-          })
-      )
-    }
+      ipcMain.handle(channel, (_event, args: unknown) => operation(args))
   })
   registerSshBrowseHandler(() => connectionManager)
   registerPlainSshTerminalHandlers((channel, listener) =>
@@ -81,20 +49,7 @@ export async function registerSshHandlers(
       return listener(...args)
     })
   )
-  // COMPAT(legacy-relay-bridge): terminals an older Orca's relay still runs.
-  registerLegacyRelayBridgeIpc({ runtime: () => runtime ?? null })
-
-  const result = await started
-  if (runtime) {
-    const { installDesktopBrowserBridge } = await import('../browser/desktop-browser-bridge-wiring')
-    installDesktopBrowserBridge({
-      userDataPath: getAppEnvironment().getPath('userData'),
-      runtime,
-      getMainWindow: getCurrentMainWindow,
-      getConnectionManager: () => connectionManager
-    })
-  }
-  return result
+  return started
 }
 
 export function getSshConnectionStore(): SshConnectionStore | null {

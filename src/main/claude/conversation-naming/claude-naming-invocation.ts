@@ -1,7 +1,5 @@
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import { requireLegacyAgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
-import { getClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
-import { applyClaudeLaunchPreparation } from '../../claude-accounts/runtime-auth/environment'
 import { agentSessionPinnedLaunchDirectory } from '../../runtime/agent-session/records/agent-session-record-launch-directory'
 import type { StructuredAgentLaunchSources } from '../../runtime/agent-session/launch/structured-agent-launch-composition'
 import { resolveStructuredAgentCommand } from '../../native-chat/agent-launch/structured-agent-command-resolution'
@@ -48,9 +46,6 @@ export function claudeNamingInvocation(
     const directory = pinned
       ? Promise.resolve(pinned)
       : sources.resolveWorkspacePath(record.location.workspaceId)
-    const router = getClaudeProfileRouter()
-    const policy = router?.preparation()
-    const systemHome = router?.systemDefaultHome()
     const savedHome = requireLegacyAgentSessionAccountHome(record.accountHome).path
     return (async () => {
       const [cwd, baseEnv, configuredArgs] = await Promise.all([directory, inherited, args])
@@ -68,19 +63,11 @@ export function claudeNamingInvocation(
             : {})
       })
       const env = claudeChildEnv(resolved, undefined, { runtimeOnPath: false })
-      const home = policy
-        ? policy.provenance === 'system'
-          ? env.CLAUDE_CONFIG_DIR?.trim() || systemHome || policy.configDir
-          : policy.configDir
-        : savedHome
-      if (policy) {
-        applyClaudeLaunchPreparation(env, policy)
-      }
-      Object.assign(env, claudeConfigDirEnvPatch(home, { env }))
+      Object.assign(env, claudeConfigDirEnvPatch(savedHome, { env }))
       return {
         command: resolved.command,
         cwd,
-        home: resolve(cwd, home),
+        home: resolve(cwd, savedHome),
         env,
         extraArgs: configuredArgs.extraArgs
       }

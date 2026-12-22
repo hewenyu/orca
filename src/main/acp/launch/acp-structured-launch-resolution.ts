@@ -1,7 +1,3 @@
-import {
-  antigravityChatAuthEnvironment,
-  launchAntigravityChatAuth
-} from '../../antigravity/antigravity-chat-auth-environment'
 import { resolveAcpVersionedSpec } from './acp-launch-version'
 import { botToolsOffInstruction } from '../../bots/bot-launch-tools'
 import { withSessionMcpToolsEnv } from '../../mcp-servers/session-mcp-tools'
@@ -89,19 +85,12 @@ async function readAcpLaunchInvocation(
     deps.resolveCommandSettings && settingsKey !== null
       ? () => acpLaunchSettingsKey(baseSpec.agent, deps.resolveCommandSettings!()) === settingsKey
       : undefined
-  const auth = launchAntigravityChatAuth(baseSpec, commandSettings?.antigravityChatAuth)
-  const spec = baseSpec.dialectForAuth
-    ? { ...baseSpec, dialect: baseSpec.dialectForAuth(auth) }
-    : baseSpec
-  const scrubbed = spec.scrubEnvironment?.(env, deps.inheritedEnv ?? process.env, auth) ?? []
-  const authEnv = auth ? await antigravityChatAuthEnvironment(auth, env) : undefined
-  if (auth) {
-    assertStructuredAgentResolutionCurrent(deps.operation)
-  }
+  // The CLI reads its own authentication and provider configuration.
+  const spec = baseSpec
+  const scrubbed = spec.scrubEnvironment?.(env, deps.inheritedEnv ?? process.env) ?? []
   const resolved = overlayLaunchEnvironment(
     { env, envToDelete: scrubbed },
     process.platform,
-    authEnv,
     spec.env
   )
   inheritWindowsDiscoveryPath(env, resolved.env)
@@ -126,7 +115,6 @@ async function readAcpLaunchInvocation(
     ...invocation,
     ...resolved,
     ...(defaultEnv ? { defaultEnv } : {}),
-    ...(auth ? { antigravityChatAuth: auth } : {}),
     ...(isSettingsCurrent ? { isSettingsCurrent } : {}),
     spec
   }
@@ -155,7 +143,6 @@ export function acpStructuredLaunchPart(
       dataDirectory: deps.dataDirectory
     })
     const { env, envToDelete, command, prefixArgs, defaultEnv, spec } = invocation
-    const { antigravityChatAuth } = invocation
     noteManagedServerUse(spec.agent, spec.managedRuntime, invocation.version)
     const cwd = await basis.launchDirectory()
     const visuals = canLoadAcpVisuals(spec, basis) ? await basis.visuals() : null
@@ -241,7 +228,13 @@ export function acpStructuredLaunchPart(
     const visualsPack = acpVisualsLaunch(spec, instructions, visualsLoaded)
     const { cliDirs: additionalDirs } = visualsPack
     const args = [
-      ...spec.args({ fullAccess, pluginDirs: skill?.pluginDirs ?? [], additionalDirs, model }),
+      ...spec.args({
+        version: launchedVersion,
+        fullAccess,
+        pluginDirs: skill?.pluginDirs ?? [],
+        additionalDirs,
+        model
+      }),
       ...userArgs,
       ...(skill?.args ?? []),
       ...(instructions?.args ?? [])
@@ -251,7 +244,6 @@ export function acpStructuredLaunchPart(
         spec: effectiveSpec,
         sessionId: identity.sessionId,
         dataDirectory: deps.dataDirectory,
-        ...(antigravityChatAuth ? { antigravityChatAuth } : {}),
         command,
         prefixArgs,
         ...(invocation.configuredProgram

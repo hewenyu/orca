@@ -1,5 +1,4 @@
 import type { AutomationPageBack } from '../AutomationsPageFrame'
-import { AutomationWontFireNote } from './AutomationWontFireNote'
 import React from 'react'
 import { MessageSquare } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -334,7 +333,6 @@ export function AutomationDetail({
         </p>
       </header>
 
-      {automation.bot ? <AutomationWontFireNote automation={automation} /> : null}
       {needsMigration ? (
         <DetailNotice>
           <span className="min-w-0">
@@ -354,13 +352,6 @@ export function AutomationDetail({
             {t('auto.components.automations.AutomationDetail.migrate', 'Migrate')}
           </Button>
         </DetailNotice>
-      ) : automation.executionTargetType === 'ssh' ? (
-        <DetailNotice>
-          {t(
-            'auto.components.automations.AutomationDetail.dbef8dc110',
-            'This SSH automation runs only while Orca can reach the SSH host. If reconnect needs interactive credentials or the host is unavailable, the run is recorded as skipped.'
-          )}
-        </DetailNotice>
       ) : null}
 
       {runNowAvailability?.canRunNow === false && !needsMigration ? (
@@ -379,8 +370,6 @@ export function AutomationDetail({
 
       <AutomationDetailHealth
         automation={automation}
-        runs={runs}
-        runsUnavailable={Boolean(runsNotice)}
         latestRun={latestRun}
         now={now}
         onOpenRun={onOpenRun}

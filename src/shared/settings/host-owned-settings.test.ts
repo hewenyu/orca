@@ -17,12 +17,25 @@ describe('host-owned settings schema and projection', () => {
       )
     ).toBe(true)
 
-    const projectedDefault = projectHostOwnedSettings({})
-    expect(projectedDefault.experimentalSlackQuestionCards).toBe(false)
-    expect(projectedDefault.hostSettingWrites).toContain('experimentalSlackQuestionCards')
-
-    const projectedOn = projectHostOwnedSettings({ experimentalSlackQuestionCards: true })
-    expect(projectedOn.experimentalSlackQuestionCards).toBe(true)
+    const projected = projectHostOwnedSettings({
+      experimentalSlackQuestionCards: true,
+      pausedAccounts: { claude: ['old-profile'] },
+      automaticAccountSwitching: true,
+      nestedWorkerMaxDepth: 8
+    })
+    for (const key of [
+      'experimentalSlackQuestionCards',
+      'pausedAccounts',
+      'automaticAccountSwitching',
+      'experimentalAccountSwitching',
+      'nestedWorkerMaxDepth',
+      'linear',
+      'bitbucket',
+      'jira'
+    ]) {
+      expect(projected).not.toHaveProperty(key)
+      expect(projected.hostSettingWrites).not.toContain(key)
+    }
 
     expect(SettingsUpdate.parse({ experimentalSlackQuestionCards: true })).toEqual({
       experimentalSlackQuestionCards: true

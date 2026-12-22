@@ -5,11 +5,6 @@ import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesyste
 import { readHooksJson } from '../../agent-hooks/installation/configuration/hooks-json-read'
 import { writeHooksJson } from '../../agent-hooks/installation/configuration/hooks-json-write'
 import { defaultClaudeConfigDir } from '../structured/launch/claude-config-dir-pin'
-import { listClaudeProfileHomesAsync } from '../../claude-accounts/profiles/claude-profile-homes'
-import {
-  getClaudeObservedConfigDirs,
-  getClaudeProfileRouter
-} from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { resolveClaudeCommand } from '../../codex-cli/command'
 import {
   claudeLoadsCustomThemes,
@@ -209,16 +204,6 @@ async function restoreConfigDir(
   })
 }
 
-/** Where Claude Code runs from Orca: the user's own folder, account homes, and folders hooks reported. */
-async function claudeConfigDirs(userDataPath: string): Promise<string[]> {
-  const router = getClaudeProfileRouter()
-  return [
-    defaultClaudeConfigDir(router ? { CLAUDE_CONFIG_DIR: router.userConfigDir() } : process.env),
-    ...(await listClaudeProfileHomesAsync(userDataPath)),
-    ...(getClaudeObservedConfigDirs()?.list() ?? [])
-  ]
-}
-
 export type ClaudeCodeThemeSyncResult = {
   replaced: string[]
   /** A restore this profile owes could not finish yet. */
@@ -233,25 +218,26 @@ export async function syncClaudeCodeThemeConfigDirs(
   const result: ClaudeCodeThemeSyncResult = { replaced: [], restorePending: false }
   const owned = await readClaudeThemeOwnership()
   if (!owned) {
-    console.warn('[claude-theme] Skipping sync: Orca cannot read its record of replaced themes')
+    console.warn(
+      '[claude-theme] Skipping sync: Yueban IDE cannot read its record of replaced themes'
+    )
     return { ...result, restorePending: !target.enabled }
   }
   if (target.enabled) {
-    for (const dir of new Set(await claudeConfigDirs(userDataPath))) {
-      const isDir = await stat(dir).then(
-        (info) => info.isDirectory(),
-        () => false
+    const dir = defaultClaudeConfigDir(process.env)
+    const isDir = await stat(dir).then(
+      (info) => info.isDirectory(),
+      () => false
+    )
+    if (isDir) {
+      result.replaced.push(
+        ...(await applyToConfigDir(dir, target.theme, userDataPath, owned.get(dir)).catch(
+          (error: unknown) => {
+            console.warn(`[claude-theme] Could not sync ${dir}:`, error)
+            return []
+          }
+        ))
       )
-      if (isDir) {
-        result.replaced.push(
-          ...(await applyToConfigDir(dir, target.theme, userDataPath, owned.get(dir)).catch(
-            (error: unknown) => {
-              console.warn(`[claude-theme] Could not sync ${dir}:`, error)
-              return []
-            }
-          ))
-        )
-      }
     }
     return result
   }

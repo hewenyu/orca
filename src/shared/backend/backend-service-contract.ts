@@ -5,13 +5,8 @@ export {
   BACKEND_CONNECTION_CHANGED,
   BACKEND_PORT_DELIVERY,
   BACKEND_PORT_REQUEST,
-  BACKEND_PUBLIC_USAGE_METHOD,
   BACKEND_STALL_REPORT,
-  BACKEND_USAGE_CAPABILITIES,
   BACKEND_UTILITY_PROCESS_NAME,
-  backendBootstrapRequirements,
-  type AutomationUsageClient,
-  type AutomationUsageInput,
   type BackendBootstrap,
   type BackendConnectionDetail,
   type BackendConnectionListener,
@@ -27,11 +22,7 @@ export {
   type BackendPortDelivery,
   type BackendResponse,
   type BackendService,
-  type BackendStartupProgressMessage,
-  type BackendSupervisorRole,
-  type UsageAction,
-  type UsageCall,
-  type UsageProviderKey
+  type BackendStartupProgressMessage
 } from './backend-service-constants'
 
 /** Main reports the renderer page a port serves; the document never names itself. */
@@ -55,30 +46,7 @@ export const BackendDocumentAdmissionSchema = lazyZodSchema(() =>
     .strip()
 )
 
-export const UsageProviderSchema = lazyZodSchema(() =>
-  z.enum(['claudeUsage', 'codexUsage', 'openCodeUsage', 'museUsage'])
-)
-export const UsageActionSchema = lazyZodSchema(() =>
-  z.enum([
-    'getScanState',
-    'setEnabled',
-    'refresh',
-    'getSnapshot',
-    'getSummary',
-    'getDaily',
-    'getBreakdown',
-    'getRecentSessions'
-  ])
-)
-/** A renderer-privileged usage call (`<provider>:<action>`); the usage service rejects anything else. */
-export const UsageCallParams = lazyZodSchema(() =>
-  z.object({
-    method: z.string().min(1).max(128),
-    params: z.unknown().optional()
-  })
-)
-
-export const BackendServiceSchema = lazyZodSchema(() => z.enum(['usage', 'runtime']))
+export const BackendServiceSchema = lazyZodSchema(() => z.literal('runtime'))
 
 export const BackendBootstrapSchema = lazyZodSchema(() =>
   z

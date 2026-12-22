@@ -128,10 +128,6 @@ export function registerRuntimeClientIpcBridge(
       requestProjectRefresh(environmentId)
       return
     }
-    if (event.type === 'agentCliUpdateFinished') {
-      useAppStore.getState().recheckAgentCliUpdates({ kind: 'environment', environmentId })
-      return
-    }
     if (emitRuntimeClientWindowEvent(environmentId, event)) {
       return
     }
@@ -141,12 +137,6 @@ export function registerRuntimeClientIpcBridge(
     }
     if (event.type === 'orchestrationSessionWorkersChanged') {
       noteOrchestrationSessionWorkersChanged(environmentId, event.sessionId)
-      return
-    }
-    if (event.type === 'browserProfilesChanged') {
-      void useAppStore
-        .getState()
-        .fetchBrowserSessionProfiles(toRuntimeExecutionHostId(environmentId))
       return
     }
     if (event.type === 'sshStateChanged') {

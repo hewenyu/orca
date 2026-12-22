@@ -1,24 +1,19 @@
 import { isCommandAvailable } from '../ipc/preflight/preflight-command-exec'
-import type { WslPreflightTarget } from '../ipc/preflight/preflight-wsl-agent-detection'
 import { prunePreflightWslCache } from '../wsl/discovery/preflight-wsl-cache'
 import { assertWslDistroRunningForExec } from '../wsl/discovery/wsl-background-exec-gate'
-import type { PreflightStatus, ProviderCliStatus } from './preflight-status'
-import { probeGhAuthentication, isGlabAuthenticated } from './hosted-cli-auth-probe'
+import type {
+  PreflightStatus,
+  ProviderCliStatus
+} from '../../shared/agent-launch/installation/preflight-status'
 
 type HostedCliCommand = 'gh' | 'glab'
 type NativeHostedCliStatus = Pick<PreflightStatus, 'gh' | 'glab'>
 type HostedCliFullEntry = { result: NativeHostedCliStatus; expiresAt: number }
 
-const AUTH_PROBES = { gh: probeGhAuthentication, glab: isGlabAuthenticated } satisfies Record<
-  HostedCliCommand,
-  (probe: { wslTarget: WslPreflightTarget }) => ReturnType<typeof probeGhAuthentication>
->
-
 // Cache per distro and CLI; a short TTL recovers unreachable distros whose failures appear as missing tooling.
 // Shared by both caches: newest-wins precedence compares their expiries.
 export const WSL_PREFLIGHT_CACHE_TTL_MS = 30_000
 // Covers misses of the distro's full preflight entry only, which owns the answer whenever it is fresh.
-// A full entry costs 5 wsl.exe launches plus host provider checks; one CLI alone needs 2.
 const MAX_HOSTED_CLI_ONLY_ENTRIES = 32
 const hostedCliOnlyCache = new Map<string, { status: ProviderCliStatus; expiresAt: number }>()
 const hostedCliOnlyInFlight = new Map<string, Promise<ProviderCliStatus>>()
@@ -44,23 +39,7 @@ async function probeHostedCliInDistro(
 ): Promise<ProviderCliStatus> {
   // Same gate as the full entry: a background read never boots a stopped distro (E9).
   await assertWslDistroRunningForExec(distro)
-  const wslTarget = { distro }
-  if (!(await isCommandAvailable(command, wslTarget))) {
-    return { installed: false, authenticated: false }
-  }
-  let timedOut = false
-  const authenticated = await AUTH_PROBES[command]({
-    wslTarget,
-    onWslAuthTimeout: () => {
-      timedOut = true
-    }
-  })
-  if (timedOut) {
-    return { installed: true, authenticated: false, authTimedOut: true }
-  }
-  return typeof authenticated === 'boolean'
-    ? { installed: true, authenticated }
-    : { installed: true, ...authenticated }
+  return { installed: await isCommandAvailable(command, { distro }) }
 }
 
 function freshHostedCliOnlyEntry(cacheKey: string) {
@@ -70,7 +49,7 @@ function freshHostedCliOnlyEntry(cacheKey: string) {
 
 /**
  * A hosted CLI in the default distro. The distro's full preflight entry answers while it is fresh and not
- * older than the CLI-only answer; re-running the full entry for one CLI would waste 3 launches.
+ * older than the CLI-only answer; re-running the full entry for one CLI would run unrelated commands.
  */
 async function readHostedCliPreferringFullEntry(
   command: HostedCliCommand,

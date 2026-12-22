@@ -35,12 +35,7 @@ it('releases the preview grid before immediate reopen even with a full input bud
   runtime.writeTerminalPreviewInput = () => held.promise
   const host = createBackendTerminalIpcHost()
   const previews = new BackendTerminalPreview(runtime)
-  const peers = new BackendDocumentPeers(
-    'one',
-    async () => null,
-    undefined,
-    previews.withPty(host.direct)
-  )
+  const peers = new BackendDocumentPeers('one', previews.withPty(host.direct))
   const document = {
     id: crypto.randomUUID(),
     webContentsId: 1,

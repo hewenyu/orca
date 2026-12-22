@@ -19,14 +19,10 @@ import {
   isAgentHookSource,
   type AgentHookSource
 } from '../../../shared/agent-hook-listener/transport/agent-hook-relay'
-import {
-  bindOpenCodeTuiSession,
-  isOpenCodeSharedServerPost
-} from '../../../shared/agent-hook-listener/opencode-session-registry'
+import { bindOpenCodeTuiSession } from '../../../shared/agent-hook-listener/opencode-session-registry'
 import type { EnrichedAgentHookEventPayload, NormalizedLocalHook } from './server-types'
 import type { AgentHookServerTmuxStatus } from './server-tmux-status'
 import { AgentHookServerHookRowFiling } from './server-hook-row-filing'
-import { getClaudeObservedConfigDirs } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
 
 import {
   ServerHookTranscriptPrefetch,
@@ -159,9 +155,6 @@ export abstract class AgentHookServerIngestNormalization extends AgentHookServer
         }
       })
       retainOpenCodeWriterTopology(event, source, body)
-      if (event?.hookEventName === 'SessionStart' && isOpenCodeSharedServerPost(source, body)) {
-        this.kickOpenCodeBinder()
-      }
       return {
         event,
         onAccepted: () =>
@@ -176,11 +169,6 @@ export abstract class AgentHookServerIngestNormalization extends AgentHookServer
     const previousRunningTask = this.state.claudeRunningNonAgentTasksByPaneKey.get(paneKey)
     const previousActiveCron = this.state.claudeActiveSessionCronPaneKeys.has(paneKey)
     const event = normalizeHookPayload(this.state, source, body, this.env, { isReplay })
-    const transcriptPath = event?.providerSession?.transcriptPath
-    if (transcriptPath) {
-      // A wrapper's CLAUDE_CONFIG_DIR is only visible here; History scans it too (#23505).
-      getClaudeObservedConfigDirs()?.observeTranscriptPath(transcriptPath)
-    }
     const nextRunningTask = this.state.claudeRunningNonAgentTasksByPaneKey.get(paneKey)
     const nextActiveCron = this.state.claudeActiveSessionCronPaneKeys.has(paneKey)
     this.setClaudeBackgroundEvidence(paneKey, previousRunningTask, previousActiveCron)

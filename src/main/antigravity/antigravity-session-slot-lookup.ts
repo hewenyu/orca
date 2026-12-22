@@ -6,7 +6,7 @@ import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire
 import { isNativeChatScratchFolderName } from '../native-chat/conversation-files/native-chat-scratch-folder'
 import { structuredAgentSessionHostRefusal } from '../runtime/agent-session/installation/structured-agent-session-host-refusal'
 import { hasPersistedStructuredAgentSessionDatabaseFile } from '../runtime/agent-session/records/persisted-agent-session-database-file'
-import { antigravitySessionSlotsRoot } from './agy-stranded-login'
+import { antigravitySessionSlotsRoot } from './antigravity-legacy-paths'
 import { isSafeAntigravityConversationId } from './antigravity-brain-paths'
 import { antigravityUserHome } from './antigravity-chat-user-skills'
 import { stageAntigravitySessionMigration } from './antigravity-session-migration'

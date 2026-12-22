@@ -5,7 +5,6 @@ import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views
 import { useSupportedGroupHookSettings } from '../repository/hooks/use-supported-group-hook-settings'
 import { useMemo } from 'react'
 import { isMacUserAgent, isWindowsUserAgent } from '@/app-shell/platform/user-agent-platform'
-import { useLinearProviderConnected } from '@/lib/work-items/linear/useLinearProviderConnected'
 import { getClientCreationActionPolicy } from '@/lib/workspace/creation/surface-policy/client-creation-action-policy'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useSettingsNavigationWindowsHost } from './use-settings-navigation-windows-host'
@@ -30,9 +29,6 @@ import {
   getOptInOnlyExperimentVisibility,
   type OptInOnlyExperimentVisibility
 } from '../advanced/experimental-search'
-import { isOrcaAccountSelfDeleteAvailable } from '../../../../../shared/orca-profiles/account-deletion'
-import { getOrcaCloudTeamCapabilities } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
-import { isUpdateDelaySettingVisible } from '../updates/updates-search'
 import { isLocalNotificationsPaneVisible } from '../notifications/notifications-search'
 import { isFloatingWorkspaceInSettings } from '../../../../../shared/settings/floating-workspace-cohort'
 import { isWorkspaceBoardAvailable } from '../../../../../shared/settings/workspace-board-availability'
@@ -82,12 +78,6 @@ export function useSettingsNavigationMetadata(
   const isMac = isMacUserAgent()
   const isWindows = isWindowsUserAgent()
   const isWebClient = isWebClientLocation()
-  const isLinearConnected = useLinearProviderConnected()
-  const accountSelfDeleteAvailable = useAppStoreKey(
-    'orcaProfileAuthStatus',
-    (orcaProfileAuthStatus) =>
-      !isWebClient && isOrcaAccountSelfDeleteAvailable(orcaProfileAuthStatus)
-  )
   const defaultWorktreeHostAvailable = useAppStoreFields(
     ['runtimeEnvironments', 'sshTargetLabels', 'settings'],
     (state) =>
@@ -105,16 +95,6 @@ export function useSettingsNavigationMetadata(
     pickedHost,
     defaultHost: runtimeTarget
   })
-  const showUpdateDelay = useAppStoreFields(['settings', 'orcaProfileAuthStatus'], (state) =>
-    isUpdateDelaySettingVisible(
-      state.settings,
-      getOrcaCloudTeamCapabilities(state.orcaProfileAuthStatus)?.teamPolicy
-    )
-  )
-  const showRemoteServerUpdates = useAppStoreKey(
-    'remoteServerUpdates',
-    (remoteServerUpdates) => remoteServerUpdates.size > 0
-  )
   const { isLocalWindowsHost, isWindowsTerminalHost } = useSettingsNavigationWindowsHost({
     isWindows,
     isWebClient,
@@ -148,13 +128,9 @@ export function useSettingsNavigationMetadata(
               skillsPageAvailable,
               isDev: import.meta.env.DEV,
               showAgentDashboardExperiment: optInOnlyExperiments.agentDashboard,
-              isLinearConnected,
-              accountSelfDeleteAvailable,
               defaultWorktreeHostAvailable,
               promptCacheTimerEnabled,
               showLocalNotifications,
-              showUpdateDelay,
-              showRemoteServerUpdates,
               repos,
               bots,
               projectGroups,
@@ -187,13 +163,9 @@ export function useSettingsNavigationMetadata(
       workspaceBoardAvailable,
       skillsPageAvailable,
       optInOnlyExperiments.agentDashboard,
-      isLinearConnected,
-      accountSelfDeleteAvailable,
       defaultWorktreeHostAvailable,
       promptCacheTimerEnabled,
       showLocalNotifications,
-      showUpdateDelay,
-      showRemoteServerUpdates,
       repos,
       bots,
       projectGroups,

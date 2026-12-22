@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { makeTestBot } from '../bots/bot.test-fixture'
-import { createIMessageBridge } from '../imessage/imessage-bridge'
 import { LarkRouter } from '../lark/lark-router'
 import { LarkStateStore } from '../lark/lark-state-store'
 import type { TelegramMessage } from '../telegram/telegram-api-types'
@@ -181,84 +180,4 @@ it('Feishu: a paused bot tells only askers, hourly per person per chat, and deli
   } finally {
     store.close()
   }
-})
-
-const unused = async (): Promise<never> => {
-  throw new Error('not used while paused')
-}
-
-it('iMessage: a paused bot drops every message even when its notice fails, and retries a held-back notice', async () => {
-  const replies: string[] = []
-  const acks: string[] = []
-  const outcomes: (() => Promise<'submitted' | 'deferred'>)[] = [
-    async () => {
-      throw new Error('IMESSAGE_CHECK_FAILED')
-    },
-    async () => 'submitted' as const
-  ]
-  let rows: { key: string; text: string }[] = []
-  let now = 1_700_000_000_000
-  const bridge = createIMessageBridge(
-    {
-      generation: 'g1',
-      botId: 'scout',
-      owner: 'self@example.test',
-      dedicated: true,
-      address: 'self@example.test',
-      accountId: 'acct-1',
-      deliveryUnknown: false,
-      pause: null
-    },
-    {
-      bot: () => ({ id: 'scout', name: 'Scout', agent: 'codex', members: [], paused: true }),
-      host: () => ({}),
-      journal: () => null,
-      now: () => now,
-      call: async (command) => {
-        if (command.kind === 'scan') {
-          const scanned = rows.map((r, i) => ({
-            id: i,
-            key: r.key,
-            sender: 'self@example.test',
-            fromMe: false,
-            created: now,
-            text: r.text
-          }))
-          rows = []
-          return { rows: scanned }
-        }
-        if (command.kind === 'reply' && command.reply.text !== undefined) {
-          replies.push(command.reply.text)
-          return { outcome: await outcomes.shift()!() }
-        }
-        if (command.kind === 'ack') {
-          acks.push(...command.keys)
-        }
-        return {}
-      },
-      seam: {
-        signal: new AbortController().signal,
-        watch: () => () => {},
-        linkedChat: () => null,
-        start: unused,
-        send: unused,
-        answer: unused,
-        cancel: unused
-      }
-    }
-  )
-  // The notice check throws: the message is still acknowledged, so resume never replays it.
-  rows = [{ key: 'r1', text: 'run the report' }]
-  await bridge.poll()
-  expect(acks).toEqual(['r1'])
-  // Held back by the send limit: the next message gets the notice.
-  outcomes.unshift(async () => 'deferred' as const)
-  rows = [{ key: 'r2', text: 'hello?' }]
-  now += 3_600_000
-  await bridge.poll()
-  rows = [{ key: 'r3', text: 'still there?' }]
-  await bridge.poll()
-  expect(acks).toEqual(['r1', 'r2', 'r3'])
-  expect(replies).toEqual([OWNER_LINE, OWNER_LINE, OWNER_LINE])
-  bridge.stop()
 })

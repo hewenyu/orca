@@ -1,4 +1,3 @@
-import { announceAgentCliUpdatesFinished } from '../agent-cli-update/agent-cli-update-events'
 import type { AgentMessageSource } from '../../shared/agent-session/journal/agent-session-message-source'
 import { chatMailPlace } from '../external-conversations/external-conversation-links'
 import { loadBotSubsystems } from './construction/bot-subsystems-slot'
@@ -56,7 +55,6 @@ import {
   notifyAgentQuestionLazy,
   startRestoredWorkerMailLazy
 } from './orchestration/restored-worker-mail-startup'
-import type { Bot, BotAgent } from '../../shared/bot-types'
 import type { PeerServerAnswerStatus } from './orchestration/federation/peer-mail/peer-mail-relay'
 import { LazyPeerMailRelay } from './orchestration/federation/peer-mail/lazy-peer-mail-relay'
 import { watchPairedServerAskListening } from './orchestration/federation/paired-server-asks/paired-server-ask-listening'
@@ -88,12 +86,6 @@ class OrcaRuntimeService extends OrcaRuntimeWithWindowOwnership {
       await import('./orchestration/federation/paired-server-asks/paired-server-ask-removal')
     forgetPairedServerAsksOf(this, botId)
     return (await loadBotSubsystems()).runtimeBotGroups(this).removeBot(botId)
-  }
-
-  /** Moves a bot's saved tool values out of its folder and Claude's config before its CLI runs. */
-  protected override async scrubBotToolSecrets(bot: Bot, agent?: BotAgent) {
-    const { scrubBotToolSecrets: scrub } = await import('./rpc/methods/bots-tools')
-    return scrub(this, bot, agent)
   }
 
   // Lazy: the database can open, and arm relays, while the runtime is still constructing.
@@ -208,7 +200,6 @@ class OrcaRuntimeService extends OrcaRuntimeWithWindowOwnership {
     publishNativeChatPreferenceChanges(this.store, (event) => this.emitClientEvent(event))
     publishSettingsChanges(this.store, (event) => this.emitClientEvent(event))
     this.wireActivityMarkChanges()
-    announceAgentCliUpdatesFinished((event) => this.emitClientEvent(event))
     withBotHosts((bots) => {
       this.botSessions = bots.botSessionHooks(this)
       this.botChatTreeIndex = bots.runtimeBotChatTreeIndex(this)

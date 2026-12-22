@@ -126,7 +126,7 @@ describe('chat_history_cleanup_run telemetry', () => {
     expect(chatHistoryCleanupRunSchema.safeParse({ ...base, sessionId: 'abc' }).success).toBe(false)
   })
 
-  it('reports per-agent buckets, other_agents in gone folders, out_of_scope and top_kept_reason on completed run', async () => {
+  it('ignores retired agents when counting retained transcripts and deletion reasons', async () => {
     for (const envVar of ['CI', 'GITHUB_ACTIONS', 'DO_NOT_TRACK', 'ORCA_TELEMETRY_DISABLED']) {
       vi.stubEnv(envVar, '')
     }
@@ -250,10 +250,10 @@ describe('chat_history_cleanup_run telemetry', () => {
       codex_failed_bucket: '0',
       other_agents_deleted_bucket: '0',
       other_agents_bytes_bucket: '0',
-      other_agents_kept_bucket: '1_10',
+      other_agents_kept_bucket: '0',
       other_agents_failed_bucket: '0',
       out_of_scope_bucket: '1_10',
-      top_kept_reason: 'unsupported_agent',
+      top_kept_reason: 'idle_grace',
       elapsed_ms_bucket: 'lt_1s'
     })
   })

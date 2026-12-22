@@ -2,14 +2,9 @@ import type { BrowserWindow } from 'electron'
 import { registerCoreHandlers } from '../../ipc/register-core-handlers/register-core-handlers'
 import { attachMainWindowServices } from '../../window/attach-main-window-services'
 import { initTccPromptNotice } from '../../macos-permissions/macos-tcc-prompt-notice'
-import { fenceMainProcessCloudOnQuit } from '../cloud-startup/cloud-lifecycle'
 import { mainProcessState as state } from '../main-process-state'
 import { isFullTrustWindowSender, mainWindow } from '../../window/app-window-registry'
-import {
-  emitPluginWorktreeLifecycle,
-  handleCodexHomePtySpawned,
-  handlePtyExit
-} from '../pty-startup/main-process-pty-startup'
+import { emitPluginWorktreeLifecycle } from '../pty-startup/main-process-pty-startup'
 import { resolveHostAgentBaseEnvironment } from '../../runtime/agent-session/environment/structured-agent-shell-environment'
 import { isRecoveryReloadInFlight } from './main-window-lifecycle-flags'
 import { quitFromUserCommand } from './main-window-actions'
@@ -46,16 +41,7 @@ async function installMainWindowCoreServices(
   const stats = state.core.stats
   const automations = state.core.automations
   const keybindings = state.core.keybindings
-  const orcaAccount = state.core.orcaAccount
-  if (
-    !store ||
-    !nativeSettings ||
-    !runtime ||
-    !stats ||
-    !automations ||
-    !keybindings ||
-    !orcaAccount
-  ) {
+  if (!store || !nativeSettings || !runtime || !stats || !automations || !keybindings) {
     throw new Error('Main window services must be initialized before attaching')
   }
   await registerCoreHandlers(
@@ -74,18 +60,11 @@ async function installMainWindowCoreServices(
       hostInitialization: deps.hostInitialization,
       onRelaunchCommitted: () => {
         state.isQuitting = true
-        fenceMainProcessCloudOnQuit()
       },
       onBeforeRelaunch: async () => {
-        const { preserveAgentAuthBeforeRestart } =
-          await import('../../providers/accounts/agent-auth-restart-preservation')
-        await Promise.all([
-          preserveAgentAuthBeforeRestart({ store }),
-          state.core.runtime?.bots.slackIcons.shownRecords.finalSave()
-        ])
+        await state.core.runtime?.bots.slackIcons.shownRecords.finalSave()
       },
       onQuit: quitFromUserCommand,
-      orcaAccount,
       rendererCheckpoint: state.core.rendererCheckpoint ?? undefined,
       getPluginService: () => state.core.pluginService,
       isPluginInitializationInFlight: () => Boolean(state.core.pendingPluginInitialization),
@@ -136,15 +115,6 @@ async function installMainWindowCoreServices(
     },
     // Recovery did-finish-load must skip orphan sweeping to preserve live PTYs (#5787).
     isRecoveryReloadInFlight,
-    onCodexHomePtySpawned: handleCodexHomePtySpawned,
-    onPtyExit: handlePtyExit,
-    onBeforeUpdateQuit: async () => {
-      const { preserveStateBeforeUpdateRestart } =
-        await import('../../core-desktop/update-restart-preservation')
-      return preserveStateBeforeUpdateRestart({ codexRuntimeHome: null, store })
-    },
-    onBeforeUpdateQuitFailure: 'abort',
-    isServeMode: state.isServeMode,
     onWorktreeLifecycle: emitPluginWorktreeLifecycle
   })
   if (window.isDestroyed() || mainWindow() !== window || state.isQuitting) {

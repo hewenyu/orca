@@ -6,8 +6,6 @@ import {
 } from '../../crash-reporting/breadcrumbs/crash-breadcrumb-store'
 import { recordDurableCrashBreadcrumb } from '../../crash-reporting/breadcrumbs/durable-crash-breadcrumb'
 import { shouldRecoverRendererAfterProcessGone } from '../../crash-reporting/process-exits/process-gone-classification'
-import { resolveConsent } from '../../telemetry/consent'
-import { trackAppOpenedOnce } from '../../telemetry/client'
 import { ensureWindowsUserDataAclGrant } from '../windows-startup/windows-user-data-acl'
 import { probeWindowsInstallDirAcl } from '../windows-install-permissions/windows-install-dir-acl-probe'
 import {
@@ -48,8 +46,6 @@ import {
 } from './synthetic-title-runtime'
 import { requireMainWindowServices } from './main-window-service-readiness'
 import { recordRendererLaunchFailureProbe } from '../../window/renderer-recovery/renderer-launch-failure-probe'
-import { watchBrowserMainWindowReadiness } from '../../browser/guest-lifecycle/browser-main-window-readiness'
-import { trackBrowserExtensionMainWindowIfLoaded } from '../../browser/extensions/browser-extension-runtime-hooks'
 
 import { isResourceWindowVisible } from '../../window/visibility/resource-view-admission'
 import {
@@ -216,10 +212,6 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
     logStartupMilestone('did-finish-load')
     // Reload removes the listener; hold pushes until the fresh renderer pulls to prove readiness.
     state.osDocumentOpenListenerReady = false
-    const currentStore = state.store
-    if (currentStore && resolveConsent(currentStore.getSettings()).effective === 'enabled') {
-      trackAppOpenedOnce()
-    }
   }
   window.webContents.on('did-finish-load', onFirstWindowLoad)
   state.hasOpenedMainWindow = true
@@ -236,7 +228,6 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
     }
   })
   // Watch before async service setup so readiness queries never see a registered-but-unwatched window.
-  watchBrowserMainWindowReadiness(window)
   const hostInitialization = Promise.withResolvers<void>()
   if (!backendOwned) {
     try {
@@ -267,7 +258,6 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
   window.on('restore', publishResourceVisibility)
   window.on('hide', publishResourceVisibility)
   window.on('minimize', publishResourceVisibility)
-  trackBrowserExtensionMainWindowIfLoaded(window)
   window.on('show', resumeSyntheticTitleSpinnerTimer)
   window.on('restore', resumeSyntheticTitleSpinnerTimer)
   window.on('hide', stopSyntheticTitleSpinnerTimer)

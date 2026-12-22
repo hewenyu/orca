@@ -3,9 +3,6 @@ import type { AgentJournalSubmission } from '../../../../../../shared/agent-sess
 import { agentJournalSubmissionKey } from '../../../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import { MessageRow } from './NativeChatMessageRow'
 import { useStructuredAgentSessionDeliveryNotices } from '../../session/structured/delivery/use-structured-agent-session-delivery-notices'
-import { NativeChatHostSetupContext } from '../../host-access/native-chat-host-setup'
-
-const signInView = { signIn: { signingIn: false, signIn: () => {} }, install: null }
 
 function RecordedSteer({
   state,
@@ -71,55 +68,51 @@ export const rejected = defineFixture({
 export const signedOut = defineFixture({
   width: 640,
   render: () => (
-    <NativeChatHostSetupContext.Provider value={signInView}>
-      <div className="native-chat-appearance p-4">
-        <MessageRow
-          agentName="OpenCode"
-          message={{
-            id: 'signed-out',
-            role: 'system',
-            timestamp: 0,
-            source: 'transcript',
-            blocks: [
-              {
-                type: 'text',
-                tone: 'error',
-                text: 'Sign in to OpenCode.',
-                failure: { kind: 'notSignedIn' }
-              }
-            ]
-          }}
-          expandSignal={false}
-          onScrollMessageToTop={() => {}}
-        />
-      </div>
-    </NativeChatHostSetupContext.Provider>
+    <div className="native-chat-appearance p-4">
+      <MessageRow
+        agentName="OpenCode"
+        message={{
+          id: 'signed-out',
+          role: 'system',
+          timestamp: 0,
+          source: 'transcript',
+          blocks: [
+            {
+              type: 'text',
+              tone: 'error',
+              text: 'Sign in to OpenCode.',
+              failure: { kind: 'notSignedIn' }
+            }
+          ]
+        }}
+        expandSignal={false}
+        onScrollMessageToTop={() => {}}
+      />
+    </div>
   )
 })
 
 export const signedOutDelivery = defineFixture({
   width: 640,
   render: () => (
-    <NativeChatHostSetupContext.Provider value={signInView}>
-      <div className="native-chat-appearance p-4">
-        <MessageRow
-          agentName="Pi"
-          message={{
-            id: 'signed-out-delivery',
-            role: 'user',
-            timestamp: 0,
-            source: 'transcript',
-            blocks: [{ type: 'text', text: 'Check the deploy logs.' }]
-          }}
-          deliveryNotice={{
-            text: 'Sign in to Pi by running pi and using /login, then send again.',
-            failureKind: 'notSignedIn'
-          }}
-          expandSignal={false}
-          onScrollMessageToTop={() => {}}
-        />
-      </div>
-    </NativeChatHostSetupContext.Provider>
+    <div className="native-chat-appearance p-4">
+      <MessageRow
+        agentName="Pi"
+        message={{
+          id: 'signed-out-delivery',
+          role: 'user',
+          timestamp: 0,
+          source: 'transcript',
+          blocks: [{ type: 'text', text: 'Check the deploy logs.' }]
+        }}
+        deliveryNotice={{
+          text: 'Sign in to Pi by running pi and using /login, then send again.',
+          failureKind: 'notSignedIn'
+        }}
+        expandSignal={false}
+        onScrollMessageToTop={() => {}}
+      />
+    </div>
   )
 })
 

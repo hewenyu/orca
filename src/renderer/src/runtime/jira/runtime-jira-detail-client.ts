@@ -1,3 +1,4 @@
+import { legacyTaskProvider } from '../legacy-task-provider'
 import { JIRA_IMAGE_CAPABILITY } from '../../../../shared/jira/jira-attachment-image'
 import { migrateLegacyJiraImages } from './runtime-jira-image-cache'
 import type {
@@ -63,7 +64,7 @@ export async function jiraGetIssueForTarget(
             'jira.getIssue',
             args
           )
-      : await window.api.jira.getIssue(args)
+      : await legacyTaskProvider('jira').getIssue(args)
   return issue
     ? { ...issue, description: migrateLegacyJiraImages(issue.description ?? '', target) }
     : null
@@ -84,14 +85,14 @@ export async function jiraUpdateIssueForTarget(
       JIRA_TRANSITION_FIELDS_RUNTIME_CAPABILITY,
       translate(
         'auto.runtime.jira.transitionFieldsNeedsUpdate',
-        'Update the remote Orca server to submit required transition fields, or complete the transition in Jira.'
+        'Update the remote Yueban IDE server to submit required transition fields, or complete the transition in Jira.'
       )
     )
   }
   const args = { key, updates, siteId: siteId ?? undefined }
   return target.kind === 'environment'
     ? callRuntimeRpc<JiraMutationResult>(target, 'jira.updateIssue', args, { timeoutMs: 30_000 })
-    : window.api.jira.updateIssue(args)
+    : legacyTaskProvider('jira').updateIssue(args)
 }
 
 export async function jiraAddIssueCommentForTarget(
@@ -105,7 +106,7 @@ export async function jiraAddIssueCommentForTarget(
     ? callRuntimeRpc<JiraCommentResult>(target, 'jira.addIssueComment', args, {
         timeoutMs: 30_000
       })
-    : window.api.jira.addIssueComment(args)
+    : legacyTaskProvider('jira').addIssueComment(args)
 }
 
 export async function jiraIssueCommentsForTarget(
@@ -133,7 +134,7 @@ export async function jiraIssueCommentsForTarget(
             'jira.issueComments',
             args
           )
-      : await window.api.jira.issueComments(args)
+      : await legacyTaskProvider('jira').issueComments(args)
   return comments.map((comment) => ({
     ...comment,
     body: migrateLegacyJiraImages(comment.body, target)
@@ -151,7 +152,7 @@ export async function jiraListPrioritiesForTarget(
         siteId ? { siteId } : undefined,
         { timeoutMs: 30_000 }
       )
-    : window.api.jira.listPriorities(siteId ? { siteId } : undefined)
+    : legacyTaskProvider('jira').listPriorities(siteId ? { siteId } : undefined)
 }
 
 export async function jiraListTransitionsForTarget(
@@ -162,5 +163,5 @@ export async function jiraListTransitionsForTarget(
   const args = { key, siteId: siteId ?? undefined, strict: true }
   return target.kind === 'environment'
     ? callRuntimeRpc<JiraTransition[]>(target, 'jira.listTransitions', args, { timeoutMs: 30_000 })
-    : window.api.jira.listTransitions(args)
+    : legacyTaskProvider('jira').listTransitions(args)
 }

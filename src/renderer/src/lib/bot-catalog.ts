@@ -1,4 +1,3 @@
-// Every listed host's bots, read from its runtime; the catalog-change bridge refreshes the host that changed.
 import { useContext, useMemo, useSyncExternalStore } from 'react'
 import type { Bot } from '../../../shared/bot-types'
 import type { BotMemoryHistoryView } from '../../../shared/bots/bot-memory-history'
@@ -37,12 +36,7 @@ import {
 import { withKeptBotHomes } from './bot-host-kept-homes'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
-import {
-  beginBotHostUpdate,
-  followBotHostNotices,
-  refreshBotHost,
-  refreshBots
-} from './bot-host-refresh'
+import { beginBotHostUpdate, refreshBotHost, refreshBots } from './bot-host-refresh'
 import { botHostTarget, callBotRpc, ownBotHost, type BotRef } from './bot-hosts'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
@@ -61,21 +55,10 @@ export { isHome, readBots, readHostBots, refreshBotHost, refreshBots, subscribeT
 
 const NO_BOTS: readonly Bot[] = []
 
-let loaded = false
+export { subscribeToBotChanges as subscribeToBotCatalog }
 
-function subscribe(listener: () => void): () => void {
-  const unsubscribe = subscribeToBotChanges(listener)
-  if (!loaded) {
-    loaded = true
-    // For the session: each host's change, or its coming back, re-reads only that host.
-    followBotHostNotices()
-    void refreshBots()
-  }
-  return unsubscribe
-}
-export { subscribe as subscribeToBotCatalog }
-
-const useCatalogRead = <T>(read: () => T): T => useSyncExternalStore(subscribe, read, read)
+const useCatalogRead = <T>(read: () => T): T =>
+  useSyncExternalStore(subscribeToBotChanges, read, read)
 
 const subscribeToNothing = (): (() => void) => () => {}
 const readNoBots = (): readonly Bot[] => NO_BOTS
@@ -83,7 +66,7 @@ const readNoBots = (): readonly Bot[] => NO_BOTS
 /** Every listed host's bots; `enabled: false` reads nothing, for shared surfaces that only need bots on a bot's page. */
 export function useBots(enabled = true): readonly Bot[] {
   const read = enabled ? readBots : readNoBots
-  return useSyncExternalStore(enabled ? subscribe : subscribeToNothing, read, read)
+  return useSyncExternalStore(enabled ? subscribeToBotChanges : subscribeToNothing, read, read)
 }
 
 const readHasAnyBot = (): boolean => readBots().length > 0
@@ -111,7 +94,7 @@ export function useBotHomeWorkspaces(
   const selectHomes = useMemo(() => createBotHomesSelector([...bots, ...groups]), [bots, groups])
   const homes = useAppStore(useShallow(selectHomes))
   // The listed hosts change when a server is first listed from its kept read.
-  const hostIds = useSyncExternalStore(subscribe, readBotHostIds, readBotHostIds)
+  const hostIds = useSyncExternalStore(subscribeToBotChanges, readBotHostIds, readBotHostIds)
   return useMemo(() => withKeptBotHomes(homes, hostIds, bots), [homes, hostIds, bots])
 }
 
@@ -135,7 +118,7 @@ function createBotHomesSelector(
  *  `enabled: false` reads nothing and starts no listing. */
 export function useHostBots(hostId: ExecutionHostId, enabled = true): readonly Bot[] {
   const read = enabled ? (): readonly Bot[] => readHostBots(hostId) : readNoBots
-  return useSyncExternalStore(enabled ? subscribe : subscribeToNothing, read, read)
+  return useSyncExternalStore(enabled ? subscribeToBotChanges : subscribeToNothing, read, read)
 }
 
 const readNoBot = (): null => null
@@ -156,7 +139,7 @@ export function useCardBot(botId: string): { bot: Bot | null; ref: BotRef } {
 /** `readHasBot`, or null while `enabled` is false. */
 export function useHasBot(enabled: boolean): boolean | null {
   return useSyncExternalStore(
-    enabled ? subscribe : subscribeToNothing,
+    enabled ? subscribeToBotChanges : subscribeToNothing,
     enabled ? readHasBot : readNoBot,
     enabled ? readHasBot : readNoBot
   )

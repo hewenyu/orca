@@ -32,7 +32,7 @@ const getLocalNotificationsCatalog = createLocalizedCatalog((): SettingsSearchEn
     ),
     description: translate(
       'auto.components.settings.notifications.search.7247b97a31',
-      'Avoid notifying when Orca is focused on the active worktree.'
+      'Avoid notifying when Yueban IDE is focused on the active worktree.'
     ),
     keywords: [
       ...translateSearchKeyword(
@@ -122,17 +122,6 @@ const getLocalNotificationsCatalog = createLocalizedCatalog((): SettingsSearchEn
     keywords: [
       ...translateSearchKeyword('settings.notifications.perfNotices.search.disk', 'disk'),
       ...translateSearchKeyword('settings.notifications.perfNotices.search.warning', 'warning')
-    ]
-  },
-  {
-    title: translate('settings.notifications.perfNotices.hiddenTabs.label', 'Hidden browser tabs'),
-    description: translate(
-      'settings.notifications.perfNotices.hiddenTabs.description',
-      'Suggest Memory Saver when many hidden browser tabs stay loaded.'
-    ),
-    keywords: [
-      ...translateSearchKeyword('settings.notifications.perfNotices.search.tabs', 'tabs'),
-      ...translateSearchKeyword('settings.notifications.perfNotices.search.memory', 'memory')
     ]
   },
   {

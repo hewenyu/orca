@@ -13,14 +13,6 @@ type AvailabilityCopyId = Extract<
   | 'forkOriginalUnavailableNamed'
   | 'forkOriginalLatestOnly'
   | 'forkOriginalLatestOnlyNamed'
-  | 'claudeSystemNotSignedIn'
-  | 'claudeManagedNotSignedIn'
-  | 'codexSystemNotSignedIn'
-  | 'codexManagedNotSignedIn'
-  | 'antigravityNotSignedIn'
-  | 'antigravitySystemNotSignedIn'
-  | 'agentCommandNotSignedIn'
-  | 'interactiveAgentNotSignedIn'
   | 'agentNotSignedIn'
   | 'thenSendAgain'
   | 'cliMissing'
@@ -71,18 +63,6 @@ export const AVAILABILITY_PIECES: Record<
       COPY.forkOriginalLatestOnlyNamed,
       values
     ),
-  agentCommandNotSignedIn: (values) =>
-    translate(
-      'components.native-chat.failureWords.agentCommandNotSignedIn',
-      COPY.agentCommandNotSignedIn,
-      values
-    ),
-  interactiveAgentNotSignedIn: (values) =>
-    translate(
-      'components.native-chat.failureWords.interactiveAgentNotSignedIn',
-      COPY.interactiveAgentNotSignedIn,
-      values
-    ),
   agentNotSignedIn: (values) =>
     translate(
       'components.native-chat.failureWords.agentNotSignedIn',
@@ -91,42 +71,6 @@ export const AVAILABILITY_PIECES: Record<
     ),
   thenSendAgain: () =>
     translate('components.native-chat.failureWords.thenSendAgain', COPY.thenSendAgain),
-  claudeSystemNotSignedIn: (values) =>
-    translate(
-      'components.native-chat.failureWords.claudeSystemNotSignedIn',
-      COPY.claudeSystemNotSignedIn,
-      values
-    ),
-  claudeManagedNotSignedIn: (values) =>
-    translate(
-      'components.native-chat.failureWords.claudeManagedNotSignedIn',
-      COPY.claudeManagedNotSignedIn,
-      values
-    ),
-  codexSystemNotSignedIn: (values) =>
-    translate(
-      'components.native-chat.failureWords.codexSystemNotSignedIn',
-      COPY.codexSystemNotSignedIn,
-      values
-    ),
-  codexManagedNotSignedIn: (values) =>
-    translate(
-      'components.native-chat.failureWords.codexManagedNotSignedIn',
-      COPY.codexManagedNotSignedIn,
-      values
-    ),
-  antigravityNotSignedIn: (values) =>
-    translate(
-      'components.native-chat.failureWords.antigravityNotSignedIn',
-      COPY.antigravityNotSignedIn,
-      values
-    ),
-  antigravitySystemNotSignedIn: (values) =>
-    translate(
-      'components.native-chat.failureWords.antigravitySystemNotSignedIn',
-      COPY.antigravitySystemNotSignedIn,
-      values
-    ),
   modelUnavailable: (values) =>
     translate(
       'components.native-chat.failureWords.modelUnavailable',

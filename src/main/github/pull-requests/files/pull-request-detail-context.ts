@@ -14,7 +14,7 @@ import {
 
 import { githubHostExecOptions } from '../../repositories/github-repository-host'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../../shared/github/repositories/repository-identity'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../../api/rate-limit'
+import { repositoryRateLimitGuard } from '../../api/rate-limit'
 import { getWorkItemParticipants } from '../../work-items/work-item-participants'
 import { githubBodyImageCandidates } from '../../attachments/body-image-urls'
 import type { PRDetailMetadata } from './pull-request-file-data'
@@ -155,7 +155,6 @@ async function readPRDetailContext(
       if (after) {
         args.push('-f', `after=${after}`)
       }
-      noteRepositoryRateLimitSpend(repository, 'graphql', 1, ghOptions)
       let stdout: string
       try {
         stdout = (await ghExecFileAsync(args, ghOptions)).stdout

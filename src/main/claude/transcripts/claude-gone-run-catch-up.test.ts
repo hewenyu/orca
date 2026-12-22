@@ -24,8 +24,6 @@ import {
 } from '../../native-chat/agent-session-wire/host/testing/structured-agent-session-logger.test-fixture'
 import { claudeRecord } from '../../native-chat/agent-session-wire/recovery/testing/structured-agent-session-restart-resume.test-fixture'
 import { crashCutResumeMarker } from '../../native-chat/agent-session-wire/recovery/structured-agent-session-crash-cut-marker'
-import { installClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
-import type { ClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-router'
 import { catchUpClaudeGoneRun } from './claude-gone-run-catch-up'
 import { catchUpClaudeTranscript } from './claude-transcript-catch-up'
 import { createClaudeTranscriptItemReader } from './claude-transcript-item-reader'
@@ -94,7 +92,6 @@ const lastPart = reply('a2', 'a1', 6, numbers(301, 600), 'end_turn')
 const roots: string[] = []
 const closers: (() => Promise<void>)[] = []
 afterEach(async () => {
-  installClaudeProfileRouter(undefined)
   vi.useRealTimers()
   vi.restoreAllMocks()
   for (const close of closers.splice(0)) {
@@ -337,32 +334,15 @@ it('a stalled transcript lookup aborts at its deadline, releases its permit, and
   expect(recovered.offer).toBeNull()
 })
 
-it('probes known homes before enumerating profiles and discovers fallbacks asynchronously', async () => {
+it('limits recovery to session homes and preserves strict errors for hashed project paths', async () => {
   const finished = [...before, asked, firstPart, lastPart, turnEnded('d1', 'a2', 7)]
   const fallbackRoot = await mkdtemp(join(tmpdir(), 'orca-claude-fallback-'))
   roots.push(fallbackRoot)
   const fallbackHome = join(fallbackRoot, 'profile-b')
-  const syncHomes = vi.fn(() => [fallbackHome])
-  const asyncHomes = vi.fn(async () => [fallbackHome])
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: findTranscript reads only systemDefaultHome and accountHomesAsync.
-  installClaudeProfileRouter({
-    systemDefaultHome: () => join(fallbackRoot, 'unused-default'),
-    accountHomes: syncHomes,
-    accountHomesAsync: asyncHomes
-  } as unknown as ClaudeProfileRouter)
-
-  // Hit in the chat's own home: neither sync nor async profile enumeration runs.
   const hit = await relaunchAfter(finished)
   expect(hit.state).toBe('completed')
-  expect(syncHomes).not.toHaveBeenCalled()
-  expect(asyncHomes).not.toHaveBeenCalled()
-
-  // Miss in known homes: falls back asynchronously without touching sync accountHomes().
   const miss = await relaunchAfter(finished, { transcriptHome: fallbackHome })
-  expect(miss.warnings).toEqual([])
-  expect(miss.state).toBe('completed')
-  expect(syncHomes).not.toHaveBeenCalled()
-  expect(asyncHomes).toHaveBeenCalledTimes(1)
+  expect(miss.state).toBe('interrupted')
   const cwd = '/abcdefghij'.repeat(30)
   const projects = join(fallbackHome, 'projects')
   const hashed = join(projects, `${cwd.replaceAll('/', '-').slice(0, 200)}-abcd1234`)
@@ -372,10 +352,7 @@ it('probes known homes before enumerating profiles and discovers fallbacks async
   vi.mocked(lstat).mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'EACCES' }))
   expect((await relaunchAfter(finished, {}, true)).state).toBe('running')
   const lookup = vi.spyOn(sessionFileResolver, 'resolveSessionFilePath').mockResolvedValue(null)
-  asyncHomes.mockRejectedValueOnce(new Error('roster unavailable'))
-  expect((await relaunchAfter([], {}, true)).state).toBe('running')
   expect((await relaunchAfter([], {}, true)).state).toBe('interrupted')
-  expect(asyncHomes).toHaveBeenLastCalledWith({ strictErrors: true })
   expect(lookup.mock.calls.every(([, , options]) => options?.strictErrors)).toBe(true)
 })
 

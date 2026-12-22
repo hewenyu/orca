@@ -30,10 +30,7 @@ export const createJiraSlice: StateCreator<AppState, [], [], JiraSlice> = (set, 
     [
       'checkJiraConnection',
       'readJiraStatus',
-      'connectJira',
-      'testJiraConnection',
       'selectJiraSite',
-      'disconnectJira',
       'lookupJiraIssueSummary',
       'fetchJiraIssue',
       'searchJiraIssues',
@@ -41,14 +38,6 @@ export const createJiraSlice: StateCreator<AppState, [], [], JiraSlice> = (set, 
     ],
     {
       checkJiraConnection: () => settleFailedJiraStatusCheck(set, get),
-      connectJira: (error) => ({
-        ok: false,
-        error: error instanceof Error ? error.message : 'Connection failed'
-      }),
-      testJiraConnection: (error) => ({
-        ok: false,
-        error: error instanceof Error ? error.message : 'Test failed'
-      }),
       fetchJiraIssue: () => null
     }
   ),

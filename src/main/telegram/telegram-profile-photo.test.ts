@@ -19,7 +19,6 @@ import {
   BotTelegramStartPairing,
   TELEGRAM_INITIAL_PHOTO_MAX_BASE64_CHARS
 } from '../../shared/rpc-contract/bots-connector-setup-params'
-import { encodePngRgba } from '../browser/cdp/commands/cdp-png-codec'
 import type { RpcContext } from '../runtime/rpc/core'
 import { BOT_TELEGRAM_METHODS } from '../runtime/rpc/methods/bots-telegram'
 import { FakeTelegramServer } from './__tests__/fake-telegram-server'
@@ -266,9 +265,8 @@ describe('Telegram initial profile photo on one-tap creation', () => {
     ).toBe(false)
 
     // Non-JPG (PNG) payload and headless (omitted photo) both connect cleanly without calling setMyProfilePhoto.
-    const pngBase64 = Buffer.from(encodePngRgba(16, 16, new Uint8Array(16 * 16 * 4))).toString(
-      'base64'
-    )
+    const pngBase64 =
+      'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAEklEQVR4nGNgGAWjYBSMAggAAAQQAAFVN1rQAAAAAElFTkSuQmCC'
     bots.push(makeBotRecord('bot-pip', 'Pip'))
     const ctx = makeCtx()
     expect(

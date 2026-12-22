@@ -19,8 +19,7 @@ import { mainProcessState as state } from './main-process-state'
 import { mainWindow } from '../window/app-window-registry'
 import { resolvePtyHolderWindow } from '../ipc/pty/delivery/pty-window-holder'
 import { noteGpuProcessGone } from '../diagnostics/gpu-process-activity'
-import { isNativeUpdateInstallUnderWay } from '../updater/updater-service-slot'
-import { initializeMainProcessObservers, startUsageBackend } from './main-process-observers'
+import { initializeMainProcessObservers } from './main-process-observers'
 import { runAfterFirstWindowShown } from './main-window/first-window-deferral'
 import {
   composeDesktopCore,
@@ -158,7 +157,6 @@ function getMaintenanceActiveWorktreeIds(): readonly (string | undefined)[] {
 function desktopCoreNative(store: Store): DesktopCoreNative {
   return {
     isQuitting: () => state.isQuitting,
-    isNativeUpdateInstallUnderWay,
     isServeMode: () => state.isServeMode,
     servedOrcaProfileId: () => state.activeOrcaProfile?.profile.id,
     openExternal: (url) => shell.openExternal(url),
@@ -170,7 +168,6 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
       powerMonitor.on('on-battery', listener)
       return () => powerMonitor.off('on-battery', listener)
     },
-    startUsageBackend,
     desktopHost: createElectronRuntimeDesktopHostPorts({
       getDesktopWindowStatus,
       sendTerminalSideEffects: (batch) => {

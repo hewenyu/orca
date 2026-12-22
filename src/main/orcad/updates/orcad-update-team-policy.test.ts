@@ -31,9 +31,6 @@ function seedTeamPolicy(teamPolicy: OrcaCloudTeamPolicy | undefined): void {
   const profile = { ...createDefaultLocalOrcaProfile(1), cloud }
   const finish = initializeActiveTeamProfile(ROOT, profile)
   finish({
-    accessToken: 'access',
-    refreshToken: 'refresh',
-    expiresAt: NOW_MS + DAY_MS,
     identity: cloud,
     capabilities: {
       flags: { team_settings: true },

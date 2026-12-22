@@ -182,15 +182,8 @@ const FAILURE_SENTENCES = {
       say('launchPreparationFailed', agent(say, context)),
       ...startRetry(say, context)
     ]),
-  managedAccountUnsupported: (context, _fact, _surface, say) =>
-    joinSentences([
-      say('managedAccountUnsupported'),
-      context.retryControl || context.messageSubmitted === false
-        ? say('chooseClaudeAccount')
-        : context.command
-          ? say('chooseClaudeAccountThenRunCommand', { command: context.command })
-          : say('chooseClaudeAccountThenSend')
-    ]),
+  // A failure restored from an older account-managed chat only needs local setup guidance.
+  managedAccountUnsupported: namingAgent('agentNotSignedIn'),
   providerExited: (context, _fact, surface, say) =>
     say(
       surface === 'row'

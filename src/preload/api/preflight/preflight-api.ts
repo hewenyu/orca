@@ -5,39 +5,8 @@ import type {
   ShellHydrationFailureReason
 } from '../../../shared/shell/launch/shell-path-hydration-types'
 
-export type PreflightStatus = {
-  git: { installed: boolean }
-  gh: {
-    installed: boolean
-    authenticated: boolean
-    fromWslCache?: boolean
-    authRetryAt?: number
-    authTimedOut?: boolean
-  }
-  /** Absent on payloads predating GitLab support. */
-  glab?: {
-    installed: boolean
-    authenticated: boolean
-    fromWslCache?: boolean
-    authTimedOut?: boolean
-  }
-  bitbucket?: { configured: boolean; authenticated: boolean; account: string | null }
-  azureDevOps?: {
-    configured: boolean
-    authenticated: boolean
-    account: string | null
-    baseUrl: string | null
-    tokenConfigured: boolean
-  }
-  gitea?: {
-    configured: boolean
-    authenticated: boolean
-    account: string | null
-    baseUrl: string | null
-    baseUrlFromEnv?: boolean
-    tokenConfigured: boolean
-  }
-}
+import type { PreflightStatus } from '../../../shared/agent-launch/installation/preflight-status'
+export type { PreflightStatus }
 
 export type RefreshAgentsResult = {
   agents: string[]

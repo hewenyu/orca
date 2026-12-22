@@ -35,15 +35,7 @@ import { getStructuredAgentSessionStatusFeed } from '@/runtime/native-chat/statu
 import { isWorktreeNotificationDeliveryMuted } from '@/attention/worktree-notification-mute'
 import { canonicalOrchestrationForRow } from '@/runtime/agent-orchestration/visible-agent-orchestration'
 import { isCoordinatorOnlyChatNews } from '../../../../../../shared/orchestration/workers/dispatched-worker-attention'
-import {
-  botSpawnedChatNews,
-  isBotSpawnedNewsMuted
-} from '../../../../../../shared/bots/bot-spawned-agent-mute'
-import {
-  executionHostIdForNotificationOwner,
-  readBotWorkspacePlace
-} from '@/attention/bot-spawned-agent'
-import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
+import { executionHostIdForNotificationOwner } from '@/attention/notification-owner-host'
 import { toRuntimeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { getNotificationWorkspaceLabels } from '@/attention/notification-workspace-labels'
 import { createStructuredAttentionSurface } from './structured-attention-surface'
@@ -160,18 +152,6 @@ function dispatchStructuredAttention(
       hasFreshActivityEvidence: true,
       coordinatorOnlyNews: () =>
         isCoordinatorOnlyChatNews(edge, news.agentState, readOrchestration),
-      // A bot group member is a bot itself, whatever room it talks in.
-      botSpawnedNews: () =>
-        botHome === null &&
-        isBotSpawnedNewsMuted(
-          botSpawnedChatNews(edge, news.agentState),
-          () =>
-            readBotWorkspacePlace(state, tab.worktreeId, {
-              statuses: readRuntimeStatuses(),
-              executionHostId: readExecutionHostId()
-            }),
-          readOrchestration
-        ),
       chatListOnlyNews: () => isTablessBotChatNews(bots, tab, edge)
     },
     surface
@@ -179,10 +159,7 @@ function dispatchStructuredAttention(
   if (!decision.admitted) {
     // A worker's finish raises no unread and a chat has no PTY, so stamp Recent here (#50660).
     // A remote or environment-owned worker is left to its owning host, as the PTY path skips remote mirrors.
-    if (
-      (decision.cause === 'coordinator-only-news' || decision.cause === 'bot-spawned-news') &&
-      subscriptionTarget?.kind === 'local'
-    ) {
+    if (decision.cause === 'coordinator-only-news' && subscriptionTarget?.kind === 'local') {
       noteWorktreeAgentActivity(state, tab.worktreeId)
     }
     return

@@ -10,7 +10,6 @@ import {
   setAppEnvironment,
   type AppEnvironment
 } from '../../../shared/app-lifecycle/app-environment'
-import { hasPluginMarkedHostEntries } from './disabled-plugin-reconciliation'
 import type { RuntimeAutomationBatchUpdate } from '../../runtime/integrations/automations/runtime-automation-batch-update'
 import type * as IdlePluginInventory from './idle-plugin-inventory'
 import { setupMainProcessPlugins } from './lazy-main-process-plugins'
@@ -225,19 +224,6 @@ afterEach(() => {
 })
 
 describe('disabled plugin host-list detection and automation pause', () => {
-  it('detects unicode-escaped plugin keys while skipping non-plugin JSON', () => {
-    const escaped =
-      '{"servers":[{"name":"srv","command":"echo","pl\\u0075gin":{"key":"a.b","server":"srv","name":"A"}}]}'
-    expect(hasPluginMarkedHostEntries(escaped)).toBe(true)
-    expect(hasPluginMarkedHostEntries('{"servers":[{"name":"caf\\u00e9","command":"echo"}]}')).toBe(
-      false
-    )
-    expect(hasPluginMarkedHostEntries('{"servers":[{"name":"plain","command":"echo"}]}')).toBe(
-      false
-    )
-    expect(hasPluginMarkedHostEntries('{"broken": "\\u0075"')).toBe(true)
-  })
-
   it('pauses active plugin automations synchronously without gating launch on disk flush', async () => {
     const automation = {
       id: 'auto-1',

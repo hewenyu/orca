@@ -7,16 +7,15 @@ import type {
   AutomationRunStatus
 } from '../../../../../shared/automations/history/automation-run'
 import { formatAutomationDateTime } from '../automation-page-parts'
-import { formatAutomationCost } from './automation-usage-model'
 import { AutomationRunStatusLabel } from './AutomationRunStatusDot'
 import { formatAutomationRunLabel } from './automation-run-identity-label'
 import { automationRunOccurrenceLabel } from './automation-run-occurrences'
 import type { AutomationRunWorkspaceDisplay } from './automation-run-workspace-display'
 
-// Run | Result | Workspace | Spend — shared by an automation's history and the Runs page.
-export const AUTOMATION_RUN_TABLE_GRID_CLASS = `grid ${LIST_TABLE_SPAN_TRACKS_CLASS} grid-cols-[minmax(9rem,1fr)_minmax(6rem,8.5rem)_minmax(8rem,1.2fr)_minmax(4rem,5rem)] gap-3`
+// Run | Result | Workspace — shared by an automation's history and the Runs page.
+export const AUTOMATION_RUN_TABLE_GRID_CLASS = `grid ${LIST_TABLE_SPAN_TRACKS_CLASS} grid-cols-[minmax(9rem,1fr)_minmax(6rem,8.5rem)_minmax(8rem,1.2fr)] gap-3`
 // The Runs page adds the automation after the run.
-export const AUTOMATION_RUNS_DASHBOARD_GRID_CLASS = `grid ${LIST_TABLE_SPAN_TRACKS_CLASS} grid-cols-[minmax(8rem,.8fr)_minmax(10rem,1.2fr)_minmax(6rem,8.5rem)_minmax(8rem,1fr)_minmax(4rem,5rem)] gap-3`
+export const AUTOMATION_RUNS_DASHBOARD_GRID_CLASS = `grid ${LIST_TABLE_SPAN_TRACKS_CLASS} grid-cols-[minmax(8rem,.8fr)_minmax(10rem,1.2fr)_minmax(6rem,8.5rem)_minmax(8rem,1fr)] gap-3`
 
 export function AutomationRunTableHeaderCells({
   withAutomation = false
@@ -34,9 +33,6 @@ export function AutomationRunTableHeaderCells({
       ) : null}
       <div>{t('auto.components.automations.runTable.result', 'Result')}</div>
       <div>{t('auto.components.automations.AutomationRunHistory.149c0b49c7', 'Workspace')}</div>
-      <div className="text-right">
-        {t('auto.components.automations.AutomationRunHistory.86a248187e', 'Spend')}
-      </div>
     </>
   )
 }
@@ -101,29 +97,6 @@ export function AutomationRunWorkspaceCell({
       title={display.title}
     >
       {display.rowLabel}
-    </div>
-  )
-}
-
-export function AutomationRunSpendCell({
-  estimatedCostUsd,
-  usageKnown,
-  title
-}: {
-  estimatedCostUsd: number | null | undefined
-  usageKnown: boolean
-  title?: string
-}): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <div
-      className={cn(
-        'text-right tabular-nums',
-        usageKnown ? 'text-foreground' : 'text-muted-foreground'
-      )}
-      title={title}
-    >
-      {formatAutomationCost(estimatedCostUsd, t)}
     </div>
   )
 }

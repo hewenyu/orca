@@ -3,7 +3,6 @@ import { pruneSharedCodexProofs } from '../../../codex/app-server/shared-servers
 
 import { writeStructuredAgentSessionOrcaNote } from '../../../native-chat/agent-session-wire/structured-agent-session-orca-note'
 import { subscribeTurnContextFeeds } from './structured-agent-session-turn-context-feeds'
-import { subscribeAccountRecoveryFeed } from './account-recovery-turn-feed'
 import { bindAtRestCommandContexts } from '../../../native-chat/agent-session-wire/options/at-rest-command-context'
 import { StructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { StructuredAgentSessionAdapterRouter } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-router'
@@ -104,7 +103,6 @@ export async function installOnJournal(
     recoveryCapsule: new AgentSessionRecoveryCapsule(deps.stateDirectory),
     journalDatabase,
     claimKeyId: deps.claimKeyId,
-    usageLimitAutoContinue: deps.usageLimitAutoContinue,
     ...(deps.assertQueuedMessageAllowed
       ? { assertQueuedMessageAllowed: deps.assertQueuedMessageAllowed }
       : {}),
@@ -206,18 +204,11 @@ export async function installOnJournal(
   let turnAttention:
     | ReturnType<NonNullable<StructuredAgentSessionRuntimeDeps['createTurnAttention']>>
     | undefined
-  let stopAccountRecovery: (() => void) | undefined
   let stopTurnAttention: (() => void) | undefined
   let stopChatFileSweep: (() => void) | undefined
   let stopCommands: (() => void) | undefined
   let detachCatalog: (() => void) | undefined
   try {
-    stopAccountRecovery = subscribeAccountRecoveryFeed(
-      host,
-      store,
-      deps.usageLimitAutoContinue?.noteTurnSucceeded,
-      deps.usageLimitAutoContinue?.subscribeFallbackCooldownUsageRecovery
-    )
     turnAttention = deps.createTurnAttention?.()
     if (turnAttention) {
       const installed = host
@@ -267,7 +258,6 @@ export async function installOnJournal(
     setStructuredAgentSessionHost(host)
     turnAttention?.start()
   } catch (error) {
-    stopAccountRecovery?.()
     stopCodexProofPruning()
     turnAttention?.stop()
     stopTurnAttention?.()
@@ -289,7 +279,6 @@ export async function installOnJournal(
       deps.logger
     ),
     stopBackgroundWork: () => {
-      stopAccountRecovery?.()
       stopCodexProofPruning()
       turnAttention?.stop()
       stopTurnAttention?.()

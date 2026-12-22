@@ -4,7 +4,7 @@ import { DEVIN_LAUNCH_SPEC } from '../../devin/devin-acp-launch-spec'
 import { HERMES_LAUNCH_SPEC } from '../../hermes/hermes-acp-launch-spec'
 import { KIMI_LAUNCH_SPEC } from '../../kimi/kimi-acp-launch-spec'
 import type { InitializeResponse, SessionConfigOption } from '../generated/acp-protocol.generated'
-import { acpLaunchSpecFor } from '../launch/acp-launch-registry'
+import { OMP } from './testing/acp-command-discovery.test-fixture'
 import type { AcpSessionModelDiscovery } from './acp-model-discovery-policy'
 import {
   readSessionModels,
@@ -226,7 +226,7 @@ describe('readSessionModels configured default reporting', () => {
   })
 
   it('reports the OMP default only when the listing session did not launch on a picked model', async () => {
-    const spec = acpLaunchSpecFor('omp')
+    const spec = OMP
     if (!spec || spec.modelDiscovery.kind !== 'session') {
       throw new Error('OMP lists models through a session')
     }

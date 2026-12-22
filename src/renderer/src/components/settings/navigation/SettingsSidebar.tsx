@@ -5,7 +5,6 @@ import { Button } from '../../ui/button'
 import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { cn } from '@/lib/class-names'
-import type { SettingsSetupGuideProgress } from '../setup-guide/settings-setup-guide-progress'
 
 import { useTranslate } from '@/i18n/use-translate'
 import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-sidebar-appearance'
@@ -49,7 +48,6 @@ type SettingsSidebarProps = {
   searchCandidates: readonly SettingsSearchResult[]
   searchInputRef?: RefObject<HTMLInputElement | null>
   searchAutoFocus?: boolean
-  setupGuideProgress?: SettingsSetupGuideProgress
   inSheet?: boolean
   onSkipToContent?: () => void
   onBack: () => void
@@ -70,7 +68,6 @@ export function SettingsSidebar({
   searchCandidates,
   searchInputRef,
   searchAutoFocus = false,
-  setupGuideProgress,
   inSheet,
   onSkipToContent,
   onBack,
@@ -176,8 +173,7 @@ export function SettingsSidebar({
   }
   const leftSidebarStyle = useMemo(() => resolveLeftSidebarStyleVariables(settings), [settings])
   // Hiding the app-sidebar prompt must not remove Settings’ stable checklist entry.
-  const showSetupGuide =
-    setupGuideProgress?.ready && setupGuideProgress.doneCount < setupGuideProgress.total
+  const showSetupGuide = false
   const resolvedActiveCheckout =
     activeCheckout ?? repoSectionById.get(activeSectionId)?.activeCheckout
   useEffect(() => {
@@ -327,7 +323,6 @@ export function SettingsSidebar({
           ))}
           count={repoSections.length}
           activeSectionId={activeSectionId}
-          progress={showSetupGuide ? setupGuideProgress : null}
           onSelect={onSelectSection}
           onPreload={onPreloadSection}
           navItemClassName={navItemClassName}

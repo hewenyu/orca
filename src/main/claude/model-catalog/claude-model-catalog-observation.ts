@@ -1,6 +1,6 @@
 import type { AgentSessionAccountKind } from '../../../shared/agent-session/failures/agent-session-availability'
 import type { AgentModelCatalogSuccess } from '../../native-chat/agent-model-catalog/agent-model-catalog-entry'
-import { CLAUDE_AUTH_ENV_VARS } from '../../claude-accounts/runtime-auth/environment'
+import { CLAUDE_AUTH_ENV_VARS } from '../../claude/configuration/claude-launch-environment'
 import {
   isCompleteClaudeModelListing,
   listedModels,

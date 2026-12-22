@@ -6,13 +6,6 @@ import { applyAgentLaunchPluginHook } from '../spawn/spawn-agent-launch-plugin-h
 import { buildRuntimePtySpawnOptions } from './spawn-options'
 import { commitRuntimePtySpawn } from './spawn-commit'
 import { createRuntimePtySpawnState, type RuntimePtySpawnArgs } from './spawn-state'
-import {
-  rememberWindowsFallbackLockProvenPty,
-  type RuntimeCodexRestartEntry,
-  takeRuntimeCodexAccountRestart,
-  takeRuntimeWindowsFallbackSpawn
-} from '../host-env/codex-restart-runtime'
-import { ptySpawnPaneFromIds } from '../host-env/spawn-pane-env'
 import { keepsAbsentBindingForSwap } from '../ipc/spawn-absent-binding-swap'
 import {
   commitRuntimeSpawnHiddenDelivery,
@@ -29,7 +22,6 @@ export async function spawnPtyFromRuntimeController(
   const ctx = createRuntimePtySpawnState(deps, args)
   let launchSessionOptions = args.appliedSessionOptions
   let pluginHookApplied = false
-  let codexAccountRestart: RuntimeCodexRestartEntry | undefined
   const outcome = await runPtySpawn({
     state: ctx,
     prepare: async () => {
@@ -37,17 +29,12 @@ export async function spawnPtyFromRuntimeController(
         pluginHookApplied = true
         const planned = ctx.args.command
         ctx.args = await applyAgentLaunchPluginHook(ctx.args, deps.runtime)
-        if (!ctx.args.connectionId && ctx.args.launchAgent === 'codex') {
-          codexAccountRestart = takeRuntimeCodexAccountRestart(
-            ptySpawnPaneFromIds(ctx.args)?.paneKey
-          )
-        }
         // A plugin's own command may not apply the planned options.
         if (ctx.args.command !== planned) {
           launchSessionOptions = undefined
         }
       }
-      await prepareRuntimePtySpawn(ctx, codexAccountRestart)
+      await prepareRuntimePtySpawn(ctx)
       await buildRuntimePtySpawnOptions(ctx)
     },
     facts: () => ({
@@ -59,8 +46,6 @@ export async function spawnPtyFromRuntimeController(
         ctx.launchCommand = undefined
         launchSessionOptions = undefined
         ctx.env = ctx.spawnOptions.env
-        ctx.antigravityLaunchAccountId = undefined
-        ctx.antigravityLaunchSelectionRevision = undefined
       },
       paneKey: ctx.spawnIdentityPaneKey,
       preAllocatedHandle: args.preAllocatedHandle,
@@ -75,9 +60,6 @@ export async function spawnPtyFromRuntimeController(
       if (!ctx.result.isReattach) {
         Object.assign(ctx.result, {
           ...(ctx.agentResumeUnavailable ? { agentResumeUnavailable: true as const } : {}),
-          ...(ctx.antigravityAccountNotice
-            ? { antigravityAccountNotice: ctx.antigravityAccountNotice }
-            : {}),
           launchConfig: ctx.args.launchConfig,
           launchAgent: ctx.args.launchAgent,
           launchToken: ctx.args.launchToken,
@@ -97,9 +79,6 @@ export async function spawnPtyFromRuntimeController(
     })
   })
   const result = requireAcceptedSpawn(outcome)
-  if (takeRuntimeWindowsFallbackSpawn(ctx) && result.id) {
-    rememberWindowsFallbackLockProvenPty(result.id)
-  }
   let stablePaneOwner = result.stablePaneOwner
   if (outcome.owner && args.worktreeId) {
     const handle = stablePaneOwner?.handle ?? outcome.owner.handle ?? args.preAllocatedHandle

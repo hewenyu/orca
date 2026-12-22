@@ -93,58 +93,12 @@ export function startFailureCopy(t: Translate) {
       t('session.failure.quitTerminalAgent', 'Quit that agent to continue the chat here.', values),
     startNewChat: (values) =>
       t('session.failure.startNewChat', 'Start a new chat to continue.', values),
-    notSignedIn: (values) =>
-      t('session.failure.notSignedIn', '{{agent}} is not signed in.', values),
-    claudeSystemNotSignedIn: (values) =>
-      t(
-        'session.failure.claudeSystemNotSignedIn',
-        "Claude isn't signed in. Run `{{loginCommand}}`, or choose an account in Claude Accounts settings.",
-        values
-      ),
-    claudeManagedNotSignedIn: (values) =>
-      t(
-        'session.failure.claudeManagedNotSignedIn',
-        "This Claude account isn't signed in. Sign in again in Claude Accounts settings.",
-        values
-      ),
-    codexSystemNotSignedIn: (values) =>
-      t(
-        'session.failure.codexSystemNotSignedIn',
-        "Codex isn't signed in. Run `{{loginCommand}}`.",
-        values
-      ),
-    codexManagedNotSignedIn: (values) =>
-      t(
-        'session.failure.codexManagedNotSignedIn',
-        "This Codex account isn't signed in. Sign in again in Codex Accounts settings.",
-        values
-      ),
-    antigravityNotSignedIn: (values) =>
-      t(
-        'session.failure.antigravityNotSignedIn',
-        "Antigravity isn't signed in. Sign in under Settings → Accounts → Antigravity. Then send your message again.",
-        values
-      ),
-    antigravitySystemNotSignedIn: (values) =>
-      t(
-        'session.failure.antigravitySystemNotSignedIn',
-        "Antigravity isn't signed in. Sign in by running `agy` on the computer running this chat, then send your message again.",
-        values
-      ),
-    agentCommandNotSignedIn: (values) =>
-      t(
-        'session.failure.agentCommandNotSignedIn',
-        'Sign in to {{agent}} with `{{loginCommand}}` on the computer running this chat.',
-        values
-      ),
-    interactiveAgentNotSignedIn: (values) =>
-      t(
-        'session.failure.interactiveAgentNotSignedIn',
-        'Sign in to {{agent}} by running `{{loginCommand}}` and using `{{slashCommand}}` on the computer running this chat.',
-        values
-      ),
     agentNotSignedIn: (values) =>
-      t('session.failure.agentNotSignedIn', 'Sign in to {{agent}}.', values),
+      t(
+        'session.failure.agentNotSignedIn',
+        'Check authentication for {{agent}} in your local terminal.',
+        values
+      ),
     cliMissing: (values) =>
       t(
         'session.failure.cliMissing',
@@ -157,11 +111,6 @@ export function startFailureCopy(t: Translate) {
         "{{agent}} isn't installed in the WSL distro {{distro}}. Install it inside {{distro}}, or check its Command in Settings → Agents.",
         values
       ),
-    signInFirst: (values) => t('session.failure.signInFirst', 'Sign in first.', values),
-    signInThenRunCommand: (values) =>
-      t('session.failure.signInThenRunCommand', 'Sign in, then run /{{command}} again.', values),
-    signInThenSend: (values) =>
-      t('session.failure.signInThenSend', 'Sign in, then send your message again.', values),
     thenSendAgain: (values) =>
       t('session.failure.thenSendAgain', 'Then send your message again.', values),
     historyTooLarge: (values) =>
@@ -170,22 +119,10 @@ export function startFailureCopy(t: Translate) {
         "This conversation's history is too large to restore here.",
         values
       ),
-    managedAccountEnvOverride: (values) =>
-      t(
-        'session.failure.managedAccountEnvOverride',
-        'This Claude launch sets its own Anthropic sign-in variables. Remove them to use a managed Claude account.',
-        values
-      ),
     accountSwitchInProgress: (values) =>
       t(
         'session.failure.accountSwitchInProgress',
         "{{agent}}'s setup is changing on this host. Try again after it finishes.",
-        values
-      ),
-    managedAccountUnsupported: (values) =>
-      t(
-        'session.failure.managedAccountUnsupported',
-        'While a Claude account is added in WSL, Claude chats need a Windows Claude account.',
         values
       ),
     launchFolderMissing: (values) =>
@@ -193,29 +130,6 @@ export function startFailureCopy(t: Translate) {
         'session.failure.launchFolderMissing',
         'The folder this chat ran in no longer exists. Restore it to continue this chat.',
         values
-      ),
-    historyInOtherAccount: (values) =>
-      t(
-        'session.failure.historyInOtherAccount',
-        "This chat's history is in another Claude account. Switch back to that account to continue it.",
-        values
-      ),
-    claudeAccountFolderMissing: (values) =>
-      t(
-        'session.failure.claudeAccountFolderMissing',
-        "The selected Claude account's folder is missing. Sign in to it again or choose another account.",
-        values
-      ),
-    claudeAccountSetupFailed: (values) =>
-      t(
-        'session.failure.claudeAccountSetupFailed',
-        'The selected Claude account could not be set up. Try again or choose another account.',
-        values
-      ),
-    codexSystemHomeMissing: () =>
-      t(
-        'session.failure.codexSystemHomeMissing',
-        AGENT_SESSION_FAILURE_COPY.codexSystemHomeMissing
       ),
     agentCommandNotRunnable: (values) =>
       t(
@@ -275,24 +189,6 @@ export function startFailureCopy(t: Translate) {
       t(
         'session.failure.conversationOpenInTerminal',
         '{{agent}} is already running this conversation in another terminal. Quit {{agent}} there or close that terminal to continue here.',
-        values
-      ),
-    chooseClaudeAccount: (values) =>
-      t(
-        'session.failure.chooseClaudeAccount',
-        'Choose or add one in Claude Accounts settings.',
-        values
-      ),
-    chooseClaudeAccountThenRunCommand: (values) =>
-      t(
-        'session.failure.chooseClaudeAccountThenRunCommand',
-        'Choose or add one in Claude Accounts settings, then run /{{command}} again.',
-        values
-      ),
-    chooseClaudeAccountThenSend: (values) =>
-      t(
-        'session.failure.chooseClaudeAccountThenSend',
-        'Choose or add one in Claude Accounts settings, then send your message again.',
         values
       )
   } satisfies Partial<

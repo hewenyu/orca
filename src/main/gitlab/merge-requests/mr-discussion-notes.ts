@@ -1,7 +1,7 @@
 import { fetchAllGitLabPages } from '../requests/gitlab-paginated-list'
 import type { MRComment } from '../../../shared/gitlab/gitlab-types'
 import { viewerAuthorship } from '../../source-control/comment-viewer-authorship'
-import { readGlabViewer } from '../requests/gitlab-auth-and-rate-limit'
+import { readGlabViewer } from '../requests/gitlab-viewer'
 import { encodedProject } from '../projects/project-path-encoding'
 import { glabHostnameArgs, glabRepoExecOptions } from '../projects/gitlab-project-ref-resolution'
 import type { LocalGitExecOptions } from '../projects/gitlab-known-host-probe'

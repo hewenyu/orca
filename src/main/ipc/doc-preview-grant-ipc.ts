@@ -7,7 +7,6 @@ import {
   DOC_PREVIEW_MINT_GRANT_CHANNEL,
   DOC_PREVIEW_REVOKE_GRANT_CHANNEL
 } from '../../shared/document-preview/doc-preview-scheme'
-import { browserManager } from '../browser/guest-lifecycle/manager/browser-manager'
 import { reportDocPreviewLinkClick } from '../browser/document-preview/doc-preview-guest-policy'
 import {
   authorizeDocPreviewDirectory,
@@ -15,7 +14,10 @@ import {
   revokeDocPreviewGrant,
   type DocPreviewOwner
 } from '../browser/document-preview/doc-preview-grant-registry'
-import { trackDocPreviewGrantOwner } from '../browser/document-preview/doc-preview-grant-owners'
+import {
+  docPreviewGrantOwner,
+  trackDocPreviewGrantOwner
+} from '../browser/document-preview/doc-preview-grant-owners'
 import { installDocPreviewProtocolHandler } from '../browser/document-preview/doc-preview-protocol'
 import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
 
@@ -62,10 +64,6 @@ export function registerDocPreviewGrantHandlers(ipc: IpcHandleRegistrar = ipcMai
       if (!isValidGrantRequest(request)) {
         throw new Error('Invalid document preview grant request')
       }
-      // A page ID cannot belong to both browser and document registries.
-      if (browserManager.getGuestWebContentsId(request.browserPageId) !== null) {
-        throw new Error('Document preview grant names a browsing page')
-      }
       // Materialize DOC_PREVIEW_PARTITION and install its network block/protocol before minting a grant.
       installDocPreviewProtocolHandler()
       const grant = mintDocPreviewGrant({
@@ -76,7 +74,7 @@ export function registerDocPreviewGrantHandlers(ipc: IpcHandleRegistrar = ipcMai
         browserPageId: request.browserPageId,
         wake: request.wake === true
       })
-      trackDocPreviewGrantOwner(grant.id, event.sender.id)
+      trackDocPreviewGrantOwner(grant.id, event.sender)
       return {
         grantId: grant.id,
         url: buildDocPreviewUrl(grant.id, grant.entryRelativePath)
@@ -84,8 +82,12 @@ export function registerDocPreviewGrantHandlers(ipc: IpcHandleRegistrar = ipcMai
     }
   )
 
-  ipc.handle(DOC_PREVIEW_REVOKE_GRANT_CHANNEL, (event, grantId: string): boolean =>
-    isTrustedBrowserRenderer(event.sender) ? revokeDocPreviewGrant(grantId) : false
+  ipc.handle(
+    DOC_PREVIEW_REVOKE_GRANT_CHANNEL,
+    (event, grantId: string): boolean =>
+      isTrustedBrowserRenderer(event.sender) &&
+      docPreviewGrantOwner(grantId) === event.sender &&
+      revokeDocPreviewGrant(grantId)
   )
 
   ipc.handle(
@@ -93,6 +95,7 @@ export function registerDocPreviewGrantHandlers(ipc: IpcHandleRegistrar = ipcMai
     (event, grantId: unknown, relativePath: unknown): boolean =>
       isTrustedBrowserRenderer(event.sender) &&
       typeof grantId === 'string' &&
+      docPreviewGrantOwner(grantId) === event.sender &&
       typeof relativePath === 'string' &&
       authorizeDocPreviewDirectory(grantId, relativePath)
   )

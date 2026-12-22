@@ -10,7 +10,6 @@ import { reportAgentShareFailure } from '../../../telemetry/agent-share-failure'
 import { errorResponse } from '../responses/rpc-response'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { orchestrationMigrationFence } from '../orchestration/compatibility/orchestration-contract-fence'
-import { managedAuthRpcFence } from './managed-auth-rpc-fence'
 import { runtimeSourceFence } from './runtime-source-admission'
 import type { RpcDispatchStreamingOptions } from './dispatcher-stream-options'
 import { mapDispatcherError } from '../responses/dispatcher-error-response'
@@ -28,13 +27,7 @@ import {
 import { admitOrchestrationPeerCall } from '../orchestration/callers/orchestration-peer-caller'
 import { waitForRestoredWorkerCallerIdentity } from '../orchestration/callers/worker-caller-identity-restore-wait'
 import { admitBotShareCall } from './bot-share-call-admission'
-import { browserTarget, reachesHostWindow } from '../../../bots/team-share/teammate-rules'
-import { withOwnTabList } from '../../browser/tabs/teammate-own-tab-list'
-import {
-  runsInSharedList,
-  teammateBrowserBucket
-} from '../../../bots/team-share/teammate-browser-methods'
-import { getRuntimeBrowserPageRegistry } from '../../browser/client-pages/runtime-browser-page-registry'
+import { reachesHostWindow } from '../../../bots/team-share/teammate-rules'
 import {
   admitTeammateCall,
   teammateAgentRefusal
@@ -83,10 +76,6 @@ export function admitRpcRequest<M extends RpcMethod | RpcStreamingMethod>(
   if (sourceFence) {
     return reject(sourceFence)
   }
-  const managedFence = managedAuthRpcFence(rawRequest, meta)
-  if (managedFence) {
-    return reject(managedFence)
-  }
   const migrationFence = orchestrationMigrationFence(rawRequest, meta)
   if (migrationFence) {
     return reject(migrationFence)
@@ -118,27 +107,8 @@ export function admitRpcRequest<M extends RpcMethod | RpcStreamingMethod>(
     if (callerScope.kind !== 'bot-share') {
       return admitted
     }
-    // Every teammate call, either tier: nothing it opens, focuses or drives lands on the host's window.
-    // A browser call's bucket (`TEAMMATE_BROWSER_METHODS`) and list are decided once, here.
-    const admitTeammate = (
-      ownList: string | undefined,
-      answersOwnList: boolean,
-      resolvedPage?: string
-    ) => {
-      const inOwnList = ownList !== undefined
-      if (
-        reachesHostWindow(method.name, admitted.params, {
-          pairedDeviceId: options?.pairedDeviceId,
-          pageDeviceOf: (page) => {
-            const pageRegistry = getRuntimeBrowserPageRegistry(runtime)
-            const clientPage =
-              pageRegistry.getPage(page) ??
-              (resolvedPage !== undefined ? pageRegistry.getPage(resolvedPage) : undefined)
-            return clientPage ? (clientPage.pairedDeviceId ?? null) : undefined
-          },
-          inOwnList
-        })
-      ) {
+    const admitTeammate = () => {
+      if (reachesHostWindow(method.name, admitted.params)) {
         reportAgentShareFailure({ stage: 'admission_refused', reason: 'host_window' })
         return reject(errorResponse(request.id, meta, 'forbidden', HOST_WINDOW_REFUSAL))
       }
@@ -161,9 +131,7 @@ export function admitRpcRequest<M extends RpcMethod | RpcStreamingMethod>(
       return answered.then(
         (answer) => {
           if (!('refusal' in answer)) {
-            return answersOwnList
-              ? { ...answer, method: withOwnTabList(answer.method, runtime, ownList ?? null) }
-              : answer
+            return answer
           }
           reportAgentShareFailure({ stage: 'admission_refused', reason: answer.refusal })
           return reject(errorResponse(request.id, meta, 'not_found', answer.refusal))
@@ -171,45 +139,11 @@ export function admitRpcRequest<M extends RpcMethod | RpcStreamingMethod>(
         (error) => reject(mapDispatcherError(request, meta, error))
       )
     }
-    const bucket = teammateBrowserBucket(method.name)
-    if (bucket === undefined) {
-      // Their Home is in their own list before any tab-list call of theirs reads or writes it; the
-      // owner's view of their list opens nothing for them.
-      return method.name.startsWith('session.tabs.') &&
-        callerScope.viewedBy === undefined &&
-        !callerScope.viewsOwnerList
-        ? teammateHomeFirst(runtime, callerScope).then(() => admitTeammate(undefined, false))
-        : admitTeammate(undefined, false)
-    }
-    if (bucket === 'refused') {
-      reportAgentShareFailure({ stage: 'admission_refused', reason: 'host_window' })
-      return reject(errorResponse(request.id, meta, 'forbidden', HOST_WINDOW_REFUSAL))
-    }
-    const target = browserTarget(admitted.params)
-    const rawPage =
-      typeof admitted.params === 'object' &&
-      admitted.params !== null &&
-      'page' in admitted.params &&
-      typeof admitted.params.page === 'string' &&
-      admitted.params.page.length > 0
-        ? admitted.params.page
-        : undefined
-    return runtime
-      .browserTabListOf(target, callerScope)
-      .then(async (ownList) => {
-        // Resolve copied tab aliases before the host-window fence so they cannot bypass client-page ownership checks.
-        const resolvedPage =
-          rawPage && !getRuntimeBrowserPageRegistry(runtime).getPage(rawPage)
-            ? await runtime.resolveBrowserPageReference?.(rawPage, target.worktree)
-            : rawPage
-        // A list they share with the owner (a worker workspace's, his own): as his call runs.
-        return ownList === undefined &&
-          target.worktree &&
-          runsInSharedList(method.name, admitted.params)
-          ? admitTeammate(undefined, false, resolvedPage)
-          : admitTeammate(ownList, bucket === 'ownList', resolvedPage)
-      })
-      .catch((error) => reject(mapDispatcherError(request, meta, error)))
+    return method.name.startsWith('session.tabs.') &&
+      callerScope.viewedBy === undefined &&
+      !callerScope.viewsOwnerList
+      ? teammateHomeFirst(runtime, callerScope).then(admitTeammate)
+      : admitTeammate()
   }
   if (peer) {
     return admitResolved(peer)

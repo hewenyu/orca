@@ -34,10 +34,7 @@ import {
 } from '../../../../../../shared/orchestration/workers/worker-activity-badge'
 import { NativeChatAgentMessageSenderNames } from '../agent-senders/NativeChatAgentMessageSenders'
 import { useAgentMessageSenderView } from '../agent-senders/native-chat-agent-message-sender-view'
-import {
-  useAgentMessageSenderBot,
-  useAgentMessageSenderName
-} from '../agent-senders/native-chat-agent-message-sender-label'
+import { useAgentMessageSenderName } from '../agent-senders/native-chat-agent-message-sender-label'
 import { senderBotAvatar } from './NativeChatFoldedMailIcons'
 import { useNativeChatVisualOwner } from '../../media/visuals/native-chat-visual-owner'
 import { useNativeChatWorkers } from '../../native-chat-workers-context'
@@ -179,13 +176,7 @@ function SingleAgentMessageCard({
         isItemMail ? (
           <ListTodo className="size-3.5 text-chat-foreground-faint" aria-hidden />
         ) : (
-          <AgentMessageAvatar
-            sender={sender}
-            dispatchId={senderDispatchId}
-            agentType={worker?.agent ?? view.agentType}
-            worktreeId={worktreeId}
-            target={target}
-          />
+          <AgentMessageAvatar sender={sender} agentType={worker?.agent ?? view.agentType} />
         )
       }
       badge={isItemMail || (waiting && badge !== 'failed') ? null : badge}
@@ -376,32 +367,17 @@ export function NativeChatAgentMessageMark({
   const sender = agentMessagePrimarySender(from)
   const dispatchId = message.agentStartDispatchId ?? worker?.dispatchId
   const view = useAgentMessageSenderView(sender, worktreeId, owner?.target, dispatchId)
-  return (
-    <AgentMessageAvatar
-      sender={sender}
-      dispatchId={message.agentStartDispatchId}
-      agentType={worker?.agent ?? view.agentType}
-      worktreeId={worktreeId}
-      target={owner?.target}
-    />
-  )
+  return <AgentMessageAvatar sender={sender} agentType={worker?.agent ?? view.agentType} />
 }
 
 function AgentMessageAvatar({
-  dispatchId,
   sender,
-  agentType,
-  worktreeId,
-  target
+  agentType
 }: {
-  dispatchId?: string
   sender: AgentMessageSource['senders'][number] | undefined
   agentType: ReturnType<typeof useAgentMessageSenderView>['agentType']
-  worktreeId: string | null
-  target?: RuntimeClientTarget
 }): React.JSX.Element {
-  const bot = useAgentMessageSenderBot(sender, worktreeId, target, dispatchId)
-  const mark = senderBotAvatar(sender, bot, BOT_TILE)
+  const mark = senderBotAvatar(sender, BOT_TILE)
   if (mark) {
     return mark
   }

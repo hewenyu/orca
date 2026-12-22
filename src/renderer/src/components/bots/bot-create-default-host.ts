@@ -99,9 +99,13 @@ export function botCreateDefaultUnavailableHint(
     )
   }
   return host.blocked === 'no-bots'
-    ? t('bots.new.defaultHostNoBots', 'Orca on your default host {{host}} can’t run bots yet.', {
-        host: host.label
-      })
+    ? t(
+        'bots.new.defaultHostNoBots',
+        'Yueban IDE on your default host {{host}} can’t run bots yet.',
+        {
+          host: host.label
+        }
+      )
     : t(
         'bots.new.defaultHostNotConnected',
         'Your default host {{host}} isn’t connected. Connect it to make the bot there.',

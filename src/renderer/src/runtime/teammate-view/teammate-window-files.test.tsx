@@ -21,8 +21,7 @@ import { RUNTIME_PROTOCOL_VERSION } from '../../../../shared/remote-runtime/prot
 import { clearRuntimeCompatibilityCache } from '../rpc/compatibility/runtime-compatibility-cache'
 import type { Bot } from '../../../../shared/bot-types'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import { publishBots, setBotHostListing, stampBotHost } from '@/lib/bot-catalog-snapshot'
-import { openBotFromSidebar } from '@/components/bots/BotRow'
+import { publishBots, setBotHostListing } from '@/lib/bot-catalog-snapshot'
 import { withTeammateViewGlobalsRouted } from '@/lib/workspace/persistence/workspace-session-view-routing'
 import { endTeammateView } from './teammate-view-owner'
 
@@ -406,16 +405,6 @@ it('leaves a Home no live share serves where it was saved, reading nothing', asy
   }
 })
 
-it('opens a listed shared agent’s Home from its row when this window lacks the Home row', async () => {
-  await shareThat('live')
-  hostListsAgent()
-  const opened = vi.fn()
-  expect(openBotFromSidebar(stampBotHost(HOST_ID, AGENT), opened)).toBe(true)
-  await vi.waitFor(async () => expect(await filesTab()).toEqual(HOME_FILES))
-  expect(opened).toHaveBeenCalledOnce()
-  expect(useAppStore.getState().activeWorkspaceExecutionHostId).toBe(HOST_ID)
-})
-
 it('saves and leaves a view of the owner’s workspace to the Home on the live share’s host', async () => {
   await shareThat('live')
   hostListsAgent()
@@ -547,24 +536,4 @@ it('finds a paired agent’s Home on its server for a view of a person’s works
   useAppStore.setState({ folderWorkspaces: [{ ...HOME_ROW, executionHostId: paired }] })
   const state = useAppStore.getState()
   expect(state.getKnownWorktreeById(OWNERS)?.path).toBe(HOME_PATH)
-})
-
-it('drops a row open still reading the host once the user went elsewhere', async () => {
-  await shareThat('live')
-  hostListsAgent()
-  let release = (): void => {}
-  folderListHeld = new Promise((resolve) => (release = resolve))
-  const opened = vi.fn()
-  expect(openBotFromSidebar(stampBotHost(HOST_ID, AGENT), opened)).toBe(true)
-  await vi.waitFor(() => expect(folderReads()).toBe(1))
-  useAppStore.setState({
-    folderWorkspaces: [{ ...HOME_ROW, id: 'elsewhere', executionHostId: 'local' }]
-  })
-  useAppStore.getState().setActiveWorktree('folder:elsewhere', 'local', {
-    skipActivationSpawn: true
-  })
-  release()
-  await settle()
-  expect(useAppStore.getState().activeWorktreeId).toBe('folder:elsewhere')
-  expect(opened).not.toHaveBeenCalled()
 })

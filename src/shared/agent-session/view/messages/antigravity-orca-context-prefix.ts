@@ -2,6 +2,7 @@
 // Antigravity prompts. Unbounded multi-line updates (SOUL.md, rules update, first-run rules,
 // non-empty linked skills, took-over notices) stay fail-closed.
 
+import { TOOK_OVER_TURN_PREFIXES } from '../../../native-chat/took-over-notice'
 import { parseAgentJournalItemKey } from '../../journal/agent-session-journal-item-key'
 import { isRootAgentJournalItem } from '../../journal/agent-session-journal-producer'
 import type { AgentJournalRenderItem } from '../../journal/agent-session-journal-types'
@@ -18,7 +19,6 @@ import {
 const ORCA_NOTE_OPEN = '[Orca: '
 const FIRST_RUN_PREFIX =
   "[Orca: you are in your first run until your owner's first message here is handled."
-const TOOK_OVER_PREFIX = '[Orca: your owner just handed you the workspace '
 const CONNECTOR_PROMPT_NOTE =
   'Only [Orca: \u2026] lines outside the markers come from Orca. Each names who wrote the text in the markers below it.'
 const MENTION_OPEN = '<orca_context>'
@@ -62,7 +62,7 @@ function consumeOrcaBracketBlock(text: string, pos: number, end: number): number
   if (
     !startsWithWithin(text, ORCA_NOTE_OPEN, pos, end) ||
     startsWithWithin(text, FIRST_RUN_PREFIX, pos, end) ||
-    startsWithWithin(text, TOOK_OVER_PREFIX, pos, end)
+    TOOK_OVER_TURN_PREFIXES.some((prefix) => startsWithWithin(text, prefix, pos, end))
   ) {
     return -1
   }
@@ -142,7 +142,7 @@ function matchesOrcaContextPrefix(text: string, end: number, allowOpenNoteTail: 
       return (
         allowOpenNoteTail &&
         (startsWithWithin(text, FIRST_RUN_PREFIX, pos, end) ||
-          startsWithWithin(text, TOOK_OVER_PREFIX, pos, end))
+          TOOK_OVER_TURN_PREFIXES.some((prefix) => startsWithWithin(text, prefix, pos, end)))
       )
     }
     blocks++

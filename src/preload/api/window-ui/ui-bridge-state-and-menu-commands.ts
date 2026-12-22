@@ -1,5 +1,4 @@
 import type { MarkdownDocument } from '../../../shared/file-listing/file-document'
-import type { BotDeepLinkOutcome } from '../../../shared/bot-deep-link'
 import type { BrowserTabCreateRequest } from '../../../shared/browser/workspaces/browser-tab-create-request'
 import { ipcRenderer } from 'electron'
 import { subscribeToIpc } from '../subscribe-to-ipc'
@@ -56,18 +55,6 @@ export const uiStateAndMenuCommandsApi = {
     ipcRenderer.invoke('ui:consumePendingQuitAndStopAllSessions'),
   quitAfterStoppingAllSessions: (): Promise<boolean> =>
     ipcRenderer.invoke('ui:quitAfterStoppingAllSessions'),
-  onOpenSkillShare: (callback: (shareId: string) => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, shareId: string): void => callback(shareId)
-    return subscribeToIpc('ui:openSkillShare', listener)
-  },
-  consumePendingSkillShare: (): Promise<string | null> =>
-    ipcRenderer.invoke('ui:consumePendingSkillShare'),
-  onBotLinkPending: (callback: () => void): (() => void) => {
-    const listener = (): void => callback()
-    return subscribeToIpc('ui:botLinkPending', listener)
-  },
-  consumePendingBotLink: (): Promise<BotDeepLinkOutcome | null> =>
-    ipcRenderer.invoke('ui:consumePendingBotLink'),
   onOpenPluginInstallLink: (callback: (link: string) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, link: string): void => callback(link)
     return subscribeToIpc('ui:openPluginInstallLink', listener)
@@ -81,18 +68,6 @@ export const uiStateAndMenuCommandsApi = {
   },
   consumePendingMarkdownFileOpens: (): Promise<MarkdownDocument[]> =>
     ipcRenderer.invoke('ui:consumePendingMarkdownFileOpens'),
-  onOpenSetupGuide: (callback: () => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent) => callback()
-    return subscribeToIpc('ui:openSetupGuide', listener)
-  },
-  onOpenFeatureTour: (callback: () => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent) => callback()
-    return subscribeToIpc('ui:openFeatureTour', listener)
-  },
-  onOpenCrashReport: (callback: () => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent) => callback()
-    return subscribeToIpc('ui:openCrashReport', listener)
-  },
   onToggleLeftSidebar: (callback: () => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent) => callback()
     return subscribeToIpc('ui:toggleLeftSidebar', listener)

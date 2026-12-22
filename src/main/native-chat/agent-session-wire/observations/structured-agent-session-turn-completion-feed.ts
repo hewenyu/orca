@@ -18,7 +18,6 @@ import {
   PromptHoldGate,
   type SessionPromptHolds
 } from './structured-agent-session-prompt-hold'
-import type { HostUsageLimitCut } from '../recovery/structured-agent-session-usage-limit-chain'
 import type {
   StructuredAgentSessionStatusState,
   StructuredAgentSessionJournalProjection
@@ -42,11 +41,6 @@ export type StructuredAgentSessionTurnCompletionFeedDeps = {
   readChildWork: (sessionId: string) => readonly AgentChildWorkLivenessCandidate[] | undefined
   /** The person's Skip on the chat's async questions, saved on its record. */
   readAsyncQuestionsSkippedThrough?: (sessionId: string) => string | undefined
-  /** True while an automatic account switch may take over this usage-limit cut. */
-  switchHoldsEnd?: (
-    sessionId: string,
-    cut: HostUsageLimitCut | null | undefined
-  ) => boolean | 'pending' | 'quiet' | 'moved'
 }
 
 type RequestMark = Pick<StructuredAgentSessionLatestRequest, 'kind' | 'id'>
@@ -56,8 +50,6 @@ type SessionBaseline = CompletionFeedCursor & {
   settled: RequestMark | null
   // The end running workers hold, and the subscribers already told it.
   held: (RequestMark & { heard: Set<string> }) | null
-  // Usage-limit cut held for an automatic switch; kept until the next turn starts so accepting the continuation does not expose the old failed turn.
-  switchHeld?: (RequestMark & { cut: HostUsageLimitCut }) | null
   prompts: ReadonlySet<string>
   asksOnlyQuestions: boolean
   latestState: StructuredAgentSessionStatusState
@@ -131,10 +123,7 @@ export class StructuredAgentSessionTurnCompletionFeed {
 
   observeProjection(
     sessionId: string,
-    projection: Pick<StructuredAgentSessionJournalProjection, 'epoch' | 'sequence' | 'state'> & {
-      usageLimitCut?: HostUsageLimitCut | null
-      signedOutContinue?: HostUsageLimitCut | null
-    },
+    projection: Pick<StructuredAgentSessionJournalProjection, 'epoch' | 'sequence' | 'state'>,
     options?: { historical?: boolean }
   ): void {
     const session = this.deps.sessions.get(sessionId)
@@ -142,8 +131,7 @@ export class StructuredAgentSessionTurnCompletionFeed {
       return
     }
     const { epoch, sequence, state } = projection
-    const cut = projection.signedOutContinue ?? projection.usageLimitCut ?? null
-    this.observeState(sessionId, session, { epoch, sequence }, state, options, cut)
+    this.observeState(sessionId, session, { epoch, sequence }, state, options)
   }
 
   private observeState(
@@ -151,8 +139,7 @@ export class StructuredAgentSessionTurnCompletionFeed {
     session: CompletionFeedSession,
     cursor: CompletionFeedCursor,
     state: StructuredAgentSessionStatusState,
-    options?: { historical?: boolean },
-    usageLimitCut: HostUsageLimitCut | null = null
+    options?: { historical?: boolean }
   ): void {
     if (this.subscribers.hasObserved()) {
       this.subscribers.notifyObserved(sessionId, chatTurnRunning(state), chatAwaitsPerson(state))
@@ -213,7 +200,7 @@ export class StructuredAgentSessionTurnCompletionFeed {
     baseline.prompts = prompts
     baseline.asksOnlyQuestions = asksOnlyQuestions
     baseline.latestState = state
-    const settled = this.settledCompletion(sessionId, session, state, baseline, usageLimitCut)
+    const settled = this.settledCompletion(sessionId, session, state, baseline)
     if (settled) {
       const { completion, held, heard } = settled
       completion.journalCursor = cursor
@@ -254,15 +241,13 @@ export class StructuredAgentSessionTurnCompletionFeed {
     sessionId: string,
     session: CompletionFeedSession,
     state: StructuredAgentSessionStatusState,
-    baseline: SessionBaseline,
-    usageLimitCut: HostUsageLimitCut | null
+    baseline: SessionBaseline
   ): { completion: AgentSessionTurnCompletion; held?: Set<string>; heard?: Set<string> } | null {
     const request = state.latestRequest
     if (request?.turnState === 'running') {
       // Clear on running so each running-to-settled transition can fire, even for a reused ID.
       baseline.settled = null
       baseline.held = null
-      baseline.switchHeld = null
       baseline.promptHolds.clearOwed()
       return null
     }
@@ -276,22 +261,14 @@ export class StructuredAgentSessionTurnCompletionFeed {
     ) {
       return null
     }
-    const switchCut =
-      usageLimitCut ??
-      (sameMark(baseline.switchHeld ?? null, request) ? baseline.switchHeld!.cut : null)
     const hold = structuredAgentSessionTurnHold(
       state,
       request,
       () => this.deps.readChildWork(sessionId),
-      () => this.deps.readAsyncQuestionsSkippedThrough?.(sessionId),
-      () => switchCut !== null && Boolean(this.deps.switchHoldsEnd?.(sessionId, switchCut))
+      () => this.deps.readAsyncQuestionsSkippedThrough?.(sessionId)
     )
     if (hold) {
-      baseline.switchHeld =
-        hold === 'switch' && switchCut !== null
-          ? { kind: request.kind, id: request.id, cut: switchCut }
-          : baseline.switchHeld
-      if (hold === 'goal' || hold === 'switch' || sameMark(baseline.held, request)) {
+      if (hold === 'goal' || sameMark(baseline.held, request)) {
         return null
       }
       baseline.held = { kind: request.kind, id: request.id, heard: new Set() }

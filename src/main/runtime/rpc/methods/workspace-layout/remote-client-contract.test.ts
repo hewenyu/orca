@@ -100,8 +100,8 @@ function pushFrame(target: WorkspaceLayoutStreamFrame[], raw: unknown): void {
 }
 
 describe('layout.remoteClient.v1 server contract', () => {
-  it('advertises layout.remoteClient.v1 when main owns layout', () => {
-    expect(darkSwitchRuntimeCapabilities()).toContain(LAYOUT_REMOTE_CLIENT_CAPABILITY)
+  it('keeps remote control off when main owns layout', () => {
+    expect(darkSwitchRuntimeCapabilities()).not.toContain(LAYOUT_REMOTE_CLIENT_CAPABILITY)
   })
 
   it('populates attachable PublishedPane.terminalHandle on remote layout.subscribe and leaves dead/persisted PTYs startable (no fabricated starting)', async () => {

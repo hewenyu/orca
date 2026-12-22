@@ -4,17 +4,17 @@ import { LOCAL_COMMAND_FLAGS } from '../arguments/args'
 export const WINDOW_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['window', 'list'],
-    summary: 'List open Orca desktop windows',
+    summary: 'List open Yueban IDE desktop windows',
     usage: 'orca window list [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS],
     notes: [
-      'Lists the main window and any popped-out project, bot, workspace or tab windows, along with focus and claim metadata.'
+      'Lists the main window and any popped-out project, workspace or tab windows, along with focus and claim metadata.'
     ],
     examples: ['orca window list', 'orca window list --json']
   },
   {
     path: ['window', 'focus'],
-    summary: 'Focus an Orca desktop window (or reopen the main window)',
+    summary: 'Focus a Yueban IDE desktop window (or reopen the main window)',
     usage: 'orca window focus <window> [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS, 'window'],
     positionalArgs: ['window'],
@@ -33,7 +33,7 @@ export const WINDOW_COMMAND_SPECS: CommandSpec[] = [
     booleanFlags: ['new-window', 'back', 'focus'],
     valueFlags: ['tab'],
     notes: [
-      "Moves a workspace tab (terminal, editor, chat), not a browser page. --tab takes the `tab <id>` shown by `orca terminal list`, or the id from the tab menu's Copy Tab ID.",
+      "Moves a terminal, editor or chat tab. --tab takes the `tab <id>` shown by `orca terminal list`, or the id from the tab menu's Copy Tab ID.",
       '--window accepts a window key, a unique key prefix or a unique title from `orca window list`; it must be the workspace window or one of its tab windows. --back returns the tab to its workspace window.',
       'The tab moves without raising any window; --focus brings its new window forward.'
     ],

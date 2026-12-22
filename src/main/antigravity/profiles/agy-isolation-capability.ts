@@ -6,15 +6,13 @@ import {
   hasReachedAppVersion,
   isValidAppVersion
 } from '../../../shared/app-lifecycle/identity/app-version'
-import {
-  ANTIGRAVITY_MIN_UNIFIED_SESSION_VERSION,
-  ANTIGRAVITY_PROBE_ENV,
-  ANTIGRAVITY_VERSION_TIMEOUT_MS
-} from '../../rate-limits/providers/antigravity/antigravity-usage-command'
 import { PromiseSettlementWaiters } from '../../../shared/concurrency/promise-settlement-waiters'
 import { isNativeExecutable, resolveAgyBinary } from './agy-isolation-binary'
 import { assertOutsideGemini } from './antigravity-profile-paths'
 
+const ANTIGRAVITY_PROBE_ENV = { AGY_CLI_DISABLE_AUTO_UPDATE: 'true' } as const
+const ANTIGRAVITY_MIN_UNIFIED_SESSION_VERSION = '1.5.30'
+const ANTIGRAVITY_VERSION_TIMEOUT_MS = 5_000
 const APP_DIR = 'probe-app-data'
 const CACHE_TTL_MS = 60_000
 

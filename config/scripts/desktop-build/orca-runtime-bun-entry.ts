@@ -13,11 +13,6 @@ async function runCli(args: readonly string[]): Promise<void> {
     typeof process.env.ORCA_CLI_CWD === 'string' && process.env.ORCA_CLI_CWD.length > 0
       ? process.env.ORCA_CLI_CWD
       : process.cwd()
-  if (args[0] === 'mcp' && args[1] === 'stdio-bridge') {
-    const { main } = await import('../../../src/cli/index')
-    await main([...args], cliCwd)
-    return
-  }
   await import('../../../src/cli/runtime/app-launch/packaged-cli-interpreter')
   const { runCliExecutable } = await import('../../../src/cli/cli-main')
   await runCliExecutable([...args], cliCwd)
@@ -28,7 +23,7 @@ async function bootDesktopBunAotRuntime(): Promise<void> {
     const childName = process.argv[3] ?? ''
     const remainingArgs = process.argv.slice(4)
     if (!isOrcaInternalChildName(childName)) {
-      process.stderr.write(`Unknown internal Orca child target: ${childName}\n`)
+      process.stderr.write(`Unknown internal Yueban IDE child target: ${childName}\n`)
       process.exit(1)
     }
     if (childName === 'cli') {
@@ -45,7 +40,7 @@ async function bootDesktopBunAotRuntime(): Promise<void> {
     return
   }
 
-  // Default mode: act directly as the `orca` CLI binary.
+  // Default mode: act directly as the `yueban` CLI binary.
   await runCli(process.argv.slice(2))
 }
 

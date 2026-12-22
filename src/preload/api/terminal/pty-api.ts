@@ -210,11 +210,6 @@ export type PtyApi = PtyPaneAttachApi &
     /** Runs the fix with the pane's own Codex; true only once verified. Local panes only. */
     disableCodexSharedServerAutoStart: (id: string) => Promise<boolean>
     stopCodexSharedServer: (id: string) => Promise<boolean>
-    /** True only for local panes missing the daemon claude function and using a deselected account. */
-    openedBeforeClaudeAccounts: (
-      id: string,
-      target: { runtime: 'host' } | { runtime: 'wsl'; wslDistro: string }
-    ) => Promise<boolean>
     /** Checks saved Claude config for local host panes; false for other panes. */
     claudeDiffPanelMayAutoOpen: (
       id: string,

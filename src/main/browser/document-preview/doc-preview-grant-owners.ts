@@ -1,11 +1,15 @@
 import { onDocPreviewGrantRevoked, revokeDocPreviewGrant } from './doc-preview-grant-registry'
 
-const ownerWebContentsByGrantId = new Map<string, number>()
+const ownerWebContentsByGrantId = new Map<string, Electron.WebContents>()
+
+export function docPreviewGrantOwner(grantId: string): Electron.WebContents | undefined {
+  return ownerWebContentsByGrantId.get(grantId)
+}
 const grantIdsByWebContentsId = new Map<number, Set<string>>()
 let revocationCleanupRegistered = false
 
 function detachGrantOwner(grantId: string): void {
-  const webContentsId = ownerWebContentsByGrantId.get(grantId)
+  const webContentsId = docPreviewGrantOwner(grantId)?.id
   if (webContentsId === undefined) {
     return
   }
@@ -20,13 +24,14 @@ function detachGrantOwner(grantId: string): void {
 }
 
 /** Track which host WebContents minted a doc-preview grant so reload/destroy revokes only its grants (F10). */
-export function trackDocPreviewGrantOwner(grantId: string, webContentsId: number): void {
+export function trackDocPreviewGrantOwner(grantId: string, host: Electron.WebContents): void {
+  const webContentsId = host.id
   if (!revocationCleanupRegistered) {
     revocationCleanupRegistered = true
     onDocPreviewGrantRevoked((grant) => detachGrantOwner(grant.id))
   }
   detachGrantOwner(grantId)
-  ownerWebContentsByGrantId.set(grantId, webContentsId)
+  ownerWebContentsByGrantId.set(grantId, host)
   let owned = grantIdsByWebContentsId.get(webContentsId)
   if (!owned) {
     owned = new Set()

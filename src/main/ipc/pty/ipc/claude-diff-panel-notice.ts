@@ -4,7 +4,6 @@ import { getPtyIpc } from '../pty-host-bindings'
 import { parseAppSshPtyId } from '../../../../shared/remote-runtime/ssh/ssh-pty-id'
 import { claudeDiffPanelMayAutoOpen } from '../../../claude/configuration/claude-diff-panel-auto-open'
 import { probeRecentClaudeCliVersion } from '../../../claude/cli-capabilities/claude-hook-event-versions'
-import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { resolveClaudeCommandAsync } from '../../../codex-cli/command'
 import { ptyOwnership } from '../provider/ownership-state'
 import { tryGetProviderForPty } from '../provider/registry'
@@ -13,10 +12,7 @@ type Deps = { getLocalPtyProviderStartupPromise: () => Promise<void> | undefined
 
 /** Resolve the host account home, preserving CLI defaults when no config override exists. */
 function hostPaneClaudeConfigDirEnv(): string | undefined {
-  const router = getClaudeProfileRouter()
-  return router
-    ? (router.routedHome() ?? router.userConfigDir())
-    : process.env.CLAUDE_CONFIG_DIR?.trim() || undefined
+  return process.env.CLAUDE_CONFIG_DIR?.trim() || undefined
 }
 
 export function installPtyClaudeDiffPanelNoticeIpcHandler(deps: Deps): void {

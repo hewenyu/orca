@@ -155,7 +155,6 @@ function ComposerDialogHarness({
         onSmartGitHubItemSelect={() => {}}
         onSmartGitLabItemSelect={() => {}}
         onSmartBranchSelect={() => {}}
-        onSmartLinearIssueSelect={() => {}}
         smartNameSelection={null}
         onClearSmartNameSelection={() => {}}
         canReuseSelectedBranch={false}

@@ -1,10 +1,4 @@
-import {
-  nativeChatNotSignedInSentence,
-  nativeChatSetupAction,
-  nativeChatSignInHostWords,
-  nativeChatSignInNoticeView
-} from '../../host-access/native-chat-sign-in-notice'
-import { sayAgentSessionFailureTranslated } from './agent-session-failure-words-text'
+import { nativeChatSetupAction } from '../../host-access/native-chat-setup-action'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { StructuredAgentSessionLaunchLifecycle } from '@/lib/agent-session/launch/structured-agent-session-launch-registry'
@@ -20,7 +14,6 @@ import { agentSessionRefusalNamesTooOldCli } from '../../../../../../shared/agen
 import { joinSentences } from '../../../../../../shared/text/sentence-joining'
 import { agentSessionWriteNoticeText } from './agent-session-write-notice-text'
 import type { NativeChatHostSetup } from '../../host-access/native-chat-host-setup'
-import { nativeChatCliUpdateAction } from '../../host-access/native-chat-cli-update'
 import type {
   NativeChatComposerNotice,
   NativeChatComposerNoticeContent
@@ -69,38 +62,6 @@ function nativeChatLaunchNotice(
       action: wslHostChatOfferAction(wslHostOffer, t, wslHostOfferSettingUp)
     }
   }
-  const details = failure?.details
-  const signIn = nativeChatSignInNoticeView(
-    {
-      kind: details?.reason,
-      agent: agentLabel,
-      account: details && 'account' in details ? details.account : undefined,
-      setup
-    },
-    t
-  )
-  if (signIn) {
-    // The host words the failure, with any provider diagnostic; keep what the short line leaves out.
-    const signInDetails = nativeChatSignInHostWords(
-      failure?.causeText,
-      {
-        kind: 'notSignedIn',
-        ...(details && 'account' in details && details.account ? { account: details.account } : {})
-      },
-      agentLabel
-    )
-    return {
-      key: 'launch',
-      kind: 'error',
-      text: nativeChatNotSignedInSentence(
-        agentLabel ?? sayAgentSessionFailureTranslated('theAgent'),
-        t,
-        setup
-      ),
-      signIn,
-      ...(signInDetails ? { signInDetails } : {})
-    }
-  }
   const cause = failure
     ? (failure.causeText ??
       agentSessionWriteNoticeText(
@@ -125,7 +86,6 @@ function nativeChatLaunchNotice(
     text: cause ? (saysStartFailure ? cause : joinSentences([message, cause])) : message,
     action:
       nativeChatSetupAction(failure?.details?.reason, setup, t) ??
-      nativeChatCliUpdateAction(cliTooOld, setup, t) ??
       (!retryable
         ? undefined
         : {
@@ -195,14 +155,13 @@ export function structuredSessionNotices(
           key: 'session',
           kind: 'error' as const,
           text: sessionError,
-          ...(launchNotice && !launchNotice.signIn ? { action: launchNotice.action } : {})
+          ...(launchNotice ? { action: launchNotice.action } : {})
         }
       : null
   return [
     ...(hostPermission ? [hostPermission] : []),
     ...(availability ? [availability] : []),
-    // Sign in keeps its own row: its "Signed in" would otherwise read over an unrelated error.
-    ...(launchNotice && (!sessionNotice || launchNotice.signIn) ? [launchNotice] : []),
+    ...(launchNotice && !sessionNotice ? [launchNotice] : []),
     ...(sessionNotice ? [sessionNotice] : []),
     ...(composerError ? [{ key: 'composer-error', kind: 'error' as const, ...composerError }] : [])
   ]

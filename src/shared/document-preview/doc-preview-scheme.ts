@@ -1,5 +1,6 @@
 /** Read workspace-owned local/remote disk over editor channels for orca-preview://grant/path; render remote HTML in local webviews without remote-browsing routing. */
 export const DOC_PREVIEW_SCHEME = 'orca-preview'
+export const LOCAL_PREVIEW_ENVIRONMENT = 'yueban:local-document'
 
 /** Why: non-persistent and its own partition — preview bytes never share storage with user browsing or workspace browser profiles. */
 export const DOC_PREVIEW_PARTITION = 'orca-doc-preview'

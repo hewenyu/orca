@@ -124,10 +124,10 @@ export function buildInterfaceSettingsSections(
     },
     {
       id: 'stats',
-      title: t('auto.hooks.useSettingsNavigationMetadata.d72a58b5b9', 'Stats & Usage'),
+      title: t('director.workspaceStats', 'Workspace statistics'),
       description: t(
         'director.localStats',
-        'Workspace statistics and local Claude Code and Codex token usage.'
+        'Agents started, time worked and pull requests created on this computer.'
       ),
       icon: BarChart3,
       searchEntries: getStatsPaneSearchEntries(),

@@ -23,7 +23,7 @@ const cliEntry =
 delete process.env.ORCA_CLI_HANDOFF
 
 if (!existsSync(cliEntry)) {
-  console.error("orca-dev: CLI not built yet. Run 'pnpm run build:cli' first.")
+  console.error("yueban-dev: CLI not built yet. Run 'pnpm run build:cli' first.")
   process.exit(1)
 }
 
@@ -35,7 +35,7 @@ const hadSessionCliCommand = Boolean(process.env.ORCA_CLI_COMMAND)
 // Why: in a session this is easy to mistake for the session's own CLI; stderr keeps stdout parseable.
 if (hadSessionCliCommand) {
   console.error(
-    `orca-dev: running this checkout's dev build on profile ${sanitizeTerminalText(process.env.ORCA_USER_DATA_PATH)}, not this session's CLI (ORCA_CLI_COMMAND=${sanitizeTerminalText(process.env.ORCA_CLI_COMMAND)})`
+    `yueban-dev: running this checkout's dev build on profile ${sanitizeTerminalText(process.env.ORCA_USER_DATA_PATH)}, not this session's CLI (ORCA_CLI_COMMAND=${sanitizeTerminalText(process.env.ORCA_CLI_COMMAND)})`
   )
 }
 // Why: custom dev profiles do not necessarily contain "orca-dev" in their path; carry explicit provenance into the CLI.

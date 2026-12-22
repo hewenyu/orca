@@ -10,28 +10,6 @@ import {
 } from './codex-state-db-backfill-result'
 import type { CodexStateDbIndexedThreadsResult } from '../codex/history/index/codex-state-db'
 import {
-  browserHistoryReadFailure,
-  parseBrowserHistoryReadResult,
-  type BrowserHistorySqliteFormat,
-  type BrowserHistorySqliteReadResult
-} from './browser-history-result'
-import {
-  parseSiteCookieSourceRead,
-  siteCookieSourceReadFailure,
-  type SiteCookieSourceRead
-} from './browser-site-cookie-source-result'
-import {
-  cursorProfileReadFailure,
-  parseCursorProfileReadResult,
-  type CursorDesktopProfileReadResult
-} from './cursor-profile-result'
-import {
-  openCodeBinderSessionsFailure,
-  parseOpenCodeBinderSessions,
-  type BinderSessionRow,
-  type OpenCodeSessionCursor
-} from './opencode-binder-sessions-result'
-import {
   parseCodexGoneRunRolloutRead,
   type CodexGoneRunRolloutRead,
   type CodexGoneRunRolloutQuery,
@@ -40,25 +18,10 @@ import {
   type CodexStateThreadInfo,
   type CodexThreadGoalStatusRead
 } from './foreign-sqlite-reader-protocol'
-import {
-  openCodeGoStoredCredentialUnreadable,
-  parseOpenCodeGoStoredCredential,
-  type OpenCodeGoStoredCredentialRead
-} from './opencode-go-credential-result'
-import {
-  openCodePromptFailureUnavailable,
-  parseOpenCodePromptFailureResult,
-  type OpenCodePromptFailureQuery,
-  type OpenCodePromptFailureResult
-} from './opencode-prompt-failure-result'
 
 // Foreign SQLite opens can block on WAL rebuilds; isolate each reader so slow databases cannot stall main or peers.
 
 export class ForeignSqliteReaderClient {
-  private readonly cursorProfile: ForeignSqliteReaderLane<CursorDesktopProfileReadResult>
-  private readonly openCodeBinderSessions: ForeignSqliteReaderLane<BinderSessionRow[]>
-  private readonly openCodePromptFailure: ForeignSqliteReaderLane<OpenCodePromptFailureResult>
-  private readonly openCodeGoCredential: ForeignSqliteReaderLane<OpenCodeGoStoredCredentialRead>
   private readonly codexStateThreadInfo: ForeignSqliteReaderLane<CodexStateThreadInfo>
   private readonly codexGoneRunRollout: ForeignSqliteReaderLane<CodexGoneRunRolloutRead>
   private readonly codexThreadGoalStatus: ForeignSqliteReaderLane<CodexThreadGoalStatusRead>
@@ -67,37 +30,10 @@ export class ForeignSqliteReaderClient {
   private readonly codexStateDbBackfillHost: ForeignSqliteReaderLane<CodexStateDbBackfillRead>
   private readonly codexStateDbIndexedThreadsWsl: ForeignSqliteReaderLane<CodexStateDbIndexedThreadsResult>
   private readonly codexStateDbIndexedThreadsHost: ForeignSqliteReaderLane<CodexStateDbIndexedThreadsResult>
-  private readonly browserHistory: ForeignSqliteReaderLane<BrowserHistorySqliteReadResult>
-  private readonly browserSiteCookieSource: ForeignSqliteReaderLane<SiteCookieSourceRead>
   private indexedThreadsSeq = 0
 
   constructor(options: Parameters<typeof ForeignSqliteReaderLane.settingsFactory>[0]) {
     const settings = ForeignSqliteReaderLane.settingsFactory(options)
-    this.cursorProfile = new ForeignSqliteReaderLane(
-      'cursorProfile',
-      parseCursorProfileReadResult,
-      cursorProfileReadFailure,
-      settings('cursorProfile')
-    )
-    this.openCodeBinderSessions = new ForeignSqliteReaderLane(
-      'openCodeBinderSessions',
-      parseOpenCodeBinderSessions,
-      openCodeBinderSessionsFailure,
-      settings('openCodeBinderSessions')
-    )
-    this.openCodePromptFailure = new ForeignSqliteReaderLane(
-      'openCodePromptFailure',
-      parseOpenCodePromptFailureResult,
-      openCodePromptFailureUnavailable,
-      { ...settings('openCodePromptFailure'), deadlineIncludesQueue: true }
-    )
-    // A failed read must stay distinct from absence: it withholds OPENCODE_API_KEY.
-    this.openCodeGoCredential = new ForeignSqliteReaderLane(
-      'openCodeGoCredential',
-      parseOpenCodeGoStoredCredential,
-      openCodeGoStoredCredentialUnreadable,
-      settings('openCodeGoCredential')
-    )
     this.codexStateThreadInfo = new ForeignSqliteReaderLane(
       'codexStateThreadInfo',
       parseCodexStateThreadInfo,
@@ -134,52 +70,9 @@ export class ForeignSqliteReaderClient {
       )
     this.codexStateDbIndexedThreadsWsl = indexedThreadsLane()
     this.codexStateDbIndexedThreadsHost = indexedThreadsLane()
-    this.browserHistory = new ForeignSqliteReaderLane(
-      'browserHistory',
-      parseBrowserHistoryReadResult,
-      browserHistoryReadFailure,
-      settings('browserHistory')
-    )
-    this.browserSiteCookieSource = new ForeignSqliteReaderLane(
-      'browserSiteCookieSource',
-      parseSiteCookieSourceRead,
-      siteCookieSourceReadFailure,
-      settings('browserSiteCookieSource')
-    )
-  }
-
-  readCursorProfile(dbPath: string): Promise<CursorDesktopProfileReadResult> {
-    return this.cursorProfile.read(
-      dbPath,
-      (id) => ({ id, kind: 'cursorProfile', dbPath }),
-      () => presence.probeCursorProfile(dbPath)
-    )
-  }
-
-  /** Return oldest-first sessions after cursor, or [] if the worker cannot answer. */
-  readOpenCodeBinderSessions(
-    dbPath: string,
-    cursor: OpenCodeSessionCursor
-  ): Promise<BinderSessionRow[]> {
-    // A restarted poll must not deduplicate against an older cursor still in flight.
-    const key = JSON.stringify([dbPath, cursor.ms, cursor.id])
-    return this.openCodeBinderSessions.read(
-      key,
-      (id) => ({
-        id,
-        kind: 'openCodeBinderSessions',
-        dbPath,
-        cursor: { ms: cursor.ms, id: cursor.id }
-      }),
-      () => presence.probeOpenCodeBinderSessions(dbPath, cursor)
-    )
   }
 
   dispose(): void {
-    this.cursorProfile.dispose()
-    this.openCodeBinderSessions.dispose()
-    this.openCodePromptFailure.dispose()
-    this.openCodeGoCredential.dispose()
     this.codexStateThreadInfo.dispose()
     this.codexThreadGoalStatus.dispose()
     this.codexGoneRunRollout.dispose()
@@ -187,8 +80,6 @@ export class ForeignSqliteReaderClient {
     this.codexStateDbBackfillHost.dispose()
     this.codexStateDbIndexedThreadsWsl.dispose()
     this.codexStateDbIndexedThreadsHost.dispose()
-    this.browserHistory.dispose()
-    this.browserSiteCookieSource.dispose()
   }
 
   readCodexStateThreadInfo(dbPath: string, threadId: string): Promise<CodexStateThreadInfo> {
@@ -272,53 +163,6 @@ export class ForeignSqliteReaderClient {
         (id) => ({ id, kind: 'codexStateDbIndexedThreads', ...request }),
         whenAbsent(() => presence.codexStateAbsent(request), { kind: 'missing' })
       )
-      .then((result) => (result.ok ? result.value : null))
-  }
-
-  readOpenCodeGoCredential(dbPath: string): Promise<OpenCodeGoStoredCredentialRead> {
-    return this.openCodeGoCredential.read(
-      dbPath,
-      (id) => ({ id, kind: 'openCodeGoCredential', dbPath }),
-      // A listed DB disappearing must still withhold the environment key.
-      whenAbsent(
-        () => presence.sqliteDatabaseAbsent(dbPath),
-        openCodeGoStoredCredentialUnreadable()
-      )
-    )
-  }
-
-  readOpenCodePromptFailure(
-    query: OpenCodePromptFailureQuery
-  ): Promise<OpenCodePromptFailureResult> {
-    const key = JSON.stringify([query.dbPath, query.sessionId, query.startedAt, query.failedAt])
-    return this.openCodePromptFailure.read(key, (id) => ({
-      id,
-      kind: 'openCodePromptFailure',
-      ...query
-    }))
-  }
-
-  readBrowserHistory(
-    dbPath: string,
-    format: BrowserHistorySqliteFormat
-  ): Promise<BrowserHistorySqliteReadResult> {
-    const key = JSON.stringify([format, dbPath])
-    return this.browserHistory.read(
-      key,
-      (id) => ({ id, kind: 'browserHistory', dbPath, format }),
-      whenAbsent(() => presence.sqliteDatabaseAbsent(dbPath), { status: 'missing' })
-    )
-  }
-
-  /** Null when the worker could not answer, so callers don't remember a failure as "no source". */
-  readBrowserSiteCookieSource(site: string, nowMs: number): Promise<SiteCookieSourceRead | null> {
-    return this.browserSiteCookieSource
-      .readWithStatus(`${site}\u0000${nowMs}`, (id) => ({
-        id,
-        kind: 'browserSiteCookieSource',
-        site,
-        nowMs
-      }))
       .then((result) => (result.ok ? result.value : null))
   }
 }

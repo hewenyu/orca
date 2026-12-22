@@ -7,17 +7,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { ANTIGRAVITY_LAUNCH_SPEC } from '../../antigravity/antigravity-acp-launch-spec'
 import {
-  agyDirectLoginRevision,
-  agyDirectSharedServerRevision,
-  noteAgyDirectLoginChanged,
-  observeAgyDirectLoginGrant,
-  resetAgyDirectLoginRevisionForTesting
-} from '../../antigravity/agy-direct-login-revision'
-import { AGY_HOST_SELECTION } from '../../antigravity/agy-account-selection'
+  retireServers,
+  serverRevision,
+  onRetire,
+  resetRetirement
+} from './acp-shared-server-retirement.test-fixture'
 import type { StructuredAgentSessionAcquireInput } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import type { ProviderProcessExit } from '../../provider-process/managed-provider-process'
 import type { ProviderProcessLaunch } from '../../provider-process/provider-process-launch'
-import { restartIdleAgyChats } from '../../runtime/rpc/methods/accounts/antigravity-chat-backend'
 import { ACP_PROTOCOL_VERSION } from '../generated/acp-protocol.generated'
 import { AcpLaunchGate, acpSpawnWindowKey } from '../launch/acp-launch-gate'
 import type { AcpStructuredLaunch } from '../launch/acp-structured-launch-resolution'
@@ -185,7 +182,9 @@ function createTestAdapter(input: {
     launchGate: input.gate,
     account: { ...ANTIGRAVITY_LAUNCH_SPEC.account, prepare: async () => undefined },
     launchAccount: {
-      ...ANTIGRAVITY_LAUNCH_SPEC.launchAccount,
+      directLoginRevision: serverRevision,
+      onSharedServersRetire: onRetire,
+
       atLaunch: async () => '',
       current: () => '',
       target: () => ''
@@ -223,8 +222,7 @@ function createTestAdapter(input: {
 const dirs: string[] = []
 afterEach(async () => {
   vi.useRealTimers()
-  resetAgyDirectLoginRevisionForTesting()
-  AGY_HOST_SELECTION.note({ selectedAccountId: null, accounts: [] })
+  resetRetirement()
   await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 })
 
@@ -533,7 +531,6 @@ describe('STA-22446: direct agy login change reopens Antigravity chats on a fres
   it('retires old-login shared servers immediately and routes reopens to a fresh process both within 60s idle grace and while a busy sibling runs', async () => {
     const home = await mkdtemp(join(tmpdir(), 'orca-sta-22446-'))
     dirs.push(home)
-    AGY_HOST_SELECTION.note({ selectedAccountId: null, accounts: [] })
     const spawned: ScriptedServer[] = []
 
     const pool = new AcpSharedServerPool({
@@ -549,7 +546,7 @@ describe('STA-22446: direct agy login change reopens Antigravity chats on a fres
 
     const acquire = (sessionId: string) => adapter.acquire(acquireInput(sessionId))
 
-    // 1. Within 60s idle grace: chat-1 opens on S0, closes (idle), noteAgyDirectLoginChanged() ALONE
+    // 1. Within 60s idle grace: chat-1 opens on S0, closes (idle), retireServers('direct') ALONE
     // stops S0 immediately (does not linger 60s) and reopen starts fresh S1.
     const first = await acquire('chat-1')
     expect(spawned).toHaveLength(1)
@@ -557,17 +554,17 @@ describe('STA-22446: direct agy login change reopens Antigravity chats on a fres
     expect(await adapter.closeSession('chat-1')).toBe(true)
     expect(spawned[0]!.process.rootVerdict).toBe('live')
 
-    noteAgyDirectLoginChanged()
+    retireServers('direct')
 
     await vi.waitFor(() => expect(spawned[0]!.process.rootVerdict).toBe('exited'))
     const reopened = await acquire('chat-1')
     expect(spawned).toHaveLength(2)
     expect(reopened.process.pid).toBe(spawned[1]!.pid)
 
-    // 2. While busy sibling chat-1 keeps S1 alive, noteAgyDirectLoginChanged() ALONE drains S1:
+    // 2. While busy sibling chat-1 keeps S1 alive, retireServers('direct') ALONE drains S1:
     // chat-2 immediately opens on fresh S2 (never lands on old-login S1),
     // and once busy chat-1 finishes and closes, retired S1 exits immediately (no 60s linger).
-    noteAgyDirectLoginChanged()
+    retireServers('direct')
     expect(spawned[1]!.process.rootVerdict).toBe('live')
 
     const freshChat = await acquire('chat-2')
@@ -577,7 +574,7 @@ describe('STA-22446: direct agy login change reopens Antigravity chats on a fres
     expect(await adapter.closeSession('chat-1')).toBe(true)
     await vi.waitFor(() => expect(spawned[1]!.process.rootVerdict).toBe('exited'))
 
-    // 3. In-app sign-in calling restartIdleAgyChats before directLoginRevision bumps still retires S2 immediately once idle,
+    // 3. Explicit server retirement before directLoginRevision bumps still retires S2 immediately once idle,
     // without touching an unrelated API-key shared server (accountKey: undefined).
     const apiKeyLease = await pool.open({
       agent: 'antigravity',
@@ -591,11 +588,11 @@ describe('STA-22446: direct agy login change reopens Antigravity chats on a fres
 
     expect(await adapter.closeSession('chat-2')).toBe(true)
     expect(spawned[2]!.process.rootVerdict).toBe('live')
-    restartIdleAgyChats({ runtime: 'host' })
+    retireServers('all')
     await vi.waitFor(() => expect(spawned[2]!.process.rootVerdict).toBe('exited'))
     expect(spawned[3]!.process.rootVerdict).toBe('live')
 
-    // 4. Saved-account busy sibling: restartIdleAgyChats drains without changing key, so a new chat
+    // 4. Saved-account busy sibling: retireServers drains without changing key, so a new chat
     // on the same saved account immediately starts fresh without parking behind the busy turn.
     const savedBusy = await pool.open({
       agent: 'antigravity',
@@ -605,7 +602,7 @@ describe('STA-22446: direct agy login change reopens Antigravity chats on a fres
       options: {}
     })
     expect(spawned).toHaveLength(5)
-    restartIdleAgyChats({ runtime: 'host' })
+    retireServers('all')
     expect(spawned[4]!.process.rootVerdict).toBe('live')
 
     const savedFresh = await pool.open({
@@ -621,7 +618,7 @@ describe('STA-22446: direct agy login change reopens Antigravity chats on a fres
     await vi.waitFor(() => expect(spawned[4]!.process.rootVerdict).toBe('exited'))
     expect(await savedFresh.close()).toBe(true)
 
-    // 5. Pending saved-account start hit by restartIdleAgyChats mid-start must not be pooled or attached.
+    // 5. Pending saved-account start hit by retireServers mid-start must not be pooled or attached.
     let retiredMidStart = false
     const pendingLease = await pool.open({
       agent: 'antigravity',
@@ -632,7 +629,7 @@ describe('STA-22446: direct agy login change reopens Antigravity chats on a fres
       onServerSpawned: () => {
         if (!retiredMidStart) {
           retiredMidStart = true
-          restartIdleAgyChats({ runtime: 'host' })
+          retireServers('all')
         }
       }
     })
@@ -648,44 +645,35 @@ describe('STA-22446: direct agy login change reopens Antigravity chats on a fres
       accountKey: 'acct-saved-unaffected',
       launch: { command: 'agy', args: ['acp'], cwd: home, env: { HOME: home } },
       options: {},
-      onServerSpawned: () => noteAgyDirectLoginChanged()
+      onServerSpawned: () => retireServers('direct')
     })
     expect(spawned).toHaveLength(9)
     expect(savedUnaffected.pid).toBe(spawned[8]!.pid)
     expect(spawned[8]!.process.rootVerdict).toBe('live')
     expect(await savedUnaffected.close()).toBe(true)
 
-    // 7. STA-22538: Direct sign-out (observeAgyDirectLoginGrant(null)) retires idle and busy direct
-    // servers without bumping agyDirectLoginRevision(), so new chats never reuse the old login.
-    const revBeforeLogout = agyDirectLoginRevision()
-    const serverRevBeforeLogout = agyDirectSharedServerRevision()
-    observeAgyDirectLoginGrant('grant-signed-in')
-    const revAfterSeed = agyDirectLoginRevision()
+    // A direct retirement also drains idle and busy roots without touching saved sessions.
+    const serverRevBeforeLogout = serverRevision()
     const beforeLogoutChat = await acquire('chat-before-logout')
     expect(spawned).toHaveLength(10)
     expect(beforeLogoutChat.process.pid).toBe(spawned[9]!.pid)
     expect(await adapter.closeSession('chat-before-logout')).toBe(true)
     expect(spawned[9]!.process.rootVerdict).toBe('live')
 
-    expect(observeAgyDirectLoginGrant(null)).toBe(false)
-    expect(agyDirectLoginRevision()).toBe(revAfterSeed)
-    expect(agyDirectLoginRevision()).toBe(revBeforeLogout)
-    expect(agyDirectSharedServerRevision()).toBeGreaterThan(serverRevBeforeLogout)
+    retireServers('direct')
+    expect(serverRevision()).toBeGreaterThan(serverRevBeforeLogout)
     await vi.waitFor(() => expect(spawned[9]!.process.rootVerdict).toBe('exited'))
 
     const afterLogoutChat = await acquire('chat-after-logout')
     expect(spawned).toHaveLength(11)
     expect(afterLogoutChat.process.pid).toBe(spawned[10]!.pid)
 
-    // While a busy chat holds S10, another sign-in -> sign-out transition drains S10 without
-    // killing it and routes a new chat to fresh S11 via bumped directSharedServerRevision.
-    observeAgyDirectLoginGrant('grant-signed-in-2')
+    // Two invalidations while a sibling is busy must never let a new chat reuse either root.
+    retireServers('direct')
     const busyOnSignedIn = await acquire('chat-busy-before-logout')
     expect(spawned).toHaveLength(12)
     expect(busyOnSignedIn.process.pid).toBe(spawned[11]!.pid)
-    const revBeforeSecondLogout = agyDirectLoginRevision()
-    expect(observeAgyDirectLoginGrant(null)).toBe(false)
-    expect(agyDirectLoginRevision()).toBe(revBeforeSecondLogout)
+    retireServers('direct')
     expect(spawned[11]!.process.rootVerdict).toBe('live')
 
     const freshAfterBusyLogout = await acquire('chat-fresh-after-busy-logout')
@@ -777,7 +765,7 @@ describe('STA-22446: direct agy login change reopens Antigravity chats on a fres
       launch: { command: 'agy', args: ['acp'], cwd: home, env: { HOME: home } },
       options: {}
     })
-    restartIdleAgyChats({ runtime: 'host' })
+    retireServers('all')
     refuseRootExit = true
     expect(await sib.close()).toBe(true)
     await vi.waitFor(() => expect(spawned[1]!.process.rootVerdict).toBe('live'))

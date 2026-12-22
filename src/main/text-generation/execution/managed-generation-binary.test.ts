@@ -26,10 +26,7 @@ vi.mock('./source-control-agent-launch', () => ({ spawnSourceControlAgent: disco
 
 const release = join('/managed', 'release')
 
-async function spawnedBinary(
-  agentId: 'claude' | 'opencode2',
-  agentCommandOverride?: string
-): Promise<string> {
+async function spawnedBinary(agentId: 'claude', agentCommandOverride?: string): Promise<string> {
   const spawned: string[] = []
   await runGenerationRequest({
     params: { agentId, model: 'sonnet', agentCommandOverride },
@@ -48,19 +45,15 @@ describe('managed agent copies in text tasks', () => {
   afterEach(() => {
     vi.useRealTimers()
     rememberManagedAgentRelease('claude', null)
-    rememberManagedAgentRelease('opencode2', null)
     lookup.mockReset()
     discoverySpawn.mockClear()
   })
 
-  // #53795: chats ran Orca's copy while naming spawned a bare `opencode2` that PATH lacks.
-  it.each([
-    ['opencode2', process.platform === 'win32' ? 'opencode.exe' : 'opencode'],
-    ['claude', process.platform === 'win32' ? 'claude.exe' : 'claude']
-  ] as const)("runs Orca's %s when the user has none of their own", async (agent, executable) => {
-    rememberManagedAgentRelease(agent, release)
+  it('uses the managed Claude binary when there is no local install', async () => {
+    rememberManagedAgentRelease('claude', release)
+    const executable = process.platform === 'win32' ? 'claude.exe' : 'claude'
     lookup.mockImplementation(async (name) => name)
-    expect(await spawnedBinary(agent)).toBe(join(release, executable))
+    expect(await spawnedBinary('claude')).toBe(join(release, executable))
   })
 
   it("keeps the user's own install", async () => {
@@ -96,22 +89,21 @@ describe('managed agent copies in text tasks', () => {
     expect(lookup).not.toHaveBeenCalled()
   })
 
-  // #54240: the model picker probed a bare `opencode2` and reported the CLI missing.
-  it("lists models from Orca's copy when the user has none of their own", async () => {
-    rememberManagedAgentRelease('opencode2', release)
+  it("lists models from Yueban's copy when the user has none of their own", async () => {
+    rememberManagedAgentRelease('claude', release)
     lookup.mockImplementation(async (name) => name)
-    await discoverCommitMessageModelsLocal('opencode2', { PATH: '/empty', HOME: '/home' })
+    await discoverCommitMessageModelsLocal('claude', { PATH: '/empty', HOME: '/home' })
     expect(discoverySpawn.mock.calls[0]?.[0].binary).toBe(
-      join(release, process.platform === 'win32' ? 'opencode.exe' : 'opencode')
+      join(release, process.platform === 'win32' ? 'claude.exe' : 'claude')
     )
-    await discoverCommitMessageModelsLocal('opencode2', undefined, 'my-opencode')
-    expect(discoverySpawn.mock.calls[1]?.[0].binary).toBe('my-opencode')
+    await discoverCommitMessageModelsLocal('claude', undefined, 'my-claude')
+    expect(discoverySpawn.mock.calls[1]?.[0].binary).toBe('my-claude')
   })
 
   // Discovery spawns with useCwdForNative: false and shares native results across workspaces;
   // a relative PATH entry must never resolve an executable out of the checkout.
   it('never resolves the discovery binary inside the workspace checkout', async () => {
-    rememberManagedAgentRelease('opencode2', release)
+    rememberManagedAgentRelease('claude', release)
     const checkout = join('/checkout', 'repo')
     const pathEnvs: (string | null | undefined)[] = []
     lookup.mockImplementation(async (name, options) => {
@@ -119,7 +111,7 @@ describe('managed agent copies in text tasks', () => {
       return name
     })
     await discoverCommitMessageModelsLocal(
-      'opencode2',
+      'claude',
       { PATH: ['.', '/empty'].join(delimiter), HOME: '/home' },
       undefined,
       { cwd: checkout }

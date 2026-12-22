@@ -5,7 +5,7 @@ import type { LocalGitExecOptions } from '../../repositories/github-repository-i
 import { resolveGitHubRepoExecution } from '../../repositories/github-api-repository'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../../shared/github/repositories/repository-identity'
 import { toGraphQLReactionContent } from '../../comments/comment-reactions'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../../api/rate-limit'
+import { repositoryRateLimitGuard } from '../../api/rate-limit'
 export async function setPRCommentReaction(
   repoPath: string,
   reactionSubjectId: string,
@@ -32,14 +32,11 @@ export async function setPRCommentReaction(
   }
   const guard = repositoryRateLimitGuard(ownerRepo, 'graphql', ghOptions)
   if (guard.blocked) {
-    console.warn(
-      `${mutation} skipped: GitHub GraphQL rate limit nearly exhausted (${guard.remaining}/${guard.limit})`
-    )
+    console.warn(`${mutation} skipped: GitHub is temporarily limiting GraphQL requests`)
     return false
   }
   await acquire()
   try {
-    noteRepositoryRateLimitSpend(ownerRepo, 'graphql', 1, ghOptions)
     await ghExecFileAsync(
       [
         'api',

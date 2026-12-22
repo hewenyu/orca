@@ -171,7 +171,7 @@ export class PRRefreshQueueDrainer {
 
         let joinedRead = next.hosted?.prepared.pending()
         if (isBackground(next.reason) && !joinedRead) {
-          const checkRateLimit = () => prRefreshRateLimitPausedUntil(next.candidate, true)
+          const checkRateLimit = () => prRefreshRateLimitPausedUntil(next.candidate)
           const pausedUntil = await (next.hosted
             ? next.hosted.prepared.withExecution(checkRateLimit)
             : checkRateLimit())

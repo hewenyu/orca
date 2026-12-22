@@ -1,4 +1,4 @@
-import type { RuntimeAccountController } from '../agent-session/environment/runtime-account-controller'
+import type { RuntimeAgentEnvironment } from '../agent-session/environment/runtime-agent-environment'
 import type { RuntimeAiVaultCommands } from '../integrations/ai-vault/runtime-ai-vault-commands'
 import type { RuntimeBrowserDriverController } from '../browser/driver/runtime-browser-driver-controller'
 import type { RuntimeClientEventBus } from '../client/events/runtime-client-event-bus'
@@ -60,41 +60,12 @@ export type RuntimeServiceCommandSurface = {
   registerMobilePushDevice: RuntimeMobileNotificationController['registerPushDevice']
   unregisterMobilePushDevice: RuntimeMobileNotificationController['unregisterPushDevice']
   coveredMobilePushTokenDigests: RuntimeMobileNotificationController['coveredPushTokenDigests']
-  setAccountServices: RuntimeAccountController['setServices']
-  getDataAccountsSnapshot: RuntimeAccountController['dataAccountsSnapshot']
-  setCommitMessageAgentEnvironmentResolvers: RuntimeAccountController['setCommitMessageAgentEnvironment']
-  getCommitMessageAgentEnvironmentResolvers: RuntimeAccountController['getCommitMessageAgentEnvironment']
-  getAccountsSnapshot: RuntimeAccountController['getSnapshot']
-  getAccountsStreamSnapshot: RuntimeAccountController['getStreamSnapshot']
-  getUsageRateLimits: RuntimeAccountController['usageRateLimits']
-  requireUsageRateLimits: RuntimeAccountController['requireUsageRateLimits']
-  refreshAccountsForMobile: RuntimeAccountController['refreshForMobile']
-  refreshAccountsForMobileSubscriber: RuntimeAccountController['refreshForMobileSubscriber']
-  selectClaudeAccount: RuntimeAccountController['selectClaude']
-  selectCodexAccount: RuntimeAccountController['selectCodex']
-  selectCodexAccountForTarget: RuntimeAccountController['selectCodexForTarget']
-  consumeCodexRateLimitResetCredit: RuntimeAccountController['consumeCodexResetCredit']
-  removeClaudeAccount: RuntimeAccountController['removeClaude']
-  beginClaudeSignIn: RuntimeAccountController['beginClaudeSignIn']
-  finishClaudeSignIn: RuntimeAccountController['finishClaudeSignIn']
-  cancelClaudeSignIn: RuntimeAccountController['cancelClaudeSignIn']
-  runHostAccountSignIn: RuntimeAccountController['runHostSignIn']
-  removeCodexAccount: RuntimeAccountController['removeCodex']
-  renameManagedAccount: RuntimeAccountController['renameAccount']
-  addCodexAccountFromHome: RuntimeAccountController['addCodexFromHome']
-  addDataAccountFromHome: RuntimeAccountController['addDataFromHome']
-  selectDataAccount: RuntimeAccountController['selectData']
-  removeDataAccount: RuntimeAccountController['removeData']
-  onAccountsChanged: RuntimeAccountController['onChanged']
-  setHostAccountLaunchEnv: RuntimeAccountController['setHostLaunchEnv']
-  restoreHostAccountLaunchEnv: RuntimeAccountController['restoreHostLaunchEnv']
+  setCommitMessageAgentEnvironmentResolvers: RuntimeAgentEnvironment['setCommitMessageAgentEnvironment']
+  getCommitMessageAgentEnvironmentResolvers: RuntimeAgentEnvironment['getCommitMessageAgentEnvironment']
   listMobileSpeechModels: RuntimeMobileSpeechCatalog['list']
   downloadMobileSpeechModel: RuntimeMobileSpeechCatalog['download']
   deleteMobileSpeechModel: RuntimeMobileSpeechCatalog['delete']
   configureMobileDictation: RuntimeMobileSpeechCatalog['configure']
-  getOpenAiSpeechKeyStatus: RuntimeMobileSpeechCatalog['openAiKeyStatus']
-  setOpenAiSpeechKey: RuntimeMobileSpeechCatalog['setOpenAiKey']
-  clearOpenAiSpeechKey: RuntimeMobileSpeechCatalog['clearOpenAiKey']
   startMobileDictation: RuntimeMobileDictationController['start']
   feedMobileDictation: RuntimeMobileDictationController['feed']
   finishMobileDictation: RuntimeMobileDictationController['finish']
@@ -114,7 +85,7 @@ type RuntimeServiceCommandOwners = {
   nativeChatDraftResolutions: RuntimeNativeChatDraftResolutions
   subscriptions: RuntimeSubscriptionRegistry
   mobileNotifications: RuntimeMobileNotificationController
-  accounts: RuntimeAccountController
+  agentEnvironment: RuntimeAgentEnvironment
   mobileSpeechOwners: LazyMobileSpeechOwners
   browserDrivers: RuntimeBrowserDriverController
   messageWaiters: RuntimeMessageWaiters
@@ -130,7 +101,7 @@ export function installRuntimeServiceCommandSurface(
   const drafts = owners.nativeChatDraftResolutions
   const subscriptions = owners.subscriptions
   const notifications = owners.mobileNotifications
-  const accounts = owners.accounts
+  const agentEnvironment = owners.agentEnvironment
   const speechOwners = owners.mobileSpeechOwners
   const browsers = owners.browserDrivers
   const waiters = owners.messageWaiters
@@ -194,36 +165,10 @@ export function installRuntimeServiceCommandSurface(
     registerMobilePushDevice: notifications.registerPushDevice.bind(notifications),
     unregisterMobilePushDevice: notifications.unregisterPushDevice.bind(notifications),
     coveredMobilePushTokenDigests: notifications.coveredPushTokenDigests.bind(notifications),
-    setAccountServices: accounts.setServices.bind(accounts),
-    getDataAccountsSnapshot: accounts.dataAccountsSnapshot.bind(accounts),
     setCommitMessageAgentEnvironmentResolvers:
-      accounts.setCommitMessageAgentEnvironment.bind(accounts),
+      agentEnvironment.setCommitMessageAgentEnvironment.bind(agentEnvironment),
     getCommitMessageAgentEnvironmentResolvers:
-      accounts.getCommitMessageAgentEnvironment.bind(accounts),
-    getAccountsSnapshot: accounts.getSnapshot.bind(accounts),
-    getAccountsStreamSnapshot: accounts.getStreamSnapshot.bind(accounts),
-    getUsageRateLimits: accounts.usageRateLimits.bind(accounts),
-    requireUsageRateLimits: accounts.requireUsageRateLimits.bind(accounts),
-    refreshAccountsForMobile: accounts.refreshForMobile.bind(accounts),
-    refreshAccountsForMobileSubscriber: accounts.refreshForMobileSubscriber.bind(accounts),
-    selectClaudeAccount: accounts.selectClaude.bind(accounts),
-    selectCodexAccount: accounts.selectCodex.bind(accounts),
-    selectCodexAccountForTarget: accounts.selectCodexForTarget.bind(accounts),
-    consumeCodexRateLimitResetCredit: accounts.consumeCodexResetCredit.bind(accounts),
-    removeClaudeAccount: accounts.removeClaude.bind(accounts),
-    beginClaudeSignIn: accounts.beginClaudeSignIn.bind(accounts),
-    finishClaudeSignIn: accounts.finishClaudeSignIn.bind(accounts),
-    cancelClaudeSignIn: accounts.cancelClaudeSignIn.bind(accounts),
-    runHostAccountSignIn: accounts.runHostSignIn.bind(accounts),
-    removeCodexAccount: accounts.removeCodex.bind(accounts),
-    renameManagedAccount: accounts.renameAccount.bind(accounts),
-    addCodexAccountFromHome: accounts.addCodexFromHome.bind(accounts),
-    addDataAccountFromHome: accounts.addDataFromHome.bind(accounts),
-    selectDataAccount: accounts.selectData.bind(accounts),
-    removeDataAccount: accounts.removeData.bind(accounts),
-    onAccountsChanged: accounts.onChanged.bind(accounts),
-    setHostAccountLaunchEnv: accounts.setHostLaunchEnv.bind(accounts),
-    restoreHostAccountLaunchEnv: accounts.restoreHostLaunchEnv.bind(accounts),
+      agentEnvironment.getCommitMessageAgentEnvironment.bind(agentEnvironment),
     listMobileSpeechModels: (params) =>
       speechOwners.loadMobileSpeech().then((speech) => speech.list(params)),
     downloadMobileSpeechModel: (modelId) =>
@@ -232,12 +177,6 @@ export function installRuntimeServiceCommandSurface(
       speechOwners.loadMobileSpeech().then((speech) => speech.delete(modelId, locale)),
     configureMobileDictation: (params) =>
       speechOwners.loadMobileSpeech().then((speech) => speech.configure(params)),
-    getOpenAiSpeechKeyStatus: () =>
-      speechOwners.loadMobileSpeech().then((speech) => speech.openAiKeyStatus()),
-    setOpenAiSpeechKey: (apiKey) =>
-      speechOwners.loadMobileSpeech().then((speech) => speech.setOpenAiKey(apiKey)),
-    clearOpenAiSpeechKey: () =>
-      speechOwners.loadMobileSpeech().then((speech) => speech.clearOpenAiKey()),
     startMobileDictation: (params) =>
       speechOwners.loadMobileDictation().then((dictation) => dictation.start(params)),
     feedMobileDictation: (params) => {
@@ -250,7 +189,9 @@ export function installRuntimeServiceCommandSurface(
     finishMobileDictation: (params) =>
       speechOwners
         .loadMobileDictation()
-        .then((dictation) => dictation.finish(params, accounts.getCommitMessageAgentEnvironment())),
+        .then((dictation) =>
+          dictation.finish(params, agentEnvironment.getCommitMessageAgentEnvironment())
+        ),
     cancelMobileDictation: (params) =>
       speechOwners.loadMobileDictation().then((dictation) => dictation.cancel(params)),
     getAllBrowserDrivers: browsers.getAll.bind(browsers),

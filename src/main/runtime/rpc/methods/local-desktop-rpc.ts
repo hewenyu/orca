@@ -35,8 +35,7 @@ function localAgentRequest(value: unknown, method: string): boolean {
   const automation = method === 'automation.create' || method === 'automation.update'
   for (const [field, id] of Object.entries(value)) {
     if (agentFields.has(field) || (automation && field === 'agentId')) {
-      const special =
-        (automation && id === 'bot') || (method === 'settings.mutateAgentLaunch' && id === 'blank')
+      const special = method === 'settings.mutateAgentLaunch' && id === 'blank'
       if (typeof id === 'string' && !special && !isLocalAgent(id)) {
         return false
       }
@@ -63,24 +62,19 @@ const launchMethods = new Set([
   'agentSession.setTargetSelection',
   'preflight.agentModels',
   'settings.mutateAgentLaunch',
-  'skills.install',
-  'skills.installBundle',
-  'skills.previewInstall',
   'terminal.createAgentSession',
   'terminal.ensureAgentSession',
   'worktree.create',
   'terminal.create',
   'terminal.split',
   'automation.create',
-  'automation.update',
-  'bots.create',
-  'bots.update'
+  'automation.update'
 ])
 
 function localLaunch(method: RpcAnyMethodDeclaration): RpcAnyMethodDeclaration {
   if (
     !method.params ||
-    (!launchMethods.has(method.name) && !method.name.startsWith('agentCliUpdate.'))
+    (!launchMethods.has(method.name) && !method.name.startsWith('managedRuntime.'))
   ) {
     return method
   }

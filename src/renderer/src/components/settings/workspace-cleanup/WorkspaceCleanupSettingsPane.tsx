@@ -86,7 +86,7 @@ export function WorkspaceCleanupSettingsPane({
       <p className="px-1 text-sm text-muted-foreground">
         {t(
           'components.settings.workspaceCleanup.unsupportedHost',
-          'This host runs an Orca version without automatic cleanup. Update Orca on it to use these settings.'
+          'This host runs a Yueban IDE version without automatic cleanup. Update Yueban IDE on it to use these settings.'
         )}
       </p>
     )

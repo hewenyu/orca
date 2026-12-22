@@ -110,41 +110,20 @@ export function teammateViewWindowMode(methodName: string): 'own-fact' | 'quiet-
 // ── 3. Host window ──────────────────────────────────────────────────────────────────────────────
 
 export type HostWindowCondition = keyof typeof classes.hostWindow.conditional
-/** The caller, and which paired device hosts a browser page (undefined for a host page, null for
- *  an anonymous client-hosted page). */
-export type HostWindowCaller = {
-  pairedDeviceId?: string
-  pageDeviceOf: (browserPageId: string) => string | null | undefined
-  /** Whether a browser call lands in the caller's own list (`browserTabListOf`). */
-  inOwnList?: boolean
-}
-
-// Each field on its own: a method whose key of the same name has another shape (agent.launch's
-// `placement`) drops only that field, never the navigation or activation checks beside it.
 const HostWindowParams = lazyZodSchema(() =>
   z.looseObject({
     navigation: z.enum(RUNTIME_NAVIGATION_TARGETS).optional().catch(undefined),
     activate: z.boolean().optional().catch(undefined),
     runHooks: z.boolean().optional().catch(undefined),
-    focus: z.boolean().optional().catch(undefined),
-    page: z.string().optional().catch(undefined),
-    terminal: z.string().optional().catch(undefined),
-    worktree: z.string().optional().catch(undefined),
-    placement: z.looseObject({ kind: z.string() }).optional().catch(undefined)
+    terminal: z.string().optional().catch(undefined)
   })
 )
 type HostWindowParams = z.infer<typeof HostWindowParams>
 
-/** A page the caller's own computer hosts: pageless commands fall back to the host's active tab. */
-function ownClientPage(params: HostWindowParams, caller: HostWindowCaller): boolean {
-  const owner = params.page ? caller.pageDeviceOf(params.page) : undefined
-  return caller.pairedDeviceId !== undefined && owner === caller.pairedDeviceId
-}
-
 /** Each condition: true when these params stay off the host's window. */
 export const HOST_WINDOW_CONDITIONS: Record<
   HostWindowCondition,
-  (params: HostWindowParams, caller: HostWindowCaller) => boolean
+  (params: HostWindowParams) => boolean
 > = {
   // Without a client kind the create activates on the host unless it names the caller; running its
   // hooks activates it as `activate` does.
@@ -152,20 +131,6 @@ export const HOST_WINDOW_CONDITIONS: Record<
     (params.activate !== true && params.runHooks !== true) || params.navigation === 'caller',
   // Omitted navigation publishes the reveal for every screen, the host's included.
   callerNavigation: (params) => params.navigation === 'caller',
-  // A page on their computer; outside their own list (a shared one) it is picked for them alone.
-  clientPlacement: (params, caller) =>
-    params.placement?.kind === 'client' &&
-    (caller.inOwnList === true || params.activate === false || params.navigation === 'caller'),
-  ownClientPage,
-  // A page they name: their computer's, or a host page (`ensureBrowserPageActive` wakes an
-  // unmounted host tab hidden without changing host focus). Never a pageless command (the host's
-  // active tab) or a page on another person's computer.
-  ownOrShownHostPage: (params, caller) =>
-    ownClientPage(params, caller) ||
-    (params.page !== undefined && caller.pageDeviceOf(params.page) === undefined),
-  // Their own list's selection, which no window shows (pages and indices both read that list).
-  unfocusedInOwnList: (params, caller) =>
-    params.focus !== true && (caller.inOwnList === true || ownClientPage(params, caller)),
   // A terminal they name, split without focus outside their own list (`selectsInList`); a pane-only
   // split names the window's own pane.
   namedTerminal: (params) => params.terminal !== undefined
@@ -180,17 +145,7 @@ const CONDITION_OF = new Map(
   )
 )
 
-/** The workspace a browser call names, whose list `inOwnList` is (`browserTabListOf`). */
-export function browserTarget(rawParams: unknown): { worktree?: string } {
-  const { worktree } = HostWindowParams.safeParse(rawParams).data ?? {}
-  return worktree ? { worktree } : {}
-}
-
-export function reachesHostWindow(
-  methodName: string,
-  rawParams: unknown,
-  caller: HostWindowCaller
-): boolean {
+export function reachesHostWindow(methodName: string, rawParams: unknown): boolean {
   const params = HostWindowParams.safeParse(rawParams).data ?? {}
   // Any navigation but the caller's moves another screen: the host's, or every paired one's.
   if (params.navigation && params.navigation !== 'caller') {
@@ -203,7 +158,7 @@ export function reachesHostWindow(
   // Refused, or not classified at all.
   return condition === undefined || HOST_WINDOW_REFUSED.has(methodName)
     ? true
-    : !HOST_WINDOW_CONDITIONS[condition](params, caller)
+    : !HOST_WINDOW_CONDITIONS[condition](params)
 }
 
 // ── 4. Tabs ─────────────────────────────────────────────────────────────────────────────────────

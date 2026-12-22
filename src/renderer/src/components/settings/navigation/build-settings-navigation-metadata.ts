@@ -9,10 +9,6 @@ import { getSettingsPageDefinition } from './settings-pages'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import {
-  buildBotSettingsSections,
-  buildBotsPageSettingsSections
-} from './settings-navigation-bots-sections'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 import {
   buildCapabilitySettingsSections,
@@ -48,13 +44,9 @@ export function buildSettingsNavigationMetadata(
     skillsPageAvailable = false,
     isDev = import.meta.env.DEV,
     showAgentDashboardExperiment = false,
-    isLinearConnected = false,
-    accountSelfDeleteAvailable = false,
     defaultWorktreeHostAvailable = false,
     promptCacheTimerEnabled = false,
     showLocalNotifications = !isWebClient,
-    showUpdateDelay = true,
-    showRemoteServerUpdates = false,
     repos,
     bots = [],
     projectGroups,
@@ -101,13 +93,9 @@ export function buildSettingsNavigationMetadata(
     optInOnlyExperiments: {
       agentDashboard: showAgentDashboardExperiment
     },
-    isLinearConnected,
-    accountSelfDeleteAvailable,
     defaultWorktreeHostAvailable,
     promptCacheTimerEnabled,
     showLocalNotifications,
-    showUpdateDelay,
-    showRemoteServerUpdates,
     repos,
     bots,
     projectGroups,
@@ -117,21 +105,15 @@ export function buildSettingsNavigationMetadata(
   return [
     ...buildCapabilitySettingsSections(options, t),
     ...buildSetupSettingsSections(options, t),
-    ...buildBotsPageSettingsSections(options),
     ...buildWorkflowSettingsSections(options, terminalPaneSearchEntries, t),
     ...buildInterfaceSettingsSections(options, t),
     ...buildRemoteSettingsSections(options, runtimeEnvironmentsSearchEntry, t),
-    // Directly above Projects, as bots sit above the projects in the sidebar.
-    ...buildBotSettingsSections(options),
     ...buildProjectSettingsSections(options, reposById, t)
   ]
     .filter((section) => !isLocalDirectorDesktop() || !excludedSections.has(section.id))
     .map((section) => {
       const page = getSettingsPageDefinition(section.id)
-      const pageTitle =
-        page &&
-        (page.id !== 'skills-mcp' || skillsPageAvailable) &&
-        t(page.titleKey, page.titleDefault)
+      const pageTitle = page && t(page.titleKey, page.titleDefault)
       return pageTitle && pageTitle !== section.title
         ? { ...section, searchKeywords: [...(section.searchKeywords ?? []), pageTitle] }
         : section

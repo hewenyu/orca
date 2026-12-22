@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
-import { GhAuthErrorHelp } from '../auth-errors/GhAuthErrorHelp'
 import { projectViewErrorMessage } from '../auth-errors/project-view-error-copy'
 import {
   isRenderableProjectViewLayout,
@@ -13,9 +12,6 @@ import {
 
 import type { GitHubProjectViewError } from '../../../../../shared/github/projects/project-result-types'
 import type { VisibleProjectTable } from './project-row-filtering'
-import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-
-const ORCA_FEATURE_REQUEST_URL = 'https://github.com/stablyai/orca/issues/new'
 
 export function ProjectViewTabStrip({
   views,
@@ -65,20 +61,18 @@ function ProjectViewTab({
       : view.layout === 'ROADMAP_LAYOUT'
         ? MapIcon
         : TableIcon
+  const message = t(
+    'projectViews.unsupported.layoutNotSupported',
+    "Yueban IDE doesn't support {{layout}} project views yet.",
+    { layout: layoutLabel }
+  )
+  const unsupported = `${view.name} — ${message}`
   const tab = (
     <button
       type="button"
       disabled={!supported}
       onClick={() => onPick(view.id)}
-      title={
-        supported
-          ? view.name
-          : t(
-              'auto.components.github.project.ProjectViewWrapper.2edf5e7e77',
-              "{{value0}} — Orca doesn't support {{value1}} project views yet. File a feature request at {{value2}}.",
-              { value0: view.name, value1: layoutLabel, value2: ORCA_FEATURE_REQUEST_URL }
-            )
-      }
+      title={supported ? view.name : unsupported}
       className={cn(
         'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-md border-x border-t px-3 py-1.5 text-xs',
         active
@@ -95,21 +89,12 @@ function ProjectViewTab({
   if (supported) {
     return tab
   }
-  const message = t(
-    'projectViews.unsupported.layoutNotSupported',
-    "Orca doesn't support {{layout}} project views yet.",
-    { layout: layoutLabel }
-  )
   return (
     <HoverCard openDelay={200} closeDelay={100}>
       <HoverCardTrigger asChild>
         <span
           tabIndex={0}
-          aria-label={t(
-            'auto.components.github.project.ProjectViewWrapper.55de4fb57a',
-            '{{value0}}. {{value1}} File a feature request at {{value2}}.',
-            { value0: view.name, value1: message, value2: ORCA_FEATURE_REQUEST_URL }
-          )}
+          aria-label={unsupported}
           className="inline-flex shrink-0 cursor-not-allowed rounded-t-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           {tab}
@@ -121,21 +106,9 @@ function ProjectViewTab({
             {message}{' '}
             {t(
               'projectViews.unsupported.switchLayout',
-              'Switch to a Table, Board, or Roadmap view to work with this project in Orca.'
+              'Switch to a Table, Board, or Roadmap view to work with this project in Yueban IDE.'
             )}
           </p>
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            onClick={(event) => openAppHttpLink(ORCA_FEATURE_REQUEST_URL, { event })}
-          >
-            {t(
-              'auto.components.github.project.ProjectViewWrapper.4d2a77a119',
-              'File feature request'
-            )}
-            <ExternalLink className="size-3" />
-          </Button>
         </div>
       </HoverCardContent>
     </HoverCard>
@@ -154,17 +127,6 @@ export function ProjectViewErrorState({
   onOpenInGitHub: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  if (error.type === 'auth_required' || error.type === 'scope_missing') {
-    return (
-      <div className="flex flex-1 flex-col items-start gap-3 p-6 text-sm">
-        <GhAuthErrorHelp
-          error={error as GitHubProjectViewError & { type: 'auth_required' | 'scope_missing' }}
-          host={host}
-        />
-        <OpenInGitHubButton onClick={onOpenInGitHub} />
-      </div>
-    )
-  }
   const copy =
     error.type === 'not_found'
       ? t('projectViews.error.notFoundState', 'Could not find this project or view.')
@@ -243,7 +205,7 @@ export function ProjectItemsEmptyState({
         {table.hiddenByRepoSelection
           ? t(
               'projectViews.empty.repoSelection',
-              'GitHub returned items, but none match the repositories selected in Orca.'
+              'GitHub returned items, but none match the repositories selected in Yueban IDE.'
             )
           : t(
               'auto.components.github.project.ProjectViewList.4f57d2e0b1',

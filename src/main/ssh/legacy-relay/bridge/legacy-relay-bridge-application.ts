@@ -3,7 +3,6 @@
  * COMPAT(legacy-relay-bridge): revisit 2027-01-15.
  */
 import { LEGACY_RELAY_BRIDGE_CHANNELS as CHANNELS } from '../../../../shared/remote-runtime/relay/legacy-relay-bridge-contract'
-import { isRemoteCliControlAllowed } from '../../../../shared/remote-runtime/ssh/ssh-remote-cli-control'
 import type { Store } from '../../../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../../../runtime/orca-runtime'
 import { PtyRetirementWithoutProof } from '../../../pty/process-retirement/pty-exit-proof'
@@ -48,15 +47,6 @@ export function installLegacyRelayBridgeApplication(args: {
     recordStop: (targetId, relayPtyId, pendingKill) =>
       args.store.setSshRemotePtyLeasePendingKill(targetId, relayPtyId, pendingKill),
     connection: args.connection,
-    ...(args.runtime
-      ? {
-          remoteCli: {
-            runtime: args.runtime,
-            allowed: (targetId: string) =>
-              isRemoteCliControlAllowed(args.store.getSshTarget(targetId))
-          }
-        }
-      : {}),
     onPanesChanged: (panes) => send(CHANNELS.panes, panes),
     onData: (ptyId, data) => send(CHANNELS.data, { ptyId, data }),
     onReplay: (ptyId, replay) => send(CHANNELS.replay, { ptyId, replay }),

@@ -61,10 +61,7 @@ export function resolveNewBrowserTabProfile(
 ): NewBrowserTabProfile {
   const plan = planNewBrowserTabProfile(state, worktreeId, hostId)
   if (plan.kind === 'managed') {
-    return state.ensureManagedBrowserSessionProfile(
-      plan.owner,
-      managedBrowserProfileLabel(state, plan.owner, worktreeId)
-    )
+    return { sessionProfileId: null }
   }
   return { sessionProfileId: plan.profileId }
 }

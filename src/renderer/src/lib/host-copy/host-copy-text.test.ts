@@ -3,8 +3,6 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Translate } from '@/i18n/use-translate'
 import { HOST_COPY, skillSourceLabel } from '../../../../shared/host-copy/host-copy'
-import { ANTIGRAVITY_HOST_COPY } from '../../../../shared/host-copy/antigravity-host-copy'
-import { GOOGLE_HOST_COPY } from '../../../../shared/host-copy/google-host-copy'
 import { GOOGLE_CREDENTIALS_PAGE } from '../../../../shared/google/google-client-config'
 import { HostCopyError } from '../../../../shared/host-copy/host-copy-error'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
@@ -26,7 +24,7 @@ function englishHostCopy(catalog: string): unknown {
 
 const zhHant: Record<string, string> = {
   'hostCopy.transcriptUnavailable': '無法取得對話紀錄',
-  'hostCopy.antigravityKeychainDenied': 'Orca 遭拒存取鑰匙圈中 agy 的登入資訊。',
+  'hostCopy.antigravityKeychainDenied': '月伴 IDE 遭拒存取鑰匙圈中 agy 的登入資訊。',
   'hostCopy.skillSourceClaudePlugin': 'Claude 外掛 {{plugin}}',
   'hostCopy.skillSourceClaudePlugins': 'Claude 外掛',
   'hostCopy.orcaAccountOrgPolicyInvalid': '此裝置的組織原則無效（{{error}}）。',
@@ -51,21 +49,8 @@ function source(fields: Partial<SkillDiscoverySource>): SkillDiscoverySource {
 }
 
 describe('host copy readers', () => {
-  it('keeps the catalogs English equal to the host English', () => {
+  it('keeps the desktop English catalog aligned with host errors', () => {
     expect(englishHostCopy('src/renderer/src/i18n/locales/en.json')).toEqual(HOST_COPY)
-    expect(englishHostCopy('mobile/src/i18n/locales/en.json')).toEqual({
-      transcriptUnavailable: HOST_COPY.transcriptUnavailable,
-      mcpServerRemoved: HOST_COPY.mcpServerRemoved,
-      claudeUnrenderableContent: HOST_COPY.claudeUnrenderableContent,
-      commandNotStarted: HOST_COPY.commandNotStarted,
-      piDialogTooLarge: HOST_COPY.piDialogTooLarge,
-      gitAmInProgress: HOST_COPY.gitAmInProgress,
-      noMergeInProgress: HOST_COPY.noMergeInProgress,
-      ...ANTIGRAVITY_HOST_COPY,
-      orcaAccountOrgPolicyInvalid: HOST_COPY.orcaAccountOrgPolicyInvalid,
-      orcaAccountOrgNotApproved: HOST_COPY.orcaAccountOrgNotApproved,
-      ...GOOGLE_HOST_COPY
-    })
   })
 
   it('translates a known host sentence and passes any other text through', () => {
@@ -123,7 +108,7 @@ describe('hostRpcErrorText', () => {
 
   it('translates a host error by its data.hostCopy code', () => {
     const { data } = new HostCopyError('antigravityKeychainDenied')
-    expect(hostRpcErrorText(refused(data), t)).toBe('Orca 遭拒存取鑰匙圈中 agy 的登入資訊。')
+    expect(hostRpcErrorText(refused(data), t)).toBe('月伴 IDE 遭拒存取鑰匙圈中 agy 的登入資訊。')
   })
 
   it("keeps the host's English from an older host, an unknown code or a non-RPC error", () => {

@@ -11,7 +11,7 @@ import {
 import { githubHostExecOptions } from '../../repositories/github-repository-host'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../../shared/github/repositories/repository-identity'
 import { getPRReviewCommentLineNumbersFromPatch } from './pr-review-comment-lines'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../../api/rate-limit'
+import { repositoryRateLimitGuard } from '../../api/rate-limit'
 
 const MAX_PR_FILES = 300
 
@@ -70,7 +70,6 @@ export async function getPRMetadata(
     return { body: '' }
   }
   try {
-    noteRepositoryRateLimitSpend(repository, 'core', 1, ghOptions)
     const { stdout } = await ghExecFileAsync(
       [
         'api',
@@ -121,7 +120,6 @@ export async function getPRFiles(
         return null
       }
       const pageSuffix = page === 1 ? '' : `&page=${page}`
-      noteRepositoryRateLimitSpend(repository, 'core', 1, ghOptions)
       const { stdout } = await ghExecFileAsync(
         [
           'api',

@@ -14,39 +14,37 @@ import {
 import { collectChunkClosure } from './main-chunk-isolation-guard'
 import { normalizeModulePath } from './main-chunk-entry-groups'
 
-// The in-app browser graph may only load after whenReady.
-const BROWSER_HUB_MODULE_SUFFIXES = [
-  '/src/main/browser/guest-lifecycle/manager/browser-manager.ts',
-  '/src/main/browser/sessions/profiles/browser-session-registry.ts',
-  '/src/main/browser/document-preview/doc-preview-protocol.ts'
+const PREVIEW_MODULES = [
+  '/src/main/window/security/document-preview-host.ts',
+  '/src/main/browser/document-preview/doc-preview-guest-policy.ts',
+  '/src/main/browser/document-preview/doc-preview-protocol.ts',
+  '/src/main/ipc/doc-preview-grant-ipc.ts'
 ] as const
 
-export function assertBrowserHubOutOfPreWhenReady(
+const RETIRED_MODULES = [
+  '/src/main/browser/hub/browser-hub.ts',
+  '/src/main/browser/guest-lifecycle/manager/browser-manager.ts',
+  '/src/main/browser/sessions/profiles/browser-session-registry.ts',
+  '/src/main/ipc/browser/browser.ts'
+] as const
+
+export function assertDocumentPreviewOutOfPreWhenReady(
   preWhenReadyChunks: readonly Rollup.OutputChunk[]
 ): void {
   for (const chunk of preWhenReadyChunks) {
     const hub = Object.keys(chunk.modules)
       .map(normalizeModulePath)
-      .find((id) => BROWSER_HUB_MODULE_SUFFIXES.some((suffix) => id.endsWith(suffix)))
+      .find((id) => PREVIEW_MODULES.some((suffix) => id.endsWith(suffix)))
     if (hub) {
       throw new Error(
         `[main-chunk-budget-guard] "src/${hub.split('/src/').pop()}" entered the synchronous ` +
           `startup closure via "${chunk.fileName}". Reach it through ` +
-          `src/main/browser/loaded-browser-singletons.ts or a dynamic import.`
+          `a dynamic import.`
       )
     }
   }
 }
 
-// Idle profiles never load the hub; any static edge from a startup root drags it into a boot chunk.
-const LAZY_BROWSER_HUB_MODULE_SUFFIXES = [
-  '/src/main/browser/guest-lifecycle/manager/browser-manager.ts',
-  '/src/main/browser/sessions/profiles/browser-session-registry.ts',
-  '/src/main/browser/sessions/browser-session-startup.ts',
-  '/src/main/ipc/browser/browser.ts'
-] as const
-
-// These roots load dynamically even without browser use. Follow every static dependency of each.
 const IDLE_ROOTS = [
   ...PRE_READY_LEAF_ROOT_SUFFIXES,
   ...BACKEND_READY_BOOT_ROOT_SUFFIXES,
@@ -85,13 +83,15 @@ const IDLE_CHUNKS = new Set([
   'packed-backend-lazy-agent-cli-update'
 ])
 
-export function assertBrowserHubInLazyBrowserChunk(
-  byFileName: Map<string, Rollup.OutputChunk>
-): void {
-  const missing = new Set<string>(LAZY_BROWSER_HUB_MODULE_SUFFIXES)
+export function assertIsolatedDocumentPreview(byFileName: Map<string, Rollup.OutputChunk>): void {
+  const missing = new Set<string>(PREVIEW_MODULES)
   for (const chunk of byFileName.values()) {
     const ids = Object.keys(chunk.modules).map(normalizeModulePath)
-    for (const suffix of LAZY_BROWSER_HUB_MODULE_SUFFIXES) {
+    const retired = RETIRED_MODULES.find((suffix) => ids.some((id) => id.endsWith(suffix)))
+    if (retired) {
+      throw new Error(`Embedded browser module ${retired} is not part of the desktop build`)
+    }
+    for (const suffix of PREVIEW_MODULES) {
       if (!ids.some((id) => id.endsWith(suffix))) {
         continue
       }
@@ -112,14 +112,14 @@ export function assertBrowserHubInLazyBrowserChunk(
         )
       ) {
         throw new Error(
-          `[main-chunk-budget-guard] Startup chunk "${chunk.fileName}" statically reaches main-lazy-browser. Use loadBrowserHub() on demand.`
+          `[main-chunk-budget-guard] Startup chunk "${chunk.fileName}" statically reaches main-lazy-browser. Load previews on demand.`
         )
       }
     }
   }
   if (missing.size > 0) {
     throw new Error(
-      `[main-chunk-budget-guard] Missing browser hub modules: ${[...missing].join(', ')}`
+      `[main-chunk-budget-guard] Missing document preview modules: ${[...missing].join(', ')}`
     )
   }
 }

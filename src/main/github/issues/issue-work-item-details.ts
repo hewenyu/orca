@@ -29,7 +29,7 @@ import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../s
 import { getIssueTimelineItems } from './issue-timeline'
 import { readViewerLogin } from '../client/fetch/authenticated-viewer'
 import { viewerAuthorship } from '../../source-control/comment-viewer-authorship'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../api/rate-limit'
+import { repositoryRateLimitGuard } from '../api/rate-limit'
 
 export type CollapsedIssueDetails = {
   item?: MainWorkItem
@@ -62,7 +62,6 @@ export async function getIssueDetailsViaGraphQL(
     return null
   }
   try {
-    noteRepositoryRateLimitSpend(repository, 'graphql', 1, ghOptions)
     const timelinePromise = getIssueTimelineItems(repository, issueNumber, ghOptions, fresh)
     // Attach a handler immediately so early returns never emit an unhandled rejection; fresh still awaits timelinePromise.
     const safeTimelinePromise = timelinePromise.catch((): GitHubIssueTimelineItem[] => [])
@@ -196,7 +195,6 @@ export async function getIssueBodyAndComments(
         }
         return { body: '', comments: [], assignees: [], timelineItems: [] }
       }
-      noteRepositoryRateLimitSpend(repository, 'core', 3, ghOptions)
       const [issueResult, commentsResult, timelineItems, viewerLogin] = await Promise.all([
         ghExecFileAsync(
           [

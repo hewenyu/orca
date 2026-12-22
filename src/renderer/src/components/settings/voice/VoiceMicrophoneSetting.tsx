@@ -20,7 +20,6 @@ import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { cn } from '@/lib/class-names'
 import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { useVoiceMicrophoneDevices } from './use-voice-microphone-devices'
-import { speechModelLabel } from './speech-model-label'
 
 type VoiceMicrophoneSettingProps = {
   voiceSettings: VoiceSettings
@@ -319,7 +318,7 @@ export function VoiceMicrophoneSetting({
         phase={test.phase}
         heard={test.heard}
         level={test.meter.level}
-        modelLabel={readyModel ? speechModelLabel(readyModel, t) : undefined}
+        modelLabel={readyModel ? readyModel.label : undefined}
         microphoneError={microphoneAccessErrorMessage}
         onStop={test.stopRecording}
         onSkip={test.skipPlayback}

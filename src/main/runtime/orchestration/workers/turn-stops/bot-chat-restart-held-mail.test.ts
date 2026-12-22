@@ -57,11 +57,7 @@ async function botChatHoldingMail(quit: Quit = 'idle') {
     restartable: true,
     ...(quit === 'asleep'
       ? {
-          usageLimitAutoContinue: {
-            isEnabled: () => true,
-            isWorkspaceAsleep: () => true,
-            subscribe: () => () => {}
-          }
+          isWorkspaceAsleep: () => true
         }
       : {})
   }

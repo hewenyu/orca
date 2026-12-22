@@ -130,12 +130,11 @@ describe('automation results-to guidance', () => {
     )
   })
 
-  it('documents leaving out --runs-in and --results-to and printing results to: in create help', () => {
-    const notes =
-      AUTOMATION_COMMAND_SPECS.find(
-        (spec) => spec.path.join(' ') === 'automations create'
-      )?.notes?.join('\n') ?? ''
-    expect(notes).toContain('leave out --runs-in and --results-to')
-    expect(notes).toContain('create and show print where the result goes as `results to:`.')
+  it('omits bot-only options from local help', () => {
+    for (const spec of AUTOMATION_COMMAND_SPECS) {
+      expect([spec.usage, ...(spec.notes ?? [])].join('\n')).not.toMatch(
+        /--(?:runs-in|results-to|bot|once)\b/
+      )
+    }
   })
 })

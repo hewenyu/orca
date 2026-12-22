@@ -1,3 +1,4 @@
+import { readPreviewResource } from './doc-preview-runtime'
 import { MEDIA_FILE_MIME_TYPES } from '../../../shared/file-preview/media-mime-types'
 import {
   DOC_PREVIEW_FILE_CHANGED_MESSAGE,
@@ -5,8 +6,6 @@ import {
   DOC_PREVIEW_MAX_TEXT_BYTES,
   type DocPreviewFileChunk
 } from '../../../shared/document-preview/doc-preview-file-access'
-import { callRuntimeEnvironment } from '../../ipc/runtime-environments/requests/runtime-environment-transport-routing'
-import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
 import { getDocPreviewGrant, type DocPreviewGrant } from './doc-preview-grant-registry'
 import type { DocPreviewReadIntent } from './doc-preview-read-intent'
 import type { RuntimeDocPreviewReadParams } from './doc-preview-runtime-read-contract'
@@ -69,14 +68,11 @@ async function readRuntimeDocPreviewChunk(
   signal: AbortSignal,
   intent: DocPreviewReadIntent
 ): Promise<DocPreviewFileChunk> {
-  const response = await callRuntimeEnvironment(
-    getRuntimeEnvironmentRegistryRoot(),
+  const response = await readPreviewResource(
     environmentId,
     'files.readDocPreviewChunk',
     params,
     DOC_PREVIEW_CHUNK_TIMEOUT_MS,
-    undefined,
-    undefined,
     { ...intent, signal }
   )
   if (!response.ok) {

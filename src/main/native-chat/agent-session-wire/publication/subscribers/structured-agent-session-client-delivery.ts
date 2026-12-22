@@ -1,5 +1,4 @@
 import type { LiveTextReaders } from '../../journal-ingress/structured-agent-session-event-sink'
-import type { UsageLimitDeliveryHooks } from '../../recovery/structured-agent-session-host-background'
 import { readForkMarker } from '../history/agent-session-fork-marker'
 import { StructuredAgentSessionJournalObservers } from '../../observations/structured-agent-session-journal-observers'
 import type { StructuredAgentSessionConversations } from '../../host/structured-agent-session-conversations'
@@ -76,7 +75,6 @@ export class StructuredAgentSessionClientDelivery {
       StructuredAgentSessionConversations,
       'publish' | 'endPublications'
     >,
-    usageLimit?: UsageLimitDeliveryHooks,
     readLiveText?: (id: string, readers?: LiveTextReaders) => readonly AgentJournalRenderItem[]
   ) {
     this.requestFailures = createStructuredAgentSessionHostRequestFailures(sessions, deps)
@@ -89,9 +87,7 @@ export class StructuredAgentSessionClientDelivery {
       currentWork: (sessionId, journal) => this.currentWork(sessionId, journal),
       deps,
       onAgentStarted,
-      onChildWorkChanged,
-      readUsageLimitContinue: usageLimit?.read,
-      switchHoldsEnd: usageLimit?.holdsEnd
+      onChildWorkChanged
     })
     this.backgroundWork = this.statusFeed.backgroundWork
     this.turnCompletionFeed = new StructuredAgentSessionTurnCompletionFeed({
@@ -100,8 +96,7 @@ export class StructuredAgentSessionClientDelivery {
       readStatusState: async (id, j) => (await this.journalProjection(id, j))?.state ?? null,
       readChildWork: (id) => this.statusFeed.readChildWork(id),
       readAsyncQuestionsSkippedThrough: (id) =>
-        this.deps().store.getRecord(id)?.asyncQuestionsSkippedThrough,
-      switchHoldsEnd: usageLimit?.holdsEnd
+        this.deps().store.getRecord(id)?.asyncQuestionsSkippedThrough
     })
     this.sendSettlement = new StructuredAgentSessionSendSettlement((sessionId) =>
       this.settlementReading(sessionId, this.requireJournal(sessionId))
@@ -147,13 +142,6 @@ export class StructuredAgentSessionClientDelivery {
 
   readCommands = this.commandReads.read
   readCommandsSettled = this.commandReads.settled
-  readUsageLimitCut = (id: string, sweep = false) =>
-    Promise.resolve(this.journalProjection(id)).then(
-      (p) => (sweep ? (p?.signedOutContinue ?? p?.usageLimitCut) : p?.usageLimitCut) ?? null
-    )
-  reobserveTurnEnd = (id: string): void =>
-    this.statusFeed.publish(id, undefined, undefined, this.observeTurnCompletion)
-
   drainStatusWrites = (): Promise<void> => this.savedStatus.drain()
   drainChildWork = (id?: string): Promise<void> => this.statusFeed.drainChildWork(id)
   publishSavedStatusGroup: StructuredAgentSessionStatusFeed['publishSavedGroup'] = (visit) =>

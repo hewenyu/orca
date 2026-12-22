@@ -4,12 +4,7 @@ import { localizeAntigravitySlashCommandDescription } from '../../../../../../sh
 import { stripUnsafeDisplayCharacters } from '../../../../../../shared/text/display-text-safety'
 import { sliceAtCodeUnitLimit } from '../../../../../../shared/text/surrogate-safe-text-slice'
 import { CODEX_SLASH_COMMAND_DESCRIPTIONS } from './native-chat-codex-slash-command-descriptions'
-import {
-  BUNDLED_SKILL_DESCRIPTIONS,
-  LIVE_SLASH_COMMAND_DESCRIPTIONS
-} from './native-chat-description-catalog'
-import { OMP_SLASH_COMMAND_DESCRIPTIONS } from './native-chat-omp-slash-command-descriptions'
-import { OPENCODE_SLASH_COMMAND_DESCRIPTIONS } from './native-chat-opencode-slash-command-descriptions'
+import { BUNDLED_SKILL_DESCRIPTIONS } from './native-chat-description-catalog'
 
 /** Command or built-in skill name -> curated English description -> localized copy. */
 export type SlashCommandDescriptionCopy = Record<string, Record<string, (t: Translate) => string>>
@@ -76,10 +71,6 @@ const SHARED_SLASH_COMMAND_DESCRIPTIONS: SlashCommandDescriptionCopy = {
     'Choose reasoning effort': (t) =>
       t('components.native-chat.slashCommandDescriptions.effort', 'Choose reasoning effort')
   },
-  mcp: {
-    'Manage MCP servers': (t) =>
-      t('components.native-chat.slashCommandDescriptions.mcpManage', 'Manage MCP servers')
-  },
   config: {
     'Open settings in Terminal': (t) =>
       t('components.native-chat.slashCommandDescriptions.settings', 'Open settings in Terminal')
@@ -88,10 +79,7 @@ const SHARED_SLASH_COMMAND_DESCRIPTIONS: SlashCommandDescriptionCopy = {
 
 export const SLASH_COMMAND_DESCRIPTION_TABLES: readonly SlashCommandDescriptionCopy[] = [
   SHARED_SLASH_COMMAND_DESCRIPTIONS,
-  CODEX_SLASH_COMMAND_DESCRIPTIONS,
-  OMP_SLASH_COMMAND_DESCRIPTIONS,
-  OPENCODE_SLASH_COMMAND_DESCRIPTIONS,
-  LIVE_SLASH_COMMAND_DESCRIPTIONS
+  CODEX_SLASH_COMMAND_DESCRIPTIONS
 ]
 
 /** Built-in skill descriptions searched by skill rows and command-row fallbacks. */

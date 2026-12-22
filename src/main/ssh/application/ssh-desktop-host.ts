@@ -8,16 +8,13 @@ export type SshDesktopHost = {
   reposChanged(): void
   /** Wake or unlock; returns an unsubscribe. */
   onHostResume(listener: () => void): () => void
-  /** Retires a removed target's scoped browser storage. */
-  clearTargetBrowserStorage(targetId: string): Promise<void>
 }
 
 const detachedHost: SshDesktopHost = {
   publish: () => false,
   hasDocument: () => false,
   reposChanged: () => {},
-  onHostResume: () => () => {},
-  clearTargetBrowserStorage: async () => {}
+  onHostResume: () => () => {}
 }
 
 let installedHost: SshDesktopHost = detachedHost

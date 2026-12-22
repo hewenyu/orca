@@ -12,7 +12,7 @@ import { useBotPictureSetting } from '@/components/settings/bots/use-bot-picture
 import { BotPictureButton } from '@/components/bots/BotPictureButton'
 import { NewBotDialog } from '@/components/bots/NewBotDialog'
 import { resetAvatarRequestsForTests } from '@/components/bots/avatar-generation-requests'
-import { refreshAvatarCapability } from '@/components/bots/avatar-generation-capability-store'
+import { setFixtureAvatarGenerator } from '@/components/bots/avatar-generation-capability-store'
 
 export const perf: Bot = {
   id: 'perf',
@@ -74,8 +74,7 @@ const NO_IMAGE_AGENTS: AvatarGenerationApi = {
 /** Answers uploads without a runtime, with these image agents; the capability cache outlives a
  *  fixture, so it is read again from them. */
 export function stubUpload(generation: AvatarGenerationApi = NO_IMAGE_AGENTS): void {
-  Reflect.set(window.api, 'avatarGeneration', generation)
-  refreshAvatarCapability()
+  setFixtureAvatarGenerator(generation)
   stubBots([perf])
   const runtime = window.api.runtime
   const call = runtime.call

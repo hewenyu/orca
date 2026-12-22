@@ -55,24 +55,24 @@ async function settle(): Promise<void> {
   })
 }
 
-it('shows Reveal current then Workspace board above the account button only on Workspaces', () => {
+it('shows Reveal current then Workspace board above the settings button only on Workspaces', () => {
   renderRail()
   const reveal = item('revealCurrent')
   expect(reveal).not.toBeNull()
-  expect(reveal?.parentElement).toBe(item('account')?.parentElement)
+  expect(reveal?.parentElement).toBe(item('settings')?.parentElement)
   expect(reveal?.nextElementSibling).toBe(item('workspaceBoard'))
-  expect(item('workspaceBoard')?.nextElementSibling).toBe(item('account'))
+  expect(item('workspaceBoard')?.nextElementSibling).toBe(item('settings'))
   act(() => useAppStore.setState({ activeView: 'tasks' }))
   expect(item('revealCurrent')).toBeNull()
   expect(item('workspaceBoard')).toBeNull()
 })
 
-it('hands focus to the account button when Reveal current goes away under focus', async () => {
+it('hands focus to the settings button when Reveal current goes away under focus', async () => {
   renderRail()
   act(() => item('revealCurrent')?.focus())
   act(() => useAppStore.setState({ activeView: 'tasks' }))
   await settle()
-  expect(document.activeElement).toBe(item('account'))
+  expect(document.activeElement).toBe(item('settings'))
 })
 
 it('keeps focus on the rail when leaving Workspaces turns More back into Customize', async () => {

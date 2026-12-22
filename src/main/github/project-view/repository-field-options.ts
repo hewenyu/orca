@@ -1,7 +1,7 @@
 import { acquire, release } from '../execution/github-operation-slots'
 import { extractExecError } from '../../git/command-runner/process-capture/exec-error'
 import { ghExecFileAsync } from '../../git/command-runner/hosted-cli/gh-exec-file'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../api/rate-limit'
+import { repositoryRateLimitGuard } from '../api/rate-limit'
 import { buildRepositoryLabelsApiArgs, parseLabelColorNdjson } from '../issues/issue-field-options'
 import { splitGitHubLabelEntries } from '../../../shared/github/work-items/label-colors'
 import { projectGhExecOptions, projectHostAuthenticationError } from './project-host-execution'
@@ -33,10 +33,9 @@ export async function listLabelsBySlug(
   }
   const guard = repositoryRateLimitGuard(args, 'core')
   if (guard.blocked) {
-    return { ok: false, error: rateLimitedError(guard) }
+    return { ok: false, error: rateLimitedError() }
   }
   await acquire()
-  noteRepositoryRateLimitSpend(args, 'core')
   try {
     const { stdout } = await ghExecFileAsync(
       buildRepositoryLabelsApiArgs(args.owner, args.repo, true),
@@ -67,11 +66,10 @@ export async function listAssignableUsersBySlug(
   }
   const guard = repositoryRateLimitGuard(args, 'core')
   if (guard.blocked) {
-    return { ok: false, error: rateLimitedError(guard) }
+    return { ok: false, error: rateLimitedError() }
   }
   const users: GitHubAssignableUser[] = []
   await acquire()
-  noteRepositoryRateLimitSpend(args, 'core')
   try {
     const { stdout } = await ghExecFileAsync(
       [

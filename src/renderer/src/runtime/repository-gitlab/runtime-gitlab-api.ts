@@ -40,9 +40,6 @@ export function createRuntimeGitLabApi(transport: RuntimeGitLabTransport): GitLa
 
   return {
     viewer: () => Promise.resolve(null),
-    diagnoseAuth: () => route<GitLabApiResult<'diagnoseAuth'>>(GITLAB_WEB_RPC_METHODS.diagnoseAuth),
-    rateLimit: (args) =>
-      route<GitLabApiResult<'rateLimit'>>(GITLAB_WEB_RPC_METHODS.rateLimit, args),
     projectSlug: () => Promise.resolve(null),
     mrForBranch: () => Promise.resolve(null),
     mr: () => Promise.resolve(null),

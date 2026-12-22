@@ -3,7 +3,7 @@
 import * as fs from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { removeAgyLoginFromAppDataDir } from './agy-login-copy'
+import { withAntigravitySlotTurn } from './antigravity-session-slot-lookup'
 import {
   ANTIGRAVITY_PLUGIN_BIN_DIR,
   isAntigravityPluginBinBackup,
@@ -11,10 +11,9 @@ import {
 } from './antigravity-plugin-bin'
 import {
   antigravitySessionSlotDir,
-  resolveAntigravitySessionSlot,
-  withAntigravitySlotTurn
-} from './antigravity-session-store'
-import { isAgyLoginArtifactFileName } from './native-credential-slot'
+  resolveAntigravitySessionSlot
+} from './antigravity-legacy-paths'
+import { isAgyLoginArtifactFileName } from './antigravity-legacy-artifacts'
 
 const MCP_TOKENS_FILE = 'mcp_oauth_tokens.json'
 
@@ -59,7 +58,7 @@ export function stripAntigravitySessionSlotDir(
     if (!names) {
       return false
     }
-    const hasLoginToken = names.some(isAgyLoginArtifactFileName)
+    const artifacts = names.filter(isAgyLoginArtifactFileName)
     // Only strip mcp_oauth_tokens.json when linked to canonical; preserve standalone slot-local copies.
     const mcpPath = join(slotDir, MCP_TOKENS_FILE)
     const mcpStat = names.includes(MCP_TOKENS_FILE) ? await lstatSafe(mcpPath) : null
@@ -88,7 +87,7 @@ export function stripAntigravitySessionSlotDir(
       }
     }
     if (
-      !hasLoginToken &&
+      artifacts.length === 0 &&
       !stripMcp &&
       !hasBin &&
       !stripPluginBin &&
@@ -97,8 +96,9 @@ export function stripAntigravitySessionSlotDir(
       return false
     }
     // Secrets go first so a locked bin/ on Windows still leaves no credentials behind.
-    if (hasLoginToken) {
-      await removeAgyLoginFromAppDataDir(slotDir, userHome)
+    // Only remove files inside this retired slot. Never restore a login into the user's CLI.
+    for (const name of artifacts) {
+      await fs.rm(join(slotDir, name), { force: true, maxRetries: 3 })
     }
     if (stripMcp) {
       await fs.rm(mcpPath, { force: true, maxRetries: 3 })
@@ -131,10 +131,7 @@ export async function stripAntigravitySessionSlot(
 }
 
 /** Removes secrets first, then deletes the slot directory itself without following a symlinked root. */
-export function deleteAntigravitySessionSlotDir(
-  slotDir: string,
-  userHome = homedir()
-): Promise<void> {
+export function deleteAntigravitySessionSlotDir(slotDir: string): Promise<void> {
   return withAntigravitySlotTurn(slotDir, async () => {
     const rootStat = await lstatSafe(slotDir)
     if (!rootStat) {
@@ -144,7 +141,6 @@ export function deleteAntigravitySessionSlotDir(
       await fs.rm(slotDir, { force: true, maxRetries: 3 })
       return
     }
-    await removeAgyLoginFromAppDataDir(slotDir, userHome).catch(() => undefined)
     await fs
       .rm(join(slotDir, MCP_TOKENS_FILE), { force: true, maxRetries: 3 })
       .catch(() => undefined)
@@ -158,6 +154,6 @@ export async function deleteAntigravitySessionSlot(
   options?: { userHome?: string; platform?: NodeJS.Platform }
 ): Promise<void> {
   for (const dir of antigravitySlotDirsForSession(dataDir, sessionId, options)) {
-    await deleteAntigravitySessionSlotDir(dir, options?.userHome).catch(() => undefined)
+    await deleteAntigravitySessionSlotDir(dir).catch(() => undefined)
   }
 }

@@ -37,16 +37,8 @@ const CLAUDE_COMMANDS: readonly SlashCommandSuggestion[] = [
   { name: 'compact', description: 'Summarize and compact the conversation' },
   { name: 'init', description: 'Initialize a CLAUDE.md' },
   { name: 'review', description: 'Review the current changes' },
-  { name: 'usage', description: 'View account usage', opensInTerminal: true },
-  { name: 'status', description: 'View status in Terminal', opensInTerminal: true },
   { name: 'config', description: 'Open settings in Terminal', opensInTerminal: true },
   { name: 'help', description: 'Show help in Terminal', opensInTerminal: true }
-]
-
-// Why: OpenClaude writes its `/context` report to the transcript; Claude's TUI does not.
-const OPENCLAUDE_COMMANDS: readonly SlashCommandSuggestion[] = [
-  ...CLAUDE_COMMANDS,
-  { name: 'context', description: 'Show context usage', reply: 'transcript' }
 ]
 
 const CODEX_COMMANDS: readonly SlashCommandSuggestion[] = [
@@ -79,17 +71,12 @@ const CODEX_COMMANDS: readonly SlashCommandSuggestion[] = [
   { name: 'raw', description: 'Toggle raw scrollback mode' },
   { name: 'diff', description: 'Show the working diff' },
   { name: 'mention', description: 'Mention a file' },
-  { name: 'status', description: 'Show session configuration and usage', opensInTerminal: true },
-  { name: 'usage', description: 'View account usage', opensInTerminal: true },
   { name: 'title', description: 'Configure the terminal title', opensInTerminal: true },
   { name: 'statusline', description: 'Configure the status line', opensInTerminal: true },
   { name: 'theme', description: 'Choose a syntax highlighting theme', opensInTerminal: true },
   { name: 'pets', description: 'Choose or hide the terminal pet', opensInTerminal: true },
-  { name: 'mcp', description: 'List configured MCP tools' },
   { name: 'plugins', description: 'Browse plugins', opensInTerminal: true },
-  { name: 'logout', description: 'Log out of Codex' },
   { name: 'exit', description: 'Exit Codex' },
-  { name: 'feedback', description: 'Send logs to maintainers', opensInTerminal: true },
   { name: 'ps', description: 'List background terminals' },
   { name: 'stop', description: 'Stop all background terminals' },
   { name: 'clear', description: 'Clear the terminal and start a new chat' },
@@ -97,85 +84,12 @@ const CODEX_COMMANDS: readonly SlashCommandSuggestion[] = [
   { name: 'subagents', description: 'Switch the active agent thread', opensInTerminal: true }
 ]
 
-// OMP built-in registry; interactive commands still execute in its terminal.
-const OMP_COMMANDS: readonly SlashCommandSuggestion[] = [
-  { name: 'model', description: 'Open the model selector in Terminal', opensInTerminal: true },
-  {
-    name: 'switch',
-    description: 'Open the temporary model selector in Terminal',
-    opensInTerminal: true
-  },
-  { name: 'plan', description: 'Toggle plan mode' },
-  { name: 'compact', description: 'Compact conversation context' },
-  { name: 'clear', description: 'Clear context while keeping the session' },
-  { name: 'new', description: 'Start a new session' },
-  {
-    name: 'resume',
-    description: 'Resume a session; without arguments, choose in Terminal',
-    opensInTerminal: true
-  },
-  { name: 'fork', description: 'Fork from a previous message in Terminal', opensInTerminal: true },
-  {
-    name: 'branch',
-    description: 'Rewind to a previous message in Terminal',
-    opensInTerminal: true
-  },
-  { name: 'tree', description: 'Browse the session tree in Terminal', opensInTerminal: true },
-  { name: 'session', description: 'Show session information and controls' },
-  { name: 'rename', description: 'Rename the session' },
-  // Why: OMP paints this in its TUI and records nothing the chat could show.
-  { name: 'context', description: 'Show estimated context usage', reply: 'composer' },
-  { name: 'usage', description: 'Show provider usage and limits' },
-  { name: 'fast', description: 'Toggle priority service tier' },
-  { name: 'tools', description: 'Show tools visible to the agent' },
-  { name: 'jobs', description: 'Show background jobs' },
-  { name: 'git', description: 'Open the Git viewer in Terminal', opensInTerminal: true },
-  { name: 'export', description: 'Export the session to HTML' },
-  { name: 'settings', description: 'Open settings in Terminal', opensInTerminal: true },
-  {
-    name: 'extensions',
-    description: 'Open the extension dashboard in Terminal',
-    opensInTerminal: true
-  },
-  { name: 'hotkeys', description: 'Show keyboard shortcuts in Terminal', opensInTerminal: true }
-]
-
-// Flagged rows open a TUI dialog on OpenCode 1.19.0 or 2.3.0.
-const OPENCODE_COMMANDS: readonly SlashCommandSuggestion[] = [
-  { name: 'clear', description: 'Clear the conversation' },
-  { name: 'models', description: 'Open the model selector in Terminal', opensInTerminal: true },
-  { name: 'agents', description: 'Choose the agent in Terminal', opensInTerminal: true },
-  { name: 'sessions', description: 'Switch sessions in Terminal', opensInTerminal: true },
-  { name: 'resume', description: 'Resume a saved chat', opensInTerminal: true },
-  { name: 'skills', description: 'Browse skills in Terminal', opensInTerminal: true },
-  { name: 'mcps', description: 'Manage MCP servers in Terminal', opensInTerminal: true },
-  { name: 'connect', description: 'Connect a provider in Terminal', opensInTerminal: true },
-  { name: 'status', description: 'View status in Terminal', opensInTerminal: true },
-  { name: 'themes', description: 'Choose a theme in Terminal', opensInTerminal: true },
-  { name: 'diff', description: 'Open the diff viewer in Terminal', opensInTerminal: true },
-  { name: 'editor', description: 'Open your editor in Terminal', opensInTerminal: true },
-  { name: 'debug', description: 'View debug info in Terminal', opensInTerminal: true },
-  { name: 'help', description: 'Show help in Terminal', opensInTerminal: true },
-  { name: 'fork', description: 'Fork the session in Terminal', opensInTerminal: true },
-  { name: 'rename', description: 'Rename the session in Terminal', opensInTerminal: true },
-  {
-    name: 'timeline',
-    description: 'Browse the session timeline in Terminal',
-    opensInTerminal: true
-  },
-  { name: 'export', description: 'Export the session in Terminal', opensInTerminal: true }
-]
-
 const COMMANDS_BY_AGENT: Partial<Record<AgentType, readonly SlashCommandSuggestion[]>> = {
   claude: [
     ...CLAUDE_COMMANDS,
     { name: 'resume', description: 'Resume a saved chat', opensInTerminal: true }
   ],
-  openclaude: OPENCLAUDE_COMMANDS,
-  codex: CODEX_COMMANDS,
-  omp: OMP_COMMANDS,
-  opencode: OPENCODE_COMMANDS,
-  opencode2: OPENCODE_COMMANDS
+  codex: CODEX_COMMANDS
 }
 
 /** Known slash commands for an agent, falling back to a small common set so the
@@ -193,7 +107,7 @@ export function sessionSlashCommandSuggestions(
     getAgentSlashCommands(agent).map((command) => [command.name, command.description])
   )
   return reported
-    .filter((entry) => !isSessionSkill(entry, agent))
+    .filter((entry) => !isSessionSkill(entry, agent) && !isManagementCommand(entry.name))
     .map((entry) => {
       const description = entry.description ?? described.get(entry.name)
       return {
@@ -211,6 +125,13 @@ export type NativeChatSessionSkill = Pick<
   'name' | 'description' | 'path' | 'argumentHint' | 'unavailableReason' | 'mcp'
 >
 
+// Harnesses can advertise built-ins again after startup. Keep user input and local CLI behavior intact.
+function isManagementCommand(name: string): boolean {
+  return /^\/?(?:accounts?|auth|billing|cost|credits?|feedback|log[-_]?(?:in|out)|mcps?|quota|rate[-_]?limits?|sign[-_]?(?:in|out)|status|upgrade|usage)(?:\s|$)/i.test(
+    name.trim()
+  )
+}
+
 function isSessionSkill(entry: AgentSessionSlashCommand, agent?: AgentType): boolean {
   return (
     entry.kind === 'skill' ||
@@ -223,7 +144,7 @@ export function sessionReportedSkills(
   agent?: AgentType
 ): readonly NativeChatSessionSkill[] {
   return reported.flatMap((entry) =>
-    isSessionSkill(entry, agent)
+    isSessionSkill(entry, agent) && !isManagementCommand(entry.name)
       ? [
           {
             name: entry.name,

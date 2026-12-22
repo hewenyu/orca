@@ -1,26 +1,17 @@
 import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
-import { getMatchingJiraSites, parseJiraIssueUrl } from '../../../../../shared/jira/jira-issue-url'
-import type { JiraSite } from '../../../../../shared/jira/jira-types'
 import {
   buildGitHubWorkspaceSource,
   buildGitLabWorkspaceSource,
-  buildLinearWorkspaceSource,
-  buildJiraWorkspaceSource,
   type WorkspaceSourceLinkedItem
 } from '../../../../../shared/new-workspace/workspace-source'
 import { parseGitHubIssueOrPRLink } from '../../../../../shared/github/repositories/links'
 import { parseGitLabIssueOrMRLink } from '../../../../../shared/new-workspace/gitlab-links'
-import { bindJiraIssueSourceContext } from './use-jira-url-source'
 import type { RowEntry } from '../name-field/smart-workspace-name-field-model'
 
-export type WorkItemSourceContexts = Record<
-  'github' | 'gitlab' | 'linear' | 'jira',
-  TaskSourceContext | null
->
+export type WorkItemSourceContexts = Record<'github' | 'gitlab', TaskSourceContext | null>
 export function resolveWorkItemSourceRow(
   row: RowEntry,
-  contexts: WorkItemSourceContexts,
-  sites: readonly JiraSite[] = []
+  contexts: WorkItemSourceContexts
 ):
   | (WorkspaceSourceLinkedItem & { identifier?: string; taskSourceContext?: TaskSourceContext })
   | null {
@@ -47,57 +38,6 @@ export function resolveWorkItemSourceRow(
       repoId,
       taskSourceContext: context ? { ...context, providerIdentity: identity } : undefined
     }
-  }
-  if (row.kind === 'linear') {
-    const { linearBranchName: _branchName, ...source } = buildLinearWorkspaceSource(row.issue)
-    return {
-      ...source,
-      identifier: row.issue.identifier,
-      taskSourceContext: contexts.linear
-        ? {
-            ...contexts.linear,
-            providerIdentity: {
-              provider: 'linear',
-              workspaceId: row.issue.workspaceId,
-              workspaceName: row.issue.workspaceName,
-              teamId: row.issue.team.id,
-              teamKey: row.issue.team.key
-            }
-          }
-        : undefined
-    }
-  }
-  if (row.kind === 'jira') {
-    const parsed = parseJiraIssueUrl(row.issue.url)
-    const site =
-      sites.find((site) => site.id === row.issue.siteId) ??
-      (!row.issue.siteId && sites.length === 1 ? sites[0] : null)
-    const source = contexts.jira
-    const identity = source?.providerIdentity
-    const boundUrl =
-      identity?.provider === 'jira' && identity.siteUrl
-        ? parseJiraIssueUrl(`${identity.siteUrl.replace(/\/+$/, '')}/browse/${row.issue.key}`)
-        : null
-    const boundMatches =
-      identity?.provider === 'jira' &&
-      (!row.issue.siteId || row.issue.siteId === identity.siteId) &&
-      parsed &&
-      boundUrl &&
-      parsed.origin === boundUrl.origin &&
-      parsed.sitePath === boundUrl.sitePath
-    const context =
-      source && site && parsed && getMatchingJiraSites(parsed, [site]).length
-        ? bindJiraIssueSourceContext(source, site, row.issue)
-        : boundMatches
-          ? source
-          : null
-    return context
-      ? {
-          ...buildJiraWorkspaceSource(row.issue),
-          identifier: row.issue.key,
-          taskSourceContext: context
-        }
-      : null
   }
   return null
 }

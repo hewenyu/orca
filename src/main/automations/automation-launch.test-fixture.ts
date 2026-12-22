@@ -48,6 +48,10 @@ export async function storeWith(input: Partial<AutomationCreateInput> = {}) {
     dtstart: new Date('2026-11-01T00:00:00Z').getTime(),
     ...input
   })
+  // Exercise the old queue's cancellation semantics with an explicitly injected dispatcher.
+  if (input.bot) {
+    store.updateSettings({ botsEnabled: true })
+  }
   vi.spyOn(store, 'getBots').mockReturnValue([bot])
   vi.spyOn(store, 'getFolderWorkspaces').mockReturnValue([AGENT_HOME])
   return { store, automation }

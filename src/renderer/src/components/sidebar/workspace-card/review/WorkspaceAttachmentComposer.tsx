@@ -24,16 +24,10 @@ export function WorkspaceAttachmentComposer(
 ): React.JSX.Element {
   const [query, setQuery] = useState(props.initialInput ?? '')
   const [kind, setKind] = useState(props.initialKind)
-  const [retryGeneration, setRetryGeneration] = useState(0)
   return (
     <div data-workspace-reference-search="">
       <WorkspaceAttachmentSearch
-        key={retryGeneration}
         {...props}
-        onRetry={() => {
-          setRetryGeneration((generation) => generation + 1)
-          requestAnimationFrame(() => props.inputRef.current?.focus())
-        }}
         query={query}
         onQueryChange={(value) => {
           setQuery(value)

@@ -6,10 +6,29 @@ import capture from '../../../../shared/__fixtures__/omp-native-commands.json'
 import { agentSessionRecordFixture } from '../../../native-chat/testing/agent-session-record-test-fixture'
 import type { ProviderProcessCloseResult } from '../../../provider-process/provider-process-close'
 import { AcpAtRestCommandCatalog, type AcpAtRestCommandDeps } from '../acp-at-rest-commands'
-import { acpLaunchSpecFor } from '../../launch/acp-launch-registry'
+import type { AcpLaunchSpec } from '../../launch/acp-launch-contract'
+import { directoryAccountBinding } from '../../launch/acp-account-binding'
+import { OMP_ACP_DIALECT } from '../../acp-dialects/omp-dialect'
 import { FakeAcpChild } from '../../process/testing/acp-scripted-connection.test-fixture'
 
-export const OMP = acpLaunchSpecFor('omp')!
+// Replay a captured ACP command list without registering another CLI with the desktop.
+export const OMP: AcpLaunchSpec = {
+  agent: 'omp',
+  command: 'omp',
+  args: () => ['acp'],
+  env: {},
+  dialect: OMP_ACP_DIALECT,
+  loginCommand: [],
+  installDirectories: () => [],
+  transcriptImport: null,
+  sessionHistory: {
+    rowAgents: [],
+    rowSessionId: (link) => link.handle.nativeId,
+    parseResumeArgs: () => null
+  },
+  account: directoryAccountBinding('PI_CODING_AGENT_DIR', (home) => join(home, 'fixture')),
+  modelDiscovery: { kind: 'session', listingNamesConfiguredModel: true }
+}
 export const DISCOVERY_SESSION = 'command-discovery'
 export const ompRecord = (workspaceId = 'workspace-1') =>
   agentSessionRecordFixture({

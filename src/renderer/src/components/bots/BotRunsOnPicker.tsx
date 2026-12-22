@@ -32,10 +32,10 @@ function computerErrorLabel(blocked: BotCreateHostBlock, updatable: boolean, t: 
       return t('bots.new.validation.computerOffline', 'Offline')
     case 'no-bots':
       return updatable
-        ? t('bots.new.validation.updateOrca', 'Update Orca')
+        ? t('bots.new.validation.updateOrca', 'Update Yueban IDE')
         : t('bots.new.validation.botsUnavailable', 'Bots unavailable')
     case 'needs-server':
-      return t('bots.new.hostNeedsServer', 'Needs Orca server')
+      return t('bots.new.hostNeedsServer', 'Needs Yueban IDE server')
   }
 }
 
@@ -92,9 +92,13 @@ export function BotRunsOnPicker({
       ? botCreateDefaultUnavailableHint(hostChoice.defaultUnavailable, t)
       : null) ??
     (otherAccount
-      ? t('bots.new.computerAccountHint', 'Where the bot runs, signed in to Orca as {{account}}.', {
-          account: otherAccount
-        })
+      ? t(
+          'bots.new.computerAccountHint',
+          'Where the bot runs, signed in to Yueban IDE as {{account}}.',
+          {
+            account: otherAccount
+          }
+        )
       : null)
   const noAgents = model.state === 'settled' && choices.length === 0
   const computerRef = useRef<HTMLDivElement>(null)

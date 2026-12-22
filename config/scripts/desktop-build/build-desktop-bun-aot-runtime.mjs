@@ -78,7 +78,6 @@ const binaryFileName = isReleaseAsset
 const runtimeBinPath = join(outDir, binaryFileName)
 const entryPoint = join(ROOT, 'config/scripts/desktop-build/orca-runtime-bun-entry.ts')
 const bundledWorkerEntries = [
-  join(ROOT, 'src/main/usage/scan-worker/usage-scan-worker-entry.ts'),
   join(ROOT, 'src/main/ai-vault-search/worker/session-search-worker-entry.ts'),
   join(ROOT, 'src/main/foreign-sqlite-readers/foreign-sqlite-reader-entry.ts'),
   join(ROOT, 'src/main/native-chat/agent-session-journal/journal-sql-reader-entry.ts'),
@@ -126,7 +125,7 @@ const bunArgs = [
   '--define',
   '__ORCA_BUNDLED_AOT_WORKERS__=true',
   '--define',
-  '__ORCA_DESKTOP_AOT_USAGE_ONLY__=true',
+  '__YUEBAN_DESKTOP_AOT__=true',
   '--outfile',
   buildBinPath,
   ...externalModules.flatMap((mod) => ['--external', mod])
@@ -262,92 +261,6 @@ try {
         ['--orca-internal-child', 'daemon-relay-entry'],
         { ORCA_DAEMON_ENTRY_LOAD_CHECK: '1', ...orderEnv('relay') }
       )
-      const backendStart = performance.now()
-      const backendUserData = join(isolatedCwd, 'backend-user-data')
-      mkdirSync(backendUserData, { recursive: true })
-      await new Promise((resolveBackend, rejectBackend) => {
-        const child = spawn(buildBinPath, ['--orca-internal-child', 'backend-entry'], {
-          cwd: isolatedCwd,
-          stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
-          env: { ...process.env, ...orderEnv('backend') }
-        })
-        let stderr = ''
-        let settled = false
-        const settle = (signal, error) => {
-          if (settled) {
-            return
-          }
-          settled = true
-          clearTimeout(timer)
-          void waitForChildExit(child, signal).then(() => {
-            if (error) {
-              rejectBackend(error)
-            } else {
-              resolveBackend()
-            }
-          })
-        }
-        const timer = setTimeout(() => {
-          settle('SIGKILL', new Error(`backend-entry IPC smoke timed out. stderr=${stderr}`))
-        }, probeTimeoutMs)
-        child.once('error', (error) => {
-          settle('SIGKILL', new Error(`backend-entry spawn error: ${error.message}`))
-        })
-        child.stderr.on('data', (chunk) => {
-          stderr += chunk.toString('utf8')
-        })
-        child.on('message', (raw) => {
-          if (settled || !raw || typeof raw !== 'object') {
-            return
-          }
-          // Answer minimal usage control RPCs so usage-role bootstrap completes cleanly.
-          if (raw.__orcaBackendIpc === 'port-msg' && raw.data?.type === 'request') {
-            const req = raw.data
-            const result =
-              req.method === 'usage.catalog'
-                ? { repos: [], worktrees: [] }
-                : req.method === 'usage.telemetry.enabled'
-                  ? false
-                  : []
-            child.send({
-              __orcaBackendIpc: 'port-msg',
-              portId: raw.portId,
-              data: { type: 'response', id: req.id, result }
-            })
-            return
-          }
-          if (raw.__orcaBackendIpc === 'child' && raw.data?.type === 'ready') {
-            settle('SIGTERM')
-          } else if (raw.__orcaBackendIpc === 'child' && raw.data?.type === 'failed') {
-            settle('SIGKILL', new Error(`backend-entry reported failed startup. stderr=${stderr}`))
-          }
-        })
-        child.once('exit', (code) => {
-          settle(
-            'SIGKILL',
-            new Error(`backend-entry exited early (code=${code}). stderr=${stderr}`)
-          )
-        })
-        child.send({
-          __orcaBackendIpc: 'parent',
-          portIds: [1],
-          data: {
-            type: 'bootstrap',
-            config: {
-              protocol: 1,
-              requiredCapabilities: ['usage'],
-              services: ['usage'],
-              build: cliVersion,
-              paths: {
-                userData: backendUserData
-              },
-              appPath: isolatedCwd,
-              isPackaged: false
-            }
-          }
-        })
-      })
-      const backendMs = (performance.now() - backendStart).toFixed(1)
       const utilityStart = performance.now()
       const smokeJournalDb = join(isolatedCwd, 'smoke-journal.db')
       const smokeDb = new DatabaseSync(smokeJournalDb)
@@ -575,11 +488,11 @@ try {
       })
       const scannerMs = (performance.now() - scannerStart).toFixed(1)
       console.log(
-        `[build-desktop-bun-aot] Smoke PASSED: cli=${directVer.ms}ms, internal-cli=${cliVer.ms}ms, daemon-load=${daemonCheck.ms}ms, relay-load=${relayCheck.ms}ms, backend-usage-ready=${backendMs}ms, utility-worker-load=${utilityMs}ms, scanner-search=${scannerMs}ms`
+        `[build-desktop-bun-aot] Smoke PASSED: cli=${directVer.ms}ms, internal-cli=${cliVer.ms}ms, daemon-load=${daemonCheck.ms}ms, relay-load=${relayCheck.ms}ms, utility-worker-load=${utilityMs}ms, scanner-search=${scannerMs}ms`
       )
       if (orderOutDir) {
-        const orderInputs = ['daemon', 'scanner', 'backend', 'utility', 'relay', 'cli'].map(
-          (name) => join(orderOutDir, `${name}.order`)
+        const orderInputs = ['daemon', 'scanner', 'utility', 'relay', 'cli'].map((name) =>
+          join(orderOutDir, `${name}.order`)
         )
         const missingOrders = orderInputs.filter(
           (file) => !existsSync(file) || !/^F\s/m.test(readFileSync(file, 'utf8'))

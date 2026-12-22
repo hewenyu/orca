@@ -39,9 +39,8 @@ export function projectHydratedBrowserSession(
     skipsHostedTabs?: true
   } = {}
 ) {
-  const persistedTabsByWorktree = isLocalDirectorDesktop()
-    ? {}
-    : (session.browserTabsByWorktree ?? {})
+  const documentsOnly = isLocalDirectorDesktop()
+  const persistedTabsByWorktree = session.browserTabsByWorktree ?? {}
   const persistedPagesByWorkspace = session.browserPagesByWorkspace ?? {}
   const persistedActiveBrowserTabIdByWorktree = session.activeBrowserTabIdByWorktree ?? {}
   const persistedActiveTabTypeByWorktree = session.activeTabTypeByWorktree ?? {}
@@ -88,7 +87,18 @@ export function projectHydratedBrowserSession(
               docLocation: tab.docLocation ?? null
             } satisfies BrowserPage
           ]
-      const nextPages = persistedPages.map((page) => {
+      const restorablePages = documentsOnly
+        ? persistedPages.filter(
+            (page) =>
+              page.docLocation?.kind === 'workspace-doc' &&
+              /\.html?$/i.test(page.docLocation.filePath) &&
+              !page.browserRuntimeEnvironmentId
+          )
+        : persistedPages
+      if (!restorablePages.length) {
+        continue
+      }
+      const nextPages = restorablePages.map((page) => {
         // Why: in-memory hydration callers can bypass the persistence schema's unknown-key stripping.
         const { allowWindowClose: _legacyAllowWindowClose, ...savedPage } = page as typeof page & {
           allowWindowClose?: boolean

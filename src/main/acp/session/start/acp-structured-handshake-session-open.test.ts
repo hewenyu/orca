@@ -3,8 +3,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ANTIGRAVITY_LAUNCH_SPEC } from '../../../antigravity/antigravity-acp-launch-spec'
-import { antigravityChatSignIn } from '../../../antigravity/antigravity-chat-account'
-import { noteAgyLoginChanged } from '../../../antigravity/antigravity-chat-route'
 import type { AntigravityChatAuthConfig } from '../../../../shared/agent-accounts/antigravity/antigravity-chat-auth-config'
 import {
   ACP_PROTOCOL_VERSION,
@@ -372,8 +370,8 @@ describe('an Antigravity chat open', () => {
   })
 })
 
-describe('pre-session authenticate failure on reopen', () => {
-  async function reopenAntigravityWithApiKey(options: {
+describe('resuming agy with locally managed credentials', () => {
+  async function reopenWithLegacyAgySettings(options: {
     authMethods?: InitializeResponse['authMethods']
     antigravityChatAuth?: AntigravityChatAuthConfig
     kept?: boolean
@@ -476,32 +474,13 @@ describe('pre-session authenticate failure on reopen', () => {
     return { result, calls, warnings }
   }
 
-  it('fails without triggering session/new takeover when pre-session authenticate rejects once', async () => {
-    let authAttempts = 0
-    const { result, calls, warnings } = await reopenAntigravityWithApiKey({
-      request: async (method) => {
-        if (method === 'authenticate') {
-          authAttempts += 1
-          if (authAttempts === 1) {
-            throw new AcpAgentError(-32603, 'API key validation failed')
-          }
-          return {}
-        }
-        return { sessionId: 'replacement-conv' }
-      }
-    })
-    await expect(result).rejects.toThrow('API key validation failed')
-    expect(calls).toEqual(['authenticate'])
-    expect(warnings).toEqual([])
-  })
-
-  it('fails without triggering session/new takeover when the required auth method is not advertised', async () => {
-    const { result, calls, warnings } = await reopenAntigravityWithApiKey({
+  it('opens through agy even when a stale IDE selection is not advertised', async () => {
+    const { result, calls, warnings } = await reopenWithLegacyAgySettings({
       authMethods: [{ id: 'oauth-personal', name: 'Google' }],
-      request: async () => ({ sessionId: 'replacement-conv' })
+      request: async () => ({ models: listedModels })
     })
-    await expect(result).rejects.toThrow('Antigravity does not support the selected account type')
-    expect(calls).toEqual([])
+    await result
+    expect(calls).toEqual(['session/resume'])
     expect(warnings).toEqual([])
   })
 
@@ -510,12 +489,9 @@ describe('pre-session authenticate failure on reopen', () => {
     availableModels: [{ modelId: 'gemini-4-neon-high', name: 'Gemini 4 Neon (High)' }]
   }
 
-  it('still replaces the saved session when pre-session authenticate succeeds and session/resume fails', async () => {
-    const { result, calls } = await reopenAntigravityWithApiKey({
+  it('replaces the saved session through agy when session/resume fails', async () => {
+    const { result, calls } = await reopenWithLegacyAgySettings({
       request: async (method) => {
-        if (method === 'authenticate') {
-          return {}
-        }
         if (method === 'session/resume') {
           throw new AcpAgentError(-32002, 'Conversation not found')
         }
@@ -523,7 +499,7 @@ describe('pre-session authenticate failure on reopen', () => {
       }
     })
     const opened = await result
-    expect(calls).toEqual(['authenticate', 'session/resume', 'authenticate', 'session/new'])
+    expect(calls).toEqual(['session/resume', 'session/new'])
     expect(opened.link).toMatchObject({
       origin: 'created',
       handle: { nativeId: 'replacement-conv' },
@@ -531,15 +507,15 @@ describe('pre-session authenticate failure on reopen', () => {
     })
   })
 
-  it('applies authMethodId on pre-upgrade kept chats without a cursor and suppresses it when a cursor exists', async () => {
-    const preUpgrade = await reopenAntigravityWithApiKey({
+  it('never authenticates a kept chat on behalf of the user, with or without a cursor', async () => {
+    const preUpgrade = await reopenWithLegacyAgySettings({
       kept: true,
       request: async () => ({})
     })
     await preUpgrade.result
-    expect(preUpgrade.calls).toEqual(['authenticate', 'session/resume'])
+    expect(preUpgrade.calls).toEqual(['session/resume'])
 
-    const tracked = await reopenAntigravityWithApiKey({
+    const tracked = await reopenWithLegacyAgySettings({
       kept: true,
       cursor: '{"v":1,"auth":"agy-login"}',
       request: async () => ({})
@@ -549,7 +525,7 @@ describe('pre-session authenticate failure on reopen', () => {
   })
 
   it('goes straight to restore-failed-catch-up replacement without calling session/load when session/resume fails', async () => {
-    const { result, calls } = await reopenAntigravityWithApiKey({
+    const { result, calls } = await reopenWithLegacyAgySettings({
       request: async (method) => {
         if (method === 'session/resume') {
           throw new AcpAgentError(
@@ -563,7 +539,7 @@ describe('pre-session authenticate failure on reopen', () => {
       }
     })
     const replaced = await result
-    expect(calls).toEqual(['authenticate', 'session/resume', 'authenticate', 'session/new'])
+    expect(calls).toEqual(['session/resume', 'session/new'])
     expect(replaced.link).toMatchObject({
       origin: 'created',
       handle: { nativeId: 'replacement-conv' },
@@ -571,25 +547,10 @@ describe('pre-session authenticate failure on reopen', () => {
     })
   })
 
-  it('clears stale signedOut Antigravity auth state once a Google-login session handshake succeeds', async () => {
-    antigravityChatSignIn.set({ auth: 'signedOut', flow: null })
-    try {
-      const opened = await reopenAntigravityWithApiKey({
-        antigravityChatAuth: { method: 'oauth-personal' },
-        request: async () => ({ models: listedModels })
-      })
-      await opened.result
-      expect(antigravityChatSignIn.get().value).toEqual({ auth: 'signedIn', flow: null })
-    } finally {
-      noteAgyLoginChanged()
-      antigravityChatSignIn.set({ auth: 'unknown', flow: null })
-    }
-  })
-
   it('commits staged session migration only after session/resume succeeds, and discards on replacement takeovers', async () => {
     const commitFailed = vi.fn(async () => undefined)
     const discardFailed = vi.fn(async () => undefined)
-    const failed = await reopenAntigravityWithApiKey({
+    const failed = await reopenWithLegacyAgySettings({
       commitSessionMigration: commitFailed,
       discardSessionMigration: discardFailed,
       request: async (method) => {
@@ -607,7 +568,7 @@ describe('pre-session authenticate failure on reopen', () => {
 
     const commitMcp = vi.fn(async () => undefined)
     const discardMcp = vi.fn(async () => undefined)
-    const preResumeReplace = await reopenAntigravityWithApiKey({
+    const preResumeReplace = await reopenWithLegacyAgySettings({
       cursor: '{"v":1,"auth":"gemini-api-key"}',
       commitSessionMigration: commitMcp,
       discardSessionMigration: discardMcp,
@@ -620,7 +581,7 @@ describe('pre-session authenticate failure on reopen', () => {
 
     const commitPoisoned = vi.fn(async () => undefined)
     const discardPoisoned = vi.fn(async () => undefined)
-    const poisonedReplace = await reopenAntigravityWithApiKey({
+    const poisonedReplace = await reopenWithLegacyAgySettings({
       poisoned: new Set(['saved-conv-1']),
       commitSessionMigration: commitPoisoned,
       discardSessionMigration: discardPoisoned,
@@ -633,7 +594,7 @@ describe('pre-session authenticate failure on reopen', () => {
 
     const commitOk = vi.fn(async () => undefined)
     const discardOk = vi.fn(async () => undefined)
-    const ok = await reopenAntigravityWithApiKey({
+    const ok = await reopenWithLegacyAgySettings({
       commitSessionMigration: commitOk,
       discardSessionMigration: discardOk,
       request: async () => ({ models: listedModels })
@@ -644,7 +605,7 @@ describe('pre-session authenticate failure on reopen', () => {
 
     const commitKept = vi.fn(async () => undefined)
     const discardKept = vi.fn(async () => undefined)
-    const kept = await reopenAntigravityWithApiKey({
+    const kept = await reopenWithLegacyAgySettings({
       kept: true,
       commitSessionMigration: commitKept,
       discardSessionMigration: discardKept,
@@ -657,7 +618,7 @@ describe('pre-session authenticate failure on reopen', () => {
     // Cancellation during acpReopenTakeover's awaited mayBeUnsaved() must not discard staged files.
     let cancelled = false
     const discardCancelled = vi.fn(async () => undefined)
-    const cancelledTakeover = await reopenAntigravityWithApiKey({
+    const cancelledTakeover = await reopenWithLegacyAgySettings({
       discardSessionMigration: discardCancelled,
       abandoned: () => cancelled,
       mayBeUnsaved: async () => {

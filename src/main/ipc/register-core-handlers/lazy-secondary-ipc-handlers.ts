@@ -48,32 +48,10 @@ export const TERMINAL_RENDER_DESYNC_EVIDENCE_IPC_CHANNELS = [
   'terminal:writeRenderDesyncEvidence'
 ] as const
 
-export const BROWSER_SERVER_DOWNLOAD_COPY_IPC_CHANNELS = [
-  'browser:copyServerDownload',
-  'browser:cancelServerDownloadCopy'
-] as const
-
 export const MEMORY_IPC_CHANNELS = [
   'memory:getSnapshot',
   'memory:readPerfNoticeSignals',
-  'memory:countHiddenBrowserPages',
   'memory:resourceWindowVisible'
-] as const
-
-export const GOOGLE_SETUP_IPC_CHANNELS = [
-  'googleSetup:pickClientFile',
-  'googleSetup:saveAppFile',
-  'googleSetup:watchDownloads',
-  'googleSetup:stopWatchingDownloads',
-  'googleSetup:findDownloadedKey'
-] as const
-
-export const SLACK_HAND_OFF_IPC_CHANNELS = ['slackHandOff:redeem'] as const
-
-export const AVATAR_GENERATION_IPC_CHANNELS = [
-  'avatarGeneration:capability',
-  'avatarGeneration:generate',
-  'avatarGeneration:cancel'
 ] as const
 
 export function registerLazySecondaryIpcHandlers(
@@ -123,26 +101,8 @@ export function registerLazySecondaryIpcHandlers(
       await import('../terminal-views/terminal-render-desync-evidence')
     registerTerminalRenderDesyncEvidenceHandler(ipc)
   })
-  registerLazyIpcHandleGroup(BROWSER_SERVER_DOWNLOAD_COPY_IPC_CHANNELS, async (ipc) => {
-    const { registerBrowserServerDownloadCopyHandlers } =
-      await import('../browser/browser-server-download-copy-ipc')
-    registerBrowserServerDownloadCopyHandlers(ipc)
-  })
   registerLazyIpcHandleGroup(MEMORY_IPC_CHANNELS, async (ipc) => {
     const { registerMemoryHandlers } = await import('../memory')
     registerMemoryHandlers(store, ipc)
-  })
-  registerLazyIpcHandleGroup(GOOGLE_SETUP_IPC_CHANNELS, async (ipc) => {
-    const { registerGoogleSetupHandlers } = await import('../google-setup')
-    registerGoogleSetupHandlers(ipc)
-  })
-  registerLazyIpcHandleGroup(SLACK_HAND_OFF_IPC_CHANNELS, async (ipc) => {
-    const { registerSlackHandOffHandlers } = await import('../slack-hand-off')
-    registerSlackHandOffHandlers(() => runtime.getConnectorCloud(), ipc)
-  })
-  registerLazyIpcHandleGroup(AVATAR_GENERATION_IPC_CHANNELS, async (ipc) => {
-    const { registerAvatarGenerationHandlers } =
-      await import('../../avatar-generation/avatar-generation-ipc')
-    registerAvatarGenerationHandlers(() => runtime.getCommitMessageAgentEnvironmentResolvers(), ipc)
   })
 }

@@ -10,7 +10,6 @@ declare const __ORCA_BUNDLED_AOT_WORKERS__: boolean | undefined
 
 /** Repo-relative `.js` paths bundled into desktop `orca-runtime` beside `Bun.main`. */
 export const BUNDLED_BUN_AOT_WORKER_ENTRIES: Readonly<Record<string, string>> = {
-  'usage-scan-worker-entry.js': 'src/main/usage/scan-worker/usage-scan-worker-entry.js',
   'session-search-worker-entry.js':
     'src/main/ai-vault-search/worker/session-search-worker-entry.js',
   'foreign-sqlite-reader-entry.js':

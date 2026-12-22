@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { isAppSilencedByMacosFocus, type MacosFocusStorePaths } from './macos-focus-state'
 
-const ORCA = 'com.stablyai.orca'
+const ORCA = 'dev.yueban.ide'
 const WORK = 'com.apple.focus.work'
 const PERSONAL = 'com.apple.focus.personal'
 

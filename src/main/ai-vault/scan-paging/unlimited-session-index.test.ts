@@ -14,9 +14,7 @@ import {
   withSessionParseCacheDatabase
 } from '../parse-cache/session-parse-cache-persistence'
 import { resetSessionParseCacheForTests } from '../parse-cache/session-parse-cache-store'
-import { inSessionParseFileLane } from '../parse-cache/session-parse-file-lane'
 import { parseAgentSessionFileCached } from '../parse-cache/session-scanner-parse-cache'
-import { trackAiVaultScanProgress } from '../scan-lifecycle/ai-vault-scan-progress'
 import { CodexCompactListing } from './codex-compact-listing'
 import { UnlimitedSessionIndex } from './unlimited-session-index'
 import { historySession } from '../structured-sessions/structured-session-ownership.test-support'
@@ -35,7 +33,7 @@ it('pages an Unlimited list identical to the whole list across batch-split alias
   const primaryHome = join(root, 'codex-home')
   const primary = join(primaryHome, 'sessions')
   const managed = join(root, 'managed', 'codex-runtime-home', 'home', 'sessions')
-  const shared = join(root, 'pi-omp')
+  const shared = join(root, 'claude-projects')
   for (let index = 0; index < 700; index++) {
     const at = new Date(Date.UTC(2026, 4, 1, 0, index)).toISOString()
     const id = `019f0000-1111-7222-8333-${String(index).padStart(12, '0')}`
@@ -126,27 +124,15 @@ it('pages an Unlimited list identical to the whole list across batch-split alias
   for (let index = 0; index < 600; index++) {
     const at = new Date(Date.UTC(2026, 4, 2, 0, index)).toISOString()
     const id = `cccccccc-dddd-4eee-8fff-${String(index).padStart(12, '0')}`
-    await writeJsonlFile(
-      join(
-        shared,
-        `--repo--${index}--`,
-        index % 2 ? `${at.replace(/:/g, '-')}_${id}.jsonl` : `${id}.jsonl`
-      ),
-      index % 2
-        ? [
-            { type: 'session', version: 3, id, cwd: '/repo/app', title: 't', timestamp: at },
-            { type: 'model_change', model: 'gpt-5.4-mini', timestamp: at },
-            {
-              type: 'message',
-              message: { role: 'user', content: [{ type: 'text', text: `omp ${index}` }] },
-              timestamp: at
-            }
-          ]
-        : [
-            { type: 'session', id, cwd: '/repo/app', timestamp: at },
-            { type: 'message', message: { role: 'user', content: `pi ${index}` }, timestamp: at }
-          ]
-    )
+    await writeJsonlFile(join(shared, `-repo-${index}`, `${id}.jsonl`), [
+      {
+        type: 'user',
+        sessionId: id,
+        cwd: '/repo/app',
+        timestamp: at,
+        message: { role: 'user', content: `claude ${index}` }
+      }
+    ])
   }
   initSessionParseCachePersistence({
     filePath: join(root, 'cache', 'cache.json'),
@@ -157,8 +143,7 @@ it('pages an Unlimited list identical to the whole list across batch-split alias
     codexSessionsDir: primary,
     defaultCodexHomeDir: primaryHome,
     additionalCodexSessionsDirs: [managed, ...accounts],
-    piSessionsDir: shared,
-    ompSessionsDir: shared,
+    claudeProjectsDir: shared,
     unlimited: true
   }
 
@@ -265,17 +250,22 @@ it('keeps the candidate choice for Codex copies that land in different batches',
   expect(rows.map((row) => row.filePath)).toEqual([readableA.filePath])
 })
 
-// A concurrent search parse can claim the bare path as OMP while Unlimited waits for the same lane as Pi.
-it('pages the Pi row when concurrent search stores the bare-path OMP row first', async () => {
-  root = await mkdtemp(join(tmpdir(), 'orca-unlimited-pi-omp-race-'))
-  const ompRoot = join(root, 'omp')
-  const piRoot = join(ompRoot, 'pi')
+it('reparses a Claude transcript whose unchanged path is cached by a legacy reader', async () => {
+  root = await mkdtemp(join(tmpdir(), 'yueban-unlimited-history-race-'))
+  const claudeRoot = join(root, 'claude')
   const sessionId = 'dddddddd-eeee-4fff-8000-000000000001'
   const at = '2026-05-05T00:00:00.000Z'
-  const filePath = join(piRoot, '--repo--app--', `${sessionId}.jsonl`)
+  const filePath = join(claudeRoot, '-repo-app', `${sessionId}.jsonl`)
   await writeJsonlFile(filePath, [
     { type: 'session', version: 3, id: sessionId, cwd: '/repo/app', timestamp: at },
-    { type: 'message', message: { role: 'user', content: 'pi race prompt' }, timestamp: at }
+    { type: 'message', message: { role: 'user', content: 'legacy' }, timestamp: at },
+    {
+      type: 'user',
+      sessionId,
+      cwd: '/repo/app',
+      timestamp: at,
+      message: { role: 'user', content: 'Claude prompt' }
+    }
   ])
   initSessionParseCachePersistence({
     filePath: join(root, 'cache', 'cache.json'),
@@ -290,53 +280,23 @@ it('pages the Pi row when concurrent search stores the bare-path OMP row first',
     sidecar: 'none' as const
   }
 
-  let releaseLane!: () => void
-  const laneGate = new Promise<void>((resolve) => {
-    releaseLane = resolve
+  const legacy = await parseAgentSessionFileCached({ agent: 'omp', file, codexHome: null }, 'linux')
+  expect(legacy?.agent).toBe('omp')
+  const paged = await scanAiVaultSessionsPaged({
+    ...isolatedScanRoots(root),
+    platform: 'linux',
+    claudeProjectsDir: claudeRoot,
+    unlimited: true
   })
-  let readingStarted!: () => void
-  const enteredReading = new Promise<void>((resolve) => {
-    readingStarted = resolve
-  })
-  const controller = new AbortController()
-  const stopProgress = trackAiVaultScanProgress(controller.signal, (work) => {
-    if (work.stage === 'reading') {
-      readingStarted()
-    }
-  })
-  try {
-    const laneHolder = inSessionParseFileLane(filePath, () => laneGate)
-    const searchOmp = parseAgentSessionFileCached({ agent: 'omp', file, codexHome: null }, 'linux')
-    const pagedPromise = scanAiVaultSessionsPaged({
-      ...isolatedScanRoots(root),
-      platform: 'linux',
-      signal: controller.signal,
-      ompSessionsDir: ompRoot,
-      piSessionsDir: piRoot,
-      unlimited: true
-    })
-
-    // Wait for discovery to enter the reading phase, then yield so the Pi scan queues on the lane.
-    await enteredReading
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    releaseLane()
-    await laneHolder
-    const ompRow = await searchOmp
-    expect(ompRow?.agent).toBe('omp')
-
-    const paged = await pagedPromise
-    expect(Boolean(paged.pages)).toBe(true)
-    const rows: AiVaultSession[] = []
-    for await (const page of paged.pages?.(200) ?? []) {
-      rows.push(...page)
-    }
-    expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({
-      agent: 'pi',
-      id: `local:pi:${sessionId}:${filePath}`,
-      resumeCommand: `cd '/repo/app' && pi --session '${sessionId}'`
-    })
-  } finally {
-    stopProgress()
+  expect(Boolean(paged.pages)).toBe(true)
+  const rows: AiVaultSession[] = []
+  for await (const page of paged.pages?.(200) ?? []) {
+    rows.push(...page)
   }
+  expect(rows).toHaveLength(1)
+  expect(rows[0]).toMatchObject({
+    agent: 'claude',
+    sessionId,
+    filePath
+  })
 })

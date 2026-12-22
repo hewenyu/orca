@@ -20,7 +20,7 @@ import { readMcpAppDocument, type McpAppRow } from './mcp-app-requests'
 
 let appVersion: Promise<string> | null = null
 function readAppVersion(): Promise<string> {
-  appVersion ??= Promise.resolve(window.api?.updater?.getVersion?.())
+  appVersion ??= Promise.resolve(window.api?.app?.getVersion?.())
     .then((version) => (typeof version === 'string' && version.trim() ? version.trim() : 'unknown'))
     .catch(() => 'unknown')
   return appVersion

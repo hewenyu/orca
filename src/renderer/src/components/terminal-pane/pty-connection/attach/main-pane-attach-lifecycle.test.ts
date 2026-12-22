@@ -178,7 +178,6 @@ function makeRestartHarness(transportPtyId: string | null) {
   const panePtyBindingsRef = { current: new Map<number, { dispose: () => void }>() }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: harness provides the exact controller callbacks handleRestartPane invokes.
   const { handleRestartPane } = createPaneProcessRestart({
-    clearCodexRestartNotice: () => {},
     clearExitedPanePtyLayoutBinding: () => {},
     clearRuntimePaneTitle: () => {},
     clearTabPtyId: () => {},

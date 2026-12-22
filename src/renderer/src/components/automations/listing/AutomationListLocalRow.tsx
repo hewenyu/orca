@@ -1,9 +1,7 @@
 import { automationCadenceLabel, automationNextRunDisplay } from '../details/automation-when-label'
 import { useBots } from '@/lib/bot-catalog'
-import { automationWebhookUrlCopy } from '@/components/bots/webhooks/automation-webhook-url'
 import { automationTargetLabel } from '../authoring/automation-bot-target-label'
 import { automationAgentLabel, runsOnChatAgent } from '../authoring/automation-bot-runs-in-chat'
-import { AutomationWontFireMark } from '../details/AutomationWontFireNote'
 import {
   capturedAutomationOwner,
   type AutomationCapturedOwner,
@@ -12,7 +10,6 @@ import {
 import type { RuntimeEnvironmentSshBucket } from '../../../store/slices/ssh/runtime-environment-ssh'
 import React from 'react'
 import {
-  Link,
   MessageSquare,
   MoreHorizontal,
   Pause,
@@ -53,7 +50,6 @@ import { AutomationListLastRunCell } from './AutomationListLastRunCell'
 import { formatAutomationDateTime } from '../automation-page-parts'
 import { getAutomationTargetAvailability } from '../hosts/automation-target-availability'
 import { automationProjectName, type AutomationListRow } from './automation-list-row-identity'
-import { formatAutomationUsageSummary } from '../runs/automation-usage-model'
 import { automationsTableGridClass } from './automations-table-layout'
 import { automationRowHostLabel } from './automation-list-host'
 import {
@@ -170,7 +166,7 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
   const onChatAgent = runsOnChatAgent(automation)
   const agentLabel = automationAgentLabel(automation)
   const hostLabel = automationRowHostLabel(row, automationRepo, hostLabelById)
-  const agentTooltipLabel = `${agentLabel} · ${hostLabel} · ${formatAutomationUsageSummary(row.usageSummary ?? undefined, t, intlLocale)}`
+  const agentTooltipLabel = `${agentLabel} · ${hostLabel}`
   const canRunNow = automationRunAvailability.canRunNow && allows(row, 'run')
   const lastRun = lastRunByAutomationId.get(automation.id)
   // Use the projected newest retained run when history is absent; the list does not download history.
@@ -181,9 +177,6 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
   const setupReview = pendingAutomationSetupReviewFromSummary(automation, row.usageSummary)
   const reviewContent = onReviewSetup && allows(row, 'save') ? setupReview?.content : null
   const reviewSetupLabel = t('automations.setupTrust.reviewAction', 'Review setup')
-
-  const copyUrl = automationWebhookUrlCopy(automation, bots)
-  const copyUrlLabel = t('bots.webhooks.copyUrl', 'Copy URL')
 
   const dropdownRunItem = (
     <DropdownMenuItem
@@ -223,9 +216,6 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
         label={t('auto.components.automations.AutomationsPage.f4612e3f78', 'Edit')}
         onSelect={() => onEdit(row)}
       />
-      {copyUrl ? (
-        <MenuItem icon={<Link className="size-3.5" />} label={copyUrlLabel} onSelect={copyUrl} />
-      ) : null}
       <MenuItem
         disabled={!allows(row, 'toggle')}
         icon={automation.enabled ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
@@ -300,7 +290,6 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
             </Tooltip>
             <span className="flex min-w-0 flex-col">
               <span className="min-w-0 truncate font-medium">{automation.name}</span>
-              <AutomationWontFireMark automation={automation} bots={bots} />
               <span
                 className="min-w-0 truncate text-xs text-muted-foreground"
                 title={scheduleLabel}
@@ -354,12 +343,6 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
                 <Pencil className="size-3.5" />
                 {t('auto.components.automations.AutomationsPage.f4612e3f78', 'Edit')}
               </DropdownMenuItem>
-              {copyUrl ? (
-                <DropdownMenuItem onSelect={copyUrl}>
-                  <Link className="size-3.5" />
-                  {copyUrlLabel}
-                </DropdownMenuItem>
-              ) : null}
               <DropdownMenuItem disabled={!allows(row, 'toggle')} onSelect={() => onToggle(row)}>
                 {automation.enabled ? (
                   <Pause className="size-3.5" />

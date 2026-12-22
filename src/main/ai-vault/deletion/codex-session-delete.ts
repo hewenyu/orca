@@ -1,35 +1,22 @@
-import { lstat, readFile, realpath } from 'node:fs/promises'
-import { isAbsolute, join, posix, resolve, win32 } from 'node:path'
+import { join, posix, resolve, win32 } from 'node:path'
 import type { AiVaultDeleteSessionResult } from '../../../shared/ai-vault/contracts/ai-vault-session-deletion'
-import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
 import {
   LOCAL_EXECUTION_HOST_ID,
   normalizeExecutionHostId,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
-import {
-  isPathInsideOrEqual,
-  normalizeRuntimePathForComparison
-} from '../../../shared/file-access/cross-platform-path'
+import { isPathInsideOrEqual } from '../../../shared/file-access/cross-platform-path'
 import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
 import { configuredAdditionalCodexHomePaths } from '../discovery/ai-vault-scan-roots'
 import { listHostCodexRolloutHomeSources } from '../../codex/history/cleanup/codex-host-rollout-homes'
 import { codexRolloutThreadId } from '../../codex/history/cleanup/codex-rollout-names'
 import { hasCodexWriterLock } from '../../codex/history/cleanup/codex-rollout-writer-lock'
 import {
-  LINKED_MANAGED_HOME_MARKER,
-  MANAGED_HOME_MARKER,
-  type CodexAccountHomeCandidate
-} from '../../codex-accounts/managed-homes/host-codex-managed-home-ownership'
-import { getSystemCodexHomePath } from '../../codex/configuration/homes/codex-home-paths'
-import { WSL_CODEX_RUNTIME_HOME_SEGMENTS } from '../../pty/shell-startup/codex-home-wsl-env'
-import {
   CODEX_DELETE_SESSION_ID_PATTERN,
   deleteCodexSessionWithCli
 } from './session-delete-command'
 
 const ROLLOUT_FILE = /^rollout-.+\.jsonl(?:\.zst)?$/i
-const WSL_CODEX_HOME_SEGMENTS = [['.codex'], WSL_CODEX_RUNTIME_HOME_SEGMENTS] as const
 
 export type CodexHostSessionDeleteArgs = {
   filePath: string
@@ -100,80 +87,9 @@ async function resolveCodexDeleteTarget(
     )
   }
   const resolvedPath = resolve(filePath)
-  const homes = await listHostCodexDeleteHomesAsync()
+  const homes = listHostCodexRolloutHomeSources({})
   const homePath = codexHomeContainingFile(homes, resolvedPath)
   return homePath ? { homePath } : null
-}
-
-async function listHostCodexDeleteHomesAsync(): Promise<string[]> {
-  const { homes, accounts } = await listHostCodexRolloutHomeSources({})
-  const ownedAccounts = await resolveOwnedAccountHomesAsync(accounts)
-  const seen = new Set<string>()
-  const unique: string[] = []
-  for (const home of [...homes, ...ownedAccounts, ...configuredAdditionalCodexHomePaths()]) {
-    if (!home || !isAbsolute(home) || parseWslUncPath(home)) {
-      continue
-    }
-    const key = normalizeRuntimePathForComparison(home)
-    if (!seen.has(key)) {
-      seen.add(key)
-      unique.push(home)
-    }
-  }
-  return unique
-}
-
-async function resolveOwnedAccountHomesAsync(
-  candidates: readonly CodexAccountHomeCandidate[]
-): Promise<string[]> {
-  const systemHome = await realpath(resolve(getSystemCodexHomePath())).catch(() =>
-    resolve(getSystemCodexHomePath())
-  )
-  const verified = await Promise.all(
-    candidates.map(({ accountsRoot, accountId }) =>
-      verifyOwnedManagedHomeAsync(accountsRoot, accountId, systemHome)
-    )
-  )
-  return verified.filter((home): home is string => home !== null)
-}
-
-async function verifyOwnedManagedHomeAsync(
-  accountsRoot: string,
-  accountId: string,
-  canonicalSystemHome: string
-): Promise<string | null> {
-  const resolvedRoot = resolve(accountsRoot)
-  const candidateHome = resolve(join(resolvedRoot, accountId, 'home'))
-  const [canonicalRoot, canonicalHome] = await Promise.all([
-    realpath(resolvedRoot).catch(() => null),
-    realpath(candidateHome).catch(() => null)
-  ])
-  if (!canonicalRoot || !canonicalHome) {
-    return null
-  }
-  if (
-    canonicalHome === canonicalRoot ||
-    !isPathInsideOrEqual(canonicalRoot, canonicalHome) ||
-    isPathInsideOrEqual(canonicalSystemHome, canonicalHome)
-  ) {
-    return null
-  }
-  for (const markerName of [MANAGED_HOME_MARKER, LINKED_MANAGED_HOME_MARKER]) {
-    const markerPath = join(canonicalHome, markerName)
-    try {
-      const stats = await lstat(markerPath)
-      if (!stats.isFile()) {
-        return null
-      }
-      const contents = await readFile(markerPath, 'utf-8')
-      return contents.trim() === accountId ? canonicalHome : null
-    } catch (error) {
-      if (!isDefinitiveAbsence(error)) {
-        return null
-      }
-    }
-  }
-  return null
 }
 
 function additionalWslCodexTarget(
@@ -208,11 +124,9 @@ export function wslCodexDeleteTarget(
       continue
     }
     const baseLinuxHome = posix.normalize(parsed.linuxPath)
-    for (const segments of WSL_CODEX_HOME_SEGMENTS) {
-      const homePath = posix.join(baseLinuxHome, ...segments)
-      if (isRolloutUnderWslHome(homePath, normalizedFile)) {
-        return { homePath, wslDistro: distro, wslHomePath: win32.join(homeDir, ...segments) }
-      }
+    const homePath = posix.join(baseLinuxHome, '.codex')
+    if (isRolloutUnderWslHome(homePath, normalizedFile)) {
+      return { homePath, wslDistro: distro, wslHomePath: win32.join(homeDir, '.codex') }
     }
   }
   return null

@@ -3,14 +3,8 @@ import { applyDocumentTheme } from '@/app-shell/appearance/document-theme'
 import { resolvePaintedTheme } from '@/app-shell/appearance/terminal-app-theme'
 import { useSettingsNavigationMetadata } from '@/components/settings/navigation/useSettingsNavigationMetadata'
 import type { SettingsNavInstallStatus } from '@/components/settings/navigation/settings-navigation-types'
-import {
-  COMPUTER_USE_SKILL_NAME,
-  ORCHESTRATION_SKILL_NAME
-} from '@/lib/skills/installation/agent-feature-skill-names'
-import {
-  getAgentSkillNavInstallStatus,
-  getLinearAgentSkillNavInstallStatus
-} from '@/components/settings/navigation/agent-skill-nav-install-status'
+import { COMPUTER_USE_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
+import { getAgentSkillNavInstallStatus } from '@/components/settings/navigation/agent-skill-nav-install-status'
 import { getProjectHostSetupProjectionFromState } from '../../../store/projects/project-host-setup-selector'
 import {
   getSettingsSectionSearchEntries,
@@ -69,39 +63,11 @@ export function useSettingsNavigationModel(
     true,
     model.optInOnlyExperimentRows
   )
-  const { installed: orchestrationSkillInstalled, loading: orchestrationSkillLoading } =
-    model.orchestrationSkill
-  const {
-    installed: linearSkillInstalled,
-    loading: linearSkillLoading,
-    skills: linearSkills
-  } = model.linearSkill
   const { installed: computerUseSkillInstalled, loading: computerUseSkillLoading } =
     model.computerUseSkill
   const capabilityInstallStatusBySectionId = useMemo(() => {
     const applicableSkillPlan = model.skillFreshnessApplies ? model.skillPlan : null
-    const next = new Map<string, SettingsNavInstallStatus>([
-      [
-        'orchestration',
-        getAgentSkillNavInstallStatus({
-          name: ORCHESTRATION_SKILL_NAME,
-          installed: orchestrationSkillInstalled,
-          loading: orchestrationSkillLoading,
-          plan: applicableSkillPlan
-        })
-      ]
-    ])
-    if (model.linearConnected) {
-      next.set(
-        'linear',
-        getLinearAgentSkillNavInstallStatus({
-          skills: linearSkills,
-          installed: linearSkillInstalled,
-          loading: linearSkillLoading,
-          plan: applicableSkillPlan
-        })
-      )
-    }
+    const next = new Map<string, SettingsNavInstallStatus>()
     if (model.showDesktopOnlySettings) {
       next.set(
         'computer-use',
@@ -127,18 +93,12 @@ export function useSettingsNavigationModel(
   }, [
     computerUseSkillInstalled,
     computerUseSkillLoading,
-    linearSkillInstalled,
-    linearSkillLoading,
-    linearSkills,
-    model.linearConnected,
     model.modelStates,
     model.settings,
     model.showDesktopOnlySettings,
     model.skillFreshnessApplies,
     model.skillPlan,
-    model.voiceModelStatesLoading,
-    orchestrationSkillInstalled,
-    orchestrationSkillLoading
+    model.voiceModelStatesLoading
   ])
   const navSections = useMemo(
     () =>

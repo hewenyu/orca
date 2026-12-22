@@ -1,3 +1,4 @@
+import { isLocalAgent } from '../../../../shared/agent-launch/catalog/local-agents'
 import { access, constants } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import {
@@ -120,6 +121,9 @@ export async function orcaJournalDiscoveries(
     discovery.antigravityConversationIds ? [discovery.antigravityConversationIds] : []
   )
   const rows = rawRows.filter((row) => {
+    if (!isLocalAgent(row.agent)) {
+      return false
+    }
     const matchesScope = inScope ? inScope(row.cwd, dbPath) : false
     if (scopeOnly && !matchesScope) {
       return false

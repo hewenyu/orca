@@ -98,8 +98,6 @@ export function createFolderWorkspaceDeleteAction(
       if (!selectFolderWorkspaces(get()).some((workspace) => workspace.id === folderWorkspaceId)) {
         // Folder/worktree browser registry keys coincide; retire Chromium guests before renderer cleanup.
         await Promise.resolve(get().shutdownWorktreeBrowsers(workspaceKey))
-        // Why here too: a server-hosted folder's local pages use this desktop's profile, which the server can't reach.
-        void get().deleteManagedBrowserSessionProfile({ kind: 'worktree', id: workspaceKey })
         get().purgeWorktreeTerminalState([workspaceKey])
         forgetNativeChatCliForkOriginsForWorktree(workspaceKey)
         chatDrafts.deleteWorkspaceChatDrafts(chatDraftKeys)

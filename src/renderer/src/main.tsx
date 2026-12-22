@@ -22,10 +22,6 @@ import { I18nProvider } from './i18n/I18nProvider'
 import { useTranslate } from './i18n/use-translate'
 import { getOrCreateRendererRoot } from './app-shell/startup/react-renderer-root'
 import { isBotWindow } from './lib/workspace/ownership/window-ownership-client'
-import { SkillWarningPreviewLauncher } from './components/skills/installation/preview/SkillWarningPreviewLauncher'
-import { installBrowserClientPageRenderer } from './components/browser-pane/host-guest/client-pages/browser-client-page-renderer-installation'
-import { registerBrowserClientPageGuestMessageHandler } from './components/browser-pane/host-guest/client-pages/browser-client-page-retained-elements'
-import { handleGuestWindowCloseMessage } from './components/browser-pane/host-guest/lifecycle/browser-page-window-close'
 import { installOsFileDropCancellationGuard } from './lib/files/drop/os-file-drop-cancellation-guard'
 import { installBodyOverlayAttributes } from './lib/overlay-interaction/body-overlay-attributes'
 import { applyWindowMaterialToDocument } from './app-shell/appearance/window-material-runtime'
@@ -46,7 +42,6 @@ import.meta.hot?.dispose(disposeRelayedWslHostStatuses)
 installAppKeyboardRouter()
 installOwnerNoticeSound()
 installAutomationHostDiagnostic()
-// Track from startup: a browser page can take focus before the lazy terminal chunk mounts.
 trackPageFocusLossForTerminalIme()
 trackWindowMoveTerminalFocusRelease()
 
@@ -56,9 +51,6 @@ applyDocumentTheme(cachedPluginTheme?.base ?? 'system', { disableTransitions: fa
 if (cachedPluginTheme) {
   applyCachedPluginAppTheme(cachedPluginTheme)
 }
-registerBrowserClientPageGuestMessageHandler(handleGuestWindowCloseMessage)
-const browserClientPageRenderer = installBrowserClientPageRenderer()
-import.meta.hot?.dispose(() => browserClientPageRenderer?.dispose())
 
 const rootElement = document.getElementById('root')
 if (!rootElement) {
@@ -72,14 +64,13 @@ function RendererRoot(): React.JSX.Element {
     <RecoverableRenderErrorBoundary
       boundaryId="app.root"
       surface="app-root"
-      title={t('app.recoverableError.rootTitle', 'Orca hit a renderer error.')}
+      title={t('app.recoverableError.rootTitle', 'Yueban IDE hit a renderer error.')}
       description={t(
         'app.recoverableError.rootDescription',
-        'The app shell could not finish rendering. Retry to remount it, or relaunch Orca if the error persists.'
+        'The app shell could not finish rendering. Retry to remount it, or relaunch Yueban IDE if the error persists.'
       )}
     >
       <App />
-      <SkillWarningPreviewLauncher />
     </RecoverableRenderErrorBoundary>
   )
 }

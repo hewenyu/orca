@@ -109,7 +109,7 @@ function refreshStalePosixDevShim(content, launcherPath) {
 }
 
 export function ensurePosixDevCliReplayShim({ repoRoot, userDataPath, electronExecutable }) {
-  const shimPath = path.resolve(userDataPath, 'cli', 'bin', 'orca-dev')
+  const shimPath = path.resolve(userDataPath, 'cli', 'bin', 'yueban-dev')
   if (!existsSync(shimPath)) {
     mkdirSync(path.dirname(shimPath), { recursive: true })
     const content = buildPosixDevCliWrapper({
@@ -146,14 +146,14 @@ export function prepareDevCliTerminalWrappers({
   if (platform === 'win32') {
     const wrapperContent = `@echo off\r\nset "ORCA_USER_DATA_PATH=${escapeWindowsBatchValue(userDataPath)}"\r\nset "ORCA_DEV_CLI_INVOCATION=1"\r\nset "ORCA_APP_EXECUTABLE=${escapeWindowsBatchValue(electronExecutable)}"\r\nset "ORCA_APP_EXECUTABLE_NEEDS_APP_ROOT=1"\r\nnode "${escapeWindowsBatchValue(cliPath)}" %*\r\n`
     for (const targetDir of targetDirs) {
-      for (const commandName of ['orca-dev.cmd', 'orca.cmd']) {
+      for (const commandName of ['yueban-dev.cmd', 'yueban.cmd']) {
         writeFileSync(path.join(targetDir, commandName), wrapperContent, 'utf8')
       }
     }
   } else {
     for (const targetDir of targetDirs) {
       const isProfilePinnedDir = targetDir === userDataBinDir
-      for (const commandName of ['orca-dev', 'orca']) {
+      for (const commandName of ['yueban-dev', 'yueban']) {
         const wrapperPath = path.resolve(targetDir, commandName)
         const wrapperContent = buildPosixDevCliWrapper({
           userDataPath,

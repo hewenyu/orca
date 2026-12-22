@@ -25,7 +25,6 @@ import type { GitExecOptions } from '../git-exec-options'
 import { argsLookIdempotent } from './gh-idempotency'
 import { GhExecutableAbsenceBatch } from './gh-executable-absence-batch'
 import { applyGhHostToArgs, explicitGhHostname, explicitGhRepoHostname } from './gh-host-args'
-import { isGhBoundAccountError, resolveBoundGhExecEnv } from './gh-bound-account-env'
 import {
   assertGhCallActive,
   createGhLogicalLifetime,
@@ -48,8 +47,6 @@ export type GhExecOptions = Omit<GitExecOptions, 'cwd' | 'stdin'> & {
   idempotent?: boolean
   // Pin API/repo shorthand to its host, including GHES, and scope rate-limit state there.
   host?: string
-  /** Per-project account binding; the runner resolves and injects a child-only token. */
-  ghAccount?: { host: string; user: string }
 }
 
 function nonInteractiveGhEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
@@ -83,8 +80,7 @@ function ghRateLimitScope(
     options.env?.GH_HOST ??
     process.env.GH_HOST ??
     'github.com'
-  const accountUser = args[0] === 'auth' ? undefined : options.ghAccount?.user
-  return ghRateLimitScopeKey(runtime, host, accountUser)
+  return ghRateLimitScopeKey(runtime, host)
 }
 
 function assertGhRateLimitScopeAvailable(
@@ -125,57 +121,18 @@ export async function ghExecFileWithScopeAsync(
 ): Promise<{ stdout: string; stderr: string; rateLimitScope: string }> {
   // Why: retry safety must reflect the original call even when fallbacks replace the resolved command.
   const idempotent = options.idempotent ?? argsLookIdempotent(args)
-  // Legacy bound calls may omit host; pin it before selecting token variables or qualifying argv.
-  if (options.ghAccount && !options.host?.trim() && args[0] !== 'auth') {
-    options = { ...options, host: options.ghAccount.host.trim().toLowerCase() }
-  }
   args = applyGhHostToArgs(args, options.host)
   let resolved = await resolveCommandAsync('gh', args, options.cwd, options.wslDistro, {
     env: options.env
   })
-  // Skip blocked API buckets; exempt reset probes and local token reads, and isolate host/runtime quotas.
+  // Local commands can still run while GitHub is temporarily refusing requests.
   const rateLimitBucket = classifyGhRateLimitBucket(args)
   const rateLimitExempt = isGhRateLimitProbe(args) || isGhLocalOnlyCommand(args)
-  let boundEnv: NodeJS.ProcessEnv | undefined = options.env
-  let boundEnvResolvedKey: string | null = null
-  const boundEnvKeyFor = (command: ResolvedCommand): string =>
-    command.wsl ? `wsl:${command.wsl.distro}` : 'native'
-  // Preserve synchronous spawning for unbound calls so immediate aborts still have a child to kill.
-  const ensureBoundEnv = (hooks?: GhCaptureLifetimeHooks): Promise<void> | null => {
-    const key = boundEnvKeyFor(resolved)
-    if (boundEnvResolvedKey === key) {
-      return null
-    }
-    if (!options.ghAccount || args[0] === 'auth') {
-      boundEnv = options.env
-      boundEnvResolvedKey = key
-      return null
-    }
-    return resolveBoundGhExecEnv(options, resolved, args, hooks).then((env) => {
-      boundEnv = env
-      boundEnvResolvedKey = key
-    })
-  }
   const timeoutMs = options.timeout ?? defaultGhExecTimeoutMs(options.env)
   assertGhRateLimitScopeAvailable(args, options, resolved, rateLimitBucket, rateLimitExempt)
   let lastError: unknown
   let attemptedHostFallback = false
   let attemptedDefaultWslFallback = false
-  // A missing WSL gh can fail during token resolution; fall back and resolve credentials on the new host.
-  const tryHostFallbackAfterBoundResolveFailure = (error: unknown): boolean => {
-    if (attemptedHostFallback) {
-      return false
-    }
-    const { stderr } = extractExecError(error)
-    if (!canFallBackToHostGitHubCli('gh', args, resolved, stderr)) {
-      return false
-    }
-    resolved = resolveHostGitHubCli('gh', args)
-    attemptedHostFallback = true
-    boundEnvResolvedKey = null
-    assertGhRateLimitScopeAvailable(args, options, resolved, rateLimitBucket, rateLimitExempt)
-    return true
-  }
   for (let attempt = 0; attempt <= GH_RETRY_DELAYS_MS.length; attempt++) {
     const lifetime = lifetimeHooks ? createGhLogicalLifetime(lifetimeHooks) : null
     if (lifetime) {
@@ -185,18 +142,12 @@ export async function ghExecFileWithScopeAsync(
       if (lifetime) {
         assertGhCallActive(options.signal)
       }
-      const boundEnvReady = ensureBoundEnv(lifetime?.hooks)
-      if (boundEnvReady) {
-        await boundEnvReady
-        // Why: the breaker may have tripped while the token resolved.
-        assertGhRateLimitScopeAvailable(args, options, resolved, rateLimitBucket, rateLimitExempt)
-      }
       if (lifetime) {
         await lifetime.waitPending(options.signal)
       }
       const availability = GhExecutableAbsenceBatch.assertAvailable(
         resolved,
-        boundEnv ?? options.env ?? process.env
+        options.env ?? process.env
       )
       if (availability) {
         await availability
@@ -216,7 +167,7 @@ export async function ghExecFileWithScopeAsync(
               maxBuffer: options.maxBuffer,
               timeout: remainingMs,
               // WSLENV is not extended, so wsl.exe-routed gh keeps the distro's proxy like WSL terminals.
-              env: nonInteractiveGhEnv(withConfiguredProxyEnv(boundEnv ?? options.env)),
+              env: nonInteractiveGhEnv(withConfiguredProxyEnv(options.env)),
               signal: options.signal,
               stdin: options.stdin,
               // gh holds no mutation fence, so a lost worker ends its lifetime as a termination does.
@@ -230,7 +181,7 @@ export async function ghExecFileWithScopeAsync(
       if (lifetime) {
         await lifetime.waitPending(options.signal)
       }
-      GhExecutableAbsenceBatch.recordSuccess(resolved, boundEnv ?? options.env ?? process.env)
+      GhExecutableAbsenceBatch.recordSuccess(resolved, options.env ?? process.env)
       return {
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Capture decodes stdout with the requested string encoding above.
         stdout: stdout as string,
@@ -259,13 +210,6 @@ export async function ghExecFileWithScopeAsync(
         }
       }
       lastError = err
-      if (isGhBoundAccountError(err)) {
-        if (tryHostFallbackAfterBoundResolveFailure(err)) {
-          attempt = -1
-          continue
-        }
-        throw err
-      }
       const { stderr } = extractExecError(err)
       if (isGhPrimaryRateLimitStderr(stderr)) {
         notifyGhPrimaryRateLimit(rateLimitBucket, ghRateLimitScope(args, options, resolved))
@@ -283,8 +227,6 @@ export async function ghExecFileWithScopeAsync(
           // Global calls have no cwd to route WSL-only Windows installs.
           resolved = wslResolved
           attemptedDefaultWslFallback = true
-          // Resolve the token again on the new execution host.
-          boundEnvResolvedKey = null
           assertGhRateLimitScopeAvailable(args, options, resolved, rateLimitBucket, rateLimitExempt)
           attempt = -1
           continue
@@ -293,8 +235,6 @@ export async function ghExecFileWithScopeAsync(
       if (!attemptedHostFallback && canFallBackToHostGitHubCli('gh', args, resolved, stderr)) {
         resolved = resolveHostGitHubCli('gh', args)
         attemptedHostFallback = true
-        // Resolve the token again on the new execution host.
-        boundEnvResolvedKey = null
         assertGhRateLimitScopeAvailable(args, options, resolved, rateLimitBucket, rateLimitExempt)
         attempt = -1
         continue
@@ -310,11 +250,7 @@ export async function ghExecFileWithScopeAsync(
         await sleep(delayMs, options.signal)
         continue
       }
-      await GhExecutableAbsenceBatch.recordMissing(
-        resolved,
-        boundEnv ?? options.env ?? process.env,
-        err
-      )
+      await GhExecutableAbsenceBatch.recordMissing(resolved, options.env ?? process.env, err)
       throw err
     } finally {
       lifetime?.seal()

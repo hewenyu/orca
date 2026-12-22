@@ -168,7 +168,7 @@ describe('Task Folder Source Control on the workspace host', () => {
     renderPanel()
 
     await screen.findByText(
-      "Update Orca on Ubuntu-22.04 (and on the computer it's reached through) to see all of this Task Folder's repositories here"
+      "Update Yueban IDE on Ubuntu-22.04 (and on the computer it's reached through) to see all of this Task Folder's repositories here"
     )
     expect(screen.queryByText('Unknown method: git.taskFolderStatus')).toBeNull()
   })

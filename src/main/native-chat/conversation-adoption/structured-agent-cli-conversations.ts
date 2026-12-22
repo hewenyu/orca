@@ -13,16 +13,11 @@ import {
 } from '../../../shared/agent-launch/catalog/tui-agent-config'
 import { sessionIdFromFileName } from '../../ai-vault/parsing/session-scanner-accumulator'
 
-export type StructuredAgentTranscriptImportSettings = {
-  codexManagedAccounts?: readonly { managedHomePath: string }[]
-}
-
 export type StructuredAgentTranscriptImport = {
   /** Only native files can be read directly by a different agent. */
   readableContext: { kind: 'file' } | { kind: 'container' }
   /** First transcript hit wins; order preferred account homes first. */
   accountHomeCandidates: (input: {
-    settings: StructuredAgentTranscriptImportSettings
     selectedAccountHome: AgentSessionAccountHome
     providerSessionId?: string
     transcriptPath?: string
@@ -55,10 +50,7 @@ export function directoryTranscriptImport(directories: {
     accountHomePath: string
     launchEnv: NodeJS.ProcessEnv
   }) => string | null
-  accountHomeCandidates: (input: {
-    settings: StructuredAgentTranscriptImportSettings
-    selectedAccountHomePath: string
-  }) => string[]
+  accountHomeCandidates: (input: { selectedAccountHomePath: string }) => string[]
   /** Never derive fallback roots outside this store. */
   findTranscript: (input: {
     providerSessionId: string
@@ -80,10 +72,10 @@ export function directoryTranscriptImport(directories: {
     admitTranscriptPath: async ({ store, transcriptPath }) =>
       (await admitTranscriptPath(store, transcriptPath))?.path ?? null,
     ...(directories.handleNamesTranscript ? { handleNamesTranscript: true } : {}),
-    accountHomeCandidates: ({ settings, selectedAccountHome }) =>
+    accountHomeCandidates: ({ selectedAccountHome }) =>
       isLegacyAgentSessionAccountHome(selectedAccountHome)
         ? directories
-            .accountHomeCandidates({ settings, selectedAccountHomePath: selectedAccountHome.path })
+            .accountHomeCandidates({ selectedAccountHomePath: selectedAccountHome.path })
             .map((path) => path.trim())
             .filter((path) => path.length > 0)
             .map((path) => ({ variable: selectedAccountHome.variable, path }))

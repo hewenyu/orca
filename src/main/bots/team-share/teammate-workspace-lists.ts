@@ -102,7 +102,6 @@ const TEAMMATE_LISTS: Readonly<Record<string, ListScope>> = {
     after: (result, { has }) => keepRows(result, 'terminals', (row) => has(text(row.worktreeId))),
     limited: 'terminals'
   },
-  'browser.tabList': byWorktreeId('tabs'),
   'agent.list': byWorktreeId('agents'),
   'session.tabs.listAll': {
     after: (result, { has }) => keepRows(result, 'snapshots', (row) => has(text(row.worktree)))
@@ -118,16 +117,7 @@ export const TEAMMATE_HANDLER_FILTERED: ReadonlySet<string> = new Set([
   'layout.subscribe',
   'agentSession.subscribeStatus',
   'agentSession.subscribeTurnCompletions',
-  'status.get',
-  // Shared views (`botShareScopedView`): the shared agent's own, as for any teammate.
-  'bots.list',
-  'bots.roster',
-  'bots.chats.own',
-  'bots.agentChoices',
-  'bots.github.state',
-  'bots.linear.state',
-  'bots.discord.state',
-  'google.status'
+  'status.get'
 ])
 
 export const TEAMMATE_LISTED_METHODS: ReadonlySet<string> = new Set(Object.keys(TEAMMATE_LISTS))

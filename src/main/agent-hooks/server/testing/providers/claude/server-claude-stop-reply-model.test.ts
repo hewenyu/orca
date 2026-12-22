@@ -88,13 +88,12 @@ async function statusLine(modelId: string): Promise<void> {
       })
     })
   })
-  expect(response.status).toBe(204)
+  expect(response.status).toBe(404)
 }
 
 const model = (): string | undefined =>
   server.getStatusSnapshot().find((entry) => entry.paneKey === PANE)?.model
 
-// API-key, Bedrock and Vertex logins, and a user's own statusLine, send no statusline post.
 it('takes a /model switch from the Stop reply when no statusline post arrives', async () => {
   await hook({ hook_event_name: 'SessionStart', source: 'startup', model: 'claude-opus-5-5' })
   writeTranscript([
@@ -113,19 +112,16 @@ it('takes a /model switch from the Stop reply when no statusline post arrives', 
   expect(model()).toBe('claude-fable-5-2')
 })
 
-it('keeps the model a statusline reports while the Stop reply is read', async () => {
+it('rejects legacy quota posts and keeps the model from the Stop reply', async () => {
   await hook({ hook_event_name: 'SessionStart', source: 'startup', model: 'claude-opus-5-5' })
   await hook({ hook_event_name: 'UserPromptSubmit', prompt: 'first' })
   held.active = true
   await hook({ hook_event_name: 'Stop', last_assistant_message: 'One.' })
   await vi.waitFor(() => expect(held.pending).toHaveLength(1))
 
-  // /model opus right after a turn on fable: the statusline is newer than the reply, even unchanged.
   await statusLine('claude-opus-5-5')
   held.pending[0]!('claude-fable-5-2')
-  await new Promise((resolve) => setImmediate(resolve))
-  await new Promise((resolve) => setImmediate(resolve))
-  expect(model()).toBe('claude-opus-5-5')
+  await vi.waitFor(() => expect(model()).toBe('claude-fable-5-2'))
 })
 
 it('keeps the 1M window the session started with, which replies do not name', async () => {

@@ -20,7 +20,7 @@ import {
   writeAcpInstructionsFile,
   writeAcpInstructionsFolder
 } from '../../acp/launch/acp-instructions'
-import { antigravitySessionSlotDir } from '../../antigravity/antigravity-session-store'
+import { antigravitySessionSlotDir } from '../../antigravity/antigravity-legacy-paths'
 import {
   deleteAntigravitySessionSlotDir,
   stripAntigravitySessionSlotDir

@@ -5,10 +5,10 @@ import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
-  onAgySharedServersRetire,
-  resetAgyDirectLoginRevisionForTesting,
-  retireAgySharedServers
-} from '../../antigravity/agy-direct-login-revision'
+  onRetire,
+  resetRetirement,
+  retireServers
+} from './acp-shared-server-retirement.test-fixture'
 import type { ProviderProcessExit } from '../../provider-process/managed-provider-process'
 import type { ProviderProcessLaunch } from '../../provider-process/provider-process-launch'
 import { ACP_PROTOCOL_VERSION } from '../generated/acp-protocol.generated'
@@ -72,7 +72,7 @@ function createScriptedServer(pid: number): ScriptedServer {
 
 const dirs: string[] = []
 afterEach(async () => {
-  resetAgyDirectLoginRevisionForTesting()
+  resetRetirement()
   await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 })
 
@@ -88,7 +88,7 @@ it('retires only matching accountKey or off-account shared servers, marks busy l
       return entry.process
     }
   })
-  pool.watchRetire(onAgySharedServersRetire)
+  pool.watchRetire(onRetire)
 
   const openFor = (
     accountKey: string | undefined,
@@ -114,7 +114,7 @@ it('retires only matching accountKey or off-account shared servers, marks busy l
   expect(await apiKey.close()).toBe(true)
 
   expect(busyA.sharedServerLoginInvalidated).toBe(false)
-  retireAgySharedServers({ accountKey: 'acct-a' })
+  retireServers({ accountKey: 'acct-a' })
   expect(busyA.sharedServerLoginInvalidated).toBe(true)
   expect(spawned[0]!.process.rootVerdict).toBe('live')
   expect(spawned[1]!.process.rootVerdict).toBe('live')
@@ -125,7 +125,7 @@ it('retires only matching accountKey or off-account shared servers, marks busy l
   // 2. Selecting B with exceptAccountKey retires '?' while preserving healthy B and API-key servers.
   const idleUnknown = await openFor('?')
   expect(await idleUnknown.close()).toBe(true)
-  retireAgySharedServers({ exceptAccountKey: 'acct-b' })
+  retireServers({ exceptAccountKey: 'acct-b' })
   await vi.waitFor(() => expect(spawned[3]!.process.rootVerdict).toBe('exited'))
   expect(spawned[1]!.process.rootVerdict).toBe('live')
   expect(spawned[2]!.process.rootVerdict).toBe('live')
@@ -145,12 +145,12 @@ it('retires only matching accountKey or off-account shared servers, marks busy l
     },
     onServerSpawned: (server) => {
       if (server.spec.accountKey === 'acct-a') {
-        retireAgySharedServers({ accountKey: 'acct-a' })
+        retireServers({ accountKey: 'acct-a' })
       }
     }
   })
   await vi.waitFor(() => expect(refreshCount).toBe(1))
-  retireAgySharedServers({ exceptAccountKey: 'acct-c' })
+  retireServers({ exceptAccountKey: 'acct-c' })
   secondSwitchGate.resolve()
   const leaseC = await retried
   expect(refreshCount).toBe(2)
@@ -164,7 +164,7 @@ it('retires only matching accountKey or off-account shared servers, marks busy l
     refreshAccountKey: async () => undefined,
     onServerSpawned: (server) => {
       if (server.spec.accountKey === 'acct-a') {
-        retireAgySharedServers({ accountKey: 'acct-a' })
+        retireServers({ accountKey: 'acct-a' })
       } else {
         sawForeignSpec = server.spec.accountKey === undefined
       }
@@ -175,10 +175,10 @@ it('retires only matching accountKey or off-account shared servers, marks busy l
 
   // 5. Account retirement leaves authRetired false, and a later 'auth' retirement marks an already-draining server.
   const draining = await openFor('acct-a')
-  retireAgySharedServers({ accountKey: 'acct-a' })
+  retireServers({ accountKey: 'acct-a' })
   expect(draining.sharedServerLoginInvalidated).toBe(true)
   expect(draining.sharedServerAuthRetired).toBe(false)
-  retireAgySharedServers('auth')
+  retireServers('auth')
   expect(draining.sharedServerAuthRetired).toBe(true)
   expect(await draining.close()).toBe(true)
   await pool.closeAll()

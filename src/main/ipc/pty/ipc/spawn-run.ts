@@ -19,44 +19,23 @@ import type { PtySpawnIpcArgs, PtySpawnIpcDeps } from './spawn-types'
 import { refuseClosedPaneSpawn } from './closed-pane-spawn-refusal'
 import { resolveStablePaneOwner } from '../pane/stable-owner'
 import { excludeReplacedPaneOwner } from '../pane/replaced-pane-owner'
-import {
-  prepareWindowsCodexAccountRestart,
-  rememberWindowsFallbackLockProvenPty
-} from '../host-env/codex-restart-runtime'
 import { normalizeAgentProviderSession } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
-import type { PreparedCodexResumeHome } from '../host-env/codex-resume'
 
 async function replacePty(
   ctx: ReturnType<typeof createPtyIpcSpawnState>,
   replacesPtyId: string,
   validateAttach: (id: string) => void
-): Promise<{ prepared: PreparedCodexResumeHome | null } | null> {
+): Promise<void> {
   const { deps, args } = ctx
   const resumesAgent =
     !args.connectionId && normalizeAgentProviderSession(args.resumeProviderSession) !== null
-  const stop = async () => {
-    ctx.replacedPaneOwner = await stopReplacedPaneOwner(deps, {
-      replacesPtyId,
-      validateAttach,
-      paneKey: resolveEarlyPaneKey(args),
-      worktreeId: args.worktreeId,
-      connectionId: args.connectionId,
-      resumesAgent
-    })
-  }
-  if (args.launchAgent !== 'codex' || args.connectionId) {
-    await stop()
-    return null
-  }
-  return prepareWindowsCodexAccountRestart({
+  ctx.replacedPaneOwner = await stopReplacedPaneOwner(deps, {
     replacesPtyId,
-    resumeProviderSession: args.resumeProviderSession,
-    command: args.command,
-    launchEnv: args.env,
-    shareHistoryAcrossAccounts: deps.getSettings?.()?.codexShareHistoryAcrossAccounts !== false,
-    prepareCodexResumeHome: deps.prepareCodexResumeHome,
-    stop,
-    hasStopResult: () => Boolean(ctx.replacedPaneOwner)
+    validateAttach,
+    paneKey: resolveEarlyPaneKey(args),
+    worktreeId: args.worktreeId,
+    connectionId: args.connectionId,
+    resumesAgent
   })
 }
 
@@ -142,8 +121,6 @@ export async function runPtyIpcSpawn(
         ctx.launchSessionOptions = undefined
         ctx.env = ctx.baseEnv = ctx.spawnEnv = ctx.spawnOptions.env
         ctx.effectiveLaunchConfig = undefined
-        ctx.antigravityLaunchAccountId = undefined
-        ctx.antigravityLaunchSelectionRevision = undefined
       },
       paneKey: ctx.reservationPaneKey,
       preAllocatedHandle: ctx.preAllocatedHandle,
@@ -185,11 +162,7 @@ export async function runPtyIpcSpawn(
     ...(args.replacesPtyId !== undefined
       ? {
           replace: async () => {
-            const preparedCodexRestart = await replacePty(ctx, args.replacesPtyId!, validateAttach)
-            if (preparedCodexRestart) {
-              // This spawn already prepared the home under the replacement reservation.
-              ctx.deps = { ...deps, prepareCodexResumeHome: () => preparedCodexRestart.prepared }
-            }
+            await replacePty(ctx, args.replacesPtyId!, validateAttach)
             await admit()
           }
         }
@@ -197,9 +170,6 @@ export async function runPtyIpcSpawn(
   })
   if (attachOnlyViewOf(args) || outcome.result.isReattach) {
     validateAttach(outcome.result.id)
-  }
-  if (ctx.codexResumeLaunch.codexResumeHome?.windowsRestartKeptOldAccount && outcome.result.id) {
-    rememberWindowsFallbackLockProvenPty(outcome.result.id)
   }
   return args.agentLaunch === undefined
     ? outcome.result

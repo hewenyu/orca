@@ -1,5 +1,5 @@
-import type { ClaudeRuntimeAuthPreparation } from '../../claude-accounts/runtime-auth/runtime-auth-types'
-import { applyClaudeLaunchPreparation } from '../../claude-accounts/runtime-auth/environment'
+import type { ClaudeRuntimeAuthPreparation } from '../../claude/configuration/claude-launch-context'
+import { applyClaudeLaunchPreparation } from '../../claude/configuration/claude-launch-environment'
 import { readShellStartupEnvVar } from '../../pty/shell-startup/shell-startup-env'
 import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
 import {

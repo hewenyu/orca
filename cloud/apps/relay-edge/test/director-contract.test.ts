@@ -6,7 +6,7 @@ import { RelayCredentialStore, hashCredential } from '../../relay/src/credential
 import { AssignmentResponseSchema, ResolveResponseSchema } from '../../../packages/relay-contract/src/director-messages'
 import { RelayHttpError, requestRelayAssignment } from '../../../../src/main/runtime/mobile-cloud-relay/director/relay-http-client'
 import { RelayAssignRateGate } from '../../../../src/main/runtime/mobile-cloud-relay/director/relay-assign-rate-gate'
-import { fetchRelayRegionCatalog } from '../../../../src/main/runtime/mobile-cloud-relay/region-selection/relay-region-catalog-fetch'
+import { fetchRelayRegionCatalog } from './fixtures/desktop-client/region-selection/relay-region-catalog-fetch'
 import { resolveRelayEndpoint } from '../../../../src/shared/remote-runtime/relay/client/relay-director-resolve'
 import { resolvePairingInviteThroughDirector } from '../../../../mobile/src/pairing/mobile-relay-invite-director'
 import { ALIAS_HOST, DIRECTOR_URL, DIRECTOR_VARS, EDGE_URL, FRONT_DOOR_URL, baseEnv, hostNamespace, phoneSocketFactory, relaySigner, stubObjectGlobals, stubUpgradeGlobals, type RelaySigner } from './director-fixture'

@@ -78,9 +78,7 @@ export function skillDirectoryName(skill: Pick<DiscoveredSkill, 'directoryPath'>
 }
 
 export const MCP_SKILL_NOTICES = {
-  connecting: 'Connecting… its skills appear once it’s ready.',
-  needsSignIn: 'Needs sign-in. Sign in from /mcp to use its skills.',
-  signInNotShared: 'Chat can’t check this server for skills: Claude Code holds its sign-in.'
+  connecting: 'Connecting… its skills appear once it’s ready.'
 } as const
 
 export function localizeSkillUnavailableReason(
@@ -93,17 +91,7 @@ export function localizeSkillUnavailableReason(
         'components.native-chat.composer.mcpSkillConnecting',
         'Connecting… its skills appear once it’s ready.'
       )
-    : reason === n.needsSignIn
-      ? t(
-          'components.native-chat.composer.mcpSkillNeedsSignIn',
-          'Needs sign-in. Sign in from /mcp to use its skills.'
-        )
-      : reason === n.signInNotShared
-        ? t(
-            'components.native-chat.composer.mcpSkillSignInNotShared',
-            'Chat can’t check this server for skills: Claude Code holds its sign-in.'
-          )
-        : reason
+    : reason
 }
 
 export function isTokenSafe(value: string): boolean {

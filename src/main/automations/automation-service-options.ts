@@ -1,4 +1,3 @@
-import type { AutomationUsageClient } from '../../shared/backend/backend-service-contract'
 import type { Automation } from '../../shared/automations/automation-definition'
 import type { PublishAutomationsChanged } from '../../shared/remote-runtime/session-graph/runtime-client-events'
 import type * as Launch from './launch/automation-launch'
@@ -8,8 +7,6 @@ import type { AutomationService } from './automation-service'
 
 export type AutomationServiceOptions = {
   tickMs?: number
-  claudeUsage?: AutomationUsageClient
-  codexUsage?: AutomationUsageClient
   allowRemoteHostScheduling?: boolean
   terminalLauncher?: Launch.AutomationTerminalLauncher
   botDispatcher?: Launch.AutomationBotLauncher

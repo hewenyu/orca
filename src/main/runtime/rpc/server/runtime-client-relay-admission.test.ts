@@ -241,10 +241,12 @@ describe('relay admission for paired clients', () => {
 
     forward.mockClear()
     const reply = await call(laptop, 'settings.update', OWN_WSL, true, true, {
-      nestedWorkerMaxDepth: 9
+      terminalScopeHistoryByWorktree: false
     })
     expect(outcomeOf(reply, forward)).toBe('refused:forbidden')
-    await call(laptop, 'settings.update', OWN_WSL, true, false, { nestedWorkerMaxDepth: 9 })
+    await call(laptop, 'settings.update', OWN_WSL, true, false, {
+      terminalScopeHistoryByWorktree: false
+    })
     expect(forward).toHaveBeenCalledTimes(1)
   })
 })

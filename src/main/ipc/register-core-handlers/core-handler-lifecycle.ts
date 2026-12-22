@@ -1,4 +1,3 @@
-import type { OrcaAccountService } from '../../orca-profiles/orca-account-service'
 import type {
   AiVaultPrepareSessionResumeArgs,
   AiVaultPrepareSessionResumeResult
@@ -28,7 +27,6 @@ export type CoreHandlerLifecycleOptions = {
   onBeforeRelaunch?: () => void | Promise<void>
   onRelaunchCommitted?: () => void
   onQuit?: () => void
-  orcaAccount?: OrcaAccountService
   rendererCheckpoint?: RendererShutdownCheckpointService
   getAdditionalAiVaultCodexHomePaths?: () => readonly string[]
   prepareAiVaultSessionResume?: (

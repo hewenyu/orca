@@ -3,8 +3,6 @@ import type { Store } from '../../persistence/loading-store/store'
 
 const GITLAB_IPC_CHANNELS = [
   'gitlab:viewer',
-  'gitlab:diagnoseAuth',
-  'gitlab:rateLimit',
   'gitlab:projectSlug',
   'gitlab:todos',
   'gitlab:mrForBranch',

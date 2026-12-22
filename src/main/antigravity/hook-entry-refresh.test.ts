@@ -32,7 +32,7 @@ import { MAX_ANTIGRAVITY_HOOK_TIMEOUT_SECONDS } from './hooks-json-bundle'
 import { AntigravityHookService } from './hook-service'
 
 const configPath = (): string => join(home.dir, '.gemini', 'config', 'hooks.json')
-const oldCommand = '/old/.orca/agent-hooks/antigravity-hook.sh'
+const oldCommand = '/old/.yueban/agent-hooks/antigravity-hook.sh'
 
 function seed(raw: string): void {
   mkdirSync(dirname(configPath()), { recursive: true })
@@ -43,7 +43,7 @@ function seedWindowsLaunchers(): void {
   if (process.platform !== 'win32') {
     return
   }
-  const dir = join(home.dir, '.orca', 'agent-hooks')
+  const dir = join(home.dir, '.yueban', 'agent-hooks')
   mkdirSync(dir, { recursive: true })
   for (const name of [
     'antigravity-hook.cmd',
@@ -72,7 +72,7 @@ describe('Antigravity startup hook refresh', () => {
     seed('{ "orca-status": { "Stop": [{"command":"echo user"}] }, "other": 1 }\n')
     const scriptPath = join(
       home.dir,
-      '.orca',
+      '.yueban',
       'agent-hooks',
       process.platform === 'win32' ? 'antigravity-hook.cmd' : 'antigravity-hook.sh'
     )
@@ -163,13 +163,13 @@ describe('Antigravity startup hook refresh', () => {
         rmSync(
           join(
             home.dir,
-            '.orca',
+            '.yueban',
             'agent-hooks',
             missing === 'core' ? 'antigravity-hook.cmd' : 'antigravity-pre-tool-use.cmd'
           )
         )
         const guard =
-          "if (Test-Path -LiteralPath 'C:/old/.orca/agent-hooks/antigravity-hook.ps1' -PathType Leaf) { & 'C:/old/.orca/agent-hooks/antigravity-hook.ps1'; exit $LASTEXITCODE }; exit 0"
+          "if (Test-Path -LiteralPath 'C:/old/.yueban/agent-hooks/antigravity-hook.ps1' -PathType Leaf) { & 'C:/old/.yueban/agent-hooks/antigravity-hook.ps1'; exit $LASTEXITCODE }; exit 0"
         const command = `powershell -NoProfile -EncodedCommand ${Buffer.from(guard, 'utf16le').toString('base64')}`
         seed(
           `{ "orca-status": { "PreToolUse": [{ "matcher": "*", "hooks": [{"type":"command", "command": ${JSON.stringify(command)}}] }] } }\n`
@@ -255,7 +255,7 @@ describe('Antigravity startup hook refresh', () => {
       // Stale legacy PowerShell entries (both single-command and split args form) refresh cleanly
       // in one pass, upgrading timeout 10 -> 30 and filling missing timeout without overlapping edits.
       const legacyPs = wrapWindowsHookCommand(
-        'C:\\old\\.orca\\agent-hooks\\antigravity-pre-tool-use.cmd'
+        'C:\\old\\.yueban\\agent-hooks\\antigravity-pre-tool-use.cmd'
       )
       const [psExe, ...psArgs] = legacyPs.split(' ')
       seed(
@@ -493,7 +493,7 @@ describe('Antigravity startup hook refresh', () => {
       const postCmd = JSON.stringify(current.PostInvocation[0].command)
       const stopCmd = JSON.stringify(current.Stop[0].command)
       const legacyPs = wrapWindowsHookCommand(
-        'C:\\old\\.orca\\agent-hooks\\antigravity-pre-tool-use.cmd'
+        'C:\\old\\.yueban\\agent-hooks\\antigravity-pre-tool-use.cmd'
       )
       const [psExe, ...psArgs] = legacyPs.split(' ')
       const postToolCmd = JSON.stringify(current.PostToolUse[0].hooks[0].command)
@@ -726,7 +726,7 @@ describe('Antigravity startup hook refresh', () => {
     expect(afterNullOverrideInstall[0].timeout).toBe(65)
   })
 
-  it('upgrades bare Windows .cmd entries on install and startup refresh even when ~/.orca/agent-hooks is missing, and removes them cleanly', async () => {
+  it('upgrades bare Windows .cmd entries on install and startup refresh even when ~/.yueban/agent-hooks is missing, and removes them cleanly', async () => {
     const platform = process.platform
     const previousRoot = process.env.SystemRoot
     Object.defineProperty(process, 'platform', { configurable: true, value: 'win32' })
@@ -734,11 +734,11 @@ describe('Antigravity startup hook refresh', () => {
       const service = new AntigravityHookService()
       const runtimeProvider = vi.fn(async () => 'C:\\Orca\\Orca.exe')
       service.setWindowsRuntimePathProvider(runtimeProvider)
-      const barePreTool = 'C:/Users/alice/.orca/agent-hooks/antigravity-pre-tool-use.cmd'
-      const bareStop = 'C:/Users/alice/.orca/agent-hooks/antigravity-stop.cmd'
+      const barePreTool = 'C:/Users/alice/.yueban/agent-hooks/antigravity-pre-tool-use.cmd'
+      const bareStop = 'C:/Users/alice/.yueban/agent-hooks/antigravity-stop.cmd'
       const foreignStop = 'C:/team/agent-hooks/antigravity-stop.cmd'
       const legacyReadToEndPreTool = wrapWindowsHookCommand(
-        'C:\\Users\\Jane Doe\\.orca\\agent-hooks\\antigravity-pre-tool-use.cmd'
+        'C:\\Users\\Jane Doe\\.yueban\\agent-hooks\\antigravity-pre-tool-use.cmd'
       )
       seed(
         `${JSON.stringify({
@@ -762,7 +762,7 @@ describe('Antigravity startup hook refresh', () => {
       )
 
       // Startup refresh repairs orphaned bare and ReadToEnd PowerShell Orca entries even when
-      // ~/.orca/agent-hooks is absent, without resolving the runtime path or touching non-.orca paths.
+      // ~/.yueban/agent-hooks is absent, without resolving the runtime path or touching non-.orca paths.
       await service.refreshManagedScripts()
       expect(runtimeProvider).not.toHaveBeenCalled()
       const afterOrphanRefresh = JSON.parse(readFileSync(configPath(), 'utf8'))['orca-status']
@@ -821,18 +821,18 @@ describe('Antigravity startup hook refresh', () => {
     try {
       const service = new AntigravityHookService()
       const legacyReadToEnd = wrapWindowsHookCommand(
-        'C:\\Users\\Jane Doe\\.orca\\agent-hooks\\antigravity-pre-tool-use.cmd'
+        'C:\\Users\\Jane Doe\\.yueban\\agent-hooks\\antigravity-pre-tool-use.cmd'
       )
       const [psExe, ...psArgs] = legacyReadToEnd.split(' ')
       const safeGuardScript =
-        "if (Test-Path -LiteralPath 'C:/Users/Jane Doe/.orca/agent-hooks/antigravity-pre-tool-use.cmd' -PathType Leaf) { & 'C:/Users/Jane Doe/.orca/agent-hooks/antigravity-pre-tool-use.cmd'; exit $LASTEXITCODE }; exit 0"
+        "if (Test-Path -LiteralPath 'C:/Users/Jane Doe/.yueban/agent-hooks/antigravity-pre-tool-use.cmd' -PathType Leaf) { & 'C:/Users/Jane Doe/.yueban/agent-hooks/antigravity-pre-tool-use.cmd'; exit $LASTEXITCODE }; exit 0"
       const safePsArgs = [
         '-NoProfile',
         '-EncodedCommand',
         Buffer.from(safeGuardScript, 'utf16le').toString('base64')
       ]
       const customPsArgs = [...psArgs, '--custom']
-      const orphanedCmdArgs = ['/c', 'C:\\Users\\alice\\.orca\\agent-hooks\\antigravity-stop.cmd']
+      const orphanedCmdArgs = ['/c', 'C:\\Users\\alice\\.yueban\\agent-hooks\\antigravity-stop.cmd']
       const foreignCmdArgs = ['/c', 'C:\\team\\agent-hooks\\antigravity-stop.cmd']
 
       seed(

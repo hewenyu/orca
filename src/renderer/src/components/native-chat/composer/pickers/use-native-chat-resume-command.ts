@@ -24,26 +24,16 @@ import type { NativeChatStructuredComposerTransport } from '@/components/native-
 
 const FORK_DRAFT = /^\/fork(?:\s+([\s\S]*))?$/i
 const FORK_DRAFT_MATCH = /^\s*\/fork(?:\s|$)/i
-const MCP_DRAFT = /^\/mcp\s*$/i
 
-/** Orca’s /resume, /usage and /fork rows in this app’s words. */
+/** Local /resume and /fork menu rows. */
 export function withNativeChatResumeCommand(
   commands: readonly SlashCommandSuggestion[],
-  accountUsage = false,
   fork = false,
   t: Translate = translate
 ): SlashCommandSuggestion[] {
   return withNativeChatOrcaCommands(commands, {
     resume: t('components.native-chat.resumeCommand.description', 'Open Agent Session History'),
     resumeArgumentHint: t('components.native-chat.resumeCommand.argumentHint', '[search]'),
-    ...(accountUsage
-      ? {
-          usage: t(
-            'components.native-chat.usage.description',
-            'Show account and usage for this chat'
-          )
-        }
-      : {}),
     ...(fork
       ? {
           fork: t(
@@ -78,10 +68,7 @@ export type NativeChatResumeCommand = {
  *  reaches the agent. */
 export function useNativeChatResumeCommand(args: {
   structuredTransport:
-    | Pick<
-        NativeChatStructuredComposerTransport,
-        'worktreeId' | 'accountUsage' | 'fork' | 'mcpPanel'
-      >
+    | Pick<NativeChatStructuredComposerTransport, 'worktreeId' | 'fork'>
     | undefined
   agent: AgentType
   terminalTabId: string
@@ -104,28 +91,7 @@ export function useNativeChatResumeCommand(args: {
   usePreloadAgentSessionHistoryDialog(structured)
   // A room's history spans its members' agents; with no chat agent, nothing replaces the room.
   const ownConversation = useContext(NativeChatSessionHistoryScopeContext) === 'conversation'
-  const usage = structuredTransport?.accountUsage
   const fork = structuredTransport?.fork
-  const mcp = structuredTransport?.mcpPanel
-  const openPanel = useCallback(
-    (draft: string, panel: { open: () => void } | undefined): void => {
-      const rest = draft.replace(/^\/\S+\s*/, '')
-      // Focus before opening so closing the modal returns to the editor even after a Send click.
-      textareaRef.current?.focus()
-      panel?.open()
-      setDraft(rest)
-      setCaret(rest.length)
-      setActiveSuggestion(0)
-      setNotice(null)
-      // The editor owns its selection; state alone leaves the caret where the command was.
-      const input = textareaRef.current
-      if (input) {
-        writeNativeChatComposerText(input, rest, rest.length)
-      }
-    },
-    [setDraft, setCaret, setActiveSuggestion, setNotice, textareaRef]
-  )
-
   const runFork = useCallback(
     (draft: string): void => {
       // Why: a message after /fork has nowhere to go yet; dropping it silently would lose it.
@@ -208,30 +174,23 @@ export function useNativeChatResumeCommand(args: {
     (draft: string): boolean =>
       structured &&
       (parseNativeChatResumeDraft(draft) !== null ||
-        (usage !== undefined && /^\/usage\s*$/i.test(draft)) ||
-        // Before goal mode too, so `/mcp` never becomes an objective.
-        (mcp !== undefined && MCP_DRAFT.test(draft)) ||
         (fork !== undefined && FORK_DRAFT_MATCH.test(draft))) &&
       !isPickedSkill(draft),
-    [fork, isPickedSkill, mcp, structured, usage]
+    [fork, isPickedSkill, structured]
   )
   const consume = useCallback(
     (draft: string): boolean => {
       if (!matchesDraft(draft)) {
         return false
       }
-      if (/^\/usage\s*$/i.test(draft)) {
-        openPanel(draft, usage)
-      } else if (MCP_DRAFT.test(draft)) {
-        openPanel(draft, mcp)
-      } else if (fork && FORK_DRAFT.test(draft.trim())) {
+      if (fork && FORK_DRAFT.test(draft.trim())) {
         runFork(draft)
       } else {
         open(parseNativeChatResumeDraft(draft) ?? '')
       }
       return true
     },
-    [fork, matchesDraft, mcp, open, openPanel, runFork, usage]
+    [fork, matchesDraft, open, runFork]
   )
 
   const interceptPick = useCallback(
@@ -240,20 +199,11 @@ export function useNativeChatResumeCommand(args: {
         const leading = autocomplete.mode === 'slash' && autocomplete.dispatchable
         // An explicit Orca command pick overrides an earlier same-named skill pick.
         if (leading && item.kind === 'command' && item.orcaOwned) {
-          if (
-            item.name !== 'resume' &&
-            !(item.name === 'usage' && usage) &&
-            !(item.name === 'mcp' && mcp) &&
-            !(item.name === 'fork' && fork)
-          ) {
+          if (item.name !== 'resume' && !(item.name === 'fork' && fork)) {
             pick(item)
             return
           }
           clearSkillOrigin()
-          if (item.name === 'usage' || item.name === 'mcp') {
-            openPanel(textareaRef.current?.value ?? '', item.name === 'usage' ? usage : mcp)
-            return
-          }
           if (item.name === 'fork') {
             // The picked token may be partial (`/fo`) with text already typed past it.
             const rest = (textareaRef.current?.value ?? '').replace(/^\/\S*/, '')
@@ -266,7 +216,7 @@ export function useNativeChatResumeCommand(args: {
         }
         pick(item)
       },
-    [autocomplete, clearSkillOrigin, fork, mcp, open, openPanel, runFork, textareaRef, usage]
+    [autocomplete, clearSkillOrigin, fork, open, runFork, textareaRef]
   )
 
   return { consume, interceptPick, matchesDraft }

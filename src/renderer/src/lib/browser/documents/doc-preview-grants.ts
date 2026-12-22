@@ -1,3 +1,7 @@
+import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
+import { LOCAL_PREVIEW_ENVIRONMENT } from '../../../../../shared/document-preview/doc-preview-scheme'
+import { getConnectionIdForFileFromState } from '@/lib/workspace/ownership/connection-owner-resolution'
+import { isTwinWorkspace } from '@/lib/workspace/ownership/resolve-owner'
 import type { DocPreviewGrantRequest } from '../../../../../preload/api/document-preview/doc-preview-api'
 import { basename, dirname, getRelativePathInsideRoot } from '@/lib/path'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
@@ -29,11 +33,19 @@ export function buildDocPreviewGrantRequest(
   const worktreeRoot = state.getKnownWorktreeById(worktreeId)?.path ?? null
   const worktreeRelativePath = getRelativePathInsideRoot(filePath, worktreeRoot)
   const root = dirname(filePath)
-  // Why: only a server reads remote files; a twin or a bare SSH host names none, so gets no grant.
-  const environmentId = runtimeEnvironmentIdOrLocalUnlessTwin(state, worktreeId)
-  if (!root || !environmentId) {
+  if (!root) {
     return null
   }
+  const remote = runtimeEnvironmentIdOrLocalUnlessTwin(state, worktreeId)
+  if (
+    !remote &&
+    (!isLocalDirectorDesktop() ||
+      isTwinWorkspace(state, worktreeId) ||
+      getConnectionIdForFileFromState(state, worktreeId, filePath) !== null)
+  ) {
+    return null
+  }
+  const environmentId = remote || LOCAL_PREVIEW_ENVIRONMENT
   // Outside the workspace, a chat's scratch folder stands in for it: its host serves it as a root.
   const base =
     worktreeRoot && worktreeRelativePath
@@ -44,7 +56,7 @@ export function buildDocPreviewGrantRequest(
         }
       : chatScratchFileAddress(filePath)
   if (!base) {
-    if (!worktreeRoot) {
+    if (!worktreeRoot || !remote) {
       return null
     }
     return {

@@ -1,12 +1,9 @@
-// A teammate's held message runs through the real dispatcher as their share device: the share
-// allowlist, chat guard and structured-session gates admit it, and it reaches the chat's send. A
-// held new chat and a live New chat naming the same id open one chat, whichever comes first.
+// A legacy message can address its existing chat, but cannot create one on the local desktop.
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import nacl from 'tweetnacl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { z } from 'zod'
 import type { Bot } from '../../../../shared/bot-types'
 import {
   sealBotTeamShareHeldMessage,
@@ -173,15 +170,6 @@ async function deliverHeld(
   })
 }
 
-const Started = z.object({ sessionId: z.string() })
-const liveStart = async (accountId: string, newChatId: string) =>
-  Started.parse(
-    await server.callAs(devices[accountId]!.row, 'bots.session.start', {
-      botId: 'bot-1',
-      newChatId
-    })
-  )
-
 describe('a held message through the dispatcher', () => {
   it('reaches agentSession.send in the teammate’s own chat, as their share device', async () => {
     expect(await deliverHeld('acct-alice', { sessionId: OWN_CHAT })).toEqual({
@@ -192,29 +180,14 @@ describe('a held message through the dispatcher', () => {
     ])
   })
 
-  it('opens one chat when the held new chat lands before the live one', async () => {
-    await deliverHeld('acct-alice', { newChatId: 'new-1' })
-    const held = sends[0]!.envelope.sessionId
-    expect((await liveStart('acct-alice', 'new-1')).sessionId).toBe(held)
-    await deliverHeld('acct-alice', { newChatId: 'new-1' }, 'msg-2')
-    expect(sends.map((send) => send.envelope.sessionId)).toEqual([held, held])
-    expect(started.count).toBe(1)
-  })
-
-  it('opens one chat when the live new chat lands before the held one', async () => {
-    const { sessionId } = await liveStart('acct-alice', 'new-1')
-    expect(await deliverHeld('acct-alice', { newChatId: 'new-1' })).toEqual({
-      outcome: 'accepted'
-    })
-    expect(sends.map((send) => send.envelope.sessionId)).toEqual([sessionId])
-    expect(started.count).toBe(1)
-  })
-
-  it('never hands one teammate the chat another opened with the same new-chat id', async () => {
-    const alices = (await liveStart('acct-alice', 'new-1')).sessionId
-    const bobs = (await liveStart('acct-bob', 'new-1')).sessionId
-    expect(bobs).not.toBe(alices)
-    await deliverHeld('acct-bob', { newChatId: 'new-1' })
-    expect(sends.map((send) => send.envelope.sessionId)).toEqual([bobs])
+  it('cannot start a new chat through a retired held-message method', async () => {
+    await expect(
+      server.callAs(devices['acct-alice']!.row, 'bots.session.start', {
+        botId: 'bot-1',
+        newChatId: 'new-1'
+      })
+    ).rejects.toThrow('not available')
+    expect(sends).toHaveLength(0)
+    expect(started.count).toBe(0)
   })
 })

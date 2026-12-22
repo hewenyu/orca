@@ -38,9 +38,9 @@ export function ensureWindowsRendererRuntimeFiles(isServeMode: boolean): boolean
     return true
   }
   const message =
-    `Orca's installation is incomplete: ${fileName} is missing, empty, or in use. ` +
-    'If Orca is updating, wait for the installer to finish, then open Orca again. ' +
-    'Otherwise, reinstall Orca.'
+    `Yueban IDE's installation is incomplete: ${fileName} is missing, empty, or in use. ` +
+    'If Yueban IDE is updating, wait for the installer to finish, then open Yueban IDE again. ' +
+    'Otherwise, reinstall Yueban IDE.'
   console.error(`[startup] ${message}`)
   handleMainProcessPreflightFailure(new Error(message))
   return false

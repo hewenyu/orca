@@ -29,7 +29,6 @@ import { savedSlackLeave } from './connector-acknowledgement'
 import { ExternalConversationSeam } from './external-conversation-seam'
 import type { UnlinkedConversation } from './external-conversation-host'
 import { conversationReplyFill, journalAskedByOwner } from './external-conversation-reply-fill'
-import { usageLimitReplyPause } from './external-conversation-reply-pause'
 import { liveEmptyTurnRetry } from './external-conversation-reply-empty-retry'
 import { ConnectorReplyRecovery } from './external-conversation-reply-recovery'
 import { endRestartCutTurns, heldTurnEnds } from './external-conversation-restart-cuts'
@@ -235,16 +234,11 @@ function connectorReplyOutbox(
   const journal = () => getStructuredAgentSessionHost()?.deps.store.connectorReplies() ?? null
   const filled = () => wakeReplyDrainers(runtime)
   const localTurnReplies = new LocalTurnReplyQueue({ journal, onSaved: filled })
-  const usageLimitDisposition = async (sessionId: string, turnItemId: string) =>
-    getStructuredAgentSessionHost()?.usageLimitContinue.disposition(sessionId, turnItemId)
   const { retry, settleWith } = liveEmptyTurnRetry(journal, getStructuredAgentSessionHost, signal)
   const fill = conversationReplyFill(
     journal,
     filled,
-    usageLimitReplyPause(journal, usageLimitDisposition, async (sessionId) => {
-      const shown = await getStructuredAgentSessionHost()?.readUsageLimitContinue(sessionId)
-      return shown?.state === 'scheduled' ? (shown.continueAt ?? shown.resetsAt) : undefined
-    }),
+    undefined,
     journalAskedByOwner(async (id) => getStructuredAgentSessionHost()?.journalReads(id)),
     retry,
     ({ externalId }, turn) => savedSlackLeave(store, externalId, turn)
@@ -260,7 +254,6 @@ function connectorReplyOutbox(
       '',
     fillTurn: fill,
     filled,
-    usageLimitDisposition,
     retrySending: retry.sending,
     // This start's own continuations of restart cuts claim first; whatever they left closes then.
     ...(runtime.structuredAgentSessionLaunchContinuation
@@ -270,15 +263,10 @@ function connectorReplyOutbox(
   settleWith(recovery)
   setConnectorClaimSource((sessionId, cut) => recovery.claimFor(sessionId, cut, store))
   let unwatchStatus: (() => void) | undefined
-  let unwatchPauses: (() => void) | undefined
   const boot = () => {
     recovery.dispose()
     unwatchStatus?.()
-    unwatchPauses?.()
     const host = getStructuredAgentSessionHost()
-    // A setting change or a never-loaded chat's close publishes no status: its scheduler says so.
-    unwatchPauses = host?.usageLimitContinue.onDispositionChange((id) => recovery.statusChanged(id))
-    // Every end of a usage-limit pause publishes the chat's status (its continue's state).
     unwatchStatus = host?.subscribeStatus({
       id: 'connector-reply-pauses',
       emit: (e) => {
@@ -293,7 +281,7 @@ function connectorReplyOutbox(
   }
   const stop = onStructuredAgentSessionHostChanged(boot)
   signal.addEventListener('abort', () => {
-    ;[stop, unwatchStatus, unwatchPauses].forEach((fn) => fn?.())
+    ;[stop, unwatchStatus].forEach((fn) => fn?.())
     setConnectorClaimSource(null)
     recovery.dispose()
     localTurnReplies.dispose()

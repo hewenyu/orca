@@ -4,8 +4,6 @@ import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import { claudeRecord } from '../../native-chat/agent-session-wire/recovery/testing/structured-agent-session-restart-resume.test-fixture'
-import { installClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
-import type { ClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-router'
 import {
   claudeLastLaunchedHome,
   claudeLaunchResumesTranscript
@@ -17,7 +15,6 @@ const BUCKET = '-Users-someone-project'
 let root = ''
 
 afterEach(async () => {
-  installClaudeProfileRouter(undefined)
   await rm(root, { recursive: true, force: true })
 })
 
@@ -48,13 +45,7 @@ it('writes a rewind fork where the chat last launched, so its next launch can re
     join(systemHome, 'projects', BUCKET, `${SOURCE}.jsonl`),
     `${rows.map((value) => JSON.stringify(value)).join('\n')}\n`
   )
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: rewind and the launch check read only these two homes.
-  const router = {
-    accountHomes: () => [startHome],
-    systemDefaultHome: () => systemHome
-  } as unknown as ClaudeProfileRouter
-  installClaudeProfileRouter(router)
-  // Started under a managed account, then launched under the system default it routes to now.
+  // The CLI's configuration directory changed after the chat was created.
   const record: AgentSessionRecord = {
     ...claudeRecord('u2', SOURCE),
     accountHome: { variable: 'CLAUDE_CONFIG_DIR', path: startHome },
@@ -72,7 +63,6 @@ it('writes a rewind fork where the chat last launched, so its next launch can re
   }
   await expect(
     claudeLaunchResumesTranscript({
-      router,
       leafUuid: 'a1',
       providerSessionId: result.fork.sessionId,
       claudeConfigDir: systemHome,
@@ -82,14 +72,8 @@ it('writes a rewind fork where the chat last launched, so its next launch can re
 
   // If the system default later moves, the fork in the last-launched home is still refused.
   const movedHome = join(root, 'moved-system-claude')
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the launch check reads only these two homes.
-  const movedRouter = {
-    accountHomes: () => [startHome],
-    systemDefaultHome: () => movedHome
-  } as unknown as ClaudeProfileRouter
   await expect(
     claudeLaunchResumesTranscript({
-      router: movedRouter,
       leafUuid: 'a1',
       providerSessionId: result.fork.sessionId,
       claudeConfigDir: movedHome,

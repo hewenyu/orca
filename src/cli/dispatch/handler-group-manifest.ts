@@ -1,14 +1,7 @@
 import type { CommandHandler } from './dispatch'
 import { AGENT_HANDLER_GROUPS } from '../agents/agent-handler-groups'
-import { AUTH_HANDLER_GROUP } from '../accounts/auth-handler-group'
-import { BOT_HANDLER_GROUPS } from '../bots/bot-handler-groups'
-import { BROWSER_HANDLER_GROUPS } from '../browser/browser-handler-groups'
-import { JIRA_HANDLER_GROUP } from '../jira/jira-handler-group'
-import { LINEAR_HANDLER_GROUP } from '../linear/linear-handler-group'
 import { REFERENCE_HANDLER_GROUP } from '../references/reference-handler-group'
-import { SERVE_PAIRING_HANDLER_GROUPS } from '../server/serve-pairing-handler-groups'
 import { PLUGIN_HANDLER_GROUPS } from '../plugins/plugin-handler-groups'
-import { HOST_HANDLER_GROUPS } from '../hosts/host-handler-groups'
 import { WORKTREE_HANDLER_GROUPS } from '../workspaces/worktree-handler-groups'
 
 export type HandlerGroup = {
@@ -19,37 +12,11 @@ export type HandlerGroup = {
 }
 
 export const HANDLER_GROUPS: readonly HandlerGroup[] = [
-  JIRA_HANDLER_GROUP,
-  LINEAR_HANDLER_GROUP,
   REFERENCE_HANDLER_GROUP,
   {
     name: 'core',
-    keys: ['claude-teams', 'open', 'serve', 'status'],
+    keys: ['open', 'status'],
     load: async () => (await import('../runtime/commands/cli-lifecycle-handlers.js')).CORE_HANDLERS
-  },
-  ...SERVE_PAIRING_HANDLER_GROUPS,
-  {
-    name: 'serve-reset-identity',
-    keys: ['serve reset-identity'],
-    load: async () =>
-      (await import('../server/serve-reset-identity.js')).SERVE_RESET_IDENTITY_HANDLERS
-  },
-  {
-    name: 'serve-service',
-    keys: ['serve service install', 'serve service status', 'serve service uninstall'],
-    load: async () => (await import('../server/serve-service.js')).SERVE_SERVICE_HANDLERS
-  },
-  AUTH_HANDLER_GROUP,
-  {
-    name: 'artifacts',
-    keys: [
-      'artifacts list',
-      'artifacts share',
-      'artifacts update',
-      'artifacts unshare',
-      'artifacts delete'
-    ],
-    load: async () => (await import('../artifacts/artifacts.js')).ARTIFACT_HANDLERS
   },
   {
     name: 'automations',
@@ -57,13 +24,11 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
       'automations list',
       'automations show',
       'automations create',
-      'automations watch-pr',
       'automations edit',
       'automations remove',
       'automations run',
       'automations runs',
-      'automations cancel-run',
-      'automations trigger-options'
+      'automations cancel-run'
     ],
     load: async () => (await import('../automations/automations.js')).AUTOMATION_HANDLERS
   },
@@ -117,46 +82,6 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     ],
     load: async () => (await import('../terminals/terminal.js')).TERMINAL_HANDLERS
   },
-  ...BROWSER_HANDLER_GROUPS,
-  {
-    name: 'orchestration',
-    keys: [
-      'orchestration run-create',
-      'orchestration run-use',
-      'orchestration run-current',
-      'orchestration run-list',
-      'orchestration run-show',
-      'orchestration send',
-      'orchestration check',
-      'orchestration reply',
-      'orchestration inbox',
-      'orchestration task-create',
-      'orchestration task-list',
-      'orchestration task-update',
-      'orchestration worker-start',
-      'orchestration worker-show',
-      'orchestration worker-read',
-      'orchestration worker-stop',
-      'orchestration approve',
-      'orchestration deny',
-      'orchestration worker-abandon',
-      'orchestration worker-release',
-      'orchestration worker-keep-open',
-      'orchestration worker-retain',
-      'orchestration worker-list',
-      'orchestration dispatch',
-      'orchestration ask',
-      'orchestration dispatch-show',
-      'orchestration brief',
-      'orchestration request-show',
-      'orchestration gate-create',
-      'orchestration gate-resolve',
-      'orchestration gate-list',
-      'orchestration reset'
-    ],
-    load: async () =>
-      (await import('../orchestration/orchestration-handlers.js')).ORCHESTRATION_HANDLERS
-  },
   {
     name: 'emulator',
     keys: [
@@ -202,7 +127,6 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     load: async () => (await import('../computer/computer.js')).COMPUTER_HANDLERS
   },
   ...AGENT_HANDLER_GROUPS,
-  ...BOT_HANDLER_GROUPS,
   {
     name: 'profile-state',
     keys: ['profile state exports', 'profile state rollback'],
@@ -214,21 +138,15 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     load: async () => (await import('../diagnostics/diagnostics.js')).DIAGNOSTICS_HANDLERS
   },
   {
-    name: 'speech',
-    keys: ['speech openai-key status', 'speech openai-key set', 'speech openai-key clear'],
-    load: async () => (await import('../speech/speech.js')).SPEECH_HANDLERS
-  },
-  {
     name: 'introspection',
     keys: ['agent-context'],
     load: async () =>
       (await import('../discovery/agent-context-handlers.js')).INTROSPECTION_HANDLERS
   },
-  ...HOST_HANDLER_GROUPS,
   {
-    name: 'skill-sharing',
-    keys: ['skills installed', 'skills share'],
-    load: async () => (await import('../skills/skill-sharing.js')).SKILL_SHARING_HANDLERS
+    name: 'installed-skills',
+    keys: ['skills installed'],
+    load: async () => (await import('../skills/installed-skills.js')).INSTALLED_SKILL_HANDLERS
   },
   ...PLUGIN_HANDLER_GROUPS,
   {

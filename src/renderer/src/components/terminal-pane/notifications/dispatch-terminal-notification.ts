@@ -22,13 +22,6 @@ import {
   isCoordinatorOnlyNews,
   withApprovalTitle
 } from '../../../../../shared/orchestration/workers/dispatched-worker-attention'
-import { isBotSpawnedNewsMuted } from '../../../../../shared/bots/bot-spawned-agent-mute'
-import {
-  executionHostIdForNotificationOwner,
-  readBotWorkspacePlace,
-  terminalBellBotSpawnedNews
-} from '@/attention/bot-spawned-agent'
-import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { canonicalOrchestrationForRow } from '../../../runtime/agent-orchestration/visible-agent-orchestration'
 import { readNotificationPaneTitle } from './read-notification-pane-title'
 import { isSupersededAgentCompletionSnapshot } from '../agent-completion/agent-completion-snapshot-staleness'
@@ -179,10 +172,6 @@ export function dispatchTerminalNotification(
   const turnState = completionTurnState(event, agentStatus)
   const readOrchestration = () =>
     event.paneKey === undefined ? undefined : canonicalOrchestrationForRow(state, event.paneKey)
-  const botNews =
-    event.source === 'agent-task-complete'
-      ? { agentState: turnState, toolName: agentStatus?.toolName }
-      : terminalBellBotSpawnedNews(state, event.paneKey, terminalTitle ?? undefined)
   const attentionDecision = resolveAgentAttention(
     {
       subject: { workspaceId: worktreeId, surfaceKey: event.paneKey },
@@ -192,19 +181,7 @@ export function dispatchTerminalNotification(
       hasFreshActivityEvidence: Boolean(agentStatus),
       coordinatorOnlyNews: () =>
         event.source === 'agent-task-complete' &&
-        isCoordinatorOnlyNews(turnState, readOrchestration),
-      botSpawnedNews: () =>
-        isBotSpawnedNewsMuted(
-          botNews,
-          () =>
-            readBotWorkspacePlace(state, worktreeId, {
-              statuses: readRuntimeStatuses(),
-              executionHostId: executionHostIdForNotificationOwner(
-                resolveTerminalNotificationOwner(state, worktreeId, event)
-              )
-            }),
-          readOrchestration
-        )
+        isCoordinatorOnlyNews(turnState, readOrchestration)
     },
     createTerminalAttentionSurface(
       state,

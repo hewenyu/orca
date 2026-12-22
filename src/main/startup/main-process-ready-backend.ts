@@ -2,9 +2,6 @@ import { app, session, type BrowserWindow } from 'electron'
 import { AGENT_STATUS_BACKEND_READY } from '../../shared/agent-status/contracts/agent-status-ipc-payload'
 import { PR_REFRESH_BACKEND_READY } from '../../shared/github/pull-requests/refresh/pull-request-refresh-types'
 import { BackendSupervisor } from '../backend-desktop/backend-supervisor'
-import { initializeBrowserClientHostId } from '../browser/client-hosts/lifecycle/browser-client-host-id'
-import { configureBrowserHubStartup, getLoadedBrowserHub } from '../browser/hub/browser-hub-loader'
-import { setBrowserNetworkProxySettingsResolver } from '../browser/sessions/proxy/browser-session-proxy'
 import { createDetachedNativeSettingsProjection } from '../core-desktop/native-settings-projection'
 import { installMainThreadHangWatchdog } from '../hang-watchdog/main-thread-hang-watchdog'
 import { preservePreviousHangDetection } from '../hang-watchdog/previous-hang-detection'
@@ -24,7 +21,6 @@ import { sendToAllFullWindows } from '../window/app-window-routing'
 import { createBackendWindowHostBridge } from '../window/ownership/backend-window-host-bridge'
 import { appWindowList } from '../window/window-list/app-window-list-coordinator'
 import { configureMacMenuDeadKeyGuard } from '../menu/macos-menu-dead-key'
-import { createBackendJiraImageReader } from '../jira/attachments/backend-image-reader'
 import { handleElectronProxyLogin } from '../network/electron-proxy-credentials'
 import { installElectronProxyRequestGuard } from '../network/electron-proxy-request-guard'
 import { applyElectronProxySettings } from '../network/proxy-settings'
@@ -67,31 +63,10 @@ export async function initializeBackendOwnedMainProcessReady(
       callback,
       session.defaultSession
     )
-    getLoadedBrowserHub()?.handleBrowserGuestLogin(event, webContents, details, authInfo, callback)
   })
   const canonicalUserDataPath = getCanonicalUserDataPath()
   preservePreviousHangDetection(canonicalUserDataPath)
   installMainThreadHangWatchdog({ userDataPath: canonicalUserDataPath })
-  app.on(
-    'certificate-error',
-    (event, webContents, url, error, certificate, callback, isMainFrame) => {
-      const hub = getLoadedBrowserHub()
-      // No browser guest exists before the hub loads; reject like its unmanaged-guest path.
-      if (!hub) {
-        callback(false)
-        return
-      }
-      hub.browserCertificateTrustController.handleCertificateError({
-        event,
-        webContents,
-        url,
-        error,
-        certificate,
-        callback,
-        isMainFrame
-      })
-    }
-  )
   const identity = state.devInstanceIdentity
   if (!identity) {
     throw new Error('Development identity is unavailable')
@@ -107,7 +82,6 @@ export async function initializeBackendOwnedMainProcessReady(
   updateGpuAccelerationAboutPanel()
   const profile = ensureActiveOrcaProfile()
   state.activeOrcaProfile = profile
-  initializeBrowserClientHostId(profile.profileDirectory)
   const nativeSettings = createDetachedNativeSettingsProjection(app.getPath('home'))
   state.nativeSettings = nativeSettings
   state.initialProxyApplicationReady = applyElectronProxySettings(
@@ -116,31 +90,17 @@ export async function initializeBackendOwnedMainProcessReady(
     () => {},
     () => console.warn('[proxy] Failed to apply network proxy settings')
   )
-  setBrowserNetworkProxySettingsResolver(() => nativeSettings.getSettings())
   registerLazyDocPreviewGrantHandlers()
-  configureBrowserHubStartup({
-    orcaProfileId: profile.profile.id,
-    start: async (hub) => {
-      hub.browserSiteDisplayController.followZoomSettings(nativeSettings)
-      hub.browserManager.setSiteDisplayController(hub.browserSiteDisplayController)
-    }
-  })
-
   let handleRuntimeControl: ((method: string, params: unknown) => Promise<unknown>) | undefined
-  const backend = new BackendSupervisor(null, {
-    role: 'runtime',
+  const backend = new BackendSupervisor({
     onRuntimeControl: (method, params) =>
       handleRuntimeControl
         ? handleRuntimeControl(method, params)
         : Promise.reject(new Error('Runtime control handler is not registered.'))
   })
   state.backend = backend
-  const jiraImages = createBackendJiraImageReader({
-    callRuntimeControl: backend.callRuntimeControl,
-    getIncarnation: () => backend.getConnectionState().incarnation
-  })
-  installPreviewProtocolHandlers(jiraImages.read)
-  const forwarder = createBackendRuntimeForwarder(backend, jiraImages.recordGrants)
+  installPreviewProtocolHandlers()
+  const forwarder = createBackendRuntimeForwarder(backend)
   const coreIpcForwarder = createBackendCoreIpcForwarder(backend, {
     trackSender: (sender) => forwarder.trackSender(sender),
     getBackendIncarnation: () => backend.getConnectionState().incarnation,
@@ -203,7 +163,6 @@ export async function initializeBackendOwnedMainProcessReady(
     setDesktopSettingsSnapshotHandler(null)
     disposeSettingsGetSync()
     disposeShutdownCheckpoint()
-    jiraImages.clear()
     unsubscribeBackendState()
     visibility.dispose()
     windowHostBridge.dispose()

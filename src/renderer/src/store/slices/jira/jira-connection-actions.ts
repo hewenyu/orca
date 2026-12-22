@@ -1,14 +1,7 @@
 import { shallow } from '@/store/shallow'
-import {
-  jiraConnect,
-  jiraDisconnect,
-  jiraSelectSite,
-  jiraStatus,
-  jiraTestConnection
-} from '@/runtime/jira/runtime-jira-client'
+import { jiraSelectSite, jiraStatus } from '@/runtime/jira/runtime-jira-client'
 import { jiraReadStatus } from '@/runtime/jira/runtime-jira-summary-client'
 import { getProviderRuntimeContextKey } from '@/runtime/hosts/observations/provider-runtime-context'
-import { translate } from '@/i18n/i18n'
 import type { JiraSlice, JiraSliceGet, JiraSliceSet } from './jira-slice-contract'
 import {
   beginJiraMutation,
@@ -17,7 +10,6 @@ import {
   EMPTY_JIRA_READ_CACHES,
   getSelectedJiraSiteId,
   isCurrentJiraMutation,
-  isCurrentJiraRuntimeContext,
   isCurrentJiraStatusRead,
   jiraStatusUpdate,
   nextJiraStatusReadGeneration
@@ -26,12 +18,7 @@ import { defaultScopeSource } from '@/runtime/hosts/selection/default-creation-h
 
 type JiraConnectionActions = Pick<
   JiraSlice,
-  | 'checkJiraConnection'
-  | 'readJiraStatus'
-  | 'connectJira'
-  | 'testJiraConnection'
-  | 'selectJiraSite'
-  | 'disconnectJira'
+  'checkJiraConnection' | 'readJiraStatus' | 'selectJiraSite'
 >
 
 function hasJiraStatusChanged(
@@ -96,62 +83,6 @@ export function createJiraConnectionActions(
 
     readJiraStatus: async (sourceContext) => jiraReadStatus(sourceContext),
 
-    connectJira: async (args) => {
-      const requestGeneration = beginJiraMutation()
-      const contextKey = getProviderRuntimeContextKey(get().settings)
-      try {
-        const result = await jiraConnect(defaultScopeSource(get().settings), args)
-        if (
-          result.ok &&
-          isCurrentJiraMutation(requestGeneration) &&
-          isCurrentJiraRuntimeContext(contextKey, get().settings)
-        ) {
-          set((state) =>
-            jiraStatusUpdate(state, contextKey, { connected: true, viewer: result.viewer })
-          )
-          void get().checkJiraConnection()
-        } else if (result.ok) {
-          return {
-            ok: false as const,
-            error: translate(
-              'auto.store.slices.jira.856083302c',
-              'Jira connection was superseded by a newer request.'
-            )
-          }
-        }
-        return result
-      } catch (error) {
-        return {
-          ok: false as const,
-          error: error instanceof Error ? error.message : 'Connection failed'
-        }
-      }
-    },
-
-    testJiraConnection: async (siteId) => {
-      const requestGeneration = beginJiraMutation()
-      const contextKey = getProviderRuntimeContextKey(get().settings)
-      try {
-        const result = await jiraTestConnection(defaultScopeSource(get().settings), siteId)
-        if (
-          !isCurrentJiraMutation(requestGeneration) ||
-          !isCurrentJiraRuntimeContext(contextKey, get().settings)
-        ) {
-          return result
-        }
-        const status = await jiraStatus(defaultScopeSource(get().settings))
-        if (
-          isCurrentJiraMutation(requestGeneration) &&
-          isCurrentJiraRuntimeContext(contextKey, get().settings)
-        ) {
-          set((state) => jiraStatusUpdate(state, contextKey, status))
-        }
-        return result
-      } catch (error) {
-        return { ok: false as const, error: error instanceof Error ? error.message : 'Test failed' }
-      }
-    },
-
     selectJiraSite: async (siteId) => {
       const requestGeneration = beginJiraMutation()
       const contextKey = getProviderRuntimeContextKey(get().settings)
@@ -164,34 +95,6 @@ export function createJiraConnectionActions(
       }
       clearJiraInflightRequests()
       set((state) => jiraStatusUpdate(state, contextKey, status, EMPTY_JIRA_READ_CACHES))
-    },
-
-    disconnectJira: async (siteId) => {
-      const requestGeneration = beginJiraMutation()
-      const contextKey = getProviderRuntimeContextKey(get().settings)
-      await jiraDisconnect(defaultScopeSource(get().settings), siteId)
-      if (
-        !isCurrentJiraMutation(requestGeneration) ||
-        !isCurrentJiraRuntimeContext(contextKey, get().settings)
-      ) {
-        return
-      }
-      clearJiraInflightRequests()
-      const status = await jiraStatus(defaultScopeSource(get().settings))
-      if (
-        !isCurrentJiraMutation(requestGeneration) ||
-        !isCurrentJiraRuntimeContext(contextKey, get().settings)
-      ) {
-        return
-      }
-      set((state) =>
-        jiraStatusUpdate(
-          state,
-          contextKey,
-          status.connected ? status : { connected: false, viewer: null },
-          EMPTY_JIRA_READ_CACHES
-        )
-      )
     }
   }
 }

@@ -116,7 +116,7 @@ function verifyMacOSHelperApp() {
     'computer-use-macos',
     '.build',
     'release',
-    'Orca Computer Use.app'
+    'Yueban Computer Use.app'
   )
   if (!existsSync(appPath)) {
     console.error(

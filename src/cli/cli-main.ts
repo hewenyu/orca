@@ -38,7 +38,7 @@ export async function runCliMain(
   if (argv.length === 1 && (argv[0] === '--version' || argv[0] === '-v')) {
     const version = readOrcaCliVersion()
     if (!version) {
-      process.stderr.write('Could not determine the Orca version for this build.\n')
+      process.stderr.write('Could not determine the Yueban IDE version for this build.\n')
       process.exitCode = 1
       return
     }
@@ -78,8 +78,20 @@ export async function runCliMain(
   try {
     // Report invalid commands before runtime lookup can mask them with connection errors.
     validateCommandAndFlags(COMMAND_SPECS, parsed)
-    if (parsed.flags.get('agent') === 'agy') {
-      parsed.flags.set('agent', 'antigravity')
+    const agentFlag = parsed.commandPath[0] === 'automations' ? 'provider' : 'agent'
+    const agent = parsed.flags.get(agentFlag)
+    if (typeof agent === 'string' && parsed.commandPath[0] !== 'search') {
+      const aliases = agent.split(',').map((id) => {
+        const name = id.trim()
+        if (name === 'agy') {
+          return 'antigravity'
+        }
+        if (name === 'claude-code') {
+          return 'claude'
+        }
+        return name
+      })
+      parsed.flags.set(agentFlag, aliases.join(','))
     }
     assertLocalCommand(parsed.commandPath, parsed.flags)
     configureExecutable?.(parsed.commandPath)

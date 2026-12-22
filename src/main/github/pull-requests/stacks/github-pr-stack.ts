@@ -12,7 +12,7 @@ import { codeHostReadExecutionScope as githubReadExecutionScope } from '../../..
 import { githubHostExecOptions } from '../../repositories/github-repository-host'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../../shared/github/repositories/repository-identity'
 import type { GitHubRepoExecOptions } from '../../repositories/github-api-repository'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../../api/rate-limit'
+import { repositoryRateLimitGuard } from '../../api/rate-limit'
 
 const STACK_CACHE_TTL_MS = 30_000
 const STACK_CACHE_MAX_ENTRIES = 256
@@ -209,7 +209,6 @@ async function fetchStackDetails(
   if (repositoryRateLimitGuard(repository, 'graphql', ghOptions).blocked) {
     return null
   }
-  noteRepositoryRateLimitSpend(repository, 'graphql', 1, ghOptions)
   const { stdout } = await ghExecFileAsync(
     [
       'api',

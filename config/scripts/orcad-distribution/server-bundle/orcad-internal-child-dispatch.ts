@@ -3,6 +3,8 @@ import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import type { OrcaInternalChildName } from '../../../../src/shared/runtime/orcad-internal-child'
 
+declare const __YUEBAN_DESKTOP_AOT__: boolean | undefined
+
 export async function dispatchOrcadInternalMainChild(
   childName: Exclude<OrcaInternalChildName, 'cli'>,
   remainingArgs: readonly string[]
@@ -23,6 +25,9 @@ export async function dispatchOrcadInternalMainChild(
       await import('../../../../src/main/computer/computer-sidecar')
       break
     case 'backend-entry':
+      if (typeof __YUEBAN_DESKTOP_AOT__ === 'boolean' && __YUEBAN_DESKTOP_AOT__) {
+        throw new Error('The local runtime is hosted by Electron.')
+      }
       await import('../../../../src/main/backend/backend-entry')
       break
     case 'utility-worker-host-entry':

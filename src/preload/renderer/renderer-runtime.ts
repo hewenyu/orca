@@ -1,5 +1,4 @@
 import { ipcRenderer } from 'electron'
-import { createBrowserClientPageRendererRequests } from './browser-pages/browser-client-page-renderer-requests'
 import { createBrowserFindSubscriptions } from './browser-pages/browser-find-subscriptions'
 import {
   prepareAndInvokeAppRestart,
@@ -42,22 +41,6 @@ export function getLinuxDisplayServer(): 'wayland' | 'x11' | null {
 }
 
 export const browserFindSubscriptions = createBrowserFindSubscriptions()
-export const browserClientPageRendererRequests = createBrowserClientPageRendererRequests({
-  ipc: ipcRenderer,
-  isTopFrame: () => window.top === window
-})
-let browserFindListenerInstalled = false
-
-export function installBrowserFindListener(): void {
-  if (browserFindListenerInstalled) {
-    return
-  }
-  ipcRenderer.on('ui:findInBrowserPage', (_event, source: unknown) => {
-    browserFindSubscriptions.dispatch(source)
-  })
-  browserFindListenerInstalled = true
-}
-
 export const updaterQuitAbortRelay = createUpdaterQuitAbortRelay(
   window,
   ORCA_UPDATER_QUIT_AND_INSTALL_ABORTED_EVENT

@@ -10,7 +10,6 @@ import {
 } from './ssh-connect-attempt-registry'
 import { connectionManager, persistedStore, portForwardManager } from './ssh-ipc-context'
 import { broadcastSshTargetRemoved } from './ssh-renderer-broadcast'
-import { sshDesktopHost } from '../../ssh/application/ssh-desktop-host'
 import { clearHostSettingOverride } from '../../../shared/execution-host/host-setting-overrides'
 import { toSshExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { runTargetLifecycle } from './ssh-target-lifecycle-queue'
@@ -55,14 +54,6 @@ export async function removeRegisteredSshTarget(
     persistedStore?.removeSshRemotePtyLeases(targetId)
     forgetLegacyRelayTarget(targetId)
     store.removeTarget(targetId)
-    // Target removal also retires its scoped browser cookie storage.
-    try {
-      await sshDesktopHost().clearTargetBrowserStorage(targetId)
-    } catch (error) {
-      console.warn(
-        `[ssh] Failed to clear browser partitions for removed target ${targetId}: ${errorMessage(error)}`
-      )
-    }
   })
   // Every removal (Settings, CLI, paired client, a recipe VM's cleanup) ends here: the window
   // drops the target's live state, and its rename must not outlive it.

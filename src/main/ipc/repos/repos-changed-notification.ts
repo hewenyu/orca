@@ -8,9 +8,7 @@ import { scheduleCurrentWorktreeBaseDirectoryWatcherSync } from '../worktrees/cr
 
 type RepoRemoteClientNotifier = Pick<
   OrcaRuntimeService,
-  | 'notifyReposChangedForRemoteClients'
-  | 'notifyAutomationsChanged'
-  | 'notifyProjectBoundBotMcpScopesChanged'
+  'notifyReposChangedForRemoteClients' | 'notifyAutomationsChanged'
 >
 
 let repoRemoteClientNotifier: RepoRemoteClientNotifier | null = null
@@ -27,10 +25,6 @@ export function notifyReposChanged(mainWindow: BroadcastableWindow | null): void
   // Automation owners are projected from projects, so open lists must re-read them (STA-12812).
   broadcast('automation', () =>
     repoRemoteClientNotifier?.notifyAutomationsChanged({ reason: 'definition' })
-  )
-  // Project-bound bots derive host MCP scope and checklist exclusions from the project's local repos.
-  broadcast('bot-mcp-scope', () =>
-    repoRemoteClientNotifier?.notifyProjectBoundBotMcpScopesChanged()
   )
   scheduleCurrentWorktreeBaseDirectoryWatcherSync()
 }

@@ -1,7 +1,4 @@
 import { afterEach, expect, it } from 'vitest'
-import { applyAgentSessionStatusEvent } from '../../shared/agent-session/view/agent-session-status-snapshot-fold'
-import type { AgentSessionStatusSummary } from '../../shared/agent-session/agent-session-wire'
-import { usageLimitStops } from '../../shared/bots/bot-usage-limit-stop'
 import {
   HOST_TEST_NOW as NOW,
   HOST_TEST_SESSION as LOOK
@@ -12,7 +9,7 @@ import {
 } from '../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig.test-fixture'
 import { eventually } from '../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig-provider.test-fixture'
 import { appendUsageLimitedTurn } from '../native-chat/agent-session-wire/host/testing/structured-agent-session-usage-limited-turn.test-fixture'
-import { isUsageLimitChatOpen } from '../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-disposition'
+import { isChatOpen } from '../native-chat/agent-session-wire/recovery/structured-agent-session-open-chats'
 import { supersededLimitedLooks } from './bot-look-around-failures'
 import { closeSupersededLook } from './bot-superseded-look-close'
 
@@ -21,30 +18,19 @@ let rig: QueuedMessageTestRig | undefined
 afterEach(async () => rig?.dispose())
 
 it.each([true, false])(
-  'a look a later finished look superseded leaves every reader without its stop (loaded: %s)',
+  'a superseded look closes its background chat without starting a new turn (loaded: %s)',
   async (loaded) => {
-    rig = await createQueuedMessageTestRig({
-      usageLimitAutoContinue: {
-        isEnabled: () => true,
-        isWorkspaceAsleep: () => false,
-        subscribe: () => () => {}
-      }
-    })
+    rig = await createQueuedMessageTestRig()
     const { host, store } = rig
     await eventually(() =>
       expect(host.collaboratorsForTests().sessions.get(LOOK)?.child?.phase).toBe('ready')
     )
-    // A client's feed, folded as the desktop's and the phone's are.
-    const feed = new Map<string, AgentSessionStatusSummary>()
-    host.subscribeStatus({ id: 'reader', emit: (e) => void applyAgentSessionStatusEvent(feed, e) })
     // A look runs as a background chat, and its account's limit stops it.
     await host.setSessionTabVisibility(LOOK, false, undefined, { background: true })
     const { journal } = await host.conversation(LOOK)
     const fence = store.getRecord(LOOK)!.lease.runtimeFence
     await appendUsageLimitedTurn(journal, { fence, resetsAt: RESET })
-    host.collaboratorsForTests().clientDelivery.publishStatus(LOOK)
-    await eventually(() => expect(usageLimitStops(feed, NOW)).toHaveLength(1))
-    expect((await host.readUsageLimitContinue(LOOK))?.state).toBe('scheduled')
+    expect((await host.readStatusSummary(LOOK))?.usageLimitContinue).toBeUndefined()
     if (!loaded) {
       await host.close(LOOK, 'evict')
       expect(host.hasSession(LOOK)).toBe(false)
@@ -64,9 +50,7 @@ it.each([true, false])(
     expect(supersededLimitedLooks(runs)).toEqual([LOOK])
     await closeSupersededLook(host, LOOK)
 
-    await eventually(() => expect(usageLimitStops(feed, NOW)).toEqual([]))
-    // Nor does Orca continue it at the reset: only open chats are.
-    expect(isUsageLimitChatOpen(store, LOOK)).toBe(false)
+    expect(isChatOpen(store, LOOK)).toBe(false)
   }
 )
 
@@ -86,5 +70,5 @@ it('aborts cleanly if the look tab is concurrently reopened before the queued hi
   await Promise.all([reopen, close])
 
   expect(store.isSessionTabVisible(LOOK)).toBe(true)
-  expect(isUsageLimitChatOpen(store, LOOK)).toBe(true)
+  expect(isChatOpen(store, LOOK)).toBe(true)
 })

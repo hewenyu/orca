@@ -1,26 +1,23 @@
 import type { Store } from '../../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { AutomationService } from '../../automations/automation-service'
-import { requireLoadedBotSubsystems } from '../../runtime/construction/bot-subsystems-slot'
-import type { OrcadUsageClients } from './orcad-usage-service'
 import { isFinalAutomationRunStatus } from '../../../shared/automations/history/automation-run'
 
 type AutomationStore = Pick<Store, 'listAutomations' | 'listAutomationRuns'>
 
 let stopScheduler: (() => void) | null = null
 
-export function startOrcadAutomations(
+export async function startOrcadAutomations(
   runtime: OrcaRuntimeService,
   store: Store,
-  usage: OrcadUsageClients,
   registerCleanup: (cleanup: () => void) => void
-): AutomationService {
-  // Loaded before this host built its runtime.
-  const service = requireLoadedBotSubsystems().createRuntimeAutomationService({
+): Promise<AutomationService> {
+  const { createRuntimeAutomationService } =
+    await import('../../automations/runtime-automation-service')
+  const service = createRuntimeAutomationService({
     store,
     runtime,
-    ...usage,
-    allowRemoteHostScheduling: true
+    allowRemoteHostScheduling: false
   })
   stopScheduler = () => service.stop()
   // Stop before final profile flush so runs cannot persist afterward.

@@ -1,8 +1,3 @@
-import {
-  requestDesktopBrowserBridgeReconcile,
-  resetDesktopBrowserBridgeEnvironment
-} from '../../browser/desktop-browser-bridge-reconcile'
-
 export const RUNTIME_MANUALLY_DISCONNECTED_MESSAGE = 'Runtime environment is manually disconnected.'
 
 /** Environment id → why it is held disconnected, as the user reads it. */
@@ -16,13 +11,10 @@ export function markRuntimeEnvironmentManuallyDisconnected(
 ): void {
   manualDisconnectReasons.set(environmentId, reason)
   manualDisconnects.set(environmentId, (manualDisconnects.get(environmentId) ?? 0) + 1)
-  // Disconnect must revoke the server's desktop browser access immediately.
-  resetDesktopBrowserBridgeEnvironment(environmentId)
 }
 
 export function clearRuntimeEnvironmentManualDisconnect(environmentId: string): void {
   manualDisconnectReasons.delete(environmentId)
-  requestDesktopBrowserBridgeReconcile()
 }
 
 export function isRuntimeEnvironmentManuallyDisconnected(environmentId: string): boolean {

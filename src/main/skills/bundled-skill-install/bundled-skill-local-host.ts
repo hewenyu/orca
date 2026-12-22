@@ -7,7 +7,7 @@ import { detectInstalledAgentsWithShellPathHydration } from '../../preflight/ins
 import {
   readUserClaudeConfigDir,
   resolveClaudeDefaultHome
-} from '../../claude-accounts/profiles/claude-profile-paths'
+} from '../../claude/configuration/claude-user-config-dir'
 import {
   resolveEnvironmentSkillProviderRoots,
   withClaudeSkillProviderRoot

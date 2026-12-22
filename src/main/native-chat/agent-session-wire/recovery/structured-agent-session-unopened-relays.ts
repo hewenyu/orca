@@ -3,6 +3,8 @@ import { providerRelayChannel } from '../../../provider-relay/provider-relay-cha
 import { watchProviderRelayInstance } from '../../../provider-relay/provider-relay-instance-signals'
 import { providerRelayRoute } from '../../../provider-relay/provider-relay-route'
 import * as relayCapabilities from '../../../provider-relay/provider-relay-agent-capabilities'
+import { recoveryAlarm } from './structured-agent-session-recovery-retry'
+
 const POLL_MS = 300_000
 type RelayRun = { instance: string; relayId: string; kept: boolean }
 export type MissingRelayProbe = { retry: RelayRun; finish: () => void }
@@ -12,6 +14,7 @@ type Daemon = {
   byRelay: Map<string, Set<string>>
   kept: Set<string>
   due?: number
+  schedule: (due?: number) => void
   unwatch: () => void
 }
 
@@ -37,13 +40,16 @@ export function unopenedRelays(
     if (!daemon.byRelay.size) {
       daemon.unwatch()
       daemons.delete(daemon.instance)
+      daemon.schedule()
     } else if (!daemon.kept.size && daemon.due !== undefined) {
       daemon.due = Infinity
+      daemon.schedule()
     }
   }
   async function poll(daemon: Daemon): Promise<void> {
     const deadline = now() + POLL_MS
     daemon.due = undefined
+    daemon.schedule()
     const { instance, kept } = daemon
     try {
       const clients = await providerRelayRoute()?.all()
@@ -97,6 +103,19 @@ export function unopenedRelays(
       // The deadline below keeps lookup failures eligible for retry.
     } finally {
       daemon.due = kept.size ? deadline : Infinity
+      daemon.schedule(daemon.due)
+    }
+  }
+  function tickDaemon(daemon: Daemon): void {
+    const at = now()
+    if ((daemon.due ?? Infinity) > at) {
+      return
+    }
+    if (probing.has(daemon.instance)) {
+      daemon.due = at + POLL_MS
+      daemon.schedule(daemon.due)
+    } else {
+      void poll(daemon)
     }
   }
   return {
@@ -117,6 +136,12 @@ export function unopenedRelays(
           byRelay,
           kept: new Set(),
           due: Infinity,
+          schedule: recoveryAlarm(now, () => {
+            const current = daemons.get(instance)
+            if (current) {
+              tickDaemon(current)
+            }
+          }),
           unwatch: () => stops.forEach((stop) => stop())
         }
         daemons.set(instance, daemon)
@@ -129,22 +154,11 @@ export function unopenedRelays(
         daemon.kept.add(id)
         if (daemon.due === Infinity) {
           daemon.due = now() + POLL_MS
+          daemon.schedule(daemon.due)
         }
       }
     },
-    tick(): void {
-      const at = now()
-      daemons.forEach((daemon, start) => {
-        if ((daemon.due ?? Infinity) > at) {
-          return
-        }
-        if (probing.has(start)) {
-          daemon.due = at + POLL_MS
-        } else {
-          void poll(daemon)
-        }
-      })
-    },
+    tick: () => daemons.forEach(tickDaemon),
     clear,
     dispose: () => placements.forEach((_daemon, id) => clear(id))
   }

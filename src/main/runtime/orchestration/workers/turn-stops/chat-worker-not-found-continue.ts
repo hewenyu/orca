@@ -7,7 +7,7 @@ import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-ses
 import type { StructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import type { StructuredAgentSessionRequestFailure } from '../../../../native-chat/agent-session-wire/observations/structured-agent-session-request-failures'
 import { RestartContinuationSupersededError } from '../../../../native-chat/agent-session-wire/recovery/structured-agent-session-restart-continuation'
-import { isUsageLimitChatOpen } from '../../../../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-disposition'
+import { isChatOpen } from '../../../../native-chat/agent-session-wire/recovery/structured-agent-session-open-chats'
 import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { DispatchContextRow } from '../../db/orchestration-records'
 import type { ChatRequestError } from './chat-worker-error-words'
@@ -128,7 +128,7 @@ export async function runAntigravityNotFoundContinue(
   if (!host) {
     return prior !== null ? 'budget-spent' : 'unavailable'
   }
-  if (!isUsageLimitChatOpen(host.deps.store, request.sessionId)) {
+  if (!isChatOpen(host.deps.store, request.sessionId)) {
     return 'superseded'
   }
   if (prior !== null) {
@@ -159,7 +159,7 @@ export async function runAntigravityNotFoundContinue(
           throw new RestartContinuationSupersededError()
         }
         const current = host.deps.store.getRecord(request.sessionId)
-        if (!current || !isUsageLimitChatOpen(host.deps.store, request.sessionId)) {
+        if (!current || !isChatOpen(host.deps.store, request.sessionId)) {
           throw new RestartContinuationSupersededError()
         }
         if (current.lease.runtimeFence !== expectedRuntimeFence) {
@@ -203,7 +203,7 @@ export async function runAntigravityNotFoundContinue(
     const reason = result.refusal.details?.reason
     if (reason === 'operationIdReused' || reason === 'messageIdReused') {
       return !input.isDispatchCurrent() ||
-        !isUsageLimitChatOpen(host.deps.store, request.sessionId) ||
+        !isChatOpen(host.deps.store, request.sessionId) ||
         (await isUserStoppedForTurn(host, request))
         ? 'superseded'
         : 'budget-spent'

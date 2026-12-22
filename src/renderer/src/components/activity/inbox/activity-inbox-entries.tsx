@@ -8,7 +8,6 @@ import { reviewAccessRequest, type HostAccessRequest } from '@/lib/bot-access-re
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { BotAvatar } from '@/components/bots/BotAvatar'
-import { openBotHomePanelFromSidebar } from '@/components/bots/BotRow'
 import { openBotItem } from '@/components/bots/items/bot-item-open'
 import { isWorkspaceOwnedByThisWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
@@ -336,7 +335,7 @@ function ItemEntryRow({
       openBotItem(bot, item.uid)
       return
     }
-    openBotHomePanelFromSidebar(bot, () => openBotItem(bot, item.uid))
+    openBotItem(bot, item.uid)
   }
   return (
     <ActivityInboxBotItemPopover

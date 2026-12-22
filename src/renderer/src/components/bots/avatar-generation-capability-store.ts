@@ -1,9 +1,4 @@
-// Which installed agents can make pictures, kept app-wide so a picture picker knows at its first
-// render whether it has a Generate face. Fetched after startup settles and again on each open.
-import { useEffect, useSyncExternalStore } from 'react'
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
-import { useAppStore } from '@/store'
-import { scheduleAfterInputQuiet } from '@/lib/window-activity/input-quiet-scheduler'
+import { useSyncExternalStore } from 'react'
 import type {
   AvatarGenerationApi,
   AvatarGenerationCapability,
@@ -16,9 +11,15 @@ let agents: readonly AvatarImageAgentStatus[] | null = null
 let checking: Promise<void> | null = null
 const listeners = new Set<() => void>()
 
+let fixtureGenerator: AvatarGenerationApi | null = null
+
+export function setFixtureAvatarGenerator(generator: AvatarGenerationApi): void {
+  fixtureGenerator = generator
+  refreshAvatarCapability()
+}
+
 export function avatarGenerationApi(): AvatarGenerationApi | null {
-  // Desktop only: a paired web or phone client has no local agents to run.
-  return isWebClientLocation() ? null : (window.api?.avatarGeneration ?? null)
+  return fixtureGenerator
 }
 
 function sameAgents(
@@ -84,43 +85,4 @@ function subscribe(listener: () => void): () => void {
 
 export function useAvatarCapability(): readonly AvatarImageAgentStatus[] | null {
   return useSyncExternalStore(subscribe, readAvatarCapability)
-}
-
-function detectedAgentsKey(ids: readonly string[] | null): string | null {
-  return ids ? [...ids].sort().join(' ') : null
-}
-
-/** Checks once startup settles, so the first picture picker opened already knows the answer,
- *  and again whenever the launcher detects a different set of installed agents. */
-export function usePrefetchAvatarCapability(): void {
-  useEffect(() => {
-    const cancel = scheduleAfterInputQuiet(refreshAvatarCapability, {
-      delayMs: 3_000,
-      quietMs: 500,
-      idleTimeoutMs: 2_000,
-      maxWaitMs: 10_000
-    })
-    let seenIds = useAppStore.getState().detectedAgentIds
-    let seen = detectedAgentsKey(seenIds)
-    const unsubscribe = useAppStore.subscribe((state) => {
-      if (state.detectedAgentIds === seenIds) {
-        return
-      }
-      seenIds = state.detectedAgentIds
-      const key = detectedAgentsKey(seenIds)
-      if (key === seen) {
-        return
-      }
-      const first = seen === null
-      seen = key
-      // The first detection only confirms what the startup check will ask anyway.
-      if (!first && key !== null) {
-        refreshAvatarCapability()
-      }
-    })
-    return () => {
-      cancel()
-      unsubscribe()
-    }
-  }, [])
 }

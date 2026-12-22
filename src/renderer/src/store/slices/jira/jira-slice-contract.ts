@@ -2,13 +2,11 @@ import type { StateCreator } from 'zustand'
 import type { CacheEntry } from '../../github/cache/cache-model'
 import type { AppState } from '../../types'
 import type {
-  JiraAuthType,
   JiraConnectionStatus,
   JiraIssue,
   JiraIssueFilter,
   JiraIssueListFilters,
-  JiraSiteSelection,
-  JiraViewer
+  JiraSiteSelection
 } from '../../../../../shared/jira/jira-types'
 import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
 
@@ -46,17 +44,7 @@ export type JiraSlice = {
     siteId: string,
     options?: JiraIssueSummaryLookupOptions
   ) => Promise<JiraIssue | null>
-  connectJira: (args: {
-    siteUrl: string
-    email: string
-    apiToken: string
-    authType?: JiraAuthType
-  }) => Promise<{ ok: true; viewer: JiraViewer } | { ok: false; error: string }>
-  testJiraConnection: (
-    siteId?: string | null
-  ) => Promise<{ ok: true; viewer: JiraViewer } | { ok: false; error: string }>
   selectJiraSite: (siteId: JiraSiteSelection) => Promise<void>
-  disconnectJira: (siteId?: string | null) => Promise<void>
   fetchJiraIssue: (
     key: string,
     siteId?: string | null,

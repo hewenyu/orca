@@ -10,11 +10,11 @@ const detects = (command: string): boolean =>
   )
 
 describe('CLAUDE_MANAGED_HOOK_COMMAND_PATTERN', () => {
-  it('recognizes every command form Orca writes for Claude', () => {
-    const posix = '/home/u/.orca/agent-hooks/claude-hook.sh'
-    const nativeExe = 'C:\\Users\\u\\.orca\\agent-hooks\\orca-agent-hook.exe'
+  it('recognizes every command form Yueban IDE writes for Claude', () => {
+    const posix = '/home/u/.yueban/agent-hooks/claude-hook.sh'
+    const nativeExe = 'C:\\Users\\u\\.yueban\\agent-hooks\\orca-agent-hook.exe'
     const encoded = getWindowsManagedLifecycleHook(
-      'C:\\Users\\Zoë & Co\\.orca\\agent-hooks\\claude-hook.cmd'
+      'C:\\Users\\Zoë & Co\\.yueban\\agent-hooks\\claude-hook.cmd'
     ).command
 
     expect(encoded).toMatch(/^\S+powershell\.exe -NoProfile -EncodedCommand \S+$/)
@@ -23,16 +23,18 @@ describe('CLAUDE_MANAGED_HOOK_COMMAND_PATTERN', () => {
     expect(detects(getRemoteManagedEventCommand('PostCompact', posix))).toBe(true)
     expect(
       detects(
-        getWindowsManagedLifecycleHook('C:\\Users\\u\\.orca\\agent-hooks\\claude-hook.cmd').command
+        getWindowsManagedLifecycleHook('C:\\Users\\u\\.yueban\\agent-hooks\\claude-hook.cmd')
+          .command
       )
     ).toBe(true)
     expect(detects(`${wrapWindowsDirectCmdHookCommand(nativeExe)} claude`)).toBe(true)
     expect(detects(nativeExe)).toBe(true)
-    expect(detects('C:\\Users\\u\\.orca\\agent-hooks\\claude-hook.cmd')).toBe(true)
+    expect(detects('C:\\Users\\u\\.yueban\\agent-hooks\\claude-hook.cmd')).toBe(true)
   })
 
   it("leaves a user's own hooks alone", () => {
     expect(detects('/usr/local/bin/notify.sh --stop')).toBe(false)
+    expect(detects('/home/u/.orca/agent-hooks/claude-hook.sh')).toBe(false)
     expect(detects('powershell.exe -NoProfile -EncodedCommand SQBuAHYAbwBrAGUA')).toBe(false)
   })
 })

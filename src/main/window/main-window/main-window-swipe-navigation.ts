@@ -1,5 +1,4 @@
-import { webContents, type BrowserWindow } from 'electron'
-import { getLoadedBrowserHub } from '../../browser/hub/browser-hub-loader'
+import type { BrowserWindow } from 'electron'
 import {
   canAppHistorySwipe,
   routeHistorySwipe,
@@ -8,16 +7,11 @@ import {
   trackHistorySwipe
 } from '../../browser/guest-lifecycle/input/history-swipe-tracking'
 
-// Returns the hovered local guest's id, 'skip' over a remote frame or an unattached guest, else null.
-const HOVERED_PAGE_PROBE = `(() => {
-  if (document.querySelector('[data-testid="remote-browser-frame"]:hover')) return 'skip'
-  const page = document.querySelector('webview:hover')
-  if (!page) return null
-  try { return page.getWebContentsId() } catch { return 'skip' }
-})()`
+// Leave gestures over plugin and document guests to the guest.
+const HOVERED_PAGE_PROBE = `document.querySelector('webview:hover') !== null`
 
 /**
- * Two-finger swipes over Orca's own UI step workspace history (pages handle their own swipes).
+ * Two-finger swipes over the IDE step workspace history (pages handle their own swipes).
  * The native `swipe` event covers three-finger page swipes and devices that emit it.
  */
 export function installMainWindowSwipeNavigation(mainWindow: BrowserWindow): void {
@@ -47,16 +41,8 @@ export function installMainWindowSwipeNavigation(mainWindow: BrowserWindow): voi
     const direction = swipe === 'left' ? 'back' : 'forward'
     host.executeJavaScript(HOVERED_PAGE_PROBE).then(
       (hovered: unknown) => {
-        if (hovered === null) {
+        if (hovered === false) {
           sendHistoryNavigation(host, direction)
-          return
-        }
-        const guest = typeof hovered === 'number' ? webContents.fromId(hovered) : undefined
-        const browserPageId = guest
-          ? (getLoadedBrowserHub()?.browserManager.getTabIdForWebContentsId(guest.id) ?? null)
-          : null
-        if (guest && !guest.isDestroyed() && guest.hostWebContents === host && browserPageId) {
-          sendHistoryNavigation(host, direction, { guest, browserPageId })
         }
       },
       () => {}

@@ -1,9 +1,11 @@
 import type { AiVaultScanIssueText } from '../scanning/ai-vault-scan-issue-copy'
+import { LOCAL_AGENTS } from '../../agent-launch/catalog/local-agents'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 import type { AgentSessionAccountHome } from '../../agent-session/lifecycle/accounts/agent-session-account-home'
 import type { ExecutionHostId, ExecutionHostScope } from '../../execution-host/execution-host'
 
-export const AI_VAULT_AGENTS = [
+// Session records can outlive their CLI. Discovery and new commands only use the local catalog.
+const STORED_HISTORY_AGENTS = [
   'claude',
   'codebuddy',
   'qoder',
@@ -48,7 +50,8 @@ export function isAiVaultScanCancelledError(error: unknown): boolean {
   )
 }
 
-export type AiVaultAgent = (typeof AI_VAULT_AGENTS)[number]
+export type AiVaultAgent = (typeof STORED_HISTORY_AGENTS)[number]
+export const AI_VAULT_AGENTS: readonly [AiVaultAgent, ...AiVaultAgent[]] = LOCAL_AGENTS
 
 export function isAiVaultAgent(value: unknown): value is AiVaultAgent {
   return AI_VAULT_AGENTS.some((agent) => agent === value)

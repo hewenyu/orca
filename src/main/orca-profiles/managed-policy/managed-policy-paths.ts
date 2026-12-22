@@ -7,10 +7,10 @@ import {
   type WindowsNativeRegistryValue
 } from '../../windows/windows-native-registry'
 
-export const MACOS_MANAGED_PREFERENCES_BUNDLE_ID = 'com.stablyai.orca'
+export const MACOS_MANAGED_PREFERENCES_BUNDLE_ID = 'dev.yueban.ide'
 export const MACOS_MANAGED_PREFERENCES_DIR = '/Library/Managed Preferences'
-export const WINDOWS_MANAGED_POLICY_REG_KEY = 'HKLM\\SOFTWARE\\Policies\\StablyAI\\Orca'
-export const LINUX_MANAGED_POLICY_PATH = '/etc/orca/managed-policy.json'
+export const WINDOWS_MANAGED_POLICY_REG_KEY = 'HKLM\\SOFTWARE\\Policies\\Yueban\\IDE'
+export const LINUX_MANAGED_POLICY_PATH = '/etc/yueban-ide/managed-policy.json'
 
 /** Machine-level Managed Preferences take precedence over user-level Managed Preferences. */
 export function getMacOsManagedPreferencesPaths(username: string | undefined): string[] {

@@ -33,6 +33,7 @@ export const appApi = {
       callback(delayed === true)
     return subscribeToIpc('app:profileStateSaveDelayChanged', listener)
   },
+  getVersion: (): Promise<string> => ipcRenderer.invoke('app:getVersion'),
   getIdentity: (): Promise<AppIdentity> => ipcRenderer.invoke('app:getIdentity'),
   getWindowsAdministratorStatus: (): Promise<boolean | null> =>
     ipcRenderer.invoke('app:getWindowsAdministratorStatus'),

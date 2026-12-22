@@ -17,21 +17,6 @@ export const getBranchPrefixSearchEntry = createLocalizedCatalog((): SettingsSea
   ]
 }))
 
-export const getJiraIssueKeyCasingSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
-  title: translate('auto.components.settings.git.search.f760fc929e', 'Jira issue key case'),
-  description: translate(
-    'auto.components.settings.git.search.jiraIssueKeyCasingDescription',
-    'Choose PROJ-123 or proj-123 in suggested workspace and branch names. Existing and manually entered names stay unchanged.'
-  ),
-  keywords: [
-    ...translateSearchKeyword('auto.components.settings.git.search.jira', 'jira'),
-    ...translateSearchKeyword('auto.components.settings.git.search.issueKey', 'issue key'),
-    ...translateSearchKeyword('auto.components.settings.git.search.f83c8937c4', 'branch naming'),
-    ...translateSearchKeyword('auto.components.settings.git.search.uppercase', 'uppercase'),
-    ...translateSearchKeyword('auto.components.settings.git.search.lowercase', 'lowercase')
-  ]
-}))
-
 export const getKeepLocalMainUpToDateSearchEntry = createLocalizedCatalog(
   (): SettingsSearchEntry => ({
     title: translate(
@@ -134,7 +119,6 @@ export const getDefaultCompareBaseSearchEntry = createLocalizedCatalog((): Setti
 
 export const getGitPaneSearchEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
   getBranchPrefixSearchEntry(),
-  getJiraIssueKeyCasingSearchEntry(),
   getKeepLocalMainUpToDateSearchEntry(),
   getSourceControlGroupOrderSearchEntry(),
   getDefaultCompareBaseSearchEntry(),

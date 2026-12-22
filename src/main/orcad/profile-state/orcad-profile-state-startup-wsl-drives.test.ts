@@ -32,9 +32,6 @@ vi.mock('../../persistence/profile-state/startup/profile-state-startup-authority
 vi.mock('../../orca-profiles/profile-index-store', () => ({
   ensureActiveOrcaProfile: () => ({ profile: { id: 'p1' }, dataFile: 'd', stateDatabaseFile: 's' })
 }))
-vi.mock('../../orca-profiles/cloud-auth/initialize-team-capabilities', () => ({
-  initializeTeamCapabilities: async () => undefined
-}))
 vi.mock('../../orca-profiles/profile-storage-paths', () => ({ initOrcaProfilePaths: () => {} }))
 vi.mock('../../ssh/host-keys/ssh-host-key-store', () => ({ initSshHostKeyStoreFile: () => {} }))
 vi.mock('../../managed-server/activation/orcad-held-fence-tokens', () => ({

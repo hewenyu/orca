@@ -3,9 +3,6 @@ import type { useAppStore } from '@/store'
 import type { parseGitHubIssueOrPRLink } from '../../../../../shared/github/repositories/links'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import type { GitLabWorkItem } from '../../../../../shared/gitlab/gitlab-types'
-import type { JiraIssue, JiraSite } from '../../../../../shared/jira/jira-types'
-import type { LinearIssue } from '../../../../../shared/linear/issue-types'
-import type { BaseRefSearchResult } from '../../../../../shared/repository/repo-types'
 import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
 import type {
   SmartNameMode,
@@ -25,15 +22,10 @@ export type SmartWorkspaceNameFieldProps = {
   /** Optional; when omitted, GitLab paste-URL detection is silently skipped. */
   onGitLabItemSelect?: (item: GitLabWorkItem) => void
   onBranchSelect: (refName: string, localBranchName: string) => void
-  onLinearIssueSelect: (issue: LinearIssue) => void
-  onJiraIssueSelect?: (issue: JiraIssue, sourceContext: TaskSourceContext) => void
-  onOpenJiraSettings?: () => void
   selectedSource: SmartWorkspaceNameSelection | null
   onClearSelectedSource: () => void
   gitlabSourceContext?: TaskSourceContext | null
-  linearSourceContext?: TaskSourceContext | null
   githubSourceContext?: TaskSourceContext | null
-  jiraSourceContext?: TaskSourceContext | null
   inputRef?: React.RefObject<HTMLInputElement | null>
   inputId?: string
   onPlainEnter?: () => void
@@ -54,9 +46,7 @@ export type SmartWorkspaceNameSelection = {
   url?: string
 }
 
-export type RowEntry =
-  | SmartWorkspaceSourceRow
-  | { kind: 'jira-account'; value: string; site: JiraSite }
+export type RowEntry = SmartWorkspaceSourceRow
 
 export type RepoBackedSearchTarget = {
   repo: RepoOption
@@ -72,16 +62,6 @@ export type CrossRepoPrompt = {
 export type RepoSlugTarget = {
   repo: RepoOption
   sourceContext: TaskSourceContext | null | undefined
-}
-
-export type SmartWorkspaceNameFieldSearchState = {
-  debouncedQuery: string
-  githubItems: GitHubWorkItem[]
-  gitlabItems: GitLabWorkItem[]
-  branches: BaseRefSearchResult[]
-  branchResultsSource: { repoId: string; query: string } | null
-  linearIssues: LinearIssue[]
-  jiraIssues: JiraIssue[]
 }
 
 export const EMPTY_REPO_SEARCH_REPOS: readonly RepoOption[] = []
@@ -102,13 +82,10 @@ export type WorkItemSourceSearchProps = Pick<
   | 'crossRepoSwitchTarget'
   | 'githubSourceContext'
   | 'gitlabSourceContext'
-  | 'linearSourceContext'
-  | 'jiraSourceContext'
 > & {
   sourceSelected?: boolean
   gitlabEnabled?: boolean
   typedTextEnabled?: boolean
-  defaultLinearWorkspaceId?: string
 }
 export type NormalizedWorkItemSourceSearchProps = WorkItemSourceSearchProps & {
   disabled: boolean
@@ -117,5 +94,4 @@ export type NormalizedWorkItemSourceSearchProps = WorkItemSourceSearchProps & {
   repoBackedSourcesDisabled: boolean
   repoBackedSearchRepos: readonly RepoOption[]
   crossRepoSwitchTarget: 'project' | 'task-source'
-  jiraSourceContext: TaskSourceContext | null
 }

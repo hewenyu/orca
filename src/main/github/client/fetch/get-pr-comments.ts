@@ -9,7 +9,7 @@ import { acquire, release } from '../../execution/github-operation-slots'
 import type { LocalGitExecOptions } from '../../repositories/github-repository-identity'
 import { resolveGitHubRepoExecution } from '../../repositories/github-api-repository'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../../shared/github/repositories/repository-identity'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../../api/rate-limit'
+import { repositoryRateLimitGuard } from '../../api/rate-limit'
 import { assertRateLimitBudget } from './../lookup/pr-lookup-rate-limit'
 import { REVIEW_THREADS_QUERY } from './pr-review-threads-query'
 
@@ -51,7 +51,6 @@ async function readPRComments(
       if (reviewThreadsGuard.blocked) {
         threadsResult = null
       } else {
-        noteRepositoryRateLimitSpend(ownerRepo, 'graphql', 1, ghOptions)
         try {
           threadsResult = await ghExecFileAsync(
             [
@@ -85,7 +84,6 @@ async function readPRComments(
             threadsResult.stdout,
             async (query, variables) => {
               await assertRateLimitBudget('graphql', ownerRepo, ghOptions)
-              noteRepositoryRateLimitSpend(ownerRepo, 'graphql', 1, ghOptions)
               const args = ['api', 'graphql', '-f', `query=${query}`]
               if (!('threadId' in variables)) {
                 args.push(
@@ -143,9 +141,7 @@ async function readPRComments(
             if (restFailure) {
               throw restFailure
             }
-            const needsViewer = !restViewer
             restViewer ??= readViewerLogin(ghOptions)
-            noteRepositoryRateLimitSpend(ownerRepo, 'core', needsViewer ? 2 : 1, ghOptions)
             const [{ stdout }, viewer] = await Promise.all([
               ghExecFileAsync(
                 [
@@ -224,7 +220,6 @@ async function readPRComments(
       ['pr', 'view', String(prNumber), '--json', 'comments'],
       ghOptions
     )
-    noteRepositoryRateLimitSpend(ownerRepo, 'graphql', 1, ghOptions)
     const data: {
       comments: {
         author: { login: string }

@@ -72,7 +72,7 @@ it('refuses before the share is touched when the stopped host cannot answer (E9)
   fireEvent.click(screen.getByRole('button', { name: 'Open with default app' }))
   await waitFor(() =>
     expect(toastError).toHaveBeenCalledWith("Failed to open 'report.pdf'.", {
-      description: "Orca couldn't check whether Ubuntu is running",
+      description: "Yueban IDE couldn't check whether Ubuntu is running",
       action: undefined
     })
   )

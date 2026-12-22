@@ -1,6 +1,6 @@
 import type { AutomationPageBack } from '../AutomationsPageFrame'
 import React, { useEffect, useRef } from 'react'
-import { ArrowUpRight, ChevronLeft, ChevronRight, KeyRound, Monitor } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Monitor } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
@@ -30,7 +30,6 @@ import { AutomationRunStatusLabel } from './AutomationRunStatusDot'
 import { AutomationRunRerunButton } from './AutomationRunRerunButton'
 import { AutomationRunOutputMarkdown } from './AutomationRunOutputMarkdown'
 import type { AutomationRunLinkTarget } from './automation-run-link-context'
-import { formatAutomationCost, formatAutomationTokens } from './automation-usage-model'
 import {
   RUN_START_DRIFT_LABEL_MS,
   getAutomationRunLaunchedAt,
@@ -57,7 +56,6 @@ export function AutomationRunDetailsPage({
   isRerunPending,
   onRerun,
   onOpenWorkspace,
-  onSignIn,
   onReviewSetup,
   onSelectRun
 }: {
@@ -79,7 +77,6 @@ export function AutomationRunDetailsPage({
   onRerun: () => void
   onOpenWorkspace: () => void
   /** Reconnects the host that needed credentials; absent when nothing can sign in. */
-  onSignIn?: () => void
   onReviewSetup: (content: SetupTrustMismatch) => void
   onSelectRun: (run: AutomationRun) => void
 }): React.JSX.Element {
@@ -113,7 +110,6 @@ export function AutomationRunDetailsPage({
     : null
   const reviewContent = setupReview === 'approved' ? null : setupReview?.content
   const { newer, older } = getAutomationRunNeighbors(runs, listedRun.id)
-  const needsCredentials = run.status === 'skipped_needs_interactive_auth'
 
   const stepRef = useRef({ newer, older, onSelectRun })
   useEffect(() => {
@@ -135,11 +131,6 @@ export function AutomationRunDetailsPage({
     return () => removeAppKeyListener('keydown', onKeyDown)
   }, [])
 
-  const usage = run.usage?.status === 'known' ? run.usage : null
-  const cost = usage?.estimatedCostUsd
-  const tokens = usage?.totalTokens
-  const hasCost = cost != null
-  const hasTokens = tokens != null
   const triggerLabel =
     run.trigger === 'manual'
       ? t('auto.components.automations.runIdentity.triggerManual', 'Run now')
@@ -278,31 +269,7 @@ export function AutomationRunDetailsPage({
               <Monitor aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.15em]" />
               {'\u2060'}
               {hostLabel}
-              {hasCost || hasTokens ? (
-                <span aria-hidden="true" className="whitespace-pre">
-                  {'\u00a0· '}
-                </span>
-              ) : null}
             </span>
-            {hasCost ? (
-              <>
-                <span className="whitespace-nowrap">
-                  {t('auto.components.automations.usage.spent', '{{spend}} spent', {
-                    spend: formatAutomationCost(cost, t)
-                  })}
-                </span>
-                {hasTokens ? dot : null}
-              </>
-            ) : null}
-            {hasTokens ? (
-              <span className="whitespace-nowrap">
-                {t('auto.components.automations.usage.tokens', '{{tokens}} tokens', {
-                  count: tokens,
-                  tokens: formatAutomationTokens(tokens, intlLocale),
-                  defaultValue_one: '{{tokens}} token'
-                })}
-              </span>
-            ) : null}
           </p>
         </header>
 
@@ -312,29 +279,7 @@ export function AutomationRunDetailsPage({
             onReview={reviewContent ? () => onReviewSetup(reviewContent) : undefined}
           />
         ) : null}
-        {needsCredentials ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          >
-            <span className="min-w-0 flex-1 wrap-anywhere">
-              {errorText ??
-                t(
-                  'auto.components.automations.runIdentity.needsCredentials',
-                  '{{host}} needs credentials to reconnect, so this run did not start.',
-                  { host: hostLabel }
-                )}
-            </span>
-            {onSignIn ? (
-              <Button type="button" variant="outline" size="xs" onClick={onSignIn}>
-                <KeyRound className="size-3.5" />
-                {t('auto.components.automations.runIdentity.signIn', 'Sign in to {{host}}', {
-                  host: hostLabel
-                })}
-              </Button>
-            ) : null}
-          </div>
-        ) : failed ? (
+        {failed ? (
           <AutomationRunErrorNotice
             label={t('auto.components.automations.runIdentity.runFailed', 'Run failed.')}
             error={

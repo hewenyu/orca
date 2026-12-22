@@ -10,7 +10,7 @@ import type {
 } from '../../../../../../shared/agent-launch/choices/agent-launch-settings'
 import {
   agentPermissionChoices,
-  PERMISSION_CHOICE_AGENTS,
+  LOCAL_PERMISSION_CHOICE_AGENTS,
   type AgentPermissionChoice
 } from '../../../../../../shared/agent-launch/permissions/tui-agent-permission-choice'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
@@ -68,7 +68,7 @@ export function useAgentPermissionOverrideNotice() {
       dismiss()
       return
     }
-    const retained = PERMISSION_CHOICE_AGENTS.filter((agent) => {
+    const retained = LOCAL_PERMISSION_CHOICE_AGENTS.filter((agent) => {
       const choice = after.overrides[agent]
       return (
         choice !== undefined &&
@@ -76,7 +76,7 @@ export function useAgentPermissionOverrideNotice() {
         (after.default !== 'auto' || agentPermissionChoices(agent).includes('auto'))
       )
     })
-    const vanished = PERMISSION_CHOICE_AGENTS.filter(
+    const vanished = LOCAL_PERMISSION_CHOICE_AGENTS.filter(
       (agent) => before?.overrides[agent] !== undefined && after.overrides[agent] === undefined
     )
     if (!retained.length && !vanished.length) {

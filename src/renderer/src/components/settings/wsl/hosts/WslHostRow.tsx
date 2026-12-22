@@ -10,7 +10,6 @@ import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/rem
 import type { OrcadWslDeploymentLink } from '../../../../../../shared/remote-runtime/host-catalog/wsl-host-deployment-link'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { LoadingSpinner } from '../../../ui/LoadingSpinner'
 import {
   getWslHostNotConnectedLabel,
@@ -40,7 +39,6 @@ import {
   wslHostUpdateAnywayRequest
 } from './wsl-host-deferred-update-action'
 import { WslHostDeferredUpdateButton } from './WslHostDeferredUpdateButton'
-import { WslHostOrcaAccountNotice } from './WslHostOrcaAccountNotice'
 
 export function getWslHostRowStatus(
   status: WslHostStatus | undefined,
@@ -112,10 +110,6 @@ export function WslHostRow({
   onConnectOnLaunchChange
 }: WslHostRowProps): React.JSX.Element {
   const t = useTranslate()
-  const desktopSignedIn = useAppStoreKey(
-    'orcaProfileAuthStatus',
-    (orcaProfileAuthStatus) => orcaProfileAuthStatus?.state === 'connected'
-  )
   const moveRecords = useWslMoveOrchestratorStatus((s) => s.records)
   const ready = status?.state === 'ready'
   const deferred = unavailableLabel ? null : status?.deferredUpdate
@@ -191,9 +185,6 @@ export function WslHostRow({
               onCheckedChange={(enabled) => onConnectOnLaunchChange?.(enabled)}
             />
           )}
-          {desktopSignedIn && !unavailableLabel && ready ? (
-            <WslHostOrcaAccountNotice environmentId={environment.id} ready={ready} />
-          ) : null}
           {/* Why: the overflow item alone went unfound (#53572); a running move's line speaks instead. */}
           {extraFooter ?? (offersMove ? <WslMoveHostRowOffer distro={distro} /> : null)}
         </>

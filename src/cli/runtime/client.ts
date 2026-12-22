@@ -70,7 +70,7 @@ export class RuntimeClient {
     if (this.remoteSelected) {
       throw new RuntimeClientError(
         'invalid_argument',
-        'Paired Orca hosts are unavailable on this desktop.'
+        'Paired Yueban IDE hosts are unavailable on this desktop.'
       )
     }
   }
@@ -180,7 +180,7 @@ export class RuntimeClient {
     if (!capabilities.includes(ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY)) {
       throw new RuntimeClientError(
         'orchestration_migration_required',
-        'The connected Orca runtime does not support the current orchestration contract. No effects were applied.',
+        'The connected Yueban IDE runtime does not support the current orchestration contract. No effects were applied.',
         orchestrationMigrationData('runtime_capability_missing')
       )
     }

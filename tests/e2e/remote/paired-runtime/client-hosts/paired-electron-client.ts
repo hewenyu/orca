@@ -86,11 +86,11 @@ export async function createRuntimeDesktopPairingOffer(
   hubPage: Page
 ): Promise<RuntimeDesktopPairingOffer> {
   return hubPage.evaluate(async () => {
-    const offer = await window.api.mobile.getRuntimePairingUrl({
+    const offer = await window.api.mobile?.getRuntimePairingUrl({
       address: '127.0.0.1',
       rotate: true
     })
-    if (!offer.available || !offer.pairingUrl) {
+    if (!offer?.available || !offer.pairingUrl) {
       throw new Error('HUB runtime did not provide a desktop pairing URL')
     }
     return {
@@ -105,11 +105,11 @@ export async function createDesktopMobilePairingOffer(
   desktopPage: Page
 ): Promise<RuntimeDesktopPairingOffer> {
   return desktopPage.evaluate(async () => {
-    const offer = await window.api.mobile.getPairingQR({
+    const offer = await window.api.mobile?.getPairingQR({
       address: '127.0.0.1',
       connectionMode: 'local-only'
     })
-    if (!offer.available) {
+    if (!offer?.available) {
       throw new Error(`Desktop did not mint a mobile pairing offer: ${JSON.stringify(offer)}`)
     }
     return { pairingUrl: offer.pairingUrl }

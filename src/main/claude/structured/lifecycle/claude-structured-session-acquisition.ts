@@ -28,11 +28,8 @@ import { claudeStartupResultError } from '../../sdk-transport/claude-stream-json
 import * as ui from './claude-structured-plugin-ui-recovery'
 import { observeClaudeRootInit } from '../permissions/claude-permission-mode-ladder'
 import { claudeBypassRefused } from '../permissions/claude-full-access-refusal'
-import {
-  acceptsClaudeAcquisitionMessage,
-  withoutKeptClaudeUsage,
-  withClaudeAcquisitionUsage
-} from './claude-structured-acquisition-frames'
+import type { ClaudeStructuredLaunch } from '../launch/claude-structured-launch-resolution'
+import { acceptsClaudeAcquisitionMessage } from './claude-structured-acquisition-frames'
 
 export async function acquireClaudeSession({
   input,
@@ -53,7 +50,7 @@ export async function acquireClaudeSession({
   let liveSession: sessionState.ClaudeSession | null = null
   let firstRootInit: sessionState.ClaudeSession['firstRootInit']
   let observedLeafUuid: string | null = null,
-    launched: ReturnType<typeof withClaudeAcquisitionUsage> | null = null
+    launched: ClaudeStructuredLaunch | null = null
   // Preserve the CLI diagnostic when SDK cleanup reports a generic error.
   let childEnded: Error | null = null
   const initProof = proof.createClaudeInitProof()
@@ -91,7 +88,6 @@ export async function acquireClaudeSession({
     if (!acceptsClaudeAcquisitionMessage(message, launched, initProof) || handlePluginUi(message)) {
       return
     }
-    launched?.reportUsage?.(message)
     if (message.type === 'system' && message.subtype === 'init' && isRootClaudeFrame(message)) {
       firstRootInit ??= {
         permissionMode: proof.readClaudeFrameString(message, 'permissionMode')
@@ -181,7 +177,7 @@ export async function acquireClaudeSession({
       previous,
       attempt
     })
-    launched = withClaudeAcquisitionUsage(input, deps.bindAccountRateLimits, launch)
+    launched = launch
     const permissions = claudeLaunchPermissions({ sessionId, prompts, emit }, launch, () =>
       liveSession ? claudeBypassRefused(liveSession) : false
     )
@@ -202,7 +198,7 @@ export async function acquireClaudeSession({
         },
         {
           onMessage,
-          ...withoutKeptClaudeUsage(permissions.handlers, launched),
+          ...permissions.handlers,
           onFault: childFailed,
           onExit: permissions.closeThen((error, exit) => {
             if (exit?.expected) {

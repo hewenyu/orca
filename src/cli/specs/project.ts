@@ -4,7 +4,7 @@ import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-
 export const PROJECT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['project', 'list'],
-    summary: 'List durable projects known to Orca',
+    summary: 'List durable projects known to Yueban IDE',
     usage: 'orca project list [--json]',
     allowedFlags: [...GLOBAL_FLAGS],
     examples: ['orca project list', 'orca project list --json']
@@ -14,18 +14,11 @@ export const PROJECT_COMMAND_SPECS: CommandSpec[] = [
     summary: 'List project host setups',
     usage: 'orca project setups [--project <id>] [--host <host>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'project', 'host'],
-    notes: [
-      "Lists only the Orca that answers: a project set up only on a paired server is not listed until you ask that server. --environment <environment-id> returns everything that server lists, with its own machine's rows as hostId local; --host runtime:<environment-id> returns only those rows and leaves out the server's SSH targets. --environment local pins the read to this machine whatever ORCA_ENVIRONMENT or a pairing code selects.",
-      'A setup means a project is available on a host at a concrete filesystem path.',
-      '--host runtime:<environment-id> runs the command on that paired Orca server instead of filtering this runtime; unknown environment ids are rejected rather than answered with an empty list.',
-      'Run `orca environment list` to see the environment ids that runtime:<environment-id> accepts. It matches ids only, never environment names.',
-      "A routed --host runtime:<id> also lists that server's own local-stamped setups, because both spellings name the machine the command reached."
-    ],
+    notes: ['A setup means a project is available on a host at a concrete filesystem path.'],
     examples: [
       'orca project setups',
-      'orca project setups --project github:stablyai/orca',
-      'orca project setups --host local',
-      'orca project setups --host runtime:03ef704c-b180-4b10-998d-e28fbd5de9a3'
+      'orca project setups --project github:hewenyu/orca',
+      'orca project setups --host local'
     ]
   },
   {
@@ -35,14 +28,10 @@ export const PROJECT_COMMAND_SPECS: CommandSpec[] = [
       'orca project setup-existing-folder --project <id> --host <host> --path <path> [--kind git|folder] [--display-name <name>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'project', 'host', 'path', 'kind', 'display-name'],
     notes: [
-      'For remote runtimes, --path must be an absolute path on the remote server.',
-      '--host takes local, ssh:<target-id>, runtime:<environment-id>, or the bare host name `orca host list` prints for any of them.',
-      'SSH targets are set up through the desktop UI because the desktop client owns SSH connections.',
       "--project takes a project id or an existing project's name. A remote-backed Git folder's project id usually comes from its remote: github:owner/repo, github:<host>/owner/repo for GitHub Enterprise, or git:<host>/<path> for other remotes."
     ],
     examples: [
-      'orca project setup-existing-folder --project github:stablyai/orca --host local --path ~/orca',
-      'orca project setup-existing-folder --project github:stablyai/orca --host runtime:03ef704c-b180-4b10-998d-e28fbd5de9a3 --path /home/me/orca --kind git --json'
+      'orca project setup-existing-folder --project github:hewenyu/orca --host local --path ~/orca'
     ]
   },
   {
@@ -60,14 +49,10 @@ export const PROJECT_COMMAND_SPECS: CommandSpec[] = [
       'display-name'
     ],
     notes: [
-      'For remote runtimes, --destination must be an absolute parent directory on the remote server.',
-      '--folder-name sets the folder created inside --destination; it defaults to the repository name from the URL.',
-      '--host takes local, ssh:<target-id>, runtime:<environment-id>, or the bare host name `orca host list` prints for any of them.',
-      'SSH targets are cloned through the desktop UI because the desktop client owns SSH connections.'
+      '--folder-name sets the folder created inside --destination; it defaults to the repository name from the URL.'
     ],
     examples: [
-      'orca project setup-clone --project github:stablyai/orca --host local --url https://github.com/stablyai/orca.git --destination ~/src',
-      'orca project setup-clone --project github:stablyai/orca --host runtime:03ef704c-b180-4b10-998d-e28fbd5de9a3 --url https://github.com/stablyai/orca.git --destination /srv --json'
+      'orca project setup-clone --project github:hewenyu/orca --host local --url https://github.com/hewenyu/orca.git --destination ~/src'
     ]
   },
   {
@@ -90,11 +75,10 @@ export const PROJECT_COMMAND_SPECS: CommandSpec[] = [
     ],
     notes: [
       'Creates setup metadata without registering a repo compatibility record.',
-      '--host takes local, ssh:<target-id>, runtime:<environment-id>, or the bare host name `orca host list` prints for any of them.',
-      'Use setup-existing-folder when Orca should import and manage an actual checkout path now.'
+      'Use setup-existing-folder when Yueban IDE should import and manage an actual checkout path now.'
     ],
     examples: [
-      'orca project setup-create --project github:stablyai/orca --host runtime:03ef704c-b180-4b10-998d-e28fbd5de9a3 --state setting-up --method provisioned --json'
+      'orca project setup-create --project github:hewenyu/orca --host local --state setting-up --method provisioned --json'
     ]
   },
   {
@@ -116,12 +100,11 @@ export const PROJECT_COMMAND_SPECS: CommandSpec[] = [
     ],
     notes: [
       'Repo-backed setups mirror safe fields onto the repo record.',
-      '--host picks the setup when the project is set up on more than one host under the same setup id.',
       'Path and availability state changes are only supported for independent setup records.'
     ],
     examples: [
-      'orca project setup-update --setup github:stablyai/orca::gpu --display-name "GPU VM"',
-      'orca project setup-update --setup github:stablyai/orca::gpu --path /srv/orca --state ready --json'
+      'orca project setup-update --setup github:hewenyu/orca::local --display-name "Local project"',
+      'orca project setup-update --setup github:hewenyu/orca::local --path /srv/orca --state ready --json'
     ]
   },
   {
@@ -135,6 +118,6 @@ export const PROJECT_COMMAND_SPECS: CommandSpec[] = [
       'Repo-backed setups remove the registered repo compatibility record.',
       'Refuses while the project has open terminals or saved workspace details; --force removes it anyway.'
     ],
-    examples: ['orca project setup-delete --setup github:stablyai/orca::gpu --json']
+    examples: ['orca project setup-delete --setup github:hewenyu/orca::local --json']
   }
 ]

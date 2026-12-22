@@ -13,11 +13,9 @@ export function getSupportedSpeechModels(
   platform: NodeJS.Platform = process.platform,
   architecture: string = process.arch
 ): SpeechModelManifest[] {
-  if (supportsLocalSpeechRecognition(platform, architecture)) {
-    return models
-  }
-  // Offer cloud models when the packaged speech engine has no native build for this host.
-  return models.filter((model) => model.provider !== 'local')
+  return supportsLocalSpeechRecognition(platform, architecture)
+    ? models.filter((model) => model.provider === 'local')
+    : []
 }
 
 export function getSupportedSpeechModelSelection(

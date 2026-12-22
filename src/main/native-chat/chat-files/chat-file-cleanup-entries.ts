@@ -6,7 +6,7 @@ import { lstat, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { yieldToEventLoop } from '../../../shared/concurrency/event-loop-yield'
 import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
-import { antigravitySessionSlotsRoot } from '../../antigravity/antigravity-session-store'
+import { antigravitySessionSlotsRoot } from '../../antigravity/antigravity-legacy-paths'
 import {
   deleteAntigravitySessionSlot,
   deleteAntigravitySessionSlotDir,

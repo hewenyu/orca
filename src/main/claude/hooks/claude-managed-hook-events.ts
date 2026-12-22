@@ -4,7 +4,6 @@ import type {
 } from '../../agent-hooks/installation/configuration/hook-config-schema'
 import {
   claudeKnowsHookEvent,
-  claudeKnowsStatusLine,
   claudeRunsAsyncPromptHook,
   claudeVersionReaches,
   parseClaudeCliVersion
@@ -107,8 +106,6 @@ export type ClaudeManagedHookPlan = {
   install: readonly ManagedHookEvent[]
   /** Retire only Orca entries, preserving user hooks. */
   retire: readonly ManagedHookEvent[]
-  /** Retire removes only Orca's entry; leave preserves the entire slot. */
-  statusLine: 'install' | 'retire' | 'leave'
   /** Events whose `async` the plan owns (true: Claude runs it without waiting; it only notifies Orca). */
   asyncByEvent?: Readonly<Record<string, boolean>>
 }
@@ -129,17 +126,14 @@ export function getClaudeManagedHookPlan(
   return {
     install,
     retire,
-    statusLine: claudeKnowsStatusLine(claudeVersion) ? 'install' : 'retire',
     // Claude holds the model request for a blocking prompt hook; the listener orders a prompt event that lands late.
     asyncByEvent: { UserPromptSubmit: claudeRunsAsyncPromptHook(claudeVersion) }
   }
 }
 
-// OpenClaude statusline data would be misattributed to Claude; leave its slot alone.
 export const OPENCLAUDE_MANAGED_HOOK_PLAN: ClaudeManagedHookPlan = {
   install: CLAUDE_EVENTS,
-  retire: [CLAUDE_SESSION_END_EVENT, CLAUDE_POST_TOOL_BATCH_EVENT],
-  statusLine: 'leave'
+  retire: [CLAUDE_SESSION_END_EVENT, CLAUDE_POST_TOOL_BATCH_EVENT]
 }
 
 /** A plan-owned `async` replaces any earlier value, so a downgrade drops it; other events keep a user's choice. */

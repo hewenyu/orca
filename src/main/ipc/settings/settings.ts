@@ -11,7 +11,6 @@ import {
 import { registerLazySettingsImportAndAppIconHandlers } from './lazy-settings-import-and-app-icon-ipc'
 import type { AgentAwakeService } from '../../power/agent-awake-service'
 import { normalizeComputerAwakeMode } from '../../../shared/app-lifecycle/computer-awake-mode'
-import { applyAutomaticUpdatesSetting } from '../../updater/updater-service-slot'
 import { readSettingsWithRuntimeEnvironmentPreference } from '../runtime-environments/catalog/runtime-environment-preference'
 import { getRuntimeEnvironmentRegistryRoot } from '../runtime-environments/catalog/runtime-environment-registry-root'
 import { keepMainRecordedPREntries } from '../../github/pull-requests/refresh/main-recorded-pr-entries'
@@ -42,9 +41,6 @@ export function registerSettingsHandlers(
   })
 
   store.onSettingsChanged((updates, settings, originWebContentsId) => {
-    if ('automaticUpdateMode' in updates || 'automaticUpdates' in updates) {
-      applyAutomaticUpdatesSetting()
-    }
     const modeChanged =
       'computerAwakeMode' in updates || 'keepComputerAwakeWhileAgentsRun' in updates
     if ('keepScreenOn' in updates || modeChanged) {

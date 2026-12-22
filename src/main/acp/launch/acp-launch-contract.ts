@@ -137,6 +137,7 @@ export type AcpLaunchSpec = AcpToolFreeStore & {
   /** `model` is the chat's saved model, passed only to specs that launch with it; `additionalDirs`
    *  are per-chat directories (such as the visuals scratch folder) granted on per-chat processes. */
   args(input: {
+    version?: string | null
     fullAccess: boolean
     pluginDirs: readonly string[]
     additionalDirs?: readonly string[]

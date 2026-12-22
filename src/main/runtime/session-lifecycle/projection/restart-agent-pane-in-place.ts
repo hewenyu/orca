@@ -1,6 +1,6 @@
 import { OrcaRuntimeWithResumeAgentSessionInWorkspace } from './resume-agent-session-in-workspace'
 import { retireReplacedPaneBinding } from '../../../ipc/pty/pane/pane-owner-replacement'
-import { stopAgentPaneWithOptionalCodexAccountPrep } from '../../../ipc/pty/host-env/codex-restart-runtime'
+import { stopAgentPaneForRestart } from './stop-agent-pane-for-restart'
 import { makePaneKey, parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 import { isRemoteRuntimePtyId } from '../../../../shared/remote-runtime/remote-runtime-pty-id'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
@@ -25,11 +25,7 @@ export abstract class OrcaRuntimeWithRestartAgentPaneInPlace extends OrcaRuntime
     ptyId: string
   ): Promise<{ busy: true } | { busy: false; historySeed?: PtyHistorySeed }>
 
-  /** Restarts a pane's agent conversation in a new terminal in the same tab and leaf; the spawn
-   *  applies whatever account is selected now, and `claudeResumeFolder` moves only the Claude
-   *  resume itself elsewhere. Refusals other than `stop_failed` and `create_failed` stop nothing.
-   *  `stillCurrent` confirms, last before the stop, that the pane still runs `session` and should
-   *  move. A null `providerSession` starts the agent afresh. */
+  /** Recheck the pane owner before stopping. A null provider session starts a new conversation. */
   async restartAgentPaneInPlace(
     ptyId: string,
     session: {
@@ -40,7 +36,6 @@ export abstract class OrcaRuntimeWithRestartAgentPaneInPlace extends OrcaRuntime
       assertBeforeCreate?: () => void
       assertBeforeFollowup?: () => void
       alreadyAtRest?: boolean
-      useSelectedAccount?: true
       claudeResumeFolder?: ClaudeResumeFolder
     },
     stillCurrent: () => boolean | Promise<boolean> = () => true,
@@ -168,17 +163,13 @@ export abstract class OrcaRuntimeWithRestartAgentPaneInPlace extends OrcaRuntime
       }
       let releaseRestart: (() => void) | undefined
       try {
-        const stopResult = await stopAgentPaneWithOptionalCodexAccountPrep({
+        const stopResult = await stopAgentPaneForRestart({
           ptyController: this.ptyController,
-          useCodexAccountPrep: Boolean(session.useSelectedAccount && session.agent === 'codex'),
           intentionalPtyStops: this.intentionalPtyStops,
           pty,
           tabId,
           leafId: pane.leafId,
-          paneKey: ownPaneKey,
-          providerSession,
-          command: resume.command,
-          launchEnv: resume.env,
+          resumesSession: providerSession !== null,
           checkBeforeStop
         })
         releaseRestart = stopResult.release
@@ -199,7 +190,7 @@ export abstract class OrcaRuntimeWithRestartAgentPaneInPlace extends OrcaRuntime
           // Another terminal or a close took the pane meanwhile: nothing is left to resume.
           return refuse('create_failed')
         }
-        const prompt = stopResult.keptOldAccount ? undefined : session.followupPrompt
+        const prompt = session.followupPrompt
         const followup = prompt ? Promise.withResolvers<boolean>() : undefined
         const created = await this.createRuntimeOwnedMobileSessionTerminal(
           pty.worktreeId,
@@ -239,7 +230,6 @@ export abstract class OrcaRuntimeWithRestartAgentPaneInPlace extends OrcaRuntime
           return {
             ok: true,
             ptyId: created.tab.ptyId,
-            ...(stopResult.keptOldAccount && { keptOldAccount: true }),
             ...(followup && { followupAccepted: followup.promise })
           }
         }

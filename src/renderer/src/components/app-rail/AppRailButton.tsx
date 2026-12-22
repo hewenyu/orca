@@ -12,15 +12,13 @@ const APP_RAIL_ITEM_IDS = [
   'activity',
   'tasks',
   'automations',
-  'artifacts',
   'skills',
   'plugins',
-  'mobile',
   'customize',
   'more',
   'workspaceBoard',
   'revealCurrent',
-  'account'
+  'settings'
 ] as const
 export type AppRailItemId = (typeof APP_RAIL_ITEM_IDS)[number]
 
@@ -35,7 +33,7 @@ type AppRailButtonProps = Omit<React.ComponentProps<'button'>, 'id'> & {
   active?: boolean
   /** Set for toggle buttons (e.g. Workspace board): styles like active but reads as pressed, not the current page. */
   pressed?: boolean
-  /** False drops the tile's fill so the icon carries its own hover/active feedback (the account avatar). */
+  /** False drops the tile's fill so the icon carries its own hover/active feedback. */
   tile?: boolean
   tabStop: boolean
 }

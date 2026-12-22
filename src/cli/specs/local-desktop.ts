@@ -2,18 +2,26 @@ import { isLocalAgent } from '../../shared/agent-launch/catalog/local-agents'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { isLocalEnvironmentSelector } from '../hosts/local-environment-selector'
 import { COMMAND_SPECS } from './index'
-import { BROWSER_ADVANCED_COMMAND_SPECS } from './browser-advanced'
-import { BROWSER_BASIC_COMMAND_SPECS } from './browser-basic'
-import { BROWSER_MOUSE_COMMAND_SPECS } from './browser-mouse'
-import { BROWSER_TAB_PROFILE_COMMAND_SPECS } from './browser-tab-profile'
 
-const browser = new Set([
-  ...BROWSER_BASIC_COMMAND_SPECS,
-  ...BROWSER_ADVANCED_COMMAND_SPECS,
-  ...BROWSER_TAB_PROFILE_COMMAND_SPECS,
-  ...BROWSER_MOUSE_COMMAND_SPECS
-])
 const excluded = new Set([
+  'account',
+  'auth',
+  'artifacts',
+  'bot',
+  'browser',
+  'calendar',
+  'contacts',
+  'docs',
+  'drive',
+  'gmail',
+  'sheets',
+  'slides',
+  'google',
+  'slack',
+  'lark',
+  'jira',
+  'linear',
+  'webhook',
   'orchestration',
   'pair',
   'serve',
@@ -33,30 +41,25 @@ function localHelp(line: string): boolean {
   ) {
     return false
   }
-  return !/\b(?:paired (?:hosts?|computers?|servers?|Orca)|saved Orca server|runtime:<|ssh:<|orca (?:bot tools|browser|serve|environment|host|pair|agent send|claude-teams|orchestration)\b|orchestration\b|ORCA_ENVIRONMENT)|--(?:parent-environment|environment|pairing-code)\b/i.test(
+  return !/\b(?:paired (?:hosts?|computers?|servers?|Orca|Yueban)|saved (?:Orca|Yueban IDE) server|runtime:|ssh:|orca (?:bot tools|browser|serve|environment|host|pair|agent send|claude-teams|orchestration)\b|orchestration\b|ORCA_ENVIRONMENT)|--(?:parent-environment|environment|pairing-code)\b/i.test(
     line
   )
 }
 
 export const LOCAL_COMMAND_SPECS = COMMAND_SPECS.filter(
   (spec) =>
-    !browser.has(spec) &&
-    !(spec.path[0] === 'bot' && spec.path[1] === 'tools') &&
     !spec.path.includes('mcp') &&
     !excluded.has(spec.path[0]) &&
     spec.path.join(' ') !== 'agent send'
 ).map((spec) => {
-  const createBot = spec.path.join(' ') === 'bot create'
   return {
     ...spec,
     usage: spec.usage
       .replace(' [--parent-environment <environment>]', '')
       .replace(' [--environment <name>]', '')
-      .replace(' [--on <saved Orca server>]', '')
+      .replace(' [--on <saved Yueban IDE server>]', '')
       .replace('--host <host>', '--host local'),
-    allowedFlags: spec.allowedFlags.filter(
-      (flag) => !remoteFlags.has(flag) && !(flag === 'on' && createBot)
-    ),
+    allowedFlags: spec.allowedFlags.filter((flag) => !remoteFlags.has(flag)),
     notes: spec.notes?.filter(localHelp),
     examples: spec.examples?.filter(localHelp)
   }
@@ -85,11 +88,8 @@ export function assertLocalCommand(
 ): void {
   const agent = flags.get('agent')
   if (typeof agent === 'string' && path[0] !== 'search') {
-    if (agent === 'bot' && path[0] !== 'automations') {
-      throw new RuntimeClientError('invalid_argument', 'Only automations can use --agent bot.')
-    }
     const ids = path[0] === 'skills' ? agent.split(',').map((id) => id.trim()) : [agent]
-    if (ids.some((id) => !isLocalAgent(id) && !(path[0] === 'automations' && id === 'bot'))) {
+    if (ids.some((id) => !isLocalAgent(id))) {
       throw new RuntimeClientError('invalid_argument', 'Choose claude, codex or antigravity (agy).')
     }
   }

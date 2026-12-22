@@ -422,20 +422,16 @@ describe('a worker waiting on its own background task', () => {
       ])
     })
 
-    it('derives self-waking chat agents from runtime definitions, covering reactive ACP agents and Grok', () => {
+    it('limits reactive ACP wakeups to registered agents', () => {
       const reactiveAcpAgents = ACP_LAUNCH_SPECS.filter((spec) => spec.dialect.reactiveWakeups).map(
         (spec) => spec.agent
       )
-      expect(reactiveAcpAgents).toEqual(
-        expect.arrayContaining(['antigravity', 'qwen-code', 'codebuddy'])
-      )
-      for (const agent of [...reactiveAcpAgents, 'grok']) {
-        expect(chatBackgroundExitWake(agent)).toBe('fallback')
-      }
+      expect(reactiveAcpAgents).toEqual(['antigravity'])
+      expect(chatBackgroundExitWake('antigravity')).toBe('fallback')
       expect(chatBackgroundExitWake('claude')).toBe('guaranteed')
       expect(chatBackgroundExitWake('codex')).toBe('none')
       expect(chatBackgroundExitWake('pi')).toBe('none')
-      expect(chatBackgroundExitWake('opencode')).toBe('fallback')
+      expect(chatBackgroundExitWake('opencode')).toBe('none')
     })
 
     it('lets a reactive ACP chat worker take its own turn without sending a second Orca wake', () => {

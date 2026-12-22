@@ -1,0 +1,9 @@
+export const PRODUCT_NAME = 'Yueban IDE'
+export const PRODUCT_NAME_ZH = '月伴 IDE'
+export const PRODUCT_ID = 'dev.yueban.ide'
+export const PRODUCT_HOME_DIR = 'yueban'
+export const PRODUCT_DATA_DIR = 'yueban-ide'
+export const PRODUCT_DEV_DATA_DIR = 'yueban-dev'
+export const PRODUCT_SCHEME = 'yueban'
+export const PROJECT_URL = 'https://github.com/hewenyu/orca'
+export const PROJECT_GUIDE_URL = `${PROJECT_URL}/blob/feat/two-layer-orchestration/docs/readme/two-layer-orchestration.md`

@@ -169,7 +169,7 @@ export function usePluginPageNavigation(
 let versionRequest: Promise<string> | undefined
 
 export function readOrcaVersion(): Promise<string> {
-  versionRequest ??= window.api.updater
+  versionRequest ??= window.api.app
     .getVersion()
     .then(pluginHostVersion)
     .catch((error: unknown) => {

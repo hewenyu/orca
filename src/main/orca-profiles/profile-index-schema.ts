@@ -37,7 +37,18 @@ export function normalizeProfileIndex(raw: unknown): OrcaProfileIndex | null {
   if (!isObject(raw) || !Array.isArray(raw.profiles)) {
     return null
   }
-  const profiles = raw.profiles.filter(isProfileSummary)
+  // Preserve local project ownership without restoring a linked identity or its team restrictions.
+  const profiles: OrcaProfileSummary[] = raw.profiles
+    .filter(isProfileSummary)
+    .map(({ id, name, avatar, createdAt, updatedAt, lastOpenedAt }) => ({
+      id,
+      name,
+      avatar,
+      createdAt,
+      updatedAt,
+      lastOpenedAt,
+      kind: 'local'
+    }))
   const activeProfileId =
     typeof raw.activeProfileId === 'string' &&
     profiles.some((profile) => profile.id === raw.activeProfileId)

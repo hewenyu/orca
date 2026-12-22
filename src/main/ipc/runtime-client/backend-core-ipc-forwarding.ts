@@ -45,7 +45,7 @@ export type BackendCoreIpcForwarder = {
   listRepos(event: IpcMainInvokeEvent): Promise<unknown>
 }
 
-const PORT_DISCONNECTED_MESSAGE = 'Orca disconnected. Try again after it reconnects.'
+const PORT_DISCONNECTED_MESSAGE = 'Yueban IDE disconnected. Try again after it reconnects.'
 
 const FULL_WINDOW_AGENT_STATUS_CHANNELS = new Set([
   'agentStatus:migrationUnsupported',
@@ -171,7 +171,7 @@ export function createBackendCoreIpcForwarder(
     noteAiVaultScanProgress?: (scanKey: string, active: boolean) => void
   }
 ): BackendCoreIpcForwarder {
-  const { disconnected, startFailed, unavailableTimeout } = backendRoleMessages('runtime')
+  const { disconnected, startFailed, unavailableTimeout } = backendRoleMessages()
   const unavailableMessages = new Set([
     disconnected,
     startFailed,

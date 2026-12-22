@@ -21,14 +21,10 @@ import {
 } from '../../daemon/providers/lifecycle/daemon-provider-state'
 import { recordObservedAgentStatusPaneIdentity } from '../../runtime/terminal/identity/agent-status-observed-pane-identity'
 import { bindTerminalPaneStatusLifecycle } from '../../ipc/pty/pane/terminal-pane-status-lifecycle'
-import { startAgentStateRulesLiveUpdates } from '../../runtime/agent-state-rules/agent-state-rules-live-update'
-import { recordDurableCrashBreadcrumb } from '../../crash-reporting/breadcrumbs/durable-crash-breadcrumb'
-import { installLegacyJournalRetirementReporting } from '../../native-chat/agent-session-journal/journal-legacy-retirement-reporting'
 import type { RuntimeDesktopHostPorts } from '../../backend/runtime-desktop-host-ports'
 import {
   attachSharedRuntimeHostPorts,
   bindSharedRuntimeAgentHooks,
-  configureSharedCloudServices,
   createSharedOrcaRuntime
 } from '../../backend/shared-runtime-construction'
 
@@ -48,8 +44,6 @@ export function initializeMainProcessRuntime(
   deps: DesktopRuntimeServiceDeps
 ): OrcaRuntimeService {
   const { store, stats } = deps
-  // Desktop and headless serve alike: whichever runs the profile's cleanup reports through here.
-  installLegacyJournalRetirementReporting()
   // Process-scope subscription covers desktop, headless serve and fleet status.
   const { runtime, observedPaneIdentities } = createSharedOrcaRuntime({
     store,
@@ -82,10 +76,6 @@ export function initializeMainProcessRuntime(
     getScopeCatalog: () => sessionSearchScopeCatalogFromStore(store, LOCAL_EXECUTION_HOST_ID)
   })
   deps.registerCleanup(() => sessionSearch?.dispose())
-  // Desktop and headless hosts each evaluate their own panes' rules.
-  startAgentStateRulesLiveUpdates(store, (rules) =>
-    recordDurableCrashBreadcrumb('agent_state_rules_active', rules)
-  )
   // Each host titles its own workspaces' untitled GitHub issue links once, when they are linked.
   const disposeIssueLinkTitleFill = wireGitHubIssueLinkTitleFill(store, runtime)
   deps.registerCleanup(disposeIssueLinkTitleFill)
@@ -110,19 +100,7 @@ export function initializeMainProcessRuntime(
   return runtime
 }
 
-export function configureRuntimeServices(
-  runtime: OrcaRuntimeService,
-  {
-    store,
-    userDataPath,
-    isPackaged
-  }: Pick<DesktopRuntimeServiceDeps, 'store' | 'userDataPath' | 'isPackaged'>
-): void {
-  configureSharedCloudServices(runtime, {
-    userDataPath,
-    isPackaged,
-    getSettings: () => store.getSettings()
-  })
+export function configureRuntimeServices(runtime: OrcaRuntimeService, store: Store): void {
   runtime.setCommitMessageAgentEnvironmentResolvers({
     resolveBaseEnvironment: async () => {
       const { resolveHostAgentBaseEnvironment } =

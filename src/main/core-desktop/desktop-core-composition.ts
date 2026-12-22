@@ -1,4 +1,3 @@
-import { registerAgentCliConsent } from '../runtime/host-runtime-capabilities'
 import { join } from 'node:path'
 import type { DesktopCore } from './desktop-core'
 import type { Store } from '../persistence/loading-store/store'
@@ -8,12 +7,12 @@ import { shouldInstallManagedHooks } from '../startup/configure-process'
 import { installFirstWorkRenameHookSubscription } from '../agent-hooks/first-work/first-work-rename-hook-subscription'
 import { installAgentTurnWorktreeActivity } from '../agent-hooks/runtime/agent-turn-worktree-activity'
 import { firstWorkRenameDeps } from '../agent-hooks/first-work/first-work-rename-runtime'
-import { initializeMainProcessAccountServices } from '../startup/agent-accounts/main-process-account-services'
+import { initializeDesktopKeybindings } from '../startup/desktop-keybindings'
 import {
   initializeMainProcessRuntime,
   configureRuntimeServices
 } from '../startup/runtime-startup/main-process-runtime-service'
-import { desktopAutomationService, loadBotSubsystemsForProfile } from './bot-subsystems-demand'
+import { desktopAutomationService } from './deferred-automation-service'
 import { createRendererShutdownCheckpointService } from './renderer-shutdown-checkpoint-service'
 import { setupMainProcessPlugins } from '../startup/plugin-startup/lazy-main-process-plugins'
 import { prepareWorktreeRemovalsForStore } from '../workspaces/removal/worktree-removal-records-load'
@@ -29,13 +28,9 @@ import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
 import { installHookStatusSessionTabsRepublish } from '../agent-hooks/runtime/hook-status-session-tabs-republish'
 import { installRepoMaintenanceIdleGate } from '../workspaces/catalog/repo-maintenance-idle-gate'
 import { recoverPendingSkillTransactionsLazy } from '../skills/transaction-state/lazy-skill-transaction-startup-recovery'
-import { initCohortClassifier } from '../telemetry/cohort-classifier'
-import { initOnboardingCohortClassifier } from '../telemetry/onboarding-cohort-classifier'
 import { StatsCollector } from '../stats/collector'
-import { UsageWorktreeHistory } from '../usage/worktree-attribution/usage-worktree-history'
 import { feedAgentSessionStats } from '../stats/agent-session-stats-feed'
 import { feedPRRefreshStats } from '../stats/pr-refresh-stats-feed'
-import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 
 import type {
   DesktopCoreComposition,
@@ -80,20 +75,9 @@ function startCoreObservers(core: DesktopCore, store: Store, deps: DesktopCoreCo
       }
     })
     .catch((error) => console.warn('[skills] startup transaction recovery failed:', error))
-  // Hydrate repo count before IPC/window tracking; cohort classification reads it synchronously.
-  initCohortClassifier(store)
-  initOnboardingCohortClassifier(store)
   core.stats = new StatsCollector()
   feedAgentSessionStats(core.stats, agentHookServer)
   feedPRRefreshStats(core.stats, () => store.getRepos())
-  const usageWorktrees = new UsageWorktreeHistory(
-    store,
-    join(getCanonicalUserDataPath(), 'orca-usage-worktree-history.json')
-  )
-  core.usageWorktreeHistory = usageWorktrees
-  const usage = native.startUsageBackend(usageWorktrees)
-  core.claudeUsage = usage.claudeUsage
-  core.codexUsage = usage.codexUsage
 }
 
 function startEmulatorBridge(core: DesktopCore, runtime: OrcaRuntimeService): void {
@@ -116,17 +100,11 @@ export async function composeDesktopCore(
   await prepareWorktreeRemovalsForStore(store)
   native.startObservers()
   startCoreObservers(core, store, deps)
-  initializeMainProcessAccountServices(core, {
+  initializeDesktopKeybindings(core, {
     store,
-    homePath: paths.home,
-    openExternal: native.openExternal
+    homePath: paths.home
   })
-  // Serve answers phones and paired desktops at once; a desktop profile without them loads them on demand.
-  // Restart recovery reads an existing orchestration database synchronously during construction.
-  await Promise.all([
-    loadBotSubsystemsForProfile(store, native.isServeMode()),
-    loadOrchestrationDbClassIfPresent(store)
-  ])
+  await loadOrchestrationDbClassIfPresent(store)
   const runtime = initializeMainProcessRuntime(core, {
     store,
     stats: core.stats!,
@@ -153,34 +131,20 @@ export async function composeDesktopCore(
       runtimeRehydration: runtime.windowOwnership.runtimeRehydration
     }
   )
-  core.automations = desktopAutomationService(runtime, {
+  core.automations = desktopAutomationService({
     store,
     runtime,
-    claudeUsage: core.claudeUsage!,
-    codexUsage: core.codexUsage!,
-    // Remote clients mirror schedules; only server processes execute remote_host_service ownership.
-    allowRemoteHostScheduling: native.isServeMode(),
-    // A macOS update closes windows long before will-quit.
-    isHostQuitting: () => native.isQuitting() || native.isNativeUpdateInstallUnderWay()
+    allowRemoteHostScheduling: false,
+    isHostQuitting: () => native.isQuitting()
   })
-  configureRuntimeServices(runtime, {
-    store,
-    userDataPath: paths.userData,
-    isPackaged: paths.isPackaged
-  })
+  configureRuntimeServices(runtime, store)
   installFirstWorkRenameHookSubscription(firstWorkRenameDeps(store, runtime))
   installAgentTurnWorktreeActivity()
   await setupMainProcessPlugins(core, store)
   startEmulatorBridge(core, runtime)
   const { promise: providerMaintenanceReady, resolve: releaseProviderMaintenance } =
     Promise.withResolvers<void>()
-  registerDeferredDesktopCoreServices(
-    core,
-    runtime,
-    store,
-    native.isQuitting,
-    providerMaintenanceReady
-  )
+  registerDeferredDesktopCoreServices(runtime, store, native.isQuitting, providerMaintenanceReady)
   scheduleDeferredMaintenance(runtime, store, deps, () => releaseProviderMaintenance())
   native.startThemeAndSpeech(WORKTREE_TRASH_SWEEP_FALLBACK_MS)
   startDeferredProviderSync(providerMaintenanceReady, deps)
@@ -197,7 +161,5 @@ export async function composeDesktopCore(
   native.startCrashObservers()
   // Await duplicate-pane repair behind queued writes; all later phases must read the repaired tree.
   await repairDuplicatePtyPanesOnStart(store, runtime)
-  registerAgentCliConsent(runtime, store)
-  runtime.agentCliAutoUpdate().activate()
   logStartupMilestone('services-initialized')
 }

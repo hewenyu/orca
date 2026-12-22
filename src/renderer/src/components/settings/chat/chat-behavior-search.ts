@@ -4,7 +4,6 @@ import type { Translate } from '@/i18n/use-translate'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { NATIVE_CHAT_RESUME_SETTING_SECTION_ID } from './native-chat-resume-setting-target'
-import { NATIVE_CHAT_USAGE_LIMIT_CONTINUE_SETTING_SECTION_ID } from './native-chat-usage-limit-continue-setting-target'
 import { getChatBehaviorCompactionEntries } from './chat-behavior-compaction-search'
 
 export const getChatBehaviorTitle = (t: Translate = translate): string =>
@@ -19,32 +18,11 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
     ),
     description: translate(
       'auto.components.settings.ExperimentalPane.nativeChat.resumeCopy',
-      'Resume chats that were working when Orca quit or updated.'
+      'Resume chats that were working when Yueban IDE quit or updated.'
     ),
     keywords: [
       ...translateSearchKeyword('components.settings.nativeChat.resumeSearchUpdate', 'update'),
       ...translateSearchKeyword('components.settings.nativeChat.resumeSearchRelaunch', 'relaunch')
-    ]
-  },
-  autoContinueAfterUsageLimit: {
-    targetSectionId: NATIVE_CHAT_USAGE_LIMIT_CONTINUE_SETTING_SECTION_ID,
-    title: translate(
-      'components.settings.nativeChat.usageLimitContinueTitle',
-      'Resume chats when usage limits reset'
-    ),
-    description: translate(
-      'components.settings.nativeChat.usageLimitContinueCopy',
-      'When the limit resets at a known time, Orca asks the agent to resume with the same models, including for subagents.'
-    ),
-    keywords: [
-      ...translateSearchKeyword(
-        'components.settings.nativeChat.usageLimitContinueSearchLimit',
-        'usage limit'
-      ),
-      ...translateSearchKeyword(
-        'components.settings.nativeChat.usageLimitContinueSearchReset',
-        'reset'
-      )
     ]
   },
   idleStop: {
@@ -64,28 +42,6 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
     ]
   },
   ...getChatBehaviorCompactionEntries(),
-  claudeArtifactTool: {
-    targetSectionId: 'chat-claude-artifact-tool',
-    title: translate('components.settings.nativeChat.claudeArtifactToolTitle', 'Claude Artifacts'),
-    description: translate(
-      'components.settings.nativeChat.claudeArtifactToolCopy',
-      'Let Claude publish to claude.ai. Adds context and usage to every request starting with the next agent launch.'
-    ),
-    keywords: [
-      ...translateSearchKeyword(
-        'components.settings.nativeChat.claudeArtifactToolSearchArtifacts',
-        'artifacts'
-      ),
-      ...translateSearchKeyword(
-        'components.settings.nativeChat.claudeArtifactToolSearchPublish',
-        'publish'
-      ),
-      ...translateSearchKeyword(
-        'components.settings.nativeChat.claudeArtifactToolSearchTokens',
-        'tokens'
-      )
-    ]
-  },
   queueFollowUps: {
     targetSectionId: 'chat-queue-follow-ups',
     title: translate('components.settings.nativeChat.followUpBehaviorTitle', 'Queue follow-ups'),
@@ -134,7 +90,7 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
     title: translate('components.settings.nativeChat.linkPreviewsTitle', 'Link previews'),
     description: translate(
       'components.settings.nativeChat.linkPreviewsCopy',
-      'Hover over web links in chat or the terminal to preview them. The site can see Orca’s request.'
+      'Hover over web links in chat or the terminal to preview them. The site can see Yueban IDE’s request.'
     ),
     keywords: [
       ...translateSearchKeyword(

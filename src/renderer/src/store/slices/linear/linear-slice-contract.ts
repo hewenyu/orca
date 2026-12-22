@@ -13,7 +13,6 @@ import type {
   LinearCollectionResult,
   LinearConnectionStatus,
   LinearTeam,
-  LinearViewer,
   LinearWorkspaceSelection
 } from '../../../../../shared/linear/workspace-types'
 import type { CacheEntry } from '../../github/cache/cache-model'
@@ -66,15 +65,7 @@ export type LinearSlice = {
   >
 
   checkLinearConnection: (force?: boolean) => Promise<void>
-  connectLinear: (
-    apiKey: string
-  ) => Promise<{ ok: true; viewer: LinearViewer } | { ok: false; error: string }>
-  testLinearConnection: (
-    workspaceId?: string | null
-  ) => Promise<{ ok: true; viewer: LinearViewer } | { ok: false; error: string }>
   selectLinearWorkspace: (workspaceId: LinearWorkspaceSelection) => Promise<void>
-  disconnectLinear: () => Promise<void>
-  disconnectLinearWorkspace: (workspaceId: string) => Promise<void>
   fetchLinearIssue: (
     id: string,
     workspaceId?: string | null,

@@ -270,7 +270,6 @@ export const ORCAD_ARTIFACTS: readonly OrcadArtifact[] = [
   // Codex launch trust grants edit configs and the ownership ledger in this worker thread.
   { filename: 'codex-project-trust-worker-entry.js' },
   { filename: 'codex-history-disk-usage-worker-entry.js' },
-  { filename: 'codex-account-copies-worker-entry.js' },
   // Routine GitHub cache saves commit in this worker thread, off the event loop.
   { filename: 'github-cache-writer-worker-entry.js' },
   { filename: 'codex-rollout-history-references-worker-entry.js' },
@@ -285,16 +284,13 @@ export const ORCAD_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: ORCAD_SESSION_SEARCH_WORKER_ENTRY },
   // Account worker threads keep CLI probes and Claude setup off the event loop.
   { filename: 'worker-thread-child-process-entry.js' },
-  { filename: 'claude-profile-setup-worker-entry.js' },
   // Claude fork and rewind copy a transcript in a worker thread, off the event loop.
   { filename: 'claude-conversation-fork-worker-entry.js' },
   // Stats & Usage scans this host's agent transcripts in a worker thread, off the event loop.
-  { filename: 'usage-scan-worker-entry.js' },
   { filename: 'workspace-space-scan-worker-entry.js' },
   // Dictation loads the recognizer named by orca serve (#31174).
   { filename: 'stt-worker.js' },
   // Reads a Drive PDF's text off the event loop for `orca drive read`.
-  { filename: 'google-pdf-text-worker-entry.js' },
   // Lists sites with cookies in a source browser profile off the event loop.
   { filename: 'browser-cookie-source-sites-worker-entry.js' },
   // The forked computer sidecar finds platform runtimes beside itself (#31777).

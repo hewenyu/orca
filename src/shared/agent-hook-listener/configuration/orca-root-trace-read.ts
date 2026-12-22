@@ -43,7 +43,7 @@ export const savedOrcaProfileMarkers = (userDataPath: string): string[] =>
     join(userDataPath, name)
   )
 
-export const ORCA_FOLDER_NAMES = ['orca', 'Orca', 'orca-dev', 'orca-dev-wt']
+export const ORCA_FOLDER_NAMES = ['yueban-ide', 'Yueban IDE', 'yueban-dev', 'yueban-dev-wt']
 export const ORCA_FOLDER_PARENTS = ['.config', '.local/share', 'Library/Application Support']
 
 export function knownOrcaAccountRoots(
@@ -72,8 +72,8 @@ export function knownOrcaAccountRoots(
   return [
     ...new Set([
       ...inheritedRoots,
-      join(home, '.orca'),
-      join(home, '.orca-remote'),
+      join(home, '.yueban'),
+      join(home, '.yueban-remote'),
       ...parents.flatMap((parent) => ORCA_FOLDER_NAMES.map((name) => join(parent, name)))
     ])
   ]

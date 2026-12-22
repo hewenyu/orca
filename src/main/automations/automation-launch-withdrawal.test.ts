@@ -49,19 +49,6 @@ vi.mock('../bots/bot-group-turn-reservation', () => ({
   reserveGroupTurns: async () => ({ turns: [], contexts: [] })
 }))
 // The restart test runs the runtime wiring with its runtime-only parts stubbed.
-const restart = vi.hoisted(() => {
-  const alerts: string[] = []
-  return { alerts }
-})
-vi.mock('../bots/bot-could-not-finish', async (actual) => ({
-  ...(await actual<object>()),
-  runtimeBotRunsNotLaunched: () => (automation: { name: string }) =>
-    restart.alerts.push(automation.name)
-}))
-vi.mock('./bot-automation-service-wiring', () => ({
-  bindBotAutomations: () => {},
-  botAutomationServiceOptions: () => ({})
-}))
 vi.mock('./observation/self-sent-run-restart-recovery', () => ({
   selfSentRunReceipt: async () => null
 }))
@@ -83,7 +70,6 @@ describe('a launch step that timed out is withdrawn', () => {
       toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'performance']
     })
     vi.setSystemTime(new Date('2026-11-30T09:31:00Z'))
-    restart.alerts.length = 0
   })
 
   afterEach(async () => {
@@ -292,7 +278,7 @@ describe('a launch step that timed out is withdrawn', () => {
     service.stop()
   })
 
-  it("alerts the owner when an agent identity's run was left starting at restart", async () => {
+  it('settles a legacy bot run without dispatching another message after restart', async () => {
     const { store, automation } = await storeWith({
       bot: { botId: bot.id, runsIn: 'new', resultsTo: 'chat' }
     })
@@ -319,7 +305,6 @@ describe('a launch step that timed out is withdrawn', () => {
     await vi.waitFor(() =>
       expect(store.listAutomationRuns(automation.id)[0]?.status).toBe('dispatch_failed')
     )
-    expect(restart.alerts).toEqual([automation.name])
     service.stop()
   })
 

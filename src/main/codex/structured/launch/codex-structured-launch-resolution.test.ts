@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import type * as Os from 'node:os'
 import { join } from 'node:path'
@@ -52,7 +52,7 @@ function writeServers(dir: string, ...names: string[]): void {
 }
 
 describe('codexStructuredLaunchPart host-list name reservation', () => {
-  it('reserves names from the launch account home, not a login-shell CODEX_HOME it overrides', async () => {
+  it('reserves server names from the CLI home used for launch', async () => {
     const root = mkdtempSync(join(tmpdir(), 'codex-own-mcp-'))
     roots.push(root)
     state.homeDir = join(root, 'home')
@@ -60,7 +60,6 @@ describe('codexStructuredLaunchPart host-list name reservation', () => {
     const shellHome = join(root, 'third')
     const repo = join(root, 'repo')
     writeServers(join(state.homeDir, '.codex'), 'docs')
-    // Launch preparation mirrors ~/.codex's servers into the managed account home.
     writeServers(accountHome, 'docs', 'account-srv')
     writeServers(shellHome, 'third-srv')
     writeServers(join(repo, '.codex'), 'project-srv')
@@ -114,7 +113,8 @@ describe('codexStructuredLaunchPart host-list name reservation', () => {
     const repo = join(root, 'repo')
     const resolve = async (
       readOnly: 'look-around' | null,
-      existingThreadId: string | null = null
+      existingThreadId: string | null = null,
+      cliHome = accountHome
     ) => {
       const handle = existingThreadId ? codexProviderHandle(existingThreadId) : null
       const record = {
@@ -136,6 +136,8 @@ describe('codexStructuredLaunchPart host-list name reservation', () => {
       return codexStructuredLaunchPart({
         resolveLaunchArgs: () => [],
         savedSession: { hasProviderTurn: async () => true },
+        prepareLaunchAccountHome: async () =>
+          agentSessionAccountHome(CODEX_STRUCTURED_AGENT, cliHome),
         resolveCommand: () => ({ command: 'codex', prefixArgs: [] })
       })(
         {
@@ -175,6 +177,22 @@ describe('codexStructuredLaunchPart host-list name reservation', () => {
     const normal = await resolve(null, 'thr-normal-1')
     expect(normal.launch.ephemeral).toBeUndefined()
     expect(normal.launch.supersedeIfUnsaved).toBeUndefined()
+
+    // A changed CLI home must not silently acquire the previous directory's session files.
+    const thread = '00000000-0000-4000-8000-000000000786'
+    const sessions = join(accountHome, 'sessions', '2026', '12', '16')
+    const cliHome = join(root, 'cli-home')
+    const file = `rollout-2026-12-16T00-00-00-${thread}.jsonl`
+    mkdirSync(sessions, { recursive: true })
+    writeFileSync(
+      join(sessions, file),
+      `${JSON.stringify({ type: 'session_meta', payload: { id: thread, cwd: repo } })}\n`
+    )
+    writeServers(cliHome, 'local')
+    const resumed = await resolve(null, thread, cliHome)
+    expect(resumed.launch).toMatchObject({ codexHome: cliHome, resumeThreadId: thread })
+    expect(readdirSync(sessions)).toEqual([file])
+    expect(readdirSync(cliHome)).toEqual(['config.toml'])
 
     const starts: Record<string, unknown>[] = []
     const stubConnection = (savedThreads: ReadonlySet<string>) => ({

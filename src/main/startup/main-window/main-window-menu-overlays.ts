@@ -1,12 +1,11 @@
 import type { BrowserWindow, WebContents } from 'electron'
 import { isNativeBrowserPopupWindow } from '../../browser/guest-lifecycle/popups/presentation/native-browser-popup-windows'
-import { isNativeUpdateInstallUnderWay } from '../../updater/updater-service-slot'
 import { safelyRevealWindow } from '../../window/activation/focus-existing-window'
 import { focusedFullWindow, mainWindow, windowOfSender } from '../../window/app-window-registry'
 import { quitTeardownStartGate } from '../quit/quit-teardown-start-gate'
 
 function resolveMenuTargetRenderer(targetWindow?: BrowserWindow | null): WebContents | undefined {
-  if (isNativeUpdateInstallUnderWay() || quitTeardownStartGate.hasStarted()) {
+  if (quitTeardownStartGate.hasStarted()) {
     return undefined
   }
   const invokingWindow = targetWindow && !targetWindow.isDestroyed() ? targetWindow : undefined

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 import { ghExecFileAsync } from '../../../git/command-runner/hosted-cli/gh-exec-file'
 import { codeHostReadExecutionScope as githubReadExecutionScope } from '../../../source-control/code-host-read-execution-scope'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../../api/rate-limit'
+import { repositoryRateLimitGuard } from '../../api/rate-limit'
 import { githubHostExecOptions } from '../../repositories/github-repository-host'
 import { githubRepoIdentityKey } from '../../../../shared/github/repositories/repository-identity-key'
 import type { GitHubRepoExecOptions } from '../../repositories/github-api-repository'
@@ -47,7 +47,6 @@ export async function getMergedPRHeadRelationship(args: {
         if (page > 1 && repositoryRateLimitGuard(args.ownerRepo, 'core', ghOptions).blocked) {
           return 'unknown'
         }
-        noteRepositoryRateLimitSpend(args.ownerRepo, 'core', 1, ghOptions)
         const { stdout } = await ghExecFileAsync(
           [
             'api',
@@ -116,7 +115,6 @@ async function wasForcePushedAwayFromPR(
   if (repositoryRateLimitGuard(ownerRepo, 'graphql', ghOptions).blocked) {
     return 'unknown'
   }
-  noteRepositoryRateLimitSpend(ownerRepo, 'graphql', 1, ghOptions)
   const { stdout } = await ghExecFileAsync(
     [
       'api',

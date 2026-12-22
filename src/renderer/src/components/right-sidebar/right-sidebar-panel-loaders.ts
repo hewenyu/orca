@@ -9,11 +9,7 @@ export const rightSidebarPanelLoaders = {
   ports: () => import('./ports/PortsPanel'),
   vault: () => import('./ai-vault/panel/AiVaultSidebarPanel'),
   workspaces: () => import('./folder-workspaces/FolderWorkspaceWorktreesPanel'),
-  prChecks: () => import('./hosted-review/folder-checks/FolderWorkspacePrChecksPanel'),
-  botActivity: () => import('../bots/BotActivityPanel'),
-  botConnectors: () => import('../bots/BotConnectorsPanel'),
-  botChats: () => import('../bots/BotChatsPanel'),
-  botPeople: () => import('../bots/people/BotPeoplePanel')
+  prChecks: () => import('./hosted-review/folder-checks/FolderWorkspacePrChecksPanel')
 } as const
 
 export const FileExplorer = lazyWithPreload(rightSidebarPanelLoaders.explorer)
@@ -51,16 +47,9 @@ export function preloadRightSidebarPanel(
       void rightSidebarPanelLoaders.prChecks().catch(ignore)
       break
     case 'bot-activity':
-      void rightSidebarPanelLoaders.botActivity().catch(ignore)
-      break
     case 'bot-connectors':
-      void rightSidebarPanelLoaders.botConnectors().catch(ignore)
-      break
     case 'bot-chats':
-      void rightSidebarPanelLoaders.botChats().catch(ignore)
-      break
     case 'bot-people':
-      void rightSidebarPanelLoaders.botPeople().catch(ignore)
       break
     case 'bot-automations':
     default:

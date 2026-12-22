@@ -5,7 +5,6 @@ import {
 } from '../../../../shared/agent-hook-listener/configuration/agent-hook-consent'
 import type { CodexHomeLaunchContext } from '../../../ipc/pty/host-env/types'
 import type { CodexAccountSelectionTarget } from '../../../../shared/agent-accounts/codex/codex-selection-lane'
-import type { CodexRuntimeHomeService } from '../../../codex-accounts/runtime-home-service'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { codexHookService } from '../../hooks/installation/hook-service'
 import { getDefaultWslDistro } from '../../../wsl/discovery/distro-catalog'
@@ -17,7 +16,16 @@ import type { CodexSettingsPromotionHomes } from '../settings/config-settings-pr
 import { syncSystemConfigIntoManagedCodexHome } from '../settings/codex-config-mirror'
 
 export function createCodexRuntimeHomeLaunchPreparation(deps: {
-  getRuntimeHome: () => Pick<CodexRuntimeHomeService, 'prepareForCodexLaunchAsync'> | null
+  getRuntimeHome: () => {
+    prepareForCodexLaunchAsync(
+      target?: CodexAccountSelectionTarget,
+      launchEnv?: NodeJS.ProcessEnv,
+      options?: {
+        unavailableManagedHomePath?: string
+        deferConfigSync?: (homes: CodexSettingsPromotionHomes) => void
+      }
+    ): Promise<string | null>
+  } | null
   getSettings: () => GlobalSettings | undefined
 }) {
   return async (

@@ -146,34 +146,13 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
       }))
     },
     clearPendingSkillsSharedView: () => set({ pendingSkillsSharedView: false }),
-    openArtifactsPage: () => {
-      if (!isMainWindow()) {
-        routeAppViewToMainWindow({ view: 'artifacts' })
-        return
-      }
-      get().recordViewVisit('artifacts')
-      set((state) => ({
-        activeView: 'artifacts',
-        previousViewBeforeArtifacts:
-          state.activeView === 'artifacts' ? state.previousViewBeforeArtifacts : state.activeView
-      }))
-    },
+    openArtifactsPage: () => {},
     closeArtifactsPage: () =>
       set((state) => ({
         activeView: state.previousViewBeforeArtifacts,
         worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'artifacts')
       })),
-    openMobilePage: () => {
-      if (!isMainWindow()) {
-        routeAppViewToMainWindow({ view: 'mobile' })
-        return
-      }
-      set((state) => ({
-        activeView: 'mobile',
-        previousViewBeforeMobile:
-          state.activeView === 'mobile' ? state.previousViewBeforeMobile : state.activeView
-      }))
-    },
+    openMobilePage: () => {},
     closeMobilePage: () =>
       set((state) => ({
         activeView: state.previousViewBeforeMobile

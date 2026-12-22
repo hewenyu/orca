@@ -84,7 +84,7 @@ export function WslCliRegistration({
 
   const isEnabled = status?.state === 'installed'
   const isSupported = status?.supported ?? false
-  const commandName = status?.commandName ?? 'orca-ide'
+  const commandName = status?.commandName ?? 'yueban-ide'
 
   const handleInstall = async (): Promise<void> => {
     clear()
@@ -200,7 +200,7 @@ export function WslCliRegistration({
                 : formatCliUserFacingDetail(status?.detail) ||
                   t(
                     'auto.components.settings.WslCliRegistration.7aa456a460',
-                    'Register `orca-ide` in ~/.local/bin inside WSL.'
+                    'Register `yueban-ide` in ~/.local/bin inside WSL.'
                   )}
             </p>
             {statusRegion}
@@ -278,11 +278,11 @@ export function WslCliRegistration({
               {isEnabled
                 ? t(
                     'auto.components.settings.WslCliRegistration.d8216eb22e',
-                    'This removes the WSL shell command. Orca itself remains installed on Windows.'
+                    'This removes the WSL shell command. Yueban IDE itself remains installed on Windows.'
                   )
                 : t(
                     'auto.components.settings.WslCliRegistration.7ee4e52b99',
-                    'Orca will register {{value0}} so the command works from WSL terminals.',
+                    'Yueban IDE will register {{value0}} so the command works from WSL terminals.',
                     { value0: status?.commandPath ?? commandName }
                   )}
             </DialogDescription>

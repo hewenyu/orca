@@ -46,12 +46,13 @@ export const TERMINAL_EMULATION_ROOT_SUFFIXES = [
   '/src/main/daemon/emulation/headless-emulator-entry.ts'
 ] as const
 
-// Desktop IPC and commands that statically use the hub, outside the browser directory.
+// Keep preview attachments and guest input in the same on-demand chunk.
 export const DESKTOP_BROWSER_MODULE_PATHS = [
   '/src/main/browser-passwords/',
   '/src/main/runtime/browser/',
   '/src/main/ipc/browser/',
   '/src/main/ipc/runtime-environments/browser-hosting/',
+  '/src/main/window/security/document-preview-host.ts',
   '/src/main/ipc/doc-preview-grant-ipc.ts'
 ] as const
 

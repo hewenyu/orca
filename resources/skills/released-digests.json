@@ -215,6 +215,21 @@
       "ee559224b6047d01db02d9aabdfbcc94475394e6f11f4076ce785c42faee63c6",
       "f3bae76495657f27458969fe2d6510098f39b429580870f5e79fac3493f891ee",
       "f7da0dd40d8681e2b0303fa0fa2f7ee4e36f2eca6495a4af57b92b9857dff732"
+    ],
+    "yueban-cli": [
+      "2ad95d55dbba80edc7b3f7c78f960a61183a614b7aca372e10381f081e33a637"
+    ],
+    "yueban-computer-use": [
+      "fc2c94f68198df6149b862997de07b8f6df7c3e5678c2db5ea979d16ac1e2d2d"
+    ],
+    "yueban-emulator": [
+      "3840bad9495fb6845bf37489f733956bbcc4f11ce69b8f8a58563a3e3c9074ba"
+    ],
+    "yueban-emulator-android": [
+      "1dbba78d96bc44290c4fef29faea8e65e06c35351b46ec4157609c40961055a7"
+    ],
+    "yueban-plugin-authoring": [
+      "b0f30d0a63e00b2f8c1fa42a50ff260ebb0c7ef792281cce1660c825d8dabe7d"
     ]
   }
 }

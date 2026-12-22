@@ -22,8 +22,6 @@ import {
   installUncaughtExceptionQuitGuard,
   installUnhandledRejectionLogging
 } from './process-failure/main-process-error-guards'
-import { configureRemoteServerUpdater } from '../runtime/hosts/management/remote-server-updater'
-import { isQuittingForUpdate, loadUpdaterService } from '../updater/updater-service-slot'
 import {
   getDevInstanceIdentity,
   shouldApplyPreReadyAppName
@@ -146,12 +144,7 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
   state.desktopActivationGate = createServeDesktopActivationGate({
     // Hold activation until the startup window exists; early second-instance activation otherwise opens a duplicate and aborts launch.
     initialState: 'initializing',
-    activateWindow: (request) => {
-      // Updater replacement must not resurrect the old bundle.
-      if (!isQuittingForUpdate()) {
-        options.focusExistingWindow(request)
-      }
-    },
+    activateWindow: options.focusExistingWindow,
     onBlocked: (reason) => console.error(`[serve] Desktop activation blocked: ${reason}`)
   })
   installUncaughtExceptionQuitGuard()
@@ -159,19 +152,6 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
   installUnhandledRejectionLogging()
   // Expose version without Electron imports for main/daemon TERM_PROGRAM_VERSION.
   process.env.ORCA_APP_VERSION = app.getVersion()
-  configureRemoteServerUpdater(
-    {
-      getSnapshot: async (runtimeId) =>
-        (await loadUpdaterService()).getRemoteServerUpdaterSnapshot(runtimeId),
-      check: async (runtimeId, options) =>
-        (await loadUpdaterService()).checkForRemoteServerUpdate(runtimeId, options),
-      download: async (runtimeId) =>
-        (await loadUpdaterService()).downloadRemoteServerUpdate(runtimeId),
-      install: async (runtimeId, options) =>
-        (await loadUpdaterService()).installRemoteServerUpdate(runtimeId, options)
-    },
-    state.isServeMode ? 'unsupported-headless-serve' : 'interactive'
-  )
   patchPackagedProcessPath()
   // The synchronous seed covers early IPC; packaged login-shell hydration adds rc PATH later.
   if (app.isPackaged && process.platform !== 'win32') {

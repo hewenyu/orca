@@ -1,7 +1,7 @@
 import * as z from 'zod'
 import type { GlobalSettings } from './global-settings-types'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
-import { HOST_OWNED_INTEGRATIONS, type HostOwnedIntegration } from './host-owned-integrations'
+import type { HostOwnedIntegration } from './host-owned-integrations'
 import { AUTOMATIC_ACCOUNT_SWITCH_PROVIDERS } from '../agent-accounts/automatic-switch-providers'
 import {
   finiteTimestamp,
@@ -199,7 +199,7 @@ const HOST_OWNED_SETTING_FALLBACKS: HostOwnedSettings = {
   deleteAgentTranscriptsWithWorkspace: false,
   nativeChatAutoName: true,
   antigravityChatNaming: false,
-  nativeChatAutoContinueAfterUsageLimit: true,
+  nativeChatAutoContinueAfterUsageLimit: false,
   nativeChatIdleStopMinutes: DEFAULT_NATIVE_CHAT_IDLE_STOP_MINUTES,
   nativeChatIdleCompaction: true,
   nativeChatBackgroundCompaction: false,
@@ -224,8 +224,28 @@ const HOST_OWNED_SETTING_FALLBACKS: HostOwnedSettings = {
 
 export const HOST_OWNED_SETTING_KEYS = HostOwnedSettingsSchema.keyof().options
 
-/** A host without the service behind one of these leaves it out of its reply. */
-export type WithholdableHostOwnedSettingKey = 'artifactSharingEnabled' | 'agentSkillSharingEnabled'
+// Keep the old disk schema readable while excluding retired controls from both RPC directions.
+export const RETIRED_HOST_SETTINGS = [
+  'codexShareHistoryAcrossAccounts',
+  'providerAccountOrder',
+  'automaticAccountSwitching',
+  'pausedAccounts',
+  'nativeChatAutoContinueAfterUsageLimit',
+  'nativeChatClaudeArtifactTool',
+  'antigravityGoogleSignIn',
+  'antigravityServerAutoUpdateEnabled',
+  'artifactSharingEnabled',
+  'agentSkillSharingEnabled',
+  'nestedWorkerMaxDepth',
+  'orchestrationWorkerAutoReleaseEnabled',
+  'orchestrationCoordinatorApprovalsEnabled',
+  'experimentalSlackQuestionCards',
+  'giteaApiBaseUrl'
+] as const satisfies readonly HostOwnedSettingKey[]
+
+const unavailable: ReadonlySet<HostOwnedSettingKey> = new Set(RETIRED_HOST_SETTINGS)
+
+export type WithholdableHostOwnedSettingKey = (typeof RETIRED_HOST_SETTINGS)[number]
 
 type HostWriteKey = HostOwnedSettingKey | HostOwnedIntegration | 'experimentalAccountSwitching'
 
@@ -240,13 +260,7 @@ export type ReportedHostOwnedSettings = Omit<HostOwnedSettings, WithholdableHost
 /** These limit what agents and the CLI may do, so only a person at a paired Orca desktop app may change them. */
 export const PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS: readonly HostOwnedSettingKey[] = [
   // Sharing shell history can expose commands from other workspaces.
-  'terminalScopeHistoryByWorktree',
-  'artifactSharingEnabled',
-  'agentSkillSharingEnabled',
-  'nestedWorkerMaxDepth',
-  'orchestrationWorkerAutoReleaseEnabled',
-  // Lets an agent allow a worker's permission prompt, so no agent, CLI, phone or browser may turn it on.
-  'orchestrationCoordinatorApprovalsEnabled'
+  'terminalScopeHistoryByWorktree'
 ]
 
 // COMPAT(host-setting-writes): hosts older than `hostSettingWrites` accept exactly the keys they report from this set.
@@ -256,11 +270,9 @@ const HOST_SETTINGS_WRITABLE_WHEN_REPORTED: ReadonlySet<string> = new Set<HostOw
   'nestWorkspaces',
   'refreshLocalBaseRefOnWorktreeCreate',
   'localBaseRefSuggestionDismissed',
-  'codexShareHistoryAcrossAccounts',
   'deleteChatHistoryWithWorkspace',
   'deleteOrcaChatsWithWorkspace',
   'deleteAgentTranscriptsWithWorkspace',
-  'nativeChatAutoContinueAfterUsageLimit',
   'nativeChatIdleStopMinutes',
   'nativeChatInheritShellEnvironment',
   'nativeChatShellEnvironmentVariables',
@@ -268,9 +280,6 @@ const HOST_SETTINGS_WRITABLE_WHEN_REPORTED: ReadonlySet<string> = new Set<HostOw
   'terminalThemeDark',
   'terminalThemeLight',
   'terminalUseSeparateLightTheme',
-  'antigravityGoogleSignIn',
-  'antigravityServerAutoUpdateEnabled',
-  'providerAccountOrder',
   'nativeChatAutoName'
 ])
 
@@ -285,6 +294,9 @@ export function hostAcceptsSettingWrite(
   settings: Readonly<Record<string, unknown>>,
   key: HostOwnedSettingKey
 ): boolean {
+  if (unavailable.has(key)) {
+    return false
+  }
   const accepted = settings.hostSettingWrites
   return Array.isArray(accepted)
     ? accepted.includes(key)
@@ -321,24 +333,16 @@ export function resolveHostOwnedSetting<K extends HostOwnedSettingKey>(
   return readHostOwnedSetting(settings, key) ?? HOST_OWNED_SETTING_FALLBACKS[key]
 }
 
-/** Every key the host has, so a client can show its value; `withheld` names the ones it has no service for. */
+/** Keep retired account and orchestration settings out of both values and write capabilities. */
 export function projectHostOwnedSettings(
-  settings: Readonly<Record<string, unknown>>,
-  withheld: readonly WithholdableHostOwnedSettingKey[] = []
+  settings: Readonly<Record<string, unknown>>
 ): ReportedHostOwnedSettings {
-  const withheldKeys: ReadonlySet<string> = new Set(withheld)
-  const reported = HOST_OWNED_SETTING_KEYS.filter((key) => !withheldKeys.has(key))
-  const automaticAccountSwitching = resolveHostOwnedSetting(settings, 'automaticAccountSwitching')
+  const reported = HOST_OWNED_SETTING_KEYS.filter((key) => !unavailable.has(key))
   return {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: every key but the withheld ones is resolved to its schema type.
     ...(Object.fromEntries(
       reported.map((key) => [key, resolveHostOwnedSetting(settings, key)])
     ) as Omit<HostOwnedSettings, WithholdableHostOwnedSettingKey>),
-    experimentalAccountSwitching: automaticAccountSwitching,
-    hostSettingWrites: [
-      ...reported,
-      ...HOST_OWNED_INTEGRATIONS,
-      ...(automaticAccountSwitching ? (['experimentalAccountSwitching'] as const) : [])
-    ]
+    hostSettingWrites: reported
   }
 }

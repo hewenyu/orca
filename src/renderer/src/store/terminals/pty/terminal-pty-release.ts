@@ -76,23 +76,6 @@ export function createTerminalPtyReleaseActions(
         const nextPtyIdsByTabId = replaceRecordEntries(s.ptyIdsByTabId, [
           [tabId, worktreeId ? remainingPtyIds : null]
         ])
-        const nextPendingPaneAccountRestarts = preserveSharedPtyState
-          ? s.pendingPaneAccountRestarts
-          : { ...s.pendingPaneAccountRestarts }
-        const nextCodexRestartNoticeByPtyId = preserveSharedPtyState
-          ? s.codexRestartNoticeByPtyId
-          : { ...s.codexRestartNoticeByPtyId }
-        if (!preserveSharedPtyState) {
-          if (ptyId) {
-            delete nextPendingPaneAccountRestarts[ptyId]
-            delete nextCodexRestartNoticeByPtyId[ptyId]
-          } else {
-            for (const currentPtyId of s.ptyIdsByTabId[tabId] ?? []) {
-              delete nextPendingPaneAccountRestarts[currentPtyId]
-              delete nextCodexRestartNoticeByPtyId[currentPtyId]
-            }
-          }
-        }
         // Why: an explicit exit drops the dead relay ID; bulk clears retain it for relay grace.
         const relayReplacements: [string, string | null][] = []
         if (ptyId && s.lastKnownRelayPtyIdByTabId[tabId] === ptyId) {
@@ -109,13 +92,7 @@ export function createTerminalPtyReleaseActions(
           lastKnownRelayPtyIdByTabId: replaceRecordEntries(
             s.lastKnownRelayPtyIdByTabId,
             relayReplacements
-          ),
-          ...(nextPendingPaneAccountRestarts !== s.pendingPaneAccountRestarts
-            ? { pendingPaneAccountRestarts: nextPendingPaneAccountRestarts }
-            : {}),
-          ...(nextCodexRestartNoticeByPtyId !== s.codexRestartNoticeByPtyId
-            ? { codexRestartNoticeByPtyId: nextCodexRestartNoticeByPtyId }
-            : {})
+          )
         }
       })
       // Bump activity on PTY exit, but skip intentional shutdowns (suppressed exits), shared-owner unbinds, and click-driven pane unmounts (pendingActivationSpawn).

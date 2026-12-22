@@ -88,13 +88,6 @@ export const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
     members: ['browser', 'computer-use']
   },
   {
-    id: 'skills-mcp',
-    group: 'agents',
-    titleKey: 'auto.hooks.useSettingsNavigationMetadata.shareSkillsTitle',
-    titleDefault: 'Share Skills',
-    members: ['share-skills']
-  },
-  {
     id: 'remote-hosts',
     group: 'connections',
     titleKey: 'settings.pages.remoteHosts',
@@ -107,20 +100,6 @@ export const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
     titleKey: 'settings.pages.mobile',
     titleDefault: 'Mobile',
     members: ['mobile', 'mobile-emulator']
-  },
-  {
-    id: 'integrations',
-    group: 'connections',
-    titleKey: 'settings.pages.integrations',
-    titleDefault: 'Integrations',
-    members: ['integrations', 'tasks', 'linear']
-  },
-  {
-    id: 'sharing',
-    group: 'connections',
-    titleKey: 'settings.pages.sharing',
-    titleDefault: 'Sharing',
-    members: ['artifacts', 'shared-links']
   },
   {
     id: 'workspaces-input',
@@ -169,7 +148,7 @@ export const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
     group: 'app',
     titleKey: 'settings.pages.privacySecurity',
     titleDefault: 'Privacy & security',
-    members: ['privacy', 'developer-permissions', 'session-history']
+    members: ['developer-permissions', 'session-history']
   },
   {
     id: 'experimental',
@@ -179,11 +158,11 @@ export const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
     members: ['experimental']
   },
   {
-    id: 'usage-accounts',
+    id: 'stats',
     group: 'pinned',
-    titleKey: 'director.statsAndOrca',
-    titleDefault: 'Stats & Orca account',
-    members: ['orca-account', 'stats']
+    titleKey: 'director.workspaceStats',
+    titleDefault: 'Workspace statistics',
+    members: ['stats']
   }
 ]
 

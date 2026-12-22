@@ -2,7 +2,7 @@ import type {
   GitHubPRRefreshCandidate,
   PRRefreshOutcome
 } from '../../../../shared/github/pull-requests/refresh/pull-request-refresh-types'
-import { githubPRPolicyProjects } from '../../accounts/github-project-account'
+import { githubPRPolicyProjects } from './pr-policy-repositories'
 import type { readTimedPROutcome } from './pr-last-outcome'
 
 let revision = 0

@@ -1,6 +1,6 @@
 // When the share list is read next: the timed read (none while the invite wake is up and nothing is
 // pairing or held), and the reads a wake asks for, spread so many desktops never read at once.
-import type { InviteWake, InviteWakeEvent } from '../../connector-cloud/connector-invite-wake'
+export type InviteWakeEvent = 'opened' | 'closed' | 'shares-changed'
 
 // A share-change wake reads within this, spread so one change to many accounts isn't one burst.
 const SHARES_CHANGED_SPREAD_MS = 2_000
@@ -11,7 +11,10 @@ const REOPEN_READ_SKIP_MS = 10 * 60_000
 
 export type SharedBotReadPaceDeps = {
   /** The share list's wake; while it is up the idle read waits for it instead of a timer. */
-  invites?: Pick<InviteWake, 'up' | 'listen'> | null
+  invites?: {
+    readonly up: boolean
+    listen(listener: (event: InviteWakeEvent) => void): () => void
+  } | null
   /** The timed read's delay, or null for none, given whether the wake is up. */
   nextReadMs: (woken: boolean) => number | null
   read: () => void

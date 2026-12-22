@@ -1,8 +1,9 @@
 export type TaskProvider = 'github' | 'gitlab' | 'linear' | 'jira'
 
-export const TASK_PROVIDERS: readonly TaskProvider[] = ['github', 'gitlab', 'linear', 'jira']
+// Historical references keep their original kind. New task lookups use the local gh command.
+export const TASK_PROVIDERS: readonly TaskProvider[] = ['github']
 
-const TASK_PROVIDER_SET = new Set<TaskProvider>(TASK_PROVIDERS)
+const TASK_PROVIDER_SET = new Set<TaskProvider>(['github', 'gitlab', 'jira', 'linear'])
 
 export function isTaskProvider(value: unknown): value is TaskProvider {
   return TASK_PROVIDER_SET.has(value as TaskProvider)
@@ -13,9 +14,10 @@ export function normalizeTaskProviderSettings(value: {
   defaultTaskSource: unknown
 }): { visibleTaskProviders: TaskProvider[]; defaultTaskSource: TaskProvider } {
   const visibleTaskProviders = normalizeVisibleTaskProviders(value.visibleTaskProviders)
-  const defaultTaskSource = isTaskProvider(value.defaultTaskSource)
-    ? value.defaultTaskSource
-    : resolveVisibleTaskProvider('github', visibleTaskProviders)
+  const defaultTaskSource =
+    isTaskProvider(value.defaultTaskSource) && TASK_PROVIDERS.includes(value.defaultTaskSource)
+      ? value.defaultTaskSource
+      : resolveVisibleTaskProvider('github', visibleTaskProviders)
 
   if (visibleTaskProviders.includes(defaultTaskSource)) {
     return { visibleTaskProviders, defaultTaskSource }
@@ -37,7 +39,7 @@ export function normalizeVisibleTaskProviders(value: unknown): TaskProvider[] {
 
   const normalized: TaskProvider[] = []
   for (const provider of value) {
-    if (!TASK_PROVIDER_SET.has(provider as TaskProvider)) {
+    if (!TASK_PROVIDERS.includes(provider as TaskProvider)) {
       continue
     }
     if (!normalized.includes(provider as TaskProvider)) {
@@ -88,19 +90,9 @@ export function restoreAvailableDefaultTaskProvider(
 
 function isTaskProviderAvailable(
   provider: TaskProvider,
-  availability: TaskProviderAvailability
+  _availability: TaskProviderAvailability
 ): boolean {
-  if (provider === 'github') {
-    return true
-  }
-  if (provider === 'gitlab') {
-    return availability.gitlabInstalled
-  }
-  // Disconnected Jira must remain visible as its own first-time setup entry point.
-  if (provider === 'jira') {
-    return true
-  }
-  return availability.linearConnected
+  return TASK_PROVIDERS.includes(provider)
 }
 
 export function resolveVisibleTaskProvider(

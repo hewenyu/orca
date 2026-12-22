@@ -1,6 +1,6 @@
 // Shared HOME builds must freeze command bytes per form to avoid rewrite/trust loops.
 // Bump the form to change bytes; preserve entries from higher forms.
-export const CODEX_HOOK_COMMAND_FORM = 2
+export const CODEX_HOOK_COMMAND_FORM = 3
 
 const FORM_MARKER = /orca-agent-hook-form=(\d+)/
 const STATUS_MESSAGE_FORM = 2
@@ -20,9 +20,9 @@ const WINDOWS_BARE_PATH = /^[A-Za-z0-9_.:/~-]+$/
 
 function buildPosixCommand(): string {
   const rootScript = '"${ORCA_AGENT_HOOK_ROOT-}/agent-hooks/codex-hook.sh"'
-  const sharedScript = '"${HOME-}/.orca/agent-hooks/codex-hook.sh"'
-  // The root branch stays dormant until Orca sets its root; shared hooks require a pane and port.
-  // Outside Orca or with hooks off, only drain stdin, preserving the frozen command bytes.
+  const sharedScript = '"${HOME-}/.yueban/agent-hooks/codex-hook.sh"'
+  // The root branch stays dormant until the desktop sets its root; shared hooks require a pane and port.
+  // Outside the IDE or with hooks off, only drain stdin, preserving the frozen command bytes.
   return [
     `: orca-agent-hook-form=${CODEX_HOOK_COMMAND_FORM};`,
     `if [ -n "\${ORCA_PANE_KEY-}" ] && [ -n "\${ORCA_AGENT_HOOK_ROOT-}" ] && [ -f ${rootScript} ]; then /bin/sh ${rootScript} || :;`,
@@ -65,7 +65,7 @@ function buildWindowsCommand(scriptPath: string, env: WindowsDirectoryEnv): stri
 }
 
 /**
- * Only Windows embeds scriptPath (~/.orca/agent-hooks); bytes depend on it and the machine's Windows directory.
+ * Only Windows embeds scriptPath (~/.yueban/agent-hooks); bytes depend on it and the machine's Windows directory.
  */
 export function buildCodexHookCommand(
   scriptPath: string,

@@ -1,5 +1,5 @@
+import type * as Preview from './document-preview-host'
 import type { BrowserWindow } from 'electron'
-import { DOC_PREVIEW_PARTITION } from '../../../shared/document-preview/doc-preview-scheme'
 import { join } from 'node:path'
 import { resolveMainBundleDir } from '../../worker-threads/worker-thread-entry-path'
 import { registerHostFrameNavigationGuard } from './host-frame-navigation-guard'
@@ -11,13 +11,21 @@ import {
   attachPluginFrameGuest,
   isPluginFramePartition
 } from '../../plugins/panels/guest-isolation/plugin-frame-guest-registry'
-import { whenBrowserHubLoaded } from '../../browser/hub/browser-hub-loader'
-import type { BrowserWebviewHostPolicy } from './browser-webview-host-policy'
 
-export function installMainWindowWebviewSecurity(
-  mainWindow: BrowserWindow,
-  { allowBrowsing = true } = {}
-): void {
+type DocumentPreview = typeof Preview
+type ShortcutSource = Parameters<DocumentPreview['bindDocumentPreview']>[2]
+let preview: DocumentPreview | undefined
+let shortcuts: ShortcutSource = () => ({})
+
+export function setDocumentPreviewShortcuts(source: ShortcutSource): void {
+  shortcuts = source
+}
+
+export async function prepareDocumentPreview(): Promise<void> {
+  preview ??= await import('./document-preview-host')
+}
+
+export function installMainWindowWebviewSecurity(mainWindow: BrowserWindow): void {
   const host = mainWindow.webContents
   installNativeChatVisualGuestTheme(mainWindow)
   installPrivilegedWindowNavigationPolicy(host)
@@ -26,13 +34,14 @@ export function installMainWindowWebviewSecurity(
   // Install containment before any plugin/chat srcdoc frame is created.
   registerHostFrameNavigationGuard(host)
 
-  let browserPolicy: BrowserWebviewHostPolicy | null = null
-  const stopWaiting = whenBrowserHubLoaded((hub) => {
-    if (!host.isDestroyed()) {
-      browserPolicy = hub.installBrowserWebviewHostPolicy(mainWindow)
+  const hostId = host.id
+  const release = (): void => preview?.revokeDocPreviewGrantsForWebContents(hostId)
+  host.once('destroyed', release)
+  host.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument) {
+      release()
     }
   })
-  host.once('destroyed', stopWaiting)
 
   const pluginFrameGuestPreload = join(
     resolveMainBundleDir(__dirname),
@@ -51,18 +60,17 @@ export function installMainWindowWebviewSecurity(
       delete params.allowpopups
       return
     }
-    // Document previews still require a matching URL and grant in the existing host policy.
-    if ((!allowBrowsing && partition !== DOC_PREVIEW_PARTITION) || !browserPolicy) {
+    if (!preview?.admitDocumentPreview(host, webPreferences, params)) {
       event.preventDefault()
-      return
     }
-    browserPolicy.willAttach(event, webPreferences, params)
   })
 
   host.on('did-attach-webview', (_event, guest) => {
     if (attachPluginFrameGuest(guest, host)) {
       return
     }
-    browserPolicy?.didAttach(guest)
+    if (!preview?.bindDocumentPreview(host, guest, shortcuts)) {
+      guest.close()
+    }
   })
 }

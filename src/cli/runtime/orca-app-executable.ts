@@ -4,11 +4,10 @@ import { ELECTRON_NO_SANDBOX_REQUEST_ENV } from '../../shared/app-lifecycle/laun
 import { isBunCompiledExecutable } from '../../shared/runtime/bun-compiled-executable'
 import { needsElectronNoSandbox } from './app-launch/electron-sandbox-switch'
 import { serverOnlyServeMessage } from './app-launch/serve-app-launcher'
-import {
-  PACKAGED_APP_ROOT_NAME,
-  SERVE_SUPERVISOR_APP_ROOT_ENV
-} from './serve/supervision/serve-supervisor-relocation'
 import { RuntimeClientError } from './connection/types'
+
+const PACKAGED_APP_ROOT_NAME = 'app.asar.unpacked'
+const SERVE_SUPERVISOR_APP_ROOT_ENV = 'ORCA_SERVE_SUPERVISOR_APP_ROOT'
 
 export function getExecutableAppArgs(executable: string): string[] {
   const args = process.env.ORCA_APP_EXECUTABLE_NEEDS_APP_ROOT === '1' ? [resolveAppRoot()] : []

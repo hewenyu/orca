@@ -45,7 +45,7 @@ export type SkillHome = {
   home: string
   shared: string
   claude: string
-  cursor: string
+  antigravity: string
   state: string
   lock: string
 }
@@ -62,7 +62,7 @@ export async function makeSkillHome(): Promise<SkillHome> {
     home,
     shared: join(home, '.agents', 'skills', NAME),
     claude: join(home, '.claude', 'skills', NAME),
-    cursor: join(home, '.cursor', 'skills', NAME),
+    antigravity: join(home, '.gemini', 'config', 'skills', NAME),
     state: join(root, 'state'),
     lock: join(home, '.agents', '.skill-lock.json')
   }

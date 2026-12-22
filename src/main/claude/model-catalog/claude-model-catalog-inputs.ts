@@ -34,7 +34,6 @@ export async function claudeModelCatalogInputStamp(
       join(input.configDir, 'settings.json'),
       // Gateway model discovery lists from this cache, which Claude Code rewrites on its own.
       join(input.configDir, 'cache', 'gateway-models.json')
-    ],
-    credentialFiles: [join(input.configDir, '.credentials.json')]
+    ]
   })
 }

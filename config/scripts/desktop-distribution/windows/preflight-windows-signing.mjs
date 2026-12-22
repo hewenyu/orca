@@ -16,19 +16,19 @@ const DEFAULT_ARCH_LAYOUTS = [
     arch: 'x64',
     unpackedDir: 'dist/win-unpacked',
     updateManifest: 'dist/latest.yml',
-    installerName: 'orca-windows-setup.exe'
+    installerName: 'yueban-ide-windows-setup.exe'
   },
   {
     arch: 'arm64',
     unpackedDir: 'dist/win-arm64-unpacked',
     updateManifest: 'dist/latest-arm64.yml',
-    installerName: 'orca-windows-setup-arm64.exe'
+    installerName: 'yueban-ide-windows-setup-arm64.exe'
   }
 ]
 
 const REQUIRED_UNPACKED_FILES = [
-  'Orca.exe',
-  'resources/bin/orca.exe',
+  'Yueban IDE.exe',
+  'resources/bin/yueban.exe',
   'resources/bin/orca-agent-hook.exe',
   'resources/bin/orca-terminal-host.exe',
   'resources/elevate.exe'
@@ -207,8 +207,8 @@ export function runWindowsSigningPreflight({
     }
 
     const listedRelPaths = readSigningList(listPath)
-    if (!listedRelPaths.includes('Orca.exe')) {
-      errors.push(`[${arch}] inner-signing-list-${arch}.txt does not include Orca.exe`)
+    if (!listedRelPaths.includes('Yueban IDE.exe')) {
+      errors.push(`[${arch}] inner-signing-list-${arch}.txt does not include Yueban IDE.exe`)
     }
     if (!listedRelPaths.some((p) => p.endsWith('conpty_console_list.node'))) {
       errors.push(

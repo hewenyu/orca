@@ -8,7 +8,6 @@ import {
   githubRepositoryWebHost
 } from '../../repositories/github-repository-host'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../../shared/github/repositories/repository-identity'
-import { noteRepositoryRateLimitSpend } from '../../api/rate-limit'
 import type { GhExecOptions } from '../github-exec-scope'
 
 export type GitHubGraphQLResponse = { payload: unknown; failure?: { error: unknown } }
@@ -19,7 +18,6 @@ export async function readGitHubGraphQLResponse(
   query: string,
   variableArgs: string[]
 ): Promise<GitHubGraphQLResponse> {
-  noteRepositoryRateLimitSpend(repository, 'graphql', 1, options)
   const args = [
     'api',
     'graphql',

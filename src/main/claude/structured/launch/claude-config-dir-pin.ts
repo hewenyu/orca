@@ -64,3 +64,6 @@ export function withClaudeConfigDirEnv(
     ? overlayEnvironmentVariables(env ?? {}, { CLAUDE_CONFIG_DIR }, platform)
     : { ...env }
 }
+
+// The CLI owns authentication, including any external provider it uses.
+export type ClaudeStructuredAuthPolicy = { account: 'system' }

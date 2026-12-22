@@ -1,3 +1,4 @@
+import { legacyTaskProvider } from '../legacy-task-provider'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type {
   JiraCreateIssueArgs,
@@ -32,7 +33,7 @@ export async function jiraCreateIssue(
   }
   return target.kind === 'environment'
     ? callRuntimeRpc<JiraCreateIssueResult>(target, 'jira.createIssue', args, { timeoutMs: 30_000 })
-    : window.api.jira.createIssue(args)
+    : legacyTaskProvider('jira').createIssue(args)
 }
 
 export async function jiraListAssignableUsers(
@@ -56,7 +57,7 @@ export async function jiraListAssignableUsersForTarget(
   const args = { key, query, siteId: siteId ?? undefined }
   return target.kind === 'environment'
     ? callRuntimeRpc<JiraUser[]>(target, 'jira.listAssignableUsers', args, { timeoutMs: 30_000 })
-    : window.api.jira.listAssignableUsers(args)
+    : legacyTaskProvider('jira').listAssignableUsers(args)
 }
 
 // Remote hosts lack project search; use their capability-gated site search.
@@ -73,7 +74,7 @@ export async function jiraListAssignableUsersForProject(
   if (target.kind === 'environment') {
     return jiraSearchUsers(settings, query, siteId)
   }
-  return window.api.jira.listAssignableUsersForProject({
+  return legacyTaskProvider('jira').listAssignableUsersForProject({
     projectIdOrKey,
     query,
     siteId: siteId ?? undefined
@@ -102,5 +103,5 @@ export async function jiraSearchUsers(
   const args = { query, siteId: siteId ?? undefined }
   return target.kind === 'environment'
     ? callRuntimeRpc<JiraUser[]>(target, 'jira.searchUsers', args, { timeoutMs: 30_000 })
-    : window.api.jira.searchUsers(args)
+    : legacyTaskProvider('jira').searchUsers(args)
 }

@@ -262,9 +262,9 @@ test.describe('layout compat: released desktop and CLI on the current server', (
     const worktreeId = await orcaPage.evaluate(() => window.__store!.getState().activeWorktreeId)
     expect(worktreeId).not.toBeNull()
     const offer = await orcaPage.evaluate(() =>
-      window.api.mobile.getRuntimePairingUrl({ address: '127.0.0.1', reach: 'this-computer' })
+      window.api.mobile?.getRuntimePairingUrl({ address: '127.0.0.1', reach: 'this-computer' })
     )
-    if (!offer.available) {
+    if (!offer?.available) {
       throw new Error('the windowed server could not mint a pairing offer')
     }
     const client = await launchPackagedPairedClient({

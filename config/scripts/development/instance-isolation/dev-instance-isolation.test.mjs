@@ -29,12 +29,12 @@ const launcherFiles = [
 
 function expectedSharedProfile(homeEnv, platform = process.platform) {
   if (platform === 'darwin') {
-    return path.join(homeEnv.HOME, 'Library', 'Application Support', 'orca-dev')
+    return path.join(homeEnv.HOME, 'Library', 'Application Support', 'yueban-dev')
   }
   if (platform === 'win32') {
-    return path.join(homeEnv.APPDATA, 'orca-dev')
+    return path.join(homeEnv.APPDATA, 'yueban-dev')
   }
-  return path.join(homeEnv.XDG_CONFIG_HOME, 'orca-dev')
+  return path.join(homeEnv.XDG_CONFIG_HOME, 'yueban-dev')
 }
 
 function createFakeCheckout(root, name, { linkedWorktree = false } = {}) {
@@ -80,7 +80,7 @@ describe('dev-instance-isolation path equality and profile precedence', { timeou
   let stubViteCli
 
   beforeAll(() => {
-    root = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'orca-dev-profile-precedence-')))
+    root = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'yueban-dev-profile-precedence-')))
     homeRoot = path.join(root, 'home')
     mkdirSync(homeRoot, { recursive: true })
     homeEnv = baseProcessEnv(homeRoot)
@@ -163,7 +163,7 @@ describe('dev-instance-isolation path equality and profile precedence', { timeou
     expect(otherCheckoutEnv.ORCA_DEV_REPO_ROOT).toBeUndefined()
     expect(resolvedB).not.toBe(sessionProfile)
     expect(path.dirname(resolvedB)).toBe(
-      path.join(path.dirname(expectedSharedProfile(homeEnv)), 'orca-dev-wt')
+      path.join(path.dirname(expectedSharedProfile(homeEnv)), 'yueban-dev-wt')
     )
   })
 
@@ -211,7 +211,7 @@ describe('dev-instance-isolation path equality and profile precedence', { timeou
     })
   })
 
-  it('honors ORCA_DEV_PROFILE, rejects invalid values before spawning, and exports canonical ORCA_DEV_REPO_ROOT across checkouts in orca-dev', () => {
+  it('honors ORCA_DEV_PROFILE, rejects invalid values before spawning, and exports canonical ORCA_DEV_REPO_ROOT across checkouts in yueban-dev', () => {
     const wtProfile = path.join(root, 'session-wt-profile')
     mkdirSync(wtProfile, { recursive: true })
 
@@ -250,7 +250,7 @@ describe('dev-instance-isolation path equality and profile precedence', { timeou
     expect(bogusRun.status).not.toBe(0)
     expect(existsSync(stubMarker)).toBe(false)
 
-    // Launch A's orca-dev to get the ORCA_DEV_REPO_ROOT a serve runtime exports to its sessions.
+    // Launch A's yueban-dev to get the ORCA_DEV_REPO_ROOT a serve runtime exports to its sessions.
     const serveProfile = path.join(root, 'serve-profile-a')
     mkdirSync(serveProfile, { recursive: true })
     const serveLaunch = spawnSync(nodeExecutable, [checkoutA.launcher, 'serve'], {
@@ -295,7 +295,7 @@ describe('dev-instance-isolation path equality and profile precedence', { timeou
     expect(otherCheckoutRun.status).toBe(0)
     const otherCheckoutOutput = JSON.parse(otherCheckoutRun.stdout)
     expect(otherCheckoutOutput.userData).not.toBe(serveProfile)
-    expect(otherCheckoutOutput.userData).toContain(`${path.sep}orca-dev-wt${path.sep}`)
+    expect(otherCheckoutOutput.userData).toContain(`${path.sep}yueban-dev-wt${path.sep}`)
     expect(otherCheckoutOutput.repoRoot).toBe(checkoutB.dir)
   })
 
@@ -352,7 +352,7 @@ describe('dev-instance-isolation path equality and profile precedence', { timeou
     expect(flagOverridesEnvRunner.status).toBe(0)
     const flagOverridesOutput = JSON.parse(flagOverridesEnvRunner.stdout)
     expect(path.dirname(flagOverridesOutput.userData)).toBe(
-      path.join(path.dirname(expectedSharedProfile(homeEnv)), 'orca-dev-wt')
+      path.join(path.dirname(expectedSharedProfile(homeEnv)), 'yueban-dev-wt')
     )
     expect(flagOverridesOutput.devProfile).toBeNull()
 

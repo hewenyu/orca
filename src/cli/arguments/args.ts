@@ -162,7 +162,7 @@ export function effectiveAllowedFlags(spec: CommandSpec): string[] {
   }
   return [
     ...new Set([
-      ...GLOBAL_FLAGS,
+      ...LOCAL_COMMAND_FLAGS,
       ...spec.allowedFlags,
       ...(supportsBrowserPageFlag(spec) ? ['page'] : [])
     ])

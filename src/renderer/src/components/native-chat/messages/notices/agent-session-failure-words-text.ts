@@ -74,66 +74,24 @@ const PIECES: Record<AgentSessionFailureCopyId, (values: AgentSessionFailureCopy
       translate('components.native-chat.writeNotice.quitTerminalAgent', COPY.quitTerminalAgent),
     startNewChat: () =>
       translate('components.native-chat.writeNotice.startNewChat', COPY.startNewChat),
-    notSignedIn: (values) =>
-      translate('components.native-chat.failureWords.notSignedIn', COPY.notSignedIn, values),
     antigravityAuthUnreachable: () =>
       translate(
         'components.native-chat.failureWords.antigravityAuthUnreachable',
         COPY.antigravityAuthUnreachable
       ),
     ...AVAILABILITY_PIECES,
-    signInFirst: () =>
-      translate('components.native-chat.failureWords.signInFirst', COPY.signInFirst),
-    signInThenRunCommand: (values) =>
-      translate(
-        'components.native-chat.failureWords.signInThenRunCommand',
-        COPY.signInThenRunCommand,
-        values
-      ),
-    signInThenSend: () =>
-      translate('components.native-chat.failureWords.signInThenSend', COPY.signInThenSend),
     historyTooLarge: () =>
       translate('components.native-chat.failureWords.historyTooLarge', COPY.historyTooLarge),
-    managedAccountEnvOverride: () =>
-      translate(
-        'components.native-chat.failureWords.managedAccountEnvOverride',
-        COPY.managedAccountEnvOverride
-      ),
     accountSwitchInProgress: (values) =>
       translate(
         'components.native-chat.failureWords.accountSwitchInProgress',
         COPY.accountSwitchInProgress,
         values
       ),
-    managedAccountUnsupported: () =>
-      translate(
-        'components.native-chat.failureWords.managedAccountUnsupported',
-        COPY.managedAccountUnsupported
-      ),
     launchFolderMissing: () =>
       translate(
         'components.native-chat.failureWords.launchFolderMissing',
         COPY.launchFolderMissing
-      ),
-    historyInOtherAccount: () =>
-      translate(
-        'components.native-chat.failureWords.historyInOtherAccount',
-        COPY.historyInOtherAccount
-      ),
-    claudeAccountFolderMissing: () =>
-      translate(
-        'components.native-chat.failureWords.claudeAccountFolderMissing',
-        COPY.claudeAccountFolderMissing
-      ),
-    claudeAccountSetupFailed: () =>
-      translate(
-        'components.native-chat.failureWords.claudeAccountSetupFailed',
-        COPY.claudeAccountSetupFailed
-      ),
-    codexSystemHomeMissing: () =>
-      translate(
-        'components.native-chat.failureWords.codexSystemHomeMissing',
-        COPY.codexSystemHomeMissing
       ),
     agentCommandNotRunnable: (values) =>
       translate(
@@ -175,22 +133,6 @@ const PIECES: Record<AgentSessionFailureCopyId, (values: AgentSessionFailureCopy
         'components.native-chat.failureWords.conversationOpenInTerminal',
         COPY.conversationOpenInTerminal,
         values
-      ),
-    chooseClaudeAccount: () =>
-      translate(
-        'components.native-chat.failureWords.chooseClaudeAccount',
-        COPY.chooseClaudeAccount
-      ),
-    chooseClaudeAccountThenRunCommand: (values) =>
-      translate(
-        'components.native-chat.failureWords.chooseClaudeAccountThenRunCommand',
-        COPY.chooseClaudeAccountThenRunCommand,
-        values
-      ),
-    chooseClaudeAccountThenSend: () =>
-      translate(
-        'components.native-chat.failureWords.chooseClaudeAccountThenSend',
-        COPY.chooseClaudeAccountThenSend
       ),
     ...PROVIDER_EXIT_PIECES,
     claudeEffortInvalid: () =>

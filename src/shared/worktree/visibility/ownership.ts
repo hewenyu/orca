@@ -1,3 +1,4 @@
+import { PRODUCT_HOME_DIR } from '../../yueban'
 import {
   normalizeRuntimePathForComparison,
   relativePathInsideRoot
@@ -95,7 +96,7 @@ function buildWslWorkspaceLayouts(
   if (!linuxHome) {
     return []
   }
-  const root = `//wsl.localhost/${parsed.distro}${linuxHome}/orca/workspaces`
+  const root = `//wsl.localhost/${parsed.distro}${linuxHome}/${PRODUCT_HOME_DIR}/workspaces`
   const historicalModes = (settings.workspaceDirHistory ?? []).map(
     (layout) => layout.nestWorkspaces
   )

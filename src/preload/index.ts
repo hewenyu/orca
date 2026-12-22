@@ -2,11 +2,10 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { HIDDEN_WINDOW_FRAME_PUMP_STOP_CHANNEL } from '../shared/app-lifecycle/windows/hidden-window-frame-pump'
 import { installHiddenWindowFramePump } from './renderer/hidden-window-frame-pump'
 import type { PreloadApi } from './api-types'
-import { installBrowserFindListener } from './renderer/renderer-runtime'
+import './renderer/renderer-runtime'
 import { installHistorySwipeWheel } from './history-swipe/history-swipe-wheel'
 import { directorApi } from './api/director-bridge'
 import { appApi } from './api/app-bridge'
-import { orcaProfilesApi } from './api/profiles/orca-profiles-bridge'
 import { platformApi } from './api/platform-bridge'
 import { wslApi } from './api/wsl/wsl-bridge'
 import { wslMoveApi } from './api/wsl/wsl-move-bridge'
@@ -26,23 +25,17 @@ import { workspaceSpaceApi } from './api/workspaces/workspace-space-bridge'
 import { workspacePortsApi } from './api/workspaces/workspace-ports-bridge'
 import { linkPreviewApi } from './api/link-preview/link-preview-bridge'
 import { ptyApi } from './api/terminal/pty-bridge'
-import { feedbackApi } from './api/diagnostics/feedback-bridge'
 import { crashReportsApi } from './api/diagnostics/crash-reports-bridge'
 import { exportApi } from './api/document-preview/export-bridge'
 import { ghApi } from './api/github/gh-bridge'
 import { hostedReviewApi } from './api/hosted-review/hosted-review-bridge'
 import { glApi } from './api/gitlab/gitlab'
-import { bitbucketApi } from './api/hosted-review/bitbucket-bridge'
-import { linearApi } from './api/work-items/linear-bridge'
-import { jiraApi } from './api/work-items/jira-bridge'
-import { starNagApi } from './api/onboarding/star-nag-bridge'
 import { diagnosticsApi } from './api/diagnostics/diagnostics-bridge'
-import { agentCliAutoUpdateApi, settingsApi } from './api/preferences/settings-bridge'
+import { settingsApi } from './api/preferences/settings-bridge'
 import { agentAwakeApi } from './api/agent-status/agent-awake-bridge'
 import { localhostWorktreeLabelsApi } from './api/workspaces/localhost-worktree-labels-bridge'
 import { keybindingsApi } from './api/preferences/keybindings-bridge'
 import { cliApi } from './api/cli-install/cli-bridge'
-import { orcaUninstallApi } from './api/orca-uninstall/orca-uninstall-bridge'
 import { preflightApi } from './api/preflight/preflight-bridge'
 import { backgroundWorkerApi } from './api/diagnostics/background-worker-bridge'
 import { notificationsApi } from './api/notifications/notifications-bridge'
@@ -54,22 +47,14 @@ import { developerPermissionsApi } from './api/desktop-permissions/developer-per
 import { computerUsePermissionsApi } from './api/desktop-permissions/computer-use-permissions-bridge'
 import { shellApi } from './api/terminal/shell-bridge'
 import { botChangesApi } from './api/bot-changes-bridge'
-import { googleSetupApi } from './api/google-setup-bridge'
-import { oauthLoopbackApi } from './api/oauth-loopback-bridge'
-import { slackHandOffApi } from './api/slack-hand-off-bridge'
-import { sharedBotHostsApi } from './api/shared-bot-hosts-bridge'
-import { avatarGenerationApi } from './api/avatar-generation-bridge'
 import { skillsApi } from './api/skills/skills-bridge'
 import { petApi } from './api/pets/pet-bridge'
 import { appIconApi } from './api/window-ui/app-icon-bridge'
-import { browserPasswordsApi } from './api/browser/browser-passwords-bridge'
-import { browserApi } from './api/browser/browser-bridge'
 import { emulatorApi } from './api/emulator/emulator-bridge'
 import { hooksApi } from './api/agent-hooks/hooks-bridge'
 import { ephemeralVmApi } from './api/cloud-workspaces/ephemeral-vm-bridge'
 import { cacheApi } from './api/github/cache-bridge'
 import { sessionApi } from './api/workspaces/session-bridge'
-import { updaterApi } from './api/updater/updater-bridge'
 import { docPreviewApi } from './api/document-preview/doc-preview-bridge'
 import { notebookApi } from './api/document-preview/notebook-bridge'
 import { fsApi } from './api/filesystem/fs-bridge'
@@ -78,38 +63,20 @@ import { uiApi } from './api/window-ui/ui-bridge'
 import { ownershipApi } from './api/window-ui/ownership-bridge'
 import { statsApi } from './api/diagnostics/stats-bridge'
 import { memoryApi } from './api/diagnostics/memory-bridge'
-import { claudeUsageApi } from './api/agent-usage/claude-usage-bridge'
-import { codexUsageApi } from './api/agent-usage/codex-usage-bridge'
 import { aiVaultApi } from './api/ai-vault/ai-vault-bridge'
 import { nativeChatApi } from './api/native-chat/native-chat-bridge'
 import { runtimeApi } from './api/runtime/runtime-bridge'
 import { runtimeEnvironmentsApi } from './api/runtime/runtime-environments-bridge'
 import { sshApi } from './api/ssh/ssh-bridge'
 import { plainSshTerminalApi } from './api/terminal/plain-ssh-terminal-bridge'
-import { legacyRelayBridgeApi } from './api/mobile/legacy-relay-bridge-api'
 import { automationsApi } from './api/automations/automations-bridge'
 import { e2eApi } from './api/diagnostics/e2e-bridge'
-import { mobileApi } from './api/mobile/mobile-bridge'
 import { agentStatusApi } from './api/agent-status/agent-status-bridge'
 import { speechApi } from './api/speech/speech-bridge'
-
-installBrowserFindListener()
-
-const telemetryTrackApi: PreloadApi['telemetryTrack'] = (name, props) =>
-  ipcRenderer.invoke('telemetry:track', name, props)
-const telemetrySetOptInApi: PreloadApi['telemetrySetOptIn'] = (optedIn) =>
-  ipcRenderer.invoke('telemetry:setOptIn', optedIn)
-const telemetryAcknowledgeBannerApi: PreloadApi['telemetryAcknowledgeBanner'] = () =>
-  ipcRenderer.invoke('telemetry:acknowledgeBanner')
-const telemetryAssignBrowserExtensionsBannerApi: PreloadApi['telemetryAssignBrowserExtensionsBanner'] =
-  () => ipcRenderer.invoke('telemetry:assignBrowserExtensionsBanner')
-const telemetryGetConsentStateApi: PreloadApi['telemetryGetConsentState'] = () =>
-  ipcRenderer.invoke('telemetry:getConsentState')
 
 const api = {
   director: directorApi,
   app: appApi,
-  orcaProfiles: orcaProfilesApi,
   platform: platformApi,
   wsl: wslApi,
   wslMove: wslMoveApi,
@@ -129,29 +96,17 @@ const api = {
   workspacePorts: workspacePortsApi,
   linkPreview: linkPreviewApi,
   pty: ptyApi,
-  feedback: feedbackApi,
   crashReports: crashReportsApi,
   export: exportApi,
   gh: ghApi,
   hostedReview: hostedReviewApi,
   gl: glApi,
-  bitbucket: bitbucketApi,
-  linear: linearApi,
-  jira: jiraApi,
-  starNag: starNagApi,
-  telemetryTrack: telemetryTrackApi,
-  telemetrySetOptIn: telemetrySetOptInApi,
-  telemetryAcknowledgeBanner: telemetryAcknowledgeBannerApi,
-  telemetryGetConsentState: telemetryGetConsentStateApi,
-  telemetryAssignBrowserExtensionsBanner: telemetryAssignBrowserExtensionsBannerApi,
   diagnostics: diagnosticsApi,
-  agentCliAutoUpdate: agentCliAutoUpdateApi,
   settings: settingsApi,
   agentAwake: agentAwakeApi,
   localhostWorktreeLabels: localhostWorktreeLabelsApi,
   keybindings: keybindingsApi,
   cli: cliApi,
-  orcaUninstall: orcaUninstallApi,
   preflight: preflightApi,
   backgroundWorker: backgroundWorkerApi,
   notifications: notificationsApi,
@@ -163,22 +118,14 @@ const api = {
   computerUsePermissions: computerUsePermissionsApi,
   shell: shellApi,
   botChanges: botChangesApi,
-  googleSetup: googleSetupApi,
-  oauthLoopback: oauthLoopbackApi,
-  slackHandOff: slackHandOffApi,
-  sharedBotHosts: sharedBotHostsApi,
-  avatarGeneration: avatarGenerationApi,
   skills: skillsApi,
   pet: petApi,
   appIcon: appIconApi,
-  browser: browserApi,
-  browserPasswords: browserPasswordsApi,
   emulator: emulatorApi,
   hooks: hooksApi,
   ephemeralVm: ephemeralVmApi,
   cache: cacheApi,
   session: sessionApi,
-  updater: updaterApi,
   docPreview: docPreviewApi,
   notebook: notebookApi,
   fs: fsApi,
@@ -187,18 +134,14 @@ const api = {
   ownership: ownershipApi,
   stats: statsApi,
   memory: memoryApi,
-  claudeUsage: claudeUsageApi,
-  codexUsage: codexUsageApi,
   aiVault: aiVaultApi,
   nativeChat: nativeChatApi,
   runtime: runtimeApi,
   runtimeEnvironments: runtimeEnvironmentsApi,
   ssh: sshApi,
   plainSsh: plainSshTerminalApi,
-  legacyRelayBridge: legacyRelayBridgeApi,
   automations: automationsApi,
   e2e: e2eApi,
-  mobile: mobileApi,
   agentStatus: agentStatusApi,
   speech: speechApi
 } satisfies PreloadApi

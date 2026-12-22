@@ -61,12 +61,11 @@ export function chatJournalHostServing(): void {
         return
       }
       agentSessionRecordStoreHostServing(runtime)
-      const { reclaimManagedRuntimeReleasesAtLaunch, startManagedRuntimeAutoUpdates } =
+      const { reclaimManagedRuntimeReleasesAtLaunch } =
         await import('../../runtime/rpc/methods/host-management/managed-runtime-install')
       if (isHostShuttingDown()) {
         return
       }
       reclaimManagedRuntimeReleasesAtLaunch(runtime)
-      startManagedRuntimeAutoUpdates()
     })
 }

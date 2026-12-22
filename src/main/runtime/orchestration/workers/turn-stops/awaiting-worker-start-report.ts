@@ -155,7 +155,7 @@ export function settleRestartCutStart(
     dispatchId,
     'agent_readiness',
     worker.setup_state === 'running'
-      ? 'Orca restarted while its Setup was still running, so it never sent its brief.'
+      ? 'Yueban IDE restarted while its Setup was still running, so it never sent its brief.'
       : 'Orca restarted while it waited for its agent, so it never typed its brief.'
   )
   closeCutStructuredWorkerSession(worker, runtime)

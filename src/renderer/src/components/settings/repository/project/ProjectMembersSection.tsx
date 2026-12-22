@@ -1,14 +1,5 @@
 import { useMemo, useState } from 'react'
-import {
-  ChevronDown,
-  Cloud,
-  Folder,
-  FolderPlus,
-  GitBranch,
-  Link2,
-  Plus,
-  RefreshCw
-} from 'lucide-react'
+import { ChevronDown, Folder, FolderPlus, GitBranch, Link2, Plus, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   getRepoExecutionHostId,
@@ -296,20 +287,6 @@ export function ProjectMembersSection({
                   )}
                 </DropdownMenuItem>
               ) : null}
-              <DropdownMenuItem disabled>
-                <Cloud className="size-4" />
-                <div className="flex flex-col">
-                  <span>
-                    {t('settings.project.members.connectGitHubRepo', 'Connect GitHub repository…')}
-                  </span>
-                  <span className="text-2xs text-muted-foreground">
-                    {t(
-                      'settings.project.members.connectGitHubRepoSoon',
-                      'GitHub App · Coming with Cloud'
-                    )}
-                  </span>
-                </div>
-              </DropdownMenuItem>
               {availableRepos.length > 0 ? (
                 <>
                   {isLocalHost ? <DropdownMenuSeparator /> : null}

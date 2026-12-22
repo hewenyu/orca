@@ -4,12 +4,7 @@ import type {
   AiVaultScanIssue
 } from '../../../shared/ai-vault/contracts/ai-vault-types'
 import { discoverFiles } from './session-scanner-discovery'
-import { opencodeDiscoveries } from '../scanners/opencode/session-scanner-opencode-sources'
-import { zcodeDiscoveries } from '../scanners/zcode/session-scanner-zcode-sources'
-import { devinDatabaseDiscoveries } from '../scanners/devin/session-scanner-devin-sources'
-import { hermesDiscoveries } from '../scanners/hermes/session-scanner-hermes-sources'
 import { antigravityDiscoveries } from '../scanners/antigravity/session-scanner-antigravity-sources'
-import { cursorAcpDiscoveries } from '../scanners/cursor/session-scanner-cursor-acp-sessions'
 import {
   orcaJournalDiscoveries,
   prepareOrcaJournalDiscovery
@@ -37,35 +32,20 @@ export async function discoverAiVaultSessionSources(args: {
   const preparedJournalPromise = prepareOrcaJournalDiscovery(options)
 
   const [custom, agents, preparedJournal] = await Promise.all([
-    Promise.all([
-      ...opencodeDiscoveries(options, wslHomeDirs, limitPerAgent, issues),
-      ...zcodeDiscoveries(options, wslHomeDirs, limitPerAgent, issues),
-      ...hermesDiscoveries(options, wslHomeDirs, limitPerAgent, issues),
-      ...devinDatabaseDiscoveries(options, wslHomeDirs, limitPerAgent, issues),
-      ...antigravityDiscoveries(
-        options,
-        wslHomeDirs,
-        limitPerAgent,
-        issues,
-        preparedJournalPromise
-      ),
-      ...cursorAcpDiscoveries(options, wslHomeDirs, limitPerAgent, issues)
-    ]),
     Promise.all(
-      Object.entries(AI_VAULT_AGENT_SOURCES).flatMap(([agent, source]) =>
-        source
-          ? [
-              agentDiscoveries(
-                agent as AiVaultAgent,
-                source,
-                options,
-                wslHomeDirs,
-                limitPerAgent,
-                issues,
-                unlimitedIndex
-              )
-            ]
-          : []
+      antigravityDiscoveries(options, wslHomeDirs, limitPerAgent, issues, preparedJournalPromise)
+    ),
+    Promise.all(
+      (['claude', 'codex'] as const).map((agent) =>
+        agentDiscoveries(
+          agent,
+          AI_VAULT_AGENT_SOURCES[agent],
+          options,
+          wslHomeDirs,
+          limitPerAgent,
+          issues,
+          unlimitedIndex
+        )
       )
     ),
     preparedJournalPromise

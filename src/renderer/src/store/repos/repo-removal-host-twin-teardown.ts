@@ -131,9 +131,7 @@ export function closeRemovedHostTwinState(
           ])
         ].map((id) => ({ id, hostId }))
       ),
-      suppressedPtyExitIds: omitRecordKeys(state.suppressedPtyExitIds, retiredPtyIds),
-      pendingPaneAccountRestarts: omitRecordKeys(state.pendingPaneAccountRestarts, retiredPtyIds),
-      codexRestartNoticeByPtyId: omitRecordKeys(state.codexRestartNoticeByPtyId, retiredPtyIds)
+      suppressedPtyExitIds: omitRecordKeys(state.suppressedPtyExitIds, retiredPtyIds)
     }))
     // Why: a pending chat's tab can already be gone, so its launch is cancelled through the registry.
     cancelStructuredLaunchesForWorktrees(

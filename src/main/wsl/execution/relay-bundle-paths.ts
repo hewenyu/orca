@@ -11,7 +11,7 @@ function currentAppPath(): string | undefined {
   }
 }
 
-/** WSL guest bundles stay off SSH hosts, except the browser network relay for loopback-only hosts. */
+/** Locations for local WSL helpers in development and installed builds. */
 export function relayBundleCandidates(
   platform: RelayPlatform | 'wsl',
   appPath = currentAppPath()

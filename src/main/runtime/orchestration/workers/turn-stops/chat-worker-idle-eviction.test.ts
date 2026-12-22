@@ -112,11 +112,7 @@ async function startWorker(options?: { asleep?: boolean }) {
     restartable: true,
     ...(options?.asleep
       ? {
-          usageLimitAutoContinue: {
-            isEnabled: () => true,
-            isWorkspaceAsleep: () => true,
-            subscribe: () => () => {}
-          }
+          isWorkspaceAsleep: () => true
         }
       : {})
   })

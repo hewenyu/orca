@@ -1,7 +1,4 @@
-import { registerDesktopReceipts } from '../settings/desktop-cli-receipts'
-import { registerAgentCliAutoUpdate } from '../settings/agent-cli-auto-update'
 import { app, ipcMain } from 'electron'
-import { flushStartedBrowserSessionCookiesBeforeExit } from '../../browser/loaded-browser-singletons'
 import { isFullTrustRendererSender } from '../renderer-requests/main-renderer-sender-trust'
 import { registerAppHandlers } from '../app'
 import { registerBunAotRuntimeHandlers } from '../bun-aot-runtime'
@@ -19,8 +16,6 @@ import type { CommitMessageAgentEnvironmentResolvers } from '../../text-generati
 import { registerFilesystemWatcherHandlers } from '../filesystem/watchers/filesystem-watcher-handlers'
 import { registerGitHubHandlers } from '../source-control/github'
 import { registerLazyGitLabHandlers } from '../source-control/lazy-gitlab-handlers'
-import { registerLazyLinearHandlers } from '../linear/lazy-linear-handlers'
-import { registerLazyJiraHandlers } from '../jira/lazy-jira-handlers'
 import { registerLazyCrashReportingHandlers } from '../crash-reporting/lazy-crash-reporting-handlers'
 import { registerStatsHandlers } from '../stats'
 import { registerRuntimeHandlers } from '../runtime'
@@ -41,16 +36,13 @@ import {
 import { registerLazyWorkspacePortHandlers } from '../ports/lazy-workspace-ports-handlers'
 import { registerLazyAutomationHandlers } from '../lazy-automations-handlers'
 import { registerLazyKeybindingHandlers } from '../lazy-keybindings-handlers'
-import { registerTelemetryHandlers } from '../telemetry'
 import { registerLazyPluginHandlers } from '../plugins/lazy-plugins-ipc'
 import { registerUIHandlers } from '../ui'
 import { registerLazyEmulatorHandlers } from '../emulator/lazy-emulator-handlers'
 import { registerLazySpeechHandlers } from '../lazy-speech-handlers'
-import { registerOrcaProfileHandlers } from '../profiles/orca-profiles'
 import { registerAgentHookHandlers } from '../agent-hooks/agent-hooks'
 import { tagAgentStatusSnapshotForSender } from '../runtime-client/backend-core-ipc-forwarding'
 import { getPtyIdForPaneKey } from '../pty/pane/key-state'
-import { registerUpdaterHandlers } from '../../updater/lifecycle/updater-ipc-handlers'
 import { registerLazyClipboardHandlers } from '../../window/clipboard/lazy-clipboard-ipc-handlers'
 import type { AutomationService } from '../../automations/automation-service'
 import type { AgentAwakeService } from '../../power/agent-awake-service'
@@ -92,17 +84,7 @@ export async function registerCoreHandlers(
       onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch,
       onRelaunchCommitted: lifecycleOptions.onRelaunchCommitted,
       onQuit: lifecycleOptions.onQuit,
-      // Restart/profile switching closes these through will-quit; this callback covers relaunch exit.
-      onBeforeRelaunchExit: async () => {
-        // Settle both first: a failed dismissal close must not cut the cookie save short.
-        const [dismissals] = await Promise.allSettled([
-          closeNotificationDismissalsBeforeRelaunch(runtime),
-          flushStartedBrowserSessionCookiesBeforeExit()
-        ])
-        if (dismissals.status === 'rejected') {
-          throw dismissals.reason
-        }
-      }
+      onBeforeRelaunchExit: () => closeNotificationDismissalsBeforeRelaunch(runtime)
     })
     let director: typeof DirectorDesktop | undefined
     ipcMain.handle('director:request', async (event, worktreeId: unknown, command: unknown) => {
@@ -129,16 +111,12 @@ export async function registerCoreHandlers(
     registerGitHubHandlers(store, stats, runtime)
     registerLazyGitLabHandlers(store)
     registerLazySecondaryIpcHandlers(store, stats, runtime, keybindings)
-    registerLazyLinearHandlers()
-    registerLazyJiraHandlers(store, commitMessageAgentEnv)
     if (crashReports) {
       registerLazyCrashReportingHandlers(crashReports)
     }
     registerStatsHandlers(stats)
     registerNotificationHandlers(store, runtime)
     registerSettingsHandlers(store, agentAwakeService)
-    registerAgentCliAutoUpdate(runtime)
-    registerDesktopReceipts(runtime)
     registerLazySkillsHandlers(store, runtime)
     registerLazySkillDeleteIpcHandlers(store, runtime)
     if (automations) {
@@ -170,15 +148,6 @@ export async function registerCoreHandlers(
         onPluginsInitialized: lifecycleOptions.onPluginsInitialized
       })
     }
-    registerTelemetryHandlers(store)
-    const orcaAccount = lifecycleOptions.orcaAccount
-    if (!orcaAccount) {
-      throw new Error('Orca account service must be initialized before core handlers')
-    }
-    registerOrcaProfileHandlers(store, orcaAccount, {
-      onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch,
-      onRelaunchCommitted: lifecycleOptions.onRelaunchCommitted
-    })
     registerLocalCatalogs()
     registerSessionHandlers(store, runtime)
     registerUIHandlers(store)
@@ -236,7 +205,6 @@ export async function registerCoreHandlers(
         return getAgentSessionAttachmentStore()
       }
     })
-    registerUpdaterHandlers()
     registerLazySpeechHandlers(store, commitMessageAgentEnv)
     void hostsReady.catch((error: unknown) =>
       console.warn('[startup] Host initialization failed:', error)

@@ -1,16 +1,13 @@
 import type { RuntimeRpcResponse } from '../remote-runtime/rpc/runtime-rpc-envelope'
-import type { AutomationRunUsage } from '../automations/history/automation-run'
 import { defaultBackendRpcChannel, type BackendChannelLimits } from './backend-port-rpc-limits'
 
 export const BACKEND_PORT_REQUEST = 'backend:connect'
 export const BACKEND_PORT_DELIVERY = 'backend:port'
 export const BACKEND_CONNECTION_CHANGED = 'backend:connectionChanged'
 export const BACKEND_STALL_REPORT = 'backend:stallReport'
-export const BACKEND_UTILITY_PROCESS_NAME = 'Orca backend'
-export const BACKEND_PUBLIC_USAGE_METHOD = 'usage.public'
+export const BACKEND_UTILITY_PROCESS_NAME = 'Yueban IDE backend'
 
 export type BackendConnectionPurpose = 'demand' | 'recovery'
-export type BackendSupervisorRole = 'usage' | 'runtime'
 export type BackendConnectionPhase =
   | 'stopped'
   | 'starting'
@@ -61,22 +58,8 @@ export type BackendConnectionListener = (
   detail?: BackendConnectionDetail
 ) => void
 
-export type UsageProviderKey = 'claudeUsage' | 'codexUsage' | 'openCodeUsage' | 'museUsage'
-export type UsageAction =
-  | 'getScanState'
-  | 'setEnabled'
-  | 'refresh'
-  | 'getSnapshot'
-  | 'getSummary'
-  | 'getDaily'
-  | 'getBreakdown'
-  | 'getRecentSessions'
-export type UsageCall = {
-  method: string
-  params?: unknown
-}
 export type BackendResponse = RuntimeRpcResponse<unknown>
-export type BackendService = 'usage' | 'runtime'
+export type BackendService = 'runtime'
 
 export type BackendDesktopOwner = {
   pid: number
@@ -106,23 +89,7 @@ export type BackendBootstrap = {
   desktopOwner?: BackendDesktopOwner
 }
 
-export const BACKEND_USAGE_CAPABILITIES = [
-  'usage',
-  'usage.catalog',
-  'usage.claudeProfileDirs',
-  'usage.openCodeAccountDataDirs',
-  'usage.telemetry'
-] as const
-export const BACKEND_CAPABILITIES = [...BACKEND_USAGE_CAPABILITIES, 'runtime'] as const
-
-export function backendBootstrapRequirements(role: BackendSupervisorRole): {
-  services: BackendService[]
-  requiredCapabilities: string[]
-} {
-  return role === 'runtime'
-    ? { services: ['usage', 'runtime'], requiredCapabilities: [...BACKEND_CAPABILITIES] }
-    : { services: ['usage'], requiredCapabilities: [...BACKEND_USAGE_CAPABILITIES] }
-}
+export const BACKEND_CAPABILITIES = ['runtime'] as const
 
 export const BACKEND_DOCUMENT_RPC_LIMITS: BackendChannelLimits = {
   // A burst of input must leave room to open a replacement preview.
@@ -143,16 +110,4 @@ export const BACKEND_RUNTIME_RPC_LIMITS: BackendChannelLimits = {
     'runtime-ipc': 256,
     secrets: 64
   }
-}
-
-export type AutomationUsageInput = {
-  worktreeId: string | null
-  terminalSessionId: string | null
-  /** The chat's provider-native session id (Claude's session id, Codex's thread id), when the run has a structured chat. */
-  providerSessionId?: string | null
-  startedAt: number | null
-  completedAt: number | null
-}
-export type AutomationUsageClient = {
-  getAutomationRunUsage(input: AutomationUsageInput): Promise<AutomationRunUsage>
 }

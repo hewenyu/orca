@@ -2,9 +2,9 @@ import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 
 const HOST_NOTE =
-  'Runs on the Orca that owns the repos: this computer by default, or a paired server with --environment or --pairing-code.'
+  'Runs on the Yueban IDE that owns the repos: this computer by default, or a paired server with --environment or --pairing-code.'
 const RULES_UNCHANGED_NOTE =
-  'Rules are changed in Orca settings or `orca workspace cleanup rules set`; this command never changes them.'
+  'Rules are changed in Yueban IDE settings or `orca workspace cleanup rules set`; this command never changes them.'
 
 export const WORKSPACE_CLEANUP_COMMAND_SPECS: CommandSpec[] = [
   {
@@ -28,13 +28,13 @@ export const WORKSPACE_CLEANUP_COMMAND_SPECS: CommandSpec[] = [
     booleanFlags: ['on', 'off'],
     notes: [
       HOST_NOTE,
-      'Rules: bot-workspaces, merged, unchanged, inactive, automation-runs, orchestration-workers. Pass exactly one bare --on or --off.',
+      'Rules: merged, unchanged, inactive, automation-runs. Pass exactly one bare --on or --off.',
       'Changes only the selected enabled flag; keeps age thresholds, actions, keep-when protections and project overrides. The host requires settings-write permission.',
       'Saving may schedule automatic cleanup under the enabled rules. Saving does not immediately remove a selection, and turning a rule off does not undo removals or cancel an already-running deletion.',
       'Refuses to save if the target host or its cleanup rules changed after reading them, or if a cleanup pass blocks saving. If a request is not saved or times out, read the rules again before retrying.'
     ],
     examples: [
-      'orca workspace cleanup rules set --rule bot-workspaces --off',
+      'orca workspace cleanup rules set --rule automation-runs --off',
       'orca workspace cleanup rules set --rule merged --on --environment server --json'
     ]
   },

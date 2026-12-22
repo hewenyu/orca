@@ -100,9 +100,6 @@ function setTeamBrowserUse(allowed: boolean | undefined): void {
     cloud
   })
   finish({
-    accessToken: 'access-fixture',
-    refreshToken: 'refresh-fixture',
-    expiresAt: 2,
     identity: cloud,
     capabilities: {
       flags: {

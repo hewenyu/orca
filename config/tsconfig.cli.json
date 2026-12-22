@@ -15,10 +15,7 @@
     "../src/shared/**/*.test.ts",
     "../src/shared/**/*.test.tsx",
     "../src/shared/**/*.spec.ts",
-    "../src/shared/**/*.spec.tsx",
-    // tsconfig.tc.bot-evals.json checks them.
-    "../src/cli/bot-automation-eval/**",
-    "../src/cli/bot-orchestration-eval/**"
+    "../src/shared/**/*.spec.tsx"
   ],
   "compilerOptions": {
     // The CLI runs on Node 24; Node20 models synchronous ESM imports from CommonJS.

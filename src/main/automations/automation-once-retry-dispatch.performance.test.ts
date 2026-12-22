@@ -28,6 +28,8 @@ const BOT_ID = 'bot-1'
 async function createRetryAndScheduledFixture() {
   vi.setSystemTime(new Date('2026-12-09T08:00:30Z'))
   const store = await createStore()
+  // This fixture restores a historical bot run. Fresh profiles keep bots off.
+  store.updateSettings({ botsEnabled: true })
   store.addRepo({
     id: 'r1',
     path: '/repo',

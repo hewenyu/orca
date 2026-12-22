@@ -49,6 +49,8 @@ describe('a linked automation ending', () => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval'] })
     vi.setSystemTime(new Date('2026-11-30T08:00:30Z'))
     store = await createStore()
+    // This fixture restores a historical bot run. Fresh profiles keep bots off.
+    store.updateSettings({ botsEnabled: true })
     store.addRepo({ id: 'r1', path: '/repo', displayName: 'test', badgeColor: '#fff', addedAt: 1 })
     items = BotItemsStore.open(':memory:')
     uid = items.add(

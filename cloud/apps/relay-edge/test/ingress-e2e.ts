@@ -9,7 +9,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { exportJWK, generateKeyPair, type KeyLike } from 'jose'
-import { RelayRetrySchedule } from '../../../../src/main/runtime/mobile-cloud-relay/authentication/relay-retry-schedule'
+import { RelayRetrySchedule } from './fixtures/desktop-client/authentication/relay-retry-schedule'
 import {
   adminAssign as assignOnEdge,
   desktop as desktopClient,

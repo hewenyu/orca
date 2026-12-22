@@ -1,10 +1,6 @@
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { GitHubProjectViewError } from '../../../../../shared/github/projects/project-result-types'
-import {
-  ghAuthLoginCommand,
-  ghAuthRefreshCommand
-} from '../../../../../shared/github/projects/project-gh-auth-commands'
 
 type ProjectViewErrorCopyContext = {
   /** Host of the failing surface, used when an older host omits `error.host`. */
@@ -98,54 +94,47 @@ function typeCopy(
   context: ProjectViewErrorCopyContext,
   t: Translate = translate
 ): string | undefined {
-  const host = error.host ?? context.host
+  const host = error.host ?? context.host ?? 'github.com'
   switch (error.type) {
     case 'auth_required':
       return t(
         'projectViews.error.authRequired',
-        'Sign in to GitHub to load project tasks. Run `{{command}}`.',
-        { command: ghAuthLoginCommand(host) }
+        'Check your local gh configuration for {{host}}, then try again.',
+        { host }
       )
     case 'scope_missing':
       return t(
         'projectViews.error.scopeMissing',
-        'GitHub project access needs additional scopes. Run `{{command}}`.',
-        { command: ghAuthRefreshCommand(host) }
+        'The local gh CLI needs project access on {{host}}.',
+        { host }
       )
     case 'rate_limited':
-      return error.rateLimit
-        ? t(
-            'projectViews.error.rateLimitNearlyExhausted',
-            'GitHub rate limit nearly exhausted ({{remaining}}/{{limit}} left). Resets in ~{{minutes}}m.',
-            {
-              remaining: error.rateLimit.remaining,
-              limit: error.rateLimit.limit,
-              minutes: error.rateLimit.resetMinutes
-            }
-          )
-        : t('projectViews.error.rateLimited', 'GitHub rate limit hit. Try again in a few minutes.')
+      return t(
+        'projectViews.error.rateLimited',
+        'GitHub rate limit hit. Try again in a few minutes.'
+      )
     case 'network_error':
       return t('projectViews.error.network', 'Network error — check your connection.')
     case 'too_large':
       return context.totalCount === undefined
         ? t(
             'projectViews.error.tooLargeUnknownCount',
-            "This view has too many items to render in Orca. Narrow the view's filter on GitHub."
+            "This view has too many items to render in Yueban IDE. Narrow the view's filter on GitHub."
           )
         : t(
             'projectViews.error.tooLargeCount',
-            "This view has {{count}} items — too large to render in Orca. Narrow the view's filter on GitHub.",
+            "This view has {{count}} items — too large to render in Yueban IDE. Narrow the view's filter on GitHub.",
             {
               count: context.totalCount,
               defaultValue_one:
-                "This view has {{count}} item — too large to render in Orca. Narrow the view's filter on GitHub."
+                "This view has {{count}} item — too large to render in Yueban IDE. Narrow the view's filter on GitHub."
             }
           )
     case 'unsupported_layout':
       // Older hosts may still reject roadmaps; keep the explanation independent of the requested layout.
       return t(
         'projectViews.unsupported.description',
-        'Orca renders table, board, and roadmap project views. This view uses a layout it cannot render yet.'
+        'Yueban IDE renders table, board, and roadmap project views. This view uses a layout it cannot render yet.'
       )
     case 'schema_drift':
       return error.detail

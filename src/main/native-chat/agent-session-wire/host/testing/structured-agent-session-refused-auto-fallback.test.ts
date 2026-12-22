@@ -142,7 +142,7 @@ it("leaves Auto refused once the worker's started conversation was cleared", asy
   expect(current.store.getRecord(WORKER)?.permissionMode).toBe('auto')
 })
 
-it('starts a worker in Ask only when its CLI predates the version that offers Auto', async () => {
+it('never downgrades a permission mode on a retired provider’s version error', async () => {
   const current = await workerCreatedInAuto()
   // Too old for any mode: Ask would fail the same way, so the worker keeps Auto.
   current.failNextStart(
@@ -158,13 +158,12 @@ it('starts a worker in Ask only when its CLI predates the version that offers Au
   await returnedToThePerson(current, 'below launch floor')
   expect(current.store.getRecord(WORKER)?.permissionMode).toBe('auto')
 
-  // As Copilot's launch check does for Auto below 1.0.119, before anything spawns.
+  // A retired provider's former Auto-only version gate cannot authorize a retry.
   current.failNextStart(
     AgentCliInstallationError.tooOld('copilot', { version: '1.0.100', minimumVersion: '1.0.119' })
   )
-  expect(await sendToWorker(current, 'the brief').result).toMatchObject({ ok: true })
-  await eventually(() => expect(deliveries(current, 'the brief')).toBe(1))
-  expect(current.store.getRecord(WORKER)?.permissionMode).toBe('ask')
+  await returnedToThePerson(current, 'former auto gate')
+  expect(current.store.getRecord(WORKER)?.permissionMode).toBe('auto')
 })
 
 it('falls back to Ask in place for a regular chat first start, records a warning, and refuses live Auto picks when policy omits Auto', async () => {

@@ -69,13 +69,6 @@ const ANTIGRAVITY_SLASH_COMMAND_DESCRIPTIONS: AntigravitySlashCommandDescription
         'components.native-chat.slashCommandDescriptions.antigravityBoost',
         'Invoke the Boost multi-agent orchestrator for complex tasks.'
       )
-  },
-  usage: {
-    'Show session token usage and account quota': (t) =>
-      t(
-        'components.native-chat.slashCommandDescriptions.antigravityUsage',
-        'Show session token usage and account quota'
-      )
   }
 }
 

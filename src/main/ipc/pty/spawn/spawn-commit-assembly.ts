@@ -81,8 +81,6 @@ export type PtySpawnCommitState = {
   preSpawnHiddenMarkId: string | null
   replacedPaneOwner?: ReplacedPaneOwner | null
   agentTeamsLeaderHandle?: string | null
-  antigravityLaunchAccountId?: string
-  antigravityLaunchSelectionRevision?: number
 }
 
 /** Process facts for the common commit; hidden delivery remains transport-owned. */

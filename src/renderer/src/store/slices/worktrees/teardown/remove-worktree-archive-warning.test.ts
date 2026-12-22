@@ -94,7 +94,7 @@ describe('archive hook warning state machine', () => {
       "Archive script didn't run: it failed to start or finish before deletion.",
       'Archive script failed (exit 7) before deletion.',
       "Archive script didn't run: the worktree checkout was already missing.",
-      "Archive script didn't run: Orca couldn't verify orca.yaml trust before deletion.",
+      "Archive script didn't run: Yueban IDE couldn't verify orca.yaml trust before deletion.",
       "Archive script didn't run: hook approval wasn't finished before deletion.",
       "Archive script didn't run: it wasn't attempted during deletion.",
       "Archive script didn't run: the workspace host needs an update to run archive scripts."
@@ -114,7 +114,6 @@ describe('archive hook warning state machine', () => {
       projectGroups: [{ ...makeProjectGroup(), executionHostId: hostId }],
       folderWorkspaces: [makeFolderWorkspace({ id: 'fw-old', executionHostId: hostId })],
       shutdownWorktreeBrowsers: noopAsync,
-      deleteManagedBrowserSessionProfile: noopAsync,
       purgeWorktreeTerminalState: vi.fn()
     })
 

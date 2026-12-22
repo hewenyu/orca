@@ -1,3 +1,4 @@
+import { docPreviewGrantOwner } from './doc-preview-grant-owners'
 import {
   DOC_PREVIEW_EXTERNAL_LINK_CHANNEL,
   parseDocPreviewUrl,
@@ -93,7 +94,7 @@ export function installDocPreviewGuestPolicy(
     }
     const grantId = parseDocPreviewUrl(rawUrl)?.grantId ?? null
     const grant = grantId === null ? null : getDocPreviewGrant(grantId)
-    if (!grant) {
+    if (!grant || docPreviewGrantOwner(grant.id) !== host) {
       return
     }
     boundGrantId = grant.id

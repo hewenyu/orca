@@ -1,9 +1,4 @@
 import type {
-  BitbucketConnectArgs,
-  BitbucketConnectResult,
-  BitbucketConnectionStatus
-} from '../../../shared/bitbucket/bitbucket-credentials'
-import type {
   CreateHostedReviewArgs,
   CreateHostedReviewResult,
   CreateStackedHostedReviewArgs,
@@ -27,10 +22,4 @@ export type HostedReviewApi = {
   ) => Promise<HostedReviewCreationEligibility>
   create: (args: CreateHostedReviewArgs) => Promise<CreateHostedReviewResult>
   createStacked: (args: CreateStackedHostedReviewArgs) => Promise<CreateStackedHostedReviewResult>
-}
-
-export type BitbucketApi = {
-  connect: (args: BitbucketConnectArgs) => Promise<BitbucketConnectResult>
-  disconnect: () => Promise<void>
-  status: () => Promise<BitbucketConnectionStatus>
 }

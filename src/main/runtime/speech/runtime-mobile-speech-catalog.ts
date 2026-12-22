@@ -25,18 +25,6 @@ import {
 } from '../../speech/speech-model-deletion'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 import { hostDictationTerms } from './runtime-dictation-terms'
-import {
-  clearOpenAiSpeechApiKey,
-  getOpenAiSpeechApiKeyProtection,
-  hasOpenAiSpeechApiKey
-} from '../../speech/openai-api-key-store'
-import { saveVerifiedOpenAiSpeechApiKey } from '../../speech/openai-api-key-verification'
-import type { SecretAtRestProtection } from '../../../shared/secure-storage/secret-at-rest-protection'
-
-export type OpenAiSpeechKeyStatus = {
-  configured: boolean
-  protection: SecretAtRestProtection | null
-}
 
 // The catalog default keeps the tag while it hears the language; otherwise the tag goes to one that does.
 function recommendedSpeechModelId(
@@ -68,11 +56,7 @@ export class RuntimeMobileSpeechCatalog {
     // Omit unsupported status variants; older phones could treat them as pickable models.
     const runnable = SPEECH_MODEL_CATALOG.filter(
       (manifest) =>
-        isOfferedSpeechModel(manifest) &&
-        (!isLocalSpeechModel(manifest) || hasLocalSpeechRecognizer()) &&
-        // Phones offer an unready cloud row as "add an OpenAI key", which can't set this one up.
-        (manifest.provider !== 'openai-compatible' ||
-          stateById.get(manifest.id)?.status === 'ready')
+        isOfferedSpeechModel(manifest) && isLocalSpeechModel(manifest) && hasLocalSpeechRecognizer()
     )
     const recommendedId = recommendedSpeechModelId(voice, locale)
     const models: RuntimeSpeechModelSummary[] = runnable.map((manifest) => {
@@ -80,8 +64,7 @@ export class RuntimeMobileSpeechCatalog {
       return {
         id: manifest.id,
         label: manifest.label,
-        // Older phones know only these two; both cloud providers transcribe on this host.
-        provider: isLocalSpeechModel(manifest) ? 'local' : 'openai',
+        provider: 'local',
         sizeBytes: manifest.sizeBytes ?? null,
         recommended: manifest.id === recommendedId,
         status: state?.status ?? 'not-downloaded',
@@ -163,24 +146,6 @@ export class RuntimeMobileSpeechCatalog {
     }
     store.updateSettings?.({ voice: nextVoice }, { notifyListeners: true })
     return this.list({ locale: params.locale })
-  }
-
-  /** Set cloud dictation keys over RPC for headless hosts without Settings; seal with the transcribing host's secret store. */
-  async openAiKeyStatus(): Promise<OpenAiSpeechKeyStatus> {
-    return {
-      configured: await hasOpenAiSpeechApiKey(),
-      protection: await getOpenAiSpeechApiKeyProtection()
-    }
-  }
-
-  async setOpenAiKey(apiKey: string): Promise<OpenAiSpeechKeyStatus> {
-    await saveVerifiedOpenAiSpeechApiKey(apiKey)
-    return this.openAiKeyStatus()
-  }
-
-  async clearOpenAiKey(): Promise<OpenAiSpeechKeyStatus> {
-    await clearOpenAiSpeechApiKey()
-    return this.openAiKeyStatus()
   }
 
   private requireStore(): RuntimeStore {

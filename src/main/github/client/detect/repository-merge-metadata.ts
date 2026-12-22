@@ -5,7 +5,7 @@ import { ghExecFileAsync } from '../../../git/command-runner/hosted-cli/gh-exec-
 import { githubHostExecOptions } from '../../repositories/github-repository-host'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../../shared/github/repositories/repository-identity'
 import { githubRepoIdentityKey } from '../../../../shared/github/repositories/repository-identity-key'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../../api/rate-limit'
+import { repositoryRateLimitGuard } from '../../api/rate-limit'
 import { codeHostReadExecutionScope as githubReadExecutionScope } from '../../../source-control/code-host-read-execution-scope'
 import { runCoalescedProbe } from '../../../git/remotes/coalesced-probe'
 import { parseWslUncPath } from '../../../../shared/file-access/wsl-paths'
@@ -145,7 +145,6 @@ async function readRepositoryMergeMetadata(
     }
   }`
   const runQuery = async (withRuleMergeMethods: boolean): Promise<string> => {
-    noteRepositoryRateLimitSpend(ownerRepo, 'graphql', 1, ghOptions)
     const args = [
       'api',
       'graphql',

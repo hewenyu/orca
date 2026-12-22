@@ -3,7 +3,6 @@ import { beginPtySpawnForWorktree } from '../host-env/fresh-spawn-routing'
 import { makePaneSpawnReservationKey } from '../pane/spawn-reservation'
 import { assemblePtySpawnLaunchOptions, seedPtySpawnSize } from '../spawn/spawn-options-assembly'
 import { assemblePtySpawnEnvDeletions } from '../spawn/spawn-env-deletions'
-import { prepareAntigravityAccountForSpawnOptions } from '../../../antigravity/native-account-launch'
 import type { PtyIpcSpawnState } from './spawn-state'
 
 /** Carries deletions to provider-owned environments, including persistent older daemons. */
@@ -64,27 +63,6 @@ export async function buildPtyIpcSpawnOptions(
   }
   ctx.launchCommand = launch.launchCommand
   ctx.terminalMcp = launch.terminalMcp
-  ctx.antigravityAccountNotice = ctx.preAdoptedStablePane
-    ? undefined
-    : await prepareAntigravityAccountForSpawnOptions({
-        launchAgent: args.launchAgent,
-        command:
-          launch.spawnOptions.command ??
-          args.command ??
-          launch.launchCommand ??
-          ctx.effectiveLaunchConfig?.agentCommand ??
-          args.launchConfig?.agentCommand,
-        connectionId: args.connectionId,
-        isWsl: ctx.codexSelectionTarget.runtime === 'wsl',
-        env: launch.env,
-        envToDelete: ctx.combinedEnvToDelete,
-        isDaemonHostSpawn: ctx.isDaemonHostSpawn,
-        spawnOptions: launch.spawnOptions,
-        onAccountPrepared: (accountId, selectionRevision) => {
-          ctx.antigravityLaunchAccountId = accountId
-          ctx.antigravityLaunchSelectionRevision = selectionRevision
-        }
-      })
   validateRestore()
   ctx.provisionalPtySize = seedPtySpawnSize({
     sessionId: ctx.effectiveSessionId,

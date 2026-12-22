@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, rmSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { existsSync, readFileSync } from 'node:fs'
+import { readFile, rm } from 'node:fs/promises'
 import {
   getRuntimeMetadataPath,
   type RuntimeMetadata
@@ -38,26 +38,15 @@ export async function readRuntimeMetadataAsync(
   return JSON.parse(raw) as RuntimeMetadata
 }
 
-export function clearRuntimeMetadata(userDataPath: string): void {
-  rmSync(getRuntimeMetadataPath(userDataPath), { force: true })
-}
-
-/** Clear only matching startup pid/runtimeId so old-process teardown cannot erase updater handoff metadata.
- * Capture both synchronously before shutdown awaits; teardown globals may already describe a replacement. */
-export function clearRuntimeMetadataIfOwned(
+// The closing workspace can have a replacement runtime by the time the transport drains.
+export async function clearRuntimeMetadataIfOwned(
   userDataPath: string,
   ownedPid: number,
   ownedRuntimeId: string
-): void {
-  const current = readRuntimeMetadata(userDataPath)
-  if (!current) {
+): Promise<void> {
+  const current = await readRuntimeMetadataAsync(userDataPath)
+  if (current?.pid !== ownedPid || current.runtimeId !== ownedRuntimeId) {
     return
   }
-  if (current.pid !== ownedPid) {
-    return
-  }
-  if (current.runtimeId !== ownedRuntimeId) {
-    return
-  }
-  clearRuntimeMetadata(userDataPath)
+  await rm(getRuntimeMetadataPath(userDataPath), { force: true })
 }

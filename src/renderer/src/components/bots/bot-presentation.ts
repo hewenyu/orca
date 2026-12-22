@@ -19,7 +19,6 @@ import { agentSessionWriteNoticeText } from '@/components/native-chat/messages/n
 import { structuredAgentSessionTargetPlace } from '@/components/native-chat/pane/ownership/use-structured-agent-session-host-label'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { useAppStore } from '@/store'
-import { GoogleAccountsNeedHostUpdate } from './google/set-bot-google'
 import type { AgentSessionRefusalReference } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { BOT_MEMORY_NO_FACT } from '../../../../shared/bot-memory-quick-add'
 
@@ -99,7 +98,7 @@ export function botCreateErrorMessage(
     refusedForOlderHostPurposeLimit(error.code, error.message, purpose)
     ? translate(
         'bots.errors.purposeTooLongForHost',
-        "Orca on {{host}} takes up to 200 characters for what it's for. Shorten it, or update Orca on {{host}}.",
+        "Yueban IDE on {{host}} takes up to 200 characters for what it's for. Shorten it, or update Yueban IDE on {{host}}.",
         { host }
       )
     : botErrorMessage(error)
@@ -110,7 +109,7 @@ export function botGroupRenameErrorMessage(error: unknown): string {
   return error instanceof RuntimeRpcCallError && error.code === 'method_not_found' && error.target
     ? translate(
         'bots.groups.renameThreadNeedsHostUpdate',
-        'Update Orca on {{host}} to rename threads.',
+        'Update Yueban IDE on {{host}} to rename threads.',
         { host: structuredAgentSessionTargetPlace(useAppStore.getState(), error.target, translate) }
       )
     : botErrorMessage(error)
@@ -120,9 +119,6 @@ export function botErrorMessage(error: unknown): string {
   const coded = botFailureMessage(error)
   if (coded) {
     return coded
-  }
-  if (error instanceof GoogleAccountsNeedHostUpdate) {
-    return error.message
   }
   // Runtime errors carry the controller's code as their message.
   if (error instanceof Error && error.message === 'bot_name_taken') {

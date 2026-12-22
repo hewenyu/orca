@@ -32,10 +32,6 @@ import {
   normalizePathForContainment
 } from './workspace-cleanup-bot-holds'
 import { readBotItemsCleanupHolds } from './workspace-cleanup-bot-item-holds'
-import {
-  readCleanupUsageLimitWaitForController,
-  resolvePublishedUsageLimitState
-} from '../../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-disposition'
 import { readBotOrchestrationSnapshot } from './workspace-cleanup-bot-orchestration'
 import {
   createBotUsageLimitHoldChecker,
@@ -669,7 +665,7 @@ describe('bot worktree auto-cleanup mandatory safety invariants', () => {
     ])
   })
 
-  it('fails closed when chat host is null with refusal or persisted DB, and skips exhausted/cancelled usage-limit cuts', async () => {
+  it('fails closed when chat host is null with refusal or persisted DB', async () => {
     const repo: Repo = {
       id: 'repo-1',
       path: '/tmp/repo-1',
@@ -707,44 +703,5 @@ describe('bot worktree auto-cleanup mandatory safety invariants', () => {
     expect(
       await cleanNoDbChecker.checkWorkspace({ worktreeId: 'repo-1::/tmp/w', path: '/tmp/w', repo })
     ).toBe('none')
-
-    // Cancelled cut must short-circuit isEligible() completely (0 calls).
-    const isEligibleSpy = vi.fn(() => true)
-    const cancelledPublished = resolvePublishedUsageLimitState({
-      cut: { turnItemId: 't-1', chain: 0, resetsAt: NOW + 60_000 },
-      hold: {
-        resetsAt: NOW + 60_000,
-        unknownReset: false,
-        awaitingRoom: false,
-        awaitingReading: false,
-        releasedByRoom: false
-      },
-      cancel: { turnItemId: 't-1', resetsAt: NOW + 60_000 },
-      attempt: undefined,
-      isEligible: isEligibleSpy
-    })
-    expect(cancelledPublished?.state).toBe('cancelled')
-    expect(isEligibleSpy).not.toHaveBeenCalled()
-
-    // Exhausted 5 attempts (state === 'failed') must return 'none', not 'waiting'.
-    const exhaustedCut = { turnItemId: 't-2', chain: 0, resetsAt: NOW + 60_000 }
-    const attempts = new Map([['sess-1', { identity: 't-2:0', count: 5 }]])
-    const exhaustedOutcome = await readCleanupUsageLimitWaitForController(
-      'sess-1',
-      undefined,
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture stub provides the subset of fields exercised by this test.
-      {
-        sessions: new Map([['sess-1', {}]]),
-        host: { store: { getRecord: () => null } }
-      } as never,
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture stub provides the subset of fields exercised by this test.
-      { has: () => true, read: async () => exhaustedCut } as never,
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture stub provides the subset of fields exercised by this test.
-      { withSwitchReset: (_id: string, cut: typeof exhaustedCut) => cut } as never,
-      attempts,
-      () => ({ turnItemId: 't-2', resetsAt: NOW + 60_000, state: 'failed' }),
-      () => true
-    )
-    expect(exhaustedOutcome).toBe('none')
   })
 })

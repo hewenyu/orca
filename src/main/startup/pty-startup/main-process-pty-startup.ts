@@ -1,5 +1,4 @@
 import { initializeAppProviderOwnerScope } from '../../daemon/process-scopes/terminal-scopes-runtime'
-import { recordCodexMigrationPtySpawn } from '../../codex/history/backfill/desktop-codex-session-migration'
 import { app } from 'electron'
 import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { isLocalExecutionHost } from '../../../shared/execution-host/execution-host'
@@ -17,7 +16,6 @@ import {
   getDaemonEndpointFacts,
   getDaemonLifecycleEpoch,
   getDaemonProvider,
-  listLiveDaemonPtyIds,
   type DeferredDaemonInitContext
 } from '../../daemon/providers/lifecycle/daemon-provider-state'
 import { RetiredMacPrimaryBlockedError } from '../../daemon/executable-host/macos/macos-retired-primary'
@@ -26,11 +24,8 @@ import { repairExistingDaemonHistoryDirPermissions } from '../../daemon/launch/d
 import { installDesktopDaemonProviderRoutes } from './daemon-provider-relay-binding'
 import { shouldDeferDesktopDaemonStartup } from './daemon-startup-probes'
 import { resolveTerminalSpawnAdmissionMode } from '../../daemon/admission/terminal-spawn-admission-mode'
-import { reconcileCodexPaneAccountsWithLivePtys } from '../../codex/configuration/homes/codex-pane-account-registry'
 import { inspectRecordedRetainedCodexPanes } from '../../codex/configuration/homes/codex-retained-pane-inspection'
-import type { CodexPaneHomeRoute } from '../../codex/configuration/homes/codex-pane-account-registry-types'
 import { isAgentStatusHooksEnabled } from '../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
-import { pendingAgentHookBirthProof } from '../../agent-hooks/installation/agent-hook-birth-proof'
 import { agentHookServer } from '../../agent-hooks/server/agent-hook-server'
 import { createLocalTmuxManagedPtyResolver } from '../../agent-hooks/observations/local-tmux-managed-pty'
 import { installLocalHookRootEvidence } from '../../agent-hooks/observations/local-hook-root-evidence'
@@ -73,22 +68,6 @@ export function emitPluginWorktreeLifecycle(event: RuntimeWorktreeLifecycleEvent
       ? { ...identity, branch: shortPluginBranchName(event.branch) }
       : identity
   )
-}
-
-export function handleCodexHomePtySpawned(args: {
-  id: string
-  codexHomePath: string | null
-  reattached?: boolean
-  reattachedHomeRoute?: CodexPaneHomeRoute | null
-  launchEnv?: NodeJS.ProcessEnv
-  startedAt?: Date
-  startedSequence?: number
-}): void {
-  recordCodexMigrationPtySpawn(state.core.codexSessionMigration, state.core.codexRuntimeHome, args)
-}
-
-export function handlePtyExit(id: string, exitSequence: number): void {
-  state.core.codexSessionMigration?.finishLaunch(id, exitSequence)
 }
 
 /** Runs once provider and hook hydration settle, so targeted PTY liveness can answer. */
@@ -167,43 +146,6 @@ export function startTerminalRuntimeStartupServices(): WindowsDesktopStartupServ
       await restartLocalTerminalsAfterElevation(signal)
       options.onCommitted?.()
     }
-    // Retained shells keep their launch-time Codex home despite routing changes.
-    const { hasRetainedManagedHostPane, hasAnyRetainedCodexPane } =
-      await inspectRecordedRetainedCodexPanes()
-    if (state.core.codexRuntimeHome && hasAnyRetainedCodexPane) {
-      const livePtyIds = await listLiveDaemonPtyIds()
-      if (livePtyIds) {
-        reconcileCodexPaneAccountsWithLivePtys(livePtyIds)
-        const settings = state.store?.getSettings()
-        // #16441: retained homes may each need an app-server grant; awaiting N sessions delays first paint, while shells cannot invoke Codex before provider readiness.
-        if (hasRetainedManagedHostPane) {
-          const runtimeHomePaths =
-            state.core.codexRuntimeHome.getRetainedHostCodexHookHomePaths(livePtyIds)
-          const birthProof = pendingAgentHookBirthProof()
-          const imports = Promise.all([
-            import('../../codex/hooks/installation/retained-codex-hook-state'),
-            import('../../codex/hooks/installation/hook-service')
-          ])
-          const ready = birthProof
-            ? Promise.all([imports, birthProof]).then(([mods]) => mods)
-            : imports
-          void ready
-            .then(([{ reconcileRetainedCodexHookHomes }, { codexHookService }]) =>
-              reconcileRetainedCodexHookHomes({
-                hookService: codexHookService,
-                settings: birthProof ? state.store?.getSettings() : settings,
-                getSettings: () => state.store?.getSettings(),
-                runtimeHomePaths
-              })
-            )
-            .catch((error) =>
-              console.warn('[codex-hook-service] retained Codex home reconcile failed:', error)
-            )
-        }
-      }
-    }
-    // Retained shells may invoke Codex as soon as the startup gate opens.
-    state.core.codexRuntimeHome?.reconcileLegacySharedHomeForRetainedPanes()
     logStartupMilestone('startup-service-done', {
       service: 'daemon-pty-provider',
       ...(lazy ? { lazy: true } : {})

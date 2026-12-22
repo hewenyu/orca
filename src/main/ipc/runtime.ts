@@ -1,3 +1,4 @@
+import { bindLocalPreviewReader } from './local-doc-preview'
 import type { RendererStatusPublication } from '../../shared/agent-status/renderer-status-publication'
 import { BrowserWindow, ipcMain } from 'electron'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
@@ -118,6 +119,18 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
     runtime,
     ...LOCAL_DESKTOP_RPC_CONFIG
   })
+  bindLocalPreviewReader((method, params) =>
+    dispatcher.dispatch(
+      { id: 'document-preview', authToken: 'desktop-ipc', method, params },
+      {
+        clientId: 'desktop-renderer',
+        ...desktopRuntimeCaller(method),
+        clientKind: 'runtime',
+        connectionId: 'desktop-document-preview',
+        clientCapabilities: DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES
+      }
+    )
+  )
   // The window's views of teammates' workspaces are answered by the same dispatcher.
   setTeammateViewHost({ runtime, dispatcher })
 

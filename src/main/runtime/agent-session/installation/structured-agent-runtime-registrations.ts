@@ -75,7 +75,6 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
   }
   return new CodexStructuredSessionAdapter({
     providerInvocation,
-    resolveAccountKind: deps.resolveCodexAccountKind,
     atRestCommands: createCodexAtRestSkillCatalog({
       ...providerInvocation,
       ...(deps.prepareCodexCatalogProbeHome
@@ -143,7 +142,6 @@ function createClaudeAdapter(
   const resolveAccountHome = deps.resolveAgentAccountHome
   return createStructuredClaudeRuntimeAdapter({
     store,
-    ...(deps.bindClaudeRateLimits ? { bindAccountRateLimits: deps.bindClaudeRateLimits } : {}),
     namingInputs: claudeNamingInvocation(
       structuredAgentLaunchSources(context),
       () => deps.resolveLaunchArgs('claude'),
@@ -159,9 +157,6 @@ function createClaudeAdapter(
           resolveLaunchArgs: () => deps.resolveLaunchArgs('claude'),
           ...(deps.resolveClaudeCommand ? { resolveCommand: deps.resolveClaudeCommand } : {}),
           resolveAuthPolicy: deps.resolveClaudeAuthPolicy,
-          ...(deps.nativeChatClaudeArtifactTool
-            ? { artifactTool: deps.nativeChatClaudeArtifactTool }
-            : {}),
           attachmentDirectory: agentSessionAttachmentStoreRoot(deps.stateDirectory),
           ...(deps.claudeCliFlags ? { cliFlags: deps.claudeCliFlags } : {}),
           ...(deps.nativeChatPromptSuggestions
@@ -270,7 +265,7 @@ function registrationWithAdapter(
   entry: StructuredAgentRuntimeCatalogEntry
 ): StructuredAgentRuntimeRegistration | [] {
   // Old session import and deletion still need provider metadata. Only local agents get adapters.
-  if (!isLocalAgent(entry.metadata.definition.agent) || entry.kind === 'pi') {
+  if (!isLocalAgent(entry.metadata.definition.agent)) {
     return []
   }
   // Keep overrides visible through both the metadata and full-registration views.

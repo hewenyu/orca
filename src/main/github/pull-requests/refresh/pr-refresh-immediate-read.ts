@@ -74,7 +74,7 @@ export async function runImmediatePRRefresh(
     }
   }
 
-  const primaryGateUntil = await prRefreshRateLimitPausedUntil(candidate, false)
+  const primaryGateUntil = await prRefreshRateLimitPausedUntil(candidate)
   const gateUntil = Math.max(primaryGateUntil ?? 0, retry.manualGateUntil(key))
   if (gateUntil > Date.now()) {
     queue.protectBackgroundUntil(key, gateUntil)

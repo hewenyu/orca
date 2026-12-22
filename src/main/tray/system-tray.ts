@@ -3,7 +3,6 @@ import { isLinuxTrayHostRegistered } from './linux-tray-host'
 import { deferAppKitSceneMutation } from '../window/desktop-integration/appkit-scene-mutation'
 import { createAppIconImage } from '../window/desktop-integration/app-icon'
 import { translateMain } from '../i18n/main-i18n'
-import { pendingUpdaterSetupRegistration } from '../updater/lifecycle/updater-setup-registration'
 import { buildTrayMenu, safeMenuAction } from './system-tray-menu'
 import { composeTrayAttentionIcon, tintTrayTemplateForAttention } from './tray-attention-icon'
 import { createMacMenuBarImage, stampMacDevBadge } from './mac-menu-bar-image'
@@ -33,7 +32,6 @@ export type SystemTrayOptions = {
   /** Restore the main window and open its Settings surface. */
   onOpenSettings: () => void
   /** Run the existing user-initiated update check. */
-  onCheckForUpdates: () => void
   /** Caller must mark quit intent; serve-mode user Quit may close only desktop windows. */
   onQuit: () => void
   /** Confirm, then quit with every terminal session stopped; omitted where the item must not show (serve mode). */
@@ -61,9 +59,9 @@ let nativeThemeUpdatedListener: (() => void) | null = null
 // Per-worktree tooltips distinguish concurrent dev instances.
 function baseTooltip(): string {
   if (!devIndicator) {
-    return 'Orca'
+    return 'Yueban IDE'
   }
-  return devIndicator.label ? `Orca DEV (${devIndicator.label})` : 'Orca DEV'
+  return devIndicator.label ? `Yueban IDE DEV (${devIndicator.label})` : 'Yueban IDE DEV'
 }
 
 // Downscale the app image for Windows' 16px notification-area slot.
@@ -97,7 +95,7 @@ function applyTrayImage(): void {
         tray.setToolTip(
           devIndicator
             ? `${baseTooltip()} - ${translateMain('tray.activityWaitingSuffix', 'activity waiting')}`
-            : translateMain('tray.activityWaiting', 'Orca - activity waiting')
+            : translateMain('tray.activityWaiting', 'Yueban IDE - activity waiting')
         )
         return
       } catch (error) {
@@ -218,7 +216,6 @@ function createSystemTrayForPlatform(opts: SystemTrayOptions): SystemTray | null
     tray.setToolTip(baseTooltip())
   } else {
     watchMacAppearance()
-    void pendingUpdaterSetupRegistration()?.then(rebuildSystemTrayMenu)
   }
   return tray
 }

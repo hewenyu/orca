@@ -3,7 +3,6 @@ import { useRef, useState } from 'react'
 import type { RepoSlug } from '../../../../../shared/github/repositories/links'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import type { GitLabWorkItem } from '../../../../../shared/gitlab/gitlab-types'
-import type { JiraIssue } from '../../../../../shared/jira/jira-types'
 import type { BaseRefSearchResult } from '../../../../../shared/repository/repo-types'
 import type { SmartNameMode } from '../../../../../shared/new-workspace/smart-workspace-source-results'
 import type { MrStateFilter } from './smart-workspace-localized-options'
@@ -21,14 +20,9 @@ export function useWorkItemSourceState(textOnly: boolean, value: string) {
     repoId: string
     query: string
   } | null>(null)
-  const [jiraIssues, setJiraIssues] = useState<JiraIssue[]>([])
   const [githubLoading, setGithubLoading] = useState(false)
   const [gitlabLoading, setGitlabLoading] = useState(false)
   const [branchesLoading, setBranchesLoading] = useState(false)
-  const [linearUrlLoadingFeedbackQuery, setLinearUrlLoadingFeedbackQuery] = useState<string | null>(
-    null
-  )
-  const [jiraLoading, setJiraLoading] = useState(false)
   const [commandValue, setCommandValue] = useState('')
   const repoSlugCacheRef = useRef<Map<string, RepoSlug>>(new Map())
   const handledCrossRepoUrlRef = useRef<string | null>(null)
@@ -49,18 +43,12 @@ export function useWorkItemSourceState(textOnly: boolean, value: string) {
     setBranches,
     branchResultsSource,
     setBranchResultsSource,
-    jiraIssues,
-    setJiraIssues,
     githubLoading,
     setGithubLoading,
     gitlabLoading,
     setGitlabLoading,
     branchesLoading,
     setBranchesLoading,
-    linearUrlLoadingFeedbackQuery,
-    setLinearUrlLoadingFeedbackQuery,
-    jiraLoading,
-    setJiraLoading,
     commandValue,
     setCommandValue,
     repoSlugCacheRef,

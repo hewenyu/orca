@@ -8,7 +8,6 @@ import {
 } from '../../app-server/codex-structured-thread-facts'
 import { readRecord } from '../../app-server/codex-item-field-readers'
 import { codexAuthenticationFailure } from '../session-lifecycle/codex-authentication-failure'
-import { CodexUsageLimits } from '../catalog/codex-usage-limits'
 import { agentSessionFailureWords } from '../../../../shared/agent-session/failures/agent-session-failure-words'
 import {
   unhandledProviderFrameJournalItem,
@@ -61,13 +60,11 @@ function terminalSignature(payload: unknown): TerminalSignature {
 }
 
 export class CodexTurnFailures {
-  private readonly usageLimits: CodexUsageLimits
   private readonly evidence = new Map<string, FailureEvidence>()
 
   constructor(
     private readonly deps: {
       account?: () => AgentSessionAccountKind | undefined
-      localClock?: boolean
       activeTurn: (threadId: string) => string | null
       /** When the frame being handled was received. */
       receivedAt?: () => number
@@ -78,9 +75,7 @@ export class CodexTurnFailures {
       ) => CodexJournalTranslationAdmission
       onAuthFailure?: () => void
     }
-  ) {
-    this.usageLimits = new CodexUsageLimits(Date.now, deps.localClock === true)
-  }
+  ) {}
 
   appendTerminal(
     kind: string,
@@ -96,7 +91,7 @@ export class CodexTurnFailures {
       return CODEX_JOURNAL_ADMITTED
     }
     const receipt = this.receipt()
-    const failure = this.failure(errorPayload, threadId, receipt.observedAt)
+    const failure = this.failure(errorPayload, threadId)
     if (failure.kind === 'notSignedIn') {
       this.deps.onAuthFailure?.()
     }
@@ -151,10 +146,6 @@ export class CodexTurnFailures {
     return admission
   }
 
-  observe(kind: string, payload: unknown): boolean {
-    return this.usageLimits.observe(kind, payload)
-  }
-
   observeRetry(payload: unknown, threadId: string): void {
     const info = readCodexErrorInfo(payload)
     const text = failureText(payload)
@@ -172,7 +163,7 @@ export class CodexTurnFailures {
     })
   }
 
-  private failure(payload: unknown, threadId: string, failureAt: number | undefined) {
+  private failure(payload: unknown, threadId: string) {
     let info = readCodexErrorInfo(payload)
     const key = scopeKey(threadId, readCodexTurnId(payload))
     const previous = key ? this.evidence.get(key) : undefined
@@ -192,14 +183,14 @@ export class CodexTurnFailures {
         codexErrorInfo: info ? { [info.error]: { httpStatusCode: info.status } } : undefined
       }
     }
-    const existing =
-      this.usageLimits.failure(effective, failureAt) ??
-      codexAuthenticationFailure(effective, this.deps.account?.())
+    const existing = codexAuthenticationFailure(effective, this.deps.account?.())
     if (existing) {
       // Sign-in advice must not quote provider text; the bounded frame retains diagnostics.
       return existing.kind === 'notSignedIn' ? { ...existing, detail: undefined } : existing
     }
     switch (info?.error ?? 'other') {
+      case 'usageLimitExceeded':
+        return agentSessionFailureFact('usageLimitReached')
       case 'modelNotFound':
         return agentSessionFailureFact('modelUnavailable')
       case 'serverOverloaded':

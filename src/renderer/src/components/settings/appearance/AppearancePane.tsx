@@ -15,7 +15,6 @@ import {
   selectDrawsNewWorktreeCards
 } from '@/store/appearance/worktree-card-style'
 import { getWorktreeCardStyleEntry } from './appearance-worktree-card-style-search'
-import { USAGE_PERCENTAGE_DISPLAY_SETTING_ID } from './appearance-usage-percentage-search'
 import { getAppIconEntries } from './appearance-app-icon-search'
 import {
   getCodeEditorThemeEntries,
@@ -104,14 +103,6 @@ export function AppearancePane({
       return
     }
     clearAppearanceAccordionDeepLink()
-    const frameId = requestAnimationFrame(() => {
-      document
-        .getElementById(USAGE_PERCENTAGE_DISPLAY_SETTING_ID)
-        ?.scrollIntoView({ block: 'nearest' })
-    })
-    return () => {
-      cancelAnimationFrame(frameId)
-    }
   }, [appearanceAccordionDeepLink, clearAppearanceAccordionDeepLink])
   const interfaceTitle = t('auto.components.settings.AppearancePane.interfaceTitle', 'Interface')
   const terminalTitle = t('auto.components.settings.AppearancePane.terminalTitle', 'Terminal')

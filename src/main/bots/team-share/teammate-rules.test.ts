@@ -13,8 +13,6 @@ import {
 } from './teammate-rules'
 import { TEAMMATE_HANDLER_FILTERED, TEAMMATE_LISTED_METHODS } from './teammate-workspace-lists'
 import { TEAMMATE_CLIENT_EVENT_DECISIONS } from './teammate-client-events'
-import { TEAMMATE_BROWSER_METHODS, teammateBrowserBucket } from './teammate-browser-methods'
-import { OWN_LIST_ANSWERED } from '../../runtime/browser/tabs/teammate-own-tab-list'
 
 const classified = TEAMMATE_METHOD_CLASSES.flatMap((kind) =>
   TEAMMATE_METHOD_CLASS_TABLE[kind].map((name: string) => ({ name, kind }))
@@ -70,13 +68,7 @@ describe('the workspace tier’s method table', () => {
         method.permission !== 'workspace' &&
         method.permission !== 'device-self'
     ).map((method) => method.name)
-    // A teammate's own pages send their network through the host, bound to their own lease; the
-    // shared agent's connector links and sign-ins are held to that agent; their port forwards reach
-    // only the simulator ports their own attach answered (teammate-emulator-forwards.ts).
-    expect(admittedAdmin.filter((name) => !TEAMMATE_SHARED_AGENT_ONLY.has(name)).sort()).toEqual([
-      'network.browserTunnel',
-      'network.portForward'
-    ])
+    expect(admittedAdmin).toEqual([])
   })
 
   it('marks every agent method a teammate can reach shared-agent-only or account-wide, once', () => {
@@ -307,37 +299,8 @@ describe('a teammate’s own Home tab list (rule 4)', () => {
   })
 })
 
-describe('a teammate’s browser methods', () => {
-  const bucketed: string[] = Object.values(TEAMMATE_BROWSER_METHODS).flat()
-
-  it('puts every registered browser method in exactly one bucket, and nothing else', () => {
-    const registered: string[] = ALL_RPC_METHODS.map((method) => method.name).filter((name) =>
-      name.startsWith('browser.')
-    )
-    expect(
-      registered.filter((name) => !bucketed.includes(name)),
-      'bucket these in teammate-browser-methods.ts'
-    ).toEqual([])
-    expect(bucketed.filter((name) => !registered.includes(name))).toEqual([])
-    expect(new Set(bucketed).size).toBe(bucketed.length)
-  })
-
-  it('refuses a browser method the table does not name', () => {
-    expect(teammateBrowserBucket('browser.notYetBucketed')).toBe('refused')
-    expect(teammateBrowserBucket('terminal.list')).toBeUndefined()
-  })
-
-  it('answers every own-list method from the list alone, unary, and refuses what the table does', () => {
-    const ownList: readonly string[] = TEAMMATE_BROWSER_METHODS.ownList
-    expect([...OWN_LIST_ANSWERED].sort()).toEqual([...ownList].sort())
-    const streaming = ALL_RPC_METHODS.filter(
-      (method) => ownList.includes(method.name) && 'stream' in method && method.stream === true
-    )
-    expect(streaming).toEqual([])
-    // Whatever the workspace tier refuses, the browser table refuses too.
-    const refused: readonly string[] = TEAMMATE_BROWSER_METHODS.refused
-    expect(
-      bucketed.filter((name) => classOf.get(name) === 'refused' && !refused.includes(name))
-    ).toEqual([])
-  })
+it('does not register browser or shared bot methods in the local desktop', () => {
+  expect(
+    ALL_RPC_METHODS.filter(({ name }) => /^(browser|bots|sharedBots|botShare)\./.test(name))
+  ).toEqual([])
 })

@@ -577,13 +577,13 @@ it('treats every Orca data root, inherited custom root, SQLite-only entry, and s
     'user-data/orca-profile-index.json.bak',
     'user-data/orca-data.json',
     'user-data/orca-profile-state.sqlite',
-    'home/.orca/marker',
-    'home/.orca-remote/marker',
-    'home/.config/orca/x',
-    'home/.local/share/Orca/x',
-    'home/Library/Application Support/orca-dev/x',
-    'xdg-cfg/orca-dev-wt/x',
-    'xdg-data/orca/x',
+    'home/.yueban/marker',
+    'home/.yueban-remote/marker',
+    'home/.config/yueban-ide/x',
+    'home/.local/share/Yueban IDE/x',
+    'home/Library/Application Support/yueban-dev/x',
+    'xdg-cfg/yueban-dev-wt/x',
+    'xdg-data/yueban-ide/x',
     'custom-A/orca-profile-index.json',
     'custom-legacy/orca-profile-index.json'
   ]
@@ -627,6 +627,6 @@ it('treats every Orca data root, inherited custom root, SQLite-only entry, and s
     'win32'
   )
   expect(readOrcaRootTrace(winRoots, [], false)).toBe('absent')
-  mkdirSync(join(winHome, 'AppData', 'Roaming', 'orca'), { recursive: true })
+  mkdirSync(join(winHome, 'AppData', 'Roaming', 'yueban-ide'), { recursive: true })
   expect(readOrcaRootTrace(winRoots, [], false)).toBe('present')
 })

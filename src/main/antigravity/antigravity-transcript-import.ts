@@ -5,7 +5,6 @@ import {
   directoryTranscriptImport,
   type StructuredAgentTranscriptImport
 } from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
-import { agentSessionRefusalError } from '../../shared/agent-session/failures/agent-session-wire-refusals'
 import {
   agentSessionAccountHomePath,
   type AgentSessionAccountHome
@@ -19,17 +18,15 @@ import { isTranscriptFile } from '../native-chat/transcript-discovery/transcript
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import {
   ANTIGRAVITY_AGY_CHAT_HOME_FOLDER,
-  antigravityOrcaHomeFolder
-} from './antigravity-agy-orca-home'
-import { agyUsesApiKey, isAntigravityHostAccountHome } from './antigravity-host-acp'
+  antigravityOrcaHomeFolder,
+  antigravitySessionSlotDir,
+  resolveAntigravitySessionSlot
+} from './antigravity-legacy-paths'
+import { isAntigravityHostAccountHome } from './antigravity-local-home'
 import {
   antigravitySessionSlotRoots,
   findInAntigravitySlots
 } from './antigravity-session-slot-lookup'
-import {
-  antigravitySessionSlotDir,
-  resolveAntigravitySessionSlot
-} from './antigravity-session-store'
 
 /** agy keeps terminal conversations here; the host's `agy acp` reads and writes the same store. */
 const AGY_CONVERSATION_FOLDER = 'antigravity-cli'
@@ -121,43 +118,22 @@ async function admitInStoreOrSlot(store: string, transcriptPath: string): Promis
 
 export const ANTIGRAVITY_TRANSCRIPT_IMPORT: StructuredAgentTranscriptImport = {
   ...directories,
-  // A host chat drops inherited API keys, so an agy set up for one would fail every prompt;
-  // Orca's managed antigravity-agy-chat home runs non-Google auth for slot conversations only.
+  // An archived slot can be inspected where it was saved. New imports use agy's own store.
   accountHomeCandidates: async (input) => {
     const selectedPath = agentSessionAccountHomePath(input.selectedAccountHome) ?? ''
     if (isAgyOrcaChatHome(selectedPath)) {
-      const tp = input.transcriptPath
-      if (tp && isAntigravitySessionSlotTranscriptPath(tp)) {
-        return [input.selectedAccountHome]
-      }
+      const path = input.transcriptPath
       const id = input.providerSessionId
-      const cliStore = join(homedir(), '.gemini', AGY_CONVERSATION_FOLDER)
       if (
-        !tp &&
-        !(id && (await findTranscriptInStore(cliStore, id))) &&
-        (!(await agyUsesApiKey(homedir())) ||
-          (hasAppEnvironment() &&
-            id &&
-            (await findAntigravitySlotTranscript(getProfileUserDataPath(), id))))
+        path
+          ? isAntigravitySessionSlotTranscriptPath(path)
+          : !id ||
+            !(await findTranscriptInStore(join(homedir(), '.gemini', AGY_CONVERSATION_FOLDER), id))
       ) {
         return [input.selectedAccountHome]
       }
     }
-    const homes = await directories.accountHomeCandidates(input)
-    const usable = await Promise.all(
-      homes.map(
-        async (home) => !(await agyUsesApiKey(dirname(agentSessionAccountHomePath(home) ?? '')))
-      )
-    )
-    const candidates = homes.filter((_, index) => usable[index])
-    if (homes.length > 0 && candidates.length === 0) {
-      throw agentSessionRefusalError(
-        'structured_agent_session_unsupported',
-        { reason: 'hostUnsupported' },
-        'agy is set up with an API key, which Antigravity Chat cannot use. Continue this conversation in the terminal.'
-      )
-    }
-    return candidates
+    return directories.accountHomeCandidates(input)
   },
   // A hook may name the compact transcript; import the full one beside it when it exists.
   admitTranscriptPath: async (input) => {

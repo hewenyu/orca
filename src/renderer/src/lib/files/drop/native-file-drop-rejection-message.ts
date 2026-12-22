@@ -14,8 +14,11 @@ export function getNativeFileDropRejectionMessage(data: NativeFileDropRejectedPa
       description: describeDropTempCopyFailure(data.commonReason),
       title: translate(
         'auto.hooks.useGlobalFileDrop.nativeDropTempCopyFailed',
-        "Orca couldn't copy {{count}} dropped files.",
-        { count: data.pathCount, defaultValue_one: "Orca couldn't copy {{count}} dropped file." }
+        "Yueban IDE couldn't copy {{count}} dropped files.",
+        {
+          count: data.pathCount,
+          defaultValue_one: "Yueban IDE couldn't copy {{count}} dropped file."
+        }
       )
     }
   }
@@ -28,7 +31,7 @@ export function getNativeFileDropRejectionMessage(data: NativeFileDropRejectedPa
       ),
       title: translate(
         'auto.hooks.useGlobalFileDrop.nativeDropUnresolvedPaths',
-        "Orca couldn't read a path for the dropped files."
+        "Yueban IDE couldn't read a path for the dropped files."
       )
     }
   }

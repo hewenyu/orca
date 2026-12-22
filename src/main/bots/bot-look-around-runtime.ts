@@ -1,8 +1,4 @@
 // The runtime's one Look around runner, shared by the scheduler tick, Look now and a bot's onboarding.
-import {
-  onSavedAccountSelected,
-  selectedSavedAccount
-} from '../providers/accounts/selected-saved-account'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import type { AutomationService } from '../automations/automation-service'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
@@ -62,16 +58,13 @@ export function runtimeLookAroundRunner(runtime: OrcaRuntimeService): BotLookAro
         ...(accountId ? { accountId } : {})
       }
     },
-    selectedAccount: (agent) =>
-      selectedSavedAccount(agent, runtime.requireStore().getSettings().antigravityChatAuth),
     usageLimitContinues: async (sessionId) => {
       const host = await requireStructuredHost(runtime)
       const cut = await (await host.journalReads(sessionId)).usageLimitCut()
       return limitedLookContinuesInItsChat({
         running: botTurns.running(sessionId),
         stillLimited: cut !== null,
-        continueScheduled:
-          !!cut && host.usageLimitContinue.readState(sessionId, cut)?.state === 'scheduled'
+        continueScheduled: false
       })
     },
     closeSupersededLooks: async (sessionIds) => {
@@ -121,12 +114,6 @@ export function bindLookAroundToAutomations(
   service: Pick<AutomationService, 'onTick'>,
   runtime: OrcaRuntimeService
 ): void {
-  // A new saved account lifts a look's wait for the limit another account hit: look now.
-  onSavedAccountSelected(() => {
-    void Promise.resolve()
-      .then(() => runtimeLookAroundRunner(runtime).tick())
-      .catch((error: unknown) => console.warn('[bots] look-around tick failed', error))
-  })
   let tidyUpLoaded = false
   const hasEnabledBots = (): boolean => runtime.bots.enabled() && runtime.bots.list().length > 0
   // Deferred so a failure here, even building a runner, never stops the scheduler's own tick.
@@ -144,10 +131,6 @@ export function bindLookAroundToAutomations(
         })
         .catch((error: unknown) => console.warn('[bots] tidy-up tick failed', error))
     }
-    // A usage-limit wait whose reset passed with no continue scheduled ends on this minute.
-    void Promise.resolve()
-      .then(() => runtime.botItems.usageLimitTick(Date.now()))
-      .catch((error: unknown) => console.warn('[bots] usage-limit tick failed', error))
     // Note-only Waiting items past 3 days check back once (throttled & idle-sleeping in BotItemsHost).
     if (hasEnabledBots()) {
       void Promise.resolve()

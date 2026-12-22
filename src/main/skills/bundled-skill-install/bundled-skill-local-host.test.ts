@@ -10,7 +10,7 @@ function agentsFor(options: Partial<Parameters<typeof localBundledSkillInput>[0]
     userDataPath: '/data',
     destination: { scope: 'global', homeDirectory: '/home/u' },
     claudeConfigDirectory: '/home/u/.claude',
-    selection: { names: ['orchestration'] },
+    selection: { names: ['yueban-cli'] },
     ...options
   }).then((input) => input.agents)
 }
@@ -19,11 +19,15 @@ describe('localBundledSkillInput agents', () => {
   it('plans for the detected agents plus the included one, once each', async () => {
     await expect(agentsFor({})).resolves.toEqual(['codex', 'claude'])
     await expect(agentsFor({ includeAgent: 'claude' })).resolves.toEqual(['codex', 'claude'])
-    await expect(agentsFor({ includeAgent: 'kiro' })).resolves.toEqual(['codex', 'claude', 'kiro'])
+    await expect(agentsFor({ includeAgent: 'antigravity' })).resolves.toEqual([
+      'codex',
+      'claude',
+      'antigravity'
+    ])
   })
 
   it('plans for only the named agents', async () => {
-    await expect(agentsFor({ agents: ['claude'], includeAgent: 'kiro' })).resolves.toEqual([
+    await expect(agentsFor({ agents: ['claude'], includeAgent: 'antigravity' })).resolves.toEqual([
       'claude'
     ])
   })

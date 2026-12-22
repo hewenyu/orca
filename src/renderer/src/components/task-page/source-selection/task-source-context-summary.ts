@@ -42,7 +42,6 @@ export type TaskSourceHostAvailability = {
   reason?:
     | 'checking-task-source-capability'
     | 'missing-task-source-capability'
-    | 'missing-provider-auth'
     | 'unavailable-source-tool'
     | 'unsupported-provider'
 }

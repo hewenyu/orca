@@ -1,28 +1,22 @@
 // Sharing follows the signed-in account's `bots.teamSharing` flag, read through the real session
 // capabilities: off (no flag, signed out, before sign-in loads) nothing of it reads, lists, holds the
 // connector or takes a share delivery, and what is stored stays as it was; it turns on and off live.
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDefaultLocalOrcaProfile } from '../../../shared/orca-profiles/orca-profiles'
 import { ORCA_CLOUD_TEAM_SHARING_FLAG } from '../../../shared/orca-profiles/orca-cloud-capabilities'
-import type { SharedBotHostsState } from '../../../shared/bots/shared-bot-hosts'
 import type { BotShare } from '../../../shared/bots/bot-team-shares'
 import {
   initializeActiveTeamProfile,
   observeActiveTeamSession
 } from '../../orca-profiles/cloud-auth/active-team-capabilities'
-import type { ConnectorCloud } from '../../connector-cloud/connector-cloud'
 import { hostNeedsConnector } from '../../connector-cloud/connector-connection-need'
 import { connectorBots } from '../../connector-cloud/connector-places'
 import { dispatchDelivery } from '../../connector-cloud/connector-deliveries'
 import { fakeMachine, fakeSeam } from '../../connector-cloud/fake-connector-seam.test-fixture'
-import {
-  newSharedBotHostEntry,
-  SHARED_BOT_HOSTS_FILENAME,
-  SharedBotHostStore
-} from '../shared-with-me/shared-bot-host-store'
+import { newSharedBotHostEntry, SharedBotHostStore } from '../shared-with-me/shared-bot-host-store'
 import { makeTestBot } from '../bot.test-fixture'
 import { teamSharingOn } from './team-sharing-switch'
 import { keptSharedHostRegistry } from '../shared-with-me/shared-bot-host-key'
@@ -51,9 +45,6 @@ const profile = { ...createDefaultLocalOrcaProfile(1), cloud: identity }
 /** The signed-in session as Orca Cloud last gave it, with the sharing flag `on`. */
 function session(on: boolean) {
   return {
-    accessToken: 'access',
-    refreshToken: 'refresh',
-    expiresAt: 2,
     identity,
     capabilities: { flags: { [ORCA_CLOUD_TEAM_SHARING_FLAG]: on }, refreshedAt: 1 }
   }
@@ -154,106 +145,6 @@ it('keeps every removed host’s cleanup while off: no kept share is none, and a
   expect(registry.environmentIds()).toEqual([])
   expect(registry.host(entry.environmentId)).toBeNull()
   await store.flushed()
-})
-
-describe('the agents shared with this account', () => {
-  it('off at launch reads and lists nothing and leaves the kept shares as they are; on and off apply live', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'team-sharing-switch-'))
-    dirs.push(dir)
-    const kept = new SharedBotHostStore(dir)
-    const entry = newSharedBotHostEntry({
-      shareId: 'share-1',
-      botId: 'bot-1',
-      botName: 'Ivy',
-      ownerName: 'Jo Kim'
-    })
-    kept.put(entry)
-    await kept.flushed()
-    const file = join(dir, SHARED_BOT_HOSTS_FILENAME)
-    const bytes = readFileSync(file, 'utf8')
-    let reads = 0
-    let fenced = false
-    const invitesStop = vi.fn()
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: shared-agent hosts use only these cloud fields.
-    const cloud = {
-      readShares: async () => {
-        reads += 1
-        if (fenced) {
-          return { ok: false, status: 401, error: 'signed_out', retryAfterMs: null }
-        }
-        return { ok: false, status: null, error: null, retryAfterMs: null }
-      },
-      call: async () => ({ ok: false, status: null, error: null, retryAfterMs: null }),
-      signedInAccount: () => (fenced ? null : 'acct-ada'),
-      origin: () => null,
-      invites: { up: false, listen: () => {}, stop: invitesStop }
-    } as unknown as ConnectorCloud
-    const { registerSharedBotHostsHandlers } = await import('../../ipc/shared-bot-hosts')
-    const hosts = registerSharedBotHostsHandlers({
-      userDataPath: dir,
-      cloud: () => cloud,
-      isFenced: () => fenced,
-      homes: { folderWorkspaceIds: () => [], deleteFolderWorkspace: async () => {} },
-      phoneSharesChanged: () => {}
-    })
-    const list = async (): Promise<SharedBotHostsState> =>
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the list handler answers SharedBotHostsState.
-      (await handlers.get('sharedBotHosts:list')!({})) as SharedBotHostsState
-    try {
-      expect(await list()).toEqual({ hosts: [], sharing: false, requests: [] })
-      await hosts.refresh()
-      expect(await handlers.get('sharedBotHosts:accept')!({}, { shareId: 'share-1' })).toBe(false)
-      expect(reads).toBe(0)
-      expect(readFileSync(file, 'utf8')).toBe(bytes)
-
-      await flag(true)
-      await vi.waitFor(() => expect(reads).toBeGreaterThan(0))
-      const on = await list()
-      expect(on.sharing).toBe(true)
-      expect(on.hosts.map((host) => host.environmentId)).toEqual([entry.environmentId])
-
-      await flag(false)
-      expect(await list()).toEqual({ hosts: [], sharing: false, requests: [] })
-      expect(invitesStop).toHaveBeenCalled()
-      const readsWhenOff = reads
-      await hosts.refresh()
-      expect(reads).toBe(readsWhenOff)
-      expect(readFileSync(file, 'utf8')).toContain(entry.environmentId)
-
-      fenced = true
-      hosts.stop()
-      await flag(true)
-      await hosts.refresh()
-      await hosts.flushed()
-      expect(reads).toBe(readsWhenOff)
-      expect(readFileSync(file, 'utf8')).toBe(bytes)
-    } finally {
-      hosts.stop()
-      await hosts.flushed()
-    }
-  })
-})
-
-it('offers sharing in a rig forced on with no Orca Cloud to answer, signed out', async () => {
-  process.env.ORCA_TEST_TEAM_SHARING = '1'
-  const dir = mkdtempSync(join(tmpdir(), 'team-sharing-rig-'))
-  dirs.push(dir)
-  const { registerSharedBotHostsHandlers } = await import('../../ipc/shared-bot-hosts')
-  const hosts = registerSharedBotHostsHandlers({
-    userDataPath: dir,
-    cloud: () => null,
-    isFenced: () => false,
-    homes: { folderWorkspaceIds: () => [], deleteFolderWorkspace: async () => {} },
-    phoneSharesChanged: () => {}
-  })
-  try {
-    await hosts.refresh()
-    expect(await handlers.get('sharedBotHosts:list')!({})).toMatchObject({ sharing: true })
-  } finally {
-    delete process.env.ORCA_TEST_TEAM_SHARING
-    hosts.stop()
-    await hosts.flushed()
-  }
 })
 
 describe('the agents this computer shares', () => {

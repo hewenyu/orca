@@ -2,22 +2,16 @@ import type { ComposerModel } from '../composer-model'
 
 type ComposerSourceContextStateInput = Pick<
   ComposerModel,
-  | 'folderSourceRepos'
   | 'decisions'
   | 'initialLinkedWorkItem'
   | 'initialName'
   | 'initialPrompt'
   | 'initialNote'
   | 'initialTaskSourceContext'
-  | 'isProjectGroupTarget'
   | 'newWorkspaceDraft'
   | 'persistDraft'
   | 'onRepoIdOverrideChange'
   | 'projects'
-  | 'repoId'
-  | 'selectedProjectGroup'
-  | 'selectedProjectHostSetupId'
-  | 'selectedProjectId'
   | 'selectedRepo'
   | 'selectedRepoIsGit'
   | 'setInternalRepoId'
@@ -31,10 +25,8 @@ import type { LinkedWorkItemSummary } from '@/lib/workspace/creation/new-workspa
 import { getLinearLinkedWorkItemBranchName } from '@/lib/work-items/linear/linear-linked-work-item'
 import {
   type TaskSourceContext,
-  buildTaskSourceContextFromRepo,
-  normalizeTaskSourceContext
+  buildTaskSourceContextFromRepo
 } from '../../../../../shared/work-items/task-source-context'
-import { resolveJiraSourceHostId } from '../../../../../shared/jira/jira-source-host'
 import {
   normalizeGitHubLinkedWorkItem,
   getGitHubLinkedWorkItemIdentity
@@ -42,22 +34,16 @@ import {
 
 export function useComposerSourceContextState(input: ComposerSourceContextStateInput) {
   const {
-    folderSourceRepos,
     decisions,
     initialLinkedWorkItem,
     initialName,
     initialPrompt,
     initialNote,
     initialTaskSourceContext,
-    isProjectGroupTarget,
     newWorkspaceDraft,
     persistDraft,
     onRepoIdOverrideChange,
     projects,
-    repoId,
-    selectedProjectGroup,
-    selectedProjectHostSetupId,
-    selectedProjectId,
     selectedRepo,
     selectedRepoIsGit,
     setInternalRepoId,
@@ -196,37 +182,6 @@ export function useComposerSourceContextState(input: ComposerSourceContextStateI
     })
   }, [projects, selectedRepo, selectedRepoIsGit, selectedWorkspaceTarget, taskSourceContext])
 
-  const smartNameJiraSourceContext = useMemo(() => {
-    if (!selectedProjectId) {
-      return null
-    }
-    const sourceRepo = isProjectGroupTarget
-      ? (folderSourceRepos.find((repo) => repo.id === repoId) ?? null)
-      : selectedRepo
-    return normalizeTaskSourceContext({
-      provider: 'jira',
-      projectId: selectedProjectGroup?.id ?? selectedProjectId,
-      hostId: resolveJiraSourceHostId({
-        workspaceHostId:
-          selectedWorkspaceTarget.status === 'ready' ? selectedWorkspaceTarget.target.hostId : null,
-        group: selectedProjectGroup
-      }),
-      projectHostSetupId: selectedProjectGroup ? null : selectedProjectHostSetupId,
-      repoId: sourceRepo?.id ?? null,
-      providerIdentity: null,
-      accountLabel: null
-    })
-  }, [
-    folderSourceRepos,
-    isProjectGroupTarget,
-    repoId,
-    selectedProjectGroup,
-    selectedProjectHostSetupId,
-    selectedProjectId,
-    selectedRepo,
-    selectedWorkspaceTarget
-  ])
-
   return {
     setRepoId,
     name,
@@ -252,7 +207,6 @@ export function useComposerSourceContextState(input: ComposerSourceContextStateI
     setLinkedTaskSourceContext,
     derivedGitHubTaskSourceContext,
     taskSourceContext,
-    selectedRepoGitHubSourceContext,
-    smartNameJiraSourceContext
+    selectedRepoGitHubSourceContext
   }
 }

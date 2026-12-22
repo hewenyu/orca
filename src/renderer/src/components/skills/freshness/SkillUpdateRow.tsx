@@ -61,7 +61,7 @@ function ChoiceLine({
             />
             {t(
               'auto.components.skills.SkillUpdateRow.replaceWithOrca',
-              "Replace with Orca's copy (keeps a backup)"
+              "Replace with Yueban IDE's copy (keeps a backup)"
             )}
           </label>
           <span

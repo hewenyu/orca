@@ -7,9 +7,9 @@ export function resolveOrchestrationCliExecutable(
     return configured
   }
   if (env.ORCA_DEV_REPO_ROOT) {
-    return 'orca-dev'
+    return 'yueban-dev'
   }
-  return platform === 'linux' ? 'orca-ide' : 'orca'
+  return platform === 'linux' ? 'yueban-ide' : 'yueban'
 }
 
 export function buildOrchestrationRecoveryCommand(

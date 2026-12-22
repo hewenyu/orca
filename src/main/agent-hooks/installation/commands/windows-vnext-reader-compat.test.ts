@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  applyManagedHooks,
-  applyManagedStatusLine,
-  getStatusLineSlotState,
-  removeManagedHooks,
-  removeManagedStatusLine
-} from '../../../claude/hooks/hook-settings'
+import { applyManagedHooks, removeManagedHooks } from '../../../claude/hooks/hook-settings'
 import { getClaudeManagedHookPlan } from '../../../claude/hooks/claude-managed-hook-events'
 import {
   hasStaleManagedCursorCommand,
@@ -54,10 +48,10 @@ const psBody = (
 
 describe('v-next Windows pane-guarded hook command reader compatibility', () => {
   it('recognizes, replaces without duplicating, and removes every v-next Windows form across all agents', () => {
-    const devHooks = 'C:\\Users\\dev\\.orca\\agent-hooks'
-    const spHooks = 'C:\\Users\\Alice Smith\\.orca\\agent-hooks'
-    const uniHooks = 'C:\\Users\\李\\.orca\\agent-hooks'
-    const pctHooks = 'C:\\Users\\B %B\\.orca\\agent-hooks'
+    const devHooks = 'C:\\Users\\dev\\.yueban\\agent-hooks'
+    const spHooks = 'C:\\Users\\Alice Smith\\.yueban\\agent-hooks'
+    const uniHooks = 'C:\\Users\\李\\.yueban\\agent-hooks'
+    const pctHooks = 'C:\\Users\\B %B\\.yueban\\agent-hooks'
     const userHook = { type: 'command' as const, command: 'echo user-hook', timeout: 10 }
 
     // 1. Guarded cmd forms (unquoted caret, quoted, shell-neutral, argv, cmd-inline) + #65488 caret.
@@ -207,7 +201,7 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
 
     // 3. Unencoded PowerShell for Qwen Code, Qoder, and Qoder CN.
     for (const script of ['qwen-code-hook.cmd', 'qoder-hook.cmd', 'qoder-cn-hook.cmd']) {
-      const unencoded = `${psPane('{}')}$scriptPath = Join-Path $env:USERPROFILE '.orca\\agent-hooks\\${script}'; if (Test-Path -LiteralPath $scriptPath -PathType Leaf) { & $scriptPath; exit $LASTEXITCODE }; Write-Output '{}'; exit 0`
+      const unencoded = `${psPane('{}')}$scriptPath = Join-Path $env:USERPROFILE '.yueban\\agent-hooks\\${script}'; if (Test-Path -LiteralPath $scriptPath -PathType Leaf) { & $scriptPath; exit $LASTEXITCODE }; Write-Output '{}'; exit 0`
       const m = createManagedCommandMatcher(script)
       expect(m(unencoded), script).toBe(true)
       expect(
@@ -271,17 +265,10 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
     expect(replacedClaude.hooks?.UserPromptSubmit).toEqual([
       { hooks: [{ ...mainClaudeHook, async: true }] }
     ])
-    expect(getStatusLineSlotState(vNextClaudeCfg, 'claude-statusline.cmd')).toBe('managed')
-    expect(
-      applyManagedStatusLine(
-        vNextClaudeCfg,
-        `${devHooks}\\claude-statusline.cmd`,
-        'claude-statusline.cmd'
-      ).statusLine
-    ).toEqual({ type: 'command', command: `${devHooks}\\claude-statusline.cmd` })
-    expect(
-      removeManagedStatusLine(vNextClaudeCfg, 'claude-statusline.cmd').config.statusLine
-    ).toBeUndefined()
+    expect(replacedClaude.statusLine).toEqual(vNextClaudeCfg.statusLine)
+    expect(removeManagedHooks(vNextClaudeCfg, 'claude-hook.cmd').config.statusLine).toEqual(
+      vNextClaudeCfg.statusLine
+    )
     expect(removeManagedHooks(vNextClaudeCfg, 'claude-hook.cmd').config.hooks).toEqual({
       Stop: [{ hooks: [userHook] }]
     })
@@ -398,8 +385,8 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
   })
 
   it('preserves user-edited v-next lookalikes and stays linear on malformed inputs', () => {
-    const devHooks = 'C:\\Users\\dev\\.orca\\agent-hooks'
-    const spHooks = 'C:\\Users\\Alice Smith\\.orca\\agent-hooks'
+    const devHooks = 'C:\\Users\\dev\\.yueban\\agent-hooks'
+    const spHooks = 'C:\\Users\\Alice Smith\\.yueban\\agent-hooks'
     const mClaude = createManagedCommandMatcher('claude-hook.cmd')
     const mCursor = isCursorManagedCommand
     const mGrok = createManagedCommandMatcher('grok-hook.cmd')
@@ -575,8 +562,9 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
         args: ['mine']
       }
     }
-    expect(getStatusLineSlotState(statusWithArgs, 'claude-statusline.cmd')).toBe('user')
-    expect(removeManagedStatusLine(statusWithArgs, 'claude-statusline.cmd').changed).toBe(false)
+    expect(removeManagedHooks(statusWithArgs, 'claude-hook.cmd').config.statusLine).toEqual(
+      statusWithArgs.statusLine
+    )
     const kiroWithArgs = {
       hooks: [
         {
@@ -607,7 +595,7 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
     const psCopMis = copB(copEnv, 'SessionStart')
     const psCopLeg = copB(copEnv)
     const psCopDup = copB(`${copEnv}${copEnv}`, 'Stop')
-    const psJc = psBody('C:\\Users\\B %B\\.orca\\agent-hooks\\jcode-hook.cmd')
+    const psJc = psBody('C:\\Users\\B %B\\.yueban\\agent-hooks\\jcode-hook.cmd')
     const psAgy = psBody(`${spHooks}\\antigravity-pre-tool-use.cmd`)
     const snWrap = `C:/Windows/System32/cmd.exe /d/v:off/c "(${PANE_CMD} (echo {}& exit 0)) & ${encodePs(psSn)}"`
     const qWrap = `C:\\Windows\\System32\\cmd.exe /d /v:off /c "(${PANE_CMD} (echo {}& exit 0)) & ${encodePs(psCop)}"`
@@ -647,11 +635,11 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
       [
         rt.replace('case "${HOME-}" in ', 'case "${HOME-}" in /custom) echo user ;; '),
         rt.replace(
-          '/bin/sh "${HOME-}/.orca/agent-hooks/claude-hook.sh"',
+          '/bin/sh "${HOME-}/.yueban/agent-hooks/claude-hook.sh"',
           '/bin/sh "/custom/agent-hooks/claude-hook.sh"'
         ),
         rt.replace(
-          '[ -f "${HOME-}/.orca/agent-hooks/claude-hook.sh" ]',
+          '[ -f "${HOME-}/.yueban/agent-hooks/claude-hook.sh" ]',
           '[ -f "/custom/agent-hooks/claude-hook.sh" ]'
         ),
         `${rt.slice(0, rt.lastIndexOf(' ;; *) ') + 7)}if ${'[ -n "${HOME-}" ]; then /agent-hooks/claude-hook.sh; elif '.repeat(2000)}bad; then bad; fi ;; esac; fi`,

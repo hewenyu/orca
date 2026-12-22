@@ -219,7 +219,7 @@ export function ProjectSettingsHub({
             title={t('settings.project.hub.sourceControl', 'Source Control & GitHub')}
             description={t(
               'settings.project.hub.sourceControlDesc',
-              'Fork sync, GitHub account, and AI commit settings'
+              'Fork sync and AI commit settings'
             )}
             onClick={() => onOpenSubpage('source-control')}
           />

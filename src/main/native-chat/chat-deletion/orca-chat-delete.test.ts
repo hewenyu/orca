@@ -26,13 +26,7 @@ const fold = (events: readonly AgentSessionStatusEvent[]) =>
 
 // A deleted chat stopped on its usage limit: the stop the bot rows and parent chats read goes too.
 it('drops a deleted chat from status readers subscribed, offline at the delete, or later', async () => {
-  rig = await createQueuedMessageTestRig({
-    usageLimitAutoContinue: {
-      isEnabled: () => false,
-      isWorkspaceAsleep: () => false,
-      subscribe: () => () => {}
-    }
-  })
+  rig = await createQueuedMessageTestRig()
   const { host, store } = rig
   setStructuredAgentSessionHost(host)
   await eventually(() =>
@@ -52,7 +46,8 @@ it('drops a deleted chat from status readers subscribed, offline at the delete, 
   const fence = store.getRecord(SESSION)!.lease.runtimeFence
   await appendUsageLimitedTurn(journal, { fence, resetsAt: NOW + 60 * 60_000 })
   host.collaboratorsForTests().clientDelivery.publishStatus(SESSION)
-  await eventually(() => expect(fold(seen).get(SESSION)?.usageLimitContinue).toBeDefined())
+  await eventually(() => expect(fold(seen).get(SESSION)?.turnOutcome).toBe('failure'))
+  expect(fold(seen).get(SESSION)?.usageLimitContinue).toBeUndefined()
   // A phone that kept the row and went offline before the delete.
   const offline: AgentSessionStatusEvent[] = []
   host.subscribeStatus({ id: 'phone', emit: (event) => offline.push(event) })()

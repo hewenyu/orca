@@ -1,9 +1,4 @@
 import { memo, useCallback, useEffect, useMemo } from 'react'
-import {
-  listBrowserPageViewportIdsInSlot,
-  registerBrowserOverlaySlotViewport
-} from '../host-guest/viewport/browser-page-viewport'
-import { replacePersistentWebview } from '../host-guest/browser-webview-disposal'
 import { useShallow } from '@/store/shallow'
 import { useAppStore } from '../../../store/index'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
@@ -17,16 +12,6 @@ import { tabGroupBodyAnchorName } from '../../tab-group/retained-pane/tab-group-
 import { useTabGroupOverlayFrame } from '../../tab-group/retained-pane/use-tab-group-overlay-frame'
 import { PaneCard } from '../../tab-group/panel/PaneCard'
 import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
-import { useBrowserGuestPaintRetention } from '../host-guest/retention/browser-guest-paint-retention'
-import {
-  isClientHostedBrowserRowSelectionLive,
-  useClientHostedBrowserRowSelection,
-  useClientHostedBrowserRows
-} from '@/runtime/browser/client-hosting/client-hosted-browser-row-state'
-import { ClientHostedBrowserHostRowPane } from './client-hosted/client-hosted-browser-host-row-pane'
-import { useViewedTeammateName } from '@/components/bots/people/use-viewed-teammate-name'
-import { useAnyBrowserPageMountAdmission } from '../host-guest/retention/browser-page-mount-admission'
-import { BrowserExtensionSidePanelDock } from '../extension-side-panel/BrowserExtensionSidePanelDock'
 import { appStoreActions } from '@/store/actions'
 
 // Why: Electron <webview> destroys its guest on DOM reparent, so BrowserPanes render at worktree level and moving a tab between groups only swaps the overlay's CSS position-anchor.
@@ -66,30 +51,7 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
   onFocusOwningGroup
 }: BrowserOverlaySlotProps): React.JSX.Element {
   const paneFrame = useTabGroupOverlayFrame(worktreeId)
-  // Why: persistent page viewports (webview guests) live under this root so they survive BrowserPane chrome unmounts without reparenting.
-  const setSlotViewportRef = useCallback(
-    (node: HTMLDivElement | null): void => {
-      if (!node) {
-        const strandedPageIds = listBrowserPageViewportIdsInSlot(browserTab.id)
-        registerBrowserOverlaySlotViewport(browserTab.id, null)
-        // Slot unmount detaches and destroys its webviews; clear renderer registries and old main guest binding.
-        for (const pageId of strandedPageIds) {
-          void replacePersistentWebview(pageId)
-        }
-        return
-      }
-      registerBrowserOverlaySlotViewport(browserTab.id, node)
-    },
-    [browserTab.id]
-  )
   const anchorName = groupId !== undefined ? tabGroupBodyAnchorName(groupId) : undefined
-  const browserPageIds =
-    browserTab.pageIds && browserTab.pageIds.length > 0
-      ? browserTab.pageIds
-      : [browserTab.activePageId ?? browserTab.id]
-  const needsGuestPaint = useBrowserGuestPaintRetention(browserPageIds)
-  const isMountAdmitted = useAnyBrowserPageMountAdmission(browserPageIds)
-  const isPaintable = isActive || needsGuestPaint || isMountAdmitted
   // Anchor changes move tabs without reparenting guests; unassigned orphans stay hidden.
   const style: React.CSSProperties = useMemo(
     () =>
@@ -101,7 +63,7 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
             left: `anchor(${anchorName} left)`,
             width: `anchor-size(${anchorName} width)`,
             height: `anchor-size(${anchorName} height)`,
-            display: isPaintable ? 'flex' : 'none',
+            display: isActive ? 'flex' : 'none',
             pointerEvents: isActive ? 'auto' : 'none',
             opacity: isActive ? 1 : 0
           }
@@ -114,7 +76,7 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
             display: 'none',
             pointerEvents: 'none'
           },
-    [anchorName, isActive, isPaintable]
+    [anchorName, isActive]
   )
   // Portaled content still bubbles React focus here, so an inert hidden slot must not claim its group.
   const handleFocus = useCallback(() => {
@@ -137,9 +99,7 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
       onFocusCapture={handleFocus}
     >
       <PaneCard clip="clip" surfaceClassName="bg-background">
-        <div ref={setSlotViewportRef} className="absolute inset-0 flex min-h-0 flex-col" />
-        <BrowserExtensionSidePanelDock workspace={browserTab} isPaintable={isPaintable} />
-        <DeferredBrowserContent mountEligible={isPaintable} retainMounted={isWorktreeActive}>
+        <DeferredBrowserContent mountEligible={isActive} retainMounted={isWorktreeActive}>
           <BrowserPane
             browserTab={browserTab}
             isWorktreeActive={isWorktreeActive}
@@ -268,77 +228,9 @@ const BrowserPaneOverlayLayer = memo(function BrowserPaneOverlayLayer({
           />
         )
       })}
-      {/* Render last so this tabless placeholder paints above the group’s unchanged active guest. */}
-      <ClientHostedBrowserRowOverlaySlot
-        worktreeId={worktreeId}
-        groups={groups}
-        isWorktreeActive={isWorktreeActive}
-        focusedGroupId={knownFocusedGroupId}
-      />
     </>
   )
 })
-
-function ClientHostedBrowserRowOverlaySlot({
-  worktreeId,
-  groups,
-  isWorktreeActive,
-  focusedGroupId
-}: {
-  worktreeId: string
-  groups: readonly TabGroup[]
-  isWorktreeActive: boolean
-  focusedGroupId: string | undefined
-}): React.JSX.Element | null {
-  const rows = useClientHostedBrowserRows(worktreeId)
-  const selection = useClientHostedBrowserRowSelection()
-  const teammateName = useViewedTeammateName(worktreeId)
-  const liveSelection =
-    selection?.worktreeId === worktreeId && isClientHostedBrowserRowSelectionLive(selection, groups)
-      ? selection
-      : null
-  const paneFrame = useTabGroupOverlayFrame(worktreeId)
-  const selectedRow = liveSelection
-    ? rows.find((row) => row.browserPageId === liveSelection.browserPageId)
-    : undefined
-  const anchorName =
-    selectedRow && liveSelection ? tabGroupBodyAnchorName(liveSelection.groupId) : undefined
-  const style = useMemo<React.CSSProperties | null>(
-    () =>
-      anchorName
-        ? {
-            position: 'absolute',
-            positionAnchor: anchorName,
-            top: `anchor(${anchorName} top)`,
-            left: `anchor(${anchorName} left)`,
-            width: `anchor-size(${anchorName} width)`,
-            height: `anchor-size(${anchorName} height)`
-          }
-        : null,
-    [anchorName]
-  )
-  if (!selectedRow || !style || !isWorktreeActive) {
-    return null
-  }
-  return (
-    <div
-      style={style}
-      className="flex min-h-0 flex-col overflow-clip"
-      data-client-hosted-browser-host-row-pane={selectedRow.browserPageId}
-      data-unfocused-split-group={
-        groups.length > 1 && liveSelection?.groupId !== focusedGroupId ? '' : undefined
-      }
-      {...paneFrame}
-    >
-      <PaneCard clip="clip" surfaceClassName="bg-background">
-        <ClientHostedBrowserHostRowPane
-          row={selectedRow}
-          {...(teammateName === null ? {} : { teammate: { name: teammateName } })}
-        />
-      </PaneCard>
-    </div>
-  )
-}
 
 export const RetainedBrowserPaneOverlayLayer = memo(function RetainedBrowserPaneOverlayLayer({
   worktreeId,

@@ -26,14 +26,7 @@ import { createEditorSlice } from './slices/editor/create-editor-slice'
 import { createStatsSlice } from './slices/process-stats/stats'
 import { createMemorySlice } from './slices/process-stats/memory'
 import { createWorkspaceSpaceSlice } from './slices/workspace-cleanup/workspace-space'
-import {
-  createClaudeUsageSlice,
-  createCodexUsageSlice,
-  createMuseUsageSlice,
-  createOpenCodeUsageSlice
-} from './slices/usage/usage-provider-slices'
 import { createBrowserSlice } from './slices/browser/create-browser-slice'
-import { createRateLimitSlice } from './slices/usage/rate-limits'
 import { createSshSlice } from './slices/ssh/create-ssh-slice'
 import { createRuntimeEnvironmentSshSlice } from './slices/ssh/runtime-environment-ssh'
 import { createWslHostsSlice } from './slices/wsl/wsl-hosts'
@@ -51,12 +44,11 @@ import { createCommitMessageGenerationSlice } from './slices/hosted-review/gener
 import { createPinnedTabCloseConfirmSlice } from './slices/tabs/pinned-tab-close-confirm'
 import { createRecentlyClosedTerminalTabsSlice } from './terminals/tabs/recently-closed-terminal-tabs'
 import { createRecentlyClosedTabsSlice } from './slices/tabs/recently-closed-tabs'
-import { createOrcaProfilesSlice } from './slices/orca-profiles/create-orca-profiles-slice'
+import { createLocalProfileSlice } from './slices/orca-profiles/local-profile'
 import { createNewIssueDraftSlice } from './slices/task-creation/new-issue-draft'
 import { createFeedbackDraftSlice } from './slices/feedback/feedback-draft'
 import { createTaskCreationDraftsSlice } from './slices/task-creation/task-creation-drafts'
 import { createRemoteServerUpdatesSlice } from './slices/runtime-host-updates/remote-server-updates'
-import { createAgentCliUpdatesSlice } from './slices/runtime-host-updates/agent-cli-updates'
 import { createTerminalQuickCommandHostsSlice } from './terminals/quick-commands/terminal-quick-command-hosts'
 import { createStructuredSessionLaunchDirectorySlice } from './slices/agent-status/structured-sessions/structured-session-launch-directories'
 import { createStructuredChatSleptAtSlice } from './slices/agent-status/structured-sessions/structured-chat-slept-at'
@@ -133,12 +125,7 @@ export const useAppStore = createChunkedStore<AppState>()(
               ...createStatsSlice(...a),
               ...createMemorySlice(...a),
               ...createWorkspaceSpaceSlice(...a),
-              ...createClaudeUsageSlice(...a),
-              ...createCodexUsageSlice(...a),
-              ...createOpenCodeUsageSlice(...a),
-              ...createMuseUsageSlice(...a),
               ...createBrowserSlice(...a),
-              ...createRateLimitSlice(...a),
               ...createSshSlice(...a),
               ...createRuntimeEnvironmentSshSlice(...a),
               ...createWslHostsSlice(...a),
@@ -156,12 +143,11 @@ export const useAppStore = createChunkedStore<AppState>()(
               ...createPinnedTabCloseConfirmSlice(...a),
               ...createRecentlyClosedTerminalTabsSlice(...a),
               ...createRecentlyClosedTabsSlice(...a),
-              ...createOrcaProfilesSlice(...a),
+              ...createLocalProfileSlice(...a),
               ...createNewIssueDraftSlice(...a),
               ...createFeedbackDraftSlice(...a),
               ...createTaskCreationDraftsSlice(...a),
               ...createRemoteServerUpdatesSlice(...a),
-              ...createAgentCliUpdatesSlice(...a),
               ...createTerminalQuickCommandHostsSlice(...a),
               ...createStructuredSessionLaunchDirectorySlice(...a),
               ...createStructuredChatSleptAtSlice(...a),

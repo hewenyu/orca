@@ -6,11 +6,9 @@ import {
   type DesktopOwnerWatchHandle
 } from '../backend/backend-desktop-owner-watch'
 import {
-  backendBootstrapRequirements,
-  type BackendBootstrap,
-  type BackendSupervisorRole
+  BACKEND_CAPABILITIES,
+  type BackendBootstrap
 } from '../../shared/backend/backend-service-contract'
-import { ORCA_DESKTOP_CORE_OWNER_IS_BACKEND } from '../../shared/backend/desktop-core-owner-switch'
 import { mainProcessState } from '../startup/main-process-state'
 import { resolvedWslHostsGate } from '../wsl/host-lifecycle/wsl-host-gate'
 
@@ -18,15 +16,13 @@ export let capturedBootstrap: BackendBootstrap | undefined
 // Replacement children retry the same launch until the profile records it.
 const desktopLaunchId = randomUUID()
 
-/** Capture at the same pre-name-change phase as the former usage path initializers. */
+/** Capture paths before the development window name is applied. */
 export function captureBackendBootstrap(): void {
-  const role: BackendSupervisorRole = ORCA_DESKTOP_CORE_OWNER_IS_BACKEND ? 'runtime' : 'usage'
-  const { services, requiredCapabilities } = backendBootstrapRequirements(role)
   const ns = mainProcessState.devAgentHookEndpointNamespace
   capturedBootstrap = {
     protocol: 1,
-    requiredCapabilities,
-    services,
+    requiredCapabilities: [...BACKEND_CAPABILITIES],
+    services: ['runtime'],
     build: app.getVersion(),
     paths: { userData: app.getPath('userData') },
     appPath: app.getAppPath(),
@@ -39,40 +35,36 @@ export function captureBackendBootstrap(): void {
 export function sendBackendBootstrap(
   child: UtilityProcess,
   port: MessagePortMain,
-  isCurrent: () => boolean,
-  role?: BackendSupervisorRole
+  isCurrent: () => boolean
 ): () => void {
   let ownerWatch: DesktopOwnerWatchHandle | undefined
   let closed = false
-  void Promise.all([
-    readDesktopOwnerIdentity(),
-    role === 'runtime' ? createDesktopOwnerWatchServer() : Promise.resolve(undefined)
-  ]).then(([desktopOwner, watchHandle]) => {
-    if (closed || !isCurrent()) {
-      watchHandle?.close()
-      port.close()
-      return
+  void Promise.all([readDesktopOwnerIdentity(), createDesktopOwnerWatchServer()]).then(
+    ([desktopOwner, watchHandle]) => {
+      if (closed || !isCurrent()) {
+        watchHandle?.close()
+        port.close()
+        return
+      }
+      ownerWatch = watchHandle
+      const owner =
+        desktopOwner && watchHandle
+          ? { ...desktopOwner, socketPath: watchHandle.socketPath }
+          : desktopOwner
+      child.postMessage(
+        {
+          type: 'bootstrap',
+          config: capturedBootstrap && {
+            ...capturedBootstrap,
+            desktopOwner: owner,
+            desktopLaunchId,
+            // Resolved by now: main awaits the gate before it starts any backend.
+            wslHostsGate: resolvedWslHostsGate()
+          }
+        },
+        [port]
+      )
     }
-    ownerWatch = watchHandle
-    const owner =
-      desktopOwner && watchHandle
-        ? { ...desktopOwner, socketPath: watchHandle.socketPath }
-        : desktopOwner
-    const req = role ? backendBootstrapRequirements(role) : undefined
-    child.postMessage(
-      {
-        type: 'bootstrap',
-        config: capturedBootstrap && {
-          ...capturedBootstrap,
-          ...req,
-          desktopOwner: owner,
-          ...(role === 'runtime' ? { desktopLaunchId } : {}),
-          // Resolved by now: main awaits the gate before it starts any backend.
-          ...(role === 'runtime' ? { wslHostsGate: resolvedWslHostsGate() } : {})
-        }
-      },
-      [port]
-    )
-  })
+  )
   return () => ((closed = true), ownerWatch?.close(), (ownerWatch = undefined))
 }

@@ -71,13 +71,14 @@ export const CODEX_EVENT_LABEL: Record<(typeof CODEX_EVENTS)[number], CodexEvent
   Interrupt: CODEX_HOOK_EVENT_LABEL.Interrupt!
 }
 
-// Codex's hook review lists unnamed hooks as "Hook N"; Codex hashes this, so changing it needs a new command form.
-const CODEX_MANAGED_HOOK_STATUS_MESSAGE = 'Reporting status to Orca'
-
+// Codex includes the status in its hook identity. Keep the original bytes for form 2.
 export function getCodexManagedHookStatusMessage(command: string): string | undefined {
-  return codexHookCommandCarriesStatusMessage(command)
-    ? CODEX_MANAGED_HOOK_STATUS_MESSAGE
-    : undefined
+  if (!codexHookCommandCarriesStatusMessage(command)) {
+    return undefined
+  }
+  return /orca-agent-hook-form=2\b/.test(command)
+    ? 'Reporting status to Orca'
+    : 'Reporting status to Yueban IDE'
 }
 
 // Clamp to Codex's per-event timeout caps (Interrupt: 3s) to avoid startup warnings.

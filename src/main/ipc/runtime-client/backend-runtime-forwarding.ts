@@ -1,3 +1,4 @@
+import { bindBackendPreviewReader } from '../local-doc-preview'
 import { worktreeSenderWindow } from './backend-worktree-visibility'
 import { windowOfSender } from '../../window/app-window-registry'
 import { sendToAllFullWindows, sendToSenderWindow } from '../../window/app-window-routing'
@@ -12,8 +13,7 @@ import {
   BackendRuntimeCoreIpcHostParamsSchema,
   BackendRuntimeStreamEventParamsSchema,
   backendRuntimeUnavailableResponse,
-  type BackendRuntimeCallParams,
-  type JiraImageGrantSnapshot
+  type BackendRuntimeCallParams
 } from '../../../shared/backend/backend-runtime-contract'
 import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { backendRoleMessages } from '../../backend-desktop/backend-supervisor-state'
@@ -66,10 +66,9 @@ const SENDER_ONLY_HOST_SEND_CHANNELS = new Set([
  * to the backend utility process with zero replay and a single `backend_unavailable` error contract.
  */
 export function createBackendRuntimeForwarder(
-  backend: BackendRuntimeControlClient,
-  onJiraGrants?: (grants: JiraImageGrantSnapshot[]) => void
+  backend: BackendRuntimeControlClient
 ): BackendRuntimeForwarder {
-  const disconnectedMessage = backendRoleMessages('runtime').disconnected
+  const disconnectedMessage = backendRoleMessages().disconnected
   let catalogConnected: boolean | undefined
   const activeStreams = new Map<string, ActiveStream>()
   const activeAiVaultScanKeys = new Set<string>()
@@ -110,6 +109,7 @@ export function createBackendRuntimeForwarder(
 
   return {
     register(): void {
+      bindBackendPreviewReader(backend, BACKEND_RUNTIME_CALL_METHOD)
       ipcMain.removeHandler('runtime:call')
       ipcMain.removeHandler('runtime:subscribe')
       ipcMain.removeAllListeners('runtime:unsubscribe')
@@ -210,7 +210,7 @@ export function createBackendRuntimeForwarder(
       if (method === BACKEND_RUNTIME_CORE_IPC_HOST_METHOD) {
         const parsed = BackendRuntimeCoreIpcHostParamsSchema.parse(params)
         if (parsed.op !== 'send') {
-          return handleDesktopHostAction(parsed, onJiraGrants)
+          return handleDesktopHostAction(parsed)
         }
         if (parsed.channel === 'gh:prRefreshEvent') {
           const rawEvent = parsed.args[0]

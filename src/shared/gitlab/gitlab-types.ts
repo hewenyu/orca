@@ -119,31 +119,6 @@ export type GitLabViewer = {
   email: string | null
 }
 
-export type GitLabAuthDiagnostic = {
-  glabAvailable: boolean
-  authenticated: boolean
-  hosts: string[]
-  activeHost: string | null
-  envTokenInProcess: 'GITLAB_TOKEN' | 'GLAB_TOKEN' | null
-  error: string | null
-}
-
-export type GitLabRateLimitBucket = {
-  limit: number
-  remaining: number
-  resetAt: number | null
-}
-
-export type GitLabRateLimitSnapshot = {
-  rest: GitLabRateLimitBucket | null
-  host: string | null
-  fetchedAt: number
-}
-
-export type GetGitLabRateLimitResult =
-  | { ok: true; snapshot: GitLabRateLimitSnapshot }
-  | { ok: false; error: string }
-
 export type GitLabAssignableUser = {
   id?: number
   username: string

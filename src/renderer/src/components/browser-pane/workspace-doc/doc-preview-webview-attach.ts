@@ -18,8 +18,7 @@ export function attachDocPreviewWebview({
   onLoadStopped,
   onLoadFailed,
   onNavigated,
-  onTitleUpdated,
-  onViewportMessage
+  onTitleUpdated
 }: {
   previewId: string
   container: HTMLDivElement
@@ -30,7 +29,6 @@ export function attachDocPreviewWebview({
   onLoadFailed: (event: Electron.DidFailLoadEvent) => void
   onNavigated: () => void
   onTitleUpdated: (event: Electron.PageTitleUpdatedEvent) => void
-  onViewportMessage: (event: { message?: string }) => void
 }): { webview: Electron.WebviewTag; detach: () => void; reload: () => void } {
   const webview = document.createElement('webview') as Electron.WebviewTag
   // Trusted link clicks are intercepted by preload; target=_blank needs no popup permission.
@@ -56,7 +54,6 @@ export function attachDocPreviewWebview({
   webview.addEventListener('did-navigate-in-page', onNavigated)
   // Let document titles name the tab while keeping the internal grant origin hidden.
   webview.addEventListener('page-title-updated', onTitleUpdated)
-  webview.addEventListener('console-message', onViewportMessage)
   // Register before append so a guest attached mid-drag cannot swallow the pointer stream.
   registerPersistentWebview(previewId, webview)
   publishNativeChatVisualGuestTheme()
@@ -72,7 +69,6 @@ export function attachDocPreviewWebview({
       webview.removeEventListener('did-navigate', onNavigated)
       webview.removeEventListener('did-navigate-in-page', onNavigated)
       webview.removeEventListener('page-title-updated', onTitleUpdated)
-      webview.removeEventListener('console-message', onViewportMessage)
       moveFocusToRendererBeforeWebviewDetach(webview)
       webview.remove()
       if (webviewRegistry.get(previewId) === webview) {

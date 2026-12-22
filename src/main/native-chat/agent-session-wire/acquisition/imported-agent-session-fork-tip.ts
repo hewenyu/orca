@@ -22,7 +22,6 @@ export async function importedAgentSessionForkTipSettled(input: {
     return false
   }
   const source = await resolveStructuredAgentSessionAdoptionForCreate({
-    settings: {},
     agent: input.record.provider,
     transcriptImport: {
       ...metadata.transcriptImport,

@@ -88,7 +88,6 @@ export abstract class OrcaRuntimeWithStructuredResumeFolderCheck extends Structu
     if (!transcriptImport || !resolveAccountHome) {
       return null
     }
-    await this.accounts.prepareHostAgentLaunch(agent)
     const settings = this.requireStore().getSettings()
     const launchEnv = this.structuredAgentLaunchEnv(agent, settings)
     const location = await this.resolveStructuredAgentSessionLocation(worktreeSelector)
@@ -98,7 +97,6 @@ export abstract class OrcaRuntimeWithStructuredResumeFolderCheck extends Structu
       agent
     )?.[AGENT_CHAT_PERMISSION_MODE_OPTION_ID]
     const { adoption } = await findStructuredAgentSessionAdoptionTranscript({
-      settings,
       agent,
       transcriptImport,
       providerSessionId,

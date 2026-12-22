@@ -5,7 +5,6 @@ import {
   pairedRuntimeBrowserClientHostsPage
 } from '../../../browser/client-hosts/lifecycle/paired-runtime-browser-client-host-state'
 import { listEnvironments } from '../../../../shared/remote-runtime/host-store/runtime-environment-store'
-import { prepareRuntimeEnvironmentBrowserPlacement } from '../browser-hosting/runtime-environment-browser-placement'
 import {
   getPreferredPairingOffer,
   isWslHostRuntimeEnvironment,
@@ -239,14 +238,6 @@ export function createRuntimeEnvironmentMobileRelayHosts(
     userDisconnects: runtimeEnvironmentManualDisconnectCount,
     hostsBrowserPage: pairedRuntimeBrowserClientHostsPage,
     browserHostClientId: pairedRuntimeBrowserClientHostId,
-    prepareBrowserHost: (host, enabled) =>
-      prepareRuntimeEnvironmentBrowserPlacement(userDataPath, {
-        selector: host.environmentId,
-        expectedPairingRevision: host.pairingRevision,
-        preference: 'auto',
-        requireStatus: true,
-        enabled
-      }),
     onEnvironmentRetired: (listener) => {
       retirementListeners.add(listener)
       return () => retirementListeners.delete(listener)

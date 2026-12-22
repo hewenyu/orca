@@ -6,10 +6,6 @@ import {
 } from '../../../../shared/terminal/pty/lifecycle/terminal-exit-cause'
 import { terminalLastOutput } from '../output/tail/terminal-tail-read'
 import { PaneOwnerContentionError } from '../../../ipc/pty/pane/pane-spawn-operation'
-import {
-  armRuntimeCodexAccountRestart,
-  canMoveReplacementCodexAccount
-} from '../../../ipc/pty/host-env/codex-restart-runtime'
 import { OBSERVED_EXIT_RECORD_WAIT_MS } from '../../../ipc/pty/runtime/kill'
 import type { WindowLayoutCommand } from '../layout/runtime-layout-apply'
 import type {
@@ -20,7 +16,6 @@ import type {
 } from '../recovery/restored-pane-start'
 import { stopReplacedTerminals } from '../recovery/layout-command-pane-starts'
 import type { RuntimePtyWorktreeRecord } from '../records/runtime-terminal-state-records'
-import { makePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 
 /** Main's stop of a terminal it replaces in its pane, and the start that replaces it. */
 export abstract class RuntimeReplacedPaneStop extends RuntimePtyExitWorkerObservation {
@@ -90,28 +85,16 @@ export abstract class RuntimeReplacedPaneStop extends RuntimePtyExitWorkerObserv
     )
   }
 
-  /** A Restart's Codex replacement waits (bounded) for the stopped Codex's exit, then resumes on the
-   *  selected account, as a window's replacing spawn does after its awaited stop. */
   protected override async startRestoredPaneTerminal(
     target: RestoredPane,
     plan: RestoredPaneStartPlan,
     { replacesPtyId, ...trigger }: RestoredPaneTrigger
   ): Promise<StartedPty> {
-    // Codex's writer lock is per CODEX_HOME: only a certified exit lets it resume in another home.
-    const exited =
-      replacesPtyId !== undefined &&
-      (await this.waitForPtyExitRecord(replacesPtyId, OBSERVED_EXIT_RECORD_WAIT_MS)) &&
-      this.getPtyLivenessVerdict(replacesPtyId)?.status === 'exited'
-    const releaseAccountRestart = exited
-      ? armRuntimeCodexAccountRestart(makePaneKey(target.tabId, target.leafId), {
-          resumeOnSelectedAccount: true
-        })
-      : undefined
-    try {
-      return await super.startRestoredPaneTerminal(target, plan, trigger)
-    } finally {
-      releaseAccountRestart?.()
+    // Give the old Codex process time to release the local session lock.
+    if (replacesPtyId !== undefined) {
+      await this.waitForPtyExitRecord(replacesPtyId, OBSERVED_EXIT_RECORD_WAIT_MS)
     }
+    return super.startRestoredPaneTerminal(target, plan, trigger)
   }
 
   /** Call the result once with whether the stop landed. A Restart of a local terminal holds the
@@ -124,7 +107,7 @@ export abstract class RuntimeReplacedPaneStop extends RuntimePtyExitWorkerObserv
     const incarnationId = pty?.incarnationId ?? null
     // 'replaced': a late exit must leave the pane for the start that replaces this terminal.
     const settleStop = this.intentionalPtyStops.mark(ptyId, 'replaced', incarnationId)
-    // Local only, as a resuming replacement's exit holds its worker and Codex homes are this host's.
+    // Local only, as a resuming replacement's exit holds its worker and the session lock is local.
     const restartedLocalPaneKey =
       command.type === 'restartPane' && pty?.connectionId === null ? command.paneKey : undefined
     const releaseWorker =
@@ -132,15 +115,14 @@ export abstract class RuntimeReplacedPaneStop extends RuntimePtyExitWorkerObserv
         ? this.holdWorkerAcrossRestart(pty, pty.incarnationId, restartedLocalPaneKey)
         : undefined
     // Read before the kill, whose exit clears the pane's hook rows.
-    const movesCodexAccount =
+    const resumesCodex =
       restartedLocalPaneKey !== undefined &&
       pty !== undefined &&
-      canMoveReplacementCodexAccount() &&
       this.paneResumesCodex(pty.worktreeId, restartedLocalPaneKey)
     return (stopped) => {
       if (!stopped) {
         releaseWorker?.()
-      } else if (movesCodexAccount) {
+      } else if (resumesCodex) {
         this.replacedCodexPtyIds.set(command, ptyId)
       }
       settleStop(stopped)

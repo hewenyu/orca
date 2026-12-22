@@ -30,7 +30,7 @@ function getRepoBackedProviderToolStatus(
   }
   // Older servers can lack GitLab preflight; report a capability gap instead of a fixable missing glab install.
   return Object.hasOwn(preflightStatus, 'glab')
-    ? (preflightStatus.glab ?? { installed: false, authenticated: false })
+    ? (preflightStatus.glab ?? { installed: false })
     : 'unsupported'
 }
 
@@ -40,14 +40,11 @@ function getProviderReason(
   if (status === 'unsupported') {
     return 'unsupported-provider'
   }
-  if (status.fromWslCache || status.authTimedOut) {
+  if (status.fromWslCache) {
     return null
   }
   if (!status.installed) {
     return 'unavailable-source-tool'
-  }
-  if (!status.authenticated) {
-    return 'missing-provider-auth'
   }
   return null
 }

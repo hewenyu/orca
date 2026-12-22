@@ -11,7 +11,7 @@ import {
 } from './kimi-hook-config-toml'
 
 const COMMAND =
-  "if [ -x '/home/u/.orca/agent-hooks/kimi-hook.sh' ]; then /bin/sh '/home/u/.orca/agent-hooks/kimi-hook.sh'; fi"
+  "if [ -x '/home/u/.yueban/agent-hooks/kimi-hook.sh' ]; then /bin/sh '/home/u/.yueban/agent-hooks/kimi-hook.sh'; fi"
 const isManaged = (command: string | undefined): boolean =>
   typeof command === 'string' && command.includes('agent-hooks/kimi-hook.sh')
 const START_MARKER = '# >>> orca-managed-kimi-hooks (managed by Orca; do not edit) >>>'
@@ -153,7 +153,7 @@ describe('inline hooks array', () => {
 })
 
 describe('TOML basic-string command ownership', () => {
-  const posixCommand = wrapPosixHookCommand('/home/u/.orca/agent-hooks/kimi-hook.sh')
+  const posixCommand = wrapPosixHookCommand('/home/u/.yueban/agent-hooks/kimi-hook.sh')
   const isManagedPosix = createManagedCommandMatcher('kimi-hook.sh')
   const installPosix = (configText: string): string =>
     install(configText, posixCommand, isManagedPosix)
@@ -180,7 +180,7 @@ it('round-trips hook examples in a user template when removing the real block', 
     START_MARKER,
     '[[hooks]]',
     'event = "Stop"',
-    'command = "/home/u/.orca/agent-hooks/kimi-hook.sh"',
+    'command = "/home/u/.yueban/agent-hooks/kimi-hook.sh"',
     '# <<< orca-managed-kimi-hooks <<<',
     "'''",
     ''
@@ -192,7 +192,7 @@ it('round-trips hook examples in a user template when removing the real block', 
 it('never splices a command-owned header away from a multiline value it cannot delimit', () => {
   const text = [
     '[[hooks]]',
-    'command = "/home/u/.orca/agent-hooks/kimi-hook.sh"',
+    'command = "/home/u/.yueban/agent-hooks/kimi-hook.sh"',
     'notes = """',
     '[[hooks]]',
     'event = "Stop"',

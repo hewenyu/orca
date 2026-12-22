@@ -150,21 +150,21 @@ describe('executeAgentLaunch draft prompt delivery for task worktrees', () => {
 
   it('creates an at-rest structured chat without submitting the draft URL', async () => {
     const createWorktree = vi.fn<AgentLaunchWorkspaceFactory['createWorktree']>(async () => ({
-      worktreeId: 'wt-pi',
-      workspacePath: '/repo/wt-pi',
+      worktreeId: 'wt-codex',
+      workspacePath: '/repo/wt-codex',
       connectionId: null,
       startupTerminalHandle: undefined
     }))
     const createStructuredSession = vi.fn<AgentLaunchSurfaceFactory['createStructuredSession']>(
       async () => ({
-        sessionId: 'sess-pi',
-        handle: 'agent-session:sess-pi',
+        sessionId: 'sess-codex',
+        handle: 'agent-session:sess-codex',
         fence: 1,
-        tabId: 'agent-session:sess-pi'
+        tabId: 'agent-session:sess-codex'
       })
     )
     const runtime = {
-      requireStore: () => ({ getSettings: () => ({ nativeChatProviders: { pi: true } }) }),
+      requireStore: () => ({ getSettings: () => ({ nativeChatProviders: { codex: true } }) }),
       getStructuredAgentSessionCreateSupport: async () => ({ supported: true })
     }
 
@@ -173,7 +173,7 @@ describe('executeAgentLaunch draft prompt delivery for task worktrees', () => {
       runtime: runtime as unknown as RpcContext['runtime'],
       decidedMode: structuredReceipt,
       intent: {
-        agent: 'pi',
+        agent: 'codex',
         target: { kind: 'create-worktree', create: { repo: 'id:repo-1', linkedIssue: 57398 } },
         prompt: { text: TASK_URL, delivery: 'draft' }
       },
@@ -193,17 +193,17 @@ describe('executeAgentLaunch draft prompt delivery for task worktrees', () => {
     expect(createWorktree.mock.lastCall?.[0]).not.toHaveProperty('startupDraft')
     expect(createStructuredSession).toHaveBeenCalledWith(
       expect.objectContaining({
-        worktreeId: 'wt-pi',
-        agent: 'pi',
+        worktreeId: 'wt-codex',
+        agent: 'codex',
         withoutPrompt: true
       })
     )
     expect(createStructuredSession.mock.lastCall?.[0]).not.toHaveProperty('firstMessage')
     expect(result.outcome).toEqual({
       kind: 'structured',
-      sessionId: 'sess-pi',
-      handle: 'agent-session:sess-pi',
-      tabId: 'agent-session:sess-pi'
+      sessionId: 'sess-codex',
+      handle: 'agent-session:sess-codex',
+      tabId: 'agent-session:sess-codex'
     })
     expect(result.prompt).toEqual({ delivery: 'draft', outcome: 'not-delivered' })
   })
@@ -220,7 +220,7 @@ describe('executeAgentLaunch draft prompt delivery for task worktrees', () => {
     )
     const deliverStartupDraft = vi.fn()
     const runtime = {
-      requireStore: () => ({ getSettings: () => ({ nativeChatProviders: { pi: false } }) }),
+      requireStore: () => ({ getSettings: () => ({ nativeChatProviders: { codex: false } }) }),
       getStructuredAgentSessionCreateSupport: async () => ({ supported: false, reason: 'wsl' }),
       tabListHolderOf: async () => undefined,
       createTerminal: vi.fn(async () => ({ handle: 'term-2', paneKey: 'tab-2:leaf-2' })),
@@ -232,7 +232,7 @@ describe('executeAgentLaunch draft prompt delivery for task worktrees', () => {
       runtime: runtime as unknown as RpcContext['runtime'],
       decidedMode: terminalReceipt,
       intent: {
-        agent: 'pi',
+        agent: 'codex',
         target: { kind: 'create-worktree', create: { repo: 'id:repo-1', linkedIssue: 57398 } },
         prompt: { text: TASK_URL, delivery: 'draft' }
       },
@@ -245,7 +245,7 @@ describe('executeAgentLaunch draft prompt delivery for task worktrees', () => {
 
     expect(createTerminalWorktree).toHaveBeenCalledWith(
       expect.objectContaining({
-        startupAgent: 'pi',
+        startupAgent: 'codex',
         startupDraft: TASK_URL
       })
     )
@@ -257,7 +257,7 @@ describe('executeAgentLaunch draft prompt delivery for task worktrees', () => {
       runtime: runtime as unknown as RpcContext['runtime'],
       decidedMode: structuredReceipt,
       intent: {
-        agent: 'pi',
+        agent: 'codex',
         target: { kind: 'create-worktree', create: { repo: 'id:repo-1', linkedIssue: 57398 } },
         prompt: { text: TASK_URL, delivery: 'draft' }
       },
@@ -273,7 +273,7 @@ describe('executeAgentLaunch draft prompt delivery for task worktrees', () => {
     })
 
     expect(deliverStartupDraft).toHaveBeenCalledWith('term-2', {
-      agent: 'pi',
+      agent: 'codex',
       content: TASK_URL
     })
   })

@@ -28,7 +28,7 @@ export abstract class RuntimeAgentLaunchPreparation extends RuntimeTerminalNames
       },
       sessionOptions
     )
-    return prepareHostAgentTerminalLaunch(workspace, opts, resolvedLaunch, this.accounts)
+    return prepareHostAgentTerminalLaunch(opts, resolvedLaunch)
   }
 
   /** The first grid of a terminal this process starts in `pane`, from what its windows last measured. */

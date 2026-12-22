@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { copyAcpConversation } from '../acp/conversation-copy/acp-conversation-copy'
 import { AcpStructuredLane } from '../acp/journal/acp-structured-lane'
-import { acpProcessCwd } from '../acp/launch/acp-launch-invocation'
 import { checkAcpLaunchVersion } from '../acp/launch/acp-launch-version'
 import type { AcpStructuredLaunch } from '../acp/launch/acp-structured-launch-resolution'
 import { AcpStructuredOptions } from '../acp/options/acp-structured-options'
@@ -444,21 +443,10 @@ describe('Antigravity Windows WSL UNC process cwd', () => {
     )
     expect(probedCwds).toEqual([userProfile])
 
-    // Verify Orca-owned home spec inherits processCwd as well.
-    const orcaHomeSpec = ANTIGRAVITY_LAUNCH_SPEC.hostBackend.otherSpecs[0]
-    expect(
-      await acpProcessCwd({
-        spec: orcaHomeSpec,
-        cwd: wslPath,
-        env: { USERPROFILE: userProfile }
-      })
-    ).toBe(userProfile)
-
     const spawnedCwds: (string | undefined)[] = []
     const forkCwds: unknown[] = []
     const launch: AcpStructuredLaunch = {
-      // Off Windows the fake profile is a relative path, so the store would write into the repo.
-      spec: { ...ANTIGRAVITY_LAUNCH_SPEC, prepareCopyStore: undefined },
+      spec: ANTIGRAVITY_LAUNCH_SPEC,
       command: 'C:\\Users\\tester\\AppData\\Local\\agy\\bin\\agy.exe',
       prefixArgs: [],
       args: ['acp'],

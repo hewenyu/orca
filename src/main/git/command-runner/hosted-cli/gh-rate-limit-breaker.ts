@@ -2,59 +2,20 @@
 
 export type GhRateLimitBucket = 'core' | 'search' | 'graphql'
 
-// Use short fallback blocks until the reset probe learns the true reset time.
+// Back off after actual refusals without starting background CLI probes.
 const FALLBACK_BLOCK_MS: Record<GhRateLimitBucket, number> = {
   search: 70_000,
   core: 5 * 60_000,
   graphql: 5 * 60_000
 }
 
-export function ghRateLimitScopeKey(runtime: string, host: string, accountUser?: string): string {
-  const normalizedHost = host.toLowerCase()
-  // Preserve login casing so reset probes pass the exact --user value gh expects.
-  const trimmedUser = accountUser?.trim()
-  return trimmedUser
-    ? `${runtime}:${normalizedHost}@${trimmedUser}`
-    : `${runtime}:${normalizedHost}`
-}
-
-export type GhRateLimitScopeParts =
-  | { runtime: 'native'; host: string; accountUser?: string }
-  | { runtime: 'wsl'; wslDistro: string; host: string; accountUser?: string }
-
-function splitHostAndUser(value: string): { host: string; accountUser?: string } | null {
-  const at = value.indexOf('@')
-  if (at === -1) {
-    return value ? { host: value } : null
-  }
-  const host = value.slice(0, at)
-  const accountUser = value.slice(at + 1)
-  return host && accountUser ? { host, accountUser } : null
-}
-
-// Parse beside the builder so reset probes use the blocked host/runtime/account without duplicating the format.
-export function parseGhRateLimitScopeKey(scope: string): GhRateLimitScopeParts | null {
-  if (scope.startsWith('native:')) {
-    const parsed = splitHostAndUser(scope.slice('native:'.length))
-    return parsed ? { runtime: 'native', ...parsed } : null
-  }
-  if (scope.startsWith('wsl:')) {
-    // Split only after the distro; host values may contain a port.
-    const rest = scope.slice('wsl:'.length)
-    const sep = rest.indexOf(':')
-    if (sep <= 0 || sep === rest.length - 1) {
-      return null
-    }
-    const parsed = splitHostAndUser(rest.slice(sep + 1))
-    return parsed ? { runtime: 'wsl', wslDistro: rest.slice(0, sep), ...parsed } : null
-  }
-  return null
+export function ghRateLimitScopeKey(runtime: string, host: string): string {
+  return `${runtime}:${host.toLowerCase()}`
 }
 
 const DEFAULT_SCOPE = ghRateLimitScopeKey('native', 'github.com')
 const GH_RATE_LIMIT_BLOCK_MAX_ENTRIES = 1024
 const blockedUntilMsByScopeAndBucket = new Map<string, number>()
-let resetProbe: ((bucket: GhRateLimitBucket, scope: string) => void) | null = null
 
 function breakerKey(bucket: GhRateLimitBucket, scope = DEFAULT_SCOPE): string {
   return `${scope}\0${bucket}`
@@ -231,18 +192,8 @@ export function _getGhRateLimitBlockCount(): number {
   return blockedUntilMsByScopeAndBucket.size
 }
 
-/** Register the GitHub prober's callback to refine reset times after a breaker trip. */
-export function registerGhRateLimitResetProbe(
-  probe: ((bucket: GhRateLimitBucket, scope: string) => void) | null
-): void {
-  resetProbe = probe
-}
-
 export function notifyGhPrimaryRateLimit(bucket: GhRateLimitBucket, scope = DEFAULT_SCOPE): void {
   recordGhPrimaryRateLimit(bucket, Date.now() + FALLBACK_BLOCK_MS[bucket], scope)
-  try {
-    resetProbe?.(bucket, scope)
-  } catch {}
 }
 
 export function createGhRateLimitBlockedError(
@@ -261,5 +212,4 @@ export function createGhRateLimitBlockedError(
 /** @internal — test-only */
 export function _resetGhRateLimitBreaker(): void {
   blockedUntilMsByScopeAndBucket.clear()
-  resetProbe = null
 }

@@ -23,18 +23,15 @@ export function reconcileStartupManagedAgentHooks(host: {
   shouldHydrateShellPath: boolean
 }): Promise<void> {
   return import('./managed-agent-hook-controls')
-    .then(async ({ installManagedAgentHooks: installHooks, refreshManagedAgentHookScripts }) => {
+    .then(async ({ installManagedAgentHooks: installHooks }) => {
       if (host.isQuitting()) {
         return
       }
       const settings = host.getSettings()
       if (!isAgentStatusHooksEnabled(settings)) {
-        if (readAgentHookAdmissionPhase(settings) === null) {
-          await refreshManagedAgentHookScripts({ resolveWindowsRuntimePath: false })
-        }
         return
       }
-      // Desktop Codex has its own startup pass, including the selected account.
+      // Codex runs its own startup pass.
       await installHooks(settings, {
         agents:
           readAgentHookAdmissionPhase(settings) === null

@@ -1,23 +1,13 @@
-import type { AgentSessionAccountKind } from '../../../../shared/agent-session/failures/agent-session-availability'
-import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import { normalizeRuntimePathForComparison } from '../../../../shared/file-access/cross-platform-path'
-import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
-import { claudeRoutedHomeAsync } from '../../../claude-accounts/profiles/routing/claude-profile-routed-home'
-import { normalizeCodexRuntimeSelection } from '../../../codex-accounts/account-management/runtime-selection'
-import {
-  resolveOrcaManagedCodexHomePath,
-  getSystemCodexHomePath
-} from '../../../codex/configuration/homes/codex-home-paths'
+import { getSystemCodexHomePath } from '../../../codex/configuration/homes/codex-home-paths'
 import { resolveAbsoluteDirOverride } from '../../../../shared/file-access/absolute-dir-override'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-// Share account-home resolution between create pins and recordless catalog fingerprints or pickers show another account's models.
+// Chat launches and model discovery must agree on the CLI's configuration directory.
 
 export type StructuredClaudeAccountHomeDeps = {
   launchEnv: NodeJS.ProcessEnv
   wslDistro: string | null
-  /** `identity` names the selected account before its folder exists; the default checks availability. */
   purpose?: 'identity'
   getClaudeConfigDirectory: (
     target: { runtime: 'host' } | { runtime: 'wsl'; wslDistro: string }
@@ -27,14 +17,6 @@ export type StructuredClaudeAccountHomeDeps = {
 export async function resolveStructuredClaudeAccountHomePath(
   deps: StructuredClaudeAccountHomeDeps
 ): Promise<string> {
-  // Why only an account: System default keeps the launch-env and configured homes below.
-  const router = deps.wslDistro ? undefined : getClaudeProfileRouter()
-  const accountHome = router
-    ? await claudeRoutedHomeAsync(router, deps.purpose === 'identity' ? 'identity' : 'checked')
-    : null
-  if (accountHome) {
-    return accountHome
-  }
   return (
     deps.launchEnv.CLAUDE_CONFIG_DIR?.trim() ||
     deps
@@ -65,35 +47,6 @@ export async function resolveStructuredCodexAccountHomePath(
     (deps.resolveLaunchHome ? getSystemCodexHomePath() : configuredHome?.trim()) ||
     getSystemCodexHomePath()
   )
-}
-
-export function resolveStructuredCodexAccountKind(
-  home: string,
-  settings: Partial<
-    Pick<
-      GlobalSettings,
-      | 'codexManagedAccounts'
-      | 'activeCodexManagedAccountId'
-      | 'activeCodexManagedAccountIdsByRuntime'
-    >
-  >
-): AgentSessionAccountKind | undefined {
-  const same = (other: string): boolean =>
-    normalizeRuntimePathForComparison(home) === normalizeRuntimePathForComparison(other)
-  if (
-    (settings.codexManagedAccounts ?? []).some(
-      (account) => account.managedHomeRuntime !== 'wsl' && same(account.managedHomePath)
-    )
-  ) {
-    return 'managed'
-  }
-  if (same(getSystemCodexHomePath())) {
-    return 'system'
-  }
-  if (same(resolveOrcaManagedCodexHomePath())) {
-    return normalizeCodexRuntimeSelection(settings).host ? 'managed' : 'system'
-  }
-  return undefined
 }
 
 /** Account home from the launch overlay over the runtime env, then the user-home default. */

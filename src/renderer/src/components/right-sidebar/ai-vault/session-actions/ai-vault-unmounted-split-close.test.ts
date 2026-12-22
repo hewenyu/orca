@@ -115,12 +115,6 @@ const REMOTE_WORKSPACE_STATE = {
   repos: [{ id: 'repo-r', path: '/remote/repo', runtimeOwnerEnvironmentId: 'env-1' }]
 }
 
-const SAMPLE_RESTART_NOTICE = {
-  previousAccountLabel: 'a@example.com',
-  nextAccountLabel: 'b@example.com',
-  dismissed: false
-}
-
 function makeSplitLayout(
   firstLeafId: string,
   firstPtyId: string,
@@ -177,11 +171,6 @@ type HarnessState = {
   pendingReconnectPtyIdByTabId: Record<string, string>
   pendingPtyShutdownIds: Record<string, boolean>
   suppressedPtyExitIds: Record<string, boolean>
-  pendingPaneAccountRestarts: Record<string, 'codex' | 'claude'>
-  codexRestartNoticeByPtyId: Record<
-    string,
-    { previousAccountLabel: string; nextAccountLabel: string; dismissed: boolean }
-  >
   runtimePaneTitlesByTabId: Record<string, Record<number, string>>
   settings: { terminalMainSideEffectAuthority?: boolean } | null
   worktreesByRepo: Record<
@@ -217,8 +206,6 @@ function createHarness(overrides: Partial<HarnessState>): { get: () => HarnessSt
     pendingReconnectPtyIdByTabId: {},
     pendingPtyShutdownIds: {},
     suppressedPtyExitIds: {},
-    pendingPaneAccountRestarts: {},
-    codexRestartNoticeByPtyId: {},
     runtimePaneTitlesByTabId: {},
     settings: null,
     worktreesByRepo: {
@@ -339,7 +326,7 @@ describe('closeUnmountedTerminalSplitPane invariants', () => {
     }
   })
 
-  it('preserves shared PTY notice lifetime, restart records, and surviving tab watcher when another tab owns the PTY (STA-21392)', () => {
+  it('preserves shared PTY notice lifetime and surviving tab watcher when another tab owns the PTY (STA-21392)', () => {
     resolveStructuredAgentSessionOwner.mockReturnValue(LOCAL_EXECUTION_HOST_ID)
     const session = makeSession()
     const sharedPtyId = 'pty-shared'
@@ -385,14 +372,6 @@ describe('closeUnmountedTerminalSplitPane invariants', () => {
           expandedLeafId: null,
           ptyIdsByLeafId: { [LEAF_C]: sharedPtyId }
         }
-      },
-      pendingPaneAccountRestarts: { [sharedPtyId]: 'codex' },
-      codexRestartNoticeByPtyId: {
-        [sharedPtyId]: {
-          previousAccountLabel: 'a@example.com',
-          nextAccountLabel: 'b@example.com',
-          dismissed: false
-        }
       }
     })
 
@@ -413,14 +392,12 @@ describe('closeUnmountedTerminalSplitPane invariants', () => {
       expect(closingWatchers.get(sharedPtyId)).toHaveBeenCalledTimes(1)
       expect(survivingWatchers.get(sharedPtyId)).not.toHaveBeenCalled()
       expect(after.ptyIdsByTabId['tab-split']).toEqual(['pty-keep'])
-      expect(after.pendingPaneAccountRestarts[sharedPtyId]).toBe('codex')
-      expect(after.codexRestartNoticeByPtyId[sharedPtyId]).toBeDefined()
     } finally {
       retireTerminalNoticeLifetime(lifetime)
     }
   })
 
-  it('retires closed raw-alias notice and restart records while preserving canonical sibling state (STA-21392, STA-21495)', () => {
+  it('retires closed raw-alias notice while preserving canonical sibling state (STA-21392, STA-21495)', () => {
     resolveStructuredAgentSessionOwner.mockReturnValue('runtime:env-1')
     const session = makeSession({ executionHostId: 'runtime:env-1' })
     const scopedPtyId = 'remote:env-1@@term-shared'
@@ -442,11 +419,6 @@ describe('closeUnmountedTerminalSplitPane invariants', () => {
       terminalLayoutsByTabId: {
         'tab-remote-split': makeSplitLayout(LEAF_A, scopedPtyId, LEAF_B, legacyAliasPtyId)
       },
-      pendingPaneAccountRestarts: { [scopedPtyId]: 'codex', [legacyAliasPtyId]: 'codex' },
-      codexRestartNoticeByPtyId: {
-        [scopedPtyId]: SAMPLE_RESTART_NOTICE,
-        [legacyAliasPtyId]: SAMPLE_RESTART_NOTICE
-      },
       ...REMOTE_WORKSPACE_STATE
     })
 
@@ -461,12 +433,8 @@ describe('closeUnmountedTerminalSplitPane invariants', () => {
       expect(watchers.get(scopedPtyId)).not.toHaveBeenCalled()
       expect(legacyLifetime.retired).toBe(true)
       expect(getTerminalNoticeLifetime(legacyAliasPtyId)).toBeUndefined()
-      expect(after.pendingPaneAccountRestarts[legacyAliasPtyId]).toBeUndefined()
-      expect(after.codexRestartNoticeByPtyId[legacyAliasPtyId]).toBeUndefined()
       expect(scopedLifetime.retired).toBe(false)
       expect(getTerminalNoticeLifetime(scopedPtyId)).toBe(scopedLifetime)
-      expect(after.pendingPaneAccountRestarts[scopedPtyId]).toBe('codex')
-      expect(after.codexRestartNoticeByPtyId[scopedPtyId]).toBeDefined()
       expect(after.ptyIdsByTabId['tab-remote-split']).toEqual([scopedPtyId])
       expect(after.terminalLayoutsByTabId['tab-remote-split']).toMatchObject({
         root: { type: 'leaf', leafId: LEAF_A },
@@ -478,7 +446,7 @@ describe('closeUnmountedTerminalSplitPane invariants', () => {
     }
   })
 
-  it('retires raw-alias notice lifetime and restart records when another surviving tab owns only the canonical scoped spelling (STA-21495)', () => {
+  it('retires raw-alias notice lifetime when another surviving tab owns only the canonical scoped spelling (STA-21495)', () => {
     resolveStructuredAgentSessionOwner.mockReturnValue('runtime:env-1')
     const session = makeSession({ executionHostId: 'runtime:env-1' })
     const ptyKeep = 'remote:env-1@@term-keep'
@@ -520,11 +488,6 @@ describe('closeUnmountedTerminalSplitPane invariants', () => {
         'tab-split': makeSplitLayout(LEAF_A, ptyKeep, LEAF_B, rawAliasPtyId),
         'tab-other': makeLeafLayout(LEAF_C, scopedPtyId)
       },
-      pendingPaneAccountRestarts: { [rawAliasPtyId]: 'codex', [scopedPtyId]: 'codex' },
-      codexRestartNoticeByPtyId: {
-        [rawAliasPtyId]: SAMPLE_RESTART_NOTICE,
-        [scopedPtyId]: SAMPLE_RESTART_NOTICE
-      },
       ...REMOTE_WORKSPACE_STATE
     })
 
@@ -539,12 +502,8 @@ describe('closeUnmountedTerminalSplitPane invariants', () => {
       expect(survivingWatchers.get(scopedPtyId)).not.toHaveBeenCalled()
       expect(rawLifetime.retired).toBe(true)
       expect(getTerminalNoticeLifetime(rawAliasPtyId)).toBeUndefined()
-      expect(after.pendingPaneAccountRestarts[rawAliasPtyId]).toBeUndefined()
-      expect(after.codexRestartNoticeByPtyId[rawAliasPtyId]).toBeUndefined()
       expect(scopedLifetime.retired).toBe(false)
       expect(getTerminalNoticeLifetime(scopedPtyId)).toBe(scopedLifetime)
-      expect(after.pendingPaneAccountRestarts[scopedPtyId]).toBe('codex')
-      expect(after.codexRestartNoticeByPtyId[scopedPtyId]).toBeDefined()
       expect(after.ptyIdsByTabId['tab-split']).toEqual([ptyKeep])
       expect(after.ptyIdsByTabId['tab-other']).toEqual([scopedPtyId])
     } finally {
@@ -724,8 +683,7 @@ describe('closeUnmountedTerminalSplitPane invariants', () => {
       terminalLayoutsByTabId: {
         'tab-1': makeSplitLayout(LEAF_A, 'pty-keep-1', LEAF_B, sharedPtyId),
         'tab-2': makeSplitLayout(LEAF_C, 'pty-keep-2', LEAF_D, sharedPtyId)
-      },
-      pendingPaneAccountRestarts: { [sharedPtyId]: 'codex' }
+      }
     })
 
     try {
@@ -740,7 +698,6 @@ describe('closeUnmountedTerminalSplitPane invariants', () => {
       expect(lifetime.retired).toBe(true)
       expect(after.ptyIdsByTabId['tab-1']).toEqual(['pty-keep-1'])
       expect(after.ptyIdsByTabId['tab-2']).toEqual(['pty-keep-2'])
-      expect(after.pendingPaneAccountRestarts[sharedPtyId]).toBeUndefined()
     } finally {
       retireTerminalNoticeLifetime(lifetime)
     }

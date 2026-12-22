@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { AGY_HOST_SELECTION } from '../../../../antigravity/agy-account-selection'
 import { acpLaunchSpecFor } from '../../../../acp/launch/acp-launch-registry'
 import { acpStructuredAgentDefinition } from '../../../../acp/session/acp-structured-agent-definitions'
 import { agentSessionFailureFact } from '../../../../../shared/agent-session/failures/agent-session-failure'
@@ -115,91 +114,85 @@ describe('a queue held across a restart', () => {
   })
 
   it('keeps the restart account check across an unrun requeue and blocks redelivery on another account', async () => {
-    const select = (id: string | null) =>
-      AGY_HOST_SELECTION.note({ selectedAccountId: id, accounts: [] })
-    select('a')
-    try {
-      rig = await createQueuedMessageTestRig({
-        restartable: true,
-        hostDeps: {
-          agents: structuredAgentsDeclaringNothing([
-            acpStructuredAgentDefinition(acpLaunchSpecFor('antigravity')!)
-          ])
-        },
-        attach: {
-          provider: 'antigravity',
-          agent: 'antigravity',
-          providerHandle: undefined,
-          accountHome: { variable: 'GEMINI_HOME', path: '/private-fixture/antigravity' }
-        },
-        accountKey: () => AGY_HOST_SELECTION.current() ?? ''
-      })
-      const working = await rig.workingSend()
-      await rig.settleAccepted(working, 'working')
-      await runningTurn(working)
+    let selected = 'a'
+    rig = await createQueuedMessageTestRig({
+      restartable: true,
+      hostDeps: {
+        agents: structuredAgentsDeclaringNothing([
+          acpStructuredAgentDefinition(acpLaunchSpecFor('antigravity')!)
+        ])
+      },
+      attach: {
+        provider: 'antigravity',
+        agent: 'antigravity',
+        providerHandle: undefined,
+        accountHome: { variable: 'GEMINI_HOME', path: '/private-fixture/antigravity' }
+      },
+      accountKey: () => selected
+    })
+    const working = await rig.workingSend()
+    await rig.settleAccepted(working, 'working')
+    await runningTurn(working)
 
-      const params = hostTestSendParams('Continue after restart')
-      params.envelope.expectedRuntimeFence = rig.store.getRecord(SESSION)!.lease.runtimeFence
-      const cardId = params.envelope.clientOperationId
-      expect(
-        await rig.host.send(
-          { callerKey: 'trusted-local:restart-continuation' },
-          { ...params, continuation: true }
-        )
-      ).toMatchObject({ ok: true, value: { queued: { messageId: cardId } } })
-
-      await journal().appendItem(
-        { provider: 'codex', threadId: THREAD, turnId: `turn-of-${working}`, ordinal: 0 },
-        {
-          kind: 'turn',
-          turnId: `turn-of-${working}`,
-          startedAt: HOST_TEST_NOW,
-          completedAt: HOST_TEST_NOW + 1,
-          userItemId: agentJournalSubmissionKey(working),
-          state: 'completed',
-          outcome: 'success'
-        },
-        { fence: 1, turnScope: AGENT_JOURNAL_THREAD_SCOPE }
+    const params = hostTestSendParams('Continue after restart')
+    params.envelope.expectedRuntimeFence = rig.store.getRecord(SESSION)!.lease.runtimeFence
+    const cardId = params.envelope.clientOperationId
+    expect(
+      await rig.host.send(
+        { callerKey: 'trusted-local:restart-continuation' },
+        { ...params, continuation: true, restartAccount: (key) => key === 'a' && selected === 'a' }
       )
+    ).toMatchObject({ ok: true, value: { queued: { messageId: cardId } } })
 
-      let firstId = ''
-      await eventually(async () => {
-        const first = await rig.handoff(cardId)
-        expect(first).toMatchObject({ dispatchState: 'pending' })
-        expect(first?.clientMessageId).not.toBe(cardId)
-        firstId = first!.clientMessageId
-      })
-      await dispatched(firstId)
+    await journal().appendItem(
+      { provider: 'codex', threadId: THREAD, turnId: `turn-of-${working}`, ordinal: 0 },
+      {
+        kind: 'turn',
+        turnId: `turn-of-${working}`,
+        startedAt: HOST_TEST_NOW,
+        completedAt: HOST_TEST_NOW + 1,
+        userItemId: agentJournalSubmissionKey(working),
+        state: 'completed',
+        outcome: 'success'
+      },
+      { fence: 1, turnScope: AGENT_JOURNAL_THREAD_SCOPE }
+    )
 
-      select('b')
-      await rig.host.settleLateDispatch({
-        sessionId: SESSION,
-        clientMessageId: firstId,
-        state: 'rejected',
-        unrun: true,
-        ...agentSessionFailureWords(agentSessionFailureFact('notDelivered'), {
-          surface: 'rejection'
-        })
-      })
+    let firstId = ''
+    await eventually(async () => {
+      const first = await rig.handoff(cardId)
+      expect(first).toMatchObject({ dispatchState: 'pending' })
+      expect(first?.clientMessageId).not.toBe(cardId)
+      firstId = first!.clientMessageId
+    })
+    await dispatched(firstId)
 
-      let redeliveredId = ''
-      await eventually(async () => {
-        if (rig.host.collaboratorsForTests().sessions.get(SESSION)?.child?.phase === 'starting') {
-          rig.proveOpen()
-        }
-        const redelivered = await rig.handoff(cardId)
-        expect(redelivered?.clientMessageId).not.toBe(firstId)
-        expect(redelivered).toMatchObject({
-          dispatchState: 'rejected',
-          rejection: expect.objectContaining({ kind: 'accountSwitchInProgress' })
-        })
-        redeliveredId = redelivered!.clientMessageId
+    selected = 'b'
+    await rig.host.settleLateDispatch({
+      sessionId: SESSION,
+      clientMessageId: firstId,
+      state: 'rejected',
+      unrun: true,
+      ...agentSessionFailureWords(agentSessionFailureFact('notDelivered'), {
+        surface: 'rejection'
       })
-      expect(rig.dispatch.mock.calls.some(([call]) => call.clientMessageId === redeliveredId)).toBe(
-        false
-      )
-    } finally {
-      select(null)
-    }
+    })
+
+    let redeliveredId = ''
+    await eventually(async () => {
+      if (rig.host.collaboratorsForTests().sessions.get(SESSION)?.child?.phase === 'starting') {
+        rig.proveOpen()
+      }
+      const redelivered = await rig.handoff(cardId)
+      expect(redelivered?.clientMessageId).not.toBe(firstId)
+      expect(redelivered).toMatchObject({
+        dispatchState: 'rejected',
+        rejection: expect.objectContaining({ kind: 'accountSwitchInProgress' })
+      })
+      redeliveredId = redelivered!.clientMessageId
+    })
+    expect(rig.dispatch.mock.calls.some(([call]) => call.clientMessageId === redeliveredId)).toBe(
+      false
+    )
   })
 })

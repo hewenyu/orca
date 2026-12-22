@@ -145,34 +145,13 @@ export function createTerminalPtyBindingActions(
           s.disownedPtyIds,
           replacementPtyId ? [ptyId, replacementPtyId] : [ptyId]
         )
-        const hasReplacementPendingRestart = replacementPtyId
-          ? replacementPtyId in s.pendingPaneAccountRestarts
-          : false
-        const hasReplacementRestartNotice = replacementPtyId
-          ? replacementPtyId in s.codexRestartNoticeByPtyId
-          : false
         const hasReplacementMigrationUnsupported = replacementPtyId
           ? replacementPtyId in s.migrationUnsupportedByPtyId
           : false
-        const nextPendingPaneAccountRestarts = hasReplacementPendingRestart
-          ? { ...s.pendingPaneAccountRestarts }
-          : s.pendingPaneAccountRestarts
-        const nextCodexRestartNoticeByPtyId = hasReplacementRestartNotice
-          ? { ...s.codexRestartNoticeByPtyId }
-          : s.codexRestartNoticeByPtyId
         const nextMigrationUnsupportedByPtyId = hasReplacementMigrationUnsupported
           ? { ...s.migrationUnsupportedByPtyId }
           : s.migrationUnsupportedByPtyId
         if (replacementPtyId) {
-          if (hasReplacementPendingRestart) {
-            nextPendingPaneAccountRestarts[ptyId] = nextPendingPaneAccountRestarts[replacementPtyId]
-            delete nextPendingPaneAccountRestarts[replacementPtyId]
-          }
-          if (hasReplacementRestartNotice) {
-            const replacedNotice = nextCodexRestartNoticeByPtyId[replacementPtyId]
-            nextCodexRestartNoticeByPtyId[ptyId] ??= replacedNotice
-            delete nextCodexRestartNoticeByPtyId[replacementPtyId]
-          }
           if (hasReplacementMigrationUnsupported) {
             const replacedMigrationUnsupported = nextMigrationUnsupportedByPtyId[replacementPtyId]
             nextMigrationUnsupportedByPtyId[ptyId] ??= {
@@ -207,8 +186,6 @@ export function createTerminalPtyBindingActions(
             ? { disownedPtyIds: nextDisownedPtyIds }
             : {}),
           suppressedPtyExitIds: nextSuppressedPtyExitIds,
-          pendingPaneAccountRestarts: nextPendingPaneAccountRestarts,
-          codexRestartNoticeByPtyId: nextCodexRestartNoticeByPtyId,
           migrationUnsupportedByPtyId: nextMigrationUnsupportedByPtyId,
           ...(nextTerminalLayoutsByTabId !== s.terminalLayoutsByTabId
             ? {

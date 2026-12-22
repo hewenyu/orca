@@ -11,7 +11,7 @@ import {
 import { DEV_COMMAND_NAME } from '../installation/cli-install-constants'
 import { buildColocatedWslLauncher, buildWslBridgeScript } from './wsl-cli-scripts'
 
-/** Packaged builds share `orca-ide` with guest registration; dev builds get their own name. */
+/** Packaged builds share `yueban-ide` with guest registration; dev builds get their own name. */
 export function getWslCliCommandName(isPackaged: boolean): string {
   return isPackaged ? LINUX_CLI_COMMAND_NAME : DEV_COMMAND_NAME
 }
@@ -33,7 +33,7 @@ export function getManagedWslCliDir(opts: {
   if (!launcherPath || !existsSync(cliEntryPath ?? launcherPath)) {
     if (!warnedMissingRuntime) {
       warnedMissingRuntime = true
-      console.warn('[WSL CLI] Orca CLI runtime is missing; WSL terminals will not provide it.')
+      console.warn('[WSL CLI] Yueban CLI runtime is missing; WSL terminals will not provide it.')
     }
     return null
   }
@@ -43,10 +43,10 @@ export function getManagedWslCliDir(opts: {
   const directory = join(opts.userDataPath, 'wsl-managed-cli', digest)
   const files = [
     [join(directory, getWslCliCommandName(opts.isPackaged)), launcher],
-    [join(directory, 'orca-wsl-bridge.ps1'), bridge]
+    [join(directory, 'yueban-wsl-bridge.ps1'), bridge]
   ] as const
   const ready =
     files.every(([path]) => existsSync(path)) ||
-    writeShellWrapperFiles(files, '[WSL CLI]', 'WSL terminals will start without the Orca CLI')
+    writeShellWrapperFiles(files, '[WSL CLI]', 'WSL terminals will start without the Yueban CLI')
   return ready ? directory : null
 }

@@ -3,7 +3,7 @@ import { githubProjectHost } from '../../../shared/github/projects/project-ident
 import { isDefaultGitHubHost } from '../../../shared/github/repositories/repository-identity-key'
 import { isGitHubHostAuthenticatedForGlobalCli } from '../repositories/github-enterprise-repository'
 
-/** Project View uses ambient login, independently of Repo.ghAccount; pin Enterprise hosts explicitly. */
+/** Use the local gh configuration and pin Enterprise hosts explicitly. */
 export type ProjectGhExecOptions = {
   cwd?: string
   host?: string

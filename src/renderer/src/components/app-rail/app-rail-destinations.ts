@@ -1,11 +1,8 @@
-import { isLocalDirectorDesktop } from '@/app-shell/platform/local-director-desktop'
 import { appStoreActions } from '@/store/actions'
 import type { AppState } from '@/store/types'
 import { useAppStore } from '@/store/index'
 import {
-  shouldShowArtifactsButton,
   shouldShowAutomationsButton,
-  shouldShowMobileButton,
   shouldShowSkillsButton
 } from '@/components/sidebar/chrome/SidebarNav'
 import { navigateFromRail } from './app-rail-navigation'
@@ -21,28 +18,19 @@ const DESTINATION_VISIBLE: Record<
 > = {
   tasks: (settings) => settings?.showTasksButton !== false,
   automations: shouldShowAutomationsButton,
-  artifacts: shouldShowArtifactsButton,
   skills: shouldShowSkillsButton,
-  plugins: shouldShowPluginsRailPage,
-  mobile: shouldShowMobileButton
+  plugins: shouldShowPluginsRailPage
 }
 
 // The settings Settings' "Show … button" switches write, so Customize persists through the same path.
 const DESTINATION_SETTING: Record<
   AppRailDestinationId,
-  | 'showTasksButton'
-  | 'showAutomationsButton'
-  | 'showArtifactsButton'
-  | 'showSkillsButton'
-  | 'showPluginsButton'
-  | 'showMobileButton'
+  'showTasksButton' | 'showAutomationsButton' | 'showSkillsButton' | 'showPluginsButton'
 > = {
   tasks: 'showTasksButton',
   automations: 'showAutomationsButton',
-  artifacts: 'showArtifactsButton',
   skills: 'showSkillsButton',
-  plugins: 'showPluginsButton',
-  mobile: 'showMobileButton'
+  plugins: 'showPluginsButton'
 }
 
 /** Show or hide a rail page. Like Settings' switch, hiding the current page leaves it open; only the button goes. */
@@ -53,10 +41,8 @@ export function setRailDestinationShown(id: AppRailDestinationId, shown: boolean
 const DESTINATION_OPEN: Record<AppRailDestinationId, (state: AppState) => void> = {
   tasks: (state) => state.openTaskPage(),
   automations: (state) => state.openAutomationsPage(),
-  artifacts: (state) => state.openArtifactsPage(),
   skills: (state) => state.openSkillsPage(),
-  plugins: (state) => state.openPluginsPage(),
-  mobile: (state) => state.openMobilePage()
+  plugins: (state) => state.openPluginsPage()
 }
 
 function isRailDestinationId(value: string): value is AppRailDestinationId {
@@ -67,9 +53,6 @@ export function isRailDestinationShown(
   s: Pick<AppState, 'settings'> & Partial<Pick<AppState, 'appRailPreview'>>,
   id: AppRailDestinationId
 ): boolean {
-  if (id === 'mobile' && isLocalDirectorDesktop()) {
-    return false
-  }
   if (id === 'skills' && !s.settings?.skillsPageAvailable) {
     return false
   }

@@ -24,7 +24,7 @@ describe('managed-policy-paths', () => {
   it('parses Windows reg.exe query output including REG_DWORD and REG_MULTI_SZ', () => {
     const stdout = [
       '',
-      'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\StablyAI\\Orca',
+      'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Yueban\\IDE',
       '    RequireSignIn    REG_DWORD    0x1',
       '    AllowedOrgIds    REG_MULTI_SZ    org_acme\\0org_beta',
       '    SsoDomainHint    REG_SZ    acme.com',
@@ -41,52 +41,52 @@ describe('managed-policy-paths', () => {
     // Empty REG_SZ values must be preserved (not dropped) so validation fails closed if invalid.
     expect(
       parseWindowsRegQueryOutput(
-        'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\StablyAI\\Orca\r\n    RequireSignIn    REG_SZ    \r\n'
+        'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Yueban\\IDE\r\n    RequireSignIn    REG_SZ    \r\n'
       )
     ).toEqual({ RequireSignIn: '' })
 
     expect(
       hasWindowsSubkey(
-        'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\StablyAI\r\n',
-        'StablyAI',
+        'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Yueban\r\n',
+        'Yueban',
         'HKLM\\SOFTWARE\\Policies'
       )
     ).toBe(true)
     expect(
       hasWindowsSubkey(
         'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\r\n',
-        'StablyAI',
+        'Yueban',
         'HKLM\\SOFTWARE\\Policies'
       )
     ).toBe(false)
-    // Indented value lines and non-HKLM lines must never mimic a subkey even if their value ends with \StablyAI.
+    // Indented value lines and non-HKLM lines must never mimic a subkey even if their value ends with \Yueban.
     expect(
       hasWindowsSubkey(
         [
           'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies',
-          '    VendorPath    REG_SZ    C:\\ProgramData\\StablyAI',
-          'HKEY_CURRENT_USER\\SOFTWARE\\Policies\\StablyAI',
-          'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Other\\StablyAI'
+          '    VendorPath    REG_SZ    C:\\ProgramData\\Yueban',
+          'HKEY_CURRENT_USER\\SOFTWARE\\Policies\\Yueban',
+          'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Other\\Yueban'
         ].join('\r\n'),
-        'StablyAI',
+        'Yueban',
         'HKLM\\SOFTWARE\\Policies'
       )
     ).toBe(false)
     expect(
-      hasWindowsSubkey('    VendorPath    REG_SZ    C:\\ProgramData\\StablyAI\r\n', 'StablyAI')
+      hasWindowsSubkey('    VendorPath    REG_SZ    C:\\ProgramData\\Yueban\r\n', 'Yueban')
     ).toBe(false)
     expect(
-      hasWindowsSubkey('HKLM\\SOFTWARE\\Policies\\StablyAI    REG_SZ    value\r\n', 'StablyAI')
+      hasWindowsSubkey('HKLM\\SOFTWARE\\Policies\\Yueban    REG_SZ    value\r\n', 'Yueban')
     ).toBe(false)
   })
 
   it('orders machine-level macOS managed prefs first and rejects path-traversal usernames', () => {
     expect(getMacOsManagedPreferencesPaths('alice')).toEqual([
-      '/Library/Managed Preferences/com.stablyai.orca.plist',
-      '/Library/Managed Preferences/alice/com.stablyai.orca.plist'
+      '/Library/Managed Preferences/dev.yueban.ide.plist',
+      '/Library/Managed Preferences/alice/dev.yueban.ide.plist'
     ])
     expect(getMacOsManagedPreferencesPaths('../root')).toEqual([
-      '/Library/Managed Preferences/com.stablyai.orca.plist'
+      '/Library/Managed Preferences/dev.yueban.ide.plist'
     ])
   })
 })
@@ -151,7 +151,7 @@ describe('readWindowsManagedPolicy restricted child key and empty row handling',
   const ok = (stdout: string): WindowsRegQueryResult => ({ code: 0, stdout, timedOut: false })
   const fail = (): WindowsRegQueryResult => ({ code: 1, stdout: '', timedOut: false })
 
-  it('returns none when HKLM\\SOFTWARE\\Policies has no StablyAI subkey', async () => {
+  it('returns none when HKLM\\SOFTWARE\\Policies has no Yueban subkey', async () => {
     const result = await readWindowsManagedPolicy(undefined, async (key) =>
       key === 'HKLM\\SOFTWARE\\Policies'
         ? ok('HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\r\n')
@@ -160,22 +160,22 @@ describe('readWindowsManagedPolicy restricted child key and empty row handling',
     expect(result).toEqual({ status: 'none' })
   })
 
-  it('fails closed when StablyAI\\Orca subkey exists but querying it fails (restricted ACL)', async () => {
+  it('fails closed when Yueban\\IDE subkey exists but querying it fails (restricted ACL)', async () => {
     const result = await readWindowsManagedPolicy(undefined, async (key) => {
       if (key === 'HKLM\\SOFTWARE\\Policies') {
-        return ok('HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\StablyAI\r\n')
+        return ok('HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Yueban\r\n')
       }
-      if (key === 'HKLM\\SOFTWARE\\Policies\\StablyAI') {
-        return ok('HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\StablyAI\\Orca\r\n')
+      if (key === 'HKLM\\SOFTWARE\\Policies\\Yueban') {
+        return ok('HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Yueban\\IDE\r\n')
       }
       return fail()
     })
     expect(result.status).toBe('invalid')
   })
 
-  it('fails closed when StablyAI\\Orca key exists with no values', async () => {
+  it('fails closed when Yueban\\IDE key exists with no values', async () => {
     const result = await readWindowsManagedPolicy(undefined, async () =>
-      ok('HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\StablyAI\\Orca\r\n')
+      ok('HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Yueban\\IDE\r\n')
     )
     expect(result.status).toBe('invalid')
   })
@@ -207,7 +207,7 @@ describe('readWindowsManagedPolicy native fallback when reg.exe is blocked or sl
 
   it('still enforces a present policy through the native registry when reg.exe times out', async () => {
     const result = await readWindowsManagedPolicy(undefined, regExeSlow, (path) => {
-      expect(path).toBe('SOFTWARE\\Policies\\StablyAI\\Orca')
+      expect(path).toBe('SOFTWARE\\Policies\\Yueban\\IDE')
       return {
         RequireSignIn: { name: 'RequireSignIn', type: 4, value: 1 },
         AllowedOrgIds: { name: 'AllowedOrgIds', type: 7, value: ['org_acme'] },
@@ -259,14 +259,14 @@ describe('readWindowsManagedPolicy native fallback when reg.exe is blocked or sl
         if (key === 'HKLM\\SOFTWARE\\Policies') {
           return {
             code: 0,
-            stdout: 'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\StablyAI\r\n',
+            stdout: 'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Yueban\r\n',
             timedOut: false
           }
         }
-        if (key === 'HKLM\\SOFTWARE\\Policies\\StablyAI') {
+        if (key === 'HKLM\\SOFTWARE\\Policies\\Yueban') {
           return {
             code: 0,
-            stdout: 'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\StablyAI\\Other\r\n',
+            stdout: 'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Yueban\\Other\r\n',
             timedOut: false,
             outputTruncated: true
           }
@@ -282,7 +282,7 @@ describe('readWindowsManagedPolicy native fallback when reg.exe is blocked or sl
       async () => ({
         code: 0,
         stdout:
-          'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\StablyAI\\Orca\r\n    RequireSignIn    REG_DWORD    0x1\r\n',
+          'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Yueban\\IDE\r\n    RequireSignIn    REG_DWORD    0x1\r\n',
         timedOut: false,
         outputTruncated: true
       }),

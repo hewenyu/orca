@@ -6,7 +6,7 @@ import {
 } from '../../source-control/merged-review-membership-memo'
 import { codeHostReadExecutionScope } from '../../source-control/code-host-read-execution-scope'
 import { consumeGitLabPages } from '../requests/gitlab-paginated-list'
-import { readGlabViewer } from '../requests/gitlab-auth-and-rate-limit'
+import { readGlabViewer } from '../requests/gitlab-viewer'
 import { glabHostnameArgs, glabRepoExecOptions } from '../projects/gitlab-project-ref-resolution'
 import type { LocalGitExecOptions } from '../projects/gitlab-known-host-probe'
 import type { ProjectRef } from '../projects/project-ref-parser'

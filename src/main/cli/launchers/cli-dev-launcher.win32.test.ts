@@ -31,13 +31,13 @@ process.exit(exitCode)
         'utf8'
       )
 
-      const devLauncher = join(targetDir, 'orca-dev.cmd')
+      const devLauncher = join(targetDir, 'yueban-dev.cmd')
       await writeFile(
         devLauncher,
         buildWindowsDevLauncher(process.execPath, entry, targetDir),
         'utf8'
       )
-      const forwarder = join(root, 'orca.cmd')
+      const forwarder = join(root, 'yueban.cmd')
       await writeFile(forwarder, buildWindowsForwarder(devLauncher), 'utf8')
 
       const nodeOptions = '" & echo CMD_INJECTED_MARKER & " --require="C:\\a&b\\p.js" !USER! %TEMP%'

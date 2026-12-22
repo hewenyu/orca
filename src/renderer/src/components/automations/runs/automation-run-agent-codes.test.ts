@@ -9,7 +9,7 @@ import { automationRunErrorText } from './automation-run-error-copy'
 // A name with replacement tokens proves substitution is one literal pass.
 const agent = 'Codex $& {{agent}}'
 
-// The exact English hosts stored before the codes; skip coalescing keys on it.
+// Persisted failures and translated results must keep literal agent names intact.
 const SENT_ENGLISH: [AutomationAgentNamedFailureCode, string, string][] = [
   [
     'agentDidNotReceiveQueuedPrompt',
@@ -48,8 +48,8 @@ const SENT_ENGLISH: [AutomationAgentNamedFailureCode, string, string][] = [
   ],
   [
     'agentResultNotRecorded',
-    `Orca restarted before this run's result was recorded. Open ${agent}'s chat to see how it ended.`,
-    `Orca 在記錄此次執行的結果前已重新啟動。請開啟 ${agent} 的聊天，查看執行結果。`
+    `Yueban IDE restarted before this run's result was recorded. Open ${agent}'s chat to see how it ended.`,
+    `月伴 IDE 在記錄此次執行的結果前已重新啟動。請開啟 ${agent} 的聊天，查看執行結果。`
   ],
   [
     'agentNoResultWithin6h',
@@ -58,8 +58,8 @@ const SENT_ENGLISH: [AutomationAgentNamedFailureCode, string, string][] = [
   ],
   [
     'agentUnconfirmedAfterRestart',
-    `${agent} could not confirm this run after Orca restarted. Open its workspace before running again.`,
-    `Orca 重新啟動後，${agent} 無法確認此次執行。請先開啟其工作區，再重新執行。`
+    `${agent} could not confirm this run after Yueban IDE restarted. Open its workspace before running again.`,
+    `月伴 IDE 重新啟動後，${agent} 無法確認此次執行。請先開啟其工作區，再重新執行。`
   ],
   [
     'agentStoppedReporting',

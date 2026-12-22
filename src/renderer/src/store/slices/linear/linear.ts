@@ -33,24 +33,12 @@ export const createLinearSlice: StateCreator<AppState, [], [], LinearSlice> = (s
   ...deferAsyncActions(
     () => import('./linear-async-actions').then((m) => m.createLinearAsyncActions(set, get)),
     [
-      'testLinearConnection',
-      'connectLinear',
       'selectLinearWorkspace',
-      'disconnectLinear',
-      'disconnectLinearWorkspace',
       'fetchLinearProject',
       'fetchLinearCustomView',
       'listLinearCustomViewProjects'
     ],
     {
-      testLinearConnection: (error) => ({
-        ok: false,
-        error: error instanceof Error ? error.message : 'Test failed'
-      }),
-      connectLinear: (error) => ({
-        ok: false,
-        error: error instanceof Error ? error.message : 'Connection failed'
-      }),
       listLinearCustomViewProjects: (error, _viewId, workspaceId) =>
         collectionWithWorkspaceError(emptyLinearCollection(), workspaceId, error)
     }

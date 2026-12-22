@@ -8,7 +8,6 @@ import {
   resolveWorkerThreadEntryPath
 } from '../../../worker-threads/worker-thread-entry-path'
 import { listHostCodexRolloutHomeSources } from '../cleanup/codex-host-rollout-homes'
-import { getSystemCodexHomePath } from '../../configuration/homes/codex-home-paths'
 import type {
   CodexHistoryDiskUsageWorkerRequest,
   CodexHistoryDiskUsageWorkerResponse
@@ -25,7 +24,6 @@ const WORKER_TIMEOUT_MS = WALK_BUDGET_MS + 30_000
 const IDLE_TEARDOWN_MS = 30_000
 // A stopped worker stuck in a blocking call on a hung mount never exits; give up rather than wait.
 const RETIREMENT_WAIT_MS = 10_000
-const PREPARATION_WAIT_MS = 10_000
 // Each walk stats every rollout name; reopening the page within this window reuses the last one.
 const REUSE_MS = 5 * 60_000
 
@@ -88,23 +86,13 @@ function untilAbandoned<T>(
   return Promise.race([wait, abandoned])
 }
 
-// Neither can be cancelled, and a hung mount can stall both; shared runs keep abandoned reads from piling up.
-const listHomeSources =
-  sharedCappedTask<Awaited<ReturnType<typeof listHostCodexRolloutHomeSources>>>(PREPARATION_WAIT_MS)
 const previousWorkerExited = sharedCappedTask<void>(RETIREMENT_WAIT_MS)
 
 async function measure(
   settings: Pick<GlobalSettings, 'codexSessionSourceHome'>,
   signal: AbortSignal
 ): Promise<CodexHistoryDiskUsage> {
-  const listed = await untilAbandoned(
-    listHomeSources(() => listHostCodexRolloutHomeSources(settings)),
-    signal
-  )
-  if (!listed.ok) {
-    throw new Error('Codex homes could not be listed')
-  }
-  const { homes, accounts } = listed.value
+  const homes = listHostCodexRolloutHomeSources(settings)
   // A walk stopped by a release or deletion ends its worker; wait for it so this one can start.
   const exited = await untilAbandoned(
     previousWorkerExited(() => getQueue().retired()),
@@ -117,8 +105,6 @@ async function measure(
     (id) => ({
       id,
       homes,
-      accounts,
-      systemCodexHomePath: getSystemCodexHomePath(),
       budget: { maxEntries: MAX_ENTRIES, timeMs: WALK_BUDGET_MS }
     }),
     WORKER_TIMEOUT_MS,

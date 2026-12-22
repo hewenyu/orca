@@ -1,4 +1,3 @@
-import type { RuntimeAccountController } from '../../agent-session/environment/runtime-account-controller'
 import { applyRemoteViewerLaunchEnv } from './remote-viewer-launch-env'
 import type { SessionOptionValue } from '../../../../shared/native-chat/input/native-chat-session-options'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
@@ -145,26 +144,6 @@ export async function resolveAgentTerminalCreateOptions(
   return runtime ? { ...qoderLaunch, launchRuntime: runtime } : qoderLaunch
 }
 
-/** Desktop-selected account env overrides the launch plan; explicit caller env/accountEnv still wins. */
-export function withHostAccountLaunchEnv(
-  requested: Pick<TerminalCreateOptions, 'env' | 'accountEnv'>,
-  launch: TerminalCreateOptions,
-  accountEnv: Readonly<Record<string, string>>
-): TerminalCreateOptions {
-  if (Object.keys(accountEnv).length === 0) {
-    return launch
-  }
-  return {
-    ...launch,
-    env: {
-      ...launch.env,
-      ...accountEnv,
-      ...requested.env,
-      ...requested.accountEnv
-    }
-  }
-}
-
 async function buildRuntimeAgentTerminalStartupOptions(
   workspace: TerminalWorkspaceLaunchScope,
   opts: TerminalCreateOptions,
@@ -304,20 +283,9 @@ function resolveQoderLaunchCommand(
   })
 }
 
-export async function prepareHostAgentTerminalLaunch(
-  workspace: TerminalWorkspaceLaunchScope,
+export function prepareHostAgentTerminalLaunch(
   opts: TerminalCreateOptions,
-  resolvedLaunch: TerminalCreateOptions,
-  accounts: Pick<RuntimeAccountController, 'prepareHostAgentLaunch' | 'hostLaunchEnvFor'>
-): Promise<TerminalCreateOptions> {
-  // An SSH workspace's shell runs on that machine, where this distro's account paths mean nothing.
-  if (workspace.connectionId) {
-    return applyRemoteViewerLaunchEnv(resolvedLaunch, opts.terminalImageViewerSupported)
-  }
-  if (resolvedLaunch.launchAgent) {
-    await accounts.prepareHostAgentLaunch(resolvedLaunch.launchAgent)
-  }
-  const hostLaunchEnv = accounts.hostLaunchEnvFor(resolvedLaunch.launchAgent)
-  const launch = withHostAccountLaunchEnv(opts, resolvedLaunch, hostLaunchEnv)
-  return applyRemoteViewerLaunchEnv(launch, opts.terminalImageViewerSupported)
+  resolvedLaunch: TerminalCreateOptions
+): TerminalCreateOptions {
+  return applyRemoteViewerLaunchEnv(resolvedLaunch, opts.terminalImageViewerSupported)
 }

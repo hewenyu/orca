@@ -71,29 +71,29 @@ describe('skill linked from an external library', () => {
 
   it('links a newly detected agent to the shared link without writing through it', async () => {
     const { home, library } = await externallyLinkedHome(NEW_TEXT)
-    const input = serviceInput(home, { agents: ['claude', 'cursor'] })
+    const input = serviceInput(home, { agents: ['claude', 'antigravity'] })
     const plan = await previewBundledSkillInstall(input)
     expect(plan.skills[0].ops.map((op) => [op.path, op.kind, op.reason, op.linkTarget])).toEqual([
       [home.shared, 'keep', undefined, undefined],
       [home.claude, 'keep', undefined, undefined],
-      [home.cursor, 'link', undefined, home.shared]
+      [home.antigravity, 'link', undefined, home.shared]
     ])
     expect(bundledSkillInstallAction(plan)).toEqual({ kind: 'run' })
     await installBundledSkills(input, plan.planDigest)
-    expect(await snapshot(join(home.cursor, 'SKILL.md'))).toBe(`file:${NEW_TEXT}`)
+    expect(await snapshot(join(home.antigravity, 'SKILL.md'))).toBe(`file:${NEW_TEXT}`)
     expect(await snapshot(library)).toBe(`dir[SKILL.md]:${NEW_TEXT}`)
     const next = await previewBundledSkillInstall(input)
     expect(next.skills[0].ops.map((op) => [op.path, op.kind, op.reason])).toEqual([
       [home.shared, 'keep', undefined],
       [home.claude, 'keep', undefined],
-      [home.cursor, 'keep', undefined]
+      [home.antigravity, 'keep', undefined]
     ])
     expect(bundledSkillInstallAction(next)).toEqual({ kind: 'none' })
   })
 
   it("repairs Orca's agent link after the manager uninstalls the skill", async () => {
     const { home, library } = await externallyLinkedHome(NEW_TEXT)
-    const input = serviceInput(home, { agents: ['claude', 'cursor'] })
+    const input = serviceInput(home, { agents: ['claude', 'antigravity'] })
     await installBundledSkills(input, (await previewBundledSkillInstall(input)).planDigest)
     for (const path of [library, home.shared, home.claude]) {
       await rm(path, { recursive: true })
@@ -102,22 +102,22 @@ describe('skill linked from an external library', () => {
     expect(plan.skills[0].ops.map((op) => [op.path, op.kind, op.reason])).toEqual([
       [home.shared, 'write', undefined],
       [home.claude, 'link', undefined],
-      [home.cursor, 'keep', undefined]
+      [home.antigravity, 'keep', undefined]
     ])
     await installBundledSkills(input, plan.planDigest)
-    expect(await snapshot(join(home.cursor, 'SKILL.md'))).toBe(`file:${NEW_TEXT}`)
+    expect(await snapshot(join(home.antigravity, 'SKILL.md'))).toBe(`file:${NEW_TEXT}`)
     const next = await previewBundledSkillInstall(input)
     expect(next.skills[0].ops.map((op) => [op.path, op.kind])).toEqual([
       [home.shared, 'keep'],
       [home.claude, 'keep'],
-      [home.cursor, 'keep']
+      [home.antigravity, 'keep']
     ])
     expect(bundledSkillInstallAction(next)).toEqual({ kind: 'none' })
   })
 
   it("follows the manager's shared link to a new library folder", async () => {
     const { home, library } = await externallyLinkedHome(NEW_TEXT)
-    const input = serviceInput(home, { agents: ['claude', 'cursor'] })
+    const input = serviceInput(home, { agents: ['claude', 'antigravity'] })
     await installBundledSkills(input, (await previewBundledSkillInstall(input)).planDigest)
     const moved = join(home.root, 'library-2', 'test-skill')
     await writeCopy(moved, NEW_TEXT)
@@ -130,10 +130,10 @@ describe('skill linked from an external library', () => {
     expect(plan.skills[0].ops.map((op) => [op.path, op.kind, op.previous])).toEqual([
       [home.shared, 'keep', undefined],
       [home.claude, 'keep', undefined],
-      [home.cursor, 'keep', undefined]
+      [home.antigravity, 'keep', undefined]
     ])
     expect(bundledSkillInstallAction(plan)).toEqual({ kind: 'none' })
-    expect(await realpath(home.cursor)).toBe(await realpath(moved))
+    expect(await realpath(home.antigravity)).toBe(await realpath(moved))
   })
 
   it('updates only the installed copies, without adding a shared copy beside a linked agent', async () => {
@@ -142,13 +142,13 @@ describe('skill linked from an external library', () => {
     await writeCopy(library, NEW_TEXT)
     await mkdir(dirname(home.claude), { recursive: true })
     await linkDirectory(library, home.claude)
-    await writeCopy(home.cursor, OLD_TEXT)
+    await writeCopy(home.antigravity, OLD_TEXT)
     const plan = await previewBundledSkillInstall(
-      serviceInput(home, { agents: ['claude', 'cursor'], installedOnly: true })
+      serviceInput(home, { agents: ['claude', 'antigravity'], installedOnly: true })
     )
     expect(plan.skills[0].ops.map((op) => [op.path, op.kind])).toEqual([
       [home.claude, 'keep'],
-      [home.cursor, 'update']
+      [home.antigravity, 'update']
     ])
   })
 

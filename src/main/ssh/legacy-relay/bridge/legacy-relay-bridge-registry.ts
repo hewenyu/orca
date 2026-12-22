@@ -13,9 +13,7 @@ import type { SshPendingPtyKill } from '../../../../shared/remote-runtime/ssh/ss
 import type { SshRemotePtyLease } from '../../../../shared/remote-runtime/ssh/ssh-types'
 import type { SshConnection } from '../../connection/ssh-connection'
 import { waitForSentinel } from '../handshake/ssh-relay-sentinel'
-import type { OrcaRuntimeService } from '../../../runtime/orca-runtime'
 import { LegacyRelayClient } from './legacy-relay-client'
-import { createLegacyRelayCliServer } from '../cli/legacy-relay-cli-server'
 import { listLegacyRelayEndpoints, posixEndpointExited } from '../endpoints/lazy-relay-endpoints'
 import { LegacyRelayTargetBridge } from './legacy-relay-target-bridge'
 import { LegacyRelayHiddenOutput } from './legacy-relay-hidden-output'
@@ -53,12 +51,6 @@ export type LegacyRelayBridgeHost = {
   onReplay: (ptyId: string, replay: string) => void
   onExit: (ptyId: string, code: number) => void
   report: (targetId: string, phase: ReportPhase, terminals: number) => void
-  /** Absent: relay-era `orca` commands are refused, as before this host served them. */
-  remoteCli?: {
-    runtime: () => OrcaRuntimeService | null
-    /** The per-host browser-control switch (DESKTOP_BROWSER_BRIDGE_SETTING_LABEL). */
-    allowed: (targetId: string) => boolean
-  }
 }
 
 let host: LegacyRelayBridgeHost | null = null
@@ -113,15 +105,6 @@ function bridgeFor(targetId: string): LegacyRelayTargetBridge | null {
     return conn
   }
   const channels = legacyRelayChannels.for(targetId, () => installed.connection(targetId))
-  const remoteCli = installed.remoteCli
-  const cliServer = remoteCli
-    ? createLegacyRelayCliServer({
-        targetId,
-        runtime: remoteCli.runtime,
-        remoteCliControl: () => remoteCli.allowed(targetId),
-        livePane: (paneKey) => bridge.livePaneForKey(paneKey)
-      })
-    : undefined
   const bridge: LegacyRelayTargetBridge = new LegacyRelayTargetBridge({
     targetId,
     leases: () => installed.leases(targetId),
@@ -135,7 +118,6 @@ function bridgeFor(targetId: string): LegacyRelayTargetBridge | null {
       LegacyRelayClient.open({
         clientInstanceId,
         resume,
-        cliServer,
         openTransport: async () =>
           waitForSentinel(
             await channels.open(endpoint.connectCommand ?? '', {

@@ -77,7 +77,6 @@ allowBuilds:
   '@parcel/watcher': true
   '@swc/core': false
   '@vscode/windows-process-tree': false
-  agent-browser: false
   bun: true
   cpu-features: true
   electron-winstaller: false
@@ -113,12 +112,6 @@ packageExtensions:
   electron-vite:
     peerDependencies:
       electron: '*'
-  electron-updater:
-    peerDependencies:
-      electron: '*'
-    peerDependenciesMeta:
-      electron:
-        optional: true
   playwright-core:
     peerDependencies:
       electron: '*'
@@ -179,10 +172,6 @@ patchedDependencies:
   '@radix-ui/react-menu@2.1.24': config/patches/@radix-ui__react-menu@2.1.24.patch
   serve-sim@0.1.50: config/patches/serve-sim@0.1.50.patch
   ssh2@1.17.0: config/patches/ssh2@1.17.0.patch
-  electron-updater@6.8.12: config/patches/electron-updater@6.8.12.patch
   tar@8.0.2: config/patches/tar@8.0.2.patch
   marked@17.0.6: config/patches/marked@17.0.6.patch
   micromark-core-commonmark@2.0.3: config/patches/micromark-core-commonmark@2.0.3.patch
-permissions:
-  agent-browser:
-    skills: false

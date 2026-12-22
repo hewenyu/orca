@@ -1,4 +1,3 @@
-import { agentCliAutoUpdate } from './runtime-agent-cli-auto-update'
 import { HEADLESS_RUNTIME_WINDOW_ID } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import * as teammate from '../../bots/team-share/teammate-view-caller'
 import { collectLocalSavedStructuredAgentSessionIds } from '../agent-session/lifecycle/saved-structured-agent-session-restoration'
@@ -16,7 +15,7 @@ import type { ProjectExecutionRuntimeResolution } from '../../../shared/executio
 import { OrcaRuntimeWithBotSessionHost } from '../orca-runtime-bot-session-host'
 
 import type { RuntimeStore } from './runtime-store-contract'
-import { installGitHubProjectAccounts } from '../../github/accounts/github-project-account'
+import { registerPRPolicyRepositories } from '../../github/client/lookup/pr-policy-repositories'
 import type { WorkspaceSleepPlatform } from '../workspaces/sleep/workspace-sleep-platform'
 import type { StatsCollector } from '../../stats/collector'
 
@@ -98,7 +97,6 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
   declare protected readonly resolveCodexStructuredLaunchHomeFn: HostServices['resolveCodexStructuredLaunchHomeFn']
   declare protected readonly prepareCodexCatalogProbeHomeFn: HostServices['prepareCodexCatalogProbeHomeFn']
   declare protected readonly agentSessionClaimSigner: HostServices['agentSessionClaimSigner']
-  readonly agentCliAutoUpdate = agentCliAutoUpdate
   declare protected readonly store: IdentityState['store']
   declare protected readonly clientSettings: IdentityState['clientSettings']
   declare protected readonly automation: IdentityState['automation']
@@ -140,7 +138,7 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
   ) {
     super()
     this.store = store
-    installGitHubProjectAccounts(store, () => this.resolvedWorktrees.peek()?.worktrees ?? [])
+    registerPRPolicyRepositories(store)
     this.legacyStructuredSessionTabIds =
       deps?.legacyStructuredSessionTabIds ?? collectLocalSavedStructuredAgentSessionIds(store)
     this.machineName.start()
@@ -193,7 +191,7 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
       nativeChatDraftResolutions: this.nativeChatDraftResolutions,
       subscriptions: this.subscriptions,
       mobileNotifications: this.mobileNotifications,
-      accounts: this.accounts,
+      agentEnvironment: this.agentEnvironment,
       mobileSpeechOwners: this.mobileSpeechOwners,
       browserDrivers: this.browserDrivers,
       messageWaiters: this.messageWaiters
@@ -215,7 +213,7 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
       showManagedWorktree: (selector) => this.showManagedWorktree(selector),
       resolveProjectRuntimeForWorktree: (worktreeId) =>
         this.resolveProjectRuntimeForWorktree(worktreeId),
-      getClaudeConfigDirectory: (target) => this.accounts.getClaudeConfigDirectory(target),
+      getClaudeConfigDirectory: () => null,
       skillTransactionRecovery: (deps?.skillTransactionRecovery ?? Promise.resolve()).catch(
         (error) => {
           console.warn('[skills] startup transaction recovery failed:', error)
@@ -227,10 +225,6 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
     this.clientSettings = new RuntimeClientSettingsController(
       store,
       () => this.notifyReposChanged(),
-      {
-        artifacts: () => this.artifacts.hasService(),
-        skills: () => this.skillCommands.hasSkillCloudService()
-      },
       () => this.authoritativeWindowId === HEADLESS_RUNTIME_WINDOW_ID
     )
     this.automation = new RuntimeAutomationController(store, {

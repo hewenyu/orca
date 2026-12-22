@@ -108,7 +108,7 @@ function noticeText(
     return {
       title: translate(
         'wslMove.orchestrator.autoMovedNotice',
-        'Orca moved your {{distro}} projects to its WSL host while you were away.',
+        'Yueban IDE moved your {{distro}} projects to its WSL host while you were away.',
         { distro }
       ),
       description: skipped ? `${moved} ${skipped}` : moved
@@ -132,7 +132,7 @@ function noticeText(
   return {
     title: translate(
       'wslMove.orchestrator.autoStoppedNotice',
-      'Orca stopped moving your {{distro}} projects on its own.',
+      'Yueban IDE stopped moving your {{distro}} projects on its own.',
       { distro }
     ),
     description:

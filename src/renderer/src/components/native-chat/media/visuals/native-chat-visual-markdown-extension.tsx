@@ -6,9 +6,7 @@ import {
   NATIVE_CHAT_VISUAL_DIRECTIVE_MARKER,
   isNativeChatVisualFileName
 } from '../../../../../../shared/native-chat/visuals/native-chat-visual-directive'
-import { WEBHOOK_HOOK_ID_PATTERN } from '../../../../../../shared/connector-webhook-contract'
 import { NativeChatInlineVisual } from './NativeChatInlineVisual'
-import { NativeChatWebhookCard } from '../../NativeChatWebhookCard'
 import type { NativeChatVisualOwner } from './native-chat-visual-owner'
 import { useNativeChatVisualOwner } from './native-chat-visual-owner'
 import {
@@ -43,15 +41,8 @@ function createVisualExtension(
   nonce: string
 ): CommentMarkdownExtension {
   function VisualPlaceholder({ node: _node, ...props }: DivProps): React.JSX.Element {
-    const { nonce: placeholderNonce, file, title, hook } = placeholderAttributes(props)
+    const { nonce: placeholderNonce, file, title } = placeholderAttributes(props)
     // Only the parser's own placeholders carry this message's nonce; the fields are re-checked anyway.
-    if (
-      placeholderNonce === nonce &&
-      typeof hook === 'string' &&
-      WEBHOOK_HOOK_ID_PATTERN.test(hook)
-    ) {
-      return <NativeChatWebhookCard owner={owner} hookId={hook} />
-    }
     if (
       placeholderNonce !== nonce ||
       typeof file !== 'string' ||

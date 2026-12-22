@@ -57,7 +57,7 @@ export class DirectorWorkspace {
       block(
         workspace.session,
         run,
-        'Orca restarted. Continue with the director to inspect any unfinished work.'
+        'Yueban IDE restarted. Continue with the director to inspect any unfinished work.'
       )
       await workspace.persist()
     }

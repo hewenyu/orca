@@ -21,7 +21,6 @@ import {
   ActiveSettingsSectionProvider
 } from '../section-layout/SettingsSection'
 import { SettingsContentScrollElementProvider } from './settings-content-scroll-element'
-import { useSettingsSetupGuideProgress } from '../setup-guide/settings-setup-guide-progress'
 import { SettingsSidebar } from '../navigation/SettingsSidebar'
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
@@ -33,7 +32,6 @@ import {
   LazyActiveSettingsSections,
   preloadSettingsSectionGroup
 } from './settings-lazy-section-groups'
-import { botIdFromSettingsSectionId, isBotsSettingsSection } from '../bots/bot-settings-section-ids'
 import {
   SettingsHostScopePicker,
   shouldShowSettingsHostScopePicker
@@ -61,10 +59,7 @@ export function renderSettingsLoading(
 
 function renderSettingsHeaderHostPicker(context: SettingsRenderContext): React.ReactNode {
   const { model, view } = context
-  if (
-    isBotsSettingsSection(model.activeSectionId) ||
-    model.activeSectionId === PROJECT_SETTINGS_SECTION_ID
-  ) {
+  if (model.activeSectionId === PROJECT_SETTINGS_SECTION_ID) {
     return null
   }
   const showMultiHostContext =
@@ -139,7 +134,6 @@ function SettingsNavigation({
   context: SettingsRenderContext
   browseLabel: string
 }): React.JSX.Element {
-  const setupGuideProgress = useSettingsSetupGuideProgress()
   const { model, interactions, navigation, actions, view } = context
   const { compact, navigationOpen, setNavigationOpen, browseButtonRef, searchInputRef } =
     interactions
@@ -152,7 +146,6 @@ function SettingsNavigation({
   const sidebar = (
     <SettingsSidebar
       settings={model.settings}
-      setupGuideProgress={setupGuideProgress}
       activeSectionId={model.activeSectionId}
       activeCheckout={view.activeCheckout}
       revealRequestTick={model.pendingNavRequestTick}
@@ -265,12 +258,9 @@ export function renderSettingsPage(
               : undefined
           }
           title={
-            // A bot's page is under Bots; its view draws its own crumb below.
-            (botIdFromSettingsSectionId(model.activeSectionId) !== null
-              ? t('settings.bots.title', 'Bots')
-              : (view.activePageRow?.title ??
-                navigation.navSections.find((section) => section.id === model.activeSectionId)
-                  ?.title)) ?? t('settings.breadcrumb.settings', 'Settings')
+            view.activePageRow?.title ??
+            navigation.navSections.find((section) => section.id === model.activeSectionId)?.title ??
+            t('settings.breadcrumb.settings', 'Settings')
           }
           subPageTitle={
             model.settingsSearchQuery.trim()

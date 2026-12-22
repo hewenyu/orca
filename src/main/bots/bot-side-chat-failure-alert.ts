@@ -251,10 +251,7 @@ export async function alertBotSideChatFailure(
       target: ReturnType<typeof botHomeOfChat>,
       home: string
     ): Promise<string | null> => {
-      if (
-        (await host.readUsageLimitContinue(failure.sessionId))?.state === 'scheduled' ||
-        !(await isEligibleLatestFailure(runtime, host, failure))
-      ) {
+      if (!(await isEligibleLatestFailure(runtime, host, failure))) {
         return null
       }
       const liveBot = runtime.bots.list().find((entry) => entry.id === currentBot.id)

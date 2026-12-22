@@ -3,6 +3,8 @@ import {
   type DocPreviewFailure
 } from '../../../shared/document-preview/doc-preview-scheme'
 
+import { docPreviewGrantOwner } from './doc-preview-grant-owners'
+
 type DocPreviewFailureSink = {
   send: (channel: string, payload: DocPreviewFailure) => void
   isDestroyed?: () => boolean
@@ -16,7 +18,7 @@ export function setDocPreviewFailureSink(sink: DocPreviewFailureSink | null): vo
 
 // The shell cannot inspect guest HTTP status; push failures so it can replace the rendered error body.
 export function publishDocPreviewFailure(failure: DocPreviewFailure): void {
-  const sink = failureSink
+  const sink = docPreviewGrantOwner(failure.grantId) ?? failureSink
   // Reads can outlive their window; a destroyed sink must not break the protocol handler.
   if (!sink || sink.isDestroyed?.()) {
     return

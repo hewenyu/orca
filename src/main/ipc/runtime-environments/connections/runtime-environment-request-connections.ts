@@ -34,8 +34,6 @@ import {
 import { noteRuntimeEnvironmentSharedControlContact } from '../status/runtime-environment-contact-loss'
 import { declareWslHostClient } from '../../../wsl/host-lifecycle/wsl-host-client-declaration'
 import { onWslHostIdleStopCleared } from '../../../wsl/host-lifecycle/wsl-host-idle-stop'
-import { declarePairedDesktopAccount } from './paired-desktop-account-declaration'
-import { notifyDesktopBrowserBridgeSharedControlReady } from '../../browser/desktop-browser-bridge-reconcile'
 import * as relayLink from './runtime-environment-relay-link'
 import { noteOneLinkHostCapabilities } from './runtime-environment-one-link'
 import { noteRemoteRuntimeConnectionReady } from './runtime-environment-connection-ready'
@@ -214,17 +212,6 @@ export function closeRemoteRuntimeSharedControlConnection(environmentId: string)
   cached?.connection.close()
 }
 
-/** This desktop signed in, out or switched: every paired host it holds open hears the new account. */
-export function redeclarePairedDesktopAccounts(): void {
-  for (const { connection } of sharedControlConnections.values()) {
-    if (connection.getDiagnostics().state === 'ready') {
-      declarePairedDesktopAccount((method, params, timeoutMs) =>
-        connection.request(method, params, timeoutMs)
-      )
-    }
-  }
-}
-
 export function getRemoteRuntimeSharedControlDiagnostics(
   environmentId: string
 ): RemoteRuntimeSharedConnectionDiagnostics | null {
@@ -278,13 +265,9 @@ function getSharedControlConnection(
         appHeartbeat: {},
         // Ready for one link; a direct host uses it once its status lists binary channels.
         ...relayLink.controlLinkOptions(environmentId, pairedConnection),
-        // R39: every ready socket, including after a reconnect, re-declares this installation, and
-        // the Orca account it is signed in to.
         onReady: async () => {
           const request = (method: string, params: unknown, timeoutMs: number) =>
             connection.request(method, params, timeoutMs)
-          declarePairedDesktopAccount(request)
-          notifyDesktopBrowserBridgeSharedControlReady(environmentId)
           noteRemoteRuntimeConnectionReady(environmentId)
           await declareWslHostClient(environmentId, request)
         },

@@ -1,4 +1,3 @@
-import type { ClaudeStatusLineRateLimits } from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
 import type { StructuredAgentSessionChildWorkProducer } from '../../native-chat/agent-session-wire/observations/structured-agent-session-subagent-rows'
 import type { ClaudeStartupOutcome } from './startup/claude-structured-startup-outcome'
 import type {
@@ -33,7 +32,6 @@ import type { ClaudeInitializeFacts } from './startup/claude-structured-session-
 
 import type { ClaudeStructuredSessionEvent } from './lifecycle/claude-structured-session-event'
 import type { ClaudePromptSuggestionPause } from './claude-prompt-suggestion-pause'
-import type { ClaudeMcpSkills } from './mcp-skills/claude-mcp-skills'
 
 import type {
   ClaudeDispatchWaiter,
@@ -57,10 +55,6 @@ export type ClaudeStructuredSessionAdapterDeps = {
   resolveLaunch: (input: StructuredLaunchRequest) => Promise<ClaudeStructuredLaunch>
   resolveLaunchEnv?: () => Promise<Record<string, string>> | Record<string, string>
   onEvent?: (event: ClaudeStructuredSessionEvent) => void
-  bindAccountRateLimits?: (
-    home: string,
-    accountId: string
-  ) => ((event: ClaudeStatusLineRateLimits) => void) | undefined
   /** The user renamed the session with Claude's own command; delivered after the frame's journaling. */
   onUserRenamed?: (sessionId: string, name: string) => void
   /** Direct settlement path for provider-proven late dispatch outcomes. */
@@ -193,7 +187,6 @@ export type ClaudeSession = {
   childWork: ClaudeChildWorkDecoder
   /** Commands seeded by init and updated by later init or commands_changed frames. */
   commands: ClaudeSlashCommandCatalog
-  mcpSkills?: ClaudeMcpSkills
   /** Monotonic fence advanced when a dispatch starts, including unresolved dispatches. */
   dispatchSequence: number
   /** Fences overlapping option writes so a late completion cannot restore stale state. */

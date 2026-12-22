@@ -2,7 +2,6 @@ import { forgetNativeChatPrompt } from '../../../telemetry/native-chat-prompt-su
 import type { RestartAccountCheck } from '../providers/structured-agent-session-adapter'
 import { settleRestartSelection } from '../delivery/structured-agent-session-input-readiness'
 import { RestartContinuationSupersededError } from '../recovery/structured-agent-session-restart-continuation'
-import { captureRestartAccount } from '../../../antigravity/agy-restart-selection'
 import { STRUCTURED_AGENT_SESSION_RESTART_CONTINUATION_CALLER } from '../recovery/structured-agent-session-restart-resume-wiring'
 import type { AgentSessionJournal } from '../../agent-session-journal/journal-store'
 import { agentJournalSubmissionKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
@@ -221,6 +220,10 @@ export function forgetUnadmittedSend(
   settleRestartSelection(context.sessions.get(ctx.sessionId), id)
 }
 
+// A local CLI session never has an app-managed login. Don't replay an old turn on a
+// kept process whose previous login is unknown or belongs to a retired profile.
+const localRestart: RestartAccountCheck = (key, apiKey) => key === undefined && !apiKey
+
 export async function beforeSend(
   context: StructuredAgentSessionMutationContext,
   record: AgentSessionRecord | null,
@@ -242,7 +245,7 @@ export async function beforeSend(
     record?.provider === 'antigravity'
       ? context.sessions.get(record.sessionId)
       : undefined
-  const current = session && (params.restartAccount ?? captureRestartAccount())
+  const current = session && (params.restartAccount ?? localRestart)
   if (session?.restartSelection) {
     const { messageId, cardId } = session.restartSelection
     const card = await session.journal.queuedMessages.get(cardId ?? messageId)

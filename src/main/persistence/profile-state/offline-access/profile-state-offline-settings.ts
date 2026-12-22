@@ -197,7 +197,7 @@ export function updateAgentHookSettingsInProfileState(
 export function assertOfflineProfileStateMutationRuntime(): void {
   if (!isProfileStateSqliteAvailable()) {
     throw new Error(
-      'Changing agent hooks offline requires the bundled Orca CLI. Run that launcher, or start Orca and retry this command.'
+      'Changing agent hooks offline requires the bundled Yueban CLI. Run that launcher, or start Yueban IDE and retry this command.'
     )
   }
 }
@@ -259,7 +259,7 @@ function readAgentHookSettingsFromJson(dataFile: string): AgentHookSettings {
 function readAgentHookSettingsFromSettingsValue(value: unknown): AgentHookSettings {
   const settings = isRecord(value) ? value : {}
   return {
-    agentStatusHooksEnabled: settings.agentStatusHooksEnabled !== false,
+    agentStatusHooksEnabled: settings.agentStatusHooksEnabled === true,
     disabledTuiAgents: normalizeDisabledTuiAgents(settings.disabledTuiAgents)
   }
 }

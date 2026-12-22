@@ -17,18 +17,9 @@ const METHOD_NOT_FOUND = -32601
 // Longer than the relay's 30s owner grace, which a different client clamps to 250ms on asking.
 const OWNER_RETRY_BUDGET_MS = 35_000
 
-export const REMOTE_CLI_UNAVAILABLE =
-  'This terminal was started by an older version of Orca, so orca commands are unavailable ' +
-  'in it. Run them in a new terminal on this host.'
+export const REMOTE_CLI_UNAVAILABLE = 'Remote CLI forwarding is unavailable in Yueban IDE.'
 
 export type LegacyRelayOwnerClaim = { ownerGeneration: number; ownerLease: string }
-
-/** Serves the `orca` commands run inside the old relay's terminals; params are the host's. */
-export type LegacyRelayCliServer = {
-  /** `signal` aborts when this client's connection closes, so a waiting check stops with it. */
-  cli: (params: Record<string, unknown>, signal: AbortSignal) => Promise<unknown>
-  postOutput: (params: Record<string, unknown>, signal: AbortSignal) => Promise<unknown>
-}
 
 type LegacyRelayClientOptions = {
   clientInstanceId: string
@@ -38,8 +29,6 @@ type LegacyRelayClientOptions = {
   openTransport: () => Promise<MultiplexerTransport>
   /** Test seam for the owner-claim retry wait. */
   sleep?: (ms: number) => Promise<void>
-  /** Absent: every relay-era `orca` command is refused with REMOTE_CLI_UNAVAILABLE. */
-  cliServer?: LegacyRelayCliServer
 }
 
 /** Another client holds this relay's terminals while attached; never displaced. */
@@ -136,25 +125,13 @@ export class LegacyRelayClient {
   private constructor(
     private readonly mux: SshChannelMultiplexer,
     /** Null for a relay that predates owner claims (it serves any client). */
-    readonly ownerClaim: LegacyRelayOwnerClaim | null,
-    cliServer: LegacyRelayCliServer | undefined
+    readonly ownerClaim: LegacyRelayOwnerClaim | null
   ) {
     mux.onNotification((method, params) => this.route(method, params))
-    // The old relay forwards `orca` commands run inside its terminals to its attached client;
-    // without a server this says why instead of "Method not found".
-    const closed = new AbortController()
-    mux.onRequest('orca.cli', (params) =>
-      cliServer
-        ? cliServer.cli(params, closed.signal)
-        : Promise.reject(new Error(REMOTE_CLI_UNAVAILABLE))
-    )
-    mux.onRequest('orca.cli.postOutput', (params) =>
-      cliServer
-        ? cliServer.postOutput(params, closed.signal)
-        : Promise.reject(new Error(REMOTE_CLI_UNAVAILABLE))
-    )
+    const unavailable = () => Promise.reject(new Error(REMOTE_CLI_UNAVAILABLE))
+    mux.onRequest('orca.cli', unavailable)
+    mux.onRequest('orca.cli.postOutput', unavailable)
     mux.onDispose(() => {
-      closed.abort()
       this.closeListeners.forEach((listener) => listener())
     })
   }
@@ -163,7 +140,7 @@ export class LegacyRelayClient {
     const mux = new SshChannelMultiplexer(await options.openTransport())
     try {
       const claim = await claimOwner(mux, options)
-      return new LegacyRelayClient(mux, claim, options.cliServer)
+      return new LegacyRelayClient(mux, claim)
     } catch (error) {
       mux.dispose()
       throw error

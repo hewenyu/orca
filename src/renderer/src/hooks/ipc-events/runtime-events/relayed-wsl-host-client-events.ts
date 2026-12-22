@@ -56,7 +56,6 @@ export function catchUpHostAfterGap(
 ): void {
   requestProjectRefresh(environmentId)
   emitPairedBotsStreamCameBack(environmentId)
-  useAppStore.getState().recheckAgentCliUpdates({ kind: 'environment', environmentId })
 }
 
 /** A followed stream's first `ready`, and its close, which ends it. An error does not: a stream

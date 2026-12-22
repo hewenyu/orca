@@ -96,15 +96,11 @@ export function useStructuredAgentSessionOptionState(args: {
             sessionId: acceptedSupport.sessionId,
             commands: acceptedSupport.result.conversationCommands,
             compactInstructions: acceptedSupport.result.compactInstructions === true,
-            accountUsage: acceptedSupport.result.accountUsage,
             threadGoal: acceptedSupport.result.threadGoal,
             reportedThreadGoal: acceptedSupport.result.reportedThreadGoal,
             contextUsage: acceptedSupport.result.contextUsage,
             acceptsImages: acceptedSupport.result.acceptsImages,
             steering: acceptedSupport.result.steering,
-            canSwitchAccount: acceptedSupport.result.canSwitchAccount === true,
-            canSwitchAntigravityAccount:
-              acceptedSupport.result.canSwitchAntigravityAccount === true,
             rewind: acceptedSupport.result.rewind ?? {
               supported: false as const,
               reason: 'unsupported' as const
@@ -271,9 +267,7 @@ export function useStructuredAgentSessionOptionState(args: {
     takesSendOptions,
     conversationSupport: support,
     sessionSupport: {
-      acceptsImages: support?.acceptsImages,
-      canSwitchAccount: support?.canSwitchAccount,
-      canSwitchAntigravityAccount: support?.canSwitchAntigravityAccount
+      acceptsImages: support?.acceptsImages
     },
     rereadOptions,
     receiveCatalog,

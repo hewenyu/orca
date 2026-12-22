@@ -33,7 +33,6 @@ function BranchReusePreview({
         onSmartGitHubItemSelect={() => {}}
         onSmartGitLabItemSelect={() => {}}
         onSmartBranchSelect={() => {}}
-        onSmartLinearIssueSelect={() => {}}
         smartNameSelection={buildWorkspaceSourceSelection({ linkedWorkItem: null, baseBranch })}
         onClearSmartNameSelection={() => {}}
         selectedRepoRequiresConnection={false}

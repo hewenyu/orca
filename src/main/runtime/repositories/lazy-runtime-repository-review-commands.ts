@@ -28,9 +28,6 @@ export type GitHubRepositoryQueryCommandName =
   | 'getRepoIssueSource'
   | 'listRepoLabels'
   | 'listRepoAssignableUsers'
-  | 'getGitHubRateLimit'
-  | 'listGitHubBindableAccounts'
-  | 'validateGitHubAccountBinding'
 
 export type RuntimeHostedReviewSurface = Pick<RuntimeHostedReviewCommands, HostedReviewCommandName>
 export type RuntimeGitHubRepositoryQuerySurface = Pick<
@@ -136,15 +133,6 @@ export class LazyRuntimeGitHubRepositoryQueryCommands implements RuntimeGitHubRe
   listRepoAssignableUsers: RuntimeGitHubRepositoryQuerySurface['listRepoAssignableUsers'] = async (
     ...args
   ) => (await this.load()).listRepoAssignableUsers(...args)
-
-  getGitHubRateLimit: RuntimeGitHubRepositoryQuerySurface['getGitHubRateLimit'] = async (...args) =>
-    (await this.load()).getGitHubRateLimit(...args)
-
-  listGitHubBindableAccounts: RuntimeGitHubRepositoryQuerySurface['listGitHubBindableAccounts'] =
-    async (...args) => (await this.load()).listGitHubBindableAccounts(...args)
-
-  validateGitHubAccountBinding: RuntimeGitHubRepositoryQuerySurface['validateGitHubAccountBinding'] =
-    async (...args) => (await this.load()).validateGitHubAccountBinding(...args)
 }
 
 type LazyRepositoryHooksCommandsDeps<TRepo extends WorkspaceHookOwner> = {

@@ -148,11 +148,6 @@ export function AutomationsPageSurface({
     ? automationRowHostLabel(selectedRow, store.repoForRow(selectedRow), presentation.hostLabelById)
     : ''
   const selectedRecoveryHost = destination.rowRecoveryHost(selectedRow?.key ?? null)
-  const canSignIn =
-    selectedRecoveryHost !== null &&
-    (selectedRecoveryHost.stableRef.selector.kind === 'ssh' ||
-      selectedRecoveryHost.stableRef.authority.kind === 'runtime')
-
   const pendingNavigation = store.pendingAutomationRunNavigation
   const renderPage = (): React.ReactNode => {
     // Why: Back/Forward to an automation resolves through pending navigation; until it lands,
@@ -267,9 +262,6 @@ export function AutomationsPageSurface({
             )
           }
           onOpenWorkspace={() => openRunWorkspace(selectedAutomationRunPage)}
-          onSignIn={
-            canSignIn ? () => hostCatalog.recover('reconnect', selectedRecoveryHost) : undefined
-          }
           onReviewSetup={(content) =>
             runSelectedRowAction((row) => managementActions.reviewSkippedSetup(row, content))
           }

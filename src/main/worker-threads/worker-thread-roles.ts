@@ -1,12 +1,11 @@
 /** Thread names: crash reports and native samples show these instead of "WorkerThread". */
 export type WorkerThreadRole =
   | 'orca-agent-identity'
+  | 'yueban-agy-history'
   | 'orca-imessage'
   | 'orca-bots-db'
   | 'orca-child-process-spawner'
-  | 'orca-claude-profile-setup'
   | 'orca-claude-rewind-transcript'
-  | 'orca-codex-account-copies'
   | 'orca-codex-history-disk-usage'
   | 'orca-codex-project-trust'
   | 'orca-codex-rollout-references'

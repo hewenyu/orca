@@ -40,7 +40,7 @@ function createHeadlessSettingsHarness() {
     },
     runDurableMutation: vi.fn()
   }
-  const controller = new RuntimeClientSettingsController(store, undefined, undefined, () => true)
+  const controller = new RuntimeClientSettingsController(store, undefined, () => true)
   return { store, controller }
 }
 

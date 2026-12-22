@@ -8,11 +8,6 @@ import { getDefaultSettings, getDefaultUIState } from '../../shared/orca-profile
 import type { PersistedUIState } from '../../shared/orca-profiles/persisted-ui-state-types'
 import { MAIN_WINDOW_KEY } from '../../shared/window-ownership/window-claims'
 import type { Store } from '../persistence/loading-store/store'
-import type {
-  GatedUsageProvider,
-  ProviderUsagePolicy,
-  ProviderUsagePolicyContext
-} from '../rate-limits/service/service-types'
 
 type FakeDisplay = Pick<Display, 'id' | 'bounds' | 'workArea' | 'scaleFactor'>
 type IpcHandler = (event: { sender: FakeWebContents }, ...args: unknown[]) => unknown
@@ -56,29 +51,18 @@ vi.mock('electron', () => ({
   }
 }))
 
-// Guests exist only once the browser hub has loaded.
-vi.mock('../browser/hub/browser-hub-loader', async () => {
-  const { browserSiteDisplayController } =
-    await import('../browser/site-settings/display/browser-site-display-controller')
-  return { getLoadedBrowserHub: () => ({ browserSiteDisplayController }) }
-})
-
 vi.mock('../menu/app-menu-rebuild-scheduler', () => ({
   scheduleRebuildAppMenu: () => {
     mocks.rebuildAppMenuCalls += 1
   }
 }))
 
-import { browserSiteDisplayController } from '../browser/site-settings/display/browser-site-display-controller'
-import { configureBrowserSiteDisplayStore } from '../browser/site-settings/display/browser-site-display-store'
-import { installStatusBarUsagePolicySync } from '../providers/accounts/provider-account-services'
 import {
   registerAppWindow,
   resetAppWindowRegistryForTests,
   type AppWindowKind
 } from '../window/app-window-registry'
 import { AppWindowListCoordinator } from '../window/window-list/app-window-list-coordinator'
-import { createDesktopStatusBarVisibilitySource } from '../window/window-list/window-status-bar-visibility'
 import {
   resolveInitialSecondaryWindowChromeUI,
   SECONDARY_WINDOW_WIDE_RIGHT_SIDEBAR_MIN_WIDTH
@@ -479,69 +463,6 @@ describe('multi-window per-window UI state isolation and restore', () => {
     coordinator.dispose()
   })
 
-  it('keeps provider usage polling active while any status-bar-capable window shows the status bar', async () => {
-    const store = createFakeStore({ statusBarVisible: true, statusBarItems: ['deepseek'] })
-    const coordinator = new AppWindowListCoordinator({ saveDebounceMs: 10 })
-    await coordinator.initialize(profileDir)
-    registerUIHandlers(store, { windowUIStore: coordinator.ui })
-
-    let policyResolver:
-      | ((provider: GatedUsageProvider, context: ProviderUsagePolicyContext) => ProviderUsagePolicy)
-      | null = null
-    const reconcileProviderUsage = vi.fn()
-    const unsubscribeSync = installStatusBarUsagePolicySync(
-      store,
-      {
-        setProviderUsagePolicyResolver: (resolver) => {
-          policyResolver = resolver
-        },
-        reconcileProviderUsage
-      },
-      createDesktopStatusBarVisibilitySource(coordinator.ui)
-    )
-
-    const evalDeepSeekPolicy = (): ProviderUsagePolicy => {
-      if (!policyResolver) {
-        throw new Error('Missing policy resolver')
-      }
-      return policyResolver('deepseek', { hasPairedViewer: false })
-    }
-
-    const mainWin = openRegisteredWindow('main', MAIN_WINDOW_KEY)
-    const projWin = openRegisteredWindow('project', 'proj-usage')
-    invokeGetUI(mainWin)
-    invokeGetUI(projWin)
-    reconcileProviderUsage.mockClear()
-
-    // Main hides its status bar while project window still shows it -> polling must stay enabled.
-    invokeSetUI(mainWin, { statusBarVisible: false })
-    expect(evalDeepSeekPolicy()).toBe('enabled')
-    expect(reconcileProviderUsage).not.toHaveBeenCalled()
-
-    // Project window hides its status bar -> no window shows it, polling disables.
-    invokeSetUI(projWin, { statusBarVisible: false })
-    expect(evalDeepSeekPolicy()).toBe('disabled')
-    expect(reconcileProviderUsage).toHaveBeenCalledTimes(1)
-
-    // Project window turns its status bar back on -> polling re-enables.
-    invokeSetUI(projWin, { statusBarVisible: true })
-    expect(evalDeepSeekPolicy()).toBe('enabled')
-    expect(reconcileProviderUsage).toHaveBeenCalledTimes(2)
-
-    // Single-workspace pop-out never renders a status bar, so closing project window disables polling.
-    const wsWin = openRegisteredWindow('workspace', 'ws-no-bar')
-    coordinator.ui.seed('ws-no-bar', { statusBarVisible: true })
-    projWin.destroyed = true
-    projWin.emit('closed')
-    expect(evalDeepSeekPolicy()).toBe('disabled')
-    expect(reconcileProviderUsage).toHaveBeenCalledTimes(3)
-
-    wsWin.destroyed = true
-    wsWin.emit('closed')
-    unsubscribeSync()
-    coordinator.dispose()
-  })
-
   it('persists and restores each window’s own chrome state across relaunch without altering main persistence', async () => {
     const store = createFakeStore()
 
@@ -678,81 +599,6 @@ describe('multi-window per-window UI state isolation and restore', () => {
     expect(wsBUI.hideDetachedHeadWorkspaces).toBe(true)
 
     session2.dispose()
-  })
-
-  it('re-applies browser guest page zoom only for the secondary window whose uiZoomLevel changed', async () => {
-    configureBrowserSiteDisplayStore(profileDir)
-    const store = createFakeStore()
-    const coordinator = new AppWindowListCoordinator({ saveDebounceMs: 10 })
-    await coordinator.initialize(profileDir)
-    registerUIHandlers(store, { windowUIStore: coordinator.ui })
-
-    const mainWin = openRegisteredWindow('main', MAIN_WINDOW_KEY)
-    const secondaryWin = openRegisteredWindow('workspace', 'ws-browser-zoom')
-    invokeGetUI(mainWin)
-    invokeGetUI(secondaryWin)
-
-    class FakeBrowserGuest extends EventEmitter {
-      readonly id = nextWebContentsId++
-      zoomLevel = 0
-      zoomMode = 'default'
-      constructor(
-        readonly hostWebContents: FakeWebContents,
-        private readonly url: string
-      ) {
-        super()
-      }
-      isDestroyed = (): boolean => false
-      getURL = (): string => this.url
-      getZoomLevel = (): number => this.zoomLevel
-      setZoomLevel = (level: number): void => {
-        this.zoomLevel = level
-      }
-      setZoomMode = (mode: string): void => {
-        this.zoomMode = mode
-      }
-    }
-
-    const secondaryGuest = new FakeBrowserGuest(
-      secondaryWin.webContents,
-      'https://example.com/docs'
-    )
-    const mainGuest = new FakeBrowserGuest(mainWin.webContents, 'https://other.example.com/')
-
-    try {
-      browserSiteDisplayController.onGuestRegistered(
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: FakeBrowserGuest implements the WebContents surface used by BrowserSiteDisplayController zoom tracking
-        secondaryGuest as unknown as Electron.WebContents,
-        'default'
-      )
-      browserSiteDisplayController.onGuestRegistered(
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: FakeBrowserGuest implements the WebContents surface used by BrowserSiteDisplayController zoom tracking
-        mainGuest as unknown as Electron.WebContents,
-        'default'
-      )
-
-      // Give the secondary window's browser page its own saved site zoom (110%).
-      const savedSiteZoom = browserSiteDisplayController.zoomPage(
-        secondaryGuest.id,
-        'in'
-      )?.zoomLevel
-      expect(savedSiteZoom).toBeCloseTo(Math.log(1.1) / Math.log(1.2), 6)
-      expect(secondaryGuest.getZoomLevel()).toBe(savedSiteZoom)
-
-      // Simulate Electron copying the secondary window's UI zoom onto its embedded webview,
-      // while main's guest carries an unrelated live zoom that must not be touched.
-      secondaryGuest.setZoomLevel(2)
-      mainGuest.setZoomLevel(1.5)
-
-      invokeSetUI(secondaryWin, { uiZoomLevel: 2 })
-
-      expect(secondaryGuest.getZoomLevel()).toBe(savedSiteZoom)
-      expect(mainGuest.getZoomLevel()).toBe(1.5)
-    } finally {
-      browserSiteDisplayController.onGuestRetired(secondaryGuest.id)
-      browserSiteDisplayController.onGuestRetired(mainGuest.id)
-      coordinator.dispose()
-    }
   })
 
   it('starts tab pop-outs with both sidebars hidden, isolates and persists per-window toggles, and leaves other kinds unchanged', async () => {

@@ -24,12 +24,9 @@ import {
   portForwardManager
 } from './ssh-ipc-context'
 import { sshDesktopHost } from '../../ssh/application/ssh-desktop-host'
-import { requestDesktopBrowserBridgeReconcile } from '../browser/desktop-browser-bridge-reconcile'
 import { listUnrestoredPortForwards } from './ssh-port-forward-unrestored'
 
 export function broadcastSshState(targetId: string, state: SshConnectionState): void {
-  // The bridge serves claimed hosts, including owned ones whose state stays internal below.
-  requestDesktopBrowserBridgeReconcile()
   const target = getSshTargetRegistryStore()?.getTarget(targetId)
   // Internal targets must not leak transport state into clients' persisted reconnect hints.
   if (isOwnedSshTargetId(targetId) || (target && isRuntimeOwnedSshTarget(target))) {

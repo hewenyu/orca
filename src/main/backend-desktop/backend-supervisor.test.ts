@@ -120,8 +120,8 @@ vi.mock('../crash-reporting/breadcrumbs/durable-crash-breadcrumb', () => ({
 vi.mock('./backend-bootstrap', () => ({
   capturedBootstrap: {
     protocol: 1,
-    requiredCapabilities: ['usage'],
-    services: ['usage'],
+    requiredCapabilities: ['runtime'],
+    services: ['runtime'],
     build: '1.0.0',
     paths: { userData: '/tmp/orca-test-userdata' },
     appPath: '/tmp/orca-test-app',
@@ -137,7 +137,6 @@ vi.mock('./backend-bootstrap', () => ({
 
 import { BackendSupervisor } from './backend-supervisor'
 import { stopBackendUtilityChild } from './backend-desktop-capabilities'
-import type { UsageWorktreeSource } from '../usage/worktree-attribution/usage-worktree-metadata'
 import {
   BACKEND_CONNECTION_CHANGED,
   BACKEND_STALL_REPORT,
@@ -145,13 +144,6 @@ import {
 } from '../../shared/backend/backend-service-contract'
 import { readDesktopCoreOwner } from '../../shared/backend/desktop-core-owner-switch'
 import type { WebContents } from 'electron'
-
-const emptyStore: UsageWorktreeSource = {
-  getRepos: () => [],
-  getAllWorktreeMeta: () => ({}),
-  getRememberedWorktreeDisplayNames: () => new Map(),
-  whenLoaded: () => Promise.resolve()
-}
 
 function isBootstrapPort(
   value: unknown
@@ -180,10 +172,9 @@ describe('BackendSupervisor crash detection without idle heartbeat', () => {
   })
 
   it('detects a backend crash via utilityProcess exit with zero idle heartbeat polling', async () => {
-    const supervisor = new BackendSupervisor(emptyStore, { stallTimeoutMs: 5_000 })
+    const supervisor = new BackendSupervisor({ stallTimeoutMs: 5_000 })
 
-    // Kick off backend via a control call and immediately resolve it from the backend port.
-    const callPromise = supervisor.callControl('claudeUsage:getSummary', {})
+    const callPromise = supervisor.callControl('runtime-call.dispatch', {})
     const child = state.children[0]
     expect(child).toBeDefined()
 
@@ -192,7 +183,7 @@ describe('BackendSupervisor crash detection without idle heartbeat', () => {
       throw new Error('Expected bootstrap port to be transferred to backend child.')
     }
     bootstrapPort.on('message', (event: { data: { id?: string; method?: string } }) => {
-      if (event.data?.id && event.data.method === 'claudeUsage:getSummary') {
+      if (event.data?.id && event.data.method === 'runtime-call.dispatch') {
         bootstrapPort.postMessage({
           id: event.data.id,
           ok: true,
@@ -205,12 +196,11 @@ describe('BackendSupervisor crash detection without idle heartbeat', () => {
     child.emit('message', {
       type: 'ready',
       protocol: 1,
-      capabilities: ['usage'],
+      capabilities: ['runtime'],
       incarnation: 'inc-1'
     })
     await expect(callPromise).resolves.toEqual({ ok: true })
 
-    // While idle (before the 2-minute idle-stop), zero heartbeat messages are posted to the child.
     const postedBeforeIdle = child.postMessage.mock.calls.length
     await vi.advanceTimersByTimeAsync(60_000)
     expect(child.postMessage.mock.calls.length).toBe(postedBeforeIdle)
@@ -229,17 +219,17 @@ describe('BackendSupervisor crash detection without idle heartbeat', () => {
   })
 
   it('kills a wedged backend when an in-flight control RPC fails the liveness probe', async () => {
-    const supervisor = new BackendSupervisor(emptyStore, {
+    const supervisor = new BackendSupervisor({
       stallTimeoutMs: 5_000,
       probeTimeoutMs: 1_000
     })
 
-    const hangingCall = supervisor.callControl('claudeUsage:getSummary', {})
+    const hangingCall = supervisor.callControl('runtime-call.dispatch', {})
     const child = state.children[0]
     child.emit('message', {
       type: 'ready',
       protocol: 1,
-      capabilities: ['usage'],
+      capabilities: ['runtime'],
       incarnation: 'inc-2'
     })
     await Promise.resolve()
@@ -272,7 +262,7 @@ function emitRuntimeReady(child: EventEmitter, incarnation: string): void {
   child.emit('message', {
     type: 'ready',
     protocol: 1,
-    capabilities: ['usage', 'runtime'],
+    capabilities: ['runtime'],
     incarnation
   })
 }
@@ -311,8 +301,7 @@ describe('BackendSupervisor runtime role state machine', () => {
   it('starts eagerly, never idle-stops, requires runtime capability, and publishes state to windows', async () => {
     const win = createFakeTrustedWindow(101)
     const transitions: BackendConnectionState[] = []
-    const supervisor = new BackendSupervisor(emptyStore, {
-      role: 'runtime',
+    const supervisor = new BackendSupervisor({
       startupProgressTimeoutMs: 5_000,
       listTrustedWindows: () => [win.contents]
     })
@@ -351,7 +340,6 @@ describe('BackendSupervisor runtime role state machine', () => {
     ])
     expect(transitions.at(-1)?.phase).toBe('ready')
 
-    // Complete a control call to exercise scheduleIdleStopIfUnused(), then verify runtime never idle-stops.
     const bootstrapPort = child.posted[0]?.ports[0]
     if (isBootstrapPort(bootstrapPort)) {
       bootstrapPort.on('message', (event: { data: { id?: string } }) => {
@@ -365,7 +353,7 @@ describe('BackendSupervisor runtime role state machine', () => {
         }
       })
     }
-    await expect(supervisor.callControl('claudeUsage:getSummary', {})).resolves.toEqual({
+    await expect(supervisor.callControl('runtime-call.dispatch', {})).resolves.toEqual({
       ok: true
     })
     await vi.advanceTimersByTimeAsync(10 * 60_000)
@@ -376,8 +364,7 @@ describe('BackendSupervisor runtime role state machine', () => {
 
   it('restarts with exponential backoff without open views, gives up after 3 failures in 5 minutes, and recovers on explicit restart', async () => {
     const win = createFakeTrustedWindow(202)
-    const supervisor = new BackendSupervisor(emptyStore, {
-      role: 'runtime',
+    const supervisor = new BackendSupervisor({
       restartBaseDelayMs: 250,
       maxRestartsInWindow: 3,
       listTrustedWindows: () => [win.contents]
@@ -423,7 +410,7 @@ describe('BackendSupervisor runtime role state machine', () => {
     await vi.advanceTimersByTimeAsync(60_000)
     expect(state.children).toHaveLength(4)
     await expect(supervisor.callRuntimeControl('runtime-call.dispatch', {})).rejects.toThrow(
-      'Orca backend disconnected'
+      /backend disconnected/i
     )
     expect(state.children).toHaveLength(4)
 
@@ -433,16 +420,15 @@ describe('BackendSupervisor runtime role state machine', () => {
     await expect(restartPromise).resolves.toBeUndefined()
     expect(supervisor.getConnectionState().incarnation).toBe('inc-recovered')
     await stopSupervisorWithFakeTimers(supervisor)
-    await expect(supervisor.callControl('claudeUsage:getSummary', {})).rejects.toThrow(
-      'Orca is shutting down.'
+    await expect(supervisor.callControl('runtime-call.dispatch', {})).rejects.toThrow(
+      /is shutting down/i
     )
   })
 
   it('escalates SIGKILL and only restarts after confirming death when a killed startup child misses exit', async () => {
     let alive = true
     const forceKilled: number[] = []
-    const supervisor = new BackendSupervisor(emptyStore, {
-      role: 'runtime',
+    const supervisor = new BackendSupervisor({
       startupProgressTimeoutMs: 2_000,
       killExitGraceMs: 1_000,
       killConfirmMs: 100,
@@ -468,8 +454,7 @@ describe('BackendSupervisor runtime role state machine', () => {
 
   it('retains ownership and blocks duplicate spawn if a wedged process stays alive after SIGKILL', async () => {
     const forceKilled: number[] = []
-    const supervisor = new BackendSupervisor(emptyStore, {
-      role: 'runtime',
+    const supervisor = new BackendSupervisor({
       startupProgressTimeoutMs: 2_000,
       killExitGraceMs: 1_000,
       killConfirmMs: 100,
@@ -493,8 +478,7 @@ describe('BackendSupervisor runtime role state machine', () => {
   })
 
   it('recovers via fallback when child emits error without exit', async () => {
-    const supervisor = new BackendSupervisor(emptyStore, {
-      role: 'runtime',
+    const supervisor = new BackendSupervisor({
       startupProgressTimeoutMs: 10_000,
       killExitGraceMs: 500,
       restartBaseDelayMs: 250,
@@ -512,8 +496,7 @@ describe('BackendSupervisor runtime role state machine', () => {
   it('probes and kills a wedged backend when a trusted renderer reports a document RPC stall', async () => {
     vi.stubEnv('ELECTRON_RENDERER_URL', 'http://127.0.0.1:5173/index.html')
     try {
-      const supervisor = new BackendSupervisor(emptyStore, {
-        role: 'runtime',
+      const supervisor = new BackendSupervisor({
         stallTimeoutMs: 30_000,
         probeTimeoutMs: 500
       })
@@ -543,8 +526,7 @@ describe('BackendSupervisor runtime role state machine', () => {
   it('does not stall-kill before readiness in runtime role, and kills after readiness', async () => {
     vi.stubEnv('ELECTRON_RENDERER_URL', 'http://127.0.0.1:5173/index.html')
     try {
-      const supervisor = new BackendSupervisor(emptyStore, {
-        role: 'runtime',
+      const supervisor = new BackendSupervisor({
         startupProgressTimeoutMs: 30_000,
         stallTimeoutMs: 1_000,
         probeTimeoutMs: 500
@@ -564,7 +546,7 @@ describe('BackendSupervisor runtime role state machine', () => {
       expect(child.kill).not.toHaveBeenCalled()
 
       emitRuntimeReady(child, 'inc-stall-check')
-      const wedgedCall = supervisor.callControl('claudeUsage:getSummary', {})
+      const wedgedCall = supervisor.callControl('runtime-call.dispatch', {})
       const rejection = expect(wedgedCall).rejects.toThrow(/disconnected/i)
       await vi.advanceTimersByTimeAsync(1_500)
       expect(child.kill).toHaveBeenCalledTimes(1)

@@ -1,7 +1,3 @@
-import {
-  CLAUDE_PROFILE_MISSING_MESSAGE,
-  CLAUDE_PROFILE_SETUP_FAILED_MESSAGE
-} from '../../agent-accounts/claude/claude-profile-routing'
 import type { AgentSessionRefusalReference } from './agent-session-wire-refusals'
 import { agentSessionRefusalAgentInstallation } from './agent-session-write-failure'
 import type { AgentCliInstallationProblem } from '../../agent-launch/catalog/agent-cli-installation-problem'
@@ -55,53 +51,24 @@ export const AGENT_SESSION_FAILURE_COPY = {
   terminalAgentHoldsChat: TERMINAL_AGENT_HOLDS_CHAT,
   quitTerminalAgent: QUIT_TERMINAL_AGENT,
   startNewChat: START_NEW_CHAT,
-  notSignedIn: '{{agent}} is not signed in.',
-  claudeSystemNotSignedIn:
-    "Claude isn't signed in. Run `{{loginCommand}}`, or choose an account in Claude Accounts settings.",
-  claudeManagedNotSignedIn:
-    "This Claude account isn't signed in. Sign in again in Claude Accounts settings.",
-  codexSystemNotSignedIn: "Codex isn't signed in. Run `{{loginCommand}}`.",
-  codexManagedNotSignedIn:
-    "This Codex account isn't signed in. Sign in again in Codex Accounts settings.",
-  antigravityNotSignedIn:
-    "Antigravity isn't signed in. Sign in under Settings → Accounts → Antigravity. Then send your message again.",
-  antigravitySystemNotSignedIn:
-    "Antigravity isn't signed in. Sign in by running `agy` on the computer running this chat, then send your message again.",
   antigravityAuthUnreachable: "Antigravity couldn't reach Google to verify your sign-in.",
-  agentCommandNotSignedIn:
-    'Sign in to {{agent}} with `{{loginCommand}}` on the computer running this chat.',
-  interactiveAgentNotSignedIn:
-    'Sign in to {{agent}} by running `{{loginCommand}}` and using `{{slashCommand}}` on the computer running this chat.',
-  agentNotSignedIn: 'Sign in to {{agent}}.',
+  agentNotSignedIn: 'Check authentication for {{agent}} in your local terminal.',
   cliMissing:
     "{{agent}} wasn't found on the computer running this chat. Install it, or check its Command in Settings → Agents.",
   cliMissingInWslDistro:
     "{{agent}} isn't installed in the WSL distro {{distro}}. Install it inside {{distro}}, or check its Command in Settings → Agents.",
-  signInFirst: 'Sign in first.',
-  signInThenRunCommand: 'Sign in, then run /{{command}} again.',
-  signInThenSend: 'Sign in, then send your message again.',
   thenSendAgain: 'Then send your message again.',
   historyTooLarge: "This conversation's history is too large to restore here.",
-  managedAccountEnvOverride:
-    'This Claude launch sets its own Anthropic sign-in variables. Remove them to use a managed Claude account.',
   accountSwitchInProgress:
     "{{agent}}'s setup is changing on this host. Try again after it finishes.",
-  managedAccountUnsupported:
-    'While a Claude account is added in WSL, Claude chats need a Windows Claude account.',
   launchFolderMissing:
     'The folder this chat ran in no longer exists. Restore it to continue this chat.',
-  historyInOtherAccount:
-    "This chat's history is in another Claude account. Switch back to that account to continue it.",
-  claudeAccountFolderMissing: CLAUDE_PROFILE_MISSING_MESSAGE,
-  claudeAccountSetupFailed: CLAUDE_PROFILE_SETUP_FAILED_MESSAGE,
-  codexSystemHomeMissing:
-    'Codex’s System Default folder was missing when this chat tried to start. On the computer running this chat, use a terminal with the same HOME as this chat and run `cd "$HOME" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server` with the same supported Codex installation. Once Codex has created ~/.codex, stop that command and retry the chat.',
   agentCommandNotRunnable:
-    "{{agent}}'s Command in Settings → Agents must start with a program Orca can find. Variables, pipes and other shell syntax aren't supported; use the Environment setting for variables. Change it or reset it.",
+    "{{agent}}'s Command in Settings → Agents must start with a program Yueban IDE can find. Variables, pipes and other shell syntax aren't supported; use the Environment setting for variables. Change it or reset it.",
   agentCommandFailed:
     "{{agent}}'s Command in Settings → Agents didn't start {{agent}}: {{detail}}. Change it or reset it.",
   runtimeNotInstalled:
-    "{{agent}} isn't installed on the computer running this chat. Install it from the chat in a current version of Orca.",
+    "{{agent}} isn't installed on the computer running this chat. Install it from the chat in a current version of Yueban IDE.",
   autoPermissionUnavailable:
     "{{agent}} doesn't offer Approve for me on this computer or account. Choose another permission, then retry your message.",
   fullAccessAsRoot:
@@ -109,20 +76,15 @@ export const AGENT_SESSION_FAILURE_COPY = {
   botToolsNeedStatusHooks:
     "{{agent}} bots need Agent status hooks: they are how a bot's tools act as the bot. Turn them on for {{agent}} in Settings → Agents, then start a new chat.",
   botToolsGatewayOutdated:
-    "{{agent}}'s gateway is still running an older copy of Orca's plugin, so this bot's tools can't act as the bot. Run `hermes gateway stop`, then start a new chat.",
+    "{{agent}}'s gateway is still running an older copy of Yueban IDE's plugin, so this bot's tools can't act as the bot. Run `hermes gateway stop`, then start a new chat.",
   launchPreparationFailed:
-    "Orca couldn't prepare {{agent}} to start on the computer running this chat.",
+    "Yueban IDE couldn't prepare {{agent}} to start on the computer running this chat.",
   conversationOpenElsewhere:
     'Another Codex window, terminal or chat has this conversation open. Close it there and try again.',
   claudeBackgroundSessionOwned:
     'Claude is already running this conversation in a background session; to continue here, find it with `claude agents` and stop it, which interrupts its work.',
   conversationOpenInTerminal:
     '{{agent}} is already running this conversation in another terminal. Quit {{agent}} there or close that terminal to continue here.',
-  chooseClaudeAccount: 'Choose or add one in Claude Accounts settings.',
-  chooseClaudeAccountThenRunCommand:
-    'Choose or add one in Claude Accounts settings, then run /{{command}} again.',
-  chooseClaudeAccountThenSend:
-    'Choose or add one in Claude Accounts settings, then send your message again.',
   providerExitedRow:
     '{{agent}} stopped while this response was in progress. You can continue in this conversation.',
   providerExitedRejection: '{{agent}} stopped before this message was sent.',
@@ -171,10 +133,10 @@ export const AGENT_SESSION_FAILURE_COPY = {
   emptyMessage: 'This message is empty, so it was not sent.',
   commandUnavailable: "This command isn't available in {{agent}} chats, so it was not sent.",
   queueFull: 'Too many messages were waiting for the agent, so this one was not sent.',
-  writeFailed: "Orca couldn't hand this message to the agent, so it was not sent.",
+  writeFailed: "Yueban IDE couldn't hand this message to the agent, so it was not sent.",
   cancelled: 'This message was withdrawn before the agent started it.',
   chatClosed: 'The chat closed before this message was sent.',
-  hostRestarted: 'Orca restarted before this message was sent.',
+  hostRestarted: 'Yueban IDE restarted before this message was sent.',
   notDelivered: 'This message was not delivered.',
   notDeliveredSendAgain: 'This message was not delivered. Send it again to continue.',
   commandRefused: "This command didn't run.",
@@ -199,9 +161,9 @@ export const AGENT_SESSION_FAILURE_COPY = {
   backgroundTaskNotStopped: "The background task wasn't stopped.",
   backgroundTasksNotStopped: "The background tasks weren't stopped.",
   answerUnconfirmed: 'Your answer was recorded but the agent did not confirm it.',
-  hostFault: "Orca ran into a problem, so this didn't go through.",
-  hostFaultTryAgain: "Orca ran into a problem, so this didn't go through. Try again.",
-  hostStopped: '{{agent}} never finished starting, so Orca stopped it.',
+  hostFault: "Yueban IDE ran into a problem, so this didn't go through.",
+  hostFaultTryAgain: "Yueban IDE ran into a problem, so this didn't go through. Try again.",
+  hostStopped: '{{agent}} never finished starting, so Yueban IDE stopped it.',
   providerRateLimited: '{{agent}} is rate-limited and retrying.',
   providerRetrying: '{{agent}} hit a temporary problem and is retrying.',
   providerRetryingQuoted: '{{agent}} is retrying: {{detail}}.',

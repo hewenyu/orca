@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { i18n } from '../../../../i18n/i18n'
 import { agentSessionFailureFact } from '../../../../../../shared/agent-session/failures/agent-session-failure'
@@ -10,7 +9,6 @@ import {
   tidyUpOffNoteBody,
   type LookAroundOffNote
 } from '../../../../../../shared/bots/bot-look-around-off-note'
-import { NativeChatHostSetupContext } from '../../host-access/native-chat-host-setup'
 import { AGENT_SESSION_HOST_STATUS_COPY } from '../../../../../../shared/agent-session/view/agent-session-host-status-rows'
 import { AGENT_SESSION_TURN_NOTICE_PRESENTATION } from '../../../../../../shared/agent-session/journal/agent-session-turn-notice'
 import {
@@ -235,65 +233,23 @@ export const permissionNextMessage = defineFixture({
   }
 })
 
-function OutdatedAgyNotice({
-  phase = 'idle',
-  updated = false
-}: {
-  phase?: 'idle' | 'running' | 'failed'
-  updated?: boolean
-}): React.JSX.Element {
+function OutdatedAgyNotice(): React.JSX.Element {
   const block: NativeChatTextBlock = {
     type: 'text',
     text: AGENT_SESSION_HOST_STATUS_COPY['antigravity-outdated'],
     tone: 'warning',
     presentation: 'antigravity-outdated'
   }
-  const setup = useMemo(
-    () => ({
-      signIn: null,
-      install: null,
-      update: {
-        update: null,
-        run:
-          phase === 'running'
-            ? { phase }
-            : phase === 'failed'
-              ? { phase, output: 'agy update failed: network error', finishedAt: 0 }
-              : null,
-        updated,
-        start: async () => true,
-        openFailure: () => {}
-      }
-    }),
-    [phase, updated]
-  )
   return (
-    <NativeChatHostSetupContext.Provider value={setup}>
-      <div className="native-chat-appearance bg-chat-pane p-4">
-        <NativeChatNoticeRow block={block} agentName="Antigravity" />
-      </div>
-    </NativeChatHostSetupContext.Provider>
+    <div className="native-chat-appearance bg-chat-pane p-4">
+      <NativeChatNoticeRow block={block} agentName="agy" />
+    </div>
   )
 }
 
 export const antigravityOutdated = defineFixture({
   width: 600,
-  render: () => <OutdatedAgyNotice phase="idle" />
-})
-
-export const antigravityOutdatedUpdating = defineFixture({
-  width: 600,
-  render: () => <OutdatedAgyNotice phase="running" />
-})
-
-export const antigravityOutdatedFailed = defineFixture({
-  width: 600,
-  render: () => <OutdatedAgyNotice phase="failed" />
-})
-
-export const antigravityOutdatedUpdated = defineFixture({
-  width: 600,
-  render: () => <OutdatedAgyNotice updated />
+  render: () => <OutdatedAgyNotice />
 })
 
 export const codexModelRerouted = defineFixture({

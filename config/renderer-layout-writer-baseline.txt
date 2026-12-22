@@ -44,7 +44,6 @@
 1 src/renderer/src/store/slices/browser/hydration/browser-hydration-state.ts
 5 src/renderer/src/store/slices/browser/pages/browser-page-focus-actions.ts
 2 src/renderer/src/store/slices/browser/pages/browser-page-state-actions.ts
-1 src/renderer/src/store/slices/browser/profiles/browser-profile-switch-actions.ts
 1 src/renderer/src/store/slices/browser/tabs/browser-tab-actions.ts
 4 src/renderer/src/store/slices/browser/tabs/browser-tab-focus-actions.ts
 5 src/renderer/src/store/slices/browser/tabs/browser-tab-open-view.ts # extracted from browser-tab-actions.ts
@@ -81,7 +80,7 @@
 11 src/renderer/src/store/slices/tabs/tabs-drop-actions.ts
 8 src/renderer/src/store/slices/tabs/tabs-empty-workspace.ts
 4 src/renderer/src/store/slices/tabs/tabs-focus-actions.ts
-12 src/renderer/src/store/slices/tabs/tabs-group-actions.ts
+11 src/renderer/src/store/slices/tabs/tabs-group-actions.ts
 1 src/renderer/src/store/slices/tabs/tabs-host-mirroring.ts
 1 src/renderer/src/store/slices/tabs/tabs-hydration.ts
 2 src/renderer/src/store/slices/tabs/tabs-label-actions.ts

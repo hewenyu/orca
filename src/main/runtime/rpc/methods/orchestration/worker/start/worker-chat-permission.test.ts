@@ -49,7 +49,7 @@ type Case = {
   global: 'ask' | 'full-access'
   expected: AgentChatPermissionChoice | undefined
   coordinator?: 'claude' | 'unsupported'
-  worker?: 'claude' | 'codex' | 'pi'
+  worker?: 'claude' | 'codex'
   caller?: 'terminal' | 'missing-record' | 'peer' | 'peer-lineage' | 'peer-retry' | 'peer-follow-up'
   switchAfterStart?: boolean
   followUp?: boolean
@@ -282,14 +282,7 @@ it.each<Case>([
     global: 'full-access',
     expected: 'full-access'
   },
-  { name: 'a chat with no saved mode', global: 'full-access', expected: 'ask' },
-  {
-    name: 'a worker with no permission modes',
-    saved: 'ask',
-    worker: 'pi',
-    global: 'full-access',
-    expected: undefined
-  }
+  { name: 'a chat with no saved mode', global: 'full-access', expected: 'ask' }
 ])('seeds the new worker chat for $name', async (scenario) => {
   const { db, runtime } = createWorkerReleaseFixture()
   if (scenario.actsFor) {

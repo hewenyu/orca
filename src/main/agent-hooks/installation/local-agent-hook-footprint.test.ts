@@ -14,7 +14,6 @@ import type * as NodeOs from 'node:os'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AGENT_HOOK_TARGETS } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { setAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 
 type StallOp = 'lstat' | 'realpath'
@@ -115,7 +114,7 @@ const CLEARED_ENV_KEYS =
   'CLAUDE_CONFIG_DIR CODEX_HOME ORCA_CODEX_HOME QWEN_HOME QWEN_CONFIG_DIR QWEN_CLI_HOME QODER_CONFIG_DIR QODER_CLI_HOME QODERCN_CONFIG_DIR QODERCN_CLI_HOME FACTORY_HOME_OVERRIDE GROK_HOME COPILOT_HOME HERMES_HOME KIRO_HOME KIMI_CODE_HOME JCODE_HOME DSH_HOME ZCODE_CLI_SETTINGS_FILE XDG_CONFIG_HOME PI_CODING_AGENT_DIR PRIME_AGENT_CODING_AGENT_DIR PI_CONFIG_DIR'.split(
     ' '
   )
-const CLAUDE_CMD = '/bin/sh ~/.orca/agent-hooks/claude-hook.sh'
+const CLAUDE_CMD = '/bin/sh ~/.yueban/agent-hooks/claude-hook.sh'
 const ps64 = (script: string): string => Buffer.from(script, 'utf16le').toString('base64')
 const stopCmd = (command: string): string => JSON.stringify({ hooks: { Stop: [{ command }] } })
 const createdDirs: string[] = []
@@ -249,8 +248,9 @@ describe('readLocalAgentHookFootprint', () => {
     const registryMap = new Map<string, (typeof MANAGED_AGENT_HOOK_INSTALLERS)[number][1]>(
       MANAGED_AGENT_HOOK_INSTALLERS
     )
+    expect([...registryMap.keys()].sort()).toEqual(['antigravity', 'claude', 'codex'])
     const installers: [string, (home: string) => unknown][] = [
-      ...AGENT_HOOK_TARGETS.map((target): [string, (home: string) => unknown] => [
+      ...Array.from(registryMap.keys(), (target): [string, (home: string) => unknown] => [
         target,
         () =>
           target === 'codex'
@@ -265,29 +265,21 @@ describe('readLocalAgentHookFootprint', () => {
     ]
     for (const [name, install] of installers) {
       const { home } = makeTempHome()
-      if (name === 'zcode') {
-        writeFile(join(home, '.zcode', 'cli', 'setting.json'), '{}\n')
-      }
       const before = snapshotTree(home)
       await install(home)
-      for (const rel of ['.orca', 'userData', join('.config', 'orca')]) {
+      for (const rel of ['.yueban', 'userData', join('.config', 'yueban-ide')]) {
         rmSync(join(home, rel), { recursive: true, force: true })
       }
       const changed = Object.entries(snapshotTree(home))
         .filter(([rel, sig]) => sig.startsWith('file:') && before[rel] !== sig)
         .map(([rel]): [string, Buffer] => [rel, readFileSync(join(home, rel))])
         .filter(
-          // Exempt Codex config.toml only while markerless [hooks.state] trust entries, and ZCode's backup only while the pre-seeded {}.
+          // Exempt Codex config.toml only while markerless [hooks.state] trust entries.
           ([rel, bytes]) =>
             !(
               name === 'codex' &&
               rel === join('.codex', 'config.toml') &&
               isMarkerlessCodexTrustToml(bytes, home)
-            ) &&
-            !(
-              name === 'zcode' &&
-              rel === join('.zcode', 'cli', 'setting.json.bak') &&
-              bytes.toString('utf8') === '{}\n'
             )
         )
       expect(changed.length, `${name} left no agent-folder files`).toBeGreaterThan(0)
@@ -302,14 +294,25 @@ describe('readLocalAgentHookFootprint', () => {
           typeof parsed === 'object' && parsed !== null && 'statusLine' in parsed
             ? parsed.statusLine
             : undefined
-        expect(statusLine).toBeDefined()
-        await expectIsolatedPresent(
-          'claude statusLine alone',
-          '.claude/settings.json',
-          JSON.stringify({ statusLine })
-        )
+        expect(statusLine).toBeUndefined()
       }
     }
+  })
+
+  it('preserves the user’s Claude status line during opt-in hook installation', async () => {
+    const { home } = makeTempHome()
+    const file = join(home, '.claude', 'settings.json')
+    const statusLine = { type: 'command', command: 'my-local-status' }
+    writeFile(file, JSON.stringify({ statusLine }))
+    const installer = MANAGED_AGENT_HOOK_INSTALLERS.find(([agent]) => agent === 'claude')
+    if (!installer) {
+      throw new Error('Missing Claude installer')
+    }
+    await installer[1]({ userInitiated: true })
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
+      statusLine,
+      hooks: expect.any(Object)
+    })
   })
 
   it('returns absent for clean homes, empty startup files, non-Orca configs, and win32 shell files', async () => {
@@ -369,9 +372,9 @@ describe('readLocalAgentHookFootprint', () => {
   it('returns unknown on damaged, bounded, invalid-override, startup-var, symlink, and timed-out inputs', async () => {
     const benignPs = ps64('Write-Output "ok"')
     const orcaPs = ps64(
-      "$p = Join-Path $env:USERPROFILE '.orca\\agent-hooks\\claude-hook.cmd'; & $p"
+      "$p = Join-Path $env:USERPROFILE '.yueban\\agent-hooks\\claude-hook.cmd'; & $p"
     )
-    const oversizedPs = ps64(`'${' '.repeat(50_000)}'; '.orca\\agent-hooks\\claude-hook.cmd'`)
+    const oversizedPs = ps64(`'${' '.repeat(50_000)}'; '.yueban\\agent-hooks\\claude-hook.cmd'`)
     const psStop = (...cmds: string[]) =>
       JSON.stringify({
         hooks: { Stop: cmds.map((c) => ({ command: `powershell -EncodedCommand ${c}` })) }
@@ -507,7 +510,7 @@ describe('readLocalAgentHookFootprint', () => {
       }
       writeFile(
         join(home, '.cursor', 'hooks.json'),
-        stopCmd('/bin/sh ~/.orca/agent-hooks/cursor-hook.sh')
+        stopCmd('/bin/sh ~/.yueban/agent-hooks/cursor-hook.sh')
       )
       writeFile(join(home, '.kiro', 'agents', 'a1.json'), '{"hooks":{}}\n')
       const [hit, gate, done] = [deferred(), deferred(), deferred()]
@@ -534,13 +537,13 @@ describe('readLocalAgentHookFootprint', () => {
 
   it('returns present for backups, symlinks, launch settings, and raw-text edge cases', async () => {
     const encodedPs = ps64(
-      "$p = Join-Path $env:USERPROFILE '.orca\\agent-hooks\\claude-hook.cmd'; & $p"
+      "$p = Join-Path $env:USERPROFILE '.yueban\\agent-hooks\\claude-hook.cmd'; & $p"
     )
     const staticCases: [string, string, string | Buffer][] = [
       [
         'nested duplicate-key hook',
         '.claude/settings.json',
-        '{"hooks":{"Stop":[{"hooks":[{"timeout":{},"hooks":[{"command":"~/.orca/agent-hooks/claude-hook.sh"}]}]}]},"hooks":{}}'
+        '{"hooks":{"Stop":[{"hooks":[{"timeout":{},"hooks":[{"command":"~/.yueban/agent-hooks/claude-hook.sh"}]}]}]},"hooks":{}}'
       ],
       ['win wrapper name', '.cursor/hooks.json', stopCmd('cursor-before-submit-prompt-hook.cmd')],
       [
@@ -551,7 +554,7 @@ describe('readLocalAgentHookFootprint', () => {
       [
         'win escaped agent-hooks',
         '.codex/hooks.json',
-        stopCmd('C:\\Users\\u\\AppData\\Roaming\\orca-dev-wt\\wt1\\agent-hooks\\codex-hook.cmd')
+        stopCmd('C:\\Users\\u\\AppData\\Roaming\\yueban-dev-wt\\wt1\\agent-hooks\\codex-hook.cmd')
       ],
       [
         'truncated dsh marker',
@@ -582,7 +585,7 @@ describe('readLocalAgentHookFootprint', () => {
         [
           'kiro list hook',
           '.kiro/agents/custom.json',
-          '{"hooks":[{"trigger":"Stop","action":{"command":"/home/u/.orca/agent-hooks/kiro-hook.sh"}}]}'
+          '{"hooks":[{"trigger":"Stop","action":{"command":"/home/u/.yueban/agent-hooks/kiro-hook.sh"}}]}'
         ],
         [
           'kiro v3 hook name',
@@ -624,7 +627,7 @@ describe('readLocalAgentHookFootprint', () => {
           writeFile(join(h, '.claude', 'settings.json'), Buffer.from([0x7b, 0xff, 0xfe]))
           writeFile(
             join(h, '.cursor', 'hooks.json'),
-            stopCmd('/bin/sh ~/.orca/agent-hooks/cursor-hook.sh')
+            stopCmd('/bin/sh ~/.yueban/agent-hooks/cursor-hook.sh')
           )
         }
       ]

@@ -1,4 +1,4 @@
-// `orca bot reply` in a Telegram, Feishu / Lark or iMessage chat: the real connector.reply handler,
+// `orca bot reply` in a Telegram or Feishu / Lark chat: the real connector.reply handler,
 // a real journal file's reply outbox and each connector's real drainer, against a fake platform.
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -15,7 +15,6 @@ import type { LinkedConversation } from '../../../../external-conversations/exte
 import { resolveOriginTurnEnd } from '../../../../external-conversations/external-conversation-origin-turn-end'
 import type { ExternalConversationSeam } from '../../../../external-conversations/external-conversation-seam'
 import { LocalTurnReplyQueue } from '../../../../external-conversations/local-turn-reply-queue'
-import { createIMessageBridge } from '../../../../imessage/imessage-bridge'
 import { LarkBridge } from '../../../../lark/lark-bridge'
 import { larkConversationExternalId } from '../../../../lark/lark-message-text'
 import type { LarkRestClient } from '../../../../lark/lark-rest-client'
@@ -50,10 +49,10 @@ const NOW = 1_800_000_000_000
 const TURN_END = 4_000_000_000_000
 
 type Rig = {
-  key: { source: 'telegram' | 'lark' | 'imessage'; externalId: string }
+  key: { source: 'telegram' | 'lark'; externalId: string }
   drainers: { telegramHost?: { repliesFilled(): void }; larkHost?: { repliesFilled(): void } }
   online: { value: boolean }
-  /** Lets every drain this rig started finish; iMessage drains on its poll. */
+  /** Lets every drain this rig started finish. */
   settle(): Promise<void>
   endTurn(text: string): void
   posts(): string[]
@@ -209,60 +208,6 @@ async function larkRig(): Promise<Rig> {
   }
 }
 
-async function imessageRig(): Promise<Rig> {
-  const generation = 'gen-wren'
-  const sent: string[] = []
-  const online = { value: false }
-  const key = { source: 'imessage' as const, externalId: `imessage:${generation}` }
-  const { seam, endTurn } = watchingSeam(true)
-  const bridge = createIMessageBridge(
-    {
-      generation,
-      botId: BOT.id,
-      owner: 'owner@example.test',
-      dedicated: true,
-      address: 'owner@example.test',
-      accountId: 'acct',
-      deliveryUnknown: false,
-      pause: null
-    },
-    {
-      bot: () => ({
-        id: BOT.id,
-        name: 'Wren',
-        agent: 'claude',
-        members: [],
-        paused: !online.value
-      }),
-      host: () => ({}),
-      seam,
-      journal: () => journal,
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the bridge reads only rows of a scan and outcome of a reply
-      call: (async (command: { kind: string; reply?: { text: string } }) => {
-        if (command.kind === 'reply' && command.reply) {
-          sent.push(command.reply.text)
-          return { outcome: 'submitted' }
-        }
-        return { rows: [] }
-      }) as never,
-      now: () => NOW
-    }
-  )
-  return {
-    key,
-    drainers: {},
-    online,
-    settle: async () => {
-      if (online.value) {
-        await bridge.poll()
-      }
-    },
-    endTurn: (text) => endTurn(key, text),
-    posts: () => sent,
-    close: () => bridge.stop()
-  }
-}
-
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: connector.reply's handler, called with the params and context it reads.
 const replyHandler = CONNECTOR_METHODS.find((method) => method.name === 'connector.reply')!
   .handler as (params: unknown, context: unknown) => Promise<unknown>
@@ -361,8 +306,7 @@ function backgroundFollowupWords(
 
 it.each([
   ['telegram', telegramRig],
-  ['lark', larkRig],
-  ['imessage', imessageRig]
+  ['lark', larkRig]
 ])('%s: a reply posts once, before the final message it was queued ahead of', async (_, make) => {
   const rig = await make()
   try {

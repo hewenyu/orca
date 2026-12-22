@@ -195,53 +195,6 @@ export const SPEECH_MODEL_CATALOG: SpeechModelManifest[] = [
     licence: 'OpenMDW-1.1',
     sampleRate: 16000,
     streaming: true
-  },
-  {
-    id: 'openai-gpt-transcribe',
-    label: 'GPT Transcribe',
-    type: 'openai',
-    provider: 'openai',
-    language: 'multilingual',
-    dictationLanguages: DICTATION_LANGUAGES,
-    languages: DICTATION_LANGUAGES,
-    sampleRate: 16000,
-    streaming: false
-  },
-  {
-    id: 'openai-compatible',
-    label: 'OpenAI-compatible',
-    type: 'openai',
-    provider: 'openai-compatible',
-    language: 'multilingual',
-    dictationLanguages: DICTATION_LANGUAGES,
-    languages: DICTATION_LANGUAGES,
-    sampleRate: 16000,
-    streaming: false
-  },
-  {
-    id: 'openai-gpt-4o-mini-transcribe',
-    label: 'GPT-4o mini Transcribe',
-    type: 'openai',
-    provider: 'openai',
-    language: 'multilingual',
-    dictationLanguages: DICTATION_LANGUAGES,
-    languages: DICTATION_LANGUAGES,
-    sampleRate: 16000,
-    streaming: false,
-    // OpenAI shuts the gpt-4o transcribe models down on 2027-02-26.
-    replacedBy: 'openai-gpt-transcribe'
-  },
-  {
-    id: 'openai-gpt-4o-transcribe',
-    label: 'GPT-4o Transcribe',
-    type: 'openai',
-    provider: 'openai',
-    language: 'multilingual',
-    dictationLanguages: DICTATION_LANGUAGES,
-    languages: DICTATION_LANGUAGES,
-    sampleRate: 16000,
-    streaming: false,
-    replacedBy: 'openai-gpt-transcribe'
   }
 ]
 

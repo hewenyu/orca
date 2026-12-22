@@ -4,7 +4,6 @@ import { isProcessQuitRequested, markProcessQuitRequested } from '../quit/proces
 /** macOS native Quit must close serve windows without disconnecting paired clients (#15537). Signals/supervisor/updates mark process quit; shutdown/logout do too so they remain allowed. */
 export function installServeNativeQuitGuard(deps: {
   platform: NodeJS.Platform
-  isQuittingForUpdate: () => boolean
   closeDesktopWindows: () => void
 }): void {
   // Only macOS delivers native termination outside our owned app.quit calls.
@@ -15,7 +14,7 @@ export function installServeNativeQuitGuard(deps: {
   powerMonitor.on('shutdown', markProcessQuitRequested)
   // Veto before updater/startup listeners begin teardown.
   app.prependListener('before-quit', (event: Event) => {
-    if (isProcessQuitRequested() || deps.isQuittingForUpdate()) {
+    if (isProcessQuitRequested()) {
       return
     }
     event.preventDefault()

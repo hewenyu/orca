@@ -1,5 +1,4 @@
 import { resolve } from 'node:path'
-import { ORCAD_LOCAL_SERVE_SELECTION_ENTRY } from '../../src/shared/remote-runtime/serve-supervisor/orcad-local-serve-selection'
 import { CLI_MAIN_ENTRY_NAMES } from './cli-main-entry-names'
 
 /** Main-build Rollup inputs: output file name (without .js) to its source entry. */
@@ -9,9 +8,6 @@ export const MAIN_BUILD_ENTRY_POINTS: Record<string, string> = {
     'src/shared/remote-runtime/host-store/runtime-environment-store-worker-entry.ts'
   ),
   'backend-entry': resolve('src/main/backend/backend-entry.ts'),
-  'browser-extension-native-host-supervisor-entry': resolve(
-    'src/main/browser/extensions/native-messaging/browser-extension-native-host-supervisor-entry.ts'
-  ),
   'daemon-entry': resolve('src/main/daemon/daemon-entry.ts'),
   'daemon-relay-entry': resolve('src/main/daemon/daemon-relay-entry.ts'),
   'plugin-host-entry': resolve('src/main/plugins/workers/plugin-host-entry.ts'),
@@ -41,11 +37,6 @@ export const MAIN_BUILD_ENTRY_POINTS: Record<string, string> = {
   'agent-identity-worker-entry': resolve(
     'src/main/agent-hooks/identity/agent-identity-worker-entry.ts'
   ),
-  'imessage-worker-entry': resolve('src/main/imessage/imessage-worker-entry.ts'),
-  'bots-db-worker-entry': resolve('src/main/bots/db-worker/bots-db-worker-entry.ts'),
-  'orchestration-reader-entry': resolve(
-    'src/main/runtime/orchestration/db/reader-worker/orchestration-reader-entry.ts'
-  ),
   'session-scanner-service-entry': resolve(
     'src/main/ai-vault/scan-service/session-scanner-service-entry.ts'
   ),
@@ -57,21 +48,16 @@ export const MAIN_BUILD_ENTRY_POINTS: Record<string, string> = {
   'command-path-directory-worker-entry': resolve(
     'src/main/ipc/command-path/command-path-directory-worker-entry.ts'
   ),
-  // Focus-triggered usage probes must not block UI on cold CreateProcessW (#27362).
+  // Keep child process launches off the UI thread.
   'worker-thread-child-process-entry': resolve(
     'src/main/worker-thread-child-process/worker-thread-child-process-entry.ts'
   ),
-  // Usage scans synchronously walk histories/SQLite; keep them off the main loop.
-  'usage-scan-worker-entry': resolve('src/main/usage/scan-worker/usage-scan-worker-entry.ts'),
   'codex-history-disk-usage-worker-entry': resolve(
     'src/main/codex/history/disk-usage/codex-history-disk-usage-worker-entry.ts'
   ),
   // Opening the GitHub cache and committing its rows can stall for seconds on a loaded disk.
   'github-cache-writer-worker-entry': resolve(
     'src/main/persistence/loading-store/github-cache/github-cache-writer-worker-entry.ts'
-  ),
-  'codex-account-copies-worker-entry': resolve(
-    'src/main/codex/history/shared-store/codex-account-copies-worker-entry.ts'
   ),
   'codex-rollout-history-references-worker-entry': resolve(
     'src/main/codex/history/cleanup/codex-rollout-history-references-worker-entry.ts'
@@ -86,20 +72,6 @@ export const MAIN_BUILD_ENTRY_POINTS: Record<string, string> = {
   'worktree-catalog-worker-entry': resolve(
     'src/main/workspaces/catalog/worker/worktree-catalog-worker-entry.ts'
   ),
-  // A long PDF's text extraction would freeze the window on the main thread.
-  'google-pdf-text-worker-entry': resolve('src/main/google/google-pdf-text-worker-entry.ts'),
-  // Tiled screenshot decoding, stitching, and PNG encoding would otherwise stall main.
-  'cdp-screenshot-stitch-worker-entry': resolve(
-    'src/main/browser/cdp/commands/cdp-screenshot-stitch-worker-entry.ts'
-  ),
-  // Copies and reads another browser's cookie store to list its sites.
-  'browser-cookie-source-sites-worker-entry': resolve(
-    'src/main/browser/cookies/sources/source-sites/browser-cookie-source-sites-worker-entry.ts'
-  ),
-  // Why: a first account setup can merge a large history tree with sync fs calls.
-  'claude-profile-setup-worker-entry': resolve(
-    'src/main/claude-accounts/profiles/setup/claude-profile-setup-worker-entry.ts'
-  ),
   'profile-state-backup-worker-entry': resolve(
     'src/main/persistence/profile-state/backup/profile-state-backup-worker-entry.ts'
   ),
@@ -112,10 +84,6 @@ export const MAIN_BUILD_ENTRY_POINTS: Record<string, string> = {
   ),
   'worktree-stat-worker-entry': resolve(
     'src/main/ipc/worktrees/stat-worker/worktree-stat-worker-entry.ts'
-  ),
-  // Why: `orca serve` runs it under ELECTRON_RUN_AS_NODE so the CLI never bundles orcad prep.
-  [ORCAD_LOCAL_SERVE_SELECTION_ENTRY]: resolve(
-    'src/main/orcad/orcad-local-serve-selection-entry.ts'
   ),
   // Worker survives macOS 26 AppKit main-thread deadlock without another Electron process.
   'main-thread-hang-watchdog-entry': resolve(

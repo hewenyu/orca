@@ -47,12 +47,6 @@ export class LazyRuntimeGitLabQueryCommands implements GitLabQuerySurface {
   listGitLabRepoTodos: GitLabQuerySurface['listGitLabRepoTodos'] = async (...args) =>
     (await this.load()).listGitLabRepoTodos(...args)
 
-  diagnoseGitLabAuth: GitLabQuerySurface['diagnoseGitLabAuth'] = async () =>
-    (await this.load()).diagnoseGitLabAuth()
-
-  getGitLabRateLimit: GitLabQuerySurface['getGitLabRateLimit'] = async (...args) =>
-    (await this.load()).getGitLabRateLimit(...args)
-
   listGitLabRepoLabels: GitLabQuerySurface['listGitLabRepoLabels'] = async (...args) =>
     (await this.load()).listGitLabRepoLabels(...args)
 

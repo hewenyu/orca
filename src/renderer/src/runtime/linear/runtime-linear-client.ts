@@ -1,10 +1,9 @@
+import { legacyTaskProvider } from '../legacy-task-provider'
 import type { LinearIssue } from '../../../../shared/linear/issue-types'
 import type { LinearProjectDetail } from '../../../../shared/linear/project-types'
 import type {
   LinearCollectionResult,
   LinearConnectionStatus,
-  LinearViewer,
-  LinearWorkspace,
   LinearWorkspaceSelection
 } from '../../../../shared/linear/workspace-types'
 import { callRuntimeRpc } from '../rpc/calls/runtime-rpc-call'
@@ -43,9 +42,6 @@ export function isLinearIssueAttributeFilterUnsupportedError(
 }
 
 export type LinearIssueFilter = 'assigned' | 'created' | 'all' | 'completed'
-export type LinearConnectResult =
-  | { ok: true; viewer: LinearViewer; workspace?: LinearWorkspace }
-  | { ok: false; error: string }
 export type LinearCreateIssueResult =
   | { ok: true; id: string; identifier: string; title: string; url: string }
   | { ok: false; error: string }
@@ -91,68 +87,9 @@ export async function linearStatus(
 }
 
 export async function linearStatusForTarget(
-  target: RuntimeClientTarget
+  _target: RuntimeClientTarget
 ): Promise<LinearConnectionStatus> {
-  return target.kind === 'environment'
-    ? callRuntimeRpc<LinearConnectionStatus>(target, 'linear.status', undefined, {
-        timeoutMs: 15_000
-      })
-    : window.api.linear.status()
-}
-
-export async function linearTestConnection(
-  settings: RuntimeLinearSettings,
-  workspaceId?: string | null
-): Promise<LinearConnectResult> {
-  const target = getLinearRuntimeTarget(settings)
-  return target.kind === 'environment'
-    ? callRuntimeRpc<LinearConnectResult>(
-        target,
-        'linear.testConnection',
-        workspaceId ? { workspaceId } : undefined,
-        {
-          timeoutMs: 30_000
-        }
-      )
-    : window.api.linear.testConnection(workspaceId ? { workspaceId } : undefined)
-}
-
-export async function linearConnect(
-  settings: RuntimeLinearSettings,
-  apiKey: string
-): Promise<LinearConnectResult> {
-  const target = getLinearRuntimeTarget(settings)
-  return target.kind === 'environment'
-    ? callRuntimeRpc<LinearConnectResult>(
-        target,
-        'linear.connect',
-        { apiKey },
-        { timeoutMs: 30_000 }
-      )
-    : window.api.linear.connect({ apiKey })
-}
-
-export async function linearDisconnect(settings: RuntimeLinearSettings): Promise<void> {
-  return linearDisconnectWorkspace(settings)
-}
-
-export async function linearDisconnectWorkspace(
-  settings: RuntimeLinearSettings,
-  workspaceId?: string | null
-): Promise<void> {
-  const target = getLinearRuntimeTarget(settings)
-  if (target.kind === 'environment') {
-    await callRuntimeRpc<{ ok: true }>(
-      target,
-      'linear.disconnect',
-      workspaceId ? { workspaceId } : undefined,
-      {
-        timeoutMs: 15_000
-      }
-    )
-    return
-  }
-  await window.api.linear.disconnect(workspaceId ? { workspaceId } : undefined)
+  return { connected: false, viewer: null }
 }
 
 export async function linearSelectWorkspace(
@@ -167,7 +104,7 @@ export async function linearSelectWorkspace(
         { workspaceId },
         { timeoutMs: 15_000 }
       )
-    : window.api.linear.selectWorkspace({ workspaceId })
+    : legacyTaskProvider('linear').selectWorkspace({ workspaceId })
 }
 
 export async function linearSearchIssues(
@@ -195,7 +132,11 @@ export async function linearSearchIssuesForTarget(
         { query, limit, workspaceId: workspaceId ?? undefined },
         { timeoutMs: 30_000 }
       )
-    : window.api.linear.searchIssues({ query, limit, workspaceId: workspaceId ?? undefined })
+    : legacyTaskProvider('linear').searchIssues({
+        query,
+        limit,
+        workspaceId: workspaceId ?? undefined
+      })
 }
 
 export async function linearListIssues(
@@ -233,6 +174,6 @@ export async function linearListIssues(
       ? await callRuntimeRpc<unknown>(target, 'linear.listIssues', payload, {
           timeoutMs: 30_000
         })
-      : await window.api.linear.listIssues(payload)
+      : await legacyTaskProvider('linear').listIssues(payload)
   return normalizeLinearIssueCollectionResult(result)
 }

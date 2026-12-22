@@ -63,22 +63,42 @@ export async function verifyPreloadSource(source) {
     contextCodeGeneration: { strings: false, wasm: false }
   })
   const api = exposed.get('api')
-  if (
-    typeof api?.app?.getIdentity !== 'function' ||
-    typeof api?.orcaProfiles?.list !== 'function'
-  ) {
-    throw new Error('Sandbox preload did not publish executable app/profile APIs')
+  const retired = [
+    'orcaProfiles',
+    'claudeAccounts',
+    'codexAccounts',
+    'antigravityAccounts',
+    'claudeUsage',
+    'codexUsage',
+    'rateLimits',
+    'googleSetup',
+    'slackHandOff',
+    'feedback',
+    'agentCliAutoUpdate',
+    'starNag',
+    'updater'
+  ]
+  for (const key of retired) {
+    if (api && key in api) {
+      throw new Error(`Unexpected desktop bridge: ${key}`)
+    }
   }
-  for (const [call, channel] of [
-    [() => api.app.getIdentity(), 'app:getIdentity'],
-    [() => api.orcaProfiles.list(), 'orcaProfiles:list']
-  ]) {
-    const result = await call()
+  const checks = [
+    ['app', 'getIdentity', 'app:getIdentity'],
+    ['app', 'getVersion', 'app:getVersion'],
+    ['director', 'request', 'director:request', 'workspace', { action: 'read' }],
+    ['gh', 'viewer', 'gh:viewer']
+  ]
+  for (const [group, method, channel, ...args] of checks) {
+    if (typeof api?.[group]?.[method] !== 'function') {
+      throw new Error(`Missing sandbox API: ${String(group)}.${String(method)}`)
+    }
+    const result = await api[group][method](...args)
     if (result?.channel !== channel) {
       throw new Error(`Sandbox API did not return the ${String(channel)} bridge result`)
     }
   }
-  if (JSON.stringify(calls) !== JSON.stringify([['app:getIdentity'], ['orcaProfiles:list']])) {
+  if (JSON.stringify(calls) !== JSON.stringify(checks.map((check) => check.slice(2)))) {
     throw new Error('Sandbox API invocation changed IPC channels or arguments')
   }
   return { imports }

@@ -10,7 +10,6 @@ import type { TerminalPaneCloseController } from '../layout/close/use-terminal-p
 import { clearRetainedInlineScrollback } from '../snapshots/terminal-scrollback-ref-hydration'
 
 export function usePaneProcessRestart({
-  clearCodexRestartNotice,
   clearExitedPanePtyLayoutBinding,
   clearRuntimePaneTitle,
   clearTabPtyId,
@@ -46,7 +45,6 @@ export function usePaneProcessRestart({
   worktreeId
 }: Pick<
   TerminalPaneCloseController,
-  | 'clearCodexRestartNotice'
   | 'clearExitedPanePtyLayoutBinding'
   | 'clearRuntimePaneTitle'
   | 'clearTabPtyId'
@@ -99,7 +97,6 @@ export function usePaneProcessRestart({
         const existingPtyId = transport?.getPtyId()
         if (existingPtyId) {
           suppressPtyExit(existingPtyId)
-          clearCodexRestartNotice(existingPtyId)
           clearTabPtyId(tabId, existingPtyId)
         }
         panePtyBinding?.dispose()
@@ -162,7 +159,6 @@ export function usePaneProcessRestart({
       }
     },
     [
-      clearCodexRestartNotice,
       clearExitedPanePtyLayoutBinding,
       clearRuntimePaneTitle,
       clearTabPtyId,

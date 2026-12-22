@@ -2,20 +2,8 @@ import type { PreloadApi } from '../../../preload/api-types'
 import type { StatsSummary } from '../../../shared/diagnostics/process-stats-types'
 import { MAIN_WINDOW_KEY } from '../../../shared/window-ownership/window-claims'
 import { createWebE2EApi } from './preload-api/app/web-e2e-api'
-import {
-  createClaudeAccountsApi,
-  createCodexAccountsApi,
-  createCopilotAccountsApi,
-  createCursorAccountsApi,
-  createDeepSeekCredentialsApi,
-  createGrokAccountsApi,
-  createZcodePlanCredentialsApi,
-  createOpenCodeGoCredentialsApi,
-  createMiniMaxCredentialsApi
-} from './preload-api/agents/web-agent-accounts-api'
 import { createWebAgentStatusApi } from './preload-api/agents/web-agent-status-api'
 import { createWebAiVaultApi } from './preload-api/agents/web-ai-vault-api'
-import { createRuntimeUsageProviderApi } from '../runtime/usage-analytics/runtime-usage-provider-api'
 import { createWebAppApi } from './preload-api/app/web-app-api'
 import { createBrowserApi, createEmulatorApi } from './preload-api/browser/web-browser-api'
 import { createCliApi } from './preload-api/host-capabilities/web-cli-api'
@@ -38,13 +26,10 @@ import { createWebMobileApi } from './preload-api/host-capabilities/web-mobile-a
 import { createWebNativeChatApi } from './preload-api/agents/web-native-chat-api'
 import { createNotificationsApi } from './preload-api/app/web-notifications-api'
 import { createWebOnboardingApi } from './preload-api/app/web-onboarding-api'
-import { createWebOrcaProfilesApi } from './preload-api/app/web-orca-profiles-api'
 import { createWebPlatformApi } from './preload-api/host-capabilities/web-platform-api'
 import { createWebPluginsApi } from './preload-api/host-capabilities/web-plugins-api'
-import { createRateLimitsApi } from './preload-api/agents/web-rate-limits-api'
 import { createReposApi } from './preload-api/workspaces/web-repositories-api'
 import { createHooksApi, createRuntimeNamespaceApi } from './preload-api/web-review-api'
-import { createWebJiraApi } from './preload-api/jira/web-jira-api'
 import { callRuntimeResult } from './runtime/client/web-runtime-calls'
 import { createWebRuntimeApi } from './preload-api/runtime/web-runtime-api'
 import { createRuntimeEnvironmentsApi } from './preload-api/runtime/web-runtime-environments-api'
@@ -52,11 +37,8 @@ import { webRuntimeState } from './runtime/client/web-runtime-session'
 import { createWebSettingsApi } from './preload-api/preferences/web-settings-api'
 import { createShellApi } from './preload-api/browser/web-shell-api'
 import { createWebSpeechApi } from './preload-api/agents/web-speech-api'
-import { createWebStarNagApi } from './preload-api/app/web-star-nag-api'
-import { createWebTelemetryApi } from './preload-api/diagnostics/web-telemetry-api'
 import { createPtyApi, createSshApi } from './preload-api/host-capabilities/web-terminal-api'
 import { createWebUiApi } from './preload-api/preferences/web-ui-api'
-import { createUpdaterApi } from './preload-api/app/web-updater-api'
 import { createWebWorkspacePortsApi } from './preload-api/host-capabilities/web-workspace-ports-api'
 import { createWebLinkPreviewApi } from './preload-api/browser/web-link-preview-api'
 import { createWorkspaceCleanupApi } from './preload-api/workspaces/web-workspace-cleanup-api'
@@ -79,11 +61,9 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
 } {
   return {
     ...createWebAppApi(),
-    ...createWebStarNagApi(),
     ...createWebPlatformApi(),
     ...createWebWorkspacePortsApi(),
     linkPreview: createWebLinkPreviewApi(),
-    ...createWebOrcaProfilesApi(),
     ...createWebE2EApi(),
     ...createWebSettingsApi(),
     keybindings: createWebKeybindingsApi(),
@@ -125,8 +105,6 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
     gh: createGitHubApi(),
     gl: createGitLabApi(),
     hostedReview: createRuntimeNamespaceApi('hostedReview'),
-    linear: createRuntimeNamespaceApi('linear'),
-    jira: createWebJiraApi(),
     hooks: createHooksApi(),
     stats: {
       getSummary: async () =>
@@ -141,37 +119,17 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
       getSnapshot: () => Promise.resolve(null),
       // The web client reads no local host, so it has nothing to warn about.
       readPerfNoticeSignals: () => Promise.resolve(null),
-      countHiddenBrowserPages: () => Promise.resolve(0),
       // Browser pages have no native-window veto; document visibility owns admission.
       resourceWindowVisible: () => Promise.resolve(true),
       onResourceWindowVisibility: () => () => {}
     },
     aiVault: createWebAiVaultApi(),
-    claudeUsage: createRuntimeUsageProviderApi(callRuntimeResult, 'claudeUsage'),
-    codexUsage: createRuntimeUsageProviderApi(callRuntimeResult, 'codexUsage'),
-    openCodeUsage: createRuntimeUsageProviderApi(callRuntimeResult, 'openCodeUsage'),
-    museUsage: createRuntimeUsageProviderApi(callRuntimeResult, 'museUsage'),
     preflight: createPreflightApi(),
     notifications: createNotificationsApi(),
-    rateLimits: createRateLimitsApi(),
-    opencodeGoCredentials: createOpenCodeGoCredentialsApi(),
-    minimaxCredentials: createMiniMaxCredentialsApi(),
-    zcodePlanCredentials: createZcodePlanCredentialsApi(),
-    deepseekCredentials: createDeepSeekCredentialsApi(),
-    grokAccounts: createGrokAccountsApi(),
-    cursorAccounts: createCursorAccountsApi(),
-    copilotAccounts: createCopilotAccountsApi(),
-    codexAccounts: createCodexAccountsApi(),
-    claudeAccounts: createClaudeAccountsApi(),
     cli: createCliApi(),
     macosTccPrompts: createMacosTccPromptsApi(),
-    codexConfigSync: {
-      status: () =>
-        Promise.resolve({ state: 'synced', reason: null, systemConfigPath: '' } as const)
-    },
     developerPermissions: createDeveloperPermissionsApi(),
     computerUsePermissions: createComputerUsePermissionsApi(),
-    updater: createUpdaterApi(),
     shell: createShellApi(),
     skills: createSkillsApi(),
     pty: createPtyApi(),
@@ -217,7 +175,6 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
       isAvailable: () => callRuntimeResult<boolean>('host.gitBash.isAvailable').catch(() => false)
     },
     ...createWebAgentStatusApi(),
-    ...createWebMobileApi(),
-    ...createWebTelemetryApi()
+    ...createWebMobileApi()
   }
 }

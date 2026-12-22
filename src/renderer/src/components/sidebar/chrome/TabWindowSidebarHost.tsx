@@ -7,7 +7,6 @@ import React, {
   useSyncExternalStore
 } from 'react'
 import { Archive, Bot as BotIcon, FolderX, Terminal } from 'lucide-react'
-import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
 import {
@@ -38,16 +37,9 @@ import {
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
 import { createHostScopedRepoOf } from '../../../../../shared/sidebar-list/feed/sidebar-feed-index'
-import { SidebarLoadingStatus } from '../SidebarLoadingStatus'
 import { ScopedWindowSidebarList } from './ScopedWindowSidebarList'
 import { readWorktreeListShortcut } from '../worktree-list/navigation/use-keyboard'
 import { watchSidebarInput } from '../worktree-list/navigation/watch-pending-sidebar-rename'
-
-const SidebarBotsSection = lazyWithPreload(() =>
-  import('@/components/bots/SidebarBotsSection').then((module) => ({
-    default: module.SidebarBotsSection
-  }))
-)
 
 const EMPTY_PROJECT_GROUPS: readonly ProjectGroup[] = []
 
@@ -111,23 +103,15 @@ function TabWindowFallbackSidebar({
 
 /** Dispatches popped-out tab, workspace, and project sidebars without mounting tab hooks in non-tab windows. */
 export function ScopedWindowSidebarHost(
-  props: { isTab: boolean; onOpenBot: () => void } & React.ComponentProps<
-    typeof ScopedWindowSidebarList
-  >
+  props: { isTab: boolean } & React.ComponentProps<typeof ScopedWindowSidebarList>
 ): React.JSX.Element {
   return props.isTab ? <TabWindowSidebarHost {...props} /> : <ScopedWindowSidebarList {...props} />
 }
 
 /** Routes a popped-out tab window's sidebar to its source bot, workspace, floating terminal, or unavailable fallback. */
-export function TabWindowSidebarHost({
-  onOpenBot,
-  ...listProps
-}: {
-  onOpenBot: () => void
-} & Omit<
-  React.ComponentProps<typeof ScopedWindowSidebarList>,
-  'projectRepoId'
->): React.JSX.Element {
+export function TabWindowSidebarHost(
+  listProps: Omit<React.ComponentProps<typeof ScopedWindowSidebarList>, 'projectRepoId'>
+): React.JSX.Element {
   const snapshot = useWindowOwnershipSnapshot()
   const tabRef = useMemo(() => currentWindowWorkspaceRef(snapshot), [snapshot])
   const botsEnabled = useBotsEnabled()
@@ -233,8 +217,6 @@ export function TabWindowSidebarHost({
     )
   }, [tabIdentity, scope])
 
-  const botScopedClaims = useMemo(() => (scope.kind === 'bot' ? [scope.claim] : undefined), [scope])
-
   // null means the shortcut arrived before the tab had a source identity.
   const [focusSource, setFocusSource] = useState<string | null>()
   useLayoutEffect(() => {
@@ -255,18 +237,6 @@ export function TabWindowSidebarHost({
 
   if (scope.kind === 'pending') {
     return <div data-scoped-window-sidebar="" className="flex min-h-0 flex-1 flex-col pt-1" />
-  }
-
-  if (scope.kind === 'bot' && botScopedClaims) {
-    return (
-      <SidebarBotsSection.WithFallback
-        fallback={<SidebarLoadingStatus section="bots" />}
-        onOpenBot={onOpenBot}
-        windowScoped
-        tabScoped
-        scopedClaims={botScopedClaims}
-      />
-    )
   }
 
   if (scope.kind === 'floating' || scope.kind === 'unavailable') {

@@ -202,8 +202,8 @@ function RealOccurrences(): React.JSX.Element | null {
           <span className="tabular-nums text-foreground">34%</span>
         </div>
         <StatusBarAttentionPillPresenter
-          input={{ hosts, notices: [], cliGroups: [], cliFact: null }}
-          handlers={attentionHandlers(hosts, [])}
+          input={{ hosts, notices: [] }}
+          handlers={attentionHandlers(hosts)}
         />
       </div>
     </div>

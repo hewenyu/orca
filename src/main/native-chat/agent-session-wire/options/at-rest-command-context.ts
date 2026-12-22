@@ -4,13 +4,6 @@ const listeners = new Set<(workspaceId?: string) => void>()
 let revision = 0
 let readiness: Promise<void> | undefined
 const launchSettings = new Set([
-  'claudeManagedAccounts',
-  'activeClaudeManagedAccountId',
-  'activeClaudeManagedAccountIdsByRuntime',
-  'codexManagedAccounts',
-  'activeCodexManagedAccountId',
-  'activeCodexManagedAccountIdsByRuntime',
-  'antigravityChatAuth',
   'floatingTerminalCwd',
   'agentCmdOverrides',
   'agentDefaultArgs',

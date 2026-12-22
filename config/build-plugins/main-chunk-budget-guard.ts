@@ -1,8 +1,8 @@
 import type { Plugin, Rollup } from 'vite'
 import { assertIntegrationsChunkIsolated } from './main-chunk-integrations-guard'
 import {
-  assertBrowserHubInLazyBrowserChunk,
-  assertBrowserHubOutOfPreWhenReady
+  assertIsolatedDocumentPreview,
+  assertDocumentPreviewOutOfPreWhenReady
 } from './main-chunk-browser-startup-guard'
 import { assertIsolatedLazyChunks } from './main-chunk-lazy-root-guard'
 import {
@@ -84,8 +84,7 @@ const LIGHTWEIGHT_WORKER_CLOSURE_BUDGETS: Readonly<
   'worker-thread-child-process-entry': 128 * 1024,
   'workspace-space-scan-worker-entry': 264 * 1024,
   'worktree-stat-worker-entry': 256 * 1024,
-  'port-scan-command-worker-entry': 256 * 1024,
-  'cdp-screenshot-stitch-worker-entry': 256 * 1024
+  'port-scan-command-worker-entry': 256 * 1024
 }
 
 const WATCHDOG_WORKER_CLOSURE_BUDGETS: Readonly<
@@ -103,9 +102,7 @@ const SESSION_SCANNER_CLOSURE_BUDGETS: Readonly<
 > = {
   'session-scanner-service-entry': 1024 * 1024,
   'session-search-worker-entry': 1024 * 1024,
-  'imessage-worker-entry': 1024 * 1024,
   'agent-identity-worker-entry': 1024 * 1024,
-  'orchestration-reader-entry': 1024 * 1024,
   'worktree-catalog-worker-entry': 1024 * 1024,
   // Carries the shared packed-worker-zodfree bucket, which grew ~15 KB with the GitHub cache writer
   // (#60825: 2.86 s of sync SQLite off main), then past 1040 KB with multi-window ownership code;
@@ -133,7 +130,6 @@ const ZOD_ISOLATED_CLOSURE_BUDGETS: Readonly<
   >
 > = {
   'runtime-environment-store-worker-entry': 1650 * 1024,
-  'bots-db-worker-entry': 1700 * 1024,
   'foreign-sqlite-reader-entry': 1800 * 1024,
   'journal-sql-worker-entry': 2850 * 1024,
   'journal-sql-reader-entry': 2600 * 1024,
@@ -143,10 +139,7 @@ const ZOD_ISOLATED_CLOSURE_BUDGETS: Readonly<
 
 const PACKED_WORKER_CLOSURE_BUDGETS: Readonly<Record<string, number>> = {
   'backend-entry': 3.5 * 1024 * 1024,
-  'usage-scan-worker-entry': 5 * 1024 * 1024,
-  'codex-account-copies-worker-entry': 5 * 1024 * 1024,
-  'claude-conversation-fork-worker-entry': 5 * 1024 * 1024,
-  'claude-profile-setup-worker-entry': 5 * 1024 * 1024
+  'claude-conversation-fork-worker-entry': 5 * 1024 * 1024
 }
 
 /**
@@ -224,7 +217,7 @@ export function createMainChunkBudgetGuardPlugin(): Plugin {
       )
       assertIsolatedLazyChunks(allMainChunks, byFileName)
       assertIntegrationsChunkIsolated(allMainChunks, byFileName)
-      assertBrowserHubInLazyBrowserChunk(byFileName)
+      assertIsolatedDocumentPreview(byFileName)
 
       const backendEntry = entryByName.get('backend-entry')
       if (backendEntry) {
@@ -264,7 +257,7 @@ export function createMainChunkBudgetGuardPlugin(): Plugin {
           )
         }
 
-        assertBrowserHubOutOfPreWhenReady(preWhenReadyChunks)
+        assertDocumentPreviewOutOfPreWhenReady(preWhenReadyChunks)
 
         const allIndexChunks = collectChunkClosure(indexEntry, byFileName, true).filter((chunk) =>
           isMainChunkFile(chunk.fileName)

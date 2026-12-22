@@ -1,21 +1,10 @@
 import { isLegacyAgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
-import type { ClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-router'
 import { AgentSessionPreSpawnError } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import { resolveSessionFilePath } from '../../../native-chat/session-file-resolver'
 import { joinClaudeProjectsPath } from '../../../native-chat/transcript-discovery/session-file-resolver-claude-probe'
-import { prepareClaudeLaunchAccount } from './claude-launch-account'
 
-/** Follow the current account selection and pin its environment for this launch. */
-export async function resolveClaudeStructuredLaunchHome(
-  router: ClaudeProfileRouter | undefined,
-  env: Record<string, string>,
-  recordHome: string
-): Promise<string> {
-  return (await prepareClaudeLaunchAccount(router, env, recordHome)).home
-}
-
-/** Where the chat last ran; launches follow the selection, so it can differ from the record's home. */
+// A restored session may have last run under a different local CLAUDE_CONFIG_DIR.
 export function claudeLastLaunchedHome(record: AgentSessionRecord): string | undefined {
   const launched = record.launchedAccount?.accountHome
   return launched && isLegacyAgentSessionAccountHome(launched) ? launched.path : undefined
@@ -37,7 +26,6 @@ async function claudeTranscriptExists(input: {
 
 /** A stored leaf implies resume; refuse known history in another account instead of starting fresh. */
 export async function claudeLaunchResumesTranscript(input: {
-  router: ClaudeProfileRouter | undefined
   leafUuid: string | null
   providerSessionId: string
   claudeConfigDir: string
@@ -50,27 +38,24 @@ export async function claudeLaunchResumesTranscript(input: {
   cwdBucketOnly?: boolean
   /** Ephemeral runs write no transcript, so a missing file starts fresh even with a saved leaf. */
   ephemeral?: boolean
-  followDesktopSelection?: boolean
   hasTranscript?: typeof claudeTranscriptExists
 }): Promise<boolean> {
-  const { router, providerSessionId, claudeConfigDir, cwd, cwdBucketOnly } = input
-  if (!input.ephemeral && !router && !input.followDesktopSelection && input.leafUuid !== null) {
+  const { providerSessionId, claudeConfigDir, cwd, cwdBucketOnly } = input
+  const unchangedHome =
+    input.recordHome === claudeConfigDir &&
+    (!input.launchedHome || input.launchedHome === claudeConfigDir)
+  if (!input.ephemeral && unchangedHome && input.leafUuid !== null) {
     return true
   }
   const hasTranscript = input.hasTranscript ?? claudeTranscriptExists
   if (await hasTranscript({ providerSessionId, claudeConfigDir, cwd, cwdBucketOnly })) {
     return true
   }
-  if (input.leafUuid === null && !input.followDesktopSelection) {
+  if (input.leafUuid === null) {
     return false
   }
   const chatHomes = [input.recordHome, ...(input.launchedHome ? [input.launchedHome] : [])]
-  const otherHomes = router
-    ? [...chatHomes, ...router.accountHomes(), router.systemDefaultHome()]
-    : input.followDesktopSelection
-      ? chatHomes
-      : []
-  for (const home of new Set(otherHomes.filter((home) => home !== claudeConfigDir))) {
+  for (const home of new Set(chatHomes.filter((home) => home !== claudeConfigDir))) {
     if (await hasTranscript({ providerSessionId, claudeConfigDir: home, cwd, cwdBucketOnly })) {
       throw new AgentSessionPreSpawnError(
         new Error('claude transcript is not in the selected account'),

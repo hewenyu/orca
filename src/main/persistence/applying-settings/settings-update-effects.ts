@@ -1,7 +1,7 @@
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { PROTECTED_SECRET_SLOT } from '../../credentials/protected-secret-persistence'
 import { retireAtRestCommandSettings } from '../../native-chat/agent-session-wire/options/at-rest-command-context'
-import { createAgentModelCatalogSettingsExpiry } from '../../native-chat/agent-model-catalog/agent-model-catalog-account-expiry'
+import { createAgentModelCatalogSettingsExpiry } from '../../native-chat/agent-model-catalog/agent-model-catalog-launch-expiry'
 import { agentModelCatalogStore } from '../../native-chat/agent-model-catalog/agent-model-catalog-store'
 import type { SettingsMutationOperations } from './settings-update'
 
@@ -40,10 +40,10 @@ export function publishSettingsUpdate(
       .filter((key) => !Object.is(previousEntries.get(key), currentEntries.get(key)))
       .map((key) => [key, currentEntries.get(key)])
   )
-  createAgentModelCatalogSettingsExpiry(agentModelCatalogStore, previousSettings)(
-    changedUpdates,
-    operations.state.settings
-  )
+  createAgentModelCatalogSettingsExpiry(
+    agentModelCatalogStore,
+    previousSettings
+  )(operations.state.settings)
   retireAtRestCommandSettings(Object.keys(changedUpdates))
   if (options.notifyListeners === true && Object.keys(changedUpdates).length > 0) {
     operations.notifySettingsChanged(changedUpdates, options.originWebContentsId)

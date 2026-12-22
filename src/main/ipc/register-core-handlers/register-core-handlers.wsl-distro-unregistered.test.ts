@@ -23,13 +23,10 @@ vi.mock('../filesystem/watchers/filesystem-watcher-handlers', () => ({
 }))
 vi.mock('../source-control/github', () => ({ registerGitHubHandlers: vi.fn() }))
 vi.mock('../source-control/lazy-gitlab-handlers', () => ({ registerLazyGitLabHandlers: vi.fn() }))
-vi.mock('../linear/lazy-linear-handlers', () => ({ registerLazyLinearHandlers: vi.fn() }))
-vi.mock('../jira/lazy-jira-handlers', () => ({ registerLazyJiraHandlers: vi.fn() }))
 vi.mock('../crash-reporting/lazy-crash-reporting-handlers', () => ({
   registerLazyCrashReportingHandlers: vi.fn()
 }))
 vi.mock('../stats', () => ({ registerStatsHandlers: vi.fn() }))
-vi.mock('../lazy-rate-limits-handlers', () => ({ registerLazyRateLimitHandlers: vi.fn() }))
 vi.mock('../runtime', () => ({ registerRuntimeHandlers: vi.fn() }))
 vi.mock('./runtime-host-handler-registration', () => ({
   registerRuntimeHostHandlers: vi.fn(() => Promise.resolve())
@@ -43,12 +40,10 @@ vi.mock('../../ai-vault/discovery/ai-vault-session-sources-registry', () => ({
 }))
 vi.mock('../lazy-native-chat-handlers', () => ({ registerLazyNativeChatHandlers: vi.fn() }))
 vi.mock('../notifications/notifications', () => ({ registerNotificationHandlers: vi.fn() }))
-vi.mock('../browser/lazy-browser-hub-ipc', () => ({ registerLazyBrowserHubHandlers: vi.fn() }))
 vi.mock('../browser/browser-renderer-trust', () => ({
   setTrustedBrowserRendererWebContentsId: vi.fn()
 }))
 vi.mock('../session', () => ({ registerSessionHandlers: vi.fn() }))
-vi.mock('../settings/agent-cli-auto-update', () => ({ registerAgentCliAutoUpdate: vi.fn() }))
 vi.mock('../settings/settings', () => ({ registerSettingsHandlers: vi.fn() }))
 vi.mock('../../keybindings/floating-workspace-keybinding-sync', () => ({
   installFloatingWorkspaceKeybindingSync: vi.fn()
@@ -62,7 +57,6 @@ vi.mock('../ports/lazy-workspace-ports-handlers', () => ({
 }))
 vi.mock('../lazy-automations-handlers', () => ({ registerLazyAutomationHandlers: vi.fn() }))
 vi.mock('../lazy-keybindings-handlers', () => ({ registerLazyKeybindingHandlers: vi.fn() }))
-vi.mock('../telemetry', () => ({ registerTelemetryHandlers: vi.fn() }))
 vi.mock('../plugins/lazy-plugins-ipc', () => ({ registerLazyPluginHandlers: vi.fn() }))
 vi.mock('../ui', () => ({
   registerUIHandlers: vi.fn(),
@@ -70,12 +64,8 @@ vi.mock('../ui', () => ({
 }))
 vi.mock('../emulator/lazy-emulator-handlers', () => ({ registerLazyEmulatorHandlers: vi.fn() }))
 vi.mock('../lazy-speech-handlers', () => ({ registerLazySpeechHandlers: vi.fn() }))
-vi.mock('../profiles/orca-profiles', () => ({ registerOrcaProfileHandlers: vi.fn() }))
 vi.mock('../agent-hooks/agent-hooks', () => ({ registerAgentHookHandlers: vi.fn() }))
 vi.mock('../pty/pane/key-state', () => ({ getPtyIdForPaneKey: vi.fn() }))
-vi.mock('../../updater/lifecycle/updater-ipc-handlers', () => ({
-  registerUpdaterHandlers: vi.fn()
-}))
 vi.mock('../../window/clipboard/lazy-clipboard-ipc-handlers', () => ({
   registerLazyClipboardHandlers: vi.fn()
 }))
@@ -106,7 +96,6 @@ it('registers the channel a window uses to report an unregistered WSL distro', a
   }
   const lifecycle = {
     rendererCheckpoint: {},
-    orcaAccount: {},
     deferHostInitialization: true
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: every registrar these reach is a stub; none reads them.

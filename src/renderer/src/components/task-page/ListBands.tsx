@@ -1,5 +1,4 @@
 import type { TaskPageComposerActionsModel } from './use-task-page-composer-actions'
-import { TaskPageSourceBar } from './SourceBar'
 import { AlertCircle } from 'lucide-react'
 import { RailPageHeader } from '@/components/rail-page/RailPageHeader'
 import { RailPageToolbar } from '@/components/rail-page/RailPageToolbar'
@@ -24,11 +23,7 @@ export function TaskPageListBands({
 }): React.JSX.Element {
   const t = useTranslate()
   const { closeTaskPage, taskSourceAvailabilityNotice, taskSourceContextSummary } = model
-  const { taskSource, taskSourceRepoContexts, accountBackedTaskSourceHostId } = model
-  const showContext =
-    taskSource === 'github' || taskSource === 'gitlab'
-      ? taskSourceRepoContexts.some(({ hostId }) => hostId !== 'local')
-      : accountBackedTaskSourceHostId !== 'local'
+  const showContext = model.taskSourceRepoContexts.some(({ hostId }) => hostId !== 'local')
   return (
     <>
       <RailPageHeader
@@ -38,12 +33,7 @@ export function TaskPageListBands({
           tooltip: t('auto.components.TaskPage.4826fd1ad8', 'Close · Esc'),
           onClose: closeTaskPage
         }}
-        scope={
-          <>
-            <TaskPageSourceBar model={model} />
-            {scope}
-          </>
-        }
+        scope={<>{scope}</>}
         meta={showContext ? taskSourceContextSummary.label : undefined}
         metaTitle={taskSourceContextSummary.title}
         actions={

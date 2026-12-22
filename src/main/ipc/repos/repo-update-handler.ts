@@ -12,10 +12,7 @@ import {
 } from '../../../shared/execution-host/execution-host'
 import { normalizeRepoBadgeColor } from '../../../shared/repository/appearance/repo-badge-color'
 import { sanitizeRepoIcon } from '../../../shared/repository/appearance/repo-icon'
-import {
-  normalizeGhAccountBinding,
-  type GhAccountBinding
-} from '../../../shared/github/accounts/account-binding'
+import type { GhAccountBinding } from '../../../shared/github/accounts/account-binding'
 
 import { normalizeRepoSourceControlAiOverrides } from '../../../shared/source-control/ai/settings/source-control-ai-repo-settings'
 import {
@@ -108,19 +105,8 @@ export function registerRepoUpdateHandler(
       ) {
         delete updates.forkSyncMode
       }
-      // Null clears the binding; malformed values must not become account selections.
-      if ('ghAccount' in updates) {
-        if (updates.ghAccount == null) {
-          updates.ghAccount = null
-        } else {
-          const normalized = normalizeGhAccountBinding(updates.ghAccount)
-          if (!normalized) {
-            delete updates.ghAccount
-          } else {
-            updates.ghAccount = normalized
-          }
-        }
-      }
+      delete updates.ghAccount
+      delete updates.browserProfileId
       // Worktree materialization trims each path; reject malformed arrays at the IPC boundary.
       if ('symlinkPaths' in updates && updates.symlinkPaths !== undefined) {
         const v = updates.symlinkPaths as unknown

@@ -1,13 +1,8 @@
-import {
-  generationArgumentText,
-  generationOptionTokens,
-  type GenerationArgument
-} from './generation-argument'
+import { generationArgumentText, type GenerationArgument } from './generation-argument'
 import {
   textGenerationFailure,
   type TextGenerationFailureFields
 } from '../../../text-generation/text-generation-failure-copy'
-import { findOptionOccurrence } from '../../../cli/command-option-occurrence'
 import { planAgentBinary } from '../../../agent-launch/startup/agent-command-plan'
 import { withStartupUpdatePromptSuppressionEnv } from '../../../agent-launch/startup/agent-startup-update-prompt'
 
@@ -18,23 +13,13 @@ import {
   type ClaudeGenerationArgOptions
 } from './commit-message-agent-spec'
 import { planCustomCommand, type CommandTemplateBackslash } from './commit-message-prompt'
-import {
-  KIMI_VALUE_OPTIONS,
-  findRecipeOption,
-  planAdditionalAgentArgs,
-  compactRecipeOptions
-} from './commit-message-generation-options'
+import { planAdditionalAgentArgs, compactRecipeOptions } from './commit-message-generation-options'
 import {
   taskPolicyRecipeArgs,
   codexRecipeConfigArgs,
   applySingletonOptionOverrides
 } from './commit-message-recipe-options'
 import type { TuiAgent } from '../../../agent-launch/catalog/tui-agent'
-import {
-  isDirectOpenCodeGenerationCommand,
-  openCodeGenerationLauncherBoundary,
-  mergeOpenCodeGenerationArgs
-} from '../../../text-generation/launch/opencode-generation-command'
 import { buildAntigravityGenerationInput } from '../../../text-generation/output/antigravity-generation-stream'
 
 // Share pure request/prompt-to-spawn validation and argv planning between local main and SSH JSON-RPC generators.
@@ -68,9 +53,7 @@ export type CommitMessagePlan<Argument = string> = {
   label: string
   /** Leading command assignments, applied on the execution host. */
   env?: Record<string, string>
-  outputFormat?: 'cursor-text' | 'opencode-json' | 'antigravity-stream-json' | 'kimi-stream-json'
-  /** Resolved native-task inputs; the receiving execution runtime owns the server. */
-  openCodeTask?: { prefixArgs: string[]; runArgs: string[] }
+  outputFormat?: 'antigravity-stream-json'
 }
 
 export type CommitMessagePlanResult =
@@ -210,54 +193,22 @@ export function planCommitMessageGeneration(
     toolFree: input.toolFree,
     userArgs: [...prefixArgs, ...recipeArgs]
   })
-  // Replace singleton values rather than stack them: yargs arrays crash CLIs such as OpenCode model.split.
+  // A recipe replacing a single-value flag must not leave a duplicate on the command line.
   const merged = applySingletonOptionOverrides({
     generatedArgs: baseArgs,
     prefixArgs,
     recipeArgs,
     singletonOptions: spec.singletonOptions ?? DEFAULT_SINGLETON_OPTIONS,
-    valueOptions: input.agentId === 'kimi' ? KIMI_VALUE_OPTIONS : []
+    valueOptions: []
   })
-  const args =
-    input.agentId === 'kimi'
-      ? [...merged.generatedArgs, ...merged.recipeArgs]
-      : insertAdditionalAgentArgs({
-          baseArgs: merged.generatedArgs,
-          agentArgs: merged.recipeArgs,
-          promptDelivery: spec.promptDelivery,
-          prompt: argvPrompt,
-          builtIn: true
-        })
-  const generationArgs = mergeOpenCodeGenerationArgs(
-    input.agentId,
-    command.binary,
-    merged.prefixArgs.map(generationArgumentText),
-    args
-  )
-  const formatOption =
-    input.agentId === 'opencode' || input.agentId === 'opencode2'
-      ? findOptionOccurrence(generationOptionTokens(generationArgs), ['--format'], true)
-      : null
-  const kimiFormatOption =
-    input.agentId === 'kimi'
-      ? findRecipeOption(generationArgs, ['--output-format'], KIMI_VALUE_OPTIONS)
-      : null
-  const directOpenCode = isDirectOpenCodeGenerationCommand(
-    command.binary,
-    merged.prefixArgs.map(generationArgumentText)
-  )
-  const launcherBoundary = openCodeGenerationLauncherBoundary(
-    command.binary,
-    merged.nativePrefixArgs.map(generationArgumentText)
-  )
-  const nativePrefixArgs =
-    launcherBoundary === null
-      ? merged.nativePrefixArgs
-      : merged.nativePrefixArgs.slice(0, launcherBoundary)
-  const nativeRunOptions =
-    launcherBoundary === null
-      ? merged.nativePrefixOptions
-      : [...merged.nativePrefixOptions, ...merged.nativePrefixArgs.slice(launcherBoundary)]
+  const args = insertAdditionalAgentArgs({
+    baseArgs: merged.generatedArgs,
+    agentArgs: merged.recipeArgs,
+    promptDelivery: spec.promptDelivery,
+    prompt: argvPrompt,
+    builtIn: true
+  })
+  const generationArgs = [...merged.prefixArgs.map(generationArgumentText), ...args]
   const env = withStartupUpdatePromptSuppressionEnv(input.agentId, command.env)
   return {
     ok: true,
@@ -295,24 +246,6 @@ export function planCommitMessageGeneration(
         ? { policyProbeArgs: merged.prefixArgs.map(generationArgumentText) }
         : {}),
       ...(input.toolFree ? { toolFree: true } : {}),
-      ...(input.agentId === 'opencode' || input.agentId === 'opencode2'
-        ? {
-            openCodeTask: {
-              prefixArgs: directOpenCode ? [] : nativePrefixArgs.map(generationArgumentText),
-              runArgs: directOpenCode
-                ? generationArgs.slice(1).map(generationArgumentText)
-                : [
-                    ...nativeRunOptions.map(generationArgumentText),
-                    ...args.slice(1).map(generationArgumentText)
-                  ]
-            }
-          }
-        : {}),
-      ...(input.agentId === 'cursor' ? { outputFormat: 'cursor-text' as const } : {}),
-      ...(formatOption?.value === 'json' ? { outputFormat: 'opencode-json' as const } : {}),
-      ...(kimiFormatOption?.value === 'stream-json'
-        ? { outputFormat: 'kimi-stream-json' as const }
-        : {}),
       ...(input.agentId === 'antigravity'
         ? { outputFormat: 'antigravity-stream-json' as const }
         : {}),

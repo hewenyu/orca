@@ -1,4 +1,3 @@
-import { AGY_HOST_SELECTION } from '../../antigravity/agy-account-selection'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -77,14 +76,8 @@ function notifyMissingPlanModel(agent: AcpScriptedAgent, messageId: string) {
   })
 }
 
-async function openAntigravityChat(
-  configure: (agent: AcpScriptedAgent, index: number) => void,
-  prepare?: () => Promise<{ key: string; target: string }>
-) {
+async function openAntigravityChat(configure: (agent: AcpScriptedAgent, index: number) => void) {
   const spec = { ...acpLaunchSpecFor('antigravity')!, resumePreference: 'resume' as const }
-  if (prepare) {
-    spec.account = { ...spec.account, prepare }
-  }
   const agents: AcpScriptedAgent[] = []
   const children: FakeAcpChild[] = []
   let host: StructuredAgentSessionHost | undefined
@@ -654,146 +647,40 @@ describe('Antigravity degraded model list recovery', () => {
   })
 })
 
-it.each(['switch', 'repair', 'joined', 'during preparation'])(
-  'binds a restart continuation to its admitted Antigravity account (%s)',
-  async (scenario) => {
-    const select = (id: string | null) =>
-      AGY_HOST_SELECTION.note({ selectedAccountId: id, accounts: [] })
-    select('a')
-    try {
-      let admitted = false
-      const { rig, agents } = await openAntigravityChat(answerWithNeon, async () => {
-        const key = AGY_HOST_SELECTION.current() ?? ''
-        if (admitted && scenario === 'during preparation') {
-          select('b')
-        }
-        return { key, target: key }
-      })
-      if (scenario !== 'joined') {
-        await rig.host.close(HOST_TEST_SESSION, 'evict')
-      }
-      const params = hostTestSendParams('Continue after restart')
-      params.envelope.expectedRuntimeFence =
-        rig.store.getRecord(HOST_TEST_SESSION)!.lease.runtimeFence
-      const continuation = {
-        ...params,
-        continuation: true as const,
-        admitted: () => {
-          admitted = true
-          if (scenario === 'repair') {
-            AGY_HOST_SELECTION.prepared({ key: '', target: 'a', failure: 'transient' })
-            AGY_HOST_SELECTION.prepared({ key: 'a', target: 'a' })
-          } else if (scenario === 'joined') {
-            select('b')
-            select('a')
-          } else if (scenario !== 'during preparation') {
-            select('b')
-          }
-        }
-      }
-      expect(
-        await rig.host.send({ callerKey: 'trusted-local:restart-continuation' }, continuation)
-      ).toMatchObject({ ok: true })
-      await eventually(async () => {
-        expect(await rig.submission(params.envelope.clientOperationId)).toMatchObject({
-          dispatchState: scenario === 'repair' ? 'accepted' : 'rejected'
-        })
-      })
-      expect(agents).toHaveLength(scenario === 'repair' ? 2 : 1)
-    } finally {
-      select(null)
-    }
-  }
-)
-
-it('retains the restart account check when a queued card gets a new submission ID', async () => {
-  const select = (id: string | null) =>
-    AGY_HOST_SELECTION.note({ selectedAccountId: id, accounts: [] })
-  select('a')
-  try {
-    const chat = await openAntigravityChat(answerWithNeon, async () => ({ key: 'a', target: 'a' }))
-    const initial = chat.send('First turn', NEON)
-    expect(await initial.result).toMatchObject({ ok: true })
-    await eventually(async () => {
-      const history = await chat.rig.host.history({
-        sessionId: HOST_TEST_SESSION,
-        direction: 'tail'
-      })
-      expect(
-        history.ok &&
-          history.page.items.some(
-            ({ body }) =>
-              body.kind === 'turn' &&
-              body.state === 'running' &&
-              body.userItemId === agentJournalSubmissionKey(initial.id)
-          )
-      ).toBe(true)
-    })
-    const params = hostTestSendParams('Continue after restart')
-    params.envelope.expectedRuntimeFence =
-      chat.rig.store.getRecord(HOST_TEST_SESSION)!.lease.runtimeFence
-    const id = params.envelope.clientOperationId
-    expect(
-      await chat.rig.host.send(
-        { callerKey: 'trusted-local:restart-continuation' },
-        { ...params, continuation: true }
-      )
-    ).toMatchObject({ ok: true, value: { queued: { messageId: id } } })
-    const session = chat.rig.host.collaboratorsForTests().sessions.get(HOST_TEST_SESSION)!
-    expect(session.restartSelection?.messageId).toBe(id)
-    select('b')
-    select('a')
-    await chat.finishTurn(chat.agents[0]!, initial.id)
-    await eventually(async () => {
-      expect(await chat.rig.handoff(id)).toMatchObject({ dispatchState: 'rejected' })
-    })
-  } finally {
-    select(null)
-  }
-})
-
 it.each([2, 20])(
   'reads no journal state for earlier restarts once each one settled (%i restarts)',
   async (count) => {
-    AGY_HOST_SELECTION.note({ selectedAccountId: 'a', accounts: [] })
-    try {
-      const chat = await openAntigravityChat(answerWithNeon, async () => ({
-        key: 'a',
-        target: 'a'
-      }))
-      const journal = chat.rig.journal()
-      const cards = vi.spyOn(journal.queuedMessages, 'get')
-      const submissions = vi.spyOn(journal.reads, 'submission')
-      const restarts: string[] = []
-      let reads = 0
-      for (let index = 0; index < count; index++) {
-        const params = hostTestSendParams(`Continue after restart ${index}`)
-        params.envelope.expectedRuntimeFence =
-          chat.rig.store.getRecord(HOST_TEST_SESSION)!.lease.runtimeFence
-        const id = params.envelope.clientOperationId
-        cards.mockClear()
-        submissions.mockClear()
-        expect(
-          await chat.rig.host.send(
-            { callerKey: 'trusted-local:restart-continuation' },
-            { ...params, continuation: true }
-          )
-        ).toMatchObject({ ok: true })
-        reads += [...cards.mock.calls, ...submissions.mock.calls].filter(([messageId]) =>
-          restarts.includes(messageId)
-        ).length
-        restarts.push(id)
-        const prompt = await chat.request(chat.agents[0]!, PROMPT, index)
-        chat.agents[0]!.reply(prompt, { stopReason: 'end_turn' })
-        await eventually(async () => {
-          expect(await chat.rig.submission(id)).toMatchObject({ dispatchState: 'accepted' })
-        })
-      }
-      expect(reads).toBe(0)
-      expect(chat.agents).toHaveLength(1)
-    } finally {
-      AGY_HOST_SELECTION.note({ selectedAccountId: null, accounts: [] })
+    const chat = await openAntigravityChat(answerWithNeon)
+    const journal = chat.rig.journal()
+    const cards = vi.spyOn(journal.queuedMessages, 'get')
+    const submissions = vi.spyOn(journal.reads, 'submission')
+    const restarts: string[] = []
+    let reads = 0
+    for (let index = 0; index < count; index++) {
+      const params = hostTestSendParams(`Continue after restart ${index}`)
+      params.envelope.expectedRuntimeFence =
+        chat.rig.store.getRecord(HOST_TEST_SESSION)!.lease.runtimeFence
+      const id = params.envelope.clientOperationId
+      cards.mockClear()
+      submissions.mockClear()
+      expect(
+        await chat.rig.host.send(
+          { callerKey: 'trusted-local:restart-continuation' },
+          { ...params, continuation: true }
+        )
+      ).toMatchObject({ ok: true })
+      reads += [...cards.mock.calls, ...submissions.mock.calls].filter(([messageId]) =>
+        restarts.includes(messageId)
+      ).length
+      restarts.push(id)
+      const prompt = await chat.request(chat.agents[0]!, PROMPT, index)
+      chat.agents[0]!.reply(prompt, { stopReason: 'end_turn' })
+      await eventually(async () => {
+        expect(await chat.rig.submission(id)).toMatchObject({ dispatchState: 'accepted' })
+      })
     }
+    expect(reads).toBe(0)
+    expect(chat.agents).toHaveLength(1)
   }
 )
 
@@ -802,45 +689,4 @@ it('carries the login a kept agent launched on in its launch note', () => {
   expect(splitAccountNote(withAccountNote(note, 'a'))).toEqual({ note, key: 'a' })
   expect(splitAccountNote(withAccountNote(note, undefined))).toEqual({ note, key: undefined })
   expect(splitAccountNote(note).key).toBe('?')
-})
-
-it('never hands a restart continuation to a kept agent running on another account', async () => {
-  AGY_HOST_SELECTION.note({ selectedAccountId: 'a', accounts: [] })
-  try {
-    const { rig, agents, request } = await openAntigravityChat(answerWithNeon, async () => ({
-      key: AGY_HOST_SELECTION.current() ?? '',
-      target: AGY_HOST_SELECTION.current() ?? ''
-    }))
-    await rig.host.close(HOST_TEST_SESSION, 'evict')
-    AGY_HOST_SELECTION.note({ selectedAccountId: 'b', accounts: [] })
-    // The first start reattaches the agent that launched on `a` and kept running.
-    const acquire = AcpStructuredSessionAdapter.prototype.acquire
-    vi.spyOn(AcpStructuredSessionAdapter.prototype, 'acquire').mockImplementationOnce(
-      async function (this: AcpStructuredSessionAdapter, input) {
-        const acquired = await acquire.call(this, input)
-        return { ...acquired, launchAccount: { kind: 'kept' as const }, accountKey: 'a' }
-      }
-    )
-    const params = hostTestSendParams('Continue after restart')
-    params.envelope.expectedRuntimeFence =
-      rig.store.getRecord(HOST_TEST_SESSION)!.lease.runtimeFence
-    expect(
-      await rig.host.send(
-        { callerKey: 'trusted-local:restart-continuation' },
-        { ...params, continuation: true }
-      )
-    ).toMatchObject({ ok: true })
-    await vi.waitFor(() => expect(agents).toHaveLength(3))
-    const prompt = await request(agents[2]!, PROMPT)
-    agents[2]!.reply(prompt, { stopReason: 'end_turn' })
-    await eventually(async () => {
-      expect(await rig.submission(params.envelope.clientOperationId)).toMatchObject({
-        dispatchState: 'accepted'
-      })
-    })
-    expect(agents[1]!.frames.filter(({ method }) => method === PROMPT)).toHaveLength(0)
-  } finally {
-    vi.restoreAllMocks()
-    AGY_HOST_SELECTION.note({ selectedAccountId: null, accounts: [] })
-  }
 })

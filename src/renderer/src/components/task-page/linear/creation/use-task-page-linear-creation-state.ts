@@ -235,8 +235,6 @@ export function useTaskPageLinearCreationState(model: TaskPageJiraListProjection
       setNewLinearIssueStateId(defaultState?.id ?? null)
     }
   }, [newLinearStates.data, newLinearIssueStateId, setNewLinearIssueStateId])
-  const [linearConnectOpen, setLinearConnectOpen] = useState(false)
-  const [jiraConnectOpen, setJiraConnectOpen] = useState(false)
   useContextualTour(
     'tasks',
     !dialogWorkItem &&
@@ -245,8 +243,6 @@ export function useTaskPageLinearCreationState(model: TaskPageJiraListProjection
       !newIssueOpen &&
       !newLinearProjectOpen &&
       !newLinearIssueOpen &&
-      !linearConnectOpen &&
-      !jiraConnectOpen &&
       activeModal === 'none',
     'tasks_open'
   )
@@ -294,11 +290,7 @@ export function useTaskPageLinearCreationState(model: TaskPageJiraListProjection
     setNewLinearIssueProjectsLoading,
     newLinearStates,
     newLinearMembers,
-    newLinearLabels,
-    linearConnectOpen,
-    setLinearConnectOpen,
-    jiraConnectOpen,
-    setJiraConnectOpen
+    newLinearLabels
   })
 }
 export type TaskPageLinearCreationStateModel = ReturnType<typeof useTaskPageLinearCreationState>

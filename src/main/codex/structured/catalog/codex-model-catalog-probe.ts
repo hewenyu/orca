@@ -15,20 +15,14 @@ import {
   catalogListingDirectory,
   envWithPathRelativeTo
 } from '../../../../shared/shell/command-resolution/node-cli-command-resolution'
-import type { AgentSessionAccountKind } from '../../../../shared/agent-session/failures/agent-session-availability'
 import { AgentModelCatalogUnavailableError } from '../../../native-chat/agent-model-catalog/agent-model-catalog-unavailable'
 import { isMissingProviderExecutable } from '../../../provider-process/provider-executable-missing'
 import { CODEX_SHORT_LIVED_PROBE_APP_SERVER_ARGS } from '../../../codex-cli/codex-read-only-app-server-args'
-import {
-  isCodexMethodNotFoundError,
-  runCodexAppServerSession
-} from '../../app-server/codex-app-server-session'
+import { runCodexAppServerSession } from '../../app-server/codex-app-server-session'
 import { fetchCodexModelCatalogListing } from './codex-structured-model-catalog'
 import {
-  classifyCodexAccountRead,
   isCodexOfflineBundledFallback,
-  readCodexModelsCacheStat,
-  type CodexAccountReadKind
+  readCodexModelsCacheStat
 } from './codex-models-cache-freshness'
 import {
   codexProjectConfigIsolationArgs,
@@ -55,7 +49,6 @@ export type CodexModelCatalogProbeDeps = CodexStructuredInvocationDeps & {
   resolveSavedEnvironment?: () => Promise<NodeJS.ProcessEnv>
   resolveEnv?: () => Record<string, string>
   resolveLaunchArgs?: () => Promise<string[]> | string[]
-  resolveAccountKind?: (home: string) => AgentSessionAccountKind | undefined
   /** Match launch-time home sync so probes use the same login. */
   prepareHome?: (home: string) => void | Promise<void>
   runSession?: typeof runCodexAppServerSession
@@ -140,10 +133,7 @@ export function createCodexModelCatalogProbe(
           const path = readCodexTopLevelString(bytes.toString('utf8'), 'model_catalog_json')
           const home = process.platform === 'win32' ? homedir() : (environment?.HOME ?? homedir())
           return path ? resolvePath(sourceHome, expandLeadingHomePath(path, home)) : undefined
-        },
-        credentialFiles: [...new Set([sourceHome, accountHomePath])].map((home) =>
-          join(home, 'auth.json')
-        )
+        }
       }),
       identity: { command, args, cwd: listIn, overlay: Object.entries(overlay).sort() },
       run: async (
@@ -159,8 +149,7 @@ export function createCodexModelCatalogProbe(
         signal?.throwIfAborted()
         const run = deps.runSession ?? runCodexAppServerSession
         const successFromListing = (
-          listing: Awaited<ReturnType<typeof fetchCodexModelCatalogListing>>,
-          unavailable: AgentModelCatalogSuccess['unavailable']
+          listing: Awaited<ReturnType<typeof fetchCodexModelCatalogListing>>
         ): AgentModelCatalogSuccess => {
           return {
             models: cwd
@@ -175,14 +164,13 @@ export function createCodexModelCatalogProbe(
             complete: listing.complete !== false,
             ...(listing.canPersistVerification === false ? { canPersistVerification: false } : {}),
             ...(cwd && listing.configured ? { configured: listing.configured } : {}),
-            origin: 'probe',
-            ...(unavailable ? { unavailable } : {})
+            origin: 'probe'
           }
         }
         const cacheBefore = await readCodexModelsCacheStat(accountHomePath)
         assertStructuredAgentResolutionCurrent(runOperation)
         signal?.throwIfAborted()
-        const { listing, unavailable, accountKnown, accountRead } = await run(
+        const listing = await run(
           {
             command,
             args,
@@ -197,58 +185,17 @@ export function createCodexModelCatalogProbe(
               { command, prefixArgs, cwd: listIn ?? launchDirectory ?? process.cwd() },
               rpc.initializeResult
             )
-            let latest: Awaited<ReturnType<typeof fetchCodexModelCatalogListing>> | undefined
-            let accountKnown = false
-            let accountRead: CodexAccountReadKind = 'unknown'
-            let unavailable: AgentModelCatalogSuccess['unavailable']
-            const observe = (next: NonNullable<typeof latest>) => {
-              assertStructuredAgentResolutionCurrent(runOperation)
-              latest = next
-              // Keep progress incomplete until account/read and models_cache.json settle.
-              publish?.({ ...successFromListing(next, unavailable), complete: false }, accountKnown)
-            }
-            const account = rpc
-              .request('account/read', { refreshToken: false }, { timeoutMs: null })
-              .then(
-                (response: unknown) => {
-                  assertStructuredAgentResolutionCurrent(runOperation)
-                  accountRead = classifyCodexAccountRead(response)
-                  if (
-                    typeof response === 'object' &&
-                    response !== null &&
-                    !Array.isArray(response) &&
-                    'account' in response
-                  ) {
-                    accountKnown = true
-                    if (accountRead === 'notSignedIn') {
-                      const kind = deps.resolveAccountKind?.(accountHomePath)
-                      unavailable = { reason: 'notSignedIn', ...(kind ? { account: kind } : {}) }
-                    }
-                  }
-                  if (latest) {
-                    observe(latest)
-                  }
-                },
-                (error: unknown) => {
-                  accountRead = isCodexMethodNotFoundError(error) ? 'unknown' : 'rpcError'
-                }
-              )
-            void account.catch(() => {})
-            const listing = await fetchCodexModelCatalogListing({
+            return fetchCodexModelCatalogListing({
               connection: rpc,
               cwd,
               operation: runOperation,
               timeoutMs: null,
-              publish: observe
-            }).catch(async (error: unknown) => {
-              await account
-              if (unavailable) {
-                throw new AgentModelCatalogUnavailableError(unavailable)
+              publish: (next) => {
+                assertStructuredAgentResolutionCurrent(runOperation)
+                // Wait for the local cache check before marking the listing complete.
+                publish?.({ ...successFromListing(next), complete: false }, true)
               }
-              throw error
             })
-            await account
-            return { listing, unavailable, accountKnown, accountRead }
           }
         ).catch((error: unknown) => {
           if (isMissingProviderExecutable(error, command)) {
@@ -258,23 +205,18 @@ export function createCodexModelCatalogProbe(
         })
         assertStructuredAgentResolutionCurrent(runOperation)
         if (listing.models.length === 0) {
-          if (unavailable) {
-            throw new AgentModelCatalogUnavailableError(unavailable)
-          }
           throw new Error('codex app-server listed no models')
         }
         const cacheAfter = await readCodexModelsCacheStat(accountHomePath)
         assertStructuredAgentResolutionCurrent(runOperation)
         const offlineFallback = isCodexOfflineBundledFallback({
-          accountRead,
           usesLocalModelCatalog: listing.usesLocalModelCatalog === true,
           cacheBefore,
           cacheAfter,
           now: (deps.now ?? Date.now)()
         })
         return {
-          ...successFromListing(listing, unavailable),
-          accountKnown,
+          ...successFromListing(listing),
           ...(offlineFallback ? { offlineFallback: true as const } : {})
         }
       }

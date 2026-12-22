@@ -12,12 +12,9 @@ import type { RepositoryPaneRepoUpdate } from './repository-pane-repo-update'
 import { getRepositoryIconSectionId } from './repository-settings-targets'
 import { RepositoryIconPicker } from './identity/RepositoryIconPicker'
 import { RepoSettingsDraftInput } from './RepositorySettingsDraftInput'
-import { RepositoryJiraProjectSection } from './RepositoryJiraProjectSection'
 import { RepositoryAgentTrustSection } from './RepositoryAgentTrustSection'
-import { RepositoryBrowserProfileSection } from './RepositoryBrowserProfileSection'
 import { RepositoryWindowsRuntimeSection } from './runtime/RepositoryWindowsRuntimeSection'
 import { RepositoryForkSyncSection } from './source-control/RepositoryForkSyncSection'
-import { RepositoryGitHubAccountSection } from './source-control/RepositoryGitHubAccountSection'
 import { RepositoryWorktreeDefaultsSection } from './worktrees/RepositoryWorktreeDefaultsSection'
 import type { ProjectRuntimeSessionSummary } from './runtime/repository-runtime-session-summary'
 
@@ -46,7 +43,7 @@ type RepositoryIdentitySearchRowsProps = {
 export function RepositoryIdentitySearchRows(
   props: RepositoryIdentitySearchRowsProps
 ): React.JSX.Element {
-  const { repo, selectedHostId, forceVisible, updateSelectedRepo } = props
+  const { repo, forceVisible, updateSelectedRepo } = props
   const t = useTranslate()
   const isFolder = isFolderRepo(repo)
   return (
@@ -119,23 +116,11 @@ export function RepositoryIdentitySearchRows(
         <RepositoryIconPicker repo={repo} updateRepo={updateSelectedRepo} />
       </SearchableSetting>
 
-      <RepositoryJiraProjectSection
-        key={`${selectedHostId}:${repo.id}`}
-        repo={repo}
-        updateRepo={updateSelectedRepo}
-        forceVisible={forceVisible}
-      />
       <RepositoryAgentTrustSection
         repo={repo}
         updateRepo={updateSelectedRepo}
         forceVisible={forceVisible}
       />
-      <RepositoryBrowserProfileSection
-        repo={repo}
-        updateRepo={updateSelectedRepo}
-        forceVisible={forceVisible}
-      />
-
       <RepositoryWindowsRuntimeSection
         repo={repo}
         repoDisplayName={repo.displayName}
@@ -154,11 +139,6 @@ export function RepositoryIdentitySearchRows(
       {!isFolder ? (
         <>
           <RepositoryForkSyncSection
-            repo={repo}
-            updateRepo={updateSelectedRepo}
-            forceVisible={forceVisible}
-          />
-          <RepositoryGitHubAccountSection
             repo={repo}
             updateRepo={updateSelectedRepo}
             forceVisible={forceVisible}

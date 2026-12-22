@@ -16,7 +16,6 @@ const PTY_IPC_HANDLE_CHANNELS = [
   'pty:isCodexOnSharedServer',
   'pty:disableCodexSharedServerAutoStart',
   'pty:stopCodexSharedServer',
-  'pty:openedBeforeClaudeAccounts',
   'pty:claudeDiffPanelMayAutoOpen',
   'pty:readNewerDaemonHeldScreen',
   'pty:reopenNewerDaemonTerminals',

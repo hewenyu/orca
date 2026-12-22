@@ -1,10 +1,10 @@
 // Where each agent keeps its own MCP servers on this host, and how each file spells them.
 import { join } from 'node:path'
 import type { AgentMcpConfigDialect } from '../../../shared/mcp/agent-mcp-config-entry'
-import { antigravityOrcaHomeFolder } from '../../antigravity/antigravity-agy-orca-home'
+import { antigravityOrcaHomeFolder } from '../../antigravity/antigravity-legacy-paths'
 import { readEnvironmentVariable } from '../../../shared/shell/launch/environment-overlay'
 import { resolveClaudeGlobalConfigFileAsync } from '../../claude/configuration/claude-folder-trust-file-async'
-import { readUserClaudeConfigDir } from '../../claude-accounts/profiles/claude-profile-paths'
+import { readUserClaudeConfigDir } from '../../claude/configuration/claude-user-config-dir'
 import { hasCustomCodexHomeOverride } from '../../codex/configuration/homes/codex-real-home-path'
 import { openCodeLaunchConfigLocations } from './opencode-mcp-config-locations'
 

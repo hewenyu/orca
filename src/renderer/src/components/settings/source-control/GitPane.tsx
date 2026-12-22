@@ -11,7 +11,6 @@ import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { AutoRenameBranchFromWorkSetting } from './AutoRenameBranchFromWorkSetting'
-import { JiraIssueKeyCasingSetting } from '../tasks/JiraIssueKeyCasingSetting'
 import {
   CompareAgainstUpstreamSetting,
   compareAgainstUpstreamMatchesSearch
@@ -19,7 +18,6 @@ import {
 import { getAutoRenameBranchSearchEntries } from './auto-rename-branch-search'
 import {
   getBranchPrefixSearchEntry,
-  getJiraIssueKeyCasingSearchEntry,
   getKeepLocalMainUpToDateSearchEntry,
   getSourceControlGroupOrderSearchEntry
 } from './git-search'
@@ -128,13 +126,6 @@ export function GitPane({
         settings={settings}
         updateSettings={updateSettings}
         displayedGitUsername={displayedGitUsername}
-      />
-    ) : null,
-    matchesSettingsSearch(searchQuery, getJiraIssueKeyCasingSearchEntry()) ? (
-      <JiraIssueKeyCasingSetting
-        key="jira-issue-key-casing"
-        settings={settings}
-        updateSettings={updateSettings}
       />
     ) : null,
     matchesSettingsSearch(searchQuery, getKeepLocalMainUpToDateSearchEntry()) ? (

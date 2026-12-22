@@ -31,14 +31,14 @@ export const AGENT_SESSION_RESTART_CONTINUATION_NOTE =
   'Orca asked this agent to continue after a restart. Your own prompt was not re-sent.'
 
 export const AGENT_SESSION_RESTART_CONTINUATION_ASKED_NOTE =
-  'Orca asked the agent to continue after the restart.'
+  'Yueban IDE asked the agent to continue after the restart.'
 
 /** Record what prevented continuation and the next step; the user's next message continues manually. */
 export const AGENT_SESSION_RESTART_CONTINUATION_REFUSED_NOTE =
-  "Orca couldn't continue this chat after the restart. Send a message to continue it."
+  "Yueban IDE couldn't continue this chat after the restart. Send a message to continue it."
 export const AGENT_SESSION_RESTART_CONTINUATION_UNCONFIRMED_NOTE =
-  "Orca asked this agent to continue after the restart but couldn't confirm it did. Check its latest reply before sending another message."
+  "Yueban IDE asked this agent to continue after the restart but couldn't confirm it did. Check its latest reply before sending another message."
 
 /** For unreachable chats, the restart list names the repair; advising a send would repeat the refusal. */
 export const AGENT_SESSION_RESTART_NOT_CONNECTED_NOTE =
-  "Orca couldn't reconnect this chat after the restart, so it didn't ask the agent to continue."
+  "Yueban IDE couldn't reconnect this chat after the restart, so it didn't ask the agent to continue."

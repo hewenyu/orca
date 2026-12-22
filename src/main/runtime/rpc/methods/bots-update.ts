@@ -15,8 +15,6 @@ import {
 } from '../../../bots/bot-project-runtime-env'
 import { linkBotOwnSkills } from '../../../bots/bot-own-skills'
 import { botHomeFolder } from '../../../bots/bot-home'
-import { advanceBotToolsEpoch } from '../../../bots/bot-tools-revision'
-import { botToolRelay } from '../../../bots/tool-relay/bot-tool-relay'
 import { botUpdateChangeOriginOf } from '../callers/rpc-change-origin'
 import { syncBotLaunchOptions } from '../../../bots/bot-launch-sync'
 import { normalizeBotProjectUpdate } from '../../../../shared/bots/bot-project-context'
@@ -78,7 +76,6 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   const hasNonSetupFields = Object.keys(persistedUpdates).some(
     (key) => key !== 'agent' && key !== 'launch'
   )
-  let projectChanged = false
   const prior: { setup: Pick<Bot, 'agent' | 'launch'> | null } = { setup: null }
   const bot = await context.runtime.bots.update(params.botId, (current) => {
     prior.setup = { agent: current.agent, ...(current.launch ? { launch: current.launch } : {}) }
@@ -91,8 +88,6 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
       ...setupFields
     }
     const normalized = normalizeBotProjectUpdate(current.projectId, nextUpdates)
-    projectChanged =
-      nextUpdates.projectId !== undefined && current.projectId !== normalized.projectId
     return normalized
   })
   const launchChanged =
@@ -120,13 +115,6 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
     const effectiveSkillProjects = mergeBotEffectiveSkillRepoIds(bot, projectStore)
     const disabledSkills = getBotProjectDisabledSkills(bot, projectStore)
     await relinkBotSkills({ ...bot, skillProjects: effectiveSkillProjects }, repos, disabledSkills)
-  }
-  if (projectChanged) {
-    // Drop live host MCP reach immediately and relaunch running chats on next turn with the new project.
-    const home = botHomeFolder(bot)
-    advanceBotToolsEpoch(home)
-    await botToolRelay.revokeHostMcp(bot.id, home)
-    context.runtime.notifyMcpServersChanged()
   }
   if (
     params.updates.agent !== undefined ||

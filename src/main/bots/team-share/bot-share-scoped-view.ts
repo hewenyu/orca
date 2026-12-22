@@ -1,8 +1,7 @@
 // What a teammate's share connection sees through each method that names nothing, and through the reads
 // of the shared bot that show less to them: the one place that decides it, so no handler hides details
 // its own way.
-import { botAccountDisplayName, type BotHomeOf } from '../../../shared/bots/bot-home-of'
-import { getOrcaServerSignIn } from '../../orca-profiles/orca-server-sign-in-slot'
+import type { BotHomeOf } from '../../../shared/bots/bot-home-of'
 import type { Bot } from '../../../shared/bot-types'
 import { botRosterFields, type BotRosterEntry } from '../../../shared/bot-roster'
 import type { BotShareScopedMethod } from '../../../shared/bots/bot-share-rpc-methods'
@@ -73,13 +72,6 @@ export type BotShareScopedView = EveryScopedMethod<{
   'bots.composio.connections': (connections: ComposioConnections) => ComposioConnections
 }>
 
-/** The owner as this host's Orca sign-in names them to a teammate: display name, else email;
- *  null when signed out or neither is set. */
-export function hostOwnerName(): string | null {
-  const account = getOrcaServerSignIn()?.status()
-  return account?.state === 'signed-in' ? botAccountDisplayName(account) : null
-}
-
 /** The teammate's view, or null for any other caller (who sees the handler's full answer). */
 export function botShareScopedView(
   context: Pick<RpcContext, 'callerScope' | 'runtime'>
@@ -90,7 +82,7 @@ export function botShareScopedView(
   }
   const { runtime } = context
   return {
-    'bots.list': (bots) => botShareListedBots(bots, scope, hostOwnerName()),
+    'bots.list': (bots) => botShareListedBots(bots, scope, null),
     // Built from the listed bot, so it links nowhere and reads no SOUL.md, chats or other computers.
     'bots.roster': () =>
       botShareListedBots(runtime.bots.list(), scope).map((bot) => ({

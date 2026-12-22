@@ -18,9 +18,9 @@ beforeEach(() => {
 
 const consume = () => useAppStore.getState().consumeTaskOpenAct()
 
-it('records the source an opened Tasks shows, once', () => {
+it('opens the GitHub list once when restoring a retired source', () => {
   useAppStore.getState().openTaskPage({ taskSource: 'jira' }, { recordTasksInteraction: false })
-  expect([consume(), consume()]).toEqual(['jira', null])
+  expect([consume(), consume()]).toEqual(['github', null])
 })
 
 const open = (taskSource?: 'jira' | 'github') =>
@@ -42,7 +42,7 @@ it.each([
   }
 )
 
-it('keeps a no-source tap that brings the mounted page back to its default source', () => {
+it('does not reopen the same list when the default source has been retired', () => {
   useAppStore.setState({
     settings: { ...getDefaultSettings('/home/me'), defaultTaskSource: 'jira' }
   })
@@ -51,13 +51,13 @@ it('keeps a no-source tap that brings the mounted page back to its default sourc
   open('github')
   consume()
   open()
-  expect(consume()).toBe('jira')
+  expect(consume()).toBeNull()
 })
 
 it('keeps the first of two entries made before the page ran its first pass', () => {
   open('jira')
   open('jira')
-  expect(consume()).toBe('jira')
+  expect(consume()).toBe('github')
 })
 
 it('records no entry for a row opened inside Tasks', () => {
@@ -70,14 +70,14 @@ it('records no entry for a row opened inside Tasks', () => {
 it('records the source Back to the Tasks list shows', () => {
   useAppStore.setState({ taskPageData: { taskSource: 'jira' } })
   applyWorktreeNavViewEntry('tasks')
-  expect(consume()).toBe('jira')
+  expect(consume()).toBe('github')
 })
 
 it('keeps the entry a Back/Forward replay of Tasks records from another view', () => {
   useAppStore.setState({ activeView: 'terminal', taskPageData: { taskSource: 'jira' } })
   applyWorktreeNavViewEntry('tasks')
   expect(useAppStore.getState().activeView).toBe('tasks')
-  expect(consume()).toBe('jira')
+  expect(consume()).toBe('github')
 })
 
 it('records GitHub for a GitLab detail replayed while GitLab is not installed', () => {

@@ -70,9 +70,9 @@ async function reopenActiveWorktree(page: Page): Promise<void> {
 // Both clients use the window's one runtime offer, as the headless corpus's two clients share one.
 async function pairWindowClient(run: OracleRun, stateDir: string): Promise<RuntimeClient> {
   const offer = await run.page.evaluate(() =>
-    window.api.mobile.getRuntimePairingUrl({ address: '127.0.0.1' })
+    window.api.mobile?.getRuntimePairingUrl({ address: '127.0.0.1' })
   )
-  if (!offer.available || !offer.pairingUrl) {
+  if (!offer?.available || !offer.pairingUrl) {
     throw new Error('The window runtime did not offer a pairing')
   }
   return new RuntimeClient(stateDir, 30_000, offer.pairingUrl, null)

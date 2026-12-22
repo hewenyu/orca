@@ -1,8 +1,5 @@
 import { shell } from 'electron'
-import type {
-  BackendRuntimeCoreIpcHostParams,
-  JiraImageGrantSnapshot
-} from '../../../shared/backend/backend-runtime-contract'
+import type { BackendRuntimeCoreIpcHostParams } from '../../../shared/backend/backend-runtime-contract'
 import type { BackendWindowHostAction } from '../../../shared/backend/backend-window-host-contract'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { applySavedProxySettings } from '../../host/desktop-http-relay'
@@ -43,8 +40,7 @@ export function maybeBroadcastWslRetry(result: unknown, arg: unknown, key: strin
 }
 
 export async function handleDesktopHostAction(
-  parsed: Exclude<BackendRuntimeCoreIpcHostParams, { op: 'send' }>,
-  onJiraGrants?: (grants: JiraImageGrantSnapshot[]) => void
+  parsed: Exclude<BackendRuntimeCoreIpcHostParams, { op: 'send' }>
 ): Promise<unknown> {
   if (parsed.op === 'window') {
     return windowHostActionHandler ? windowHostActionHandler(parsed.action) : null
@@ -57,10 +53,6 @@ export async function handleDesktopHostAction(
   }
   if (parsed.op === 'trash') {
     await shell.trashItem(parsed.path)
-    return null
-  }
-  if (parsed.op === 'jiraGrant') {
-    onJiraGrants?.(parsed.grants)
     return null
   }
   if (parsed.op === 'settingsSnapshot') {

@@ -3,7 +3,7 @@ import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import type { MemorySnapshot } from '../../shared/diagnostics/process-stats-types'
 import type { Store } from '../persistence/loading-store/store'
 import { collectMemorySnapshot } from '../memory/collector'
-import { countHiddenBrowserPages, readPerfNoticeSignals } from '../perf-notices/perf-notice-signals'
+import { readPerfNoticeSignals } from '../perf-notices/perf-notice-signals'
 
 import {
   assertResourceViewVisible,
@@ -22,9 +22,6 @@ export function registerMemoryHandlers(store: Store, ipc: IpcHandleRegistrar = i
     }
   )
   ipc.handle('memory:readPerfNoticeSignals', () => readPerfNoticeSignals(store))
-  ipc.handle('memory:countHiddenBrowserPages', (_event, hiddenForMs: unknown) =>
-    countHiddenBrowserPages(typeof hiddenForMs === 'number' ? hiddenForMs : 0)
-  )
   ipc.handle('memory:resourceWindowVisible', (event) =>
     isResourceWindowVisible(BrowserWindow.fromWebContents(event.sender))
   )

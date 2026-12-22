@@ -2,50 +2,18 @@
 
 import { mapWithConcurrency } from '../../../../shared/concurrency/map-with-concurrency'
 import * as rootAttempt from './structured-agent-session-unopened-root-attempt'
-import type { StructuredAgentSessionHostDeps } from '../host/structured-agent-session-host-types'
-import type { StructuredAgentSessionConversationOpenDeps } from '../host/structured-agent-session-conversation-open'
 import { unopenedRelays, type MissingRelayProbe } from './structured-agent-session-unopened-relays'
+import type {
+  UnopenedRootRecovery,
+  UnopenedRootRecoveryDeps
+} from './structured-agent-session-unopened-root-contract'
 import * as retryPolicy from './structured-agent-session-recovery-retry'
-import {
-  isUsageLimitChatOpen,
-  openUsageLimitChats
-} from './structured-agent-session-usage-limit-disposition'
+import { isChatOpen, openChatIds } from './structured-agent-session-open-chats'
 import { readRunningRootCandidateSessions } from './structured-agent-session-usage-limit-chain'
 
 const UNINDEXED_POINT_FALLBACK_LIMIT = 8
 const RECOVERY_CONCURRENCY = 2
 type Flight = { tokens: Set<string | null>; handle?: string }
-
-export type UnopenedRootRecoveryDeps = {
-  openDeps: StructuredAgentSessionConversationOpenDeps
-  store: Pick<
-    StructuredAgentSessionHostDeps['store'],
-    | 'getConversation'
-    | 'isSessionTabVisible'
-    | 'isSessionInBackground'
-    | 'listVisibleSessionIds'
-    | 'listBackgroundSessionIds'
-  >
-  now?: () => number
-  onRecordsChanged?: StructuredAgentSessionHostDeps['store']['onRecordsChanged']
-  hasUnreconciled?: () => boolean
-  onExternalCommit?: (id: string) => void
-  sessions: ReadonlyMap<string, unknown>
-  serialize: <T>(sessionId: string, task: () => Promise<T>) => Promise<T>
-  reconcileLeases: () => Promise<boolean>
-  onRecovered: (sessionId: string) => void
-  logger: StructuredAgentSessionHostDeps['logger']
-}
-
-export type UnopenedRootRecovery = {
-  schedule: (ids?: readonly string[]) => void
-  recoverNow: (ids?: readonly string[]) => Promise<void>
-  tick: () => void
-  mark: (sessionId: string) => void
-  committed: (change: { sessionId: string; ownerToken?: string }) => void
-  clear: (sessionId: string) => void
-  dispose: () => void
-}
 
 /** Recovers unopened running roots after lease reconciliation without spawning or blocking startup. */
 export function createUnopenedRootRecovery(deps: UnopenedRootRecoveryDeps): UnopenedRootRecovery {
@@ -71,13 +39,29 @@ export function createUnopenedRootRecovery(deps: UnopenedRootRecoveryDeps): Unop
     polls.set(id, probe)
     tick()
   })
-  const eligible = (id: string) =>
-    !disposed && !deps.sessions.has(id) && isUsageLimitChatOpen(deps.store, id)
+  const wakeAt = retryPolicy.recoveryAlarm(now, () => tick())
+  const queueRetry = () => {
+    if (disposed || db.readOnly || running) {
+      return
+    }
+    let due = polls.size ? now() : Infinity
+    if (dirtyIds.size || unindexedTail.size) {
+      due = Math.min(due, classificationRetry?.due ?? now() + 10_000)
+    }
+    for (const retry of delayed.values()) {
+      due = Math.min(due, retry.due)
+    }
+    wakeAt(Math.max(due, leaseRetry?.due ?? 0))
+  }
+  const eligible = (id: string) => !disposed && !deps.sessions.has(id) && isChatOpen(deps.store, id)
   const observe = (id: string) => rootAttempt.rootOwnerObservation(deps.store.getConversation(id))
   const mark = (id: string): void => {
     if (!disposed) {
       clear(id)
       dirtyIds.add(id)
+      if (dirtyIds.size === 1) {
+        queueRetry()
+      }
     }
   }
 
@@ -95,6 +79,9 @@ export function createUnopenedRootRecovery(deps: UnopenedRootRecoveryDeps): Unop
     polls.get(id)?.finish()
     queues.forEach((queue) => queue.delete(id))
     relays.clear(id)
+    if (!dirtyIds.size && !unindexedTail.size && !delayed.size && !polls.size) {
+      wakeAt()
+    }
   }
 
   const recoverOne = async (sessionId: string): Promise<void> => {
@@ -141,7 +128,7 @@ export function createUnopenedRootRecovery(deps: UnopenedRootRecoveryDeps): Unop
           delayed.set(sessionId, retryPolicy.deferRecovery(now(), retry))
         }
       } else if (result === 'recovered') {
-        deps.onRecovered(sessionId)
+        deps.onRecovered?.(sessionId)
       } else if (result === 'retry') {
         delayed.set(sessionId, retryPolicy.deferRecovery(now(), retry))
       }
@@ -233,6 +220,7 @@ export function createUnopenedRootRecovery(deps: UnopenedRootRecoveryDeps): Unop
       } while (!disposed && rerun)
     } finally {
       running = null
+      queueRetry()
     }
   }
 
@@ -240,6 +228,7 @@ export function createUnopenedRootRecovery(deps: UnopenedRootRecoveryDeps): Unop
     relays.tick()
     const runnable = dirtyIds.size || unindexedTail.size || delayed.size || polls.size
     if (!disposed && !running && runnable && !db.readOnly) {
+      wakeAt()
       running = Promise.resolve().then(drain)
     }
   }
@@ -248,7 +237,7 @@ export function createUnopenedRootRecovery(deps: UnopenedRootRecoveryDeps): Unop
     if (disposed || db.readOnly || ids?.length === 0) {
       return
     }
-    for (const id of ids ?? openUsageLimitChats(deps.store)) {
+    for (const id of ids ?? openChatIds(deps.store)) {
       if (relayWake || (!delayed.has(id) && !observations.has(id))) {
         mark(id)
       }
@@ -300,6 +289,7 @@ export function createUnopenedRootRecovery(deps: UnopenedRootRecoveryDeps): Unop
     clear,
     dispose: () => {
       disposed = true
+      wakeAt()
       polls.forEach((probe) => probe.finish())
       queues.forEach((queue) => queue.clear())
       relays.dispose()

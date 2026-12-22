@@ -19,13 +19,6 @@ import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-sc
 import { botConversations } from '../bots/bot-conversations'
 import { makeTestBot } from '../bots/bot.test-fixture'
 import type { ConnectorReplyJournal } from '../connector-cloud/connector-reply-outbox'
-import { createIMessageBridge } from '../imessage/imessage-bridge'
-import { disconnect as disconnectIMessage } from '../imessage/imessage-state'
-import { workerCommands } from '../imessage/imessage-worker'
-import {
-  fixture as imessageFixture,
-  start as imessageStart
-} from '../imessage/self-chat.test-fixture'
 import { FakeLarkServer } from '../lark/__tests__/fake-lark-server'
 import { LarkCredentialStore } from '../lark/lark-credential-store'
 import { LarkHostService } from '../lark/lark-host-service'
@@ -67,8 +60,6 @@ import {
 import { conversationReplyFill } from './external-conversation-reply-fill'
 import { ExternalConversationSeam } from './external-conversation-seam'
 import { LocalTurnReplyQueue } from './local-turn-reply-queue'
-
-vi.mock('../imessage/imessage-switch', () => ({ requireIMessageHost: () => {} }))
 
 const SECRET_STORE_SLOT = Symbol.for('orca.host.secretStore')
 const BASE_NOW = 1_700_000_000_000
@@ -398,7 +389,7 @@ function createRealSeamHarness(bot: Bot, onFilled: () => void) {
       }).item.itemId,
       reply
     )
-  const seedLegacyBotChatLink = (source: 'lark' | 'telegram' | 'imessage', externalId: string) => {
+  const seedLegacyBotChatLink = (source: 'lark' | 'telegram', externalId: string) => {
     ;(folderRecord.externalConversations ??= []).push({
       source,
       externalId,
@@ -752,96 +743,5 @@ describe('Local connectors: own DM chats, bot-chat migration, and worker reports
     await restartedTg.bridge.drainReplies(TG_BOT_ID)
     expect(countSent(5001, restartMsg)).toBe(1)
     expect(delivered.some((m) => m.text.includes('TG private Orca note'))).toBe(false)
-  })
-
-  it('iMessage: migrates bot-chat DM without dropping old reply, delivers worker report across restart, and never posts Orca-typed turns', async () => {
-    const bot = scoutBot()
-    const h = createRealSeamHarness(bot, () => {})
-    cleanups.push(() => h.close())
-
-    const im = imessageFixture()
-    disconnectIMessage(im.reader.state, im.reader.connection, im.reader.target)
-    const setup = { ...im.reader.target, botId: bot.id, address: 'self@example.test' }
-    let imNow = imessageStart
-    const sentTexts: string[] = []
-    let failSend = false
-    let refusedRestartReport = false
-    const makeCommands = () =>
-      workerCommands(
-        im.reader.state,
-        im.reader.path,
-        async (_target, text) => {
-          if (failSend) {
-            refusedRestartReport ||= text.includes('Report across iMessage restart')
-            return 'not-ready'
-          }
-          sentTexts.push(text)
-          im.add(text, 1, imNow)
-          im.add(text, 0, imNow + 50)
-          return undefined
-        },
-        () => imNow
-      )
-    let call = makeCommands()
-    const { binding } = await call({ kind: 'open', setup })
-    const externalId = `imessage:${binding!.generation}`
-    h.seedLegacyBotChatLink('imessage', externalId)
-    await h.replyJournal.enqueueFilled!({
-      account: externalId,
-      deliveryId: 'report:legacy-home',
-      conversation: { source: 'imessage', externalId },
-      sessionId: HOME_CHAT_ID,
-      prose: 'Pending Home Chat reply',
-      filledAt: imNow
-    })
-    const makeBridge = () =>
-      createIMessageBridge(binding!, {
-        bot: () => bot,
-        host: () => h.host,
-        seam: h.seam,
-        journal: () => h.replyJournal,
-        call: (cmd) => call(cmd),
-        now: () => imNow
-      })
-    let bridge = makeBridge()
-    cleanups.push(() => bridge.stop())
-    // 1) Owner sends iMessage on legacy bot-chat link -> moves to own bot chat and drains both Home Chat & new replies once.
-    im.add('check tests', 1, imNow)
-    im.add('check tests', 0, imNow + 50)
-    await bridge.poll()
-    const migrated = findLink(h.store, { source: 'imessage', externalId })!.link
-    expect(migrated.bot?.kind).toBe('bot')
-    expect(migrated.sessionId).not.toBe(HOME_CHAT_ID)
-    imNow += 3_000
-    h.finishLatestInboundTurn(migrated.sessionId, 'Tests started')
-    const expected = ['[Scout] Pending Home Chat reply', '[Scout] Tests started']
-    await vi.waitFor(async () => {
-      await bridge.poll()
-      expect(sentTexts).toEqual(expected)
-    })
-    // 2) Worker report after DM turn ended reaches iMessage once; Orca-typed turn does NOT post.
-    imNow += 3_000
-    h.runWorkerReportTurn(migrated.sessionId, 'Worker report green')
-    expected.push('[Scout] Worker report green')
-    await vi.waitFor(() => expect(sentTexts).toEqual(expected))
-    imNow += 3_000
-    h.runOrcaTypedTurn(migrated.sessionId, 'local Orca question', 'Private iMessage Orca note')
-    // 3) Restart between turn end and delivery: send fails -> stop & reopen -> delivers once after restart.
-    failSend = true
-    imNow += 3_000
-    h.runWorkerReportTurn(migrated.sessionId, 'Report across iMessage restart')
-    await vi.waitFor(() => expect(refusedRestartReport).toBe(true))
-    await h.waitOwed(externalId, 'Report across iMessage restart')
-    expect(sentTexts).toEqual(expected)
-    bridge.stop()
-    h.reopenJournal()
-    im.restart()
-    failSend = false
-    call = makeCommands()
-    await call({ kind: 'open' })
-    bridge = makeBridge()
-    imNow += 3_000
-    await bridge.poll()
-    expect(sentTexts).toEqual([...expected, '[Scout] Report across iMessage restart'])
   })
 })

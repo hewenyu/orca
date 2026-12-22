@@ -38,10 +38,6 @@ vi.mock('../../../browser-pane/host-guest/drag/use-webview-drag-passthrough-acti
   useWebviewDragPassthroughActive: () => false
 }))
 
-vi.mock('@/components/artifacts/ArtifactPublishButton', () => ({
-  ArtifactPublishButton: () => null
-}))
-
 function trackWindowListeners(eventTypes: readonly string[]): {
   active: (eventType: string) => number
   restore: () => void

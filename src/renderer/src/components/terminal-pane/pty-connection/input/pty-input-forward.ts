@@ -15,7 +15,6 @@ import {
   TERMINAL_FOCUS_IN_SEQUENCE,
   TERMINAL_FOCUS_OUT_SEQUENCE
 } from '../../../../../../shared/terminal/protocol/input-modes/terminal-focus-reports'
-import { isCodexPaneStale } from './codex-pane-stale'
 import { installTerminalSelectionFitGuard } from '../../viewport/terminal-selection-fit-guard'
 import type { ConnectPanePtySession } from '../connect-pane-pty-session'
 import { recordAdmittedTerminalUserInput } from '@/diagnostics/telemetry/telemetry'
@@ -36,20 +35,9 @@ export function installPtyInputForward(session: ConnectPanePtySession): void {
       return
     }
     const currentPtyId = session.transport.getPtyId()
-    // Protocol replies keep the TUI responsive while an account notice blocks typing; user-typed modified F3 shares CPR bytes and stays typing.
+    // A user-typed modified F3 shares the bytes of a terminal reply.
     if (!wasUserInput && isTerminalQueryReply(data)) {
       session.sendDesktopQueryReplyImmediate(data)
-      return
-    }
-    // Account switches change runtime auth; block stale-pane typing until restart, using persisted IDs during unbound reconnect windows.
-    if (
-      isCodexPaneStale({
-        tabId: session.deps.tabId,
-        worktreeId: session.deps.worktreeId,
-        panePtyId: currentPtyId
-      })
-    ) {
-      session.clearPendingTerminalInputIntent()
       return
     }
     // Mobile driver lock withholds desktop input until explicit Take back restores input and dimensions.

@@ -5,7 +5,7 @@ import type { GitHubRepositoryIdentity } from '../../../../shared/github/reposit
 import { isDefaultGitHubHost } from '../../../../shared/github/repositories/repository-identity-key'
 import { ghExecFileAsync } from '../../../git/command-runner/hosted-cli/gh-exec-file'
 import { extractExecError } from '../../../git/command-runner/process-capture/exec-error'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../../api/rate-limit'
+import { repositoryRateLimitGuard } from '../../api/rate-limit'
 import { extractGraphqlErrors } from '../../project-view/project-error-classification'
 import { githubHostExecOptions } from '../../repositories/github-repository-host'
 import {
@@ -159,7 +159,6 @@ async function readNumberPreview(
     return undefined
   }
   try {
-    noteRepositoryRateLimitSpend(repository, 'graphql', 1, options)
     const { stdout } = await ghExecFileAsync(
       [
         'api',

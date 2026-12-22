@@ -10,12 +10,6 @@ import { resolveIssueGitHubApiRepositorySource } from '../../../github/repositor
 import { listIssues } from '../../../github/issues/issues'
 import { listWorkItems } from '../../../github/client/list/list-work-items'
 import type { MainWorkItem } from '../../../github/client/map/work-item-field-coercion'
-import {
-  listGhAccountBindingInventory,
-  validateGhAccountBinding
-} from '../../../github/accounts/gh-account-binding-inventory'
-import { getRateLimit } from '../../../github/api/rate-limit'
-import { resolveGhAccountRequiredHost } from '../../../github/accounts/account-binding-required-host'
 import { getWorkItemDetails } from '../../../github/work-items/work-item-details'
 import { getRepoRoutingConnectionId } from '../../../../shared/execution-host/execution-host'
 import type { RuntimeRepoSelector } from '../../workspaces/catalog/runtime-repo-selector'
@@ -231,34 +225,5 @@ export class RuntimeGitHubRepositoryQueryCommands {
           getRepoRoutingConnectionId(repo),
           ...this.deps.getLocalGitArgs(repo)
         )
-  }
-
-  getGitHubRateLimit(options?: {
-    force?: boolean
-  }): Promise<Awaited<ReturnType<typeof getRateLimit>>> {
-    return getRateLimit(options)
-  }
-
-  async listGitHubBindableAccounts(
-    repoSelector: string,
-    options?: { refreshCapability?: boolean }
-  ): Promise<Awaited<ReturnType<typeof listGhAccountBindingInventory>>> {
-    const repo = await this.deps.resolveRepo(repoSelector)
-    const localGitOptions = this.deps.getLocalGitArgs(repo)[0] ?? {}
-    const requiredHost = await resolveGhAccountRequiredHost(repo, localGitOptions)
-    return listGhAccountBindingInventory(localGitOptions, {
-      refreshCapability: options?.refreshCapability === true,
-      ...(requiredHost ? { requiredHost } : {})
-    })
-  }
-
-  async validateGitHubAccountBinding(
-    repoSelector: string,
-    binding: { host: string; user: string }
-  ): Promise<Awaited<ReturnType<typeof validateGhAccountBinding>>> {
-    const repo = await this.deps.resolveRepo(repoSelector)
-    const localGitOptions = this.deps.getLocalGitArgs(repo)[0] ?? {}
-    const requiredHost = await resolveGhAccountRequiredHost(repo, localGitOptions)
-    return validateGhAccountBinding(binding, localGitOptions, requiredHost ? { requiredHost } : {})
   }
 }

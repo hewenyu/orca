@@ -79,6 +79,8 @@ const BOT_HOME: FolderWorkspace = {
 
 async function storeWithAutomation(bot?: AutomationBotTarget) {
   const store = await createStore()
+  // This fixture restores a historical bot run. Fresh profiles keep bots off.
+  store.updateSettings({ botsEnabled: true })
   store.addRepo({ id: 'r1', path: '/repo', displayName: 'test', badgeColor: '#fff', addedAt: 1 })
   const automation = store.createAutomation({
     name: 'Every half hour',

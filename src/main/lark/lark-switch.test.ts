@@ -20,9 +20,6 @@ async function setFlag(flagValue: boolean | null | undefined): Promise<void> {
   const flags: Record<string, boolean> =
     typeof flagValue === 'boolean' ? { [ORCA_CLOUD_LARK_CONNECTOR_FLAG]: flagValue } : {}
   const session = {
-    accessToken: 'access',
-    refreshToken: 'refresh',
-    expiresAt: 2,
     identity,
     capabilities: { flags, refreshedAt: 1 }
   }

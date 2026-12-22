@@ -92,20 +92,11 @@ function clearSshTargetTabPtyState(
   state: AppState,
   targetId: string,
   targetTabIds: Set<string>
-): Pick<
-  AppState,
-  | 'tabsByWorktree'
-  | 'ptyIdsByTabId'
-  | 'lastKnownRelayPtyIdByTabId'
-  | 'pendingPaneAccountRestarts'
-  | 'codexRestartNoticeByPtyId'
-> & { changed: boolean } {
+): Pick<AppState, 'tabsByWorktree' | 'ptyIdsByTabId' | 'lastKnownRelayPtyIdByTabId'> & {
+  changed: boolean
+} {
   const unboundTabIds = new Set<string>()
   const lastKnownRelayPtyIdDraft = recordDraft(state.lastKnownRelayPtyIdByTabId)
-  const nextPendingPaneAccountRestarts = {
-    ...state.pendingPaneAccountRestarts
-  }
-  const nextCodexRestartNoticeByPtyId = { ...state.codexRestartNoticeByPtyId }
 
   for (const tabs of Object.values(state.tabsByWorktree)) {
     for (const tab of tabs) {
@@ -127,19 +118,13 @@ function clearSshTargetTabPtyState(
       }
       unboundTabIds.add(tab.id)
       lastKnownRelayPtyIdDraft.delete(tab.id)
-      for (const ptyId of ptyIds) {
-        delete nextPendingPaneAccountRestarts[ptyId]
-        delete nextCodexRestartNoticeByPtyId[ptyId]
-      }
     }
   }
 
   return {
     changed: unboundTabIds.size > 0,
     ...unbindTerminalTabPtys(state, unboundTabIds),
-    lastKnownRelayPtyIdByTabId: lastKnownRelayPtyIdDraft.finish(),
-    pendingPaneAccountRestarts: nextPendingPaneAccountRestarts,
-    codexRestartNoticeByPtyId: nextCodexRestartNoticeByPtyId
+    lastKnownRelayPtyIdByTabId: lastKnownRelayPtyIdDraft.finish()
   }
 }
 

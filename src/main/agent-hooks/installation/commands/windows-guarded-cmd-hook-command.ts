@@ -7,8 +7,8 @@ import { isSafeUnicodeWindowsBatchHookPath, wrapWindowsHookCommand } from './win
 const SAFE_WINDOWS_CMD_FILE_PATH = /^[A-Za-z]:\\(?:[A-Za-z0-9_.~-]+\\)*[A-Za-z0-9_.~-]+$/
 const SAFE_WINDOWS_CMD_EXE_PATH = /^[A-Za-z]:\\(?:[A-Za-z0-9_.~-]+\\)*System32\\cmd\.exe$/i
 const SAFE_ORCA_MANAGED_WINDOWS_CMD_PATH =
-  /^[A-Za-z]:\\(?:[A-Za-z0-9_.~-]+\\)*\.orca\\agent-hooks\\[A-Za-z0-9_.~-]+$/i
-const ORCA_AGENT_HOOKS_SEGMENT = /(?:^|[\\/])\.orca[\\/]agent-hooks[\\/][^\\/\s"']+$/i
+  /^[A-Za-z]:\\(?:[A-Za-z0-9_.~-]+\\)*\.yueban\\agent-hooks\\[A-Za-z0-9_.~-]+$/i
+const ORCA_AGENT_HOOKS_SEGMENT = /(?:^|[\\/])\.yueban[\\/]agent-hooks[\\/][^\\/\s"']+$/i
 
 const GUARDED_CMD_PATTERN =
   /^([^\s;&|<>\r\n"']+)\s+\/d\s+\/v:off\s+\/c\s+"if exist ([^\s;&|<>\r\n"'()^%!]+) \(call ([^\s;&|<>\r\n"'()^%!]+) 2>nul \|\| exit \/b 0\)(?: else \(echo \{\}\))?"$/i
@@ -17,7 +17,7 @@ const UNQUOTED_GUARDED_CMD_PATTERN =
 
 const SAFE_WINDOWS_CMD_EXE_FORWARD_PATH = /^[A-Za-z]:\/(?:[A-Za-z0-9_.~-]+\/)*System32\/cmd\.exe$/i
 const SAFE_ORCA_MANAGED_WINDOWS_ARGV_PATH =
-  /^[A-Za-z]:\\(?:[^\\/"'%&|^()<>!;,=\p{Cc}]+\\)*\.orca\\agent-hooks\\[^\\/"'%&|^()<>!;,=\p{Cc}]+$/iu
+  /^[A-Za-z]:\\(?:[^\\/"'%&|^()<>!;,=\p{Cc}]+\\)*\.yueban\\agent-hooks\\[^\\/"'%&|^()<>!;,=\p{Cc}]+$/iu
 const CURSOR_PROMPT_FALLBACK = '{"continue":true}'
 const CURSOR_PROMPT_WRAPPER_SUFFIX = '\\cursor-before-submit-prompt-hook.cmd'
 const PANE_CHECK_SOURCE = `if not defined ORCA_PANE_KEY if not defined ${ORCA_SCRUB_SAFE_PANE_ENV}`
@@ -205,9 +205,9 @@ function isSafeEncodedPowerShellGuard(command: string): boolean {
 }
 
 /**
- * True when an already-matched managed Windows command points into Orca's `.orca/agent-hooks`
+ * True when an already-matched managed Windows command points into Orca's `.yueban/agent-hooks`
  * directory and lacks a non-hanging missing-script guard (so startup refresh should repair it
- * even after `~/.orca/agent-hooks` has been removed).
+ * even after `~/.yueban/agent-hooks` has been removed).
  */
 export function shouldRepairOrphanedWindowsHookCommand(command: string): boolean {
   const trimmed = command.trim()
@@ -221,7 +221,7 @@ export function shouldRepairOrphanedWindowsHookCommand(command: string): boolean
   if (encodedMatch) {
     try {
       const decoded = Buffer.from(encodedMatch[1], 'base64').toString('utf16le')
-      return /[\\/]\.orca[\\/]agent-hooks[\\/]/i.test(decoded)
+      return /[\\/]\.yueban[\\/]agent-hooks[\\/]/i.test(decoded)
     } catch {
       return false
     }

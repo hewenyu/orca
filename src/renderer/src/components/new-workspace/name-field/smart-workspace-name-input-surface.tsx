@@ -4,8 +4,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { WorkspaceEmojiPickerButton } from '@/components/workspace-emoji/WorkspaceEmojiPickerButton'
-import { isBlockingJiraUrlIntent } from '../../../../../shared/new-workspace/smart-workspace-source-results'
-import { isBlockingLinearUrlIntent } from '../../../../../shared/new-workspace/smart-workspace-linear-intent'
 import { handleSmartWorkspaceNameKeyDown } from './smart-workspace-name-keyboard'
 import { isComposerFieldToFieldFocus } from './smart-workspace-source-popover-focus'
 import { cn } from '@/lib/class-names'
@@ -40,11 +38,7 @@ export function renderSmartWorkspaceNameInput(
     applyEmojiReplacement,
     completeEmojiShortcode,
     onValueChange,
-    jiraSource,
     placeholder,
-    jiraStatusId,
-    linearStatusId,
-    unresolvedLinearUrlIntent,
     handleEmojiPickerOpenChange,
     handleEmojiPickerValueChange
   } = controller
@@ -192,19 +186,6 @@ export function renderSmartWorkspaceNameInput(
           setEmojiCursor(nextCursor)
           openSourcePopover()
         }}
-        onPaste={(event) => {
-          // Pasted issue URLs replace naming intent instead of extending a name fragment.
-          const pasted = event.clipboardData.getData('text')
-          if (
-            !pasted ||
-            (!isBlockingJiraUrlIntent(mode, pasted) && !isBlockingLinearUrlIntent(mode, pasted))
-          ) {
-            return
-          }
-          event.preventDefault()
-          onValueChange(pasted)
-          openSourcePopover()
-        }}
         onFocus={(event) => {
           nameInputFocusRing.onFocus()
           // Open results only for field-to-field moves; keep dialog autofocus suppressed.
@@ -217,10 +198,6 @@ export function renderSmartWorkspaceNameInput(
         onKeyDown={(event) => handleSmartWorkspaceNameKeyDown(event, controller)}
         placeholder={placeholder}
         disabled={disabled}
-        aria-busy={(jiraSource.intent && jiraSource.loading) || unresolvedLinearUrlIntent}
-        aria-describedby={
-          jiraSource.intent ? jiraStatusId : unresolvedLinearUrlIntent ? linearStatusId : undefined
-        }
         adornment={showEmojiPickerButton ? 'trailing' : 'none'}
         className="h-9 bg-background pl-8 text-sm"
       />

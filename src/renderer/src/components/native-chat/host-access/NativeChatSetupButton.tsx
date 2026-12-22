@@ -4,7 +4,7 @@ import {
   isNativeChatSetupFailureKind,
   useNativeChatHostSetupView
 } from './native-chat-host-setup'
-import { nativeChatSetupAction } from './native-chat-sign-in-notice'
+import { nativeChatSetupAction } from './native-chat-setup-action'
 import { useTranslate } from '../../../i18n/use-translate'
 
 export function NativeChatSetupButton({

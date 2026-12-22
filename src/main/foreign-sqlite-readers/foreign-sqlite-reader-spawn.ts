@@ -4,25 +4,13 @@ import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
 } from '../worker-threads/worker-thread-entry-path'
-import type {
-  BrowserHistorySqliteFormat,
-  BrowserHistorySqliteReadResult
-} from './browser-history-result'
-import type { CursorDesktopProfileReadResult } from './cursor-profile-result'
 import { ForeignSqliteReaderClient } from './foreign-sqlite-reader-client'
 import { FOREIGN_SQLITE_READER_ENTRY_FILENAME } from './foreign-sqlite-reader-entry-path'
-import type { BinderSessionRow, OpenCodeSessionCursor } from './opencode-binder-sessions-result'
-import type { OpenCodeGoStoredCredentialRead } from './opencode-go-credential-result'
-import type {
-  OpenCodePromptFailureQuery,
-  OpenCodePromptFailureResult
-} from './opencode-prompt-failure-result'
 import type {
   CodexGoneRunRolloutRead,
   CodexStateThreadInfo
 } from './foreign-sqlite-reader-protocol'
 import type { CodexStateDbBackfillRead } from './codex-state-db-backfill-result'
-import type { SiteCookieSourceRead } from './browser-site-cookie-source-result'
 import type { CodexStateDbIndexedThreadsResult } from '../codex/history/index/codex-state-db'
 
 function defaultWorkerFactory(): Worker {
@@ -36,21 +24,6 @@ function defaultWorkerFactory(): Worker {
 const sharedClient = new ForeignSqliteReaderClient({
   workerFactory: defaultWorkerFactory
 })
-
-export function readCursorDesktopProfile(dbPath: string): Promise<CursorDesktopProfileReadResult> {
-  return sharedClient.readCursorProfile(dbPath)
-}
-
-export function readOpenCodeGoCredential(dbPath: string): Promise<OpenCodeGoStoredCredentialRead> {
-  return sharedClient.readOpenCodeGoCredential(dbPath)
-}
-
-export function readOpenCodePromptFailure(
-  query: OpenCodePromptFailureQuery
-): Promise<OpenCodePromptFailureResult> {
-  // Prompt recovery holds the prompt lock. All disk access must fit the reader's deadline.
-  return sharedClient.readOpenCodePromptFailure(query)
-}
 
 export function readCodexStateThreadInfoFromWorker(
   dbPath: string,
@@ -89,27 +62,4 @@ export function readCodexStateDbIndexedThreadsFromWorker(request: {
   threadIds: readonly string[]
 }): Promise<CodexStateDbIndexedThreadsResult | null> {
   return sharedClient.readCodexStateDbIndexedThreads(request)
-}
-
-export function readForeignBrowserHistory(
-  dbPath: string,
-  format: BrowserHistorySqliteFormat
-): Promise<BrowserHistorySqliteReadResult> {
-  return sharedClient.readBrowserHistory(dbPath, format)
-}
-
-/** Reads cookie hosts and times only, never values; Safari is never read. */
-export function readForeignBrowserSiteCookieSource(
-  site: string,
-  nowMs: number
-): Promise<SiteCookieSourceRead | null> {
-  return sharedClient.readBrowserSiteCookieSource(site, nowMs)
-}
-
-/** Return oldest-first rows after cursor; unreadable or unavailable readers answer []. */
-export function readOpenCodeBinderSessions(
-  dbPath: string,
-  cursor: OpenCodeSessionCursor
-): Promise<BinderSessionRow[]> {
-  return sharedClient.readOpenCodeBinderSessions(dbPath, cursor)
 }

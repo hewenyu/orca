@@ -1,13 +1,10 @@
-import { createServer } from 'node:http'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type ElectronApplication, type Page } from '@stablyai/playwright-test'
-import type { ArtifactListItem } from '../../../src/shared/artifacts/artifacts'
 import { test as electronTest } from '../desktop/electron-fixtures/orca-app'
-import type { JiraIssue } from '../../../src/shared/jira/jira-types'
 import { waitForSessionReady } from '../desktop/renderer-probes/store'
 
-type Destination = 'artifacts' | 'automations' | 'skills' | 'tasks'
+type Destination = 'automations' | 'skills' | 'tasks'
 
 export function rail(page: Page, destination: Destination | 'workspaces') {
   return page.locator(`[data-app-rail-item="${destination}"]`)
@@ -22,65 +19,7 @@ export function bands(page: Page) {
   }
 }
 
-export const test = electronTest.extend<{
-  inventory: {
-    artifacts: ArtifactListItem[]
-    artifactsUnavailable: boolean
-    artifactRequests: number
-    waitForArtifacts?: Promise<void>
-  }
-}>({
-  // oxlint-disable-next-line no-empty-pattern -- Playwright fixtures require object destructuring.
-  inventory: async ({}, provideFixture) => {
-    await provideFixture({ artifacts: [], artifactsUnavailable: false, artifactRequests: 0 })
-  },
-  orcaAppExtraEnv: async ({ inventory }, provideFixture) => {
-    const server = createServer(async (request, response) => {
-      const path = request.url?.split('?')[0]
-      if (path === '/v1/artifacts') {
-        inventory.artifactRequests += 1
-        await inventory.waitForArtifacts
-      }
-      if (path === '/v1/artifacts' && inventory.artifactsUnavailable) {
-        response.writeHead(503, { 'Content-Type': 'application/json' })
-        response.end(JSON.stringify({ error: 'Example artifact service unavailable' }))
-        return
-      }
-      const data =
-        path === '/v1/artifacts'
-          ? { artifacts: inventory.artifacts }
-          : path === '/v1/skill-shares'
-            ? { shares: [] }
-            : null
-      response.writeHead(data ? 200 : 404, { 'Content-Type': 'application/json' })
-      response.end(JSON.stringify(data ?? { error: 'No fixture for this route' }))
-    })
-    await new Promise<void>((resolve, reject) => {
-      server.once('error', reject)
-      server.listen(0, '127.0.0.1', resolve)
-    })
-    try {
-      const address = server.address()
-      if (!address || typeof address === 'string') {
-        throw new Error('Expected a loopback HTTP port')
-      }
-      const origin = `http://127.0.0.1:${address.port}`
-      await provideFixture({
-        ORCA_ARTIFACTS_API_URL: origin,
-        ORCA_CLOUD_API_URL: origin,
-        ORCA_CLOUD_CLIENT_ID: 'workbench-fixture',
-        ORCA_CLOUD_DEV_AUTH: '1',
-        ORCA_CLOUD_DEV_DISPLAY_NAME: 'Example Account',
-        ORCA_CLOUD_DEV_EMAIL: 'example@example.invalid'
-      })
-    } finally {
-      server.closeAllConnections()
-      await new Promise<void>((resolve, reject) => {
-        server.close((error) => (error ? reject(error) : resolve()))
-      })
-    }
-  }
-})
+export const test = electronTest
 
 export async function enter(
   page: Page,
@@ -152,63 +91,4 @@ export async function seedAutomations(page: Page): Promise<void> {
       }
     }
   })
-}
-
-export async function seedTaskProviders(
-  orcaPage: Page,
-  jiraIssues: JiraIssue[] = []
-): Promise<void> {
-  await waitForSessionReady(orcaPage)
-  await orcaPage.evaluate(async (issues) => {
-    const store = window.__store!
-    const state = store.getState()
-    await state.updateSettings({
-      defaultTaskSource: 'github',
-      visibleTaskProviders: ['github', 'gitlab', 'linear', 'jira']
-    })
-    await state.refreshPreflightStatus()
-    store.setState({
-      listJiraIssues: async () => issues,
-      searchJiraIssues: async () => issues,
-      // Keep the seeded preflight when TaskPage refreshes on mount.
-      refreshPreflightStatus: async () => {},
-      preflightStatus: {
-        git: { installed: true },
-        gh: { installed: true, authenticated: true },
-        glab: { installed: true, authenticated: true }
-      },
-      linearStatusChecked: true,
-      linearStatusContextKey: 'local#0',
-      linearStatus: {
-        connected: true,
-        viewer: null,
-        selectedWorkspaceId: 'workbench-linear',
-        workspaces: [
-          {
-            id: 'workbench-linear',
-            organizationId: 'example',
-            organizationName: 'Example Linear',
-            displayName: 'Example Account',
-            email: null
-          }
-        ]
-      },
-      jiraStatusChecked: true,
-      jiraStatusContextKey: 'local#0',
-      jiraStatus: {
-        connected: true,
-        viewer: null,
-        selectedSiteId: 'workbench-jira',
-        sites: [
-          {
-            id: 'workbench-jira',
-            siteUrl: 'https://jira.example.invalid',
-            displayName: 'Example Jira',
-            email: 'example@example.invalid',
-            accountId: 'example'
-          }
-        ]
-      }
-    })
-  }, jiraIssues)
 }

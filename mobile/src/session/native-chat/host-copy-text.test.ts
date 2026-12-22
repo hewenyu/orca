@@ -5,7 +5,7 @@ import { GOOGLE_CREDENTIALS_PAGE } from '../../../../src/shared/google/google-cl
 import { hostCopyCodeText, hostCopyMessageText } from './host-copy-text'
 
 const zhHant: Record<string, string> = {
-  'hostCopy.mcpServerRemoved': 'Orca 已移除此伺服器。',
+  'hostCopy.mcpServerRemoved': '月伴 IDE 已移除此伺服器。',
   'hostCopy.orcaAccountOrgPolicyInvalid': '此裝置的組織原則無效（{{error}}）。',
   'hostCopy.orcaAccountOrgNotApproved': '此裝置由你的組織管理。'
 }
@@ -16,12 +16,7 @@ const t: Translate = (key, fallback, options) =>
 
 describe('hostCopyMessageText', () => {
   it('translates a known host sentence and passes any other text through', () => {
-    expect(
-      hostCopyMessageText(
-        'Orca removed this server. Your next message restarts the chat without it.',
-        t
-      )
-    ).toBe('Orca 已移除此伺服器。')
+    expect(hostCopyMessageText(HOST_COPY.mcpServerRemoved, t)).toBe('月伴 IDE 已移除此伺服器。')
     expect(hostCopyMessageText('Server not found', t)).toBe('Server not found')
   })
 })

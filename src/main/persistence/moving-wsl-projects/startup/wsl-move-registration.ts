@@ -20,7 +20,7 @@ const registeredStores = new WeakSet<Store>()
 export function ensureWslMoveStartupRegistered(
   userDataPath: string,
   store: Store,
-  browserCookies: WslMoveBrowserCookieCopyDependencies,
+  browserCookies?: WslMoveBrowserCookieCopyDependencies,
   options: { installRetention?: boolean } = {}
 ): void {
   if (registeredStores.has(store)) {

@@ -198,6 +198,7 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
   ipcMain.handle('app:getFeatureWallAssetBaseUrl', (): string => getFeatureWallAssetBaseUrl())
   ipcMain.handle('app:getLocalHostname', (): string => hostname())
 
+  ipcMain.handle('app:getVersion', () => app.getVersion())
   ipcMain.handle('app:getIdentity', (): AppIdentity => {
     const identity = getDevInstanceIdentity(!app.isPackaged)
     return {

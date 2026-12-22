@@ -19,8 +19,7 @@ import {
   ORCA_CHAT_HISTORY_NOTICE_BYTES,
   type OrcaChatHistoryDiskUsage
 } from '../../../../shared/workspace-cleanup/orca-chat-history-disk-usage'
-import { HIDDEN_TAB_MIN } from './perf-notice-rules'
-import { memorySaverHours, showPerfNotice, type PerfNotice } from './perf-notice-toast'
+import { showPerfNotice, type PerfNotice } from './perf-notice-toast'
 import type { OldOrcaChatsPreview } from '../../../../shared/workspace-cleanup/old-orca-chats'
 import { withTimeout } from '../../../../shared/concurrency/promise-timeout-fallback'
 
@@ -28,7 +27,6 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const READ_INTERVAL_MS = 5 * MINUTE
 const QUIET_RETRY_MS = 15_000
-const HIDDEN_TABS_RECHECK_MS = 10 * MINUTE
 const CHAT_HISTORY_RECHECK_MS = 10 * MINUTE
 const CHAT_HISTORY_TIMEOUT_MS = 10_000
 const OLD_CHATS_MEASURE_INTERVAL_MS = 24 * HOUR
@@ -42,9 +40,6 @@ function mayShow(id: PerfNoticeId, now: number): boolean {
 /** A notice that offers a setting no longer applies once that setting is on. */
 function stillApplies(notice: PerfNotice): boolean {
   const settings = useAppStore.getState().settings
-  if (notice.id === 'hidden-browser-tabs') {
-    return settings?.browserGuestWorktreeRetentionBudget === false
-  }
   if (notice.id === 'orca-chat-history') {
     return isOrcaChatHistoryNoticeEligible(settings)
   }
@@ -55,7 +50,6 @@ function stillApplies(notice: PerfNotice): boolean {
 type Gate = () => boolean
 
 type NoticeTracking = {
-  hiddenTabsCheckedAt: number
   chatHistoryCheckedAt: number
   chatHistoryMeasuredAt: number
 }
@@ -73,21 +67,6 @@ async function nextNotice(
     }
     if (signals?.disk && isDiskAlmostFull(signals.disk)) {
       return { id: 'disk-almost-full', freeBytes: signals.disk.freeBytes }
-    }
-  }
-  if (
-    useAppStore.getState().settings?.browserGuestWorktreeRetentionBudget === false &&
-    now - tracking.hiddenTabsCheckedAt >= HIDDEN_TABS_RECHECK_MS &&
-    mayShow('hidden-browser-tabs', now)
-  ) {
-    tracking.hiddenTabsCheckedAt = now
-    const hours = memorySaverHours()
-    const count = await window.api.memory.countHiddenBrowserPages(hours * HOUR)
-    if (blocked()) {
-      return null
-    }
-    if (count >= HIDDEN_TAB_MIN) {
-      return { id: 'hidden-browser-tabs', count, hours }
     }
   }
   if (
@@ -136,7 +115,6 @@ async function nextNotice(
  *  tracker); input or focus restarts it after the user comes back. */
 function startPerfNoticeLoop(): () => void {
   const tracking: NoticeTracking = {
-    hiddenTabsCheckedAt: 0,
     chatHistoryCheckedAt: 0,
     chatHistoryMeasuredAt: 0
   }

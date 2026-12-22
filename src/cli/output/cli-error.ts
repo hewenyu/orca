@@ -18,12 +18,10 @@ import {
   withInvokedCliCommandInErrorData,
   withInvokedCliCommandInNextStep
 } from '../orchestration/recovery/runtime-compatibility'
-import { linearNotConnectedRecovery } from '../linear/linear-not-connected-recovery'
 import { computerSidecarExitRecovery } from '../computer/computer-sidecar-exit-recovery'
 import { isPathOutsideAllowedDirectoriesError } from '../../shared/file-access/local-file-access'
 import { FILE_OPEN_SYMLINK_HINT } from '../specs/file'
 import { terminalHandleRecovery } from '../terminals/terminal-handle-recovery'
-import { repoListNextStep } from '../projects/repo-list-next-step'
 
 type ContextRecovery = { nextSteps: readonly string[] } & Record<string, unknown>
 
@@ -39,9 +37,6 @@ function contextRecovery(error: unknown, context: CliErrorContext): ContextRecov
       worktree: context.worktreeSelector,
       remoteServerSelected: context.remoteServerSelected
     })
-  }
-  if (code === 'linear_not_connected') {
-    return linearNotConnectedRecovery(context.remoteServer)
   }
   const bareOpen = context.commandPath?.join(' ') === 'file open' && errorData(error) === undefined
   if (bareOpen && isPathOutsideAllowedDirectoriesError(error)) {
@@ -73,7 +68,7 @@ export function formatCliError(error: unknown, context: CliErrorContext = {}): s
   // The host refuses an unknown --repo with only its wire code; --json keeps the code as sent.
   if (message === 'repo_not_found' && context.repoSelector) {
     return formatMessageWithNextSteps(`No project matches --repo "${context.repoSelector}".`, [
-      repoListNextStep(context.remoteServer)
+      `Run \`${resolveInvokedCliCommand()} repo list\` to see each project id and name.`
     ])
   }
   const selector = contextRecovery(error, context)

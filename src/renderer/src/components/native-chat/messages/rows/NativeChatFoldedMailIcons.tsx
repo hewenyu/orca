@@ -1,12 +1,11 @@
 import { senderBotMark } from '../../../../../../shared/agent-session/view/messages/agent-message-sender-bot'
 import { Terminal } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
-import { BotAvatar, CarriedBotAvatar } from '@/components/bots/BotAvatar'
+import { CarriedBotAvatar } from '@/components/bots/BotAvatar'
 import { overlapCutoutMask } from '@/lib/overlap-cutout-mask'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { AgentMessageSender } from '../../../../../../shared/agent-session/journal/agent-session-message-source'
 import { isSelfNamedScriptSender } from '../../../../../../shared/agent-session/view/messages/folded-mail-card'
-import { useAgentMessageSenderBot } from '../agent-senders/native-chat-agent-message-sender-label'
 import { useAgentMessageSenderView } from '../agent-senders/native-chat-agent-message-sender-view'
 
 const STACK_SIZE = 18
@@ -140,9 +139,8 @@ export function FoldedMailSenderGlyph({
   size: number
   botTileClassName: string
 }): React.JSX.Element {
-  const bot = useAgentMessageSenderBot(sender, worktreeId, target)
   const view = useAgentMessageSenderView(sender, worktreeId, target)
-  const mark = senderBotAvatar(sender, bot, botTileClassName)
+  const mark = senderBotAvatar(sender, botTileClassName)
   if (mark) {
     return mark
   }
@@ -160,14 +158,8 @@ export function FoldedMailSenderGlyph({
   return <AgentTypeIcon agentType={view.agentType} size={size} />
 }
 
-export function senderBotAvatar(
-  sender: AgentMessageSender | undefined,
-  bot: ReturnType<typeof useAgentMessageSenderBot>,
-  className: string
-) {
-  return senderBotMark(
-    sender,
-    bot ? <BotAvatar bot={bot} className={className} /> : null,
-    (identity) => <CarriedBotAvatar {...identity} className={className} />
-  )
+export function senderBotAvatar(sender: AgentMessageSender | undefined, className: string) {
+  return senderBotMark(sender, null, (identity) => (
+    <CarriedBotAvatar {...identity} className={className} />
+  ))
 }

@@ -9,7 +9,6 @@ const STARTUP_ACTIONS: StartupActions = {
   fetchAllWorktrees: appStoreActions.fetchAllWorktrees,
   fetchWorktrees: appStoreActions.fetchWorktrees,
   fetchWorktreeLineage: appStoreActions.fetchWorktreeLineage,
-  fetchOrcaProfiles: appStoreActions.fetchOrcaProfiles,
   fetchSettings: appStoreActions.fetchSettings,
   awaitOwnerWorktreeVisibilityDefaultsHydration:
     appStoreActions.awaitOwnerWorktreeVisibilityDefaultsHydration,
@@ -19,7 +18,6 @@ const STARTUP_ACTIONS: StartupActions = {
   hydrateTabsSession: appStoreActions.hydrateTabsSession,
   hydrateEditorSession: appStoreActions.hydrateEditorSession,
   hydrateBrowserSession: appStoreActions.hydrateBrowserSession,
-  fetchBrowserSessionProfiles: appStoreActions.fetchBrowserSessionProfiles,
   reconnectPersistedTerminals: appStoreActions.reconnectPersistedTerminals,
   setTerminalStartupRestorationReady: appStoreActions.setTerminalStartupRestorationReady,
   setDeferredSshReconnectTargets: appStoreActions.setDeferredSshReconnectTargets,

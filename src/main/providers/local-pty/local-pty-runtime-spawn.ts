@@ -5,7 +5,6 @@ import { access } from 'node:fs/promises'
 import { isAbsolute } from 'node:path'
 import type * as pty from 'node-pty'
 import { isBunStandaloneRuntime } from '../../../shared/runtime/bun-compiled-executable'
-import { TERMINAL_SPAWN_ISSUE_REQUEST } from '../../../shared/terminal/pty/lifecycle/terminal-spawn-error-copy'
 import { getSharedRustPtyHostClient } from '../../pty/rust-pty-host/pty-backend'
 import { trackLocalPtySpawnRetirement } from './local-pty-spawn-state'
 import type { RustPtyHostClient } from '../../pty/rust-pty-host/rust-pty-host-client'
@@ -150,7 +149,7 @@ async function spawnWithRustHost(
 
   const diag = formatLocalPtyEnvironmentDiag({ shell: shellPath, cwd })
   throw new Error(
-    `Failed to spawn shell "${shellPath}": ${primaryError ?? 'unknown error'} (${diag}). ${TERMINAL_SPAWN_ISSUE_REQUEST}`
+    `Failed to spawn shell "${shellPath}": ${primaryError ?? 'unknown error'} (${diag}).`
   )
 }
 

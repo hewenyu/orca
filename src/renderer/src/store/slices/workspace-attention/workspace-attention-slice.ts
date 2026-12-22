@@ -32,14 +32,6 @@ import { getAgentPaneExecutionHost } from '../agent-status/pane-authority/agent-
 import { isExecutionHostForWorktree } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
 import { isTabOnScreen } from '@/attention/agent-auto-ack-targets'
 import { isWorkspaceNotificationMutedBySidebarFilters } from '@/attention/hidden-workspace-notification-mute'
-import {
-  executionHostIdForNotificationOwner,
-  readBotWorkspacePlace,
-  terminalBellBotSpawnedNews
-} from '@/attention/bot-spawned-agent'
-import { resolveTerminalNotificationOwner } from '@/attention/notification-subject-owner'
-import { isBotSpawnedNewsMuted } from '../../../../../shared/bots/bot-spawned-agent-mute'
-import { canonicalOrchestrationForRow } from '@/runtime/agent-orchestration/visible-agent-orchestration'
 import { runtimeStatusSubscriptionsFor } from '@/store/slices/runtime-status/views/runtime-status-subscriptions'
 import { getTerminalTabOwnerWorktreeId } from '../../terminals/ownership/terminal-tab-owner-index'
 import { omitRecordKeys } from '../worktrees/teardown/record-key-omission'
@@ -125,7 +117,7 @@ export const createWorkspaceAttentionSlice: StateCreator<
   return {
     unreadTerminalTabs: {},
     unreadAgentCompletionPanes: {},
-    markTerminalBell: ({ worktreeId, tabId, paneKey, workspaceOwner }) => {
+    markTerminalBell: ({ worktreeId, tabId }) => {
       // Why: a bell on the tab on screen is already read; marking it would persist the flag
       // true then false, and a remote owner turns each persist into an RPC.
       if (isTabOnScreen(get(), worktreeId, tabId, 'terminal')) {
@@ -135,21 +127,6 @@ export const createWorkspaceAttentionSlice: StateCreator<
       const state = get()
       const statuses = runtimeStatusSubscriptionsFor(api).readStatuses()
       if (isWorkspaceNotificationMutedBySidebarFilters(state, statuses, worktreeId)) {
-        return
-      }
-      if (
-        isBotSpawnedNewsMuted(
-          terminalBellBotSpawnedNews(state, paneKey),
-          () =>
-            readBotWorkspacePlace(state, worktreeId, {
-              statuses,
-              executionHostId: executionHostIdForNotificationOwner(
-                resolveTerminalNotificationOwner(state, worktreeId, { paneKey, workspaceOwner })
-              )
-            }),
-          () => canonicalOrchestrationForRow(state, paneKey)
-        )
-      ) {
         return
       }
       markWorkspaceUnreadFlag(set, get, worktreeId)

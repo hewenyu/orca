@@ -4,7 +4,7 @@ import type { GitHubProjectViewError } from '../../../shared/github/projects/pro
 import { acquire, release } from '../execution/github-operation-slots'
 import { extractExecError } from '../../git/command-runner/process-capture/exec-error'
 import { ghExecFileAsync } from '../../git/command-runner/hosted-cli/gh-exec-file'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../api/rate-limit'
+import { repositoryRateLimitGuard } from '../api/rate-limit'
 import { projectGhExecOptions, projectHostAuthenticationError } from './project-host-execution'
 import {
   classifyProjectError,
@@ -88,13 +88,12 @@ export async function fetchItemsPageWithRaw(args: {
   if (guard.blocked) {
     return {
       ok: false,
-      error: rateLimitedError(guard),
+      error: rateLimitedError(),
       rawErrors: [],
       stderr: ''
     }
   }
   await acquire()
-  noteRepositoryRateLimitSpend(args, 'graphql')
   try {
     let stdout = ''
     let stderr = ''

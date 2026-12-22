@@ -16,12 +16,7 @@ import {
   resolveIssueGitHubApiRepositorySource,
   type GitHubRepoExecOptions
 } from '../../repositories/github-api-repository'
-import {
-  getRateLimit,
-  noteRepositoryRateLimitSpend,
-  repositoryRateLimitGuard,
-  spendsSharedGitHubComQuota
-} from '../../api/rate-limit'
+import { repositoryRateLimitGuard } from '../../api/rate-limit'
 import { sameOwnerRepo } from './../github-exec-scope'
 import { buildWorkItemListRequest, resolvePrWorkItemSource } from './work-item-list-request'
 import { buildSearchQueryString, defaultOpenWorkItemQuery } from './work-item-search-query'
@@ -103,7 +98,6 @@ export async function countWorkItemsForQuery(
     ghOptions
   )
   // Overcount cached hits conservatively until the next budget probe.
-  noteRepositoryRateLimitSpend(ownerRepo, 'search', 1, ghOptions)
   return Number.parseInt(stdout.trim(), 10) || 0
 }
 
@@ -139,9 +133,6 @@ export async function countWorkItems(
     }
 
     // Decorative counts must stop at the search budget floor.
-    if (spendsSharedGitHubComQuota(ownerRepo, ghOptions)) {
-      await getRateLimit()
-    }
     if (
       !usesGraphqlWorkItemSearch(ownerRepo, ghOptions) &&
       repositoryRateLimitGuard(ownerRepo, 'search', ghOptions).blocked

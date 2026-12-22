@@ -43,10 +43,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { buildDefaultAgentSettingsUpdate } from '../../../../shared/agent-launch/choices/default-agent-settings'
 import { isTuiAgentEnabled } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
-import {
-  chooseInitialContinuationAgent,
-  isContinuationAgentAllowed
-} from './agent-session-continuation-selection'
+import { chooseInitialContinuationAgent } from './agent-session-continuation-selection'
 import { appStoreActions } from '@/store/actions'
 
 type AgentSessionContinuationDialogProps = {
@@ -122,11 +119,7 @@ export function AgentSessionContinuationDialog({
   const offered = workspace
     ? agentsOfferedForLaunch(useAppStore.getState(), workspace, detectedIds)
     : []
-  const agents = getAgentCatalog().filter(
-    (agent) =>
-      isTuiAgentEnabled(agent.id, disabledAgents) &&
-      isContinuationAgentAllowed(agent.id, request?.source.sourceAgent, request?.avoidSourceAgent)
-  )
+  const agents = getAgentCatalog().filter((agent) => isTuiAgentEnabled(agent.id, disabledAgents))
   const destinationModel =
     observation.model.state === 'settled'
       ? {
@@ -143,21 +136,6 @@ export function AgentSessionContinuationDialog({
       (agent) =>
         offered.includes(agent) &&
         rows.some((row) => row.agent === agent && row.kind !== 'chat-unavailable')
-    )
-  // Why: the explanation must read the same host rows the picker shows, before the family filter.
-  const openableRows =
-    observation.model.state === 'settled'
-      ? observation.model.rows.filter((row) => row.kind !== 'chat-unavailable')
-      : []
-  const onlySourceFamilyOffered =
-    openableRows.length > 0 &&
-    openableRows.every(
-      (row) =>
-        !isContinuationAgentAllowed(
-          row.agent,
-          request?.source.sourceAgent,
-          request?.avoidSourceAgent
-        )
     )
   const preparing = request === null
   const controlsDisabled = preparing || detecting || starting
@@ -183,7 +161,7 @@ export function AgentSessionContinuationDialog({
     chooseInitialContinuationAgent({
       availableAgents: pickable,
       automaticAgents: pickable.filter((agent) => detectedIds?.includes(agent)),
-      sourceAgent: request?.avoidSourceAgent ? null : (request?.source.sourceAgent ?? null),
+      sourceAgent: request?.source.sourceAgent ?? null,
       defaultAgent: settings?.defaultTuiAgent
     })
   const selection = observation.selectionFor(selectedAgent, currentPick?.surface)
@@ -263,16 +241,10 @@ export function AgentSessionContinuationDialog({
           'Detecting Agents on this workspace host…'
         )
       : destinationModel.state === 'settled' && rows.length === 0 && !detectionFailed
-        ? onlySourceFamilyOffered && sourceAgentLabel
-          ? t(
-              'components.agentSessionContinuation.onlySourceFamilyDetected',
-              'Only Agents sharing the usage limit with {{agent}} are available on this workspace host. Enable or install a different Agent.',
-              { agent: sourceAgentLabel }
-            )
-          : t(
-              'components.agentSessionContinuation.noAgents',
-              'No enabled agents were detected on this workspace host.'
-            )
+        ? t(
+            'components.agentSessionContinuation.noAgents',
+            'No enabled agents were detected on this workspace host.'
+          )
         : null
 
   return (

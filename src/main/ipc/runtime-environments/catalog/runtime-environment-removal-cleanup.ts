@@ -1,7 +1,5 @@
 import { desktopChatCreationHistory } from '../../../runtime/client/navigation/desktop-chat-creation-history'
 import { revokeRemoteFilePreviewGrants } from '../../../media/preview-grant-registry'
-import { loadBrowserHub } from '../../../browser/hub/browser-hub-loader'
-import { retireBrowserRoutePartitionStorageForEnvironment } from '../../../browser/routing/partitions/browser-route-partition-storage-retirement'
 import {
   notifyRuntimeEnvironmentRemoved,
   runAfterRuntimeEnvironmentRemoval
@@ -70,22 +68,5 @@ export function retireRemovedRuntimeEnvironment(
   store.setHostRepoCatalogSnapshot(environmentId, null)
   clearRuntimeEnvironmentManualDisconnect(environmentId)
   const retiring = Promise.resolve(invalidateTransport(environmentId))
-  // Explicit removal retires browser storage after client hosts release their live partitions.
-  void retireBrowserRoutePartitionStorageForEnvironment({
-    environmentId,
-    whenClientHostClosed: retiring,
-    clearStorage: async (id) => {
-      // Route sessions live in the browser hub; load it so their storage is cleared, not skipped.
-      await loadBrowserHub()
-      const { clearBrowserRoutePartitionStorageForEnvironment } =
-        await import('../../../browser/routing/partitions/browser-route-partition-storage-runtime')
-      return clearBrowserRoutePartitionStorageForEnvironment(id)
-    },
-    onError: (error) => {
-      console.warn('[runtime-environments] browser partition storage clear failed:', error)
-    }
-  }).catch((error) => {
-    console.warn('[runtime-environments] browser partition storage clear failed:', error)
-  })
   return retiring
 }

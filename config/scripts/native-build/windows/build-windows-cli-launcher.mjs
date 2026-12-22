@@ -33,7 +33,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       buildEnv: (version) => ({
         ORCA_LAUNCHER_VERSION: version,
         ORCA_LAUNCHER_ICON: iconPath,
-        ORCA_LAUNCHER_FILENAME: `${binName}.exe`
+        ORCA_LAUNCHER_FILENAME: binName === 'orca' ? 'yueban.exe' : `${binName}.exe`
       })
     })
   }

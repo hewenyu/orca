@@ -22,8 +22,7 @@ export const QWEN_CODE_HOOK_EVENTS = [
 
 export const QWEN_CODE_MANAGED_HOOK_PLAN: ClaudeManagedHookPlan = {
   install: QWEN_CODE_HOOK_EVENTS.map((eventName) => ({ eventName, definition: {} })),
-  retire: [],
-  statusLine: 'leave'
+  retire: []
 }
 
 export const QWEN_CODE_HOOK_SETTINGS: ClaudeCompatibleHookSettings = {

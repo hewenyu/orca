@@ -8,7 +8,6 @@ import {
 } from '../../../../../../shared/rpc-contract/github/github-repo-target-params'
 import {
   IssuesList,
-  RateLimit,
   WorkItem,
   WorkItemByOwnerRepo,
   WorkItemDetails,
@@ -43,13 +42,6 @@ export const GITHUB_REPO_WORK_ITEM_METHODS = [
         hostQualifiedRepoSelector(params.repo, params.repoHostId),
         params.preference
       )
-  }),
-  defineMethod({
-    name: 'github.rateLimit',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: RateLimit,
-    handler: async (params, { runtime }) => runtime.getGitHubRateLimit(params)
   }),
   defineMethod({
     name: 'github.listWorkItems',

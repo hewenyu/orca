@@ -153,7 +153,7 @@ it('lists visible WAL sessions and captures only genuine turns on their main cha
   }
 })
 
-it('surfaces SQLite-only Devin sessions in scanAiVaultSessions and deduplicates against exports', async () => {
+it('does not read a removed provider’s exports or database during local history scans', async () => {
   const writer = openFixture()
   const cwd = join(root, 'workspace')
   const transcriptsDir = join(root, 'transcripts')
@@ -195,34 +195,8 @@ it('surfaces SQLite-only Devin sessions in scanAiVaultSessions and deduplicates 
     } finally {
       stopProgress()
     }
-    // Only the real JSON export counts toward contentBytesRead; SQLite revisions are not byte sizes.
-    expect(contentBytesRead).toBe(Buffer.byteLength(exportJson))
-    const devinSessions = result.sessions.filter((session) => session.agent === 'devin')
-    expect(devinSessions.map((session) => [session.sessionId, session.filePath]).sort()).toEqual([
-      ['shared-id', `${dbPath}#shared-id`],
-      ['sqlite-only', `${dbPath}#sqlite-only`]
-    ])
-
-    // Same-mtime SQLite edits must still invalidate the parse cache through `revision`.
-    writer
-      .prepare(
-        `INSERT OR REPLACE INTO message_nodes
-         (session_id, node_id, parent_node_id, chat_message, created_at) VALUES (?, 1, NULL, ?, 1767225620)`
-      )
-      .run(
-        'sqlite-only',
-        JSON.stringify({
-          role: 'user',
-          content: 'Edited in SQLite',
-          metadata: { is_user_input: true }
-        })
-      )
-    const rescanned = await scanAiVaultSessions({
-      ...isolatedScanRoots(root),
-      devinTranscriptsDir: transcriptsDir
-    })
-    const updated = rescanned.sessions.find((session) => session.sessionId === 'sqlite-only')
-    expect(updated?.previewMessages.map(({ text }) => text)).toEqual(['Edited in SQLite'])
+    expect(contentBytesRead).toBe(0)
+    expect(result.sessions).toEqual([])
   } finally {
     writer.close()
   }

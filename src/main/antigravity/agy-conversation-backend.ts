@@ -13,7 +13,7 @@ import { groupedSelectorVariants } from '../acp/options/acp-option-write-resolut
 import { acpSelectChoices, acpSelectByCategory } from '../acp/options/acp-select-choices'
 import { isAntigravityPlaceholderModel } from '../acp/acp-dialects/antigravity-executor-error'
 import { parseAntigravityLevelModelId } from '../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-antigravity'
-import { savedChatAuthOverridesAgyHost } from './antigravity-chat-route'
+import { savedChatAuthOverridesAgyHost } from './antigravity-chat-auth-method'
 
 const MAX_CURSOR_LENGTH = 4096
 const MAX_MCP_NAME_HASHES = 200

@@ -93,7 +93,7 @@ export const localBotHomeFilesystem: BotHomeFilesystem = {
 
 export type BotsRootPaths = ProfileStatePaths
 
-/** The hidden Bots project group's folder: `~/.orca/bots` for every profile a real setup runs on
+/** The hidden Bots project group's folder: `~/.yueban/bots` for every profile a real setup runs on
  *  (desktop, shared dev, orcad's defaults, shared-home servers), `<userData>/bots` for any other
  *  data folder, so isolated runs never write into the real setup. */
 export function botsRootFolder(paths: BotsRootPaths = currentBotsRootPaths()): string {

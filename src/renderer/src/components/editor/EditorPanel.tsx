@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo } from 'react'
 import { useAppStore } from '@/store'
 import { useAppStoreEntry, useAppStoreKey } from '@/store/use-app-store-keys'
-import { withSharedVisualImages } from '@/components/native-chat/media/visuals/native-chat-visual-share'
 import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
 import { canShowWorkspaceFileBrowserAction } from '@/lib/browser/documents/file-preview'
 import { openEditorHtmlPreview } from './panel/open-editor-html-preview'
@@ -31,10 +30,6 @@ import {
   selectEditorPanelGitStatusEntries
 } from './loading/editor-panel-git-entry-selector'
 import { createEditorPanelDraftSelector } from './loading/editor-panel-draft-selector'
-import {
-  createCurrentEditorArtifactRequest,
-  editorArtifactContentType
-} from './panel/editor-artifact-upload'
 import { useEditorPanelSave } from './save/commands/useEditorPanelSave'
 import { isMarkdownReviewNotesEnabled } from '@/lib/editor/markdown/review-notes/markdown-review-notes-setting'
 import { useFileCustomEditors } from '@/store/plugins/file-editors/plugin-custom-editors'
@@ -271,28 +266,6 @@ function EditorPanelInner({
     activeDocumentContent &&
     extractFrontMatter(activeDocumentContent)
   )
-  const artifactContentType = editorArtifactContentType(activeFile.filePath, model.isMarkdown)
-  const createActiveArtifactRequest =
-    activeDocumentContent === null || artifactContentType === null
-      ? undefined
-      : () => {
-          const request = createCurrentEditorArtifactRequest(
-            activeFile,
-            activeMarkdownDocumentStateFileId,
-            activeDocumentContent ?? '',
-            artifactContentType
-          )
-          const target = getRuntimeTargetForFileOwner(
-            useAppStore.getState(),
-            activeFile.worktreeId,
-            activeFile.runtimeEnvironmentId
-          )
-          // A chat visual opened here shares with its images, as from the chat.
-          return target
-            ? withSharedVisualImages(request, { target, path: activeFile.filePath })
-            : Promise.resolve(request)
-        }
-
   return (
     <EditorCommandOwnerContext value={isCmdSaveOwner}>
       <EditorAutoFocusOwnerContext value={isCmdSaveOwner}>
@@ -342,7 +315,6 @@ function EditorPanelInner({
             onExportMarkdownToPdf={() =>
               void exportActiveMarkdownToPdf({ fileId: activeFile.id, root: panelRef.current })
             }
-            createArtifactRequest={createActiveArtifactRequest}
             onContentChange={handleContentChange}
             onContentChangeForFile={handleContentChangeForFile}
             onDirtyStateHint={handleDirtyStateHint}

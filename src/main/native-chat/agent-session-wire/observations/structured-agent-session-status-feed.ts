@@ -19,9 +19,7 @@ import {
   renamedStructuredStatusSummary,
   releasedStructuredStatusSummary,
   retainedStructuredStatusSummaries,
-  structuredAgentSessionStatusSummary,
-  heldStatusSummaries,
-  withoutUsageLimitSwitch
+  structuredAgentSessionStatusSummary
 } from './structured-agent-session-status-summary'
 import { structuredStatusChildWorkFields } from './structured-agent-session-status-child-work'
 import type { StructuredAgentSessionJournalProjection } from './structured-agent-session-status-journal-projection'
@@ -189,21 +187,7 @@ export class StructuredAgentSessionStatusFeed {
   ): void {
     const record = this.deps.getConversation(sessionId)
     this.retireSettledChildrenOnNewTurn(sessionId, session, projection.acceptedSendKey)
-    const switchCut = projection.signedOutContinue ?? projection.usageLimitCut
-    const switchHold = this.deps.switchHoldsEnd?.(sessionId, switchCut) ?? false
-    const pendingSwitch = switchHold !== false && switchHold !== 'moved'
-    const usageLimitContinue = pendingSwitch
-      ? undefined
-      : this.deps.readUsageLimitContinue?.(sessionId, switchCut)
-    const switchHeld =
-      pendingSwitch ||
-      (switchHold === 'moved' &&
-        (switchCut?.switchOnly ||
-          switchCut?.signedOut !== undefined ||
-          (usageLimitContinue?.state === 'scheduled' &&
-            usageLimitContinue.limitedAccount === undefined &&
-            (usageLimitContinue.continueAt ?? usageLimitContinue.resetsAt) <= this.deps.now())))
-    const rawSummary = structuredAgentSessionStatusSummary({
+    const summary = structuredAgentSessionStatusSummary({
       sessionId,
       session,
       starting: this.deps.starting?.(sessionId),
@@ -211,15 +195,12 @@ export class StructuredAgentSessionStatusFeed {
       record,
       state: projection.state,
       stopping: projection.stopping,
-      usageLimitContinue: switchHeld ? undefined : usageLimitContinue,
       runningPermissionMode: this.deps.runningPermissionMode?.(sessionId),
       childWork: this.childWorkFields(sessionId, session.params.provider),
       namingFailure: this.deps.namingFailure?.(sessionId),
       now: this.deps.now
     })
-    const cut = switchCut
-    const { held, summary } = heldStatusSummaries(rawSummary, switchHeld, switchHold, cut)
-    notifyStructuredStatusPublication(this.deps, held)
+    notifyStructuredStatusPublication(this.deps, summary)
     const publication = this.published.get(sessionId)
     const previous = publication?.summary
     const summaryChanged = !previous || !structuredStatusSummariesEqual(previous, summary)
@@ -232,7 +213,7 @@ export class StructuredAgentSessionStatusFeed {
         publication.work = projection.work ?? publication.work
       }
       if (!this.ownership.matchesLocation(sessionId, session.params.location)) {
-        this.sink(held, this.deps.rowRetired?.(sessionId) ? undefined : session.params.location)
+        this.sink(summary, this.deps.rowRetired?.(sessionId) ? undefined : session.params.location)
       }
       return
     }
@@ -243,11 +224,11 @@ export class StructuredAgentSessionStatusFeed {
     })
     if (summaryChanged) {
       if (!reportOnly || !this.ownership.matchesLocation(sessionId, session.params.location)) {
-        this.sink(held, this.deps.rowRetired?.(sessionId) ? undefined : session.params.location)
+        this.sink(summary, this.deps.rowRetired?.(sessionId) ? undefined : session.params.location)
       }
       this.broadcast({ type: 'status', session: summary })
     }
-    notifyStructuredStatusObservers(this.deps, held, withoutUsageLimitSwitch(previous), {
+    notifyStructuredStatusObservers(this.deps, summary, previous, {
       reportOnly,
       replay: options?.replay === true,
       firstInputSubmissionKey: projection.firstInputSubmissionKey

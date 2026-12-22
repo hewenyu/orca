@@ -5,7 +5,6 @@ import type {
   MRListState
 } from '../../../../shared/gitlab/gitlab-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { diagnoseAuth, getRateLimit } from '../../../gitlab/requests/gitlab-auth-and-rate-limit'
 import {
   getWorkItemByProjectRef,
   listTodos,
@@ -165,17 +164,6 @@ export class RuntimeGitLabQueryCommands {
       () => listTodos(repo.path, getRepoRoutingConnectionId(repo), ...localGitArgs),
       { wake: wakeWslDistro, wslDistro: localGitArgs[0]?.wslDistro }
     )
-  }
-
-  diagnoseGitLabAuth(): Promise<Awaited<ReturnType<typeof diagnoseAuth>>> {
-    return diagnoseAuth()
-  }
-
-  getGitLabRateLimit(options?: {
-    force?: boolean
-    host?: string | null
-  }): Promise<Awaited<ReturnType<typeof getRateLimit>>> {
-    return getRateLimit(options)
   }
 
   async listGitLabRepoLabels(

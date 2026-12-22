@@ -17,11 +17,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
   // noun "Doublon" has the same problem.
   'auto.components.right.sidebar.FileExplorerRow.0fec99bfd7': { zh: '创建副本', fr: 'Dupliquer' },
   'menu.reportCrash': { ko: '크래시 신고...', zh: '报告崩溃...', ja: 'クラッシュを報告...' },
-  'menu.showMobileButton': {
-    ko: 'Orca 모바일 버튼 표시',
-    zh: '显示 Orca Mobile 按钮',
-    ja: 'Orca Mobile ボタンを表示'
-  },
   'menu.toggleLeftSidebar': {
     ko: '왼쪽 사이드바 표시/숨기기',
     zh: '显示/隐藏左侧边栏',
@@ -50,11 +45,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     zh: '外观',
     ja: '外観'
   },
-  'auto.hooks.useSettingsNavigationMetadata.1cd25673df': {
-    ko: '모바일',
-    zh: '移动端',
-    ja: 'モバイル'
-  },
   'auto.hooks.useSettingsNavigationMetadata.6a50cdcd7c': {
     ko: '음성',
     zh: '语音',
@@ -80,25 +70,10 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     zh: '快捷键',
     ja: 'ショートカット'
   },
-  'auto.hooks.useSettingsNavigationMetadata.ded9e9032f': {
-    ko: '온보딩 체크리스트',
-    zh: '入门清单',
-    ja: 'オンボーディングチェックリスト'
-  },
-  'auto.hooks.useSettingsNavigationMetadata.3618579df6': {
-    ko: '개인정보 및 텔레메트리',
-    zh: '隐私与遥测',
-    ja: 'プライバシーとテレメトリ'
-  },
   'auto.hooks.useSettingsNavigationMetadata.65b19f5bde': {
     ko: '플로팅 워크스페이스',
     zh: '浮动工作区',
     ja: 'フローティングワークスペース'
-  },
-  'auto.hooks.useSettingsNavigationMetadata.2b043783ef': {
-    ko: '연동',
-    zh: '集成',
-    ja: '連携'
   },
   'auto.components.settings.SettingsSidebar.dbceaa8840': {
     ko: '설정 검색',
@@ -110,11 +85,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     zh: '返回应用',
     ja: 'アプリに戻る'
   },
-  'auto.components.settings.SettingsSidebar.82db1b7de4': {
-    ko: '온보딩 체크리스트, {{value0}}/{{value1}} 완료. 설정 가이드 보기.',
-    zh: '入门清单，已完成 {{value0}}/{{value1}}。显示设置指南',
-    ja: 'オンボーディングチェックリスト、{{value0}}/{{value1}} 完了。セットアップガイドを表示。'
-  },
   'auto.components.settings.ShortcutFilterRail.02dc7d4251': {
     ko: '단축키 검색',
     zh: '搜索快捷键',
@@ -124,16 +94,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     ko: '단축키 입력 대기 중',
     zh: '正在录制快捷键',
     ja: 'ショートカットを記録中'
-  },
-  'auto.components.FirstLaunchBanner.fc5cc29955': {
-    ko: '거부',
-    zh: '退出',
-    ja: 'オプトアウト'
-  },
-  'auto.components.FirstLaunchBanner.94cc673726': {
-    ko: '확인',
-    zh: '知道了',
-    ja: '了解'
   },
   'auto.components.GitHubItemDialog.726db41722': {
     ko: '워크스페이스 열기',
@@ -170,12 +130,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     zh: '打开 Linear 任务',
     ja: 'Linear タスクを開く'
   },
-  // Onboarding pill beside Orca Mobile: "New" marks a new feature, not a create action.
-  'auto.components.sidebar.SidebarNav.c86d83b5c3': {
-    ko: '신규',
-    zh: '新功能',
-    ja: '新機能'
-  },
   // The worktree cards notice badge marks a new feature too.
   // Automation status: "Active" means enabled, not the generic "current" (当前).
   'auto.components.automations.listGroups.active': { zh: '已启用' },
@@ -191,16 +145,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
   'bots.hover.review': { zh: '查看' },
   'bots.accessRequest.review': { zh: '审核' },
   'settings.bots.tidyUp.review': { zh: '查看' },
-  'auto.components.sidebar.SidebarSettingsHelpMenu.eb9884e55b': {
-    ko: 'Discord',
-    zh: 'Discord',
-    ja: 'Discord'
-  },
-  'auto.components.sidebar.SidebarSettingsHelpMenu.ad3d3ed7f1': {
-    ko: 'Orca 다시 시작',
-    zh: '重启 Orca',
-    ja: 'Orca を再起動'
-  },
   'auto.components.sidebar.workspace.status.5f9ca31a84': {
     ko: '대기 중',
     zh: '等待中',
@@ -256,20 +200,10 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     zh: '深色',
     ja: 'ダーク'
   },
-  'auto.components.settings.PrivacyDiagnosticBundleControls.2801d4ce22': {
-    ko: '참조 ID 복사',
-    zh: '复制参考 ID',
-    ja: '参照 ID をコピー'
-  },
   'auto.components.settings.ComputerUsePane.bf51e4a542': {
     ko: 'USB 장치',
     zh: 'USB 设备',
     ja: 'USB デバイス'
-  },
-  'auto.components.settings.OrchestrationSkillAgentCoverage.ffe13e36fb': {
-    ko: '누락',
-    zh: '缺失',
-    ja: '不足'
   },
   'auto.components.settings.GitPane.eec3995dc6': {
     ko: 'Git AI Author',
@@ -296,11 +230,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     zh: '搜索块',
     ja: 'ブロックを検索'
   },
-  'auto.components.TaskPage.eec0c5c079': {
-    ko: '검색...',
-    zh: '搜索...',
-    ja: '検索…'
-  },
   'auto.web.WebConnect.e3bcd082ac': {
     ko: 'Orca에 연결',
     zh: '连接到 Orca',
@@ -310,11 +239,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     ko: '지금 다시 시작',
     zh: '立即重启',
     ja: '今すぐ再起動'
-  },
-  'auto.components.mobile.MobileHero.cd4e5e816f': {
-    ko: '주머니 속의 워크스페이스.',
-    zh: '你的工作区就在你的口袋里',
-    ja: 'ワークスペースをポケットに。'
   },
   'auto.components.GitHubItemDialog.dbe5e2448e': {
     ko: 'PR이 병합되었습니다',
@@ -336,45 +260,15 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     zh: '预览、编辑并从选定的议题开始工作',
     ja: '選択したイシューをプレビュー・編集し、そこから作業を開始します。'
   },
-  'auto.components.LinearIssueWorkspace.ad5dec37b7': {
-    ko: '선택한 이슈를 미리보기하고, 편집하고, 작업을 시작하세요.',
-    zh: '预览、编辑并从选定的议题开始工作',
-    ja: '選択したイシューをプレビュー・編集し、そこから作業を開始します。'
-  },
   'auto.components.TaskPage.67662ade50': {
     ko: '프로젝트 이슈',
     zh: '项目议题',
     ja: 'プロジェクトのイシュー'
   },
-  'auto.components.TaskPage.618107fab3': {
-    ko: '선택한 팀과 일치하는 가져온 이슈가 없습니다',
-    zh: '没有获取到与所选团队匹配的议题',
-    ja: '選択したチームと一致する取得済みイシューはありません'
-  },
-  'auto.components.TaskPage.1e1b2ad8f2': {
-    ko: '이 이슈를 등록하기 전에 프로젝트 워크스페이스에서 팀을 선택하세요.',
-    zh: '在提交此议题之前，请从项目工作区选择一个团队',
-    ja: 'このイシューを登録する前に、プロジェクトワークスペースからチームを選択してください。'
-  },
-  'auto.components.TaskPage.94d900518d': {
-    ko: '선택한 사전 설정과 일치하는 이슈가 없습니다.',
-    zh: '没有与所选预设匹配的议题',
-    ja: '選択したプリセットに一致するイシューはありません。'
-  },
   'auto.components.linear.project.view.surfaces.3ad562bdf4': {
     ko: '범위가 지정된 이슈',
     zh: '范围议题',
     ja: 'スコープされたイシュー'
-  },
-  'auto.components.linear.project.view.surfaces.7616c986c6': {
-    ko: '{{value0}} 이슈 열기',
-    zh: '打开 {{value0}} 议题',
-    ja: '{{value0}} イシューを開く'
-  },
-  'auto.components.sidebar.SidebarFeedbackDialog.d245c4ef6c': {
-    ko: 'GitHub 이슈',
-    zh: 'GitHub 议题',
-    ja: 'GitHub イシュー'
   },
   'auto.components.settings.CommitMessageAiPane.4f722a5f53': {
     ko: '사용자 지정 커밋, PR 및 브랜치 이름 생성 명령에서는',
@@ -406,11 +300,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     zh: '没有可提交的内容。PR 已合并',
     ja: 'コミットするものはありません。PR はすでにマージされています。'
   },
-  'auto.components.settings.integrations.search.16a486a49d': {
-    ko: 'Linear에 연결해 이슈를 탐색하고 연결합니다.',
-    zh: '连接 Linear 以浏览和链接议题',
-    ja: 'Linear に接続してイシューを参照し、リンクします。'
-  },
   'menu.showTitlebarAppName': {
     ko: '제목 표시줄 앱 이름 표시',
     zh: '显示标题栏应用名称',
@@ -426,25 +315,10 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     zh: '检查提示为空。请更新源代码管理 AI 设置',
     ja: 'チェック プロンプトが空です。ソース管理 AI 設定を更新してください。'
   },
-  'auto.components.TaskPage.2af3ab5c58': {
-    ko: 'Linear에서 열 팀을 하나 선택하세요',
-    zh: '选择一个团队在 Linear 中打开',
-    ja: 'Linear で開くチームを 1 つ選択'
-  },
-  'auto.components.TaskPage.8964184a8b': {
-    ko: 'Linear 새로고침',
-    zh: '刷新 Linear',
-    ja: 'Linear を更新'
-  },
   'auto.components.TaskPage.6775c05483': {
     ko: 'Linear 상태를 업데이트할 수 없습니다',
     zh: '无法更新 Linear 状态',
     ja: 'Linear の状態を更新できません'
-  },
-  'auto.components.TaskPage.25ff84769a': {
-    ko: '이 Linear 컨텍스트와 일치하는 이슈가 없습니다.',
-    zh: '没有议题与此 Linear 上下文匹配',
-    ja: 'この Linear コンテキストに一致するイシューはありません。'
   },
   'auto.components.GitHubItemDialog.8c45901789': {
     zh: '请求评审人 {{value0}}',
@@ -458,11 +332,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     ko: '이슈 보기',
     zh: '查看议题',
     ja: 'イシューを表示'
-  },
-  'auto.components.mobile.MobilePage.e17393c6a3': {
-    ko: '전화 미리보기',
-    zh: '手机预览',
-    ja: 'スマートフォンプレビュー'
   },
   'auto.components.editor.EditorContent.e4b074749d': {
     ko: '머리말',
@@ -503,11 +372,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     ko: '예: feature',
     zh: '例如 feature',
     ja: '例: feature'
-  },
-  'auto.components.mobile.slides.TerminalSlide.985373052e': {
-    ko: '휴대폰 모드로 전환',
-    zh: '切换到手机模式',
-    ja: 'スマートフォンモードに切り替え'
   },
   'auto.components.GitHubItemDialog.a341343303': {
     ko: '리뷰 댓글이 추가되었습니다.',

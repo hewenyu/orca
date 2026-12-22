@@ -1,9 +1,8 @@
-import { BrowserWindow, Menu, app } from 'electron'
+import { BrowserWindow, Menu, app, shell } from 'electron'
+import { PROJECT_GUIDE_URL } from '../../shared/yueban'
 import { getEffectiveKeybindingsForAction } from '../../shared/keybindings/effective'
 import type { KeybindingActionId, KeybindingOverrides } from '../../shared/keybindings/types'
-import type { UpdateCheckOptions } from '../../shared/updater/update-status-types'
 import { translateMain } from '../i18n/main-i18n'
-import { pendingUpdaterSetupRegistration } from '../updater/lifecycle/updater-setup-registration'
 import { createAppMenuSelectionItem, resolveNativeEditTarget } from './app-menu-selection-item'
 import { createAppMenuQuitItems, type AppMenuQuitHandlers } from './app-menu-quit-item'
 import { createAppMenuReloadAndDevToolsItems } from './app-menu-reload-devtools-items'
@@ -12,12 +11,9 @@ import { labeledAppMenuRole } from './labeled-app-menu-role'
 import { sendAppMenuPasteRequest } from '../window/editing/app-menu-paste-request'
 import { createAppWindowMenu, type AppWindowMenuState } from './app-menu-window'
 
-const CHECK_FOR_UPDATES_ID = 'check-for-updates'
-
 export type AppearanceMenuState = {
   showTasksButton: boolean
   showAutomationsButton: boolean
-  showMobileButton: boolean
   showTitlebarAppName: boolean
   statusBarVisible: boolean
 }
@@ -31,10 +27,6 @@ export function getNextDefaultOnAppearanceSettingValue(current: boolean | undefi
 type RegisterAppMenuOptions = AppMenuQuitHandlers & {
   onOpenSettings: () => void
   onOpenWorktreePalette: (window?: Electron.BaseWindow | null) => void
-  onOpenSetupGuide: (window?: Electron.BaseWindow | null) => void
-  onOpenFeatureTour: (window?: Electron.BaseWindow | null) => void
-  onOpenCrashReport: (window?: Electron.BaseWindow | null) => void
-  onCheckForUpdates: (options: UpdateCheckOptions) => void
   onBeforeReload?: (options: { ignoreCache: boolean; webContentsId: number }) => void
   onZoomIn: () => void
   onZoomOut: () => void
@@ -57,9 +49,6 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
   const {
     onOpenSettings,
     onOpenWorktreePalette,
-    onOpenSetupGuide,
-    onOpenFeatureTour,
-    onOpenCrashReport,
     onBeforeReload,
     onZoomIn,
     onZoomOut,
@@ -78,55 +67,20 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
   const shortcutHint = (label: string, actionId: KeybindingActionId) =>
     appMenuShortcutHint(label, actionBindings(actionId), process.platform)
 
-  // Share modifier-click release-channel routing across platform-specific update menu locations.
-  const checkForUpdatesItem: Electron.MenuItemConstructorOptions = {
-    id: CHECK_FOR_UPDATES_ID,
-    enabled: !pendingUpdaterSetupRegistration(),
-    label: translateMain('menu.checkForUpdates', 'Check for Updates...'),
-    click: (_menuItem, _window, event) => {
-      const modifierClick = !event.triggeredByAccelerator
-      const localBuild = isMac && modifierClick && event.altKey === true
-      const includePerfPrerelease =
-        !localBuild && modifierClick && (isMac ? event.metaKey === true : event.ctrlKey === true)
-      const includePrerelease = !localBuild && modifierClick && event.shiftKey === true
-      options.onCheckForUpdates({
-        includePrerelease,
-        includePerfPrerelease,
-        ...(localBuild ? { localBuild: true } : {})
-      })
-    }
-  }
-
   const settingsItem: Electron.MenuItemConstructorOptions = {
     ...shortcutHint(translateMain('menu.settings', 'Settings'), 'app.settings'),
     click: () => onOpenSettings()
   }
 
-  const featureTourItem: Electron.MenuItemConstructorOptions = {
-    label: translateMain('menu.exploreOrca', 'Explore Orca'),
-    click: (_menuItem, window) => onOpenFeatureTour(window)
-  }
-
-  const setupGuideItem: Electron.MenuItemConstructorOptions = {
-    label: translateMain('menu.gettingStarted', 'Getting Started with Orca'),
-    click: (_menuItem, window) => onOpenSetupGuide(window)
-  }
-
-  const crashReportItem: Electron.MenuItemConstructorOptions = {
-    label: translateMain('menu.reportCrash', 'Report Crash...'),
-    click: (_menuItem, window) => onOpenCrashReport(window)
-  }
-
   const macAppMenu: Electron.MenuItemConstructorOptions = {
     label: options.appMenuLabel ?? app.name,
     submenu: [
-      labeledAppMenuRole('about', 'menu.about', 'About Orca'),
-      checkForUpdatesItem,
+      labeledAppMenuRole('about', 'menu.about', 'About Yueban IDE'),
       settingsItem,
       { type: 'separator' },
       labeledAppMenuRole('services', 'menu.services', 'Services'),
       { type: 'separator' },
-      labeledAppMenuRole('hide', 'menu.hide', 'Hide Orca'),
+      labeledAppMenuRole('hide', 'menu.hide', 'Hide Yueban IDE'),
       labeledAppMenuRole('hideOthers', 'menu.hideOthers', 'Hide Others'),
       labeledAppMenuRole('unhide', 'menu.unhide', 'Show All'),
       { type: 'separator' },
@@ -224,12 +178,6 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
         click: () => onToggleAppearance('showAutomationsButton')
       },
       {
-        label: translateMain('menu.showMobileButton', 'Show Orca Mobile Button'),
-        type: 'checkbox',
-        checked: appearance.showMobileButton,
-        click: () => onToggleAppearance('showMobileButton')
-      },
-      {
         label: translateMain('menu.showTitlebarAppName', 'Show Titlebar App Name'),
         type: 'checkbox',
         checked: appearance.showTitlebarAppName,
@@ -284,16 +232,15 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
   const helpMenu: Electron.MenuItemConstructorOptions = {
     label: translateMain('menu.help', 'Help'),
     submenu: [
-      crashReportItem,
-      { type: 'separator' },
-      featureTourItem,
-      setupGuideItem,
+      {
+        label: translateMain('yueban.guide', 'Getting started'),
+        click: () => void shell.openExternal(PROJECT_GUIDE_URL)
+      },
       ...(isMac
         ? []
         : ([
             { type: 'separator' },
-            labeledAppMenuRole('about', 'menu.about', 'About Orca'),
-            checkForUpdatesItem
+            labeledAppMenuRole('about', 'menu.about', 'About Yueban IDE')
           ] satisfies Electron.MenuItemConstructorOptions[]))
     ]
   }
@@ -315,12 +262,6 @@ let lastRegisterOptions: RegisterAppMenuOptions | null = null
 export function registerAppMenu(options: RegisterAppMenuOptions): void {
   lastRegisterOptions = options
   buildAndApplyMenu(options)
-  void pendingUpdaterSetupRegistration()?.then(() => {
-    const item = Menu.getApplicationMenu()?.getMenuItemById(CHECK_FOR_UPDATES_ID)
-    if (item) {
-      item.enabled = true
-    }
-  })
 }
 
 /** Rebuild from the latest options because Electron does not reactively update checked state. */

@@ -5,7 +5,7 @@ import { updateDelayDaysToMs } from '../../../shared/updater/update-delay'
 import type { DelayedUpdate } from '../../../shared/updater/update-status-types'
 import type { UpdaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { UpdaterCodedError } from '../lifecycle/updater-coded-error'
-import { AUTO_UPDATE_CHECK_INTERVAL_MS } from '../lifecycle/updater-state'
+const AUTO_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
 
 // Absorbs clock skew between this host and GitHub's feed timestamps.
 const DELAYED_UPDATE_CLEAR_BUFFER_MS = 5 * 60 * 1000

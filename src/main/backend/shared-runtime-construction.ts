@@ -1,4 +1,3 @@
-import { join } from 'node:path'
 import type { StatsCollector } from '../stats/collector'
 import type { AgentHookServer } from '../agent-hooks/server/agent-hook-server'
 import { toAgentStatusIpcPayload } from '../agent-hooks/server/server-status-identity'
@@ -13,11 +12,6 @@ import {
   AgentStatusObservedPaneIdentities,
   type AgentStatusObservedPaneIdentityCapture
 } from '../runtime/terminal/identity/agent-status-observed-pane-identity'
-import { ArtifactCloudService } from '../artifacts/artifact-cloud-service'
-import { SkillCloudService } from '../skills/cloud/skill-cloud-package-service'
-import { isArtifactSharingEnabled } from '../../shared/artifacts/artifact-sharing-gate'
-import type { GlobalSettings } from '../../shared/settings/global-settings-types'
-import { skillPackageDownloadOrigins } from '../skills/runtime-transfer/skill-package-download-origins'
 import type {
   RuntimeAccountsHostPort,
   RuntimeDesktopHostPorts,
@@ -175,31 +169,4 @@ export function attachSharedRuntimeHostPorts(
       onUpdated(changed)
     })
   }
-}
-
-/** Desktop and headless hosts publish artifacts, skills and bots under their own Orca account. */
-export function configureSharedCloudServices(
-  runtime: OrcaRuntimeService,
-  options: { userDataPath: string; isPackaged: boolean; getSettings: () => GlobalSettings }
-): void {
-  const { userDataPath, isPackaged, getSettings } = options
-  runtime.setArtifactService(
-    new ArtifactCloudService(
-      userDataPath,
-      () => isArtifactSharingEnabled(getSettings()),
-      () => runtime.publishingServerName()
-    )
-  )
-  runtime.setSkillCloudService(
-    new SkillCloudService(userDataPath, () => runtime.publishingServerName())
-  )
-  runtime.setBotShareClient(
-    async () =>
-      (await import('../bots/sharing/bot-share-client')).BotShareClient.forProfile(userDataPath),
-    {
-      temporaryRoot: join(userDataPath, 'bot-share-downloads'),
-      allowedOrigins: skillPackageDownloadOrigins(!isPackaged),
-      requireHttps: isPackaged
-    }
-  )
 }

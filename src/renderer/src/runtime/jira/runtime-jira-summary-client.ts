@@ -1,17 +1,14 @@
+import { legacyTaskProvider } from '../legacy-task-provider'
 import type { JiraConnectionStatus, JiraIssue } from '../../../../shared/jira/jira-types'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { callRuntimeRpc } from '../rpc/calls/runtime-rpc-call'
 import { rowLessSourceTarget } from '../hosts/selection/default-creation-host'
 import type { RowLessSource as RuntimeJiraSettings } from '../hosts/selection/default-creation-host'
-import { parseJiraConnectionStatus } from './runtime-jira-connection-status'
 
-export async function jiraReadStatus(settings: RuntimeJiraSettings): Promise<JiraConnectionStatus> {
-  const target = rowLessSourceTarget(settings)
-  return parseJiraConnectionStatus(
-    target.kind === 'environment'
-      ? await callRuntimeRpc<unknown>(target, 'jira.readStatus', undefined, { timeoutMs: 15_000 })
-      : await window.api.jira.readStatus()
-  )
+export async function jiraReadStatus(
+  _settings: RuntimeJiraSettings
+): Promise<JiraConnectionStatus> {
+  return { connected: false, viewer: null }
 }
 
 export async function jiraLookupIssueSummary(
@@ -33,11 +30,13 @@ export async function jiraLookupIssueSummary(
   }
   const requestId = createBrowserUuid()
   const handleAbort = (): void => {
-    void window.api.jira.cancelIssueSummary({ requestId }).catch(() => {})
+    void legacyTaskProvider('jira')
+      .cancelIssueSummary({ requestId })
+      .catch(() => {})
   }
   signal?.addEventListener('abort', handleAbort, { once: true })
   try {
-    return await window.api.jira.lookupIssueSummary({ ...args, requestId })
+    return await legacyTaskProvider('jira').lookupIssueSummary({ ...args, requestId })
   } finally {
     signal?.removeEventListener('abort', handleAbort)
   }

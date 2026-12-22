@@ -9,25 +9,25 @@ const handlers = vi.hoisted(() => new Map<string, (event: IpcMainInvokeEvent) =>
 
 vi.mock('electron', () => ({
   app: { getPath: () => '/tmp/orca-test' },
-  BrowserWindow: { fromWebContents: () => null },
-  dialog: { showOpenDialog: async () => ({ canceled: true, filePaths: [] }) },
   ipcMain: {
     handle: (channel: string, listener: (event: IpcMainInvokeEvent) => unknown) =>
       handlers.set(channel, listener)
   }
 }))
 
-// #62078: `orca serve --supervise` can host the desktop window, so window handlers must own these channels in every mode.
-it('answers the Google setup file picker from the window handlers alone', async () => {
+it('mounts the terminal preview without enabling provider setup on the desktop window', () => {
   registerLazySecondaryIpcHandlers(
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: registration and the picker never read these.
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: lazy registration never reads this dependency.
     {} as Store,
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: registration and the picker never read these.
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: lazy registration never reads this dependency.
     {} as StatsCollector,
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: registration and the picker never read these.
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: lazy registration never reads this dependency.
     {} as OrcaRuntimeService
   )
-  const pick = handlers.get('googleSetup:pickClientFile')
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the picker only passes the sender to the mocked BrowserWindow lookup.
-  await expect(pick?.({ sender: {} } as IpcMainInvokeEvent)).resolves.toBeNull()
+  expect(handlers.has('terminalPreview:connect')).toBe(true)
+  expect(
+    [...handlers.keys()].filter((channel) =>
+      /^(googleSetup|accounts|orcaAccount|mcpServers|claudeUsage|codexUsage):/.test(channel)
+    )
+  ).toEqual([])
 })

@@ -4,8 +4,6 @@ import { pathToFileURL } from 'node:url'
 import { desktopPreloadPath, desktopRendererHtmlPath } from './desktop-bundle-paths'
 import { installRendererHangStackPolicy } from '../hang-watchdog/renderer-hang-stack-policy'
 import { getAppIconPath } from './desktop-integration/app-icon'
-import { getLoadedBrowserHub, whenBrowserHubLoaded } from '../browser/hub/browser-hub-loader'
-import { flushStartedBrowserSessionCookiesBeforeExit } from '../browser/loaded-browser-singletons'
 import { resolveWindowMaterial } from '../../shared/app-lifecycle/windows/window-material'
 import { fullWindowChromeOptions, fullWindowPreloadArguments } from './full-window-options'
 import { rememberWindowMaterial } from './presentation/window-material-suppression'
@@ -15,7 +13,6 @@ import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
 import { recordDurableCrashBreadcrumb } from '../crash-reporting/breadcrumbs/durable-crash-breadcrumb'
 import { hasFullTrustWindow, registerAppWindow } from './app-window-registry'
 import { appWindowList } from './window-list/app-window-list-coordinator'
-import { flushUnsavedCloudSessions } from '../orca-profiles/cloud-session/profile-cloud-session-owner'
 import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
 import { closeDashboardPopout } from './dashboard-popout-window'
 import { closeWorkspaceSpaceWindow } from './workspace-space-window'
@@ -110,13 +107,6 @@ export function createMainWindow(
   const settings = nativeSettings?.getSettings()
   // Frame style is fixed at creation; toggling tiling mode takes effect on the next window.
   const linuxTilingWindowMode = settings?.linuxTilingWindowMode === true
-  const cancelDictationForwarding = whenBrowserHubLoaded(({ browserManager }) =>
-    browserManager.setDictationShortcutForwardingPredicate(() => {
-      const voice = nativeSettings?.getSettings().voice
-      // Chromium drops a page's key releases after a press cancelled here, so Hold can't see its release; the page keeps the key then.
-      return voice?.enabled === true && voice.dictationMode !== 'hold'
-    })
-  )
   const windowMaterial = resolveWindowMaterial(
     settings,
     { platform: process.platform, osRelease: release() },
@@ -135,7 +125,7 @@ export function createMainWindow(
     ...(savedBounds ? { x: savedBounds.x, y: savedBounds.y } : {}),
     minWidth: MIN_WIDTH,
     minHeight: MIN_HEIGHT,
-    title: opts?.title ?? 'Orca',
+    title: opts?.title ?? 'Yueban IDE',
     show: initiallyShown,
     // Save menu-bar space on Windows/Linux; Alt reveals it and macOS uses the system menu.
     autoHideMenuBar: true,
@@ -193,11 +183,9 @@ export function createMainWindow(
         'sync'
       )
       agentHookServer.flushStatusPersistSync()
-      flushUnsavedCloudSessions()
       // Windows emits no before-quit or will-quit for an OS shutdown or logoff, so flush open windows here.
       appWindowList.freezeAndFlushForQuit()
       opts?.onSessionEnd?.()
-      void flushStartedBrowserSessionCookiesBeforeExit().catch(() => {})
       // Windows emits no will-quit for an OS shutdown or logoff, so its teardown never records it.
       recordAgentSessionRuntimeEnd('quit')
     })
@@ -228,7 +216,7 @@ export function createMainWindow(
     savedFullScreen,
     nativeSettings
   })
-  installMainWindowWebviewSecurity(mainWindow, { allowBrowsing: false })
+  installMainWindowWebviewSecurity(mainWindow)
   installWebviewHtmlFullscreenEscape(mainWindow)
   installNativeUnloadCoordinator(mainWindow, opts?.onBeforeReload)
   const activity = installMainWindowActivityRelay(mainWindow, initiallyShown)
@@ -258,8 +246,6 @@ export function createMainWindow(
     // Only clear app-wide badge and dictation forwarding when no other full window remains open.
     if (!hasFullTrustWindow()) {
       setUnreadDockBadgeCount(0)
-      cancelDictationForwarding()
-      getLoadedBrowserHub()?.browserManager.setDictationShortcutForwardingPredicate(null)
     }
     closeDashboardPopout()
     closeWorkspaceSpaceWindow()

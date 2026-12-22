@@ -7,7 +7,7 @@ describe('local CLI routing', () => {
     const client = new RuntimeClient('/data', 5000, null, 'relayed-wsl:windows:wsl%3AUbuntu')
     await expect(client.call('worktree.create')).rejects.toMatchObject({
       code: 'invalid_argument',
-      message: 'Paired Orca hosts are unavailable on this desktop.'
+      message: 'Paired Yueban IDE hosts are unavailable on this desktop.'
     })
   })
 

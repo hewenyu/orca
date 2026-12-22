@@ -1,5 +1,5 @@
 // A host's structured-session wiring for bots: preambles, own tools, the turn context, and look-around turns.
-import type { Bot, BotAgent } from '../../shared/bot-types'
+import type { Bot } from '../../shared/bot-types'
 import {
   createBotProviderSwitchWiring,
   type BotProviderSwitchSyncOptions
@@ -13,13 +13,6 @@ import type { BotChatRow } from '../../shared/bots/bot-chat-row'
 import { createBotLookupIndex } from '../../shared/bots/bot-lookup-index'
 import type { BotLookAroundStore } from './bot-look-around-store'
 import type { BotTurnNoteRead } from './bot-active-work'
-import {
-  createSessionLaunchedToolsStore,
-  sessionLaunchToolsChanged,
-  sessionLaunchToolsOutdated,
-  sessionMcpLaunchTools
-} from '../mcp-servers/session-mcp-launch'
-import { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
 import { createBotTurnContext } from './bot-turn-context'
 import type { TurnEndedVerdict } from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
 import type { BotChatJournal } from './bot-turn-rows'
@@ -73,8 +66,6 @@ export function botStructuredSessionWiring(
     requestTurnEnded?: (sessionId: string, turnId: string, ended?: TurnEndedVerdict) => void
     /** A turn's reply is final, before work it started finishes: a group member's goes to its room. */
     turnReplied: (sessionId: string, turnId: string) => void
-    /** The bots the host holds when this is installed; none when it has no store yet. */
-    botsAtInstall?: readonly Bot[]
     /** What the bot's other chats did lately, as a turn of this chat may hear of it. */
     recentChats?: BotTurnNotes['recentChats']
     /** The every-fifth-turn note on questions an owner chat left unanswered; null on other turns. */
@@ -85,8 +76,6 @@ export function botStructuredSessionWiring(
     pairedBotRosters?: (servers: ReadonlySet<string>) => Promise<readonly KnownPairedBotRoster[]>
     /** A paired computer's name while it is connected; null otherwise. */
     clientName?: (installationId: string) => string | null
-    /** Moves saved values an older Orca left behind out of reach; a launch waits for it. */
-    scrubToolSecrets?: (bot: Bot, agent?: BotAgent) => Promise<void>
     /** Connected iMessage bot id on this host, if paired. */
     imessageBotId?: () => string | null
   }
@@ -95,8 +84,6 @@ export function botStructuredSessionWiring(
     StructuredAgentSessionRuntimeDeps,
     | 'resolveSessionInstructions'
     | 'resolveSessionEnv'
-    | 'resolveSessionToolServers'
-    | 'launchTools'
     | 'resolveSessionLinkedSkills'
     | 'resolveSessionOwnSkills'
     | 'prepareSessionLinkedSkills'
@@ -125,14 +112,12 @@ export function botStructuredSessionWiring(
     botById,
     botOfRecord,
     isReadOnlySession: (id) => readOnlySession(id) !== null,
-    scrubToolSecrets: deps.scrubToolSecrets,
     platform: deps.platform ?? process.platform
   })
   const launchScans = new Map<
     string,
     { ids: readonly string[] | null; disabled?: ReadonlySet<string> }
   >()
-  const launchedTools = createSessionLaunchedToolsStore()
   const liveSkills = new Set<string>()
   const disabledOf = (bot: Bot | undefined, store = deps.store()) =>
     bot ? getBotProjectDisabledSkills(bot, store) : undefined
@@ -174,12 +159,6 @@ export function botStructuredSessionWiring(
     undefined,
     botTurnChatApps(botById, deps.imessageBotId)
   )
-  // The host's bots at install move their saved values out now, not when each next launches.
-  deps.botsAtInstall?.forEach((bot) => {
-    void deps.scrubToolSecrets?.(bot).catch((error: unknown) => {
-      console.warn("[bots] moving a bot's saved tool values failed; its next launch retries", error)
-    })
-  })
   /** The bot's linked-skills folder brought up to date; rejects when it can't be. */
   const syncLinkedSkills = async (bot: Bot) => {
     const store = deps.store()
@@ -221,36 +200,6 @@ export function botStructuredSessionWiring(
       onSessionObserved: ownSkills.noteSession,
       getSettings: () => deps.store().getSettings?.() ?? {}
     }),
-    // Preserve a bot's own tools. This desktop never reads or injects a host MCP catalog.
-    resolveSessionToolServers: async (record, launchDirectory, relays, spawnToken) => {
-      const bot = botOfRecord(record)
-      if (!bot) {
-        launchedTools.set(record.sessionId, null)
-        return SessionMcpTools.none
-      }
-      const { tools, launched } = await sessionMcpLaunchTools(
-        { id: bot.id, hostMcpServers: false },
-        record,
-        launchDirectory,
-        {
-          relays,
-          ...(spawnToken ? { spawnToken } : {})
-        }
-      )
-      launchedTools.set(record.sessionId, launched)
-      return tools
-    },
-    launchTools: {
-      changed: async (id) => {
-        const l = launchedTools.get(id)
-        return l ? sessionLaunchToolsChanged(l, undefined) : false
-      },
-      outdated: (id) => {
-        const l = launchedTools.get(id)
-        return l !== undefined && sessionLaunchToolsOutdated(l)
-      },
-      hostChanges: async () => new Map()
-    },
     resolveSessionOwnSkills: async (record) => {
       const bot = botOfRecord(record)
       return bot

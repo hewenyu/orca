@@ -12,7 +12,7 @@ import {
 import { callRuntimeResult } from '../../runtime/client/web-runtime-calls'
 import { noopUnsubscribe } from '../web-storage'
 
-type MobileApi = PreloadApi['mobile']
+type MobileApi = NonNullable<PreloadApi['mobile']>
 
 // The server refuses a session-only or relayed browser key; its own CLI can still pair a phone.
 function isRefusedBrowser(error: unknown): boolean {

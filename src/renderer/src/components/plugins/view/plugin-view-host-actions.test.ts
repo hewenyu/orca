@@ -83,13 +83,15 @@ describe('openFolderWorkspace', () => {
     }
   })
 
-  it("opens a bot's empty Home as the bot's page, without seeding a terminal", () => {
+  it('opens a saved bot folder as a local workspace with a terminal', () => {
     publishBots([makeTestBot({ folderWorkspaceId: FOLDER })])
 
     expect(openFolder()).toEqual({ requestId: 'request-1', ok: true })
 
     const opened = useAppStore.getState()
     expect(opened.activeWorktreeId).toBe(folderWorkspaceKey(FOLDER))
-    expect(opened.unifiedTabsByWorktree[folderWorkspaceKey(FOLDER)] ?? []).toHaveLength(0)
+    expect(opened.unifiedTabsByWorktree[folderWorkspaceKey(FOLDER)]).toMatchObject([
+      { contentType: 'terminal' }
+    ])
   })
 })

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { InviteWakeEvent } from '../../connector-cloud/connector-invite-wake'
+import type { InviteWakeEvent } from './shared-bot-read-pace'
 import { SharedBotReadPace } from './shared-bot-read-pace'
 
 const MINUTE_MS = 60_000

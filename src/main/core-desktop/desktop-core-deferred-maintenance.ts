@@ -1,32 +1,15 @@
-import type { DesktopCore } from './desktop-core'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { Store } from '../persistence/loading-store/store'
-import { registerLazyIpcHandleGroup } from '../ipc/lazy-ipc-handle-group'
-import { memoizeSuccessfulLoad } from '../../shared/concurrency/memoize-successful-load'
 import { registerWorkspaceCleanupRunnerLoader } from '../workspaces/cleanup/workspace-cleanup-runner-registry'
 import { createWorkspaceCleanupRunnerGate } from '../workspaces/cleanup/workspace-cleanup-runner-gate'
 import { worktreeRemovalLifetime } from '../workspaces/removal/worktree-removal-lifetime'
 import { wslHostsServing } from '../wsl/host-lifecycle/wsl-host-gate'
 import { hasWslMoveJournalFiles } from '../startup/wsl-move-startup-probe'
 
-const STAR_NAG_IPC_CHANNELS = [
-  'star-nag:dismiss',
-  'star-nag:later',
-  'star-nag:complete',
-  'star-nag:disable',
-  'star-nag:openWeb',
-  'star-nag:starOrca',
-  'star-nag:forceShow',
-  'star-nag:watchRecorder',
-  'star-nag:agentValueMoment',
-  'star-nag:showAgentValueMoment'
-] as const
-
 // Headless serve has no first window; timer fallback must still sweep trash.
 export const WORKTREE_TRASH_SWEEP_FALLBACK_MS = 15_000
 
 export function registerDeferredDesktopCoreServices(
-  core: DesktopCore,
   runtime: OrcaRuntimeService,
   store: Store,
   isQuitting: () => boolean,
@@ -44,19 +27,6 @@ export function registerDeferredDesktopCoreServices(
   })
   registerWorkspaceCleanupRunnerLoader(runtime, cleanupRunner.ensure)
 
-  const ensureStarNag = memoizeSuccessfulLoad(() =>
-    import('../star-nag/service').then(({ StarNagService }) => {
-      const starNag = new StarNagService(store, core.stats!)
-      core.starNag = starNag
-      starNag.start()
-      return starNag
-    })
-  )
-  registerLazyIpcHandleGroup(STAR_NAG_IPC_CHANNELS, async (ipc) => {
-    const starNag = await ensureStarNag()
-    starNag.registerIpcHandlers(ipc)
-  })
-
   void providerMaintenanceReady.then(async () => {
     if (isQuitting()) {
       return
@@ -67,10 +37,7 @@ export function registerDeferredDesktopCoreServices(
         .startAtLaunch()
         .catch((error: unknown) =>
           console.warn('[workspace-cleanup] deferred startup failed:', error)
-        ),
-      ensureStarNag().catch((error: unknown) =>
-        console.warn('[star-nag] deferred startup failed:', error)
-      )
+        )
     ])
     if (!isQuitting()) {
       scheduleStalePluginGitTempSweep()
@@ -112,21 +79,6 @@ export function scheduleDeferredMaintenance(
       console.warn('[worktrees] Failed to collect stale worktree metadata:', error)
     })
   })
-  // Defer noncritical plugin-file refresh past first paint.
-  afterFirstWindow(() => {
-    void import('../opencode/status-hooks/opencode-status-plugin-startup-refresh')
-      .then(({ refreshInstalledOpenCodeStatusPlugins }) =>
-        refreshInstalledOpenCodeStatusPlugins(store.getSettings())
-      )
-      .catch((error) => console.warn('[opencode] Failed to refresh status plugins:', error))
-  })
-  if (process.platform === 'win32') {
-    afterFirstWindow(() => {
-      void import('../telemetry/wsl-usage-reporter')
-        .then(({ WslUsageReporter }) => new WslUsageReporter(store, paths.userData).start())
-        .catch((error) => console.warn('[telemetry] Failed to start WSL usage reporter:', error))
-    })
-  }
   // Suspended permission probes left by older builds hold LaunchServices slots until every app launch hangs.
   if (process.platform === 'darwin') {
     afterFirstWindow(() => {

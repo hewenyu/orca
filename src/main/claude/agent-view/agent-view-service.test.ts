@@ -11,9 +11,11 @@ import { ClaudeAgentViewService } from './agent-view-service'
 let root: string
 type Settings = Parameters<ClaudeAgentViewService['reconcile']>[0]
 const selected: Settings = {
+  agentStatusHooksEnabled: true,
   agentHookAdmission: { version: 3, phase: 'settled', selectedHookIds: ['claude'] }
 }
 const sibling: Settings = {
+  agentStatusHooksEnabled: true,
   agentHookAdmission: { version: 3, phase: 'settled', selectedHookIds: ['codex'] }
 }
 
@@ -30,7 +32,6 @@ function createService() {
   return new ClaudeAgentViewService(root, {
     loginEnv: async () => ({ CLAUDE_CONFIG_DIR: root }),
     claudeOnPath: async () => true,
-    listProfiles: async () => [],
     reconcileConfig: reconcileClaudeAgentViewConfig,
     ensurePlugin: ensureClaudeAgentViewPluginAsync
   })
@@ -88,7 +89,10 @@ it.each<Settings>([sibling, { agentHookAdmission: { version: 3, phase: 'waiting'
 it('keeps saved-profile navigation and explicit removal through a queued enable', async () => {
   const custom = join(root, 'custom')
   const shortcut = join(custom, 'keybindings.json')
-  const settings = { agentDefaultEnv: { claude: { CLAUDE_CONFIG_DIR: custom } } }
+  const settings = {
+    agentStatusHooksEnabled: true,
+    agentDefaultEnv: { claude: { CLAUDE_CONFIG_DIR: custom } }
+  }
   const proof = startAgentHookBirthProof(
     { profileBornThisLoad: true, updateSettingsAndFlush: async () => {} },
     { active: true, rootTrace: 'absent', readFootprint: async () => 'present' }

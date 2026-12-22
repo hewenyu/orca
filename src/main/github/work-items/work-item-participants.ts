@@ -10,7 +10,7 @@ import {
 
 import { githubHostExecOptions } from '../repositories/github-repository-host'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../shared/github/repositories/repository-identity'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../api/rate-limit'
+import { repositoryRateLimitGuard } from '../api/rate-limit'
 
 const WORK_ITEM_PARTICIPANTS_QUERY = `query($owner: String!, $repo: String!, $number: Int!, $isPr: Boolean!) {
   repository(owner: $owner, name: $repo) {
@@ -70,7 +70,6 @@ export async function getWorkItemParticipants(
     return []
   }
   try {
-    noteRepositoryRateLimitSpend(repository, 'graphql', 1, ghOptions)
     const { stdout } = await ghExecFileAsync(
       [
         'api',
@@ -145,7 +144,6 @@ async function getGitHubUsersByLogin(
     )
     .join('\n')
   try {
-    noteRepositoryRateLimitSpend(repository, 'graphql', 1, ghOptions)
     const { stdout } = await ghExecFileAsync(
       ['api', 'graphql', '-f', `query=query { ${fields} }`],
       ghOptions

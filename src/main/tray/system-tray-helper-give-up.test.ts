@@ -86,7 +86,6 @@ it('stops repainting on appearance changes once the helper gives up for the laun
     devInstanceLabel: null,
     onOpen: vi.fn(),
     onOpenSettings: vi.fn(),
-    onCheckForUpdates: vi.fn(),
     onQuit: vi.fn(),
     installId: 'install'
   })

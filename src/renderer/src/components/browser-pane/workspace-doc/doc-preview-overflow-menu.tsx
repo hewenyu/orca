@@ -53,7 +53,6 @@ export function DocPreviewOverflowMenu({
         onCloseAutoFocus={overflow.onMenuCloseAutoFocus}
       >
         {overflow.navigationItems}
-        {overflow.annotateToolItems}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onReload}>
           <RefreshCw className="size-3.5" />

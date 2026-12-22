@@ -53,7 +53,7 @@ export async function createQueuedMessageTestRig(
     /** Defaults to indeterminate. */
     probeOwner?: StructuredAgentSessionHostDeps['probeOwner']
     onRequestFailure?: StructuredAgentSessionHostDeps['onRequestFailure']
-    usageLimitAutoContinue?: StructuredAgentSessionHostDeps['usageLimitAutoContinue']
+    isWorkspaceAsleep?: StructuredAgentSessionHostDeps['isWorkspaceAsleep']
     /** Other host hooks a case sets, such as its turn context or queued-message gates. */
     hostDeps?: Partial<StructuredAgentSessionHostDeps>
     beforeAttach?: (host: StructuredAgentSessionHost, root: string) => void
@@ -81,7 +81,7 @@ export async function createQueuedMessageTestRig(
       mintSpawnToken: () => 'spawn-1',
       now: options.now ?? (() => NOW),
       onRequestFailure: options.onRequestFailure,
-      usageLimitAutoContinue: options.usageLimitAutoContinue,
+      isWorkspaceAsleep: options.isWorkspaceAsleep,
       ...(options.probeOwner ? { probeOwner: options.probeOwner } : {}),
       ...(options.idleSweep ? { idleSweep: options.idleSweep } : {}),
       ...options.hostDeps,

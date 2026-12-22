@@ -29,7 +29,6 @@ export type ComposerIdentityModel = {
   setBranchNameOverridePreservesNameEdits: React.Dispatch<React.SetStateAction<boolean>>
   smartNameMode: SmartNameMode
   setSmartNameMode: React.Dispatch<React.SetStateAction<SmartNameMode>>
-  sourceIntentBlocksCreate: boolean
   reuseEligibleBranch: string | null
   setReuseEligibleBranch: React.Dispatch<React.SetStateAction<string | null>>
   reuseSelectedBranch: boolean

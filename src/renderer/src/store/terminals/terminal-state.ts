@@ -24,11 +24,7 @@ import type {
   NativeChatLaunchPrompt
 } from '@/components/native-chat/drafts/native-chat-launch-prompt'
 import type { HostSessionSlices } from '@/lib/workspace/persistence/workspace-session-host-split'
-import type {
-  AccountRestartAgent,
-  AutomaticAgentResumeClaim,
-  CodexRestartNotice
-} from './terminal-contracts'
+import type { AutomaticAgentResumeClaim } from './terminal-contracts'
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../types'
 import type { TerminalActions } from './terminal-actions'
@@ -48,8 +44,6 @@ export type TerminalState = {
   suppressedPtyExitIds: Record<string, true>
   pendingPtyShutdownIds: Record<string, number>
   /** Account-switch restarts awaiting execution, keyed by the PTY they replace. */
-  pendingPaneAccountRestarts: Record<string, AccountRestartAgent>
-  codexRestartNoticeByPtyId: Record<string, CodexRestartNotice>
   expandedPaneByTabId: Record<string, boolean>
   canExpandPaneByTabId: Record<string, boolean>
   terminalLayoutsByTabId: Record<string, TerminalLayoutSnapshot>

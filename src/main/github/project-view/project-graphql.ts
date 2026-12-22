@@ -2,7 +2,7 @@ import { acquire, release } from '../execution/github-operation-slots'
 import { extractExecError } from '../../git/command-runner/process-capture/exec-error'
 import { ghExecFileAsync } from '../../git/command-runner/hosted-cli/gh-exec-file'
 import { graphqlQueryIsMutation } from '../../git/command-runner/hosted-cli/gh-idempotency'
-import { repositoryRateLimitGuard, noteRepositoryRateLimitSpend } from '../api/rate-limit'
+import { repositoryRateLimitGuard } from '../api/rate-limit'
 import type { GitHubProjectViewError } from '../../../shared/github/projects/project-result-types'
 import {
   classifyProjectError,
@@ -33,13 +33,10 @@ export async function runGraphql<T>(
   if (!skipSharedQuota) {
     const guard = repositoryRateLimitGuard({ host: quotaHost }, 'graphql')
     if (guard.blocked) {
-      return { ok: false, error: rateLimitedError(guard), raw: { stderr: '', stdout: '' } }
+      return { ok: false, error: rateLimitedError(), raw: { stderr: '', stdout: '' } }
     }
   }
   await acquire()
-  if (!skipSharedQuota) {
-    noteRepositoryRateLimitSpend({ host: quotaHost }, 'graphql')
-  }
   try {
     // gh -F only types integers; send a JSON body so fractional numbers stay Float.
     const args = [

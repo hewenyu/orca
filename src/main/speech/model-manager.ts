@@ -5,7 +5,6 @@ import type { SpeechModelState, SpeechModelStatus } from '../../shared/speech/sp
 import { SPEECH_MODEL_CATALOG, getCatalogModel, isLocalSpeechModel } from './model-catalog'
 import type { SpeechModelDownload } from './model-download-catalog'
 import { downloadSileroVadInBackground, speechModelDownload } from './speech-vad-model'
-import { hasCloudSpeechCredentials } from './cloud-transcription-target'
 import { getSupportedSpeechModels } from './speech-platform-support'
 import {
   getSpeechModelCacheDirCandidates,
@@ -34,11 +33,7 @@ export class ModelManager extends SpeechModelDownloadTransport {
   private modelStates = new Map<string, SpeechModelState>()
   private progressCallbacks = new Set<ProgressCallback>()
 
-  constructor(
-    customModelsDir: string | undefined,
-    openRequest: OpenSpeechDownloadRequest,
-    private readonly hasCloudCredentials = hasCloudSpeechCredentials
-  ) {
+  constructor(customModelsDir: string | undefined, openRequest: OpenSpeechDownloadRequest) {
     super(openRequest)
     const requestedModelsDir =
       customModelsDir || join(getAppEnvironment().getPath('userData'), 'speech-models')
@@ -100,11 +95,6 @@ export class ModelManager extends SpeechModelDownloadTransport {
     const manifest = speechModelDownload(modelId)
     if (!manifest) {
       return { id: modelId, status: 'error', error: 'Unknown model' }
-    }
-
-    if (manifest.provider !== 'local') {
-      const ready = await this.hasCloudCredentials(manifest.provider)
-      return { id: modelId, status: ready ? 'ready' : 'not-downloaded' }
     }
 
     const modelDir = this.getModelDir(modelId)

@@ -68,8 +68,6 @@ export function commitTerminalShutdownState({
       }
       const suppressedPtyExitIds = copyOnWriteRecord(state.suppressedPtyExitIds)
       const pendingPtyShutdownIds = copyOnWriteRecord(state.pendingPtyShutdownIds)
-      const pendingPaneAccountRestarts = copyOnWriteRecord(state.pendingPaneAccountRestarts)
-      const codexRestartNoticeByPtyId = copyOnWriteRecord(state.codexRestartNoticeByPtyId)
       for (const ptyId of exitGuardPtyIds) {
         if (state.suppressedPtyExitIds[ptyId] !== true) {
           suppressedPtyExitIds.set(ptyId, true)
@@ -83,11 +81,6 @@ export function commitTerminalShutdownState({
             pendingPtyShutdownIds.delete(ptyId)
           }
         }
-        // Sleeping terminals retain restart intent, but a wake can receive a different live PTY id.
-        if (!keepIdentifiers) {
-          pendingPaneAccountRestarts.delete(ptyId)
-        }
-        codexRestartNoticeByPtyId.delete(ptyId)
       }
 
       const titleDeletions: [string, null][] = []
@@ -151,8 +144,6 @@ export function commitTerminalShutdownState({
             : state.runtimePaneTitleAuthoritativeRevisionByTabId,
         suppressedPtyExitIds: suppressedPtyExitIds.read(),
         pendingPtyShutdownIds: pendingPtyShutdownIds.read(),
-        pendingPaneAccountRestarts: pendingPaneAccountRestarts.read(),
-        codexRestartNoticeByPtyId: codexRestartNoticeByPtyId.read(),
         pendingIssueCommandSplitByTabId: pendingIssueCommandSplitByTabId.read(),
         terminalLayoutsByTabId:
           layoutReplacements.length > 0

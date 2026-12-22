@@ -174,20 +174,6 @@ export const CODEX_SLASH_COMMAND_DESCRIPTIONS: SlashCommandDescriptionCopy = {
     'Mention a file': () =>
       translate('components.native-chat.slashCommandDescriptions.mention', 'Mention a file')
   },
-  status: {
-    'Show session configuration and usage': () =>
-      translate(
-        'components.native-chat.slashCommandDescriptions.status',
-        'Show session configuration and usage'
-      )
-  },
-  usage: {
-    'View account usage': () =>
-      translate(
-        'components.native-chat.slashCommandDescriptions.usageAccount',
-        'View account usage'
-      )
-  },
   title: {
     'Configure the terminal title': () =>
       translate(
@@ -216,28 +202,13 @@ export const CODEX_SLASH_COMMAND_DESCRIPTIONS: SlashCommandDescriptionCopy = {
         'Choose or hide the terminal pet'
       )
   },
-  mcp: {
-    'List configured MCP tools': () =>
-      translate('components.native-chat.slashCommandDescriptions.mcp', 'List configured MCP tools')
-  },
   plugins: {
     'Browse plugins': () =>
       translate('components.native-chat.slashCommandDescriptions.plugins', 'Browse plugins')
   },
-  logout: {
-    'Log out of Codex': () =>
-      translate('components.native-chat.slashCommandDescriptions.logout', 'Log out of Codex')
-  },
   exit: {
     'Exit Codex': () =>
       translate('components.native-chat.slashCommandDescriptions.exit', 'Exit Codex')
-  },
-  feedback: {
-    'Send logs to maintainers': () =>
-      translate(
-        'components.native-chat.slashCommandDescriptions.feedback',
-        'Send logs to maintainers'
-      )
   },
   ps: {
     'List background terminals': () =>

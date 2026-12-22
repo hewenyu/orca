@@ -32,7 +32,7 @@ it('retries the unavailable hosts without overlapping or running while hidden', 
     { hostId: 'runtime:server', reason: 'unavailable-source-tool' },
     { hostId: 'runtime:server', reason: 'unavailable-source-tool' },
     { hostId: 'runtime:offline', reason: 'unavailable-source-tool' },
-    { hostId: 'local', reason: 'missing-provider-auth' }
+    { hostId: 'local', reason: 'unsupported-provider' }
   ]
   const { rerender, unmount } = renderHook(
     ({ availability }) =>

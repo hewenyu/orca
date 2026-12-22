@@ -9,9 +9,7 @@ import {
 
 vi.mock('../ipc/preflight/preflight-command-exec', () => ({
   findRunnableLocalCommand: vi.fn(),
-  isCommandAvailable: vi.fn(),
-  execCommandInWslOrThrow: vi.fn(async () => ({ stdout: 'Logged in', stderr: '' })),
-  execLocalPreflightCommandOrThrow: vi.fn(async () => ({ stdout: 'Logged in', stderr: '' }))
+  isCommandAvailable: vi.fn()
 }))
 vi.mock('../git/command-runner/host-routing/wsl-command-resolution', () => ({
   defaultWslCliDistroAsync: async () => 'Ubuntu'
@@ -22,11 +20,6 @@ vi.mock('../wsl/discovery/wsl-background-exec-gate', () => ({
 vi.mock('../pty/environment/windows-environment-path', () => ({
   mergePersistedWindowsPathAsync: vi.fn(async () => undefined)
 }))
-vi.mock('../bitbucket/client', () => ({ getBitbucketAuthStatus: vi.fn(async () => undefined) }))
-vi.mock('../azure-devops/client', () => ({
-  getAzureDevOpsAuthStatus: vi.fn(async () => undefined)
-}))
-vi.mock('../gitea/client', () => ({ getGiteaAuthStatus: vi.fn(async () => undefined) }))
 
 const nativeWorkspace = {
   projectRuntime: {
@@ -70,7 +63,7 @@ it('reports glab from the default distro when no workspace names a runtime, as c
   expect(isCommandAvailable).not.toHaveBeenCalledWith('glab', { distro: 'Ubuntu' })
 
   await expect(runPreflightCheck()).resolves.toMatchObject({
-    glab: { installed: true, authenticated: true }
+    glab: { installed: true }
   })
   // A focused native-Windows workspace runs glab natively, so its answer stays native.
   await expect(runPreflightCheck(false, nativeWorkspace)).resolves.toMatchObject({
@@ -82,7 +75,7 @@ it('reports gh from the default distro when only WSL has gh installed', async ()
   onlyDefaultDistroHas('gh')
 
   await expect(runPreflightCheck()).resolves.toMatchObject({
-    gh: { installed: true, authenticated: true }
+    gh: { installed: true }
   })
   await expect(runPreflightCheck(false, nativeWorkspace)).resolves.toMatchObject({
     gh: { installed: false }

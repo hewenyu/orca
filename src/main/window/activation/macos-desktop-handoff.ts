@@ -72,14 +72,9 @@ export function createDesktopHandoff(options: {
 
 /** Drains what the sidecar buffered from an open into the desktop app's launch arguments. */
 export function desktopHandoffArguments(pending: {
-  deepLinks: { drainArguments: () => string[] }
   pluginInstallLinks: { consume: () => string | null }
   osOpenedDocuments: { consume: () => string[] }
 }): string[] {
   const pluginLink = pending.pluginInstallLinks.consume()
-  return [
-    ...pending.deepLinks.drainArguments(),
-    ...(pluginLink ? [pluginLink] : []),
-    ...pending.osOpenedDocuments.consume()
-  ]
+  return [...(pluginLink ? [pluginLink] : []), ...pending.osOpenedDocuments.consume()]
 }

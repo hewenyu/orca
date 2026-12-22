@@ -25,6 +25,9 @@ type DownloadCopyOffer = {
 
 /** The server's finish toast, with Save to this computer while the server holds the copy. */
 export function offerRemoteBrowserDownloadCopy(offer: DownloadCopyOffer): void {
+  if (!window.api.browser) {
+    return
+  }
   const { toastId, target, copyId, savedOnServer } = offer
   // Why: a relayed WSL host's page is rendered by its paired machine, whose process holds the copy
   // offer; the pin and the release name that machine, never the host.
@@ -104,12 +107,16 @@ async function copyHere(
         onClick: (event: ReactMouseEvent) => {
           event.preventDefault()
           // Main refuses it once the file is being moved into Downloads; the copy then ends as usual.
-          void window.api.browser.cancelServerDownloadCopy({ copyId })
+          void window.api.browser?.cancelServerDownloadCopy({ copyId })
         }
       }
     }
   )
   try {
+    if (!window.api.browser) {
+      toast.dismiss(toastId)
+      return
+    }
     // Main writes each slice straight to disk; no bytes pass through this window.
     const result = await window.api.browser.copyServerDownload({
       environmentId: target.environmentId,

@@ -5,8 +5,6 @@ import {
   type AgentSessionLaunchedAccountRoute
 } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { normalizeRuntimePathForComparison } from '../../../../shared/file-access/cross-platform-path'
-import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import { normalizeCodexRuntimeSelection } from '../../../codex-accounts/account-management/runtime-selection'
 import type { AgentSessionLaunchAccountProof } from '../../../runtime/agent-session/ownership/agent-session-owner-proof'
 import type {
   CodexAppServerConnection,
@@ -22,38 +20,14 @@ export type CodexPreparedLaunchAccount = {
 }
 
 export function classifyPreparedCodexLaunchAccount(
-  home: AgentSessionAccountHome,
-  hostIdBefore: string | null | undefined,
-  settings: Partial<
-    Pick<
-      GlobalSettings,
-      | 'activeCodexManagedAccountId'
-      | 'activeCodexManagedAccountIdsByRuntime'
-      | 'codexManagedAccounts'
-    >
-  >
+  home: AgentSessionAccountHome
 ): CodexPreparedLaunchAccount {
   const path = requireLegacyAgentSessionAccountHome(home).path
-  const hostId = normalizeCodexRuntimeSelection(settings).host
-  const same = (other: string) =>
-    normalizeRuntimePathForComparison(path) === normalizeRuntimePathForComparison(other)
-  const hostAccounts = (settings.codexManagedAccounts ?? []).filter(
-    (a) => a.managedHomeRuntime !== 'wsl'
-  )
-  const owners = hostAccounts.filter((a) => same(a.managedHomePath))
-  if (hostId !== null && hostId === hostIdBefore) {
-    if (owners.length === 1 && owners[0].id === hostId) {
-      return { home, route: 'managed', accountId: hostId }
-    }
-  } else if (
-    hostId === null &&
-    hostIdBefore === null &&
-    owners.length === 0 &&
-    same(getSystemCodexHomePath())
-  ) {
-    return { home, route: 'system' }
-  }
-  return { home, route: 'unknown' }
+  // Custom CODEX_HOME directories are separate from the default CLI home, even on a local machine.
+  const system =
+    normalizeRuntimePathForComparison(path) ===
+    normalizeRuntimePathForComparison(getSystemCodexHomePath())
+  return { home, route: system ? 'system' : 'unknown' }
 }
 
 export function verifyCodexLaunchAccountBinding(

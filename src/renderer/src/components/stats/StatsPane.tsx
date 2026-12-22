@@ -1,26 +1,7 @@
-import { useEffect, useState } from 'react'
-import { Bot, Check, ChevronDown, Clock, GitPullRequest } from 'lucide-react'
+import { useEffect } from 'react'
+import { Bot, Clock, GitPullRequest } from 'lucide-react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { StatCard } from './StatCard'
-import { ClaudeUsagePane } from './ClaudeUsagePane'
-import { CodexUsagePane } from './CodexUsagePane'
-import {
-  StatsHostCaption,
-  StatsHostScope,
-  StatsHostTooOldNotice,
-  type StatsHost
-} from './StatsHostScope'
-import { usageHostKey } from '../../store/slices/usage/usage-host'
-import type { StatsHostUsageSupport } from '../../store/slices/process-stats/stats'
-import { ClaudeUsageLoadingState } from './ClaudeUsageLoadingState'
-import { Button } from '../ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger
-} from '../ui/dropdown-menu'
-import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import { formatUiNarrowDuration } from '@/i18n/relative-time-format'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
@@ -67,76 +48,17 @@ function formatTrackingSince(
   })
 }
 
-type UsageTab = 'claude' | 'codex'
-
-const USAGE_ANALYTICS_OPTIONS = [
-  {
-    id: 'claude',
-    get label() {
-      return translate('auto.components.stats.StatsPane.85457c02fe', 'Claude')
-    }
-  },
-  {
-    id: 'codex',
-    get label() {
-      return translate('auto.components.stats.StatsPane.7d26110cea', 'Codex')
-    }
-  }
-] as const satisfies readonly { id: UsageTab; label: string }[]
-
-function UsageAnalyticsOptionIcon({ tab }: { tab: UsageTab }): React.JSX.Element {
-  return <AgentIcon agent={tab} size={14} />
-}
-
-const LOCAL_STATS_HOST: StatsHost = { target: { kind: 'local' }, name: null }
-
-/** Stats & Usage for the host picked in Settings; this computer when none is. */
-export function StatsPane({ host = LOCAL_STATS_HOST }: { host?: StatsHost }): React.JSX.Element {
-  return (
-    <StatsHostScope host={host}>
-      {(usageSupport, view) => (
-        <StatsPaneContent
-          key={usageHostKey(host.target)}
-          hostName={host.name}
-          usageSupport={usageSupport}
-          view={view}
-        />
-      )}
-    </StatsHostScope>
-  )
-}
-
-function StatsPaneContent({
-  hostName,
-  usageSupport,
-  view
-}: {
-  hostName: string | null
-  usageSupport: StatsHostUsageSupport
-  /** The store's view of this host; a new one (contact returned) reads it again. */
-  view: number
-}): React.JSX.Element {
+export function StatsPane(): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const summary = useAppStoreKey('statsSummary')
   const fetchStatsSummary = appStoreActions.fetchStatsSummary
-  const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
-  const [activeUsageTab, setActiveUsageTab] = useState<UsageTab>('claude')
-  const usageOptions = USAGE_ANALYTICS_OPTIONS
-  const activeUsageOption =
-    usageOptions.find((option) => option.id === activeUsageTab) ?? usageOptions[0]
-
-  useEffect(() => {
-    recordFeatureInteraction('usage-tracking')
-  }, [recordFeatureInteraction])
-
   useEffect(() => {
     void fetchStatsSummary()
-  }, [view, fetchStatsSummary])
+  }, [fetchStatsSummary])
 
   return (
     <div className="space-y-5">
-      {hostName ? <StatsHostCaption name={hostName} /> : null}
       {summary ? (
         <div className="space-y-3">
           {summary.totalAgentsSpawned === 0 && summary.totalPRsCreated === 0 ? (
@@ -174,66 +96,6 @@ function StatsPaneContent({
           )}
         </div>
       ) : null}
-
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-foreground">
-            {t('auto.components.stats.StatsPane.c79f073d4c', 'Usage Analytics')}
-          </h3>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                data-testid="usage-provider-select"
-                aria-label={t(
-                  'auto.components.stats.StatsPane.42d3e0bdf7',
-                  'Usage analytics provider: {{value0}}',
-                  { value0: activeUsageOption.label }
-                )}
-                className="min-w-36 justify-between"
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <UsageAnalyticsOptionIcon tab={activeUsageOption.id} />
-                  <span className="truncate">{activeUsageOption.label}</span>
-                </span>
-                <ChevronDown className="ml-1 size-3.5 text-muted-foreground" aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              {usageOptions.map((option) => (
-                <DropdownMenuItem key={option.id} onSelect={() => setActiveUsageTab(option.id)}>
-                  <span className="flex min-w-0 items-center gap-2">
-                    <UsageAnalyticsOptionIcon tab={option.id} />
-                    <span className="truncate">{option.label}</span>
-                  </span>
-                  <Check
-                    className={`ml-auto size-3.5 ${
-                      activeUsageTab === option.id ? 'opacity-100' : 'opacity-0'
-                    }`}
-                    aria-hidden
-                  />
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        {/* Mount only the active panel to avoid hidden layout/focus churn jittering the scroll-tracked settings page. */}
-        <div key={view}>
-          {usageSupport === 'checking' ? (
-            // Panes would start reads before the host says whether it can answer them.
-            <ClaudeUsageLoadingState title={activeUsageOption.label} />
-          ) : usageSupport === 'unsupported' && hostName ? (
-            <StatsHostTooOldNotice name={hostName} />
-          ) : activeUsageTab === 'claude' ? (
-            <ClaudeUsagePane />
-          ) : (
-            <CodexUsagePane />
-          )}
-        </div>
-      </div>
     </div>
   )
 }

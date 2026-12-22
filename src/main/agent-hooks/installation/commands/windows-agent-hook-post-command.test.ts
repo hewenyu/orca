@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getManagedStatusLineScript } from '../../../claude/hooks/statusline-script'
+import { getManagedScript } from '../../../claude/hooks/hook-script'
 import {
   buildWindowsAgentHookCurlPostCommand,
   buildWindowsAgentHookPostCommand
@@ -15,10 +15,10 @@ describe('Windows agent hook curl calls', () => {
     ['form post builder', () => buildWindowsAgentHookPostCommand('gemini')],
     ['single-line builder', () => buildWindowsAgentHookCurlPostCommand('kiro')],
     [
-      'claude statusline',
+      'claude hook',
       () => {
         vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
-        return getManagedStatusLineScript('local')
+        return getManagedScript('local')
       }
     ]
   ])('%s keeps every loopback post off the proxy', (_name, build) => {

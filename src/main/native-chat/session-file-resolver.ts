@@ -1,4 +1,3 @@
-import { claudeProfileHistoryDirs } from '../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { join } from 'node:path'
 import type { AgentType } from '../../shared/agent-status/contracts/agent-status-types'
 import {
@@ -39,7 +38,7 @@ import type { WslTranscriptFsError } from './transcript-filesystem/wsl-transcrip
 
 // Read shared discovery roots per call; preference order prevents cross-account matches.
 function claudeProjectsDirs(): string[] {
-  return uniqueDirs([...claudeProjectsHostDirs(), ...claudeProfileHistoryDirs('projects')])
+  return uniqueDirs(claudeProjectsHostDirs())
 }
 
 // Search managed Codex before user homes; use the path-only getter to avoid launch-time mkdirSync on polls.

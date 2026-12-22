@@ -1,19 +1,7 @@
-import { spawnProcess } from '@orca/process-host'
-import { dirname } from 'node:path'
 import { MessageChannelMain, utilityProcess, type UtilityProcess } from 'electron'
 import { recordDurableCrashBreadcrumb } from '../crash-reporting/breadcrumbs/durable-crash-breadcrumb'
 import { BackendPortRpc } from '../../shared/backend/backend-port-rpc'
-import {
-  desktopAppResourcesPathEnv,
-  resolveDesktopBunAotRuntimePath
-} from '../../shared/runtime/desktop-bun-aot-runtime'
-import { deleteEnvKeys } from '../../shared/runtime/install-sibling-require'
-import { buildOrcaInternalChildArgs } from '../../shared/runtime/orcad-internal-child'
-import { createBackendParentIpcBridge } from '../backend/backend-ipc-port'
-import {
-  BACKEND_UTILITY_PROCESS_NAME,
-  type BackendSupervisorRole
-} from '../../shared/backend/backend-service-contract'
+import { BACKEND_UTILITY_PROCESS_NAME } from '../../shared/backend/backend-service-contract'
 import { BACKEND_RUNTIME_RPC_LIMITS } from '../../shared/backend/backend-runtime-contract'
 import { backendMessagePort } from '../backend/backend-message-port'
 import {
@@ -38,94 +26,34 @@ import {
   createResettableTimer,
   type BackendSupervisorOptions
 } from './backend-supervisor-state'
-import {
-  recordBunAotStartupFailure,
-  startBunAotHelperHealthProbe
-} from '../runtime/bun-aot-runtime-health'
-import type { UsageWorktreeSource } from '../usage/worktree-attribution/usage-worktree-metadata'
 
 export function spawnBackendChild(args: {
-  role: BackendSupervisorRole
-  store: UsageWorktreeSource | null
   options?: BackendSupervisorOptions
   stallTimeoutMs: number
   startupTimeoutMs: number
   killExitGraceMs: number
   isCurrent: (child: UtilityProcess) => boolean
   isDesiredRunning: () => boolean
-  isIdleRetired: (child: UtilityProcess) => boolean
   onDisposer: (child: UtilityProcess, ready: Promise<void>, dispose: () => boolean) => void
   onReady: (child: UtilityProcess, incarnation: string) => void
   onExited: (child: UtilityProcess) => void
 }) {
-  const msg = backendRoleMessages(args.role)
+  const msg = backendRoleMessages()
   const { port1, port2 } = new MessageChannelMain()
-  // Desktop Bun AOT bundles only the production usage role; dev runtime role falls back to Electron utilityProcess.
-  const desktopAotRuntime = args.role === 'usage' ? resolveDesktopBunAotRuntimePath() : null
   const entry = resolveWorkerThreadEntryPath(
     currentWorkerEntryLayout(__dirname),
     'backend-entry.js'
   )
-  const bridge = desktopAotRuntime
-    ? (() => {
-        try {
-          return createBackendParentIpcBridge(
-            spawnProcess({
-              program: desktopAotRuntime,
-              args: buildOrcaInternalChildArgs('backend-entry'),
-              cwd: dirname(desktopAotRuntime),
-              stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
-              env: (() => {
-                const env = {
-                  ...process.env,
-                  ...withInheritedWorkerCompileCacheEnv().env,
-                  ...desktopAppResourcesPathEnv()
-                }
-                deleteEnvKeys(env, ['BUN_OPTIONS', 'BUN_BE_BUN'])
-                env.BUN_OPTIONS = '--smol'
-                return env
-              })()
-            })
-          )
-        } catch (error) {
-          recordBunAotStartupFailure('backend', 'startup_failed')
-          throw error
-        }
-      })()
-    : null
-  const child = bridge
-    ? // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: createBackendParentIpcBridge implements every UtilityProcess method and event consumed by the supervisor.
-      (bridge as unknown as UtilityProcess)
-    : utilityProcess.fork(entry, [], {
-        serviceName: BACKEND_UTILITY_PROCESS_NAME,
-        // Cap V8 young-gen semi-spaces via --js-flags (Electron utilityProcess ignores bare V8 flags): 4 MB for usage, 8 MB for runtime (matches ORCAD_RUNTIME_V8_FLAGS).
-        execArgv: [
-          args.role === 'usage'
-            ? '--js-flags=--max-semi-space-size=4'
-            : '--js-flags=--max-semi-space-size=8'
-        ],
-        ...withInheritedWorkerCompileCacheEnv(),
-        stdio: ['ignore', 'ignore', 'pipe']
-      })
-  const healthProbe = startBunAotHelperHealthProbe('backend', bridge !== null)
+  const child = utilityProcess.fork(entry, [], {
+    serviceName: BACKEND_UTILITY_PROCESS_NAME,
+    execArgv: ['--js-flags=--max-semi-space-size=8'],
+    ...withInheritedWorkerCompileCacheEnv(),
+    stdio: ['ignore', 'ignore', 'pipe']
+  })
   let isReady = false,
     settled = false,
     disposed = false,
-    exitHandled = false,
-    startupFailureRecorded = false
-  const recordUnexpectedAotStartupFailure = (): void => {
-    if (
-      bridge !== null &&
-      !isReady &&
-      !startupFailureRecorded &&
-      !disposed &&
-      !args.isIdleRetired(child) &&
-      args.isDesiredRunning()
-    ) {
-      startupFailureRecorded = true
-      recordBunAotStartupFailure('backend', 'startup_failed')
-    }
-  }
+    exitHandled = false
   let incarnation: string | undefined
   let childPid = child.pid
   let closeOwnerWatch: (() => void) | undefined
@@ -158,17 +86,15 @@ export function spawnBackendChild(args: {
   const control = new BackendPortRpc(
     backendMessagePort(port1),
     'desktop',
-    createBackendDesktopCapabilities(args.store, undefined, args.options?.onRuntimeControl),
+    createBackendDesktopCapabilities(undefined, args.options?.onRuntimeControl),
     undefined,
     undefined,
     {
-      limits:
-        args.options?.rpcLimits ??
-        (args.role === 'runtime' ? BACKEND_RUNTIME_RPC_LIMITS : undefined),
+      limits: args.options?.rpcLimits ?? BACKEND_RUNTIME_RPC_LIMITS,
       stallTimeoutMs: args.stallTimeoutMs,
       probeTimeoutMs: args.options?.probeTimeoutMs,
       onStall: () => {
-        if (args.isDesiredRunning() && (args.role !== 'runtime' || isReady)) {
+        if (args.isDesiredRunning() && isReady) {
           killAndWatch()
         }
       }
@@ -186,8 +112,7 @@ export function spawnBackendChild(args: {
     }
     exitHandled = true
     clearAll()
-    const expected = disposed || args.isIdleRetired(child) || !args.isDesiredRunning()
-    recordUnexpectedAotStartupFailure()
+    const expected = disposed || !args.isDesiredRunning()
     recordDurableCrashBreadcrumb('backend_process_exited', {
       pid: childPid ?? null,
       incarnation: incarnation ?? null,
@@ -198,14 +123,12 @@ export function spawnBackendChild(args: {
     args.onExited(child)
     settleExit()
   }
-  const requiredCaps = args.role === 'runtime' ? ['usage', 'runtime'] : ['usage']
   const ready = new Promise<void>((resolve, reject) => {
     failed = (error) => {
       if (settled) {
         return
       }
       settled = true
-      recordUnexpectedAotStartupFailure()
       startupTimer.clear()
       args.onDisposer(child, ready, () =>
         exitWatcher.ensureDeadForRetry()
@@ -218,15 +141,14 @@ export function spawnBackendChild(args: {
       if (!args.isCurrent(child) || settled || !args.isDesiredRunning()) {
         return
       }
-      if (args.role === 'runtime' && isBackendStartupProgressMessage(message)) {
+      if (isBackendStartupProgressMessage(message)) {
         incarnation = message.incarnation
         startupTimer.arm()
-      } else if (isBackendReadyMessage(message, requiredCaps)) {
+      } else if (isBackendReadyMessage(message)) {
         isReady = true
         incarnation = message.incarnation
         settled = true
         startupTimer.clear()
-        healthProbe.markReady(childPid ?? child.pid)
         control.notePeerActivity()
         args.onReady(child, incarnation)
         resolve()
@@ -242,7 +164,7 @@ export function spawnBackendChild(args: {
   )
   child.on('error', () => (failed(new Error(msg.startFailed)), killAndWatch()))
   child.once('exit', (code) => finalizeExit(code))
-  closeOwnerWatch = sendBackendBootstrap(child, port2, () => args.isCurrent(child), args.role)
+  closeOwnerWatch = sendBackendBootstrap(child, port2, () => args.isCurrent(child))
   const stop = (deadlineMs: number): Promise<void> =>
     stopBackendUtilityChild({
       child,

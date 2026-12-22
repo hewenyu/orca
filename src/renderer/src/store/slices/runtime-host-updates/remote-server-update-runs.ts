@@ -77,7 +77,7 @@ export function createRemoteServerUpdateRuns(
           })
         )
         set({ remoteServerUpdates: initial })
-        const clientVersion = await window.api.updater.getVersion()
+        const clientVersion = await window.api.app.getVersion()
         await Promise.allSettled(
           environments.map(async (environment) => {
             const own = initial.get(environment.id)!
@@ -203,7 +203,7 @@ export function createRemoteServerUpdateRuns(
       const owned = restarted.filter(([, own]) => ownsEntry(get, own)())
       // Async, so a synchronous throw also rejects into each row's catch.
       const clientVersion =
-        owned.length > 0 ? (async () => window.api.updater.getVersion())() : undefined
+        owned.length > 0 ? (async () => window.api.app.getVersion())() : undefined
       await Promise.all(
         owned.map(async ([environment, own]) => {
           let next: RemoteServerUpdateEntry

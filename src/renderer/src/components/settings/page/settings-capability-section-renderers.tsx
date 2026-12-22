@@ -2,8 +2,6 @@ import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client
 import { AgentsPane } from '../agents/AgentsPane'
 import { AgentDefaultSurfaceSection } from '../agents/surfaces/AgentDefaultSurfaceSection'
 import { ComputerUsePane } from '../computer-use/ComputerUsePane'
-import { LinearAgentSkillPane } from '../skills/linear/LinearAgentSkillPane'
-import { OrchestrationPane } from '../orchestration/OrchestrationPane'
 import { VoicePane } from '../voice/VoicePane'
 import { SettingsSection } from '../section-layout/SettingsSection'
 import { translate } from '@/i18n/i18n'
@@ -49,52 +47,6 @@ export function renderAgentsSettingsSection(
       ) : null}
     </SettingsSection>
   )
-}
-
-export function renderOrchestrationSettingsSection(
-  context: SettingsRenderContext,
-  t: Translate = translate
-): React.JSX.Element {
-  const { model, navigation, view } = context
-  return (
-    <SettingsSection
-      id="orchestration"
-      title={t('auto.components.settings.Settings.00c3a7950d', 'Orchestration')}
-      description={t(
-        'auto.components.settings.Settings.475980f53d',
-        'Coordinate multiple coding agents through Orca.'
-      )}
-      searchEntries={navigation.getSectionSearchEntries('orchestration')}
-    >
-      {view.isSectionMounted('orchestration') ? (
-        <OrchestrationPane
-          hostScope={model.settingsHostScope}
-          settings={model.settings}
-          updateSettings={model.updateSettings}
-        />
-      ) : null}
-    </SettingsSection>
-  )
-}
-
-export function renderLinearSettingsSection(
-  context: SettingsRenderContext,
-  t: Translate = translate
-): React.JSX.Element | null {
-  const { model, navigation, view } = context
-  return model.linearConnected ? (
-    <SettingsSection
-      id="linear"
-      title={t('auto.components.settings.Settings.linearTitle', 'Linear')}
-      description={t(
-        'auto.components.settings.Settings.linearDescription',
-        'How Linear works in Orca, setup checklist, agent skill, and example prompts.'
-      )}
-      searchEntries={navigation.getSectionSearchEntries('linear')}
-    >
-      {view.isSectionMounted('linear') ? <LinearAgentSkillPane /> : null}
-    </SettingsSection>
-  ) : null
 }
 
 export function renderDesktopCapabilitySettingsSections(

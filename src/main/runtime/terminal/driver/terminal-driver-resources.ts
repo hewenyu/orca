@@ -4,7 +4,7 @@ import type { WorkspaceSessionPartitionId } from '../../../../shared/workspace-s
 import type { OrcaRuntimeWithCloseStructuredAgentSessionTab as ChatPresentation } from '../../session-tabs/chat/structured-session-tab-close'
 import type { ResolvedWorktree } from '../../workspaces/catalog/runtime-worktree-path-identity'
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
-import type { RuntimeAccountController } from '../../agent-session/environment/runtime-account-controller'
+import type { RuntimeAgentEnvironment } from '../../agent-session/environment/runtime-agent-environment'
 import type { BrowserNetworkExecutionHost } from '../../../../shared/browser/client-hosting/browser-network-execution-host'
 import type { BrowserSessionTabSelectionOptions } from '../../browser/tabs/browser-tab-create-publication'
 import type { BrowserOwnerWindowTarget } from '../../browser/commands/browser-command-contracts'
@@ -96,7 +96,7 @@ export abstract class OrcaRuntimeWithTerminalDrivers extends OrcaRuntimeWithFitO
     worktreeId: string,
     session: WorkspaceSessionState
   ): void
-  declare protected readonly accounts: RuntimeAccountController
+  declare protected readonly agentEnvironment: RuntimeAgentEnvironment
   declare protected readonly getPairedDeviceNameFn: (pairedDeviceId: string) => string | null
   abstract retireRuntimeOwnedBrowserSessionTab(
     worktreeId: string,
@@ -204,7 +204,7 @@ export abstract class OrcaRuntimeWithTerminalDrivers extends OrcaRuntimeWithFitO
   protected readonly edgeCommands = new RuntimeEdgeCommandController({
     jiraHost: {
       getSettings: () => this.requireStore().getSettings(),
-      getAgentEnvironment: () => this.accounts.getCommitMessageAgentEnvironment()
+      getAgentEnvironment: () => this.agentEnvironment.getCommitMessageAgentEnvironment()
     },
     browserHost: {
       getRuntimeId: () => this.getRuntimeId(),

@@ -9,7 +9,7 @@ import {
   resolveLocalProjectRuntimeForRepo,
   resolveLocalWorkspaceRuntime
 } from '../execution-host/local-project-runtime-resolution'
-import { isUsageLimitChatOpen } from '../../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-disposition'
+import { isChatOpen } from '../../native-chat/agent-session-wire/recovery/structured-agent-session-open-chats'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { structuredAgentSessionHostRefusal } from '../../runtime/agent-session/installation/structured-agent-session-host-refusal'
 import {
@@ -108,7 +108,8 @@ export function createBotUsageLimitHoldChecker(args: {
   hasPersistedChatDb?: () => Promise<boolean>
 }): BotUsageLimitHoldChecker {
   const maxColdReads = args.maxColdReads ?? MAX_CLEANUP_COLD_USAGE_LIMIT_READS
-  const getHost = args.getHost ?? (() => getStructuredAgentSessionHost())
+  const getHost: () => BotUsageLimitHoldHost | null =
+    args.getHost ?? (() => getStructuredAgentSessionHost())
   const getHostRefusal = args.getHostRefusal ?? structuredAgentSessionHostRefusal
   const hasPersistedChatDb =
     args.hasPersistedChatDb ?? (() => checkPersistedChatDatabaseExists(getProfileUserDataPath()))
@@ -152,7 +153,7 @@ export function createBotUsageLimitHoldChecker(args: {
             return 'unverified'
           }
           for (const sessionId of listed.sessionIds) {
-            if (isUsageLimitChatOpen(recordStore, sessionId)) {
+            if (isChatOpen(recordStore, sessionId)) {
               openSessionIds.add(sessionId)
             }
           }
@@ -187,6 +188,9 @@ export function createBotUsageLimitHoldChecker(args: {
           const outcome = await usageLimit.readCleanupUsageLimitWait(sessionId, {
             signal: args.signal
           })
+          if (args.signal?.aborted) {
+            return 'unverified'
+          }
           if (outcome === 'waiting') {
             return 'waiting'
           }

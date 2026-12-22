@@ -1,6 +1,5 @@
 import { useContext } from 'react'
 import { NativeChatSetupButton } from '../../host-access/NativeChatSetupButton'
-import { NativeChatTranscriptSignInNotice } from '../../host-access/NativeChatSignInRow'
 import { NativeChatUserBubble } from './NativeChatUserBubble'
 import { Clock, Goal, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -288,16 +287,7 @@ export function NativeChatUserMessageRow({
         />
       ) : null}
       {from ? null : <NativeChatSlackMirrorPostLine itemId={message.id} post={slackPost} />}
-      {deliveryNotice?.text !== undefined && deliveryNotice.signIn ? (
-        <NativeChatTranscriptSignInNotice
-          agentName={deliveryNotice.signIn.agentName}
-          account={deliveryNotice.signIn.account}
-          rowId={message.id}
-          sent
-          className="max-w-[85%]"
-          fallback={() => <NativeChatDeliveryLine notice={deliveryNotice} rowId={message.id} />}
-        />
-      ) : deliveryNotice?.text !== undefined ? (
+      {deliveryNotice?.text !== undefined ? (
         <NativeChatDeliveryLine notice={deliveryNotice} rowId={message.id} />
       ) : null}
       {deliveryNotice?.detail ? (

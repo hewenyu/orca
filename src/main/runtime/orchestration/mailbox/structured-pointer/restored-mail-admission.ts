@@ -37,10 +37,7 @@ function releasedOpenAwakeRecord(
   const rec = host.deps.store.getRecord(sessionId)
   return rec?.lease.claimStatus === 'released' &&
     !host.deps.store.isSessionExplicitlyClosed(sessionId) &&
-    !host.deps.usageLimitAutoContinue?.isWorkspaceAsleep(
-      rec.location.workspaceId,
-      rec.location.executionHostId
-    ) &&
+    !host.deps.isWorkspaceAsleep?.(rec.location.workspaceId, rec.location.executionHostId) &&
     !host.deps.isWorkspaceGone?.(rec.location.workspaceId, rec.location.executionHostId)
     ? rec
     : null

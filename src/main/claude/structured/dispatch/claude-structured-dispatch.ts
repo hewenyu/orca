@@ -25,7 +25,6 @@ import {
   claudeDispatchRejection,
   rejectClaudeBuiltinReset
 } from './claude-structured-dispatch-content'
-import { withClaudeMcpSkill } from '../mcp-skills/claude-mcp-skill-session'
 import { claudeNextJoinsCompactedRequest } from '../../cli-capabilities/claude-hook-event-versions'
 import { dispatchWriteOutcomeUnknownReason } from '../../../native-chat/agent-session-journal/projection/journal-dispatch-doubt-reasons'
 import { DISPATCH_REJECTED_QUEUE_FULL } from '../../../../shared/agent-session/requests/structured-agent-session-dispatch-rejection'
@@ -143,17 +142,6 @@ export async function dispatchClaudeTurn(
   } catch (error) {
     return { state: 'rejected', ...claudeDispatchContentRejection(error) }
   }
-  let clientComposed = false
-  try {
-    const expanded = await withClaudeMcpSkill(session, content, input.signal)
-    content = expanded.content
-    clientComposed = expanded.clientComposed
-  } catch (error) {
-    if (isAbortSignalReason(input.signal, error)) {
-      throw error
-    }
-    return { state: 'rejected', ...claudeDispatchContentRejection(error) }
-  }
   if (session.dispatchWaiters.length >= MAX_ACTIVE_DISPATCH_WAITERS) {
     return { state: 'rejected', ...claudeDispatchRejection(agentSessionFailureFact('queueFull')) }
   }
@@ -193,8 +181,7 @@ export async function dispatchClaudeTurn(
     uuid: sentUuid,
     message: { role: 'user', content },
     parent_tool_use_id: null,
-    session_id: session.providerSessionId,
-    ...(clientComposed ? { client_composed: true } : {})
+    session_id: session.providerSessionId
   }
   const checkTarget = () => {
     const turn = session.translator

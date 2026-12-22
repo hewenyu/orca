@@ -4,8 +4,6 @@ import { getPreferredPairingOffer } from '../../../shared/remote-runtime/host-ca
 import { resolveEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import { findWslHostDeployment } from '../../../shared/remote-runtime/host-store/runtime-environment-wsl-host-store'
 import { orcadMigrationDestinationFor } from '../../managed-server/lifecycle/orcad-runtime-conversion-wiring'
-import { ensureWslMoveDestinationBrowserLogins } from '../../persistence/moving-wsl-projects/desktop-state/wsl-move-browser-cookie-copy'
-import { loadBrowserHub } from '../../browser/hub/browser-hub-loader'
 import type { WslMoveHost } from '../../persistence/moving-wsl-projects/execution/wsl-move-driver-ports'
 import { commitRemoteOrcadMigrationCatalog } from '../../managed-server/migration/catalog/orcad-migration-catalog-client'
 import { listRemoteOrcadRepositories } from '../../managed-server/migration/linking/orcad-server-repositories'
@@ -31,14 +29,7 @@ export async function connectWslMoveHost(
   if (!service || !(await connectWslMoveHostService(service, userDataPath, distro, mode))) {
     return null
   }
-  const { activeBrowserRoutePartitionOrcaProfileId, wslHostBrowserRouteStorage } =
-    await loadBrowserHub()
-  const { environment, notCarried } = await ensureWslMoveDestinationBrowserLogins({
-    resolveEnvironment: async () => await resolveEnvironment(userDataPath, environmentId),
-    resaveConnection: () => service.resaveConnection(environmentId),
-    orcaProfileId: activeBrowserRoutePartitionOrcaProfileId,
-    resolveHostStorage: wslHostBrowserRouteStorage
-  })
+  const environment = await resolveEnvironment(userDataPath, environmentId)
   const status = await getRuntimeEnvironmentStatus(userDataPath, environmentId)
   if (!status.ok) {
     return null
@@ -53,7 +44,6 @@ export async function connectWslMoveHost(
     ...(distroGuid ? { distroGuid } : {}),
     capabilities: status.result.capabilities ?? [],
     ...wslMoveHostServerState(service, environmentId),
-    ...(notCarried ? { browserLoginsNotCarried: notCarried } : {}),
     catalog: orcadMigrationDestinationFor(environment),
     commitWithBlobs: (manifest, expectedBlobs) =>
       commitRemoteOrcadMigrationCatalog(pairingCode, manifest, { ...options, expectedBlobs }),

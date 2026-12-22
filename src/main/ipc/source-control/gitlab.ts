@@ -1,10 +1,6 @@
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import type { Store } from '../../persistence/loading-store/store'
-import {
-  diagnoseAuth,
-  getAuthenticatedViewer,
-  getRateLimit
-} from '../../gitlab/requests/gitlab-auth-and-rate-limit'
+import { getAuthenticatedViewer } from '../../gitlab/requests/gitlab-viewer'
 import { getProjectSlug } from '../../gitlab/projects/gitlab-project-slug'
 import { listTodos } from '../../gitlab/work-items/work-item-queries'
 import { registerGitLabCiJobHandlers } from './gitlab-ci-job-handlers'
@@ -25,12 +21,6 @@ export function registerGitLabHandlers(store: Store, ipc: IpcHandleRegistrar): v
   ipc.handle('gitlab:viewer', async () => {
     return getAuthenticatedViewer()
   })
-
-  ipc.handle('gitlab:diagnoseAuth', async () => diagnoseAuth())
-
-  ipc.handle('gitlab:rateLimit', async (_event, args?: { force?: boolean; host?: string | null }) =>
-    getRateLimit({ force: Boolean(args?.force), host: args?.host ?? null })
-  )
 
   ipc.handle('gitlab:projectSlug', async (_event, args: GitLabRepoSelectorArgs) => {
     const repo = assertRegisteredRepo(args, store)

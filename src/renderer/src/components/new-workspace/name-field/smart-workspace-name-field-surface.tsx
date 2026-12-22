@@ -6,13 +6,11 @@ import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
 import { SmartWorkspaceSourceTabs } from '../source-search/SmartWorkspaceSourceTabs'
-import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { WorkspaceEmojiSuggestionPopover } from '@/components/workspace-emoji/WorkspaceEmojiSuggestionPopover'
 import { renderSmartWorkspaceCrossRepoDialog } from './smart-workspace-cross-repo-dialog'
 import { renderSmartWorkspaceNameInput } from './smart-workspace-name-input-surface'
-import { getJiraSourceStatusMessage } from '../source-search/jira-source-status-message'
 import type { SmartWorkspaceNameFieldController } from './use-smart-workspace-name-field-controller'
 
 const SourceResults = lazyWithPreload(
@@ -36,7 +34,7 @@ function SmartWorkspaceSourcePopover({
   useEffect(() => SourceResults.preload(), [])
   const { localInputRef, mode, tabsListRef, resultsRetryRef } = controller
   const focusInput = () => localInputRef.current?.focus({ preventScroll: true })
-  const hasFilterHeader = mode === 'gitlab' || mode === 'linear' || mode === 'jira'
+  const hasFilterHeader = mode === 'gitlab'
   const maxHeight = hasFilterHeader
     ? 'min(var(--radix-popover-content-available-height,8rem),8rem)'
     : 'min(var(--radix-popover-content-available-height,7rem),7rem)'
@@ -85,7 +83,7 @@ function SmartWorkspaceSourcePopover({
           <div role="alert" className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
             {t(
               'auto.components.error.boundaries.RecoverableRenderErrorBoundary.ab855c11f4',
-              'This part of Orca hit an error.'
+              'This part of Yueban IDE hit an error.'
             )}
             <Button
               ref={resultsRetryRef}
@@ -126,7 +124,6 @@ function SmartWorkspaceSourcePopover({
               />
             }
             controller={controller}
-            t={t}
           />
         ) : null}
       </RecoverableRenderErrorBoundary>
@@ -148,11 +145,6 @@ export function renderSmartWorkspaceNameField(
     resolvedCommandValue,
     isQueryStale,
     setCommandValue,
-    jiraSource,
-    jiraStatusId,
-    linearStatusId,
-    unresolvedLinearUrlIntent,
-    onOpenJiraSettings,
     emojiMenuOpen,
     resolvedEmojiCommandValue,
     emojiSuggestions,
@@ -191,39 +183,6 @@ export function renderSmartWorkspaceNameField(
           <SmartWorkspaceSourcePopover controller={controller} t={t} sourcesOpen={sourcesOpen} />
         </Command>
       </Popover>
-      {jiraSource.intent ? (
-        <div
-          id={jiraStatusId}
-          role="status"
-          aria-live="polite"
-          className={cn(
-            'flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground',
-            !jiraSource.loading &&
-              !jiraSource.errorKind &&
-              jiraSource.accountChoices.length === 0 &&
-              'sr-only'
-          )}
-        >
-          <span>{getJiraSourceStatusMessage(jiraSource, t, controller.jiraRelayedWslMachine)}</span>
-          {jiraSource.errorKind === 'disconnected' && onOpenJiraSettings ? (
-            <Button type="button" variant="link" size="xs" onClick={onOpenJiraSettings}>
-              {t('auto.components.new.workspace.SmartWorkspaceNameField.openSettings', 'Settings')}
-            </Button>
-          ) : jiraSource.errorKind === 'read-failed' ? (
-            <Button type="button" variant="link" size="xs" onClick={jiraSource.retry}>
-              {t('auto.components.new.workspace.SmartWorkspaceNameField.retryJira', 'Retry')}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-      {unresolvedLinearUrlIntent ? (
-        <div id={linearStatusId} role="status" aria-live="polite" className="sr-only">
-          {t(
-            'auto.components.new.workspace.SmartWorkspaceNameField.loadingLinearIssue',
-            'Loading Linear issue…'
-          )}
-        </div>
-      ) : null}
       <WorkspaceEmojiSuggestionPopover
         anchorRef={localInputRef}
         open={emojiMenuOpen}

@@ -172,7 +172,6 @@ export abstract class OrcaRuntimeWithGetStructuredAgentSessionCreateSupport exte
         ...(support.installation ? { agentInstallation: support.installation } : {})
       })
     }
-    await this.accounts.prepareHostAgentLaunch(input.agent)
     const settings = this.requireStore().getSettings()
     const launchEnv = this.structuredAgentLaunchEnv(input.agent, settings)
     const options = structuredLaunchSeedOptions(
@@ -205,7 +204,6 @@ export abstract class OrcaRuntimeWithGetStructuredAgentSessionCreateSupport exte
     const adoption =
       resumeFrom && transcriptImport
         ? await resolveStructuredAgentSessionAdoptionForCreate({
-            settings,
             agent: input.agent,
             transcriptImport,
             providerSessionId: resumeFrom.providerSessionId,

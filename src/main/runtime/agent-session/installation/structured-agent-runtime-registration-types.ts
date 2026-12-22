@@ -84,7 +84,6 @@ export type StructuredAgentModelCatalogDeps = Pick<
   | 'resolveClaudeAuthPolicy'
   | 'resolveClaudeCommand'
   | 'resolveCodexCommand'
-  | 'resolveCodexAccountKind'
   | 'runCodexCatalogSession'
   | 'prepareCodexCatalogProbeHome'
   | 'resolveAgentCommandSettings'

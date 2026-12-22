@@ -17,12 +17,8 @@ export function structuredAgentSessionTurnHold(
   request: StructuredAgentSessionLatestRequest,
   // Read only when the end could be held.
   readChildWork: () => readonly AgentChildWorkLivenessCandidate[] | undefined,
-  readAsyncQuestionsSkippedThrough: () => string | undefined,
-  switchHoldsEnd?: () => boolean
-): 'switch' | 'goal' | 'workers' | null {
-  if (request.outcome === 'failure' && switchHoldsEnd?.()) {
-    return 'switch'
-  }
+  readAsyncQuestionsSkippedThrough: () => string | undefined
+): 'goal' | 'workers' | null {
   if (request.outcome !== 'success' || state.summary.status === 'attention') {
     return null
   }

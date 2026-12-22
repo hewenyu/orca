@@ -5,7 +5,6 @@ import { AcpStructuredOptions } from '../acp/options/acp-structured-options'
 import { acpStructuredPermissionHandler } from '../acp/requests/acp-structured-permission-handler'
 import { HERMES_LAUNCH_SPEC } from '../hermes/hermes-acp-launch-spec'
 import { ANTIGRAVITY_LAUNCH_SPEC } from './antigravity-acp-launch-spec'
-import { antigravityAgyOrcaAccountHome } from './antigravity-agy-orca-home'
 
 const context = { id: 1, signal: new AbortController().signal }
 const AUTO = { outcome: { outcome: 'selected', optionId: 'allow' } }
@@ -32,10 +31,8 @@ function modeConfig(value: string) {
 }
 
 it('auto-approves only unclaimed agy permissions while running in full-access', async () => {
-  const orcaHomeSpec = ANTIGRAVITY_LAUNCH_SPEC.hostBackend.specFor(
-    antigravityAgyOrcaAccountHome('/tmp/orca-state')
-  )!
-  for (const spec of [ANTIGRAVITY_LAUNCH_SPEC, orcaHomeSpec]) {
+  const spec = ANTIGRAVITY_LAUNCH_SPEC
+  {
     const options = new AcpStructuredOptions(spec.dialect)
     options.adoptConfigOptions(modeConfig('default'))
     const child = {

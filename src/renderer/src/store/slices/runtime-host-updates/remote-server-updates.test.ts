@@ -44,7 +44,7 @@ function setup() {
         getStatus,
         call
       },
-      updater: { getVersion }
+      app: { getVersion }
     }
   })
   const setHostRuntimeId = (next: string) => {

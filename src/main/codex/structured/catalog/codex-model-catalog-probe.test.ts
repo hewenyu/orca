@@ -54,7 +54,10 @@ function createProbeHarness(options: {
     resolveEnvironment: async () => ({}),
     runSession: async (_invocation, body) =>
       body({
-        request: async (method) => options.onSession(method, options.home),
+        request: async (method) => {
+          expect(method.startsWith('account/')).toBe(false)
+          return options.onSession(method, options.home)
+        },
         notify: () => {}
       })
   })
@@ -148,12 +151,6 @@ describe('codex-model-catalog-probe offline bundled fallback handling', () => {
       home,
       now: () => now,
       onSession: async (method) => {
-        if (method === 'account/read') {
-          return {
-            account: { type: 'chatgpt', email: 'dev@example.com', planType: 'pro' },
-            requiresOpenaiAuth: true
-          }
-        }
         if (method === 'config/read') {
           return { config: { model: 'gpt-bundled' } }
         }
@@ -238,9 +235,6 @@ describe('codex-model-catalog-probe offline bundled fallback handling', () => {
       home,
       now: () => now,
       onSession: async (method) => {
-        if (method === 'account/read') {
-          return { account: { type: 'chatgpt' }, requiresOpenaiAuth: true }
-        }
         if (method === 'config/read') {
           return { config: {} }
         }
@@ -277,9 +271,6 @@ describe('codex-model-catalog-probe offline bundled fallback handling', () => {
       home,
       now: () => now,
       onSession: (method) => {
-        if (method === 'account/read') {
-          return { account: { type: 'chatgpt' }, requiresOpenaiAuth: true }
-        }
         if (method === 'config/read') {
           return { config: {} }
         }
@@ -300,15 +291,13 @@ describe('codex-model-catalog-probe offline bundled fallback handling', () => {
   it('serves bundled models on an offline cold start without retry spam and upgrades once online', async () => {
     const home = await createTempCodexHome()
     let now = 40_000_000
+    await writeModelsCache(home, now - 30 * MINUTE)
     let online = false
 
     const { runInStore } = createProbeHarness({
       home,
       now: () => now,
       onSession: async (method) => {
-        if (method === 'account/read') {
-          return { account: { type: 'chatgpt' }, requiresOpenaiAuth: true }
-        }
         if (method === 'config/read') {
           return { config: {} }
         }
@@ -348,7 +337,7 @@ describe('codex-model-catalog-probe offline bundled fallback handling', () => {
     expect(store.hasActiveFailure('codex-fp')).toBe(false)
   })
 
-  it('detects offline fallback when account/read fails with an RPC error and models_cache.json stays stale', async () => {
+  it('detects offline fallback when the CLI leaves models_cache.json stale', async () => {
     const home = await createTempCodexHome()
     let now = 50_000_000
     let online = true
@@ -357,12 +346,6 @@ describe('codex-model-catalog-probe offline bundled fallback handling', () => {
       home,
       now: () => now,
       onSession: async (method) => {
-        if (method === 'account/read') {
-          if (!online) {
-            throw new Error('workspace routing discovery failed')
-          }
-          return { account: { type: 'chatgpt' }, requiresOpenaiAuth: true }
-        }
         if (method === 'config/read') {
           return { config: {} }
         }
@@ -400,65 +383,45 @@ describe('codex-model-catalog-probe offline bundled fallback handling', () => {
 
   it.each([
     {
-      label: 'API-key auth without models_cache.json',
-      account: { account: { type: 'apiKey' }, requiresOpenaiAuth: true },
+      label: 'CLI-only model list without a models cache',
       config: {},
       staleCache: false
     },
     {
-      label: 'API-key auth with a leftover stale models_cache.json',
-      account: { account: { type: 'apiKey' }, requiresOpenaiAuth: true },
-      config: {},
-      staleCache: true
-    },
-    {
-      label: 'custom provider (requiresOpenaiAuth: false)',
-      account: { account: null, requiresOpenaiAuth: false },
-      config: {},
-      staleCache: false
-    },
-    {
-      label: 'ChatGPT auth with explicit local model_catalog_json',
-      account: { account: { type: 'chatgpt' }, requiresOpenaiAuth: true },
+      label: 'an explicit model_catalog_json with an unrelated stale cache',
       config: { model_catalog_json: '/tmp/custom-models.json' },
-      staleCache: false
+      staleCache: true
     }
-  ])(
-    'does not enter failure hold or retry spam for $label',
-    async ({ account, config, staleCache }) => {
-      const home = await createTempCodexHome()
-      let now = 60_000_000
-      if (staleCache) {
-        await writeModelsCache(home, now - 30 * MINUTE)
-      }
+  ])('does not enter failure hold or retry spam for $label', async ({ config, staleCache }) => {
+    const home = await createTempCodexHome()
+    let now = 60_000_000
+    if (staleCache) {
+      await writeModelsCache(home, now - 30 * MINUTE)
+    }
 
-      const { runInStore } = createProbeHarness({
-        home,
-        now: () => now,
-        onSession: (method) => {
-          if (method === 'account/read') {
-            return account
-          }
-          if (method === 'config/read') {
-            return { config }
-          }
-          if (method === 'model/list') {
-            return { data: [modelRow('gpt-bundled', true)], nextCursor: null }
-          }
-          return {}
+    const { runInStore } = createProbeHarness({
+      home,
+      now: () => now,
+      onSession: (method) => {
+        if (method === 'config/read') {
+          return { config }
         }
-      })
+        if (method === 'model/list') {
+          return { data: [modelRow('gpt-bundled', true)], nextCursor: null }
+        }
+        return {}
+      }
+    })
 
-      const store = new AgentModelCatalogStore({ now: () => now })
-      await runInStore(store)
+    const store = new AgentModelCatalogStore({ now: () => now })
+    await runInStore(store)
 
-      expect(store.get('codex-fp')?.models.map((m) => m.id)).toEqual(['gpt-bundled'])
-      expect(store.get('codex-fp')?.verifiedAt).toBe(now)
-      expect(store.hasActiveFailure('codex-fp')).toBe(false)
+    expect(store.get('codex-fp')?.models.map((m) => m.id)).toEqual(['gpt-bundled'])
+    expect(store.get('codex-fp')?.verifiedAt).toBe(now)
+    expect(store.hasActiveFailure('codex-fp')).toBe(false)
 
-      // Stays verified for the full 15-minute TTL with zero premature retries.
-      now += 15 * MINUTE - 1
-      expect(store.probeDue('codex-fp')).toBe(false)
-    }
-  )
+    // Stays verified for the full 15-minute TTL with zero premature retries.
+    now += 15 * MINUTE - 1
+    expect(store.probeDue('codex-fp')).toBe(false)
+  })
 })

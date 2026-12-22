@@ -18,9 +18,9 @@ import { AntigravityHookService } from './hook-service'
 import { getAntigravityTuiStateScript } from './tui-state-script'
 
 const originalPlatform = process.platform
-const scriptPath = (): string => join(home.dir, '.orca', 'agent-hooks', 'antigravity-hook.cmd')
+const scriptPath = (): string => join(home.dir, '.yueban', 'agent-hooks', 'antigravity-hook.cmd')
 const tuiStateScriptPath = (): string =>
-  join(home.dir, '.orca', 'agent-hooks', 'antigravity-tui-state.cmd')
+  join(home.dir, '.yueban', 'agent-hooks', 'antigravity-tui-state.cmd')
 
 beforeEach(() => {
   home.dir = mkdtempSync(join(tmpdir(), 'antigravity-runtime-path-'))
@@ -45,8 +45,8 @@ describe('AntigravityHookService Windows runtime path', () => {
   })
 
   it('refreshes an orphaned Windows event wrapper without creating the core script or resolving runtime path', async () => {
-    const wrapperPath = join(home.dir, '.orca', 'agent-hooks', 'antigravity-pre-tool-use.cmd')
-    mkdirSync(join(home.dir, '.orca', 'agent-hooks'), { recursive: true })
+    const wrapperPath = join(home.dir, '.yueban', 'agent-hooks', 'antigravity-pre-tool-use.cmd')
+    mkdirSync(join(home.dir, '.yueban', 'agent-hooks'), { recursive: true })
     writeFileSync(
       wrapperPath,
       '@echo off\r\nif /I "%ORCA_ANTIGRAVITY_EVENT%"=="PreToolUse" (\r\n  echo {"decision":"ask"}\r\n)\r\n'
@@ -66,7 +66,7 @@ describe('AntigravityHookService Windows runtime path', () => {
     const relocatedPath = 'C:\\relocated\\100%\\Orca.exe'
     const currentCore = getManagedScript('local', relocatedPath)
     const currentTui = getAntigravityTuiStateScript('local', relocatedPath)
-    mkdirSync(join(home.dir, '.orca', 'agent-hooks'), { recursive: true })
+    mkdirSync(join(home.dir, '.yueban', 'agent-hooks'), { recursive: true })
     writeFileSync(scriptPath(), currentCore)
     writeFileSync(tuiStateScriptPath(), currentTui)
     const service = new AntigravityHookService()
@@ -85,7 +85,7 @@ describe('AntigravityHookService Windows runtime path', () => {
   })
 
   it('repairs a stale Windows core script without resolving runtime path when lookup is disabled', async () => {
-    mkdirSync(join(home.dir, '.orca', 'agent-hooks'), { recursive: true })
+    mkdirSync(join(home.dir, '.yueban', 'agent-hooks'), { recursive: true })
     writeFileSync(
       scriptPath(),
       '@echo off\r\nif /I "%ORCA_ANTIGRAVITY_EVENT%"=="PreToolUse" (\r\n  echo {"decision":"ask"}\r\n)\r\n'
@@ -105,7 +105,7 @@ describe('AntigravityHookService Windows runtime path', () => {
   })
 
   it('writes the resolved runtime path into an installed managed script', async () => {
-    mkdirSync(join(home.dir, '.orca', 'agent-hooks'), { recursive: true })
+    mkdirSync(join(home.dir, '.yueban', 'agent-hooks'), { recursive: true })
     writeFileSync(scriptPath(), '@echo off\r\n')
     const service = new AntigravityHookService()
     service.setWindowsRuntimePathProvider(async () => 'C:\\relocated\\Orca.exe')

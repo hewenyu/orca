@@ -1,14 +1,11 @@
 import type React from 'react'
 import { AppWindow, Folder, GitFork } from 'lucide-react'
-import { useEffect, useRef } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { useAppStore } from '../../../store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { CliSection } from '../cli/install/CliSection'
 import { GeneralEditorSettingsSection } from '../editor/GeneralEditorSettingsSection'
 import { GeneralAutoSaveSetting } from '../editor/GeneralAutoSaveSetting'
-import { GeneralSupportStarAction } from './GeneralSupportSection'
-import { GeneralUpdateSettingsSection } from '../updates/GeneralUpdateSettingsSection'
 import {
   GeneralWorkspaceSettingsSection,
   useNestWorkspacesSetting
@@ -19,11 +16,8 @@ import { LOCAL_SETTINGS_HOST_SCOPE } from '../host-scope/settings-host-scope'
 import {
   getGeneralCliSearchEntries,
   getGeneralNavigationSearchEntries,
-  getGeneralPreviewTabsSearchEntry,
-  getGeneralUpdatesCardSearchEntries
+  getGeneralPreviewTabsSearchEntry
 } from './general-search'
-import { isUpdateDelaySettingVisible } from '../updates/updates-search'
-import { getOrcaCloudTeamCapabilities } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
 import { getDefaultWorktreeHostSearchEntry } from './default-worktree-host-search'
 import { getGeneralEditorSearchDescriptors } from '../editor/general-editor-search'
 import { getGeneralProjectRuntimeSearchEntries } from './project-runtime/general-project-runtime-search'
@@ -44,7 +38,6 @@ import { GeneralSearchResults } from './GeneralSearchResults'
 import { getGeneralSubPageTitle, type GeneralSubPage } from './general-sub-pages'
 import { useOpenInMenuDraft } from './OpenInMenuSetting'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
-import { appStoreActions } from '@/store/actions'
 
 export function getDesktopPlatformFromUserAgent(userAgent: string): 'darwin' | 'win32' | 'other' {
   if (userAgent.includes('Mac')) {
@@ -90,52 +83,14 @@ type GeneralPaneProps = {
 
 export function GeneralPane(props: GeneralPaneProps): React.JSX.Element {
   const query = useAppStoreKey('settingsSearchQuery')
-  const includeUpdateDelay = useAppStoreKey('orcaProfileAuthStatus', (orcaProfileAuthStatus) =>
-    isUpdateDelaySettingVisible(
-      props.settings,
-      getOrcaCloudTeamCapabilities(orcaProfileAuthStatus)?.teamPolicy
-    )
-  )
-  const includeRemoteServerUpdates = useAppStoreKey(
-    'remoteServerUpdates',
-    (remoteServerUpdates) => remoteServerUpdates.size > 0
-  )
-  const refreshRemoteUpdates = appStoreActions.refreshRemoteServerUpdates
-  const remoteUpdatesRequested = useRef(false)
-  const aboutMatches = matchesSettingsSearch(
-    query,
-    getGeneralUpdatesCardSearchEntries({
-      includeUpdateDelay,
-      includeRemoteServerUpdates
-    })
-  )
-  const showAbout = !props.subPage && aboutMatches
-  useEffect(() => {
-    if (showAbout && !remoteUpdatesRequested.current) {
-      remoteUpdatesRequested.current = true
-      // Passive check: an options-less check keeps earlier failure details; the server list
-      // reports its own check's failure.
-      refreshRemoteUpdates().catch((error: unknown) =>
-        console.warn('[remote-server-updates] passive check failed:', error)
-      )
-    }
-  }, [showAbout, refreshRemoteUpdates])
-  return (
-    <GeneralPaneView
-      key={props.subPage ?? 'root'}
-      {...props}
-      query={query}
-      aboutMatches={aboutMatches}
-    />
-  )
+  return <GeneralPaneView key={props.subPage ?? 'root'} {...props} query={query} />
 }
 
 function GeneralPaneView({
   subPage = null,
   query,
-  aboutMatches,
   ...props
-}: GeneralPaneProps & { query: string; aboutMatches: boolean }): React.JSX.Element {
+}: GeneralPaneProps & { query: string }): React.JSX.Element {
   const t = useTranslate()
   // This owner survives search presentation changes, but ends when its selected page is left.
   const openInDraft = useOpenInMenuDraft(props.settings.openInApplications)
@@ -151,12 +106,7 @@ function GeneralPaneView({
   })
   return (
     <div className="space-y-10">
-      <GeneralRootSettings
-        {...props}
-        query={query}
-        showNavigation={showNavigation}
-        aboutMatches={aboutMatches}
-      />
+      <GeneralRootSettings {...props} query={query} showNavigation={showNavigation} />
       {query.trim() && !showNavigation ? (
         <GeneralSearchResults query={query} onSelect={props.onSelectSubPage} />
       ) : null}
@@ -167,7 +117,6 @@ function GeneralPaneView({
 function GeneralRootSettings({
   query,
   showNavigation,
-  aboutMatches,
   settings,
   updateSettings,
   onSelectSubPage,
@@ -179,7 +128,6 @@ function GeneralRootSettings({
 }: GeneralPaneProps & {
   query: string
   showNavigation: boolean
-  aboutMatches: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const nestWorkspaces = useNestWorkspacesSetting(hostScope, settings, updateSettings)
@@ -212,9 +160,6 @@ function GeneralRootSettings({
   }
   return (
     <>
-      {aboutMatches ? (
-        <GeneralUpdateSettingsSection headerAction={<GeneralSupportStarAction />} />
-      ) : null}
       {showNavigation || showRuntime || showDefaultWorktreeHost ? (
         <SettingsGroup title={t('settings.general.workspaces.title', 'Workspaces')}>
           {showNavigation ? (

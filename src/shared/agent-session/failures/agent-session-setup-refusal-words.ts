@@ -9,13 +9,13 @@ export function namingAgent(id: AgentSessionFailureCopyId): Sentence {
 }
 
 export const SETUP_REFUSAL_SENTENCES = {
-  managedAccountEnvOverride: (_context, _fact, _surface, say) => say('managedAccountEnvOverride'),
+  managedAccountEnvOverride: namingAgent('launchPreparationFailed'),
   accountSwitchInProgress: namingAgent('accountSwitchInProgress'),
   launchFolderMissing: (_context, _fact, _surface, say) => say('launchFolderMissing'),
-  historyInOtherAccount: (_context, _fact, _surface, say) => say('historyInOtherAccount'),
-  claudeAccountFolderMissing: (_context, _fact, _surface, say) => say('claudeAccountFolderMissing'),
-  claudeAccountSetupFailed: (_context, _fact, _surface, say) => say('claudeAccountSetupFailed'),
-  codexSystemHomeMissing: (_context, _fact, _surface, say) => say('codexSystemHomeMissing'),
+  historyInOtherAccount: namingAgent('savedConversationMissing'),
+  claudeAccountFolderMissing: namingAgent('launchPreparationFailed'),
+  claudeAccountSetupFailed: namingAgent('launchPreparationFailed'),
+  codexSystemHomeMissing: namingAgent('launchPreparationFailed'),
   runtimeNotInstalled: namingAgent('runtimeNotInstalled'),
   autoPermissionUnavailable: namingAgent('autoPermissionUnavailable'),
   fullAccessAsRoot: namingAgent('fullAccessAsRoot'),

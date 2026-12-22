@@ -32,12 +32,11 @@ export function sanitizeRendererSettingsUpdate(
   delete sanitizedArgs.agentCliAutoUpdatePromptSeen
   // Telemetry identity, consent, and cohorts are main-owned.
   delete sanitizedArgs.telemetry
-  if (
-    'browserPasswordsFillRequiresReauth' in sanitizedArgs &&
-    typeof sanitizedArgs.browserPasswordsFillRequiresReauth !== 'boolean'
-  ) {
-    delete sanitizedArgs.browserPasswordsFillRequiresReauth
-  }
+  delete sanitizedArgs.browserPasswordsFillRequiresReauth
+  delete sanitizedArgs.mobilePairingCustomAddress
+  delete sanitizedArgs.mobilePairingCustomAddresses
+  delete sanitizedArgs.automaticUpdates
+  delete sanitizedArgs.automaticUpdateMode
   for (const key of Object.values(NEW_TAB_MENU_LAYOUT_SETTING)) {
     if (key in sanitizedArgs) {
       sanitizedArgs[key] = normalizeNewTabMenuLayout(sanitizedArgs[key])

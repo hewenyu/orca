@@ -1,22 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { REPEATED_FLAG_SEPARATOR } from '../arguments/args'
 import { parseAutomationEventTrigger } from './automation-event-trigger-spec'
-import { watchPrCreateFlags } from './automation-watch-pr'
 import { englishTranslate } from '../../shared/i18n/english-translate'
 import { automationWaitLabel } from '../../shared/automations/automation-wait-label'
 
-/** The name and triggers `automations watch-pr` saves, through the CLI's own flag rewrite and parser. */
-function watchPr(flags: Record<string, string>): {
-  name: string
-  on: ReturnType<typeof parseAutomationEventTrigger>[]
-} {
-  const created = watchPrCreateFlags(new Map(Object.entries(flags)), 0, true)
-  const name = created.get('name')
-  const on = created.get('on')
-  if (typeof name !== 'string' || typeof on !== 'string') {
-    throw new Error('watch-pr saves a name and triggers')
+// Older saved watches may still appear in the project history.
+function watchPr(flags: Record<string, string>) {
+  const target = flags.pr.replace(/^https:\/\/github\.com\//, '').replace('/pull/', '#')
+  return {
+    name: flags.name ?? `PR ${target}`,
+    on: [{ source: 'github', event: 'ci_finished', subject: target.toLowerCase() }]
   }
-  return { name, on: on.split(REPEATED_FLAG_SEPARATOR).map(parseAutomationEventTrigger) }
 }
 
 describe('automationWaitLabel', () => {

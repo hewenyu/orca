@@ -1,5 +1,4 @@
 import { CheckCircle2, Lock, MoreHorizontal, ShieldAlert, Terminal } from 'lucide-react'
-import type { ProjectSecretConnectorsConfig } from '../../../../../../shared/project/project-config-types'
 import type {
   ProjectSecretBindingSummary,
   ProjectSecretCheckEntry
@@ -14,7 +13,6 @@ import {
 } from '../../../ui/dropdown-menu'
 import { SettingsBadge } from '../../form-controls/SettingsFormControls'
 import { ProjectKeyValueRow } from './ProjectKeyValueRow'
-import { AwsBrandIcon, OnePasswordBrandIcon } from './SecretProviderIcons'
 
 type ProjectSecretRowProps = {
   name: string
@@ -25,7 +23,6 @@ type ProjectSecretRowProps = {
   isRemoteHost: boolean
   activeHostLabel: string
   hostUnsupported?: boolean
-  connectors?: ProjectSecretConnectorsConfig
   onEdit: () => void
   onClearValue: () => void
   onRemoveSecret: () => void
@@ -40,7 +37,6 @@ export function ProjectSecretRow({
   isRemoteHost,
   activeHostLabel,
   hostUnsupported = false,
-  connectors,
   onEdit,
   onClearValue,
   onRemoveSecret
@@ -89,36 +85,10 @@ export function ProjectSecretRow({
         </span>
       )
     }
-    const isAws = summary.kind === 'aws-secrets-manager'
-    const isDisconnected = isAws
-      ? !connectors?.awsSecretsManager?.enabled
-      : !connectors?.onepassword?.enabled
-    const prefix = isAws ? 'AWS' : '1Password'
-    const refText = summary.referenceDisplay || ''
+    // Existing external bindings are readable metadata. Their credentials stay outside the IDE.
     return (
-      <span
-        className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
-        title={refText || undefined}
-      >
-        {isAws ? (
-          <AwsBrandIcon className="h-3.5 w-5 opacity-85" />
-        ) : (
-          <OnePasswordBrandIcon className="size-4 opacity-85" />
-        )}
-        <span className="truncate">
-          {prefix}
-          {refText ? (
-            <>
-              {' · '}
-              <span className="font-mono">{refText}</span>
-            </>
-          ) : null}
-        </span>
-        {isDisconnected ? (
-          <SettingsBadge tone="muted">
-            {t('settings.project.secrets.providerDisconnected', 'Disconnected')}
-          </SettingsBadge>
-        ) : null}
+      <span className="min-w-0 truncate text-xs text-muted-foreground">
+        {t('settings.project.secrets.externalSource', 'Managed externally')}
       </span>
     )
   })()

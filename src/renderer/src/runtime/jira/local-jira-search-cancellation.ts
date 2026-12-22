@@ -1,3 +1,4 @@
+import { legacyTaskProvider } from '../legacy-task-provider'
 import type { JiraIssue, JiraSiteSelection } from '../../../../shared/jira/jira-types'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 
@@ -19,11 +20,13 @@ export async function searchLocalJiraIssues(
   }
   const requestId = createBrowserUuid()
   const handleAbort = (): void => {
-    void window.api.jira.cancelSearchIssues({ requestId }).catch(() => {})
+    void legacyTaskProvider('jira')
+      .cancelSearchIssues({ requestId })
+      .catch(() => {})
   }
   signal.addEventListener('abort', handleAbort, { once: true })
   try {
-    const issues = await window.api.jira.searchIssues({ ...args, requestId })
+    const issues = await legacyTaskProvider('jira').searchIssues({ ...args, requestId })
     // Why: cancel can race ahead of main-process registration; drop late successes.
     if (signal.aborted) {
       throw createJiraSearchAbortError()

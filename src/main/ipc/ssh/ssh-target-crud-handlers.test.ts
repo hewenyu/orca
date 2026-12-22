@@ -26,10 +26,6 @@ vi.mock('./ssh-renderer-broadcast', () => ({ broadcastSshTargetRemoved: vi.fn() 
 vi.mock('../../ssh/application/ssh-desktop-host', () => ({
   sshDesktopHost: () => ({ clearTargetBrowserStorage: vi.fn(async () => undefined) })
 }))
-vi.mock('../browser/desktop-browser-bridge-reconcile', () => ({
-  requestDesktopBrowserBridgeReconcile: vi.fn(),
-  setDesktopBrowserBridgeHostStopped: vi.fn()
-}))
 vi.mock('../runtime-environments/catalog/runtime-environment-saved-ids', () => ({
   readSavedRuntimeEnvironmentIds: mocks.savedIds
 }))

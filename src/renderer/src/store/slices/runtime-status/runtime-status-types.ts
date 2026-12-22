@@ -52,7 +52,6 @@ export type RuntimeStatusStoreState = RuntimeStatusSlice &
       | 'clearRuntimeDetectedAgents'
       | 'markEnvironmentSshStateStale'
       | 'purgeStaleRuntimeHostState'
-      | 'forgetAgentCliUpdateHosts'
       | 'forgetRemoteServerUpdates'
       | 'invalidateWorkspaceSpaceForEnvironments'
       | 'clearHostWorkspaceStatuses'

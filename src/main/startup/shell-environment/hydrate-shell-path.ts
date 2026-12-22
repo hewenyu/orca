@@ -297,7 +297,29 @@ export function configureWindowsShellPathHydration(
   cached = null
 }
 
-/** Shell order wins over seeded PATH; report newly added segments for diagnostics. */
+// Linux /etc/profile can replace PATH entirely. Preserve explicit launcher overrides ahead
+// of /usr/bin without moving them above tools selected by the user's login profile.
+function includeLaunchOverrides(segments: string[]): string[] {
+  if (process.platform !== 'linux' || !LAUNCH_PATH) {
+    return segments
+  }
+  const systemBin = (path: string): boolean => path === '/usr/bin' || path === '/bin'
+  const launched = LAUNCH_PATH.split(':')
+  const before = launched.findIndex(systemBin)
+  const target = segments.findIndex(systemBin)
+  if (before <= 0 || target === -1) {
+    return segments
+  }
+  const fromShell = new Set(segments)
+  const overrides = launched
+    .slice(0, before)
+    .filter((path) => path.startsWith('/') && !fromShell.has(path))
+  if (overrides.length === 0) {
+    return segments
+  }
+  return [...segments.slice(0, target), ...overrides, ...segments.slice(target)]
+}
+
 export function mergePathSegments(segments: string[]): string[] {
-  return mergeShellPathSegments(segments, windowsPathOwnership)
+  return mergeShellPathSegments(includeLaunchOverrides(segments), windowsPathOwnership)
 }

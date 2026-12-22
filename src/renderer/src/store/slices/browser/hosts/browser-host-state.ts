@@ -268,14 +268,6 @@ export function updateDefaultBrowserProfileForHost(
   return defaultProfileWrites
 }
 
-export function browserImportStateForHostUpdate(
-  state: AppState,
-  hostId: ExecutionHostId,
-  browserSessionImportState: BrowserSlice['browserSessionImportState']
-): Partial<BrowserSlice> {
-  return getBrowserSettingsHostId(state) === hostId ? { browserSessionImportState } : state
-}
-
 export function getFallbackTabTypeForWorktree(
   worktreeId: string,
   openFiles: AppState['openFiles'],

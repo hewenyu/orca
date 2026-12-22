@@ -13,7 +13,7 @@ import type { Readable, Writable } from 'node:stream'
  */
 
 const HELPER_RELATIVE_PATH = ['linux-launcher-badge', 'launcher-badge.py'] as const
-const DEFAULT_LAUNCHER_DESKTOP_FILE = 'orca-ide.desktop'
+const DEFAULT_LAUNCHER_DESKTOP_FILE = 'yueban-ide.desktop'
 const HELPER_UNSUPPORTED_EXIT_CODE = 2
 const HELPER_EXIT_GRACE_MS = 1500
 const STDERR_TAIL_BYTES = 1024
@@ -35,7 +35,7 @@ type HelperSpawner = (spec: {
 }) => LauncherBadgeHelperProcess
 
 export type LinuxLauncherBadgeDeps = {
-  /** Resolved desktop file the dock knows the app by, e.g. `orca-ide.desktop`. */
+  /** Resolved desktop file the dock knows the app by, e.g. `yueban-ide.desktop`. */
   desktopFileName: string
   resolveHelperPath: () => Promise<string | null>
   spawn: HelperSpawner
@@ -68,7 +68,7 @@ export async function resolveLauncherBadgeHelperPath(): Promise<string | null> {
   return null
 }
 
-/** Matches `package.json`'s `desktopName` and electron-builder's `orca-ide.desktop` entry. */
+/** Matches `package.json`'s `desktopName` and electron-builder's `yueban-ide.desktop` entry. */
 export function defaultLauncherDesktopFileName(): string {
   return DEFAULT_LAUNCHER_DESKTOP_FILE
 }

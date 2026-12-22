@@ -200,7 +200,6 @@ const probeRoots = new Map([
   [nodeProject, 'src/main'],
   ['config/tsconfig.tc.web.json', 'src/renderer/src'],
   ['config/tsconfig.cli.json', 'src/cli'],
-  ['config/tsconfig.tc.bot-evals.json', 'src/cli/bot-orchestration-eval'],
   ['src/packages/process-host/tsconfig.test.json', 'src/packages/process-host/src']
 ])
 for (const { config } of parityProjects) {

@@ -24,7 +24,7 @@ export { ensureWslMoveStartupRegistered }
 export function startWslMoveStartup(
   userDataPath: string,
   store: Store,
-  browserCookies: WslMoveBrowserCookieCopyDependencies
+  browserCookies?: WslMoveBrowserCookieCopyDependencies
 ): Promise<void> {
   ensureWslMoveStartupRegistered(userDataPath, store, browserCookies, { installRetention: false })
   // Resets a move interrupted before commit, then finishes one that committed. Gated off,

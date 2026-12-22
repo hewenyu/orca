@@ -19,7 +19,6 @@ import {
 import { probeClaudeCliVersion } from '../../claude/cli-capabilities/claude-hook-event-versions'
 import { detectLocalManagedAgentCliPresence } from './local-agent-cli-presence'
 import {
-  MANAGED_AGENT_HOOK_ASYNC_REMOVERS,
   selectedInstallers,
   runInstaller,
   MANAGED_AGENT_HOOK_REMOVERS,
@@ -248,23 +247,6 @@ async function removeHooks(options: RemoveOptions): Promise<AgentHookInstallStat
     }
   }
   return results
-}
-
-export async function removeManagedAgentHooksAsync(
-  options: RemoveOptions = {}
-): Promise<AgentHookInstallStatus[]> {
-  const allowed = new Set<AgentHookTarget>(options.agents ?? LOCAL_AGENTS)
-  return await Promise.all(
-    MANAGED_AGENT_HOOK_ASYNC_REMOVERS.filter(([agent]) => allowed.has(agent)).map(
-      async ([agent, remove]) => {
-        try {
-          return await remove()
-        } catch (error) {
-          return errorStatus(agent, error)
-        }
-      }
-    )
-  )
 }
 
 export async function getManagedAgentHookStatuses(): Promise<AgentHookInstallStatus[]> {

@@ -1,7 +1,4 @@
-import {
-  githubRepoContext,
-  withGitHubRepoExecution
-} from '../github/repositories/github-repository-identity'
+import { withGitHubRepoExecution } from '../github/repositories/github-repository-identity'
 import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
 import {
   cachedHostedReviewOutcome,
@@ -85,25 +82,12 @@ export async function readHostedReviewForBranch(
     input.repoPath,
     connectionId,
     getHostedReviewLocalGitOptions(input),
-    async () => {
-      const context = githubRepoContext(
-        input.repoPath,
-        connectionId,
-        getHostedReviewLocalGitOptions(input)
-      )
-      return lookup({
-        ...input,
-        localGitExecOptions: {
-          ...getHostedReviewLocalGitOptions(input),
-          ghAccount: context.ghAccount
-        }
-      })
-    }
+    async () => lookup(input)
   )
 
   function lookup(resolvedInput: Parameters<typeof readHostedReviewForBranch>[0]) {
     const headOid = input.currentHeadOid?.trim() || null
-    // Cache review API results by the resolved account and execution identity (#11532).
+    // Keep the cached review scoped to the local checkout and execution environment.
     return readHostedReviewBranchCache(
       { ...resolvedInput, branch: branchName },
       {

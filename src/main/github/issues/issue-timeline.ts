@@ -6,7 +6,7 @@ import { ghExecFileAsync } from '../../git/command-runner/hosted-cli/gh-exec-fil
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../shared/github/repositories/repository-identity'
 import type { GitHubRepoExecOptions } from '../repositories/github-api-repository'
 import { githubHostExecOptions } from '../repositories/github-repository-host'
-import { noteRepositoryRateLimitSpend, repositoryRateLimitGuard } from '../api/rate-limit'
+import { repositoryRateLimitGuard } from '../api/rate-limit'
 
 const MAX_ISSUE_TIMELINE_ITEMS = 300
 const GITHUB_REST_PAGE_SIZE = 100
@@ -163,7 +163,6 @@ export async function getIssueTimelineItems(
         }
         return items
       }
-      noteRepositoryRateLimitSpend(repository, 'core', 1, ghOptions)
       const { stdout } = await ghExecFileAsync(
         [
           'api',

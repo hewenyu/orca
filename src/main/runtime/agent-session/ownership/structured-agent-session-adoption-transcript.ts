@@ -4,14 +4,10 @@ import type { StructuredAgentCliSourceLocator } from '../../../native-chat/conve
 import type { AgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { resolveStructuredAgentSessionAdoption } from '../../../native-chat/conversation-adoption/structured-agent-session-history-adoption'
-import type {
-  StructuredAgentTranscriptImport,
-  StructuredAgentTranscriptImportSettings
-} from '../../../native-chat/conversation-adoption/structured-agent-cli-conversations'
+import type { StructuredAgentTranscriptImport } from '../../../native-chat/conversation-adoption/structured-agent-cli-conversations'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 
 export type StructuredAgentSessionAdoptionInput = {
-  settings: StructuredAgentTranscriptImportSettings
   agent: StructuredAgentId
   /** The agent's registered importer; only an agent with one adopts. */
   transcriptImport: StructuredAgentTranscriptImport

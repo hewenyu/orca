@@ -1,5 +1,5 @@
 import type { AutomationService } from '../automations/automation-service'
-import { loadBotSubsystems } from '../runtime/construction/bot-subsystems-slot'
+import type { createRuntimeAutomationService } from '../automations/runtime-automation-service'
 
 /** What startup, quit and the automation IPC hold of the scheduler. */
 export type AutomationServiceHandle = Pick<
@@ -9,8 +9,19 @@ export type AutomationServiceHandle = Pick<
 
 type ProbePriority = AutomationService['externalProbePriority']
 
-/** The scheduler of a profile that had no automation or bot at startup; made with the bot subsystems. */
-export class DeferredAutomationService implements AutomationServiceHandle {
+type Options = Parameters<typeof createRuntimeAutomationService>[0]
+
+export function desktopAutomationService(options: Options): AutomationServiceHandle {
+  const deferred = new DeferredAutomationService(options)
+  options.runtime.deferAutomationService(deferred)
+  return deferred
+}
+
+class DeferredAutomationService implements AutomationServiceHandle {
+  private pending: Promise<void> | undefined
+  private unsubscribe: (() => void) | undefined
+
+  constructor(private readonly options: Options) {}
   private service: AutomationService | null = null
   private priority: ProbePriority = null
   private running = false
@@ -28,17 +39,26 @@ export class DeferredAutomationService implements AutomationServiceHandle {
     }
   }
 
-  /** Quit already stopped it: nothing new starts. */
-  get isStopped(): boolean {
-    return this.stopped
+  // A run request and the first schedule can arrive together. Only one scheduler may own the store.
+  load(): Promise<void> {
+    if (this.service || this.stopped) {
+      return Promise.resolve()
+    }
+    this.pending ??= import('../automations/runtime-automation-service')
+      .then(({ createRuntimeAutomationService }) => {
+        if (!this.stopped) {
+          this.attach(createRuntimeAutomationService(this.options))
+          this.unsubscribe?.()
+          this.unsubscribe = undefined
+        }
+      })
+      .finally(() => {
+        this.pending = undefined
+      })
+    return this.pending
   }
 
-  /** Runs and cancels wait for it; settles once the service, if any, is attached. */
-  load(): Promise<unknown> {
-    return loadBotSubsystems()
-  }
-
-  attach(service: AutomationService): void {
+  private attach(service: AutomationService): void {
     this.service = service
     if (this.priority) {
       service.externalProbePriority = this.priority
@@ -51,12 +71,34 @@ export class DeferredAutomationService implements AutomationServiceHandle {
   start(): void {
     this.running = true
     this.stopped = false
-    this.service?.start()
+    if (this.service) {
+      this.service.start()
+      return
+    }
+    const { store, runtime } = this.options
+    const startIfNeeded = () => {
+      if (store.listAutomations().length || store.listAutomationRuns().length) {
+        void this.load().catch((error: unknown) =>
+          console.warn('[automations] Failed to load', error)
+        )
+      }
+    }
+    this.unsubscribe ??= runtime.onClientEvent(
+      (event) => {
+        if (event.type === 'automationsChanged') {
+          startIfNeeded()
+        }
+      },
+      { consumesTerminalSideEffects: false }
+    )
+    startIfNeeded()
   }
 
   stop(): void {
     this.running = false
     this.stopped = true
+    this.unsubscribe?.()
+    this.unsubscribe = undefined
     this.service?.stop()
   }
 }

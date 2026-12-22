@@ -58,7 +58,7 @@ it('keeps the switch when its first launch fails, shows why, and recovers by Ret
   // The chat stays on Codex with its divider; the card says why, in words the user can act on.
   await eventually(async () =>
     expect(await returned()).toMatchObject({
-      returnedReason: "Codex isn't signed in. Run `codex login`."
+      returnedReason: 'Check authentication for Codex in your local terminal.'
     })
   )
   expect(current.store.getRecord(SESSION)?.provider).toBe('codex')

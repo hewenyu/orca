@@ -119,13 +119,6 @@
     "count": 1
   },
   {
-    "filePath": "src/renderer/src/components/onboarding/OnboardingLanguageSwitcher.tsx",
-    "kind": "jsx-text",
-    "text": "Language",
-    "dynamic": false,
-    "count": 1
-  },
-  {
     "filePath": "src/renderer/src/component-fixtures/component-fixture-explorer.tsx",
     "kind": "jsx-text",
     "text": "Component fixtures",
@@ -164,48 +157,6 @@
     "filePath": "src/renderer/src/components/settings/appearance/chat/ChatFontFamilySetting.tsx",
     "kind": "jsx-text",
     "text": "fontFamily",
-    "dynamic": false,
-    "count": 1
-  },
-  {
-    "filePath": "src/renderer/src/components/bots/bot-connectors.ts",
-    "kind": "object-property:label",
-    "text": "Slack",
-    "dynamic": false,
-    "count": 1
-  },
-  {
-    "filePath": "src/renderer/src/components/bots/bot-connectors.ts",
-    "kind": "object-property:label",
-    "text": "Discord",
-    "dynamic": false,
-    "count": 1
-  },
-  {
-    "filePath": "src/renderer/src/components/bots/bot-connectors.ts",
-    "kind": "object-property:label",
-    "text": "Google",
-    "dynamic": false,
-    "count": 1
-  },
-  {
-    "filePath": "src/renderer/src/components/bots/bot-connectors.ts",
-    "kind": "object-property:label",
-    "text": "Linear",
-    "dynamic": false,
-    "count": 1
-  },
-  {
-    "filePath": "src/renderer/src/components/bots/bot-connectors.ts",
-    "kind": "object-property:label",
-    "text": "GitHub",
-    "dynamic": false,
-    "count": 1
-  },
-  {
-    "filePath": "src/renderer/src/components/settings/bots/BotMemoryList.tsx",
-    "kind": "jsx-text",
-    "text": "MEMORY.md",
     "dynamic": false,
     "count": 1
   },
@@ -452,21 +403,5 @@
   {
     "filePath": "src/shared/bots/bot-item-ask-advice.ts",
     "reason": "Agent mail for item asks."
-  },
-  {
-    "filePath": "src/renderer/src/components/bots/telegram/BotTelegramSetupSteps.tsx",
-    "kind": "jsx-text",
-    "text": "@BotFather",
-    "dynamic": false,
-    "count": 1,
-    "reason": "Telegram account handle; the link must read exactly as it does in Telegram."
-  },
-  {
-    "filePath": "src/renderer/src/components/bots/telegram/BotTelegramSetupSteps.tsx",
-    "kind": "jsx-attribute:placeholder",
-    "text": "123456789:ABC…",
-    "dynamic": false,
-    "count": 1,
-    "reason": "Shape of a Telegram bot token, not prose."
   }
 ]

@@ -84,7 +84,6 @@ export abstract class OrcaRuntimeWithSplitPtyBackedTerminal extends OrcaRuntimeW
         workspace,
         // A split is a plain shell: it takes the host's account pointer, as every create does.
         {
-          ...(workspace.connectionId ? {} : this.accounts.hostLaunchEnvFor(null)),
           ...opts.env
         }
       ),

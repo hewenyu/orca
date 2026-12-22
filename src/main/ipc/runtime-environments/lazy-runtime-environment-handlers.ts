@@ -60,24 +60,6 @@ export function registerLazyRuntimeEnvironmentHandlers(
 ): void {
   const { store, getUserDataPath, invalidateTransport } = options
 
-  registerLazyIpcHandleGroup(
-    [
-      'runtimeEnvironments:prepareBrowserClientHostPlacement',
-      'runtimeEnvironments:browserClientHostViewer'
-    ],
-    async (ipc) => {
-      const { registerRuntimeEnvironmentBrowserClientHostHandler } =
-        await import('./browser-hosting/runtime-environment-browser-client-host-handler')
-      registerRuntimeEnvironmentBrowserClientHostHandler(
-        {
-          getUserDataPath,
-          getSettings: () => store.getSettings()
-        },
-        ipc
-      )
-    }
-  )
-
   ipcMain.removeHandler('runtimeEnvironments:retryConnectionsNow')
   registerLazyIpcHandleGroup(['runtimeEnvironments:retryConnectionsNow'], async (ipc) => {
     const { registerRuntimeEnvironmentRecoveryHandler } =

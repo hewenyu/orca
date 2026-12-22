@@ -12,7 +12,7 @@ import {
 
 import { withCliRuntimeOnPath } from '../../../../shared/shell/command-resolution/node-cli-command-resolution'
 import { withCliRuntimeOnPathAsync } from '../../../../shared/shell/command-resolution/node-cli-command-async-resolution'
-import { applyClaudeEnvPatch } from '../../../claude-accounts/runtime-auth/environment'
+import { applyClaudeEnvPatch } from '../../../claude/configuration/claude-launch-environment'
 import { resolveClaudeCommandAsync } from '../../../codex-cli/command'
 import { withoutInheritedClaudeConfigDir } from './claude-config-dir-pin'
 import { stripInheritedAgentSessionEnv } from '../../../../shared/agent-launch/startup/parent-agent-session-env'

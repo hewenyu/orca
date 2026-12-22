@@ -14,9 +14,10 @@ export function createWebAppApi(): Partial<PreloadApi> {
       getMacosUpgradeSupport: () => Promise.resolve('unknown'),
       restartAsAdministrator: () =>
         Promise.reject(new Error('Administrator restart requires the Windows desktop app.')),
+      getVersion: () => Promise.resolve('web'),
       getIdentity: () =>
         Promise.resolve({
-          name: 'Orca',
+          name: 'Yueban IDE',
           isDev: false,
           devLabel: null,
           devBranch: null,

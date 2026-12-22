@@ -58,14 +58,7 @@ export class CodexJournalGenericFrames {
   constructor(
     private readonly deps: Pick<
       CodexJournalTranslatorDeps,
-      | 'sink'
-      | 'schedule'
-      | 'coalesceMs'
-      | 'acquisitionId'
-      | 'account'
-      | 'localClock'
-      | 'now'
-      | 'onAuthFailure'
+      'sink' | 'schedule' | 'coalesceMs' | 'acquisitionId' | 'account' | 'now' | 'onAuthFailure'
     > & {
       attributionFor: CodexRowAttribution
       stopTurnId?: (threadId: string, providerTurnId: string) => string
@@ -74,7 +67,6 @@ export class CodexJournalGenericFrames {
   ) {
     this.failures = new CodexTurnFailures({
       account: deps.account,
-      localClock: deps.localClock === true,
       activeTurn,
       receivedAt: () => this.receiptTime(),
       append: (threadId, payload, frame) => this.appendFrameRow(threadId, payload, frame),
@@ -89,7 +81,8 @@ export class CodexJournalGenericFrames {
     payload: unknown,
     threadId: string
   ): CodexJournalTranslationAdmission {
-    if (this.failures.observe(kind, payload)) {
+    // Keep account and quota notifications out of chat history, even on an unpooled connection.
+    if (kind.startsWith('notification:account/')) {
       return CODEX_JOURNAL_ADMITTED
     }
     if (kind === 'notification:error' && !readCodexErrorWillRetry(payload)) {

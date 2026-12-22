@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest'
 import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { RuntimeEnvironmentStatus } from '../../../../shared/remote-runtime/host-status/runtime-host-status'
 import { buildCrossStoreLineageView } from '../../../../shared/worktree/lineage/cross-store-lineage-resolution'
-import { buildCrossHostIndex } from '@/components/native-chat/messages/agent-senders/resolve-cross-host-sender-bot'
 import { selectWorkspaceStatusesForHost } from '../workspaces/status/host-workspace-status-columns'
 import { pruneRemovedRuntimeHostMetadata } from '../slices/worktrees/teardown/removed-runtime-host-metadata'
 import { dropWorktreeRowsForRemovedRuntimeEnvironments } from '../slices/worktrees/teardown/stale-runtime-worktree-rows'
@@ -50,16 +49,6 @@ describe("a removed machine's relayed WSL host", () => {
     expect(
       dropWorktreeRowsForRemovedRuntimeEnvironments({ repo: [row] }, REMOVED).removedRows
     ).toEqual([row])
-  })
-
-  it('is no eligible host for a sender bot', () => {
-    const index = buildCrossHostIndex(undefined, new Map(), REMOVED, new Set(), [
-      { id: RELAYED, name: 'Ubuntu' }
-    ])
-    expect(index.eligiblePairedHostIds.has(toRuntimeExecutionHostId(RELAYED))).toBe(false)
-    expect(index.hostsByName.get('ubuntu')).toEqual([
-      { hostId: toRuntimeExecutionHostId(RELAYED), excluded: true }
-    ])
   })
 
   it('is no lineage store', () => {

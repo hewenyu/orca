@@ -8,7 +8,6 @@ import type {
   GitHubProjectSummary
 } from '../../../shared/github/projects/project-types'
 import { githubProjectHost } from '../../../shared/github/projects/project-identity'
-import { noteRepositoryRateLimitSpend } from '../api/rate-limit'
 import { projectGhExecOptions, type ProjectGhExecOptions } from './project-host-execution'
 import { runGraphql, type GraphqlVars } from './project-graphql'
 import { driftError, projectAuthErrorMessage } from './project-error-classification'
@@ -98,7 +97,6 @@ export async function listAccessibleProjects(
       if (!pinnedHost) {
         host = URL.parse(res.data.viewer.url ?? '')?.host || host
         // Account for page 1 now that viewer.url named the host, and scope later pages to it.
-        noteRepositoryRateLimitSpend({ host }, 'graphql')
         exec = { unpinnedDefaultHost: true, quotaHost: host }
       }
     }

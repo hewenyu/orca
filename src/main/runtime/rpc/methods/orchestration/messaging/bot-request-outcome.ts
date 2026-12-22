@@ -14,7 +14,6 @@ import {
   stampQuestionTakes,
   type MailTaker
 } from '../../../../orchestration/db/messages/mail-taker'
-import { getStructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { TurnEndedVerdict } from '../../../../../native-chat/agent-session-wire/structured-agent-session-turn-context'
 import type { StructuredAgentSessionRequestFailure } from '../../../../../native-chat/agent-session-wire/observations/structured-agent-session-request-failures'
 import { requireStructuredHost } from '../../../../../bots/bot-chat-session'
@@ -66,17 +65,7 @@ export async function settleBotRequestFailure(
   if (failure.kind === 'refused-send' && (error === null || !submission)) {
     return
   }
-  if (
-    failure.kind === 'turn' &&
-    error?.kind === 'usageLimitReached' &&
-    (await getStructuredAgentSessionHost()?.usageLimitContinue?.awaitLimitSwitch?.(
-      failure.sessionId,
-      failure.id
-    )) === 'moved'
-  ) {
-    return
-  }
-  const why = (await continuesAfterUsageLimit(failure.sessionId)) ? 'failed-continues' : 'failed'
+  const why = 'failed'
   const text = await failureNamingHostCap(runtime.getOrchestrationDb(), failure, error)
   // The reason is mailed to other agents and paired computers, so redact it as worker escalations do.
   const reason = text ? redactFailure(text) : undefined
@@ -249,13 +238,6 @@ async function settleBotRequests(
       tellSender(runtime, db, message, 'unanswered', why, reason)
     }
   }
-}
-
-/** Orca sends the chat "continue" once the limit resets, which runs the failed turn's work again.
- *  Nothing else reruns a failed turn on its own: Resume releases only the mail queued behind it. */
-async function continuesAfterUsageLimit(sessionId: string): Promise<boolean> {
-  const host = getStructuredAgentSessionHost()
-  return (await host?.readUsageLimitContinue(sessionId))?.state === 'scheduled'
 }
 
 /** Run mailboxes this chat coordinated that have no other live coordinator now. */

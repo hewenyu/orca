@@ -6,7 +6,6 @@ import { assertRateLimitBudget } from '../client/lookup/pr-lookup-rate-limit'
 import { ghExecFileAsync } from '../../git/command-runner/hosted-cli/gh-exec-file'
 import { githubHostExecOptions } from '../repositories/github-repository-host'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../shared/github/repositories/repository-identity'
-import { noteRepositoryRateLimitSpend } from '../api/rate-limit'
 import {
   ghRepoExecOptions,
   githubRepoContext,
@@ -65,7 +64,6 @@ export function resolvePRCommitSha(
       ],
       { ...options, ...githubHostExecOptions(repository) }
     )
-    noteRepositoryRateLimitSpend(repository, 'core', 1, options)
     const sha = stdout.trim().toLowerCase()
     return /^[0-9a-f]{40,64}$/u.test(sha) && sha.startsWith(abbreviated.toLowerCase()) ? sha : null
   })
@@ -86,7 +84,6 @@ export function isCommitInPRHead(
       ...options,
       ...githubHostExecOptions(repository)
     })
-    noteRepositoryRateLimitSpend(repository, 'core', 1, options)
     const status = stdout.trim()
     return status === 'ahead' || status === 'identical'
   })

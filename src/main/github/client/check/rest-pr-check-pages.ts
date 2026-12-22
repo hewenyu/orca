@@ -4,7 +4,6 @@ import { extractExecError } from '../../../git/command-runner/process-capture/ex
 import { ghExecFileAsync } from '../../../git/command-runner/hosted-cli/gh-exec-file'
 import { githubHostExecOptions } from '../../repositories/github-repository-host'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../../shared/github/repositories/repository-identity'
-import { noteRepositoryRateLimitSpend } from '../../api/rate-limit'
 import type { GhExecOptions } from '../github-exec-scope'
 import { assertRateLimitBudget } from '../lookup/pr-lookup-rate-limit'
 import { isPendingApprovalSuiteWithoutRuns, PENDING_APPROVAL_ROLLUP_ROW } from './pr-check-rollup'
@@ -72,7 +71,6 @@ async function readPages<T>(
       ['api', ...(noCache ? [] : ['--cache', '60s']), path],
       { ...options, ...githubHostExecOptions(repository) }
     )
-    noteRepositoryRateLimitSpend(repository, 'core', 1, options)
     const result = schema.parse(JSON.parse(stdout))
     const count = result.total_count
     const pageRows = z.array(row).parse(result[field])

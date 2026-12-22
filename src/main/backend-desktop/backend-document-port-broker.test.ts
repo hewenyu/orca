@@ -221,10 +221,10 @@ describe('per-document MessagePort lifecycle', () => {
     const incarnation = 'backend-inc-1'
     const retiredIds: string[] = []
     const reasons: string[] = []
-    const peers = new BackendDocumentPeers(incarnation, async (binding, method) => ({
-      docId: binding.id,
-      method
-    }))
+    const peers = new BackendDocumentPeers(incarnation, {
+      invoke: async (binding, method) => ({ docId: binding.id, method }),
+      onStream: () => {}
+    })
 
     const child = toUtilityChild({
       postMessage: vi.fn((message: BackendDocumentAdmission, ports?: MessagePortMain[]) => {
@@ -232,14 +232,13 @@ describe('per-document MessagePort lifecycle', () => {
         if (!hasToBackendPort(pairPort)) {
           throw new Error('Expected mock backend port.')
         }
-        peers.admit(message, pairPort.toBackendPort())
+        peers.admit(message, pairPort.toBackendPort(), true)
       })
     })
 
     const broker = new BackendDocumentPortBroker({
       tracksTerminalWindows: true,
       isDesiredRunning: () => true,
-      onActivity: () => {},
       onDocumentRetired: (id, reason) => {
         reasons.push(reason)
         retiredIds.push(id)
@@ -290,11 +289,11 @@ describe('per-document MessagePort lifecycle', () => {
       undefined,
       acquired.incarnation
     )
-    const firstReply = await rpc.call('claudeUsage:getSummary')
+    const firstReply = await rpc.call('pty:writeAccepted')
     if (!isDocReply(firstReply)) {
       throw new Error('Expected document reply payload.')
     }
-    expect(firstReply.method).toBe('claudeUsage:getSummary')
+    expect(firstReply.method).toBe('pty:writeAccepted')
     expect(peers.has(firstReply.docId)).toBe(true)
 
     // A frame-token swap observed on dom-ready retires the old document and closes its backend peer.
@@ -365,7 +364,6 @@ describe('per-document MessagePort lifecycle', () => {
 
     const broker = new BackendDocumentPortBroker({
       isDesiredRunning: () => true,
-      onActivity: () => {},
       onDocumentRetired: (id) => retiredIds.push(id),
       acquireReady: () => ({ ready: Promise.resolve(), child }),
       getCurrentChild: () => child,
@@ -408,7 +406,6 @@ describe('per-document MessagePort lifecycle', () => {
 
     const broker = new BackendDocumentPortBroker({
       isDesiredRunning: () => true,
-      onActivity: () => {},
       onDocumentRetired: (id) => retiredIds.push(id),
       acquireReady: () => ({ ready: Promise.resolve(), child }),
       getCurrentChild: () => child,
@@ -465,7 +462,7 @@ function openDocument(role: 'main' | 'popout' | 'space', runtime = true) {
   const pair = createMockPortPair()
   const received: string[] = []
   const retired: [string, string][] = []
-  const peers = new BackendDocumentPeers('one', async (_binding, method) => method, undefined, {
+  const peers = new BackendDocumentPeers('one', {
     invoke: async (_binding, method) => method,
     onRetire: (binding, reason) => retired.push([binding.id, reason]),
     onStream: (_binding, frame) => received.push(frame.c)
@@ -526,16 +523,18 @@ it('cleans up a disconnected owner before late retirement and spares its success
   ])
 })
 
-it('keeps terminal and preview requests live during saturated usage and one-way writes', async () => {
+it('keeps terminal and preview requests live during saturated preview input and one-way writes', async () => {
   const { port, rpc, received } = openDocument('main')
-  const usage = Array.from({ length: 32 }, () => rpc.call('claudeUsage:getSummary'))
-  const overflow = expect(rpc.call('claudeUsage:getSummary')).rejects.toThrow('Too many usage')
+  const inputs = Array.from({ length: 32 }, () => rpc.call('terminalPreview:input'))
+  const overflow = expect(rpc.call('terminalPreview:input')).rejects.toThrow(
+    'Too many terminalPreview:input'
+  )
   for (let i = 0; i < 2048; i++) {
     port.postMessage({ t: 'pty', c: 'pty:write', p: i })
   }
   const terminal = rpc.call('pty:writeAccepted')
   const preview = rpc.call('terminalPreview:connect')
-  await Promise.all([...usage, overflow])
+  await Promise.all([...inputs, overflow])
   await expect(terminal).resolves.toBe('pty:writeAccepted')
   await expect(preview).resolves.toBe('terminalPreview:connect')
   expect(received).toHaveLength(2048)
@@ -549,7 +548,7 @@ it.each(['popout', 'space'] as const)('restricts %s documents on both paths', as
   await (role === 'space'
     ? expect(preview).rejects.toThrow('not available')
     : expect(preview).resolves.toBe('terminalPreview:connect'))
-  await expect(rpc.call('claudeUsage:getSummary')).resolves.toBe('claudeUsage:getSummary')
+  await expect(rpc.call('claudeUsage:getSummary')).rejects.toThrow('not available')
   port.postMessage({ t: 'pty', c: 'pty:write' })
   await Promise.resolve()
   expect(peers.size).toBe(0)
@@ -573,7 +572,7 @@ it.each([
   expect(received).toEqual([])
 })
 
-it('keeps usage-only peers and space documents isolated from preview streams', async () => {
+it('keeps non-runtime peers and space documents isolated from preview streams', async () => {
   for (const { port, received, peers } of [openDocument('main', false), openDocument('space')]) {
     port.postMessage({ t: 'tp', c: 'terminalPreview:ack' })
     await Promise.resolve()
@@ -597,21 +596,13 @@ it('shares an acquisition and announces only a new backend incarnation', async (
       ports.push(pair.backendSide)
       const frames: string[] = []
       received.push(frames)
-      const peers = new BackendDocumentPeers(
-        incarnation,
-        async (_binding, method) => {
+      const peers = new BackendDocumentPeers(incarnation, {
+        onStream: (_binding, frame) => frames.push(frame.c),
+        invoke: async (_binding, method) => {
           frames.push(method)
           return method
-        },
-        undefined,
-        {
-          onStream: (_binding, frame) => frames.push(frame.c),
-          invoke: async (_binding, method) => {
-            frames.push(method)
-            return method
-          }
         }
-      )
+      })
       peers.admit(
         {
           type: 'client',
@@ -630,7 +621,7 @@ it('shares an acquisition and announces only a new backend incarnation', async (
       return { port: pair.rendererSide, incarnation }
     }
   }))
-  const client = await import('../../preload/usage/backend-port-client')
+  const client = await import('../../preload/backend/backend-port-client')
   const { ptyApi } = await import('../../preload/api/terminal/pty-bridge')
   const { terminalPreviewApi } = await import('../../preload/api/terminal/terminal-preview-bridge')
   const offData = terminalPreviewApi.onData(() => {})
@@ -652,10 +643,10 @@ it('shares an acquisition and announces only a new backend incarnation', async (
   const exercisePort = async (): Promise<void> => {
     await expect(
       Promise.all([
-        client.backendUsageTransport.invoke('claudeUsage:getSummary'),
+        client.invokeDirect('terminalPreview:connect'),
         client.invokeDirect('pty:writeAccepted')
       ])
-    ).resolves.toEqual(['claudeUsage:getSummary', 'pty:writeAccepted'])
+    ).resolves.toEqual(['terminalPreview:connect', 'pty:writeAccepted'])
     await terminalPreviewApi.ack('a', 1)
   }
   await exercisePort()

@@ -26,7 +26,7 @@ export const openingRetry = defineFixture({
   )
 })
 
-export const claudeSignIn = defineFixture({
+export const claudeCliNeedsAuth = defineFixture({
   width: 720,
   render: () => (
     <div className="native-chat-appearance p-4">
@@ -43,8 +43,7 @@ export const claudeSignIn = defineFixture({
           },
           agentLabel: 'Claude',
           sessionError: null,
-          composerError: null,
-          setup: { signIn: { signingIn: false, signIn: () => {} }, install: null }
+          composerError: null
         })}
       />
     </div>
@@ -70,7 +69,7 @@ function cliInstall(agentLabel: string, phase: 'install' | 'recheck' = 'install'
             agentLabel,
             sessionError: null,
             composerError: null,
-            setup: { signIn: null, install: { phase, busy: false, run: () => {} } }
+            setup: { install: { phase, busy: false, run: () => {} } }
           })}
         />
       </div>
@@ -135,11 +134,7 @@ const TOO_OLD = {
   antigravity: { label: 'Antigravity', installedVersion: '1.5.2', minimumVersion: '1.5.5' }
 } as const
 
-function cliTooOld(
-  phase: 'idle' | 'running' | 'failed',
-  hostName = 'this computer',
-  agent: keyof typeof TOO_OLD = 'codex'
-) {
+function cliTooOld(hostName = 'this computer', agent: keyof typeof TOO_OLD = 'codex') {
   const { label, installedVersion, minimumVersion } = TOO_OLD[agent]
   return defineFixture({
     width: 720,
@@ -159,22 +154,7 @@ function cliTooOld(
             agentLabel: label,
             hostName,
             sessionError: null,
-            composerError: null,
-            setup: {
-              signIn: null,
-              install: null,
-              update: {
-                update: null,
-                run:
-                  phase === 'running'
-                    ? { phase }
-                    : phase === 'failed'
-                      ? { phase, output: 'npm error code EACCES', finishedAt: 0 }
-                      : null,
-                start: async () => false,
-                openFailure: () => {}
-              }
-            }
+            composerError: null
           })}
         />
       </div>
@@ -182,8 +162,5 @@ function cliTooOld(
   })
 }
 
-export const codexTooOldUpdate = cliTooOld('idle')
-export const codexTooOldUpdating = cliTooOld('running')
-export const codexTooOldUpdateFailed = cliTooOld('failed')
-export const codexTooOldOnServer = cliTooOld('idle', 'Build server')
-export const antigravityTooOldUpdate = cliTooOld('idle', 'this computer', 'antigravity')
+export const codexTooOld = cliTooOld()
+export const agyTooOld = cliTooOld('this computer', 'antigravity')

@@ -25,7 +25,7 @@ function downloadInProgressToast(downloadId: string) {
       onClick: (event: ReactMouseEvent) => {
         // Keep the toast so the finish event replaces it with "Download canceled."
         event.preventDefault()
-        void window.api.browser.cancelDownload({ downloadId })
+        void window.api.browser?.cancelDownload({ downloadId })
       }
     }
   }
@@ -34,6 +34,9 @@ function downloadInProgressToast(downloadId: string) {
 /** Observe at app scope: downloads land remotely and outlive their panes, so missing completion would leave an unclosable loading toast. */
 export function useBrowserClientHostedDownloadNotices(): void {
   useEffect(() => {
+    if (!window.api.browser) {
+      return
+    }
     // Claimed at request time: the finish can arrive after the page's handle is gone.
     const filenames = new Map<string, string>()
     const releaseRequested = window.api.browser.onDownloadRequested(

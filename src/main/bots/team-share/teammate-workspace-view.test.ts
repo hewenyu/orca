@@ -7,6 +7,8 @@ import { OWNER_ACTS_FOR, type BotRequestAsker } from '../../../shared/bots/bot-a
 import { BOTS_SHARE_WORKSPACES_CAPABILITY } from '../../../shared/bot-runtime-capabilities'
 import type { RuntimeClientEvent } from '../../../shared/remote-runtime/session-graph/runtime-client-events'
 import type { RuntimeMobileSessionTabsResult } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import { runtimeBotChatTreeHost } from '../bot-chat-tree-host'
+import { readBotOwnWork } from '../bot-own-chat-panes'
 import { setStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { OrchestrationDb } from '../../runtime/orchestration/db/orchestration-db'
@@ -27,11 +29,7 @@ import { admitTeammateCall } from './teammate-call-admission'
 import { workspaceKeyOfRow } from '../../../shared/workspace/identity/workspace-scope'
 import { selectBotRowLine, type BotRowLineReader } from '../../../shared/bots/bot-row-line'
 import { countLiveBotWorkspaces } from '../../../shared/bots/bot-sidebar-workspaces'
-import {
-  botOthersWorkScope,
-  botStatusWorkers,
-  type BotOthersWork
-} from '../../../shared/bots/bot-others-work'
+import { botOthersWorkScope, botStatusWorkers } from '../../../shared/bots/bot-others-work'
 
 // The owner's host: a shared bot whose home parents one worker worktree, and the owner's own repo,
 // worktree and folder beside it.
@@ -342,16 +340,6 @@ describe('a workspace teammate on a shared agent', () => {
   })
 
   it('keeps a teammate’s Needs you count their own after the owner’s items change', async () => {
-    // The host counts the owner's own items with no account, and the teammate's with theirs.
-    const count = vi
-      .spyOn(runtime.botItems, 'needsYouCounts')
-      .mockImplementation(async (at, options) => ({
-        counts: {
-          [SHARED.id]: options?.teammate?.accountId === 'acct-alice' ? 0 : 3,
-          'bot-other': 5
-        },
-        at
-      }))
     const ownersCounts = { counts: { [SHARED.id]: 3, 'bot-other': 5 }, at: 1 }
     const notice: RuntimeClientEvent = {
       type: 'botsChanged',
@@ -362,15 +350,6 @@ describe('a workspace teammate on a shared agent', () => {
     const [toTeammate] = await clientEvents(TEAMMATE, [notice])
     expect(toTeammate).toMatchObject({ type: 'botsChanged', botIds: [SHARED.id] })
     expect(toTeammate).not.toHaveProperty('needsYou')
-    expect(await call(TEAMMATE, 'bots.list', {})).toMatchObject({
-      result: { needsYou: { [SHARED.id]: 0 } }
-    })
-    expect(count).toHaveBeenCalledWith(
-      expect.any(Number),
-      expect.objectContaining({
-        teammate: expect.objectContaining({ accountId: 'acct-alice', botId: SHARED.id })
-      })
-    )
     const [toOwner] = await clientEvents(OWNER, [notice])
     expect(toOwner).toMatchObject({ needsYou: ownersCounts })
   })
@@ -437,9 +416,24 @@ describe('a workspace teammate’s calls', () => {
     )
   }
 
-  it('keeps every call a chats-only teammate already makes', async () => {
-    for (const method of ['pairing.getEndpoints', 'botShare.provisionPhone', 'bots.github.state']) {
-      expect(await call(TEAMMATE, method, {})).not.toMatchObject({ code: 'forbidden' })
+  it('refuses retired pairing, account and sharing methods for every caller', async () => {
+    const removed = [
+      'pairing.getEndpoints',
+      'pairing.createOffer',
+      'accounts.subscribe',
+      'botShare.provisionPhone',
+      'bots.github.state',
+      'bots.list',
+      'bots.chats.own'
+    ]
+    for (const method of removed) {
+      expect(await dispatcher.ensureMethodLoaded(method), method).toBeFalsy()
+      for (const scope of [OWNER, TEAMMATE, CHATS_ONLY]) {
+        // A paired caller may be refused before the method lookup.
+        expect(await call(scope, method, {}), method).toMatchObject({
+          code: expect.stringMatching(/^(method_not_found|forbidden)$/)
+        })
+      }
     }
   })
 
@@ -452,9 +446,7 @@ describe('a workspace teammate’s calls', () => {
     ] as const) {
       expect(await admits(method, params), method).toBe(true)
     }
-    for (const method of ['settings.update', 'pairing.createOffer', 'accounts.subscribe']) {
-      expect(await admits(method, {}), method).toBe(false)
-    }
+    expect(await admits('settings.update', {})).toBe(false)
   })
 
   it('streams layouts of the agent’s workspaces in order, the home with none of the host’s tabs', async () => {
@@ -669,14 +661,12 @@ describe('an agent’s status for whoever views it', () => {
     )
   })
 
-  /** The worker workspaces `bots.chats.own` names as someone else's, for the agent. */
   const othersWorkers = async (scope: RpcCallerScope) => {
-    const answer = await call(scope, 'bots.chats.own', {})
-    const work = fake<{ result: { othersWork: Record<string, BotOthersWork | undefined> } }>(
-      z
-        .object({ result: z.object({ othersWork: z.record(z.string(), z.unknown()) }) })
-        .parse(answer)
-    ).result.othersWork[SHARED.id]
+    const { othersWork } = await readBotOwnWork(runtimeBotChatTreeHost(runtime), [SHARED.id], {
+      reader: scope === OWNER ? 'owner' : { accountId: device.accountId },
+      sources: runtime
+    })
+    const work = othersWork[SHARED.id]
     return work?.workspaces.map((workspace) => workspace.key) ?? []
   }
 

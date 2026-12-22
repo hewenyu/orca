@@ -26,7 +26,7 @@ import { aiVaultSessionLogFilePath } from '../../../../shared/ai-vault/session-d
 import { isOrcaJournalSessionPath } from '../../../../shared/ai-vault/session-display/orca-journal-session-path'
 import Database from '../../../sqlite/sync-database'
 import { antigravitySessionSlotRoots } from '../../../antigravity/antigravity-session-slot-lookup'
-import { antigravitySessionSlotDir } from '../../../antigravity/antigravity-session-store'
+import { antigravitySessionSlotDir } from '../../../antigravity/antigravity-legacy-paths'
 import { closeCachedAntigravitySummaryDb } from '../antigravity/session-scanner-antigravity-summaries-db-cache'
 import { setStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { SessionSearchDirectoryListings } from '../../../ai-vault-search/discovery/session-search-directory-listings'

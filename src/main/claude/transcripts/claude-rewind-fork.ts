@@ -6,7 +6,6 @@ import {
   type AgentSessionProviderHandle
 } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import type { AgentSessionRewindFork } from '../../../shared/agent-session/lifecycle/rewind/agent-session-rewind'
-import { getClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import type { StructuredAgentSessionAdapter } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { resolveSessionFilePath } from '../../native-chat/session-file-resolver'
 import { splitTranscriptStreamLines } from '../../native-chat/transcript-streaming/transcript-stream-lines'
@@ -138,7 +137,6 @@ export const claudeForkForRewind: NonNullable<
   if (!head) {
     return { ok: false, reason: 'invalid-target' }
   }
-  const router = getClaudeProfileRouter()
   const recordHome = requireLegacyAgentSessionAccountHome(record.accountHome).path
   // The fork goes where the chat continues, which the launch check also searches.
   const chatHome = claudeLastLaunchedHome(record) ?? recordHome
@@ -148,11 +146,7 @@ export const claudeForkForRewind: NonNullable<
     head,
     prompt: beforeMessage,
     destinationConfigDir: chatHome,
-    claudeConfigDirs: [
-      chatHome,
-      recordHome,
-      ...(router ? [...router.accountHomes(), router.systemDefaultHome()] : [])
-    ]
+    claudeConfigDirs: [chatHome, recordHome]
   })
   return fork ? { ok: true, fork } : { ok: false, reason: 'invalid-target' }
 }

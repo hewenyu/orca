@@ -1,10 +1,6 @@
 import { OPTIONAL_PROJECT_ITEM_FIELDS, type OptionalProjectItemField } from './project-view-cache'
 import type { GitHubProjectViewError } from '../../../shared/github/projects/project-result-types'
 import { githubProjectHost } from '../../../shared/github/projects/project-identity'
-import {
-  ghAuthLoginCommand,
-  ghAuthRefreshCommand
-} from '../../../shared/github/projects/project-gh-auth-commands'
 import { ellipsizeCodeUnits } from '../../../shared/text/surrogate-safe-text-slice'
 
 export type GhGraphqlError = {
@@ -90,9 +86,10 @@ export function projectAuthErrorMessage(
   type: 'auth_required' | 'scope_missing',
   host: string | undefined
 ): string {
+  const target = host ?? 'github.com'
   return type === 'auth_required'
-    ? `Sign in to GitHub to load project tasks. Run \`${ghAuthLoginCommand(host)}\`.`
-    : `GitHub project access needs additional scopes. Run \`${ghAuthRefreshCommand(host)}\`.`
+    ? `Check your local gh configuration for ${target}, then try again.`
+    : `The local gh CLI needs project access on ${target}.`
 }
 
 export function classifyProjectError(
@@ -198,17 +195,9 @@ export function driftError(
   }
 }
 
-// Shape pre-spawn breaker failures like classified rate limits; the guard already handles missing snapshots.
-export function rateLimitedError(blocked: {
-  remaining: number
-  limit: number
-  resetAt: number
-}): GitHubProjectViewError {
-  const resetIn = Math.max(0, blocked.resetAt - Math.floor(Date.now() / 1000))
-  const mins = Math.ceil(resetIn / 60)
+export function rateLimitedError(): GitHubProjectViewError {
   return {
     type: 'rate_limited',
-    message: `GitHub rate limit nearly exhausted (${blocked.remaining}/${blocked.limit} left). Resets in ~${mins}m.`,
-    rateLimit: { remaining: blocked.remaining, limit: blocked.limit, resetMinutes: mins }
+    message: 'GitHub rate limit hit. Try again in a few minutes.'
   }
 }

@@ -7,7 +7,6 @@ import {
   readInjectedAgentSessionId
 } from '../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { ORCA_SESSION_ADDRESS_PREFIX } from '../../../shared/agent-session/identity/orca-session-address-prefix'
-import { isBackgroundWakeSender } from '../../../shared/orchestration/mailbox/background-wake-sender'
 
 export function refuseConflictingSessionCallerFlags(
   spec: CommandSpec | undefined,
@@ -24,13 +23,12 @@ export function refuseConflictingSessionCallerFlags(
       spec.identityFlagRoles[flagName] === 'caller' &&
       typeof declared === 'string' &&
       !namesInjectedSession(declared, sessionId, env) &&
-      !sessionAddressForHost(declared, sessionId, env) &&
-      !isSendAsBackgroundWake(spec, flagName, declared)
+      !sessionAddressForHost(declared, sessionId, env)
     ) {
       throw new RuntimeClientError(
         'consumer_fenced',
         `This command runs as agent session ${sessionId}, so --${flagName} ${declared} would act as a ` +
-          `different caller. Drop --${flagName}: this session's orchestration commands already act ` +
+          `different caller. Drop --${flagName}: commands within this session already act ` +
           `as this session. No request was sent.`
       )
     }
@@ -38,19 +36,6 @@ export function refuseConflictingSessionCallerFlags(
 }
 
 const IDENTITY_FLAGS: readonly IdentityFlag[] = ['from', 'terminal']
-
-/** A session's own background job waking it; the host admits it only for the session's own mailboxes. */
-function isSendAsBackgroundWake(
-  spec: CommandSpec,
-  flagName: IdentityFlag,
-  declared: string
-): boolean {
-  return (
-    flagName === 'from' &&
-    spec.path.join(' ') === 'orchestration send' &&
-    isBackgroundWakeSender(declared)
-  )
-}
 
 // Avoid loading the address codec graph at CLI entry for every command.
 function namesInjectedSession(value: string, sessionId: string, env: NodeJS.ProcessEnv): boolean {

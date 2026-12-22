@@ -49,12 +49,14 @@ describe('shared Codex app-servers', () => {
     handlers.onNotification?.('item/started', { threadId: threadA, item: { id: 'x' } })
     handlers.onNotification?.('item/started', { threadId: threadB, item: { id: 'y' } })
     handlers.onNotification?.('account/rateLimits/updated', { rateLimits: {} })
+    handlers.onNotification?.('skills/changed', {})
 
     expect(a.notifications.map((n) => n.method)).toEqual([
       'thread/started',
       'item/started',
-      'account/rateLimits/updated'
+      'skills/changed'
     ])
+    expect(b.notifications.map((n) => n.method)).not.toContain('account/rateLimits/updated')
     expect(a.notifications[1]?.params).toEqual({ threadId: 'thread-1', item: { id: 'x' } })
     expect(b.notifications[1]?.params).toEqual({ threadId: 'thread-2', item: { id: 'y' } })
     // One initialize for the server; the chats' own handshakes never reach Codex.

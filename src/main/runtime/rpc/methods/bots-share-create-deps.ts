@@ -12,7 +12,9 @@ export function botShareCreateDeps(
     bots: runtime.bots,
     filesystem: localBotHomeFilesystem,
     botsRoot: () => botsRootFolder(),
-    reviewed: async (reviewId) => (await runtime.botShares()).reviewed(reviewId),
+    reviewed: async () => {
+      throw new Error('Sharing is unavailable in Yueban IDE.')
+    },
     createPausedSchedule: async (bot, schedule) => {
       await runtime.createAutomation(
         {

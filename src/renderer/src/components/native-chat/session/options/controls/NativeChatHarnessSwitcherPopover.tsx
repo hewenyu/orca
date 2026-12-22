@@ -1,20 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { runtimeEnvironmentById } from '@/runtime/hosts/runtime-environment-catalog-index'
-import { forgetHostModelCatalogSnapshots } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
-import { useAppStore } from '@/store/index'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { useRuntimeHostStatusViewSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
-import { isAgentCliUpdateAgent } from '../../../../../../../shared/agent-launch/installation/agent-cli-update'
 import { isRemoteServerOlderThanClientVersion } from '../../../../../../../shared/remote-runtime/host-updates/remote-server-version-skew'
 import {
   AgentLaunchPickerDropdown,
   type AgentLaunchPickerDropdownPick
 } from '../../../../agent/AgentLaunchPickerDropdown'
-import { retryAgentPickerCatalog } from '../../../../agent/agent-launch-picker-acquisition'
 import { useAgentPickerDraftScope } from '../../../../agent/agent-launch-picker-drafts'
 import { agentLaunchSetupShownChoices } from '../../../../agent/agent-launch-setup-state'
-import { agentPickerOpeningAgent } from '../../../../../../../shared/agent-launch/picker/agent-launch-picker-listing'
 import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import {
   codexChatPickDefaults,
@@ -24,19 +19,10 @@ import {
 import { agentPickerEffectiveChoices } from '../../../../../../../shared/agent-launch/picker/agent-launch-picker-effective-choices'
 import type {
   SessionOptionDescriptor,
-  SessionOptionsCliUpdate,
   SessionOptionValue
 } from '../../../../../../../shared/native-chat/input/native-chat-session-options'
-import {
-  sessionOptionsCliUpdateFromView,
-  useNativeChatCliUpdate
-} from '../../../host-access/native-chat-cli-update'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
 import { HarnessPendingSwitchNotice } from './HarnessPendingSwitchNotice'
-import {
-  NativeChatModelCliUpdatePrompt,
-  resolveModelCliUpdatePrompt
-} from './NativeChatModelCliUpdatePrompt'
 import { useHarnessSwitcherEntries } from './use-harness-switcher-entries'
 import {
   buildHarnessSwitcherChatEntries,
@@ -55,7 +41,7 @@ function readClientAppVersionOnce(): Promise<string | null> {
   if (cachedClientAppVersion !== null) {
     return Promise.resolve(cachedClientAppVersion)
   }
-  clientAppVersionPromise ??= Promise.resolve(window.api?.updater?.getVersion?.())
+  clientAppVersionPromise ??= Promise.resolve(window.api?.app?.getVersion?.())
     .then((version) => {
       const trimmed = typeof version === 'string' ? version.trim() : ''
       cachedClientAppVersion = trimmed || null
@@ -97,8 +83,6 @@ type NativeChatHarnessSwitcherPopoverProps = {
   model: SessionOptionDescriptor
   options: readonly SessionOptionDescriptor[]
   pendingIds: ReadonlySet<string>
-  cliUpdate?: SessionOptionsCliUpdate
-  onActiveCliUpdated?: () => void
   onSetOption: (descriptor: SessionOptionDescriptor, value: SessionOptionValue) => void
   onClose: () => void
   onNotePick: () => void
@@ -110,12 +94,9 @@ function HarnessSwitcherBody({
   model,
   options,
   pendingIds,
-  cliUpdate,
-  onActiveCliUpdated,
   onSetOption,
   onClose,
   onNotePick,
-  paneAgent,
   onPaneChange,
   loadingAgents
 }: NativeChatHarnessSwitcherPopoverProps & {
@@ -126,8 +107,7 @@ function HarnessSwitcherBody({
 }): React.JSX.Element {
   const t = useTranslate()
   const draftScope = useAgentPickerDraftScope()
-  const { activeAgent, selectedAgent, pickedTargetSelection, unavailable, target } = harnessSwitch
-  const [searchQuery, setSearchQuery] = useState('')
+  const { activeAgent, selectedAgent, pickedTargetSelection, unavailable } = harnessSwitch
   const hostName = useAppStateValue((state) =>
     unavailable
       ? runtimeEnvironmentById(state.runtimeEnvironments, unavailable.environmentId)?.name.trim() ||
@@ -195,51 +175,6 @@ function HarnessSwitcherBody({
   // The picker closes only once the pick it took is saved, so a refused one stays in view.
   const lastSwitch = useRef(Promise.resolve(true))
   const close = () => void lastSwitch.current.then((saved) => saved && onClose())
-  const openingAgent = agentPickerOpeningAgent(
-    chatEntries,
-    isTuiAgent(selectedAgent) ? selectedAgent : null,
-    isTuiAgent(activeAgent) ? activeAgent : undefined
-  )
-  const displayedAgent = paneAgent ?? openingAgent ?? activeAgent
-  useEffect(() => {
-    if (target && isAgentCliUpdateAgent(displayedAgent)) {
-      void useAppStore
-        .getState()
-        .checkAgentCliUpdatesOnOpen(target, { agents: [displayedAgent], refreshModelList: true })
-    }
-  }, [target, displayedAgent])
-  const displayedEntry = chatEntries.find((entry) => entry.agent === displayedAgent)
-  const displayedOwnerKey = displayedEntry?.ownerKey
-  const onDisplayedCliUpdated = useCallback(() => {
-    if (displayedAgent === activeAgent) {
-      onActiveCliUpdated?.()
-    }
-    if (target) {
-      forgetHostModelCatalogSnapshots(target, [displayedAgent])
-    }
-    if (displayedOwnerKey) {
-      retryAgentPickerCatalog(displayedOwnerKey, displayedAgent, true)
-    }
-  }, [activeAgent, displayedAgent, displayedOwnerKey, onActiveCliUpdated, target])
-  const paneCliUpdateView = useNativeChatCliUpdate(target, displayedAgent, onDisplayedCliUpdated)
-  const displayedCliUpdate = useMemo(() => {
-    const resolved = sessionOptionsCliUpdateFromView(paneCliUpdateView)
-    return displayedAgent === activeAgent ? (resolved ?? cliUpdate) : resolved
-  }, [paneCliUpdateView, displayedAgent, activeAgent, cliUpdate])
-  const listedModelIds = useMemo(() => {
-    const ids = new Set<string>()
-    if (displayedEntry && displayedEntry.catalog.origin !== 'unknown') {
-      displayedEntry.catalog.models.forEach((row) => ids.add(row.id))
-    }
-    if (displayedAgent === activeAgent && model.kind.type === 'select') {
-      model.kind.choices.forEach((choice) => ids.add(choice.value))
-    }
-    return ids
-  }, [displayedEntry, displayedAgent, activeAgent, model])
-  const promptMatch = useMemo(
-    () => resolveModelCliUpdatePrompt(displayedCliUpdate, listedModelIds, searchQuery),
-    [displayedCliUpdate, listedModelIds, searchQuery]
-  )
   const value = useMemo(
     () => harnessSwitcherValue(pickedTargetSelection, activeAgent, live),
     [pickedTargetSelection, activeAgent, live]
@@ -329,17 +264,6 @@ function HarnessSwitcherBody({
       agentDisabledReason={agentDisabledReason}
       loadingAgents={loadingAgents}
       onPaneChange={onPaneChange}
-      onSearchQueryChange={setSearchQuery}
-      suppressEmptySearch={promptMatch !== null}
-      modelListHeader={
-        displayedCliUpdate && promptMatch ? (
-          <NativeChatModelCliUpdatePrompt
-            match={promptMatch}
-            cliUpdate={displayedCliUpdate}
-            density="switcher"
-          />
-        ) : null
-      }
       onPick={pick}
       onClose={close}
       footer={

@@ -1,4 +1,5 @@
-import * as usageLimit from '../recovery/structured-agent-session-host-background'
+import { startRootRecovery } from '../recovery/structured-agent-session-host-background'
+import { startStructuredAgentSessionIdleCompaction as startIdleCompaction } from '../recovery/structured-agent-session-idle-compaction'
 import { createStructuredAgentSessionConversationReads } from './structured-agent-session-conversation-reads'
 import { createStructuredAgentSessionHostContexts } from './structured-agent-session-host-contexts'
 import { continuationContextReader as contextReader } from '../recovery/structured-agent-session-continuation-context'
@@ -32,7 +33,10 @@ export class StructuredAgentSessionHost {
   private readonly sessions = createStructuredAgentSessionPublicationWiring({
     client: () => this.clientDelivery,
     delivery: () => this.conversationDelivery,
-    opened: (id) => usageLimit.opened(this.usageLimitContinue, this.queued, id),
+    opened: (id) => {
+      this.rootRecovery.opened(id)
+      this.queued.onOpened(id)
+    },
     workChanged: (id) => this.runtimeState.refreshActivity(id),
     logger: () => this.deps.logger,
     now: () => this.now(),
@@ -59,7 +63,6 @@ export class StructuredAgentSessionHost {
     (sessionId) => this.background.read(sessionId),
     (sessionId) => this.runtimeState?.startFlights.projectsStarting(sessionId) ?? false,
     this.sessions,
-    usageLimit.deliveryHooks(this),
     (id, readers) => this.runtimeState?.currentEventSink(id)?.liveText(readers) ?? []
   )
   private readonly tasks = new StructuredAgentSessionTaskQueue()
@@ -73,7 +76,7 @@ export class StructuredAgentSessionHost {
   private readonly rewindCheckpoints = createCheckpoints(() => this.collaborators())
   readonly restartResume: ReturnType<typeof resume.createStructuredAgentSessionRestartResume>
 
-  readonly usageLimitContinue: ReturnType<typeof usageLimit.start>
+  private readonly rootRecovery: ReturnType<typeof startRootRecovery>
 
   constructor(readonly deps: HostTypes.StructuredAgentSessionHostDeps) {
     // Collaborators share a logger wrapper that cannot fail the operation it reports.
@@ -139,12 +142,15 @@ export class StructuredAgentSessionHost {
       open: (id) => this.conversationDelivery.open(id, { signal: this.lifetime.signal }),
       // In-flight starts count as execution before a child is indexed.
       deliveryActive: (id) => this.runtimeState.hasDeliveryWork(id),
-      closeStatus: usageLimit.closeStatus(() => this.usageLimitContinue, this.tabs),
+      closeStatus: (id, options) => {
+        this.rootRecovery.evicted(id)
+        this.tabs.closeSession(id, options)
+      },
       childWorkOpen: this.clientDelivery.childWorkOpen,
       viewed: (sessionId) => this.clientDelivery.subscribers.subscriberCount(sessionId) > 0
     })
     this.continuationContext = contextReader(deps, this.lifetime.conversation)
-    this.usageLimitContinue = usageLimit.start(this.mutationContext(), this, this.collaborators())
+    this.rootRecovery = startRootRecovery(this.mutationContext(), this.reconcileRestartLeases)
     this.runtimeState.startLeaseRenewal()
     this.lifetime.idleSweep.start()
   }
@@ -234,7 +240,8 @@ export class StructuredAgentSessionHost {
   stopDelivery = () => {
     this.clientDelivery.stopDelivery()
     ;[this.conversationDelivery, this.queued.drain, this.background].forEach((d) => d.dispose())
-    ;[this.usageLimitContinue, this.idleCompaction].forEach((background) => background.dispose())
+    this.rootRecovery.dispose()
+    this.idleCompaction.dispose()
   }
 
   async flushAllStreamedEvents(options?: { trigger?: 'quit' | 'update' }): Promise<void> {
@@ -338,11 +345,8 @@ export class StructuredAgentSessionHost {
   skipAsyncQuestions = this.reads.skipAsyncQuestions
 
   subscribeTurnCompletions = this.clientDelivery.subscribeTurnCompletions
-  private readonly idleCompaction = usageLimit.startIdleCompaction(this.mutationContext, this)
+  private readonly idleCompaction = startIdleCompaction(this.mutationContext, this)
   readStatusSummary = this.clientDelivery.readStatusSummary
-  /** The usage-limit continue as the journal stands now, ahead of the next status publish. */
-  readUsageLimitContinue = async (id: string) =>
-    this.usageLimitContinue.readState(id, await this.clientDelivery.readUsageLimitCut(id, true))
   publishedWork = this.clientDelivery.readPublishedWork
 
   private collaborators = this.contexts.collaborators

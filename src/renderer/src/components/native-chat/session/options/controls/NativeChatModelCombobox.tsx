@@ -7,10 +7,7 @@ import {
   CommandList
 } from '@/components/ui/command'
 import { useTranslate } from '@/i18n/use-translate'
-import type {
-  SessionOptionsCliUpdate,
-  SessionOptionSelectChoice
-} from '../../../../../../../shared/native-chat/input/native-chat-session-options'
+import type { SessionOptionSelectChoice } from '../../../../../../../shared/native-chat/input/native-chat-session-options'
 import { nativeChatSessionChoiceLabel } from '../../../../../../../shared/native-chat/input/session-options/native-chat-session-option-labels'
 import { nativeChatModelDuplicateNameDetails } from '../../../../../../../shared/native-chat/input/session-options/native-chat-model-duplicate-names'
 import {
@@ -25,10 +22,6 @@ import { AgentPickerModelRow } from '../../../../agent/AgentPickerModelRow'
 import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLegacyModelsToggle'
 import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
 import { useSetupModelHighlight } from '../../../../agent/use-setup-model-highlight'
-import {
-  NativeChatModelCliUpdatePrompt,
-  resolveModelCliUpdatePrompt
-} from './NativeChatModelCliUpdatePrompt'
 
 type NativeChatModelComboboxProps = {
   choices: readonly SessionOptionSelectChoice[]
@@ -41,7 +34,6 @@ type NativeChatModelComboboxProps = {
   /** Called for every pick, the current model too; the caller decides whether it writes. The list stays as it is. */
   onSelect: (value: string) => void
   /** The chat host's own CLI, too old for models on Orca's list. */
-  cliUpdate?: SessionOptionsCliUpdate
   /** Override search placeholder, e.g. "Search Claude models…" inside the many-harness switcher. */
   placeholder?: string
 }
@@ -53,7 +45,6 @@ export function NativeChatModelCombobox({
   readOnlyReason,
   busy,
   onSelect,
-  cliUpdate,
   placeholder
 }: NativeChatModelComboboxProps): React.JSX.Element {
   const t = useTranslate()
@@ -87,12 +78,6 @@ export function NativeChatModelCombobox({
     query: searching ? query : '',
     expanded: legacyExpanded
   })
-  const listedModelIds = useMemo(() => new Set(choices.map((choice) => choice.value)), [choices])
-  // A model the CLI already lists is pickable, whatever the list says it needs.
-  const promptMatch = useMemo(
-    () => resolveModelCliUpdatePrompt(cliUpdate, listedModelIds, query),
-    [cliUpdate, listedModelIds, query]
-  )
   const duplicateDetails = nativeChatModelDuplicateNameDetails(
     [...sections.rows, ...(sections.legacy?.rows ?? [])],
     (choice) => nativeChatSessionChoiceLabel(choice, say)
@@ -153,14 +138,9 @@ export function NativeChatModelCombobox({
             search.current?.focus()
           }}
         >
-          {!promptMatch ? (
-            <CommandEmpty>
-              {t('components.native-chat.composer.noModelsMatch', 'No models match your search.')}
-            </CommandEmpty>
-          ) : null}
-          {cliUpdate && promptMatch ? (
-            <NativeChatModelCliUpdatePrompt match={promptMatch} cliUpdate={cliUpdate} />
-          ) : null}
+          <CommandEmpty>
+            {t('components.native-chat.composer.noModelsMatch', 'No models match your search.')}
+          </CommandEmpty>
           <NativeChatSessionOptionWriteGroup busy={busy}>
             <CommandGroup>
               {/* One keyed array, so a row moving between sections keeps its highlight. */}

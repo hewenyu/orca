@@ -57,10 +57,8 @@ export function buildWorktreePurgeSurfacePatch(
     pendingInitialCwdByTabId: omitByTabId(s.pendingInitialCwdByTabId),
     pendingIssueCommandSplitByTabId: omitByTabId(s.pendingIssueCommandSplitByTabId),
     pendingStartupByTabId: omitByTabId(s.pendingStartupByTabId),
-    codexRestartNoticeByPtyId: omitByPtyId(s.codexRestartNoticeByPtyId),
     migrationUnsupportedByPtyId: omitByPtyId(s.migrationUnsupportedByPtyId),
     suppressedPtyExitIds: omitByPtyId(s.suppressedPtyExitIds),
-    pendingPaneAccountRestarts: omitByPtyId(s.pendingPaneAccountRestarts),
     // Bulk purges skip pane teardown, so evict its agent identity and activity state here.
     agentStatusByPaneKey: nextAgentStatusByPaneKey,
     agentConversationsByPaneKey: omitByPaneKey(s.agentConversationsByPaneKey),

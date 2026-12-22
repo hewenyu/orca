@@ -5,13 +5,6 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import {
-  BOT_HOME_NAME,
-  BOT_TEAMMATE_FALLBACK_NAME,
-  ownerHomeName
-} from '../../../shared/bots/bot-home-of'
-import { HOME_CHAT_TITLE } from '../../../shared/bots/bot-chat-tree-model'
-import { NO_HOME_CHAT_ID } from '../../../shared/bots/bot-chat-tree-homes'
 import { sessionTabPaneKey } from '../../../shared/remote-runtime/session-graph/session-tab-pane-key'
 import type { TabListPerson } from './teammate-rules'
 import { TEAMMATE_HOMES_SESSION_PARTITION } from '../../../shared/workspace-session/teammate-homes-session-partition'
@@ -111,88 +104,14 @@ it('leaves the owner’s read marks to the owner when a teammate opens and reads
   expect(acknowledged).toHaveBeenCalledTimes(1)
 })
 
-it('lists a teammate every chat of the agent, each by whose it is, with their own Home as Home', async () => {
+it('denies legacy shared-agent discovery even for a previously recognized client', async () => {
   const r = await rig()
-  const tree = z
-    .object({
-      chats: z.array(
-        z.looseObject({
-          chatId: z.string(),
-          person: z.looseObject({ accountId: z.string() }).optional()
-        })
-      )
+  for (const method of ['bots.chatTree', 'bots.chats.search']) {
+    expect(await r.send('mate-desk', method, { botId: TEAMMATE.botId })).toMatchObject({
+      ok: false,
+      error: { code: 'forbidden' }
     })
-    .parse(await r.call('mate-desk', 'bots.chatTree', { botId: TEAMMATE.botId }))
-  const byId = new Map(tree.chats.map((chat) => [chat.chatId, chat]))
-  // B and C act for Mate; O is the owner's, unmarked.
-  expect(byId.get(C)?.person).toMatchObject(MATE)
-  expect(byId.has(O)).toBe(true)
-  expect(byId.get(O)?.person).toBeUndefined()
-  // Mate's Home is not made yet: its row still says it is theirs.
-  expect(byId.get(NO_HOME_CHAT_ID)?.person).toMatchObject(MATE)
-})
-
-it('finds every chat for a teammate’s search, with Homes named as their tree names them', async () => {
-  const r = await rig()
-  const bot = r.runtime.bots.list()[0]!
-  r.profile.saveBot({
-    ...bot,
-    chatSessionId: O,
-    shares: bot.shares?.map((share) =>
-      share.kind === 'account' && share.accountId === TEAMMATE.accountId
-        ? { ...share, homeSessionId: C }
-        : share
-    )
-  })
-  const Found = z.object({
-    chats: z.array(z.looseObject({ chatId: z.string(), title: z.string() }))
-  })
-  const search = async (deviceId: string) =>
-    Object.fromEntries(
-      Found.parse(
-        await r.call(deviceId, 'bots.chats.search', { botId: TEAMMATE.botId, query: 'Home' })
-      ).chats.map((chat) => [chat.chatId, chat.title])
-    )
-  // Each reader's own Home is their Home Chat, the owner's by the owner's name to a teammate; one
-  // reader's search, read within the same tree read, never answers another's.
-  expect(await search('mate-desk')).toMatchObject({
-    [C]: HOME_CHAT_TITLE,
-    [O]: ownerHomeName(null)
-  })
-  expect(await search('owner-desk')).toMatchObject({ [O]: HOME_CHAT_TITLE })
-})
-
-it('names an unnamed teammate by email in the chat tree and its search, and falls back when email is also absent', async () => {
-  const r = await rig()
-  const bot = r.runtime.bots.list()[0]!
-  // Mate has no display name; B and C are Mate's chats, read by Other.
-  r.profile.saveBot({
-    ...bot,
-    shares: bot.shares?.map((share) =>
-      share.kind === 'account' && share.accountId === TEAMMATE.accountId
-        ? { ...share, name: undefined }
-        : share
-    )
-  })
-  const read = async (method: string, params: Record<string, unknown>) =>
-    JSON.stringify(await r.call('other-desk', method, { botId: TEAMMATE.botId, ...params }))
-  const tree = await read('bots.chatTree', {})
-  const found = await read('bots.chats.search', { query: 'Chat' })
-  for (const answer of [tree, found]) {
-    expect(answer).toContain(
-      JSON.stringify({ accountId: TEAMMATE.accountId, name: `${TEAMMATE.accountId}@example.com` })
-    )
   }
-  // Without either name or email, falls back to the plain teammate label.
-  r.profile.saveBot({
-    ...bot,
-    shares: bot.shares?.filter(
-      (share) => !(share.kind === 'account' && share.accountId === TEAMMATE.accountId)
-    )
-  })
-  expect(await read('bots.chatTree', {})).toContain(
-    JSON.stringify({ accountId: TEAMMATE.accountId, name: BOT_TEAMMATE_FALLBACK_NAME })
-  )
 })
 
 it('marks the host’s unread chats only on an owner’s phone reading its own list', async () => {
@@ -300,7 +219,7 @@ describe('another person’s chats in a watched list', () => {
     // Another teammate reads both, and their own list: their Home alone.
     expect(sessions(await r.list('other-desk', undefined, 'owner'))).toEqual([O])
     expect(sessions(await r.list('other-desk', undefined, MATE))).toEqual([C])
-    expect(sessions(await r.list('other-desk'))).toEqual([r.homeOf(OTHER)])
+    expect(sessions(await r.list('other-desk'))).toEqual([])
     await chatTabCommandsSettled()
     expect(await everyonesTabs(r)).toBe(before)
 
@@ -376,41 +295,6 @@ describe('another person’s chats in a watched list', () => {
     expect(sessions(await r.list('owner-desk'))).toEqual([])
     expect(await mateOwn()).toEqual(mates)
     expect(stops).not.toHaveBeenCalled()
-  })
-
-  it('pins each person’s own Home in their list, never another person’s Home', async () => {
-    const r = await rig()
-    const bot = r.runtime.bots.list()[0]!
-    // O is the owner's Home, C Mate's.
-    r.profile.saveBot({
-      ...bot,
-      chatSessionId: O,
-      shares: bot.shares?.map((share) =>
-        share.kind === 'account' && share.accountId === TEAMMATE.accountId
-          ? { ...share, homeSessionId: C }
-          : share
-      )
-    })
-    await r.reveal('owner-desk', O)
-    await r.reveal('mate-desk', O)
-    await r.reveal('mate-desk', C)
-    const pinned = (tabs: Tabs) =>
-      tabs.tabs.flatMap((tab) => (tab.isPinned === true && tab.sessionId ? [tab.sessionId] : []))
-
-    expect(pinned(await r.list('owner-desk'))).toEqual([O])
-    expect(pinned(await r.list('mate-desk'))).toEqual([C])
-    // Watched, each list pins its own person's Home.
-    expect(pinned(await r.list('mate-desk', undefined, 'owner'))).toEqual([O])
-    expect(pinned(await r.list('owner-desk', undefined, MATE))).toEqual([C])
-
-    // The owner's Home is "Home" on the owner's list, and by the owner's name on anyone else's.
-    await r.host.deps.store.setUserConversationName(O, BOT_HOME_NAME, 'rename')
-    const titleOfO = (tabs: Tabs) =>
-      z.object({ title: z.string() }).parse(tabs.tabs.find((tab) => tab.sessionId === O)).title
-    expect(titleOfO(await r.list('owner-desk'))).toBe(BOT_HOME_NAME)
-    expect(titleOfO(await r.list('mate-desk', undefined, 'owner'))).toBe(BOT_HOME_NAME)
-    expect(titleOfO(await r.list('mate-desk'))).toBe(ownerHomeName(null))
-    expect(titleOfO(await r.list('owner-desk', undefined, MATE))).toBe(ownerHomeName(null))
   })
 
   it('closes a teammate’s client-hosted browser page from the local desktop renderer', async () => {

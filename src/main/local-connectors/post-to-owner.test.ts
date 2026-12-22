@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { runtimeReplyInThread } from '../bots/bot-run-result-note'
 import type { ConnectorReplyJournal } from '../connector-cloud/connector-reply-outbox'
 import type { ExternalConversationSeam } from '../external-conversations/external-conversation-seam'
-import { createIMessageBridge } from '../imessage/imessage-bridge'
 import { FakeLarkServer } from '../lark/__tests__/fake-lark-server'
 import { LarkBridge } from '../lark/lark-bridge'
 import { resolveLarkOwnerPlace } from '../lark/lark-message-text'
@@ -202,78 +201,6 @@ describe('postToOwner across desktop adapters', () => {
       bridge.stopWatching()
       await stateStore.flush()
       await server.close()
-    }
-  })
-
-  it('iMessage: posts first to owner self-chat even when no chat is linked on the seam', async () => {
-    const generation = 'gen-post-first-1'
-    const sent: { request?: string; id: string; text: string }[] = []
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: bridge reads only signal, watch, and linkedChat.
-    const seam = {
-      signal: new AbortController().signal,
-      watch: () => () => {},
-      linkedChat: () => null
-    } as unknown as ExternalConversationSeam
-    const bridge = createIMessageBridge(
-      {
-        generation,
-        botId: BOT.id,
-        owner: 'owner@example.test',
-        dedicated: true,
-        address: 'owner@example.test',
-        accountId: 'acct',
-        deliveryUnknown: false,
-        pause: null
-      },
-      {
-        bot: () => BOT,
-        host: () => ({}),
-        seam,
-        journal: () => journal,
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test transport records reply payloads.
-        call: (async (command: {
-          kind: string
-          reply?: { request?: string; id: string; text: string }
-        }) => {
-          if (command.kind === 'reply' && command.reply) {
-            sent.push(command.reply)
-            return { outcome: 'submitted' }
-          }
-          return { rows: [] }
-        }) as never,
-        now: () => NOW
-      }
-    )
-    try {
-      const runtime: PostToOwnerRuntime = {
-        imessageHost: {
-          ownerPlace: async (botId) =>
-            botId === BOT.id
-              ? {
-                  source: 'imessage',
-                  externalId: `imessage:${generation}`,
-                  label: 'your iMessage chat',
-                  lastUsedAt: 0
-                }
-              : null,
-          repliesFilled: () => void bridge.drain()
-        }
-      }
-      const res = await postToOwner(runtime, {
-        botId: BOT.id,
-        postId: 'run-im-1',
-        text: 'iMessage proactive digest.'
-      })
-      expect(res).toMatchObject({
-        ok: true,
-        target: { source: 'imessage', label: 'your iMessage chat' }
-      })
-      await bridge.drain()
-      expect(sent).toHaveLength(1)
-      expect(sent[0]?.request).toBeUndefined()
-      expect(sent[0]?.text).toBe('iMessage proactive digest.')
-    } finally {
-      bridge.stop()
     }
   })
 

@@ -16,7 +16,6 @@ vi.mock('../../../git/command-runner/hosted-cli/gh-exec-file', async (importOrig
   }
 })
 
-import { _resetRateLimitCache } from '../../api/rate-limit'
 import { _resetRemoteNameListingCache } from '../../../git/remotes/remote-name-listing'
 import { _resetOriginGitHubApiRepositoryCache } from '../../repositories/github-api-repository-remote-probe'
 import {
@@ -27,8 +26,6 @@ import {
 import { resolvePRForBranchOutcome } from '../../client/lookup/branch-lookup-resolution'
 import { prRefreshRateLimitPausedUntil } from './pr-refresh-rate-limit-gate'
 import { startGitCommonPrimaryPolling } from '../../../ipc/worktrees/git/worktree-git-common-primary-polling'
-
-const FIXED_RESET_EPOCH_S = 1_900_000_000
 
 function createTempLocalGitRepo(): string {
   const dir = mkdtempSync(join(tmpdir(), 'orca-no-remote-pr-'))
@@ -56,23 +53,42 @@ function makeCandidate(repoPath: string, branch = 'feature/test'): GitHubPRRefre
 
 function mockGhHealthyEmpty(): void {
   ghExecFileAsyncMock.mockImplementation(async (args: string[]) => {
-    if (args[0] === 'api' && args[1] === 'rate_limit') {
-      return {
-        stdout: JSON.stringify({
-          resources: {
-            core: { limit: 5000, remaining: 4999, reset: FIXED_RESET_EPOCH_S },
-            search: { limit: 30, remaining: 30, reset: FIXED_RESET_EPOCH_S },
-            graphql: { limit: 5000, remaining: 4999, reset: FIXED_RESET_EPOCH_S }
-          }
-        }),
-        stderr: ''
-      }
-    }
     if (args.includes('--include')) {
       return { stdout: 'HTTP/1.1 200 OK\r\n\r\n[]', stderr: '' }
     }
     return { stdout: '[]', stderr: '' }
   })
+}
+
+async function expectLocalPullLookup(
+  repoPath: string,
+  candidate: ReturnType<typeof makeCandidate>
+): Promise<void> {
+  expect(await prRefreshRateLimitPausedUntil(candidate)).toBeNull()
+  expect(
+    ghExecFileAsyncMock.mock.calls.some(
+      ([args]) => Array.isArray(args) && args[0] === 'api' && args[1] === 'rate_limit'
+    )
+  ).toBe(false)
+
+  await resolvePRForBranchOutcome({
+    repoPath,
+    branchName: 'feature/test',
+    connectionId: null,
+    options: {},
+    localGitOptions: {},
+    ghOptions: ghRepoExecOptions(githubRepoContext(repoPath, null, {})),
+    executionScope: 'test-scope'
+  })
+  expect(
+    ghExecFileAsyncMock.mock.calls.some(
+      ([args]) =>
+        Array.isArray(args) &&
+        args[0] === 'api' &&
+        typeof args[1] === 'string' &&
+        args[1].includes('repos/octocat/hello-world/pulls')
+    )
+  ).toBe(true)
 }
 
 describe('local zero-remote PR refresh short-circuit', () => {
@@ -82,7 +98,6 @@ describe('local zero-remote PR refresh short-circuit', () => {
   beforeEach(() => {
     delete process.env.GH_REPO
     ghExecFileAsyncMock.mockReset()
-    _resetRateLimitCache()
     _resetRemoteNameListingCache()
     _resetOriginGitHubApiRepositoryCache()
     _resetOwnerRepoCache()
@@ -104,7 +119,7 @@ describe('local zero-remote PR refresh short-circuit', () => {
     tempDirs.push(repoPath)
     const candidate = makeCandidate(repoPath)
 
-    const pausedUntil = await prRefreshRateLimitPausedUntil(candidate, true)
+    const pausedUntil = await prRefreshRateLimitPausedUntil(candidate)
     expect(pausedUntil).toBeNull()
 
     const outcome = await resolvePRForBranchOutcome({
@@ -127,7 +142,7 @@ describe('local zero-remote PR refresh short-circuit', () => {
     mockGhHealthyEmpty()
 
     // Populate the signed zero-remote cache: zero gh calls.
-    expect(await prRefreshRateLimitPausedUntil(candidate, true)).toBeNull()
+    expect(await prRefreshRateLimitPausedUntil(candidate)).toBeNull()
     const beforeOutcome = await resolvePRForBranchOutcome({
       repoPath,
       branchName: 'feature/test',
@@ -147,31 +162,7 @@ describe('local zero-remote PR refresh short-circuit', () => {
       stdio: 'ignore'
     })
 
-    expect(await prRefreshRateLimitPausedUntil(candidate, true)).toBeNull()
-    expect(
-      ghExecFileAsyncMock.mock.calls.some(
-        ([args]) => Array.isArray(args) && args[0] === 'api' && args[1] === 'rate_limit'
-      )
-    ).toBe(true)
-
-    await resolvePRForBranchOutcome({
-      repoPath,
-      branchName: 'feature/test',
-      connectionId: null,
-      options: {},
-      localGitOptions: {},
-      ghOptions: ghRepoExecOptions(githubRepoContext(repoPath, null, {})),
-      executionScope: 'test-scope'
-    })
-    expect(
-      ghExecFileAsyncMock.mock.calls.some(
-        ([args]) =>
-          Array.isArray(args) &&
-          args[0] === 'api' &&
-          typeof args[1] === 'string' &&
-          args[1].includes('repos/octocat/hello-world/pulls')
-      )
-    ).toBe(true)
+    await expectLocalPullLookup(repoPath, candidate)
   })
 
   it('detects atomic .git/config rename via bounded fallback poll and resumes PR lookups', async () => {
@@ -180,7 +171,7 @@ describe('local zero-remote PR refresh short-circuit', () => {
     const candidate = makeCandidate(repoPath)
     mockGhHealthyEmpty()
 
-    expect(await prRefreshRateLimitPausedUntil(candidate, true)).toBeNull()
+    expect(await prRefreshRateLimitPausedUntil(candidate)).toBeNull()
     expect(ghExecFileAsyncMock).not.toHaveBeenCalled()
 
     const detected: string[] = []
@@ -212,8 +203,7 @@ describe('local zero-remote PR refresh short-circuit', () => {
         expect(detected).toContain(configPath)
       })
 
-      expect(await prRefreshRateLimitPausedUntil(candidate, true)).toBeNull()
-      expect(ghExecFileAsyncMock).toHaveBeenCalled()
+      await expectLocalPullLookup(repoPath, candidate)
     } finally {
       await poller.unsubscribe()
     }

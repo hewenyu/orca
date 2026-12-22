@@ -6,7 +6,6 @@ import { useTerminalEditorCloseQueue } from '../workspace-files/use-terminal-edi
 import { useTerminalEditorCloseDialogActions } from '../workspace-files/use-terminal-editor-close-dialog-actions'
 import { useTerminalParkingFoundation } from '../workspace-mounting/use-terminal-parking-foundation'
 import { useTerminalParkingPass } from '../workspace-mounting/use-terminal-parking-pass'
-import { useTerminalBrowserRetention } from '../workspace-mounting/use-terminal-browser-retention'
 import { applyTerminalColdActivation } from '../workspace-mounting/terminal-cold-activation'
 import { useActivationDeferredTabAdmission } from '../workspace-mounting/use-activation-deferred-tab-admission'
 import { useTerminalWorktreePrewarm } from '../worktree-prewarm/use-terminal-worktree-prewarm'
@@ -26,7 +25,6 @@ export function useTerminalController() {
   const closeQueue = Object.assign(closeFoundation, useTerminalEditorCloseQueue(closeFoundation))
   const editorClose = Object.assign(closeQueue, useTerminalEditorCloseDialogActions(closeQueue))
   const parking = Object.assign(editorClose, useTerminalParkingFoundation(editorClose))
-  useTerminalBrowserRetention()
   const coldActivation = Object.assign(parking, applyTerminalColdActivation(parking))
   useTerminalParkingPass(coldActivation)
   useTerminalWatcherEffects(coldActivation)

@@ -65,33 +65,25 @@ describe('unknown --repo refusal', () => {
     vi.restoreAllMocks()
   })
 
-  it('names the --repo selector and points at repo list', () => {
-    expect(formatCliError(repoNotFound(), { repoSelector: 'nope' })).toBe(
-      'No project matches --repo "nope".\nNext step: Run `orca repo list` to see each project id and name.'
-    )
-  })
-
-  it('lists projects on the same paired server the command targeted', () => {
-    expect(
-      formatCliError(repoNotFound(), {
-        repoSelector: 'nope',
+  it.each([
+    { name: 'a local command', context: {} },
+    {
+      name: 'an old server flag',
+      context: {
         remoteServerSelected: true,
         remoteServer: { label: '--environment m4air', flag: '--environment m4air' }
-      })
-    ).toBe(
-      'No project matches --repo "nope".\nNext step: Run `orca repo list --environment m4air` to see each project id and name on that server.'
-    )
-  })
-
-  it('names an inherited paired server that has no flag to repeat', () => {
-    expect(
-      formatCliError(repoNotFound(), {
-        repoSelector: 'nope',
+      }
+    },
+    {
+      name: 'an old inherited server name',
+      context: {
         remoteServerSelected: true,
         remoteServer: { label: 'ORCA_ENVIRONMENT=m4air' }
-      })
-    ).toBe(
-      'No project matches --repo "nope".\nNext step: Run `orca repo list` to see each project id and name on the paired server selected by ORCA_ENVIRONMENT=m4air.'
+      }
+    }
+  ])('offers local repository discovery for $name', ({ context }) => {
+    expect(formatCliError(repoNotFound(), { repoSelector: 'nope', ...context })).toBe(
+      'No project matches --repo "nope".\nNext step: Run `yueban repo list` to see each project id and name.'
     )
   })
 

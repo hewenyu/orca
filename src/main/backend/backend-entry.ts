@@ -2,14 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import {
   BackendBootstrapSchema,
-  BACKEND_CAPABILITIES,
-  BACKEND_PUBLIC_USAGE_METHOD,
-  UsageCallParams
+  BACKEND_CAPABILITIES
 } from '../../shared/backend/backend-service-contract'
 import { BACKEND_RUNTIME_RPC_LIMITS } from '../../shared/backend/backend-runtime-contract'
 import { BackendPortRpc } from '../../shared/backend/backend-port-rpc'
 import { setAppEnvironment } from '../../shared/app-lifecycle/app-environment'
-import { agentTokenUsageDailySchema } from '../../shared/telemetry/schemas/telemetry-agent-token-usage-schema'
 import { backendMessagePort, type BackendNativePort } from './backend-message-port'
 import { createBackendChildIpcParent, type BackendParentChannel } from './backend-ipc-port'
 import { createDesktopBackendEnvironment } from './node-service-environment'
@@ -22,15 +19,11 @@ import { clearWindowsStdHandleInheritance } from '../startup/windows-startup/win
 import { installWindowsIsolatedSpawner } from '../startup/windows-startup/windows-isolated-spawner'
 import { dropE2eSpawnLogOutsideE2e } from '../startup/testing/e2e-spawn-log-env'
 import { ignoreInheritedWslHostsGateState } from '../../shared/remote-runtime/wsl-hosts/wsl-host-internal-gate'
-import type { createUsageService } from './usage-service'
 import type { DesktopBackendRuntimeHost } from './backend-runtime-host'
-import type { UsageWorktreeCatalog } from '../usage/usage-store-host'
 import { installFatalSignalListenerGuard } from '../crash-reporting/fatal-signal-listener-guard'
 import { stripElectronJsFlagsFromExecArgv } from '../worker-threads/strip-electron-js-flags'
 import { stripInternalCompileCacheEnv } from '../worker-threads/worker-compile-cache-env'
 import { DESKTOP_OWNER_POLL_MS, watchDesktopOwner } from './backend-desktop-owner-watch'
-
-declare const __ORCA_DESKTOP_AOT_USAGE_ONLY__: boolean | undefined
 
 // A fatal V8 trap must crash, never spin on a JS fault-signal listener.
 installFatalSignalListenerGuard()
@@ -49,27 +42,15 @@ const incarnation = randomUUID()
 const lifetime = new BackendServiceLifetime()
 const abort = new AbortController()
 let control: BackendPortRpc | undefined
-let usage: ReturnType<typeof createUsageService> | undefined
 let runtimeHost: DesktopBackendRuntimeHost | undefined
-const documents = new BackendDocumentPeers(
-  incarnation,
-  async (binding, method, params, signal) => {
-    if (runtimeHost) {
-      return runtimeHost.invokeDocument(binding, method, params, signal)
-    }
-    await usage!.ready
-    return usage!.invoke(method, params, false, signal)
-  },
-  undefined,
-  {
-    onAdmit: (binding, send) => runtimeHost!.terminal.onAdmit(binding, send),
-    onRetire: (binding, reason) => runtimeHost!.terminal.onRetire(binding, reason),
-    closeRetired: (id) => runtimeHost?.terminal.closeRetired(id),
-    onStream: (binding, frame) => runtimeHost!.terminal.onStream(binding, frame),
-    invoke: (binding, method, params, signal) =>
-      runtimeHost!.terminal.invoke(binding, method, params, signal)
-  }
-)
+const documents = new BackendDocumentPeers(incarnation, {
+  onAdmit: (binding, send) => runtimeHost!.terminal.onAdmit(binding, send),
+  onRetire: (binding, reason) => runtimeHost!.terminal.onRetire(binding, reason),
+  closeRetired: (id) => runtimeHost?.terminal.closeRetired(id),
+  onStream: (binding, frame) => runtimeHost!.terminal.onStream(binding, frame),
+  invoke: (binding, method, params, signal) =>
+    runtimeHost!.terminal.invoke(binding, method, params, signal)
+})
 let stopping: Promise<void> | undefined
 let booting = false
 let startup: Promise<void> | undefined
@@ -140,9 +121,11 @@ async function bootstrap(raw: unknown, port: BackendNativePort): Promise<void> {
   ) {
     throw new Error('Backend contract is unsupported.')
   }
-  const isRuntime = config.services.includes('runtime')
+  if (!config.services.includes('runtime')) {
+    throw new Error('A local runtime is required.')
+  }
   const progress = (stage: string): void => {
-    if (isRuntime && !stopping) {
+    if (!stopping) {
       parent!.postMessage({ type: 'startup-progress', incarnation, stage })
     }
   }
@@ -165,24 +148,11 @@ async function bootstrap(raw: unknown, port: BackendNativePort): Promise<void> {
       if (runtimeHost) {
         return runtimeHost.invokeControl(method, params, signal)
       }
-      if (!usage) {
-        throw new Error(
-          isRuntime
-            ? 'Orca backend is still starting. Try again shortly.'
-            : 'Usage is still starting. Try again shortly.'
-        )
-      }
-      await usage.ready
-      // Paired clients reach usage through main's runtime RPC, with a renderer's privileges.
-      if (method === BACKEND_PUBLIC_USAGE_METHOD) {
-        const call = UsageCallParams.parse(params)
-        return usage.invoke(call.method, call.params, false, signal)
-      }
-      return usage.invoke(method, params, true, signal)
+      throw new Error('The desktop runtime is still starting.')
     },
     requestStop,
     undefined,
-    isRuntime ? { limits: BACKEND_RUNTIME_RPC_LIMITS } : undefined
+    { limits: BACKEND_RUNTIME_RPC_LIMITS }
   )
   progress('service-lock')
   const lock = await acquireServiceLock(config.paths.userData)
@@ -198,53 +168,18 @@ async function bootstrap(raw: unknown, port: BackendNativePort): Promise<void> {
   await activateBackendServices({
     supervised: true,
     // Runtime role is supervised via in-flight stall probes + SIGKILL escalation with zero idle timers.
-    watchdog: !isRuntime,
+    watchdog: false,
     registerCleanup: (cleanup) => lifetime.add(cleanup),
     activate: async (registerCleanup) => {
-      if (isRuntime) {
-        if (
-          typeof __ORCA_DESKTOP_AOT_USAGE_ONLY__ !== 'boolean' ||
-          !__ORCA_DESKTOP_AOT_USAGE_ONLY__
-        ) {
-          const { startDesktopBackendRuntimeHost } = await import('./backend-runtime-host')
-          runtimeHost = await startDesktopBackendRuntimeHost({
-            config,
-            control: control!,
-            abortSignal: abort.signal,
-            progress,
-            registerCleanup,
-            runQuitHandlers: () => host.runQuitHandlers()
-          })
-          return
-        }
-        throw new Error('Desktop Bun AOT backend-entry supports only the usage role.')
-      }
-      const { createUsageService } = await import('./usage-service')
-      abort.signal.throwIfAborted()
-      // Stopping cancels reads main is still serving instead of holding shutdown on them.
-      const call = (method: string, params?: unknown) => control!.call(method, params, abort.signal)
-      usage = createUsageService({
-        signal: abort.signal,
-        userDataPath: config.paths.userData,
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The private control peer returns the catalog directly from its typed Store adapter.
-        readCatalog: async () => (await call('usage.catalog')) as UsageWorktreeCatalog,
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The private control peer returns the account owner's typed string array.
-        claudeProfileDirs: async () => (await call('usage.claudeProfileDirs')) as string[],
-        openCodeAccountDataDirs: async () => {
-          const dirs = await call('usage.openCodeAccountDataDirs')
-          return Array.isArray(dirs) ? dirs.filter((dir) => typeof dir === 'string') : []
-        },
-        telemetry: {
-          isEnabled: async () => (await call('usage.telemetry.enabled')) === true,
-          capture: async (totals) =>
-            (await call(
-              'usage.telemetry.captureDaily',
-              agentTokenUsageDailySchema.parse(totals)
-            )) === true
-        }
+      const { startDesktopBackendRuntimeHost } = await import('./backend-runtime-host')
+      runtimeHost = await startDesktopBackendRuntimeHost({
+        config,
+        control: control!,
+        abortSignal: abort.signal,
+        progress,
+        registerCleanup,
+        runQuitHandlers: () => host.runQuitHandlers()
       })
-      registerCleanup(() => usage!.stop())
-      await usage.ready
     }
   })
   abort.signal.throwIfAborted()
@@ -294,7 +229,7 @@ parent.on('message', (event) => {
     port?.close()
     return
   }
-  if (message?.type === 'client' && port && (usage || runtimeHost) && !stopping) {
+  if (message?.type === 'client' && port && runtimeHost && !stopping) {
     documents.admit(message, backendMessagePort(port), !!runtimeHost)
     return
   }

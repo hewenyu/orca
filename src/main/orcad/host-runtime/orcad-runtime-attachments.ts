@@ -1,11 +1,9 @@
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { BackendServiceCleanup } from '../../backend/service-composition'
 import type { Store } from '../../persistence/loading-store/store'
-import type { OrcadRelay } from '../orcad-relay'
 import type { AiVaultSearchSettings } from '../../../shared/ai-vault/search/ai-vault-search-settings'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
-import { installOrcadRelayAndAccount } from '../orcad-orca-account'
 import { installHostDaemonProviderRelayRoute } from '../../provider-relay/host-daemon-provider-relay-route'
 import { admitOrcadProviderRelaySpawn } from '../host-lifecycle/managed-stop/orcad-stop-terminal-admission'
 import { persistLocalQuitResumeRecords } from '../../runtime/terminal/stop/persist-local-quit-resume-records'
@@ -30,9 +28,8 @@ export async function attachOrcadRuntimeServices(args: {
   store: Store
   userDataPath: string
   registerCleanup: (cleanup: BackendServiceCleanup) => void
-  attachAccounts: () => void
-}): Promise<OrcadRelay> {
-  const { runtime, store, userDataPath, registerCleanup } = args
+}): Promise<void> {
+  const { runtime, store, registerCleanup } = args
   // Agent detection answers RPC before release reclaim, and must count Orca's copies then too.
   const { provideManagedAgentDetection } =
     await import('../../runtime/rpc/methods/host-management/managed-copy-detection')
@@ -47,7 +44,6 @@ export async function attachOrcadRuntimeServices(args: {
     await import('../../agent-hooks/runtime/agent-turn-worktree-activity')
   registerCleanup(installAgentTurnWorktreeActivity())
 
-  args.attachAccounts()
   // Desktop starts these with its window; without them Folder projects with a .git never upgrade here (#59360).
   const { setRepoRemoteClientNotifier } = await import('../../ipc/repos/repos-changed-notification')
   setRepoRemoteClientNotifier(runtime)
@@ -64,21 +60,6 @@ export async function attachOrcadRuntimeServices(args: {
   installHostPRCache(store, runtime)
   const { installOrcadEmulatorBridge } = await import('./orcad-emulator-bridge')
   installOrcadEmulatorBridge(runtime, registerCleanup)
-  const relay = await installOrcadRelayAndAccount(runtime, registerCleanup)
-  const { configureSharedCloudServices } = await import('../../backend/shared-runtime-construction')
-  configureSharedCloudServices(runtime, {
-    userDataPath,
-    isPackaged: getAppEnvironment().isPackaged(),
-    getSettings: () => store.getSettings()
-  })
-  // Agents here set Google up through a paired desktop's browser; their key and secret stay here.
-  const { installGoogleSetupHostWatch } = await import('../../google/google-setup-host-watch')
-  registerCleanup(installGoogleSetupHostWatch(runtime))
-  // A headless host dials its own paired servers; one removed by `orca environment rm` must stop.
-  const { watchRemovedRuntimeEnvironmentTransports } =
-    await import('../../ipc/runtime-environments/catalog/runtime-environment-removed-transports')
-  registerCleanup(watchRemovedRuntimeEnvironmentTransports(userDataPath))
-  return relay
 }
 
 /** Starts session search plus the rule and speech services paired clients read through this host. */
@@ -130,10 +111,9 @@ export async function publishOrcadRuntimeGraph(runtime: OrcaRuntimeService): Pro
 }
 
 export async function startOrcadManagedRuntimeReleases(runtime: OrcaRuntimeService): Promise<void> {
-  const { reclaimManagedRuntimeReleasesAtLaunch, startManagedRuntimeAutoUpdates } =
+  const { reclaimManagedRuntimeReleasesAtLaunch } =
     await import('../../runtime/rpc/methods/host-management/managed-runtime-install')
   reclaimManagedRuntimeReleasesAtLaunch(runtime)
-  startManagedRuntimeAutoUpdates()
 }
 
 export async function maintainOrcadOrchestrationDbAtQuit(

@@ -15,14 +15,6 @@ import {
   type StructuredAgentCommand,
   type StructuredAgentResolutionOperation
 } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
-// How a durable session record becomes a Codex process launch.
-//
-// Every input except the account is read back from the record the store already made durable,
-// not from the call that triggered spawn. A client that attaches twice must land in the same
-// working directory, and a resume must name the thread this session actually proved — never one
-// a caller asks for, which is how a resume becomes a fork wearing a resume's name. The account
-// follows the selection, as Claude chats do.
-
 import {
   agentSessionAccountHomesEqual,
   requireLegacyAgentSessionAccountHome,
@@ -38,7 +30,6 @@ export {
   type CodexPreparedLaunchAccount
 } from './codex-structured-launch-account'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
-import { moveCodexThreadIntoAccountHome } from '../../history/resume/codex-thread-account-move'
 import { agentSessionProviderHandleChainHead } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { resolveCodexCommandAsync } from '../../../codex-cli/command'
 import type { StructuredAgentLaunchPartResolver } from '../../../runtime/agent-session/launch/structured-agent-launch-composition'
@@ -63,7 +54,7 @@ import { readWindowsDiscoveryPath } from '../../../pty/environment/windows-app-p
 export type CodexStructuredLaunchPartDeps = {
   resolveLaunchArgs: () => Promise<string[]> | string[]
   savedSession: SavedProviderTurnReads
-  /** The selected account's home, prepared for this start in `launchDirectory`; null keeps the record's. */
+  /** The local CLI home for this start in `launchDirectory`. */
   prepareLaunchAccountHome?: (
     record: AgentSessionRecord,
     launchDirectory: string
@@ -157,7 +148,7 @@ export function withLaunchModel(
   return { ...settings, ...(options.model ? { model: options.model } : {}) }
 }
 
-/** Derive resume identity from the durable record and the account from the selection. */
+/** Resume by thread ID in the local CLI environment. */
 export function codexStructuredLaunchPart(
   deps: CodexStructuredLaunchPartDeps
 ): StructuredAgentLaunchPartResolver<CodexStructuredLaunch> {
@@ -205,6 +196,7 @@ export function codexStructuredLaunchPart(
     if (basis.start?.current() === false) {
       throw new Error('Codex launch superseded')
     }
+    // A changed CODEX_HOME still requires the old writer to release the thread. Codex owns its files.
     if (
       !kept &&
       !basis.start?.passive &&
@@ -218,11 +210,6 @@ export function codexStructuredLaunchPart(
       if (basis.start?.current() === false) {
         throw new Error('Codex launch superseded')
       }
-      await moveCodexThreadIntoAccountHome({
-        threadId: resumeThreadId,
-        fromHome: recordHome.path,
-        toHome: accountHome.path
-      })
     }
     const linkedSkills = await basis.linkedSkills()
     const developerInstructions = await basis.instructions(
