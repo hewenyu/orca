@@ -40,6 +40,8 @@ jobs:
       - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
       - { name: cargo-home, env: ORCA_KILN_CARGO_HOME }
       - { name: rustup-home, env: ORCA_KILN_RUSTUP_HOME }
+      - { name: electron-builder-cache, env: ELECTRON_BUILDER_CACHE }
+      - { name: node-runtime-cache, env: ORCA_NODE_RUNTIME_CACHE_DIR }
     steps:
       - name: 校验发布标签与版本号一致
         run: |
@@ -115,7 +117,14 @@ jobs:
           export APPLE_KEYCHAIN="$KILN_KEYCHAIN"
           export APPLE_KEYCHAIN_PROFILE=sunshine-notary
           unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD
-          pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dmg zip --arm64 --publish never
+          if ! ELECTRON_MIRROR="https://npmmirror.com/mirrors/electron/" \
+            ELECTRON_CUSTOM_DIR="{{ version }}" \
+            ELECTRON_BUILDER_BINARIES_MIRROR="https://npmmirror.com/mirrors/electron-builder-binaries/" \
+            pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dmg zip --arm64 --publish never; then
+            echo "[release] Mirror electron-builder attempt failed; retrying with upstream GitHub..." >&2
+            rm -rf dist
+            pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dmg zip --arm64 --publish never
+          fi
           node config/scripts/desktop-distribution/macos/finalize-mac-release-artifacts.mjs dist arm64
     outputs:
       dmg: dist/sunshine-macos-arm64.dmg
