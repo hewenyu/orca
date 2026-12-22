@@ -24,7 +24,6 @@ jobs:
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
       ORCA_BACKGROUND_LAUNCH: "1"
       NODE_OPTIONS: "--max-old-space-size=6144"
-      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
       RELEASE_TAG: ${{ github.ref_name }}
       ORCA_BUILD_COMMIT: ${{ github.sha }}
       npm_config_manage_package_manager_versions: "false"
@@ -64,6 +63,9 @@ jobs:
           rustc --version
       - name: 安装桌面端与 mobile-web 依赖
         run: |
+          if [ -d /Applications/Xcode.app/Contents/Developer ]; then
+            export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+          fi
           bash .github/scripts/install-desktop-dependencies.sh
           pnpm --dir mobile install --frozen-lockfile
       - name: 校验治理门禁、签名环境与 entitlements
@@ -76,6 +78,9 @@ jobs:
           pnpm run verify:macos-entitlements
       - name: 构建原生助手、桌面端与运行时资源
         run: |
+          if [ -d /Applications/Xcode.app/Contents/Developer ]; then
+            export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+          fi
           if ! cargo --version >/dev/null 2>&1; then
             export CARGO_HOME="$ORCA_KILN_CARGO_HOME"
             export RUSTUP_HOME="$ORCA_KILN_RUSTUP_HOME"
@@ -96,6 +101,9 @@ jobs:
           node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
       - name: 打包、正式签名、公证与完整性校验
         run: |
+          if [ -d /Applications/Xcode.app/Contents/Developer ]; then
+            export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+          fi
           if ! cargo --version >/dev/null 2>&1; then
             export CARGO_HOME="$ORCA_KILN_CARGO_HOME"
             export RUSTUP_HOME="$ORCA_KILN_RUSTUP_HOME"
