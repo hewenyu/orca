@@ -28,10 +28,23 @@ Additional isolation contracts:
 
 ## Build Commands
 
-- macOS local bundle: `pnpm run build:mac` (`orca-personal-macos-<arch>.dmg`, `Orca Personal.app`).
+- macOS local bundle: `pnpm run build:mac` (`orca-personal-macos-<arch>.dmg`, `orca-personal-macos-<arch>-mac.zip`, `Orca Personal.app`; uses local development signing or ad-hoc, never cloud release credentials).
+- macOS signed release (local or Kiln): `pnpm run build:mac:release` or `electron-builder --config config/electron-builder.config.cjs --mac dmg zip --arm64 --publish never` with `ORCA_MAC_RELEASE=1`.
 - Unpacked directory build: `pnpm run build:unpack`.
 - Windows installer: `pnpm run build:win` or `pnpm run build:win:arm64` (`orca-personal-windows-setup*.exe`).
 - Linux packages: `pnpm run build:linux` (`orca-personal-linux*.AppImage`, `orca-personal` `.deb` and `.rpm`).
+
+## Kiln CI and macOS Release Pipeline
+
+CI and macOS Apple Silicon (`darwin/arm64`) releases run on self-hosted Kiln CI (`.kiln/workflows/` + `.kiln/runtimes.lock`):
+
+- **Daily CI ([`.kiln/workflows/ci.yml`](../.kiln/workflows/ci.yml)):** Runs on `push` and `pull_request` targeting `personal` (no signing certificates). Installs locked `node`/`pnpm` runtimes, runs `check:governance`, entitlements/skills/localization checks, full typecheck (`typecheck:ci`), targeted core/release unit tests, and desktop/CLI/web build verification.
+- **macOS Release ([`.kiln/workflows/release.yml`](../.kiln/workflows/release.yml)):** Triggered only by `v*` tags (`refs/tags/v*`) using Kiln's account-level `macos-release` environment (`DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD`, `NOTARY_PASSWORD`, `APPLE_ID`) and repo-level `APPLE_TEAM_ID`. Never create a repo-level `macos-release` environment (it would shadow account-level credentials). Because Kiln jobs run with a fresh `HOME` and do not bundle Rust in `runtimes`, `release.yml` uses Runner-provided `cargo` when already working on `PATH` (`extraPath`) and otherwise bootstraps and caches minimal stable `rustup`/`cargo` in Kiln `toolcache` (`cargo-home`, `rustup-home`).
+- **Signing & Notarization Contract:**
+  - [`verify-macos-release-env.mjs`](../config/scripts/desktop-distribution/macos/verify-macos-release-env.mjs) accepts Kiln keychain mode (`CSC_KEYCHAIN` + `APPLE_KEYCHAIN` + `APPLE_KEYCHAIN_PROFILE` + `APPLE_TEAM_ID`, without `APPLE_ID` in step env) as well as legacy `CSC_LINK` + `APPLE_ID` and API-key modes.
+  - [`macos-signing-identity.cjs`](../config/scripts/desktop-distribution/macos/macos-signing-identity.cjs), [`electron-builder.config.cjs`](../config/electron-builder.config.cjs), [`build-computer-macos.mjs`](../config/scripts/native-build/macos/build-computer-macos.mjs), and [`build-mac-local.mjs`](../config/scripts/desktop-distribution/macos/build-mac-local.mjs) isolate local builds from inherited cloud release variables (`CSC_*`, `APPLE_*`, `KILN_KEYCHAIN`, `ORCA_MAC_RELEASE`; local builds only accept `ORCA_LOCAL_SIGN_IDENTITY` / `ORCA_LOCAL_SIGN_KEYCHAIN`). Release builds enforce `Developer ID Application` matching `APPLE_TEAM_ID` (rejecting explicit non-Developer-ID or wrong-team identities) and defer pre-pack helper signing only when `CSC_LINK` is imported later by `electron-builder` before `afterPack`.
+  - [`finalize-mac-release-artifacts.mjs`](../config/scripts/desktop-distribution/macos/finalize-mac-release-artifacts.mjs) verifies `Orca Personal.app` and nested helpers (`codesign`, `stapler`, `spctl`), signs/notarizes/staples `orca-personal-macos-arm64.dmg`, regenerates its `.blockmap`, stamps `minimumSystemVersion` onto `latest-mac.yml`, and verifies exact filenames, sizes, and SHA-512 hashes before Kiln Server publishes the 5 assets (`dmg`, `zip`, both `.blockmap`s, `latest-mac.yml`) to `hewenyu/orca` GitHub Release.
+- **Cutting a Release:** Bump `package.json` `version` on `personal`, push `personal`, then push matching tag `v<version>` (`git tag -a vX.Y.Z -m "Release vX.Y.Z" && git push origin vX.Y.Z`).
 
 ## Branch and Upstream Sync Contract
 

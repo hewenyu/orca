@@ -14,6 +14,7 @@ function readRootEntries(sha) {
 const REVIEWED_ROOT_ENTRIES = new Set([
   '.claude',
   '.coderabbit.yaml',
+  '.kiln',
   '.mcp.json',
   'cloud',
   'opencode.json',

@@ -1,0 +1,59 @@
+# personal 分支推送与同仓库 PR 的日常 CI（不使用开发者证书）。
+name: ci
+on:
+  push:
+    branches: [personal]
+  pull_request:
+    branches: [personal]
+  workflow_dispatch: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: darwin/arm64
+    runtimes: [node, pnpm]
+    inputs: ["**"]
+    network: true
+    resources: { cpu: 6, memory: 10Gi }
+    timeout-minutes: 90
+    env:
+      ORCA_BACKGROUND_LAUNCH: "1"
+      NODE_OPTIONS: "--max-old-space-size=6144"
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+      npm_config_manage_package_manager_versions: "false"
+    toolcache:
+      - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
+    steps:
+      - name: 安装桌面端依赖与受管工具
+        run: |
+          bash .github/scripts/install-desktop-dependencies.sh
+      - name: 仓库治理、规范与资源校验
+        run: |
+          pnpm run check:governance
+          pnpm run check:readme-local-links
+          pnpm run verify:macos-entitlements
+          pnpm run verify:bundled-skill-guides
+          pnpm run verify:skill-bundle-manifest
+          pnpm run verify:plugin-authoring-skill-references
+          pnpm run verify:localization-catalog
+      - name: 全项目类型检查
+        run: |
+          pnpm run typecheck:ci --bun-concurrency=2 --bun-threads=2
+      - name: 核心单元测试
+        run: |
+          pnpm exec vitest run --config config/vitest.config.ts --no-cache --maxWorkers=2 \
+            src/shared/personal/ \
+            src/main/personal/ \
+            src/main/runtime/rpc/methods/orchestration/messaging/two-layer-mail-guard.test.ts \
+            src/main/runtime/rpc/methods/orchestration/messaging/two-layer-bypass-surfaces.test.ts \
+            src/renderer/src/store/slices/orca-profiles/orca-profile-auth-status-reads.performance.test.ts \
+            config/scripts/desktop-distribution/macos/macos-release-signing.test.mjs
+      - name: CLI 与桌面端构建验证
+        run: |
+          pnpm run build:cli
+          pnpm run build:electron-vite
+          pnpm run verify:built-skills-cli
+          pnpm run build:web-from-renderer:manifest

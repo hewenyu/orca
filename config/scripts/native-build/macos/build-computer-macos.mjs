@@ -6,6 +6,12 @@ import { MACOS_DEPLOYMENT_TARGET } from '../posix/build-provider-exec.mjs'
 
 const require = createRequire(import.meta.url)
 const personalBrand = require('../../../../src/shared/app-lifecycle/identity/personal-brand.json')
+const {
+  buildMacCodesignArgs,
+  resolveMacKeychainPath,
+  resolveMacSigningIdentity,
+  resolveMacTeamId
+} = require('../../desktop-distribution/macos/macos-signing-identity.cjs')
 
 const repoRoot = path.resolve(import.meta.dirname, '../../../..')
 const packagePath = path.join(repoRoot, 'native', 'computer-use-macos')
@@ -21,17 +27,51 @@ const entitlementsPath = path.join(
 )
 const bundleId = process.env.ORCA_COMPUTER_MACOS_BUNDLE_ID ?? `${personalBrand.appId}.computer-use`
 const displayName = `${personalBrand.productName} Computer Use`
-const signingIdentity = resolveSigningIdentity()
 const universalTriples = ['arm64-apple-macosx', 'x86_64-apple-macosx']
 
-if (process.platform !== 'darwin') {
-  process.exit(0)
+export function resolveComputerHelperSigningPlan(
+  env = process.env,
+  { targetPath = appPath, securityOutput = null } = {}
+) {
+  const isMacRelease = env.ORCA_MAC_RELEASE === '1'
+  const keychainFile = resolveMacKeychainPath(null, env, { isMacRelease })
+  const expectedTeamId = isMacRelease ? resolveMacTeamId(env) : ''
+  const explicitIdentity = isMacRelease
+    ? (env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ?? env.CSC_NAME ?? '')
+    : (env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ?? env.ORCA_LOCAL_SIGN_IDENTITY ?? '')
+  const hasCscLink = Boolean(env.CSC_LINK?.trim())
+  const identity = resolveMacSigningIdentity({
+    explicitIdentity,
+    keychainFile,
+    isMacRelease,
+    expectedTeamId,
+    allowDeferredCscLink: true,
+    hasCscLink,
+    securityOutput
+  })
+  const deferredToAfterPack = isMacRelease && identity === '-'
+  const signAsRelease = isMacRelease && !deferredToAfterPack
+  const args = buildMacCodesignArgs({
+    identity,
+    targetPath,
+    isMacRelease: signAsRelease,
+    keychainFile,
+    entitlements: signAsRelease ? entitlementsPath : null,
+    deep: true
+  })
+  return { identity, keychainFile, isMacRelease, deferredToAfterPack, args }
 }
 
-assertPackageMatchesDeploymentTarget()
-buildUniversalBinary()
-chmodSync(binaryPath, 0o755)
-createHelperApp()
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
+  if (process.platform !== 'darwin') {
+    process.exit(0)
+  }
+  const signingPlan = resolveComputerHelperSigningPlan(process.env)
+  assertPackageMatchesDeploymentTarget()
+  buildUniversalBinary()
+  chmodSync(binaryPath, 0o755)
+  createHelperApp(signingPlan)
+}
 
 // Why: the binary's minos comes from Package.swift and the plist floor from
 // MACOS_DEPLOYMENT_TARGET; if they drift, Launch Services rejects the helper (#20418).
@@ -69,7 +109,7 @@ function buildUniversalBinary() {
   run('strip', ['-x', binaryPath])
 }
 
-function createHelperApp() {
+function createHelperApp(signingPlan) {
   rmSync(appPath, { recursive: true, force: true })
   mkdirSync(path.dirname(appExecutablePath), { recursive: true })
   mkdirSync(path.join(appPath, 'Contents', 'Resources'), { recursive: true })
@@ -77,43 +117,13 @@ function createHelperApp() {
   copyFileSync(path.join(repoRoot, 'resources', 'build', 'icon.icns'), appIconPath)
   chmodSync(appExecutablePath, 0o755)
   writeFileSync(path.join(appPath, 'Contents', 'Info.plist'), infoPlist(), 'utf8')
-  const signer = spawnSync('codesign', codesignArgs(signingIdentity, appPath), { stdio: 'inherit' })
+  const signer = spawnSync('codesign', signingPlan.args, { stdio: 'inherit' })
   if (signer.signal) {
     process.kill(process.pid, signer.signal)
   }
   if (signer.status !== 0) {
     process.exit(signer.status ?? 1)
   }
-}
-
-function codesignArgs(identity, targetPath) {
-  const args = ['--force', '--deep', '--sign', identity]
-  if (process.env.ORCA_MAC_RELEASE === '1' && identity !== '-') {
-    args.push('--options', 'runtime', '--timestamp', '--entitlements', entitlementsPath)
-  }
-  args.push(targetPath)
-  return args
-}
-
-function resolveSigningIdentity() {
-  const explicitIdentity = process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ?? process.env.CSC_NAME
-  if (explicitIdentity) {
-    return explicitIdentity
-  }
-  const identities = spawnSync('security', ['find-identity', '-v', '-p', 'codesigning'], {
-    encoding: 'utf8'
-  })
-  if (identities.status !== 0 || !identities.stdout) {
-    return '-'
-  }
-  const developmentMatch = identities.stdout.match(/"([^"]*Apple Development:[^"]+)"/)
-  if (process.env.ORCA_MAC_RELEASE !== '1' && developmentMatch) {
-    return developmentMatch[1]
-  }
-  const releaseMatch =
-    identities.stdout.match(/"([^"]*Developer ID Application:[^"]+)"/) ??
-    identities.stdout.match(/"([^"]*Apple Distribution:[^"]+)"/)
-  return releaseMatch?.[1] ?? developmentMatch?.[1] ?? '-'
 }
 
 function run(command, args) {

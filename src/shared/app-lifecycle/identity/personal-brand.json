@@ -11,6 +11,7 @@
   "windowsSetupArtifactName": "orca-personal-windows-setup.${ext}",
   "windowsArm64SetupArtifactName": "orca-personal-windows-setup-arm64.${ext}",
   "macDmgArtifactName": "orca-personal-macos-${arch}.${ext}",
+  "macZipArtifactName": "orca-personal-macos-${arch}-mac.${ext}",
   "linuxExecutableName": "orca-personal",
   "linuxPackageName": "orca-personal",
   "cliCommandName": "orca-personal",

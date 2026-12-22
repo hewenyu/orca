@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
@@ -14,10 +14,21 @@ function readmeFiles() {
   return ['README.md']
 }
 
+function isGitWorkTree(root) {
+  const result = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], {
+    cwd: root,
+    encoding: 'utf8'
+  })
+  return result.status === 0 && result.stdout.trim() === 'true'
+}
+
 // Bound ls-files to referenced pathspecs; full-tree output overflows the child buffer.
 function trackedFiles(root, candidates) {
   if (candidates.length === 0) {
     return new Set()
+  }
+  if (!isGitWorkTree(root)) {
+    return new Set(candidates.filter((candidate) => existsSync(path.join(root, candidate))))
   }
   const stdout = execFileSync(
     'git',

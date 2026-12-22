@@ -153,6 +153,12 @@ const {
   thinMacFatResourceBinaries
 } = require('./scripts/desktop-distribution/macos/thin-macos-fat-binaries.cjs')
 const { generateNodeCompileCache } = require('./scripts/generate-node-compile-cache.cjs')
+const {
+  buildMacCodesignArgs,
+  resolveMacKeychainPath,
+  resolveMacSigningIdentity,
+  resolveMacTeamId
+} = require('./scripts/desktop-distribution/macos/macos-signing-identity.cjs')
 const personalBrand = require('../src/shared/app-lifecycle/identity/personal-brand.json')
 
 // Opt-in Authenticode publisher list for signed fork releases; empty by default so self-built packages are not rejected.
@@ -351,7 +357,7 @@ const macUsageDescriptions = {
   NSBonjourServices: ['_http._tcp', '_https._tcp'],
   ...MACOS_FOLDER_USAGE_DESCRIPTIONS
 }
-const ORCA_MAC_TEAM_ID = (process.env.ORCA_MAC_TEAM_ID ?? '').trim()
+const ORCA_MAC_TEAM_ID = resolveMacTeamId(process.env)
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
@@ -403,7 +409,7 @@ module.exports = {
     // Local build logs and rollback copies are never application resources.
     '!notes{,/**/*}',
     // Local tooling directories are not runtime inputs and may contain symlink loops.
-    '!{.claude,.grok,.agents,.codex}{,/**/*}',
+    '!{.claude,.grok,.agents,.codex,.kiln}{,/**/*}',
     '!Casks{,/**/*}',
     '!{AGENTS.md,CLAUDE.md,DEVELOPING.md,bundle-size-progress.md,ORCHESTRATION_IMPLEMENTATION_CHECKLIST.md,ORCHESTRATION_STRUCTURED_OUTPUT_DESIGN.md}',
     '!out/**/*.test.js',
@@ -998,6 +1004,7 @@ module.exports = {
     // Set for ONNX Runtime (#22690, #39135), now gone; transcribe-cpp needs 11.0, Electron 12.0. Kept until
     // Kelvin decides. The update-manifest gate reads this from Info.plist.
     minimumSystemVersion: '13.4',
+    artifactName: personalBrand.macZipArtifactName,
     icon: 'resources/build/icon.icns',
     entitlements: 'resources/build/entitlements.mac.plist',
     entitlementsInherit: 'resources/build/entitlements.mac.plist',
@@ -1086,7 +1093,8 @@ module.exports = {
   dmg: {
     artifactName: personalBrand.macDmgArtifactName,
     // LZFSE (macOS 10.11+, app requires 13.4+) is smaller and faster to mount than UDZO.
-    format: 'ULFO'
+    format: 'ULFO',
+    sign: isMacRelease
   },
   linux: {
     // No document MIME types: registering a handler for a subtype no other app claims (like text/markdown on stock GNOME)
@@ -1258,20 +1266,35 @@ async function signMacComputerUseHelper(helperAppPath, packager) {
     return
   }
   const codeSigningInfo =
-    isMacRelease && process.env.CSC_LINK && packager?.codeSigningInfo?.value
-      ? await packager.codeSigningInfo.value
-      : null
-  const identity =
-    process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ??
-    process.env.CSC_NAME ??
-    findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
-    (isMacRelease ? null : '-')
-  if (!identity) {
-    throw new Error('Missing signing identity for Orca Computer Use helper app')
-  }
+    isMacRelease && packager?.codeSigningInfo?.value ? await packager.codeSigningInfo.value : null
+  const keychainFile = resolveMacKeychainPath(codeSigningInfo?.keychainFile, process.env, {
+    isMacRelease
+  })
+  const explicitIdentity = isMacRelease
+    ? (process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ?? process.env.CSC_NAME ?? '')
+    : (process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ?? process.env.ORCA_LOCAL_SIGN_IDENTITY ?? '')
+  const identity = resolveMacSigningIdentity({
+    explicitIdentity,
+    keychainFile,
+    isMacRelease,
+    expectedTeamId: isMacRelease ? ORCA_MAC_TEAM_ID : ''
+  })
   // Why: TCC grants attach to this nested app's code identity. Sign it before
-  // the outer Orca.app is sealed so production builds preserve that identity.
-  execFileSync('codesign', codesignArgs(identity, helperAppPath), { stdio: 'inherit' })
+  // the outer app bundle is sealed so production builds preserve that identity.
+  execFileSync(
+    'codesign',
+    buildMacCodesignArgs({
+      identity,
+      targetPath: helperAppPath,
+      isMacRelease,
+      keychainFile,
+      entitlements: isMacRelease
+        ? resolve(__dirname, '../resources/build/entitlements.computer-use.mac.plist')
+        : null,
+      deep: true
+    }),
+    { stdio: 'inherit' }
+  )
   execFileSync('codesign', ['--verify', '--deep', '--strict', helperAppPath], {
     stdio: 'inherit'
   })
@@ -1319,62 +1342,31 @@ async function signMacStandaloneHelper(helperPath, helperName, packager, entitle
     return
   }
   const codeSigningInfo =
-    isMacRelease && process.env.CSC_LINK && packager?.codeSigningInfo?.value
-      ? await packager.codeSigningInfo.value
-      : null
-  const identity =
-    process.env.CSC_NAME ??
-    findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
-    (isMacRelease ? null : '-')
-  if (!identity) {
-    throw new Error(`Missing signing identity for ${helperName} helper`)
-  }
+    isMacRelease && packager?.codeSigningInfo?.value ? await packager.codeSigningInfo.value : null
+  const keychainFile = resolveMacKeychainPath(codeSigningInfo?.keychainFile, process.env, {
+    isMacRelease
+  })
+  const explicitIdentity = isMacRelease
+    ? (process.env.CSC_NAME ?? '')
+    : (process.env.ORCA_LOCAL_SIGN_IDENTITY ?? '')
+  const identity = resolveMacSigningIdentity({
+    explicitIdentity,
+    keychainFile,
+    isMacRelease,
+    expectedTeamId: isMacRelease ? ORCA_MAC_TEAM_ID : ''
+  })
   // Why: nested executables must be signed before the outer app bundle is sealed.
-  const args = ['--force', '--sign', identity]
-  if (isMacRelease) {
-    args.push('--options', 'runtime', '--timestamp')
-  }
-  if (entitlements) {
-    args.push('--entitlements', entitlements)
-  }
-  args.push(helperPath)
-  execFileSync('codesign', args, { stdio: 'inherit' })
+  execFileSync(
+    'codesign',
+    buildMacCodesignArgs({
+      identity,
+      targetPath: helperPath,
+      isMacRelease,
+      keychainFile,
+      entitlements: entitlements ?? null,
+      deep: false
+    }),
+    { stdio: 'inherit' }
+  )
   execFileSync('codesign', ['--verify', '--strict', helperPath], { stdio: 'inherit' })
-}
-
-function codesignArgs(identity, targetPath) {
-  const args = ['--force', '--deep', '--sign', identity]
-  if (isMacRelease) {
-    args.push(
-      '--options',
-      'runtime',
-      '--timestamp',
-      '--entitlements',
-      resolve(__dirname, '../resources/build/entitlements.computer-use.mac.plist')
-    )
-  }
-  args.push(targetPath)
-  return args
-}
-
-function findInstalledMacSigningIdentity(keychainFile) {
-  try {
-    const output = execFileSync(
-      'security',
-      ['find-identity', '-v', '-p', 'codesigning', ...(keychainFile ? [keychainFile] : [])],
-      {
-        encoding: 'utf8'
-      }
-    )
-    const releaseMatch =
-      output.match(/"([^"]*Developer ID Application:[^"]+)"/) ??
-      output.match(/"([^"]*Apple Distribution:[^"]+)"/)
-    if (releaseMatch?.[1]) {
-      return releaseMatch[1]
-    }
-    if (!isMacRelease) {
-      return output.match(/"([^"]*Apple Development:[^"]+)"/)?.[1] ?? null
-    }
-  } catch {}
-  return null
 }
