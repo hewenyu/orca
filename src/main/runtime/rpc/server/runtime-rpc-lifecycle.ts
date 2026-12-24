@@ -20,7 +20,7 @@ import type { E2EEKeypair } from './pairing/e2ee-keypair'
 import { UnpairedDeviceAuthThrottle } from '../mobile/unpaired-device-auth-throttle'
 import { MobileSocketWiring } from '../mobile/mobile-socket-wiring'
 import { createServeNetworkSourceGuard } from './serve-network-source-policy'
-import { RuntimeRpcWebSocketDispatch } from './runtime-rpc-websocket-dispatch'
+import { RuntimeRpcDesktopDispatch } from './runtime-rpc-desktop-dispatch'
 import {
   formatWsEndpoint,
   WS_BIND_HOST_ALL_INTERFACES,
@@ -41,7 +41,7 @@ import {
   publishHostDescriptor
 } from '../../hosts/platform-probe/host-descriptor'
 
-export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
+export class RuntimeRpcLifecycle extends RuntimeRpcDesktopDispatch {
   async start(): Promise<void> {
     if (this.activeTransports.length > 0) {
       return
@@ -191,6 +191,9 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
       host: options.host,
       port: options.port,
       staticRoot: this.webClientRoot,
+      ...(process.env.SUNSHINE_LOCAL_DESKTOP === '1'
+        ? { localDesktop: { token: this.authToken, connect: (ws) => this.connectDesktop(ws) } }
+        : {}),
       ...this.webSocketSourceGuardOption(),
       ...(options.fallbackPort !== undefined ? { fallbackPort: options.fallbackPort } : {}),
       ...(options.preferPinnedPort ? { preferPinnedPort: true } : {}),

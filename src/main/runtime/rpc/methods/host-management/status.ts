@@ -36,6 +36,9 @@ export const STATUS_METHODS = [
       const hostDescriptor = getPublishedHostDescriptor(runtime.getRuntimeId())
       return {
         ...runtime.getStatus(),
+        ...(context.caller?.kind === 'desktop' && context.callerScope?.kind === 'owner'
+          ? { pid: process.pid }
+          : {}),
         ...receiptStatus(context),
         ...(hostDescriptor ? { hostDescriptor } : {}),
         ...(hostMachine ? { hostMachine } : {}),

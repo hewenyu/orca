@@ -81,6 +81,8 @@ export type PairingRpcContext = {
 
 // Only the host owner's local transport provides pairing administration.
 export type PairingAdminRpcContext = {
+  observeDevices?: (callback: () => void) => () => void
+  listenerHost?: string
   create(
     params: PairingCreateOfferParams,
     createdByDeviceId?: string,

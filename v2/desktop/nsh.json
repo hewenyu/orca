@@ -1,0 +1,13 @@
+{
+  "name": "Sunshine",
+  "id": "com.hewenyu.sunshine",
+  "version": "0.2.0",
+  "build": 1,
+  "capabilities": {
+    "homeDir": true,
+    "statusBar": true,
+    "network": { "http": [{ "host": "127.0.0.1", "paths": ["/local-ws"] }] },
+    "process": { "execute": ["sunshine-headless-daemon"] },
+    "fs": { "read": ["${homeDir}/.sunshine-v2"] }
+  }
+}

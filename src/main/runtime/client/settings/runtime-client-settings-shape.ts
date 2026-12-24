@@ -207,6 +207,7 @@ export type RuntimeHostDisplayLabelOverrides = Partial<
 
 export type RuntimeClientSettingsUpdate = Pick<
   Partial<GlobalSettings>,
+  | 'personalAgentSlots'
   | 'agentStatusHooksEnabled'
   | 'claudeSubagentNavigationEnabled'
   | 'botsEnabled'

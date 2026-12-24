@@ -32,6 +32,12 @@ The compatibility launcher and CLI target Node 18 and hand off to bundled Node 2
 
 Install `mobile/` dependencies (`pnpm -C mobile install --frozen-lockfile`) before building release bundles (`pnpm run build:mobile-web` / `pnpm run build:release`) or running full lint jobs that scan `mobile/`.
 
+### NSH desktop integration (Linux)
+
+Use Node 24, Rust, GTK 4, WebKitGTK 6 and NSH 0.6.1. From the repository root, run `pnpm build:mobile-web && pnpm build:orcad` after both frozen installs. Run `ORCA_BACKGROUND_LAUNCH=1 node --import tsx v2/scripts/verify-local.mjs` for a temporary-profile RPC and PTY check.
+
+For a native connection check, put `$PWD/v2/bin` on PATH, then run `nsh check v2/desktop`, `nsh build v2/desktop` and `ORCA_BACKGROUND_LAUNCH=1 xvfb-run -a nsh test --target linux v2/desktop`. Use an isolated HOME for tests. The TSX client connects through `~/.sunshine-v2/orca-runtime.json` or starts `sunshine-headless-daemon` when disconnected. For LAN or Tailscale pairing, start `sunshine-headless-daemon --lan` manually before the app. The desktop route still requires IPv4 loopback. The connection screen exercises the runtime and agent feed. The existing desktop remains the workbench.
+
 ## Dev Profiles and Parallel Instances
 
 Always pass `ORCA_BACKGROUND_LAUNCH=1` for agent-launched dev runs and tests so windows never steal desktop focus.

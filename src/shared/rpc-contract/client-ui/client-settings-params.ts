@@ -116,10 +116,18 @@ const HostNotificationSettingsUpdate = lazyZodSchema(() =>
     .strict()
 )
 
+import { AgentSlotSchema, normalizeAgentSlots } from '../../personal/agent-slots'
+
 export const SettingsUpdate = lazyZodSchema(() =>
   z
     .object({
       ...HOST_OWNED_SETTING_UPDATE_SHAPE,
+      personalAgentSlots: z
+        .array(AgentSlotSchema)
+        .min(1)
+        .max(64)
+        .transform((slots) => normalizeAgentSlots(slots))
+        .optional(),
       machineName: z.string().trim().max(MACHINE_NAME_MAX_LENGTH).optional(),
       worktreeVisibilityDefaults: WorktreeVisibilityDefaultsUpdate.optional(),
       defaultTuiAgent: z

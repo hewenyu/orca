@@ -1,3 +1,4 @@
+import { installHostTranslator } from './host-translator'
 import { getSystemLanguageDetection } from './system-language'
 import type { i18n as I18nInstance } from 'i18next'
 
@@ -39,6 +40,7 @@ const orcaI18n = createOrcaI18n({
 
 export const mainI18n: I18nInstance = orcaI18n.i18n
 export const translateMain = orcaI18n.translate
+installHostTranslator(translateMain)
 export const setMainPluginLanguagePacks = orcaI18n.setPluginLanguagePacks
 
 export function getMainSystemLocale(): string {

@@ -37,10 +37,19 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
     return createOwnerPairingAdminContext({
       server: this,
       listDevices: () => this.listPairingDevices(),
-      revokeDevice: (deviceId) => this.revokePairingDevice(deviceId),
+      revokeDevice: (deviceId) => {
+        const result = this.revokePairingDevice(deviceId)
+        if (result.status === 'revoked') {
+          this.notifyDeviceListeners()
+        }
+        return result
+      },
       setOriginClientInstance: (deviceId, id) =>
         this.deviceRegistry?.setOriginClientInstance(deviceId, id),
-      onOfferCreated: (notification) => this.emitDesktopPairingNotification(notification)
+      onOfferCreated: (notification) => {
+        this.emitDesktopPairingNotification(notification)
+        this.notifyDeviceListeners()
+      }
     })
   }
 

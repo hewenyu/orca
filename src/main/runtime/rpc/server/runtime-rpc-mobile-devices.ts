@@ -83,7 +83,7 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
     if (!change?.labelOnly) {
       this.queueRelayPhonesChanged()
     }
-    this.onPairedDevicesChanged?.()
+    super.announcePairedDevicesChanged(change)
   }
 
   // Deferred until the registry has taken the saved list.

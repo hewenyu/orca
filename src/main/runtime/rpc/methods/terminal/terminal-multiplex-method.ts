@@ -37,6 +37,9 @@ export const TERMINAL_MULTIPLEX_METHODS = [
       },
       emit
     ) => {
+      if (signal?.aborted) {
+        return
+      }
       if (!sendBinary || !registerBinaryStreamHandler || !connectionId) {
         throw new Error('binary_terminal_stream_required')
       }
@@ -90,6 +93,10 @@ export const TERMINAL_MULTIPLEX_METHODS = [
         state.closeMultiplex,
         connectionId
       )
+      if (signal?.aborted) {
+        runtime.cleanupSubscription(`terminal-multiplex:${connectionId}`)
+        return
+      }
       emit({ type: 'ready' })
       await multiplexClosed
     }

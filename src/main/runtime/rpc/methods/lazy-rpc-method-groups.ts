@@ -292,7 +292,10 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     async () => (await import('./window-ownership/window-ownership')).WINDOW_OWNERSHIP_METHODS
   ),
   group(
-    ['ui.', 'settings.'],
-    async () => (await import('./client-state/client-ui')).CLIENT_UI_METHODS
+    ['ui.', 'settings.', 'agentStatus.', 'personal.'],
+    async () => (await import('./client-state/client-ui')).CLIENT_UI_METHODS,
+    {
+      streamingNames: ['personal.subscribeRepoState', 'settings.subscribe', 'agentStatus.subscribe']
+    }
   )
 ]

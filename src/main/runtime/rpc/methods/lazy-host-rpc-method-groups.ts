@@ -2,6 +2,21 @@ import { prefixRpcMethodGroup, type LazyRpcMethodGroup } from '../lazy-rpc-metho
 
 export const LAZY_HOST_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   prefixRpcMethodGroup(
+    [
+      'keybindings.',
+      'developerPermissions.',
+      'cli.',
+      'localhostWorktreeLabels.',
+      'shell.',
+      'catalog.'
+    ],
+    async () => (await import('./client-state/local-host')).LOCAL_HOST_METHODS,
+    {
+      exactNames: ['session.get', 'pairing.listNetworkInterfaces', 'pairing.subscribe'],
+      streamingNames: ['catalog.subscribe', 'pairing.subscribe']
+    }
+  ),
+  prefixRpcMethodGroup(
     [],
     async () => (await import('./host-management/desktop-window')).DESKTOP_WINDOW_METHODS,
     { exactNames: ['desktop.openWindowInBackground', 'desktop.openMobilePairing'] }
