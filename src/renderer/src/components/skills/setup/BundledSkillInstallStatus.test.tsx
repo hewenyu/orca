@@ -70,3 +70,57 @@ it('keeps the backup path when a successful replace hides the duplicate Installe
   expect(screen.getByText(backup)).toBeTruthy()
   expect(screen.queryByText('Updated')).toBeNull()
 })
+
+it('keeps Needs attention after a successful restore that still leaves an old copy', () => {
+  const result: BundledSkillInstallResult = {
+    scope: 'global',
+    skills: [
+      {
+        name: 'sunshine-orchestration',
+        status: 'ran',
+        ops: [
+          {
+            path: '/Users/sam/.agents/skills/sunshine-orchestration',
+            kind: 'restore',
+            status: 'done'
+          }
+        ]
+      }
+    ]
+  }
+  const install = doneInstall(result)
+  expect(install.state.summary.ok).toBe(true)
+  expect(install.state.summary.skills[0]?.text).toBe('Needs attention')
+  render(<BundledSkillInstallStatus install={install} hideSuccessfulResultLine />)
+  expect(screen.getByText('Needs attention')).toBeTruthy()
+})
+
+it('keeps the skipped location when a write succeeds and an edited agent copy is left', () => {
+  const result: BundledSkillInstallResult = {
+    scope: 'global',
+    skills: [
+      {
+        name: 'sunshine-orchestration',
+        status: 'ran',
+        ops: [
+          {
+            path: '/Users/sam/.agents/skills/sunshine-orchestration',
+            kind: 'write',
+            status: 'done'
+          },
+          {
+            path: '/Users/sam/.claude/skills/sunshine-orchestration',
+            kind: 'leave',
+            status: 'done',
+            reason: 'edited'
+          }
+        ]
+      }
+    ]
+  }
+  const install = doneInstall(result)
+  expect(install.state.summary.ok).toBe(true)
+  expect(install.state.summary.leftAloneCount).toBe(1)
+  render(<BundledSkillInstallStatus install={install} hideSuccessfulResultLine />)
+  expect(screen.getByText(/Update skipped/)).toBeTruthy()
+})

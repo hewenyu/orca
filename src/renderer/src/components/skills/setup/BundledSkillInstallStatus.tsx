@@ -66,7 +66,9 @@ export function BundledSkillInstallStatus(props: {
     !problem &&
     !previewAttention &&
     state.kind === 'done' &&
-    state.summary.ok
+    state.summary.ok &&
+    state.summary.leftAloneCount === 0 &&
+    !state.summary.skills.some((skill) => skill.text === 'Needs attention')
   if (hideSuccessLine && refusals.length === 0 && backupPaths.length === 0) {
     return null
   }
