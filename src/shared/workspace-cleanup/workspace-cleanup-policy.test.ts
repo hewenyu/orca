@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { PERSONAL_PHASE1_SURFACES } from '../personal/phase1-surface-policy'
 import {
   getDefaultWorkspaceCleanupRules,
   normalizeRepoWorkspaceCleanupPolicy,
@@ -10,7 +11,7 @@ import {
 describe('workspace cleanup policy defaults and normalization', () => {
   it('defaults keepWhen to uncommitted and inactive.action to delete while keeping general rules off', () => {
     expect(getDefaultWorkspaceCleanupRules()).toEqual({
-      botWorkspaces: { enabled: true },
+      botWorkspaces: { enabled: PERSONAL_PHASE1_SURFACES.bots },
       merged: { enabled: false },
       unchanged: { enabled: false, afterDays: 1 },
       inactive: { enabled: false, afterDays: 30, action: 'delete' },

@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import {
+  embeddedBrowserDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
 import { buildCmdJBrowserNavigationAction } from '@/components/cmd-j/browser-navigation-action'
 import { getWorkspaceFilePreviewPlan } from '@/lib/browser/documents/file-preview'
 import { useAppStore } from '@/store'
@@ -79,6 +83,23 @@ describe('tab create entry file:// classification', () => {
 
   it('passes #fragment through to the local browser-tab preview plan', () => {
     const state = useAppStore.getState()
+    if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+      expect(
+        getWorkspaceFilePreviewPlan(
+          state,
+          'local-wt',
+          '/tmp/example.pdf',
+          true,
+          undefined,
+          '#page=2'
+        )
+      ).toEqual({
+        status: 'unsupported',
+        reason: 'no-channel',
+        message: embeddedBrowserDisabledMessage()
+      })
+      return
+    }
     expect(
       getWorkspaceFilePreviewPlan(state, 'local-wt', '/tmp/example.pdf', true, undefined, '#page=2')
     ).toEqual({
@@ -126,14 +147,25 @@ describe('tab create entry file:// classification', () => {
   })
 
   it('keeps http(s) URLs and bare absolute paths unchanged', () => {
-    expect(classifyTabEntryQuery('https://example.com/docs', EMPTY_FILES)).toEqual({
-      kind: 'explicit-url',
-      url: 'https://example.com/docs'
-    })
-    expect(classifyTabEntryQuery('http://localhost:3000/app', EMPTY_FILES)).toEqual({
-      kind: 'explicit-url',
-      url: 'http://localhost:3000/app'
-    })
+    if (PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+      expect(classifyTabEntryQuery('https://example.com/docs', EMPTY_FILES)).toEqual({
+        kind: 'explicit-url',
+        url: 'https://example.com/docs'
+      })
+      expect(classifyTabEntryQuery('http://localhost:3000/app', EMPTY_FILES)).toEqual({
+        kind: 'explicit-url',
+        url: 'http://localhost:3000/app'
+      })
+    } else {
+      expect(classifyTabEntryQuery('https://example.com/docs', EMPTY_FILES)).toEqual({
+        kind: 'blocked',
+        message: embeddedBrowserDisabledMessage()
+      })
+      expect(classifyTabEntryQuery('http://localhost:3000/app', EMPTY_FILES)).toEqual({
+        kind: 'blocked',
+        message: embeddedBrowserDisabledMessage()
+      })
+    }
     expect(
       classifyTabEntryQuery('/tmp/example.pdf', EMPTY_FILES, {
         allowAbsolutePaths: true,

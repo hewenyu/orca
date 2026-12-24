@@ -8,6 +8,10 @@ import {
   isPrivateIpv4
 } from '../../../../../shared/browser/navigation/http-default-local-host'
 import { parseLocalFileUrl } from '../../../../../shared/file-links/html-file-url'
+import {
+  embeddedBrowserDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
 
 const HOST_FILE_EXTENSIONS = new Set([
   'css',
@@ -58,9 +62,12 @@ function invalidUrl(t: Translate = translate): { kind: 'blocked'; message: strin
 function parseHttpUrl(query: string, t?: Translate): ExplicitUrlClassification {
   try {
     const url = new URL(query)
-    return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname
-      ? { kind: 'explicit-url', url: url.href }
-      : invalidUrl(t)
+    if ((url.protocol === 'http:' || url.protocol === 'https:') && url.hostname) {
+      return PERSONAL_PHASE1_SURFACES.embeddedBrowser
+        ? { kind: 'explicit-url', url: url.href }
+        : { kind: 'blocked', message: embeddedBrowserDisabledMessage() }
+    }
+    return invalidUrl(t)
   } catch {
     return invalidUrl(t)
   }

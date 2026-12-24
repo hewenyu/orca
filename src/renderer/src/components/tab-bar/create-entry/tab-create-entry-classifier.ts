@@ -194,8 +194,7 @@ export function getTabEntryOptions(
     }
   }
 
-  const explicitUrl =
-    browserEnabled || /^file:\/\//i.test(trimmed) ? classifyExplicitUrl(trimmed, t) : null
+  const explicitUrl = classifyExplicitUrl(trimmed, t)
   if (explicitUrl) {
     return explicitUrl.kind === 'blocked'
       ? [blockedOption('invalid-url', explicitUrl.message)]

@@ -124,14 +124,14 @@ export function SlotModelPicker({
     harness,
     trimmedValue || undefined
   )
-  const [explicitCustomFor, setExplicitCustomFor] = useState<PersonalHarnessId | null>(null)
-  const [customDraftState, setCustomDraftState] = useState<{
-    harness: PersonalHarnessId
-    value: string
-  } | null>(null)
-
-  const explicitCustom = explicitCustomFor === harness
-  const customDraft = customDraftState?.harness === harness ? customDraftState.value : null
+  const [prevHarness, setPrevHarness] = useState(harness)
+  const [explicitCustom, setExplicitCustom] = useState(false)
+  const [customDraft, setCustomDraft] = useState<string | null>(null)
+  if (prevHarness !== harness) {
+    setPrevHarness(harness)
+    setExplicitCustom(false)
+    setCustomDraft(null)
+  }
   const matchedLiveModel =
     trimmedValue.length > 0 ? models.find((entry) => entry.id === trimmedValue) : undefined
   const showPreservedOption = trimmedValue.length > 0 && !matchedLiveModel
@@ -155,9 +155,9 @@ export function SlotModelPicker({
 
   const commitCustomDraft = (raw: string): void => {
     const next = raw.trim().slice(0, 120)
-    setCustomDraftState(null)
+    setCustomDraft(null)
     if (!next) {
-      setExplicitCustomFor(null)
+      setExplicitCustom(false)
       if (trimmedValue.length > 0) {
         onChange(undefined, undefined)
       }
@@ -165,7 +165,7 @@ export function SlotModelPicker({
     }
     const liveMatch = models.find((entry) => entry.id === next)
     if (liveMatch) {
-      setExplicitCustomFor(null)
+      setExplicitCustom(false)
     }
     if (next !== trimmedValue || (liveMatch && liveMatch.label !== trimmedSavedLabel)) {
       onChange(next, liveMatch?.label)
@@ -173,17 +173,17 @@ export function SlotModelPicker({
   }
 
   const handleSelectChange = (next: string): void => {
-    setCustomDraftState(null)
+    setCustomDraft(null)
     if (next === DEFAULT_MODEL_VALUE) {
-      setExplicitCustomFor(null)
+      setExplicitCustom(false)
       onChange(undefined, undefined)
       return
     }
     if (next === CUSTOM_MODEL_VALUE) {
-      setExplicitCustomFor(harness)
+      setExplicitCustom(true)
       return
     }
-    setExplicitCustomFor(null)
+    setExplicitCustom(false)
     const picked = models.find((entry) => entry.id === next)
     onChange(next, picked?.label ?? (next === trimmedValue ? trimmedSavedLabel : undefined))
   }
@@ -274,7 +274,7 @@ export function SlotModelPicker({
           value={customDraft ?? trimmedValue}
           placeholder="输入模型标识（留空恢复默认模型）"
           aria-label="自定义模型标识"
-          onChange={(event) => setCustomDraftState({ harness, value: event.target.value })}
+          onChange={(event) => setCustomDraft(event.target.value)}
           onBlur={(event) => commitCustomDraft(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {

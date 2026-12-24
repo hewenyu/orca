@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useShallow } from '@/store/shallow'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import {
@@ -105,11 +105,33 @@ function sameScope(left: ScopeKey | null, right: ScopeKey): boolean {
   )
 }
 
-function recordNonEmptySnapshot(agent: string, result: AgentSessionModelCatalogResult): void {
-  if (result.origin !== 'unknown' && result.models.length > 0) {
-    recordHostModelCatalogSnapshot(LOCAL_HARNESS_CATALOG_TARGET, agent, null, result)
-    notifyHarnessModelCatalogSnapshotsUpdated()
+function recordSettledSnapshot(
+  agent: string,
+  result: AgentSessionModelCatalogResult,
+  expectedGeneration: number
+): void {
+  if (readLocalGeneration() !== expectedGeneration) {
+    return
   }
+  const hasModels = result.origin !== 'unknown' && result.models.length > 0
+  const isTerminalEmpty =
+    result.listingInProgress !== true && result.waitExpired !== true && !hasModels
+  if (!hasModels && !isTerminalEmpty) {
+    return
+  }
+  recordHostModelCatalogSnapshot(LOCAL_HARNESS_CATALOG_TARGET, agent, null, result)
+  notifyHarnessModelCatalogSnapshotsUpdated()
+}
+
+function buildListingWaitKey(scope: ScopeKey): string {
+  return [
+    'orchestration-model-catalog',
+    'local',
+    scope.agent,
+    String(scope.forgottenGeneration),
+    String(scope.antigravityVersion),
+    ...scope.accountSettings.map((value) => JSON.stringify(value ?? null))
+  ].join('\u0000')
 }
 
 export function useHarnessModelCatalog(
@@ -134,6 +156,7 @@ export function useHarnessModelCatalog(
   )
   const [refreshRequest, setRefreshRequest] = useState<RefreshRequest | null>(null)
   const [fetchState, setFetchState] = useState<FetchState | null>(null)
+  const consumedRefreshNonceRef = useRef(0)
 
   const scope: ScopeKey = { agent, accountSettings, forgottenGeneration, antigravityVersion }
   const refreshNonce = sameScope(refreshRequest, scope) ? (refreshRequest?.nonce ?? 0) : 0
@@ -151,8 +174,12 @@ export function useHarnessModelCatalog(
   useEffect(() => {
     let stale = false
     let leaveWait: (() => void) | null = null
-    const isRefresh = refreshNonce > 0
+    const isRefresh = refreshNonce > 0 && consumedRefreshNonceRef.current !== refreshNonce
+    if (isRefresh) {
+      consumedRefreshNonceRef.current = refreshNonce
+    }
     const nextScope: ScopeKey = { agent, accountSettings, forgottenGeneration, antigravityVersion }
+    const waitKey = buildListingWaitKey(nextScope)
     const updateState = (
       catalog: AgentSessionModelCatalogResult | undefined,
       inFlight: boolean,
@@ -195,14 +222,14 @@ export function useHarnessModelCatalog(
         if (stale) {
           return
         }
-        recordNonEmptySnapshot(agent, result)
+        recordSettledSnapshot(agent, result, forgottenGeneration)
         const needsWait = result.listingInProgress === true || result.waitExpired === true
         updateState(result, needsWait, needsWait)
         if (!needsWait) {
           return
         }
         leaveWait = joinHostModelListingWait(
-          `orchestration-model-catalog\u0000local\u0000${agent}`,
+          waitKey,
           () =>
             callStructuredAgentSession<AgentSessionModelCatalogResult>(
               LOCAL_HARNESS_CATALOG_TARGET,
@@ -217,7 +244,7 @@ export function useHarnessModelCatalog(
               updateState(undefined, false)
               return
             }
-            recordNonEmptySnapshot(agent, waited)
+            recordSettledSnapshot(agent, waited, forgottenGeneration)
             const stillWaiting = waited.listingInProgress === true
             updateState(waited, stillWaiting, stillWaiting)
           }
