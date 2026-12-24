@@ -3,7 +3,7 @@ import { Scroll, View, computed, signal, effect, token, windowSize, keymap, clea
 import { Input } from 'nsh/base'
 import { Geist, Label, Row, Tool, Divider, Icon } from '../ui/controls'
 import { Popup } from '../ui/dialog'
-import { openFile } from '../panes/files'
+import { newEntry } from '../explorer/menu'
 import { tabName } from '../panes/PaneCard'
 import { quickOpen, type Choice } from './quick-open'
 import { errorText } from '../shell/catalog'
@@ -43,25 +43,6 @@ function localChoices(app: Desktop, mode: SearchMode, query: string): Choice[] {
       ]
     }) ?? []
   )
-}
-function createFile(app: Desktop) {
-  const worktree = app.catalog.activeId()
-  app.open({
-    kind: 'title',
-    title: 'New file',
-    initial: '',
-    async save(path) {
-      if (!path) {
-        throw new Error('Enter a file name.')
-      }
-      await app.client.call('files.createFile', { worktree: `id:${worktree}`, relativePath: path })
-      if (app.catalog.activeId() !== worktree) {
-        return
-      }
-      app.filesVersion.update((n) => n + 1)
-      await openFile(app, path)
-    }
-  })
 }
 export function Palette(
   props: ShellProps & { mode: SearchMode; group?: string; point?: { x: number; y: number } }
@@ -199,12 +180,7 @@ export function Palette(
             testID="add-terminal"
             onPress={() => terminal()}
           />
-          <Tool
-            label="New file"
-            name="FilePlus"
-            testID="add-file"
-            onPress={() => createFile(app)}
-          />
+          <Tool label="New file" name="FilePlus" testID="add-file" onPress={() => newEntry(app)} />
           <View class="flex-1" />
           <Tool
             label="Settings"

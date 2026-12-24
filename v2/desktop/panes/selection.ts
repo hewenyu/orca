@@ -4,6 +4,7 @@ import type {
   PublishedTab
 } from '../../../src/shared/workspace-layout/published-layout/workspace-layout-published'
 import type { RuntimeRpcClient } from '../runtime'
+import type { Documents } from '../editor/buffers'
 import { record } from '../shell/catalog'
 
 type View = {
@@ -71,6 +72,7 @@ export function dockSelection(
   layout: Accessor<PublishedWorkspaceLayout | undefined>,
   saved: Signal<Selection>,
   ready: Accessor<boolean>,
+  documents: Documents,
   fail: (error: unknown) => void
 ) {
   const view = computed(() => {
@@ -115,7 +117,14 @@ export function dockSelection(
       last = ''
       return
     }
-    const key = JSON.stringify([id, current])
+    const dirty = documents.dirty()
+    const editorFiles = Object.fromEntries(
+      (layout()?.editorFiles ?? [])
+        .filter((item) => dirty.has(item.filePath))
+        .map((item) => [item.filePath, { isDirty: true }])
+    )
+    const report = { ...current, editorFiles }
+    const key = JSON.stringify([id, report])
     if (key === last) {
       return
     }
@@ -123,7 +132,7 @@ export function dockSelection(
     void client
       .call('layout.reportView', {
         activeGroupByWorkspace: { [id]: current.activeGroupId },
-        viewByWorkspace: { [id]: current }
+        viewByWorkspace: { [id]: report }
       })
       .catch(fail)
   })

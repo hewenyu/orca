@@ -1,0 +1,63 @@
+/* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { Scroll, View, token } from 'nsh'
+import { Application } from 'nsh/desktop'
+import { Action, Label } from '../ui/controls'
+import type { Documents } from './buffers'
+
+export function Quit(props: { documents: Documents }) {
+  const docs = props.documents
+  return (
+    <If when={docs.exiting()}>
+      <View
+        class="absolute inset-0 items-center justify-center"
+        style={{ backgroundColor: '#00000088', zIndex: 100 }}
+      >
+        <View
+          class="bg-panel"
+          style={{
+            width: 440,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: token('border'),
+            padding: 22,
+            gap: 14
+          }}
+        >
+          <Label size={16} weight={600}>
+            Quit with unsaved changes?
+          </Label>
+          <Label lines={3}>Closing Sunshine will discard your edits to these files.</Label>
+          <Scroll style={{ maxHeight: 144 }}>
+            <Each of={[...docs.dirty()]}>
+              {(path) => (
+                <Label size={12} lines={2} ink="muted-foreground">
+                  {path()}
+                </Label>
+              )}
+            </Each>
+          </Scroll>
+          <View class="flex-row justify-end items-center gap-2">
+            <Action
+              testID="cancel-quit"
+              label="Keep editing"
+              onPress={() => {
+                docs.exiting.set(false)
+                Application.cancelQuitRequest()
+              }}
+            />
+            <Action
+              danger
+              disabled={docs.pendingWrites()}
+              label={docs.pendingWrites() ? 'Saving…' : 'Discard and quit'}
+              onPress={() => {
+                if (!docs.pendingWrites()) {
+                  Application.quit()
+                }
+              }}
+            />
+          </View>
+        </View>
+      </View>
+    </If>
+  )
+}

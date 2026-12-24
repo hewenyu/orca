@@ -158,6 +158,7 @@ import {
 } from './client-ui/desktop-session-params'
 import {
   LocalEditor,
+  LocalFileOperation,
   LocalKeybinding,
   LocalNetworkTest,
   LocalPath,
@@ -1779,6 +1780,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'settings.update': SettingsUpdate,
   'settings.updatePRBotAuthorOverride': PRBotAuthorOverrideUpdate,
   'settings.updateTerminalQuickCommands': TerminalQuickCommandsUpdate,
+  'shell.fileOperation': LocalFileOperation,
   'shell.openInExternalEditor': LocalEditor,
   'shell.openInFileManager': LocalPath,
   'sidebarInputs.activityFacts': null,

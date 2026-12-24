@@ -1,3 +1,4 @@
+import { verifyExplorer } from './live-files.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
@@ -109,6 +110,9 @@ async function run() {
   const { worktrees } = await client.call('worktree.list')
   const worktree = worktrees.find((entry) => entry.repoId === repo.id)
   assert.ok(worktree)
+  if (process.platform === 'linux') {
+    await verifyExplorer(client, home, worktree)
+  }
   assert.ok(
     worktrees.some((entry) => entry.repoId !== repo.id && entry.displayName === 'My Workspace')
   )

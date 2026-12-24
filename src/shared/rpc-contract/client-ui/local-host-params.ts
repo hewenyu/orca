@@ -42,3 +42,33 @@ export const LocalWorktreeLabel = lazyZodSchema(() =>
     worktreeId: text.nullish()
   })
 )
+const localEntry = lazyZodSchema(() =>
+  z
+    .string()
+    .min(1)
+    .refine(
+      (value) =>
+        !value.includes('\0') &&
+        !value.includes('\\') &&
+        value
+          .split('/')
+          .every((part) => part && part !== '.' && part !== '..' && part.toLowerCase() !== '.git')
+    )
+)
+export const LocalFileOperation = lazyZodSchema(() =>
+  z.strictObject({
+    worktree: z.string().startsWith('id:').min(4),
+    relativePath: localEntry,
+    expectedExecutionHostId: z.literal('local'),
+    action: z.discriminatedUnion('kind', [
+      z.strictObject({ kind: z.literal('inspect') }),
+      z.strictObject({
+        kind: z.literal('rename'),
+        destination: localEntry,
+        expected: z.string().min(1).optional()
+      }),
+      z.strictObject({ kind: z.literal('move'), expected: z.string().min(1).optional() }),
+      z.strictObject({ kind: z.literal('restore'), id: z.uuid() })
+    ])
+  })
+)

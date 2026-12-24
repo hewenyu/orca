@@ -4,12 +4,14 @@ import { currentWindow } from 'nsh/desktop'
 import { maintainRuntime } from './connection'
 import type { RuntimeRpcClient } from './runtime'
 import { Action, Label } from './ui/controls'
+import { createDocuments, type Documents } from './editor/buffers'
+import { Quit } from './editor/Quit'
 import { createDesktop } from './shell/desktop'
 import { Workbench } from './shell/Workbench'
 
 type Session = { client: RuntimeRpcClient; pid: number }
-function Connected(props: { session: Session; retry: () => void }) {
-  const app = createDesktop(props.session.client, props.session.pid)
+function Connected(props: { session: Session; documents: Documents; retry: () => void }) {
+  const app = createDesktop(props.session.client, props.session.pid, props.documents)
   return (
     <View class="flex-1 bg-chrome" testID={`runtime-${app.pid}`}>
       <If
@@ -35,6 +37,7 @@ function Connected(props: { session: Session; retry: () => void }) {
 }
 function App() {
   currentWindow().set({ title: 'Sunshine', minSize: { width: 820, height: 540 } })
+  const documents = createDocuments()
   const session = signal<Session | null>(null)
   const status = signal('Connecting…')
   const failure = signal('')
@@ -73,8 +76,9 @@ function App() {
           </View>
         }
       >
-        {(value) => <Connected session={value()} retry={connection.retry} />}
+        {(value) => <Connected session={value()} documents={documents} retry={connection.retry} />}
       </If>
+      <Quit documents={documents} />
     </View>
   )
 }

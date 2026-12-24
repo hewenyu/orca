@@ -14,9 +14,13 @@ Keep one session writer and hydration baseline per local connection. Reject writ
 
 The workbench reads the same layout snapshot and incremental records as the existing clients. It sends durable changes through the layout service. NSH Storage holds local preferences and the last focused group, tab and terminal pane per workspace. Validate these IDs against the next layout before reporting the view. Files belong to the selected catalog workspace even while a floating terminal has focus. A lost layout sequence requires a fresh snapshot. If the desktop cannot deliver a cancellation, reconnect to release the old subscriptions.
 
+Keep unsaved text in the native window above its reconnecting runtime session. Report the dirty state to the layout owner. Check the original disk signature and the expected execution host on each save. Use file watch events to refresh clean views and surface conflicts in dirty ones. Ask before dropping edits or discarding tracked changes.
+
+On Linux, move deleted items to the user's FreeDesktop trash. Only the local desktop owner can request a move. Validate both the selected workspace and the canonical parent. Keep restoration IDs tied to the original path and inode in memory. Restore through the shared no-clobber path. Refuse a redo after the item changes. A full disk, another volume or an unavailable trash leaves the original item in place.
+
 ## Alternatives considered
 
-A second daemon would duplicate the runtime, worktree and PTY ownership rules. Using the mobile pairing protocol for the desktop would require exposing desktop operations to a different caller class. Closing the multiplex on every cancellation would interrupt unrelated terminals. A second layout store in NSH would require bidirectional synchronization for every pane change and introduce a second writer.
+A second daemon would duplicate the runtime, worktree and PTY ownership rules. Using the mobile pairing protocol for the desktop would require exposing desktop operations to a different caller class. Closing the multiplex on every cancellation would interrupt unrelated terminals. A second layout store in NSH would require bidirectional synchronization for every pane change and introduce a second writer. Saving on every keystroke would change project files without an explicit save and could overwrite a concurrent edit.
 
 ## Acceptance criteria
 

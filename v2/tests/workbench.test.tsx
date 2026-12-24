@@ -64,7 +64,7 @@ test('real layout subscriptions survive GTK navigation, splits, panel changes an
   await app.drag('id:group-divider', { x: -60 })
   await shot('resized-groups')
   await press('file-README.md')
-  await app.waitUntil(() => app.texts().some((t) => t.includes('# Sunshine\nRead me')), {
+  await app.waitUntil(() => app.shows('id:rich-editor') && app.texts().includes('Read me'), {
     timeout: 10000
   })
   await shot('file')
@@ -94,7 +94,7 @@ test('real layout subscriptions survive GTK navigation, splits, panel changes an
   await app.type('id:query', 'README.md:2:4')
   await loaded('result-0')
   await press('result-0')
-  await app.waitUntil(() => app.texts().some((t) => t.includes('# Sunshine\nRead me')), {
+  await app.waitUntil(() => app.shows('id:editor') && app.texts().includes('Read me'), {
     timeout: 10000
   })
   await key('Control+Shift+F')
@@ -112,7 +112,7 @@ test('real layout subscriptions survive GTK navigation, splits, panel changes an
   expect(app.texts()).toContain('README.md:2')
   await shot('search')
   await press('match-0')
-  await app.waitUntil(() => app.texts().some((t) => t.includes('# Sunshine\nRead me')))
+  await app.waitUntil(() => app.shows('id:editor') && app.texts().includes('Read me'))
   await key('Escape')
   expect(app.shows('id:search-query')).toBe(false)
 }, 50000)

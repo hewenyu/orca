@@ -8,6 +8,7 @@ import { PaneCard, tabName } from './PaneCard'
 import { Action, Icon, Label, Tool } from '../ui/controls'
 import type { Desktop, ShellProps } from '../shell/desktop'
 import type { Tab } from './layout'
+import { requestCloseTab } from '../editor/buffers'
 import { FilePreview } from './FilePreview'
 
 type Node = TabGroupLayoutNode | TerminalPaneLayoutNode
@@ -41,7 +42,7 @@ function groupMenu(app: Desktop, group: string, tab?: Tab): MenuItem[] {
         onSelect: () =>
           app.command('splitGroup', { tabId: tab.id, besideGroupId: group, direction: 'right' })
       },
-      { label: 'Close tab', onSelect: () => app.run(dock.closeTab(tab.id)) }
+      { label: 'Close tab', onSelect: () => requestCloseTab(app, tab.id) }
     )
   }
   return actions
@@ -147,12 +148,24 @@ function DockGroup(props: ShellProps & { group: string }) {
                     />
                     <Label size={12}>{tabName(app, item())}</Label>
                   </View>
+                  <If when={app.documents.dirty().has(item().entityId)}>
+                    <View
+                      testID="unsaved"
+                      style={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: 4,
+                        backgroundColor: token('foreground'),
+                        marginHorizontal: 3
+                      }}
+                    />
+                  </If>
                   <Tool
                     name="X"
                     label={`Close tab ${tabName(app, item())}`}
                     side={20}
                     size={11}
-                    onPress={() => app.run(dock.closeTab(item().id))}
+                    onPress={() => requestCloseTab(app, item().id)}
                   />
                 </View>
               )}
@@ -177,7 +190,10 @@ function DockGroup(props: ShellProps & { group: string }) {
       </View>
       <If when={tab()} else={<EmptyGroup app={app} group={props.group} />}>
         {(current) => (
-          <If when={current().terminal?.root} else={<FilePreview app={app} tab={current()} />}>
+          <If
+            when={current().terminal?.root}
+            else={<FilePreview app={app} tab={current()} group={props.group} />}
+          >
             {(root) => (
               <Branch app={app} node={root()} path="" group={props.group} tab={current()} />
             )}

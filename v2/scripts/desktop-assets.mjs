@@ -17,6 +17,8 @@ const names = `Activity Archive ArrowDown ArrowLeft ArrowRight ArrowUp Bell Book
  Minus Monitor Moon Network PanelBottom PanelLeft PanelLeftClose PanelRight PanelTop
  Pencil Pin PinOff Play Plug Plus Power RefreshCw RotateCcw Rows2 Search Settings Settings2 ShieldCheck
  SlidersHorizontal Smartphone Sparkles Square SquareCheck SquareTerminal Star Sun Terminal Trash2
+ Save Replace ReplaceAll FilePenLine Table List ListOrdered Bold Code FileImage Italic Strikethrough Link
+ Quote Undo2 Redo2 ListTree Image Heading1 Heading2 Heading3 Pilcrow ListTodo ArrowDownToLine GitMerge
  TriangleAlert User Users Wifi X Zap`
   .trim()
   .split(/\s+/)

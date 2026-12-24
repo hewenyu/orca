@@ -1,5 +1,6 @@
 import { cleanup, keymap, effect, platform, signal } from 'nsh'
 import { Menu, type MenuItem } from 'nsh/desktop'
+import { requestCloseTab } from '../editor/buffers'
 import type { Desktop } from './desktop'
 import type { Panel, RailItem } from './preferences'
 
@@ -76,7 +77,7 @@ export function applicationMenu(app: Desktop): MenuItem[] {
           onSelect: () => {
             const tab = dock.tab(dock.group())
             if (tab) {
-              app.run(dock.closeTab(tab.id))
+              requestCloseTab(app, tab.id)
             }
           }
         },

@@ -1,11 +1,17 @@
+import { desktopFileOperation } from '../../../../filesystem/desktop-trash'
+import { resolveFileExplorerPaths } from '../../../files/file-target'
+import { resolveRuntimeAuthorizedPath } from '../../../files/chat-scratch-file-root'
+import { realpath } from 'node:fs/promises'
+import { isPathInsideOrEqual } from '../../../../../shared/file-access/cross-platform-path'
 import { DESKTOP_KEYBINDING_METHODS, ensureKeys } from './desktop-keybindings'
 import { DESKTOP_SESSION_METHODS } from './desktop-session'
 import { runProcess } from '@orca/process-host'
-import { dirname } from 'node:path'
+import { dirname, relative, sep } from 'node:path'
 import { getAppEnvironment } from '../../../../../shared/app-lifecycle/app-environment'
 import { runKeyedSerializedOperation } from '../../../../../shared/concurrency/keyed-serialized-operations'
 import {
   LocalPermission,
+  LocalFileOperation,
   LocalNetworkTest,
   LocalPath,
   LocalEditor,
@@ -148,6 +154,38 @@ export const LOCAL_HOST_METHODS = [
     ...write,
     params: LocalWorktreeLabel,
     handler: (p, c) => registerLocalhostLabel(desktop(c).requireStore(), p)
+  }),
+  defineMethod({
+    name: 'shell.fileOperation',
+    ...read,
+    params: LocalFileOperation,
+    handler: async (p, c) => {
+      const runtime = desktop(c)
+      const paths =
+        p.action.kind === 'rename' ? [p.relativePath, p.action.destination] : [p.relativePath]
+      const targets = await resolveFileExplorerPaths(runtime, p.worktree, paths)
+      const authorized: string[] = []
+      for (const target of targets) {
+        if (target.executionHostId !== p.expectedExecutionHostId) {
+          throw new Error('Expected a local worktree.')
+        }
+        const path = await resolveRuntimeAuthorizedPath(target.path, runtime.requireStore(), {
+          preserveSymlink: true
+        })
+        const root = await realpath(target.worktree.path)
+        if (
+          root === path ||
+          !isPathInsideOrEqual(root, path) ||
+          relative(root, path)
+            .split(sep)
+            .some((part) => part.toLowerCase() === '.git')
+        ) {
+          throw new Error('Expected an item inside the selected worktree.')
+        }
+        authorized.push(path)
+      }
+      return desktopFileOperation(authorized[0], p.action, authorized[1])
+    }
   }),
   defineMethod({
     name: 'shell.openInFileManager',

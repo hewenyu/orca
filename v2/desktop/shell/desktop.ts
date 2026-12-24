@@ -1,6 +1,9 @@
 import { cleanup, computed, signal, effect } from 'nsh'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../src/shared/workspace/identity/floating-workspace-id'
 import type { RuntimeRpcClient } from '../runtime'
+import type { Documents } from '../editor/buffers'
+import { fileHistory } from '../explorer/history'
+import { watchFiles } from '../editor/watch'
 import { createDock } from '../panes/layout'
 import { terminalStreams } from '../panes/terminal-streams'
 import { createCatalog, errorText, record, records, type Project, type Workspace } from './catalog'
@@ -32,7 +35,7 @@ export type Surface =
     }
   | { kind: 'title'; title: string; initial: string; save: (text: string) => Promise<unknown> }
 type Notice = { id: number; message: string; danger: boolean }
-export function createDesktop(client: RuntimeRpcClient, pid: number) {
+export function createDesktop(client: RuntimeRpcClient, pid: number, documents: Documents) {
   const surface = signal<Surface | null>(null)
   const section = signal<RailItem>('workspaces')
   const notices = signal<Notice[]>([])
@@ -43,7 +46,7 @@ export function createDesktop(client: RuntimeRpcClient, pid: number) {
   const filesVersion = signal(0)
   const file = signal('')
   const line = signal<number>()
-  const column = signal<number>()
+  const goTo = signal<{ path: string; line: number; column: number }>()
   const busy = signal(false)
   const clock = signal(Date.now())
   const timer = setInterval(() => clock.set(Date.now()), 30000)
@@ -79,7 +82,8 @@ export function createDesktop(client: RuntimeRpcClient, pid: number) {
   const workspace = computed(() =>
     floating() && floatingEnabled() ? FLOATING_TERMINAL_WORKTREE_ID : catalog.activeId()
   )
-  const dock = createDock(client, workspace, prefs, fail)
+  const dock = createDock(client, workspace, prefs, documents, fail)
+  watchFiles(client, catalog.activeId, () => filesVersion.update((v) => v + 1), fail)
   const stopSettings = client.subscribe(
     'settings.subscribe',
     {},
@@ -209,6 +213,7 @@ export function createDesktop(client: RuntimeRpcClient, pid: number) {
   return {
     client,
     pid,
+    documents,
     run,
     fail,
     toast,
@@ -239,8 +244,9 @@ export function createDesktop(client: RuntimeRpcClient, pid: number) {
     ports,
     file,
     line,
-    column,
+    goTo,
     filesVersion,
+    fileHistory: fileHistory(),
     search,
     terminalShortcuts,
     filesSearch,

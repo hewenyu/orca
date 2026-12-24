@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { copyFile, mkdir, readdir, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { setTimeout as delay } from 'node:timers/promises'
+import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { temporaryRuntime } from './live-daemon.mjs'
 import { connectDesktop } from './live-session.mjs'
@@ -16,6 +18,9 @@ async function fixture(home, client) {
   await writeFile(join(path, 'README.md'), '# Sunshine\nRead me\n')
   await writeFile(join(path, 'nsh.json'), '{}')
   await writeFile(join(path, 'src/main.ts'), 'export const answer = 42\n')
+  await writeFile(join(path, 'data.csv'), 'id,name\n1,"red, green"\n2,"quoted ""word"""\n')
+  await writeFile(join(path, 'opaque.bin'), new Uint8Array([0, 0, 0, 0xff, 0x80]))
+  await copyFile(join(root, 'mobile/assets/favicon.png'), join(path, 'sun.png'))
   const git = (...args) =>
     execFileSync('git', args, {
       cwd: path,
@@ -66,13 +71,39 @@ async function verify(file, withProject = false) {
         timeout: 90000
       }
     )
-    const [code] = await once(child, 'exit')
+    const exit = once(child, 'exit')
+    const markdown = join(home, 'Sunshine/README.md')
+    const external = '# Other author\nNew text\n'
+    const documents = file.endsWith('/documents.test.tsx')
+    const observed = []
+    if (documents) {
+      for (const name of ['editor-dirty', 'editor-kept']) {
+        while (
+          child.exitCode === null &&
+          child.signalCode === null &&
+          !existsSync(join(home, `${name}.png`))
+        ) {
+          await delay(50)
+        }
+        if (child.exitCode !== null || child.signalCode !== null) {
+          break
+        }
+        observed.push(await readFile(markdown, 'utf8'))
+        await writeFile(markdown, external)
+      }
+    }
+    const [code] = await exit
     for (const name of await readdir(home)) {
       if (name.endsWith('.png')) {
         await copyFile(join(home, name), join(output, name))
       }
     }
     assert.equal(code, 0, `NSH failed in ${file}`)
+    if (documents) {
+      assert.deepEqual(observed, ['# Sunshine\nRead mex\n', '# Sunny\nRead mex\n'])
+      assert.equal(await readFile(markdown, 'utf8'), external)
+      console.log('PASS GTK saved the expected content and preserved external edits')
+    }
     if (client) {
       assert.ok((await client.call('status.get')).pid)
       console.log('PASS the desktop leaves the shared daemon running')
@@ -85,3 +116,5 @@ async function verify(file, withProject = false) {
 await verify('v2/desktop/App.test.tsx')
 await verify('v2/tests/workbench.test.tsx', true)
 await verify('v2/tests/projects.test.tsx', true)
+await verify('v2/tests/documents.test.tsx', true)
+await verify('v2/tests/explorer.test.tsx', true)

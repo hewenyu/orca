@@ -7,6 +7,7 @@ import type {
   PublishedWorkspaceLayout
 } from '../../../src/shared/workspace-layout/published-layout/workspace-layout-published'
 import type { RuntimeRpcClient } from '../runtime'
+import type { Documents } from '../editor/buffers'
 import { dockSelection } from './selection'
 import type { preferences } from '../shell/preferences'
 import { record } from '../shell/catalog'
@@ -84,12 +85,21 @@ export function createDock(
   client: RuntimeRpcClient,
   workspace: Accessor<string>,
   prefs: ReturnType<typeof preferences>,
+  documents: Documents,
   fail: (error: unknown) => void
 ) {
   const stream = subscribeLayouts(client, fail)
   const layout = computed(() => stream.layouts().get(workspace()))
   const ready = computed(() => prefs.loaded() && stream.ready())
-  const selection = dockSelection(client, workspace, layout, prefs.selection, ready, fail)
+  const selection = dockSelection(
+    client,
+    workspace,
+    layout,
+    prefs.selection,
+    ready,
+    documents,
+    fail
+  )
   const { group, focus } = selection
   async function command(type: string, params: Record<string, unknown>, id = workspace()) {
     if (!id) {
