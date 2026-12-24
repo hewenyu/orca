@@ -9,7 +9,6 @@ import type { WorkerTerminalReleaseRuntime } from '../../../../../orchestration/
 import type { WorkerTerminalResourceRow } from '../../../../../orchestration/terminal-authority/release/worker-terminal-ownership'
 import { requireRunningStructuredWorker } from '../../../../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
 import type { StructuredWorkerIdentity } from '../../../../../orchestration/terminal-authority/structured-sessions/structured-worker-identity'
-import { botOfSession } from '../../../../../../bots/bot-session-tabs'
 import { startedForBot } from '../start/worker-keep-open-default'
 import { getStructuredAgentSessionHost } from '../../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { StructuredAgentSessionCloseWork } from '../../../../../../native-chat/agent-session-wire/termination/structured-agent-session-close-work'
@@ -116,7 +115,7 @@ export async function sleepChatWorkerForRelease(args: {
     !worktreeId ||
     !bots ||
     !sleepWorkspaces ||
-    !startedForBot(db, dispatchId, (id) => botOfSession(bots, id) !== null) ||
+    !startedForBot(db, dispatchId, () => false) ||
     !workspaceMadeForWorker(db, dispatchId, worktreeId)
   ) {
     return 'not_applicable'

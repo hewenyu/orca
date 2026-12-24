@@ -14,8 +14,6 @@ import {
   AutomationRunLaunchError
 } from '../launch/automation-launch'
 import { keptProviderRelayUnreachableWithin } from '../../provider-relay/provider-relay-kept-rebind'
-import { BotSessionRefusedError } from '../../bots/bot-session-refused-error'
-import { wireRefusalIsTransientStartFailure } from '../../../shared/agent-session/requests/structured-agent-session-dispatch-rejection'
 import type { AutomationRunTargetResult } from '../ownership/run-target-resolution'
 import {
   automationRunFailure,
@@ -129,10 +127,7 @@ export async function runAutomationLaunch<Target extends RunTarget>(
           : heldForStoppedWslDistro(error)
       const retryableStart =
         !refusal &&
-        (error instanceof AutomationRetryableStartError ||
-          keptProviderRelayUnreachableWithin(error) ||
-          (error instanceof BotSessionRefusedError &&
-            wireRefusalIsTransientStartFailure(error.data.refusal)))
+        (error instanceof AutomationRetryableStartError || keptProviderRelayUnreachableWithin(error))
       const failed = ctx.transition({
         status: refusal ? 'skipped_unavailable' : 'dispatch_failed',
         workspaceId: automation.workspaceId,

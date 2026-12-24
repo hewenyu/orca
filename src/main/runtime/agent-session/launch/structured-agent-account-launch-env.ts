@@ -1,11 +1,15 @@
 // The environment and OpenCode release an agent's new chat launches with on its current account,
 // as far as they decide which MCP config files the agent reads.
-import type { BotToolsLaunchContext } from '../../../bots/bot-tools-home'
 import { agentAccountHomeEnv } from '../../../mcp-servers/agent-account-home-env'
 import { hasAgentOwnMcpConfig } from '../../../mcp-servers/agent-own-mcp-server-names'
 import { probeOpenCodeCliVersion } from '../../../opencode/model-launch/opencode-cli-version'
 import { structuredAgentRuntimeMetadata } from '../installation/structured-agent-runtime-metadata'
 import { structuredAgentHostLaunchSources } from './structured-agent-launch-support'
+
+export type BotToolsLaunchContext = {
+  env: NodeJS.ProcessEnv
+  openCodeRelease?: 1 | 2
+}
 
 async function resolveOpenCodeRelease(
   sources: Awaited<ReturnType<typeof structuredAgentHostLaunchSources>>,

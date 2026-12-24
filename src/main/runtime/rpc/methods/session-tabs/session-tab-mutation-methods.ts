@@ -1,4 +1,3 @@
-import { assertBotLinkOpenAuthority } from '../../../../bots/bot-link-open-authority'
 import { resolveRuntimeNavigationTarget } from '../../../../../shared/remote-runtime/session-graph/runtime-navigation'
 import { resolveChatTabActivation } from '../../../session-tabs/chat/agent-session-tab-identity'
 import { commitLeafMoveAndRekey } from '../../../../ipc/pty/ipc/leaf-move'
@@ -48,18 +47,8 @@ export const SESSION_TAB_MUTATION_METHODS = [
         ...(clientKind === 'mobile' ? { includeAgentSenders: false } : {}),
         ...(botLinkTarget
           ? {
-              beforeActivate: (target: { sessionId?: string; worktreeId: string }) => {
-                if (
-                  params.navigation !== 'caller' ||
-                  !tabTarget.clientNavigationId ||
-                  !target.sessionId
-                ) {
-                  throw new Error('forbidden')
-                }
-                assertBotLinkOpenAuthority(runtime, botLinkTarget, {
-                  sessionId: target.sessionId,
-                  worktreeId: target.worktreeId
-                })
+              beforeActivate: () => {
+                throw new Error('forbidden')
               }
             }
           : {}),

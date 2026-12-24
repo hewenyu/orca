@@ -1,133 +1,34 @@
-import { isBotGroupMemberSession } from '../../../shared/bots/bot-group'
-import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
-import { holdUnverifiedGroupMail, loadedBotGroups } from '../../bots/bot-group-runtime-registry'
-import { QueuedMessageAdmissionUnavailableError } from '../../native-chat/agent-session-journal/queued-messages/queued-message-consume-error'
-import { isHostShuttingDown } from '../../startup/quit/host-shutdown-state'
 import type { OrcaRuntimeService } from '../orca-runtime'
 import type { OrchestrationDb } from '../orchestration/db/orchestration-db'
 import type { StructuredMailOwner } from '../orchestration/mailbox/structured-pointer/structured-mailbox-pointer-host-contract'
-import { botWorkAllowed } from './bot-work-allowed'
-import {
-  loadBotSubsystems,
-  loadedBotSubsystems,
-  whenBotSubsystemsLoaded,
-  type BotSubsystemsModule
-} from './bot-subsystems-slot'
+import type { BotSubsystemsModule } from './bot-subsystems-slot'
 
-export function botHostInstaller(runtime: OrcaRuntimeService) {
-  return (install: (bots: BotSubsystemsModule) => void): void => {
-    if (!PERSONAL_PHASE1_SURFACES.bots) {
-      return
-    }
-    whenBotSubsystemsLoaded((bots) => {
-      const run = () => {
-        if (allowed()) {
-          install(bots)
-        }
-      }
-      const allowed = botWorkAllowed(runtime, run)
-      run()
-    })
-  }
+export function botHostInstaller(_runtime: OrcaRuntimeService) {
+  return (_install: (bots: BotSubsystemsModule) => void): void => {}
 }
 
-/** The database can open during construction, so check ownership when the scheduled work runs. */
-export function restoreBotGroups(runtime: OrcaRuntimeService, isCurrent: () => boolean): void {
-  if (!PERSONAL_PHASE1_SURFACES.bots) {
-    return
-  }
-  whenBotSubsystemsLoaded((bots) => bots.startBotGroupsSoon(runtime, isCurrent))
-}
+export function restoreBotGroups(_runtime: OrcaRuntimeService, _isCurrent: () => boolean): void {}
 
-export function localBotGroupsForOwnership(runtime: OrcaRuntimeService) {
-  return loadedBotSubsystems()?.listLocalBotGroupsForOwnership(runtime) ?? []
+export function localBotGroupsForOwnership(_runtime: OrcaRuntimeService): never[] {
+  return []
 }
-
-const UNVERIFIED_GROUP_REQUEST = 'This group request can no longer be verified.'
 
 export function assertBotGroupQueuedMessage(
-  runtime: OrcaRuntimeService,
-  sessionId: string,
-  messageId: string
-): void {
-  const bots = loadedBotSubsystems()
-  if (bots) {
-    bots.assertBotGroupQueuedMessageAllowed(runtime, sessionId, messageId)
-  } else if (isBotGroupMemberSession(sessionId)) {
-    if (PERSONAL_PHASE1_SURFACES.bots && !isHostShuttingDown()) {
-      void loadBotSubsystems().catch((error: unknown) =>
-        console.warn('[bot-groups] could not load bot subsystems for queued message', error)
-      )
-    }
-    throw new QueuedMessageAdmissionUnavailableError(new Error(UNVERIFIED_GROUP_REQUEST))
-  }
-}
+  _runtime: OrcaRuntimeService,
+  _sessionId: string,
+  _messageId: string
+): void {}
 
-/** Only ordinary sessions can take mail before the group owner can verify membership. */
-export function lazyBotMailOwner(runtime: OrcaRuntimeService): StructuredMailOwner {
-  let owner: StructuredMailOwner | undefined
-  const current = () => (owner ??= loadedBotSubsystems()?.botMailOwner(runtime))
+export function lazyBotMailOwner(_runtime: OrcaRuntimeService): StructuredMailOwner {
   return {
-    mailHeld: (sessionId, mailbox) => {
-      const active = current()
-      if (active) {
-        return active.mailHeld(sessionId, mailbox)
-      }
-      if (!isBotGroupMemberSession(sessionId)) {
-        return false
-      }
-      holdUnverifiedGroupMail(runtime, sessionId, mailbox)
-      return true
-    },
-    beforeSend: (input) => {
-      const active = current()
-      if (!active && isBotGroupMemberSession(input.sessionId)) {
-        throw new Error(UNVERIFIED_GROUP_REQUEST)
-      }
-      active?.beforeSend(input)
-    },
-    narrowBatch: (sessionId, messages, mailbox) =>
-      current()?.narrowBatch(sessionId, messages, mailbox) ?? {
-        messages: isBotGroupMemberSession(sessionId) ? [] : messages,
-        ended: []
-      }
+    mailHeld: () => false,
+    beforeSend: () => {},
+    narrowBatch: (_sessionId, messages) => ({ messages, ended: [] })
   }
 }
 
 export function takeBotGroupRoomMail(
-  runtime: OrcaRuntimeService,
-  groupId: string,
-  getDb: () => OrchestrationDb | null
-): void {
-  if (!PERSONAL_PHASE1_SURFACES.bots) {
-    return
-  }
-  const db = getDb()
-  const take = () => {
-    if (!db || db.isClosed || db !== getDb() || !allowed()) {
-      return
-    }
-    try {
-      if (db.retireDeletedBotGroupMail(groupId)) {
-        return
-      }
-    } catch (error) {
-      console.warn('[bot-groups] could not take room mail', error)
-      return
-    }
-    const bots = loadedBotSubsystems()
-    if (bots) {
-      const groups = loadedBotGroups(runtime)
-      if (groups) {
-        bots.remoteRoomMailArrived(groups, groupId)
-      }
-      return
-    }
-    whenBotSubsystemsLoaded(take)
-    void loadBotSubsystems().catch((error: unknown) =>
-      console.warn('[bot-groups] could not take room mail', error)
-    )
-  }
-  const allowed = botWorkAllowed(runtime, take)
-  take()
-}
+  _runtime: OrcaRuntimeService,
+  _groupId: string,
+  _getDb: () => OrchestrationDb | null
+): void {}

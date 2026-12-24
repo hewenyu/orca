@@ -7,7 +7,6 @@ import {
   selectsInList
 } from '../../../../../bots/team-share/teammate-rules'
 import { withAttachPerson } from './structured-agent-session-create-tab-person'
-import { chatAuthorOf } from '../../../../../bots/team-share/bot-share-chats'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../../../../shared/agent-launch/permissions/agent-chat-permission-mode-option-id'
 import type { z } from 'zod'
 import { hasRuntimeRpcErrorCode } from '../../../../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
@@ -77,7 +76,7 @@ export async function attachClientSuppliedLocation(
     workspaceId,
     person,
     true,
-    chatAuthorOf(ctx.callerScope)
+    undefined
   )
   return projectReceiptDeviceAttach(await host.attach(callerFor(ctx), attach), ctx)
 }
@@ -172,7 +171,7 @@ async function resolveAndCommitStructuredAgentSessionCreate(
       activate: selects,
       person: callerTabPerson(ctx.callerScope),
       stampsActsFor: true,
-      author: chatAuthorOf(ctx.callerScope),
+      author: undefined,
       placedByWindow: ctx.caller?.kind === 'desktop',
       ...(capture ? { capture } : {}),
       ...('tabPlacement' in params && params.tabPlacement

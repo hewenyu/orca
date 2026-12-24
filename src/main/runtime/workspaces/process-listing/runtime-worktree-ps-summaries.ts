@@ -15,10 +15,6 @@ import {
   folderWorkspaceKey,
   worktreeWorkspaceKey
 } from '../../../../shared/workspace/identity/workspace-scope'
-import { botOwnerOf } from '../../../bots/bot-workspace-place'
-import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
-import { knownHostInstallationId } from '../../hosts/platform-probe/host-descriptor'
-import { getCanonicalUserDataPath } from '../../../persistence/loading-store/user-data-path'
 import { runtimeVisibleFolderWorkspaces } from '../catalog/runtime-visible-catalog'
 import type { ResolvedWorktree } from '../catalog/runtime-worktree-path-identity'
 import {
@@ -260,35 +256,12 @@ function botOwnerLookup(store: RuntimeStore | null, worktrees: readonly Resolved
   }
 }
 
-/** The local bot home a workspace belongs to, resolved via `botOwnerOf` (stamp or chain). */
 export function botHomeLookup(
-  store: RuntimeStore | null,
-  worktrees: readonly BotLookupRow[],
-  ownInstallationId = knownHostInstallationId(getCanonicalUserDataPath())
+  _store: RuntimeStore | null,
+  _worktrees: readonly BotLookupRow[],
+  _ownInstallationId?: string
 ): (key: WorkspaceKey, worktree: BotLookupRow) => WorkspaceKey | undefined {
-  const homeByBotId = new Map(
-    (store?.getBots?.() ?? []).map((b) => [b.id, folderWorkspaceKey(b.folderWorkspaceId)])
-  )
-  const opts = {
-    ownInstallationId,
-    rowsByHostIdentity: new Map(worktrees.map((row) => [getWorktreeHostIdentity(row), row]))
-  }
-  return (key, worktree) => {
-    const owner = botOwnerOf(
-      store,
-      {
-        ...worktree,
-        workspaceId: key,
-        executionHostId: worktree.identity?.executionHostId ?? worktree.hostId,
-        lineageOrigin: worktree.lineage?.origin
-      },
-      opts
-    )
-    return owner?.kind === 'bot' &&
-      (!ownInstallationId || !owner.installationId || owner.installationId === ownInstallationId)
-      ? homeByBotId.get(owner.botId)
-      : undefined
-  }
+  return () => undefined
 }
 
 function setPsSummary(

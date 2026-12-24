@@ -6,7 +6,6 @@ import type { WebSocket } from 'ws'
 import type { DeviceScope } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RpcCallerScope } from '../callers/rpc-caller-scope'
 import type { PersonWorkspaceKey } from '../../../../shared/workspace/identity/person-workspace-key'
-import { homeAnswerToView } from '../../../bots/team-share/teammate-view-caller'
 import type { RpcRequest, RpcResponse } from '../core'
 import type { RpcDispatchStreamingOptions } from '../dispatch/dispatcher-stream-options'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
@@ -22,8 +21,6 @@ import type {
   ConnectorDelivery,
   ConnectorDeliveryResult
 } from '../../../../shared/connectors/connector-cloud-contract'
-import { deliverBotShareHeldMessage } from '../../../bots/team-share/bot-share-held-messages'
-import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '../../../../shared/remote-runtime/protocol/electron-remote-runtime-client-capabilities'
 import { remoteRuntimeClientCapabilities } from '../../../../shared/remote-runtime/remote-runtime-client-capabilities'
 import { registerSocketDeviceKey } from './runtime-rpc-device-key-registration'
@@ -206,12 +203,8 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
     // ends it there too), the client closes the channel, or the socket closes. A subscribe handler
     // returns once it registers, so its return is not the stream's end.
     const sendReply = (answer: RpcResponse): void => {
-      const response =
-        device.view && answer.ok
-          ? { ...answer, result: homeAnswerToView(answer.result, device.view) }
-          : answer
-      const whole = replyForRequest(JSON.stringify(response))
-      if (!whole || !response.ok || !response.streaming || isEndResult(response.result)) {
+      const whole = replyForRequest(JSON.stringify(answer))
+      if (!whole || !answer.ok || !answer.streaming || isEndResult(answer.result)) {
         channel?.release()
       }
     }
@@ -280,26 +273,10 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
     )
   }
 
-  /** A teammate's message held while this host was away: see `deliverBotShareHeldMessage`. */
   async deliverBotShareHeldMessage(
-    delivery: Extract<ConnectorDelivery, { kind: 'share_send' }>
+    _delivery: Extract<ConnectorDelivery, { kind: 'share_send' }>
   ): Promise<ConnectorDeliveryResult> {
-    const devices = this.botShareDevices
-    if (!devices) {
-      return { outcome: 'refused', reason: 'unknown_device' }
-    }
-    return await deliverBotShareHeldMessage(
-      {
-        hostKeypair: this.e2eeKeypair,
-        bots: this.runtime.bots,
-        devices,
-        call: (device, method, params) => this.callAsBotShareDevice(device, method, params),
-        fence: (sessionId) =>
-          getStructuredAgentSessionHost()?.deps.store.getConversation(sessionId)?.currentFence ??
-          null
-      },
-      delivery
-    )
+    return { outcome: 'refused', reason: 'unknown_device' }
   }
 
   /** One call as a share device with no socket (its held message), admitted as its socket's calls

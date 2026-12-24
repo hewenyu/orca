@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { DesktopCore } from '../../core-desktop/desktop-core'
 import type { Store } from '../../persistence/loading-store/store'
-import { botToolsPath } from '../../bots/bot-tools-path'
 import { mcpHostListFolder } from '../../mcp-servers/mcp-host-list-folder'
 import {
   setPluginInstallServicesForRpc,
@@ -156,7 +156,7 @@ export function startDisabledPluginMcpServerReconciliation(
     const folder = mcpHostListFolder()
     let raw: string
     try {
-      raw = await readFile(botToolsPath(folder), 'utf8')
+      raw = await readFile(join(folder, '.orca', 'tools.json'), 'utf8')
     } catch (error) {
       if (
         typeof error === 'object' &&

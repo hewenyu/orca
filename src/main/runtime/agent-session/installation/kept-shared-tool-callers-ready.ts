@@ -1,6 +1,5 @@
 // Fails closed until every daemon start answered launch relay listing and kept tool grants settled.
 
-import { keptToolGrantsReady } from '../../../bots/tool-relay/kept-tool-grants'
 import { isLazyRelayAdoptionIncomplete } from '../../../daemon/provider-relay/lazy-relay-daemon-host'
 import { isNewerDaemonRelayClient } from '../../../daemon/providers/routing/daemon-newer-protocol-relay-clients'
 import { areKeptProviderRelaysListed } from '../../../provider-relay/provider-relay-launch-inventory'
@@ -22,5 +21,5 @@ export async function areKeptSharedToolCallersReady(): Promise<boolean> {
   if (!(await areKeptProviderRelaysListed(clients))) {
     return false
   }
-  return await keptToolGrantsReady()
+  return true
 }

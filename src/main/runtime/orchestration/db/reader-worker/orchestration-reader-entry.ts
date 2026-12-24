@@ -17,11 +17,6 @@ import {
   readWorkerLineageRows
 } from '../dispatch-context/dispatch-worker-reads'
 import { readWorkerAttentionInputs } from '../worker-terminal/worker-terminal-attention-query'
-import {
-  batchDispatchReports,
-  readPrints
-} from '../../../../bots/bot-items-linked-worker-print-reads'
-import { readWorkerDockReasons } from '../../dock/worker-dock-reasons'
 import type { OrchestrationDbConnection } from '../orchestration-db'
 import type {
   OrchestrationReaderRequest,
@@ -104,13 +99,6 @@ function runRead(
       return readWorkerLineageRows(connection, request.args.dispatchIds)
     case 'workerAttentionInputs':
       return readWorkerAttentionInputs(connection, request.args.dispatchIds)
-    case 'linkedWorkerPrints':
-      return readPrints(connection, request.args.kept)
-    case 'linkedWorkerReportsAndReasons':
-      return {
-        reports: batchDispatchReports(connection, request.args.reportDispatchIds),
-        reasons: readWorkerDockReasons(connection, request.args.reasonDispatchIds)
-      }
   }
 }
 

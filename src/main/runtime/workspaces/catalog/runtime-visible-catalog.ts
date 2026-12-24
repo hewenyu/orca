@@ -24,7 +24,6 @@ import {
   visibleProjectHostSetups,
   visibleRepos
 } from '../../../persistence/migrating-orcad-catalog/source/catalog/orcad-source-visibility'
-import { botsRootFolder, isBotsProjectGroup } from '../../../bots/bot-home'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 
 type CatalogSource = Pick<
@@ -62,10 +61,7 @@ export function runtimeVisibleProjectGroups(store: CatalogSource | null): Projec
   if (!store) {
     return []
   }
-  const botsRoot = botsRootFolder()
-  return visibleProjectGroups(catalogStore(store)).filter(
-    (group) => !isBotsProjectGroup(group, botsRoot) && !isThreadHomeGroup(group)
-  )
+  return visibleProjectGroups(catalogStore(store)).filter((group) => !isThreadHomeGroup(group))
 }
 
 export function runtimeVisibleProjectHostSetups(store: CatalogSource | null): ProjectHostSetup[] {
@@ -88,12 +84,9 @@ export function runtimeVisibleProjectCatalog(
     appUserDataPath,
     precomputedHiddenTargets
   )
-  const botsRoot = botsRootFolder()
   return {
     repos: catalog.repos,
-    projectGroups: catalog.projectGroups.filter(
-      (group) => !isBotsProjectGroup(group, botsRoot) && !isThreadHomeGroup(group)
-    ),
+    projectGroups: catalog.projectGroups.filter((group) => !isThreadHomeGroup(group)),
     setups: catalog.setups
   }
 }

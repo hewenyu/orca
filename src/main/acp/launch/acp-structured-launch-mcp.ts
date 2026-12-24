@@ -3,7 +3,9 @@ import type { StructuredAgentLaunchBasis } from '../../runtime/agent-session/lau
 import type { McpServer } from '../generated/acp-protocol.generated'
 import { deliverHostMcpServersBesideConfig } from '../../mcp-servers/session-host-mcp-delivery'
 import type { SessionMcpTools } from '../../mcp-servers/session-mcp-tools'
-import { acpLaunchServers } from '../../bots/bot-tools-acp'
+import { acpMcpServer, withAbsoluteMcpCommands } from './acp-mcp-server'
+import { wrapAntigravityAcpMcpServers } from '../../antigravity/antigravity-acp-mcp-servers'
+import { mcpServerSetKey } from '../../mcp-servers/mcp-server-set-key'
 import { acpSpecRelays } from '../process/acp-relay-work-markers'
 import type { AcpLaunchSpec } from './acp-launch-contract'
 import { childEnvironmentView } from './acp-structured-launch-skill-roots'
@@ -67,7 +69,7 @@ export async function loadAcpLaunchMcpInputs(
   }
 }
 
-export function resolveAcpLaunchMcpServers(
+export async function resolveAcpLaunchMcpServers(
   spec: AcpLaunchSpec,
   dataDirectory: string,
   mcp: AcpLaunchMcpInputs,
@@ -77,14 +79,27 @@ export function resolveAcpLaunchMcpServers(
     envToDelete: readonly string[]
     inherited: NodeJS.ProcessEnv
   }
-) {
-  return acpLaunchServers(mcp.tools, mcp.ownServers, mcp.toolsOff, mcp.ownRead, {
-    agent: spec.agent,
-    dataDirectory,
-    absoluteCommandsIn: spec.absoluteMcpCommands
-      ? { env: childEnvironmentView(env.env, env.inherited, env.envToDelete), cwd: env.cwd }
-      : undefined
+): Promise<{ mcpServers: McpServer[]; orcaMcpServerNames: string[]; toolsKey?: string }> {
+  const rawOrca = mcp.toolsOff ? [] : mcp.tools.servers.map(acpMcpServer)
+  const orca = await wrapAntigravityAcpMcpServers(spec.agent, rawOrca, dataDirectory, {
+    botId: mcp.tools.botId
   })
+  const orcaNames = new Set(rawOrca.map((entry) => entry.name))
+  const ownKept = mcp.ownServers.filter((one) => !orcaNames.has(one.name))
+  const absolute = spec.absoluteMcpCommands
+    ? { env: childEnvironmentView(env.env, env.inherited, env.envToDelete), cwd: env.cwd }
+    : undefined
+  const deliveredOrca = absolute
+    ? await withAbsoluteMcpCommands(orca, absolute.env, absolute.cwd)
+    : orca
+  const deliveredOwn = absolute
+    ? await withAbsoluteMcpCommands(ownKept, absolute.env, absolute.cwd)
+    : ownKept
+  return {
+    mcpServers: [...deliveredOrca, ...deliveredOwn],
+    orcaMcpServerNames: deliveredOrca.map((server) => server.name),
+    ...(mcp.ownRead ? { toolsKey: await mcpServerSetKey(orca) } : {})
+  }
 }
 
 export function withDirectBridgedMcpEnv(

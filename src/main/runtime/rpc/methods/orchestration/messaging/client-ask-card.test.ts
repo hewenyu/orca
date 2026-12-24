@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
-import { writeInChat } from '../../../../../bots/bot-chat-status-line'
+import { writeInChat } from '../../../../orchestration/messaging/chat-status-line'
 import { botRequestCardOf } from '../../../../../../shared/bots/bot-request-card'
 import { clientAskCard, readClientAskOutcome } from './client-ask-card'
 
-vi.mock('../../../../../bots/bot-chat-status-line', () => ({ writeInChat: vi.fn() }))
+vi.mock('../../../../orchestration/messaging/chat-status-line', () => ({ writeInChat: vi.fn() }))
 
 // The card the asking chat got, as its journal reads it back.
 function writtenCard(to: string) {

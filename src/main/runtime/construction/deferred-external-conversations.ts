@@ -1,42 +1,12 @@
-import type { installExternalConversations } from '../../external-conversations/external-conversations-install'
-import { markThreadSeen } from '../../external-conversations/external-conversation-link-writes'
-import { ownsHostReadMarks } from '../../bots/team-share/teammate-rules'
-import { whenBotSubsystemsLoaded } from './bot-subsystems-slot'
+import type { RpcCallerScope } from '../rpc/callers/rpc-caller-scope'
 
-type Install = typeof installExternalConversations
-type InstalledExternalConversations = ReturnType<Install>
+export type ExternalConversationSeam = null
+export type SlackMirror = null
 
-/** Installed at once when the bot subsystems are loaded; until then a profile has no link to read. */
-export function deferredExternalConversations(
-  ...args: Parameters<Install>
-): InstalledExternalConversations {
-  const [store, runtime] = args
-  let installed: InstalledExternalConversations | null = null
-  // A caller asked for the seam before it loaded: it is built on load, as that call would have.
-  let wanted = false
-  whenBotSubsystemsLoaded(({ installExternalConversations }) => {
-    installed = installExternalConversations(...args)
-    if (wanted) {
-      installed.current()
-    }
-  })
+export function deferredExternalConversations(_store: unknown, _runtime: unknown) {
   return {
-    current: () => {
-      wanted ||= installed === null
-      return installed?.current() ?? null
-    },
-    slackMirror: () => {
-      wanted ||= installed === null
-      return installed?.slackMirror() ?? null
-    },
-    threadSeen: (sessionId, reader) => {
-      if (installed) {
-        installed.threadSeen(sessionId, reader)
-        return
-      }
-      if (store && ownsHostReadMarks(reader) && markThreadSeen(store, sessionId)) {
-        runtime.onConversationLinked?.()
-      }
-    }
+    current: (): null => null,
+    slackMirror: (): null => null,
+    threadSeen: (_sessionId: string, _reader?: RpcCallerScope) => {}
   }
 }

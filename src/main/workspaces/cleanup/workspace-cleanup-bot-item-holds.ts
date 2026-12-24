@@ -13,12 +13,28 @@ import {
   collectWorktreePrItemRefs,
   toWorktreeReviewView
 } from './workspace-cleanup-bot-review-holds'
-import type { BotItemsRemote } from '../../bots/bot-items-ops'
 import type { BotItemsCleanupHolds } from './workspace-cleanup-bot-holds'
+
+type BotItemsCleanupStore = {
+  activeCleanupHolds: (query: {
+    dispatches: readonly string[]
+    prs: readonly string[]
+    automations: readonly string[]
+    worktreePaths?: readonly string[]
+    includeFiles?: boolean
+  }) => Promise<{
+    verified: boolean
+    dispatches: string[]
+    prs: string[]
+    automations: string[]
+    heldWorktreePaths?: string[]
+    files: string[]
+  }>
+}
 
 /** Queries bot-items active holds strictly from `active_item_links`; fails closed on error or missing table. */
 export async function readBotItemsCleanupHolds(args: {
-  existingStore: (() => Promise<Pick<BotItemsRemote, 'activeCleanupHolds'> | null>) | undefined
+  existingStore: (() => Promise<BotItemsCleanupStore | null>) | undefined
   dispatches: readonly string[]
   prs: readonly string[]
   automations: readonly string[]
@@ -28,7 +44,7 @@ export async function readBotItemsCleanupHolds(args: {
   if (!args.existingStore) {
     return { status: 'absent' }
   }
-  let store: Pick<BotItemsRemote, 'activeCleanupHolds'> | null
+  let store: BotItemsCleanupStore | null
   try {
     store = await args.existingStore()
   } catch (error) {

@@ -34,8 +34,6 @@ import { withChatTabChanges } from '../../session-tabs/chat/agent-session-tab-la
 import { collectSavedStructuredAgentSessionIds } from './saved-structured-agent-session-restoration'
 import { chatTabCommandsSettled } from '../../terminal/layout/session-layout-apply.test-fixture'
 import { stopStructuredAgentSessionRuntime } from '../installation/structured-agent-session-runtime'
-import { closeBotsDbStores } from '../../../bots/db-worker/bots-db-worker-entry'
-import { inProcessBotsDbWorkerClient } from '../../../bots/bot-work-worker.test-fixture'
 
 export const B = 'chat-b-0002',
   C = 'chat-c-0003',
@@ -69,7 +67,6 @@ afterEach(async () => {
     runtime.closeOrchestrationDb()
   }
   runtimes.clear()
-  closeBotsDbStores()
   vi.restoreAllMocks()
   await rm(root, { recursive: true, force: true, maxRetries: 5 })
 })
@@ -84,10 +81,6 @@ export class AuthorityRuntime extends OrcaRuntimeService {
   closeOrchestrationDb(): void {
     this._orchestrationDb?.close()
     this._orchestrationDb = null
-  }
-
-  protected override createBotsDbWorkerClient() {
-    return inProcessBotsDbWorkerClient()
   }
 
   protected override structuredAgentCatalogDependencies() {

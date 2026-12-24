@@ -14,11 +14,6 @@ import type {
 import type { CreatedDispatch } from '../dispatch-context/dispatches-created-by-any-read'
 import type { WorkerAttentionInput } from '../worker-terminal/worker-terminal-attention-query'
 import type { BotOrchestrationRawRows } from '../../../../workspaces/cleanup/workspace-cleanup-bot-orchestration-queries'
-import type {
-  LinkedWorkerPrintEntry,
-  PrintedRows
-} from '../../../../bots/bot-items-linked-worker-print-reads'
-import type { LinkedWorkerState } from '../../../../bots/bot-items-linked-worker-states'
 
 /** Each read the thread runs, by name, with its arguments and answer. */
 export type OrchestrationReads = {
@@ -64,17 +59,6 @@ export type OrchestrationReads = {
   workerAttentionInputs: {
     args: { dispatchIds: readonly string[] }
     value: Map<string, WorkerAttentionInput>
-  }
-  linkedWorkerPrints: {
-    args: { kept: readonly PrintedRows[] }
-    value: Map<string, LinkedWorkerPrintEntry>
-  }
-  linkedWorkerReportsAndReasons: {
-    args: { reportDispatchIds: readonly string[]; reasonDispatchIds: readonly string[] }
-    value: {
-      reports: Map<string, LinkedWorkerState['report']>
-      reasons: Map<string, string>
-    }
   }
 }
 

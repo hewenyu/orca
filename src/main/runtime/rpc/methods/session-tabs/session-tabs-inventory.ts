@@ -13,7 +13,6 @@ import { createSessionTabsRetirementProofDelta } from './session-tabs-retirement
 import { createSessionTabsSenderDelta } from './session-tabs-sender-delta'
 import { MOBILE_BRIDGE_STREAM_EVENT_PAYLOAD_BUDGET_BYTES } from '../../../../../shared/mobile-bridge/mobile-bridge-frame-bytes'
 import { prepareStructuredTabsIfSupported } from './structured-session-tab-restore'
-import { openTeammateTabStream } from '../../../../bots/team-share/teammate-workspace-view'
 import { createSessionTabsTabDeltaEncoder } from '../../../../../shared/remote-runtime/session-graph/session-tabs-tab-delta'
 import { createSessionTabsInventoryCoalescer } from './session-tabs-inventory-coalescer'
 import type { SessionTabsInventoryChange as SessionTabsChange } from './session-tabs-inventory-coalescer'
@@ -152,8 +151,7 @@ export async function subscribeSessionTabsInventory(
     isClosed: () => closed,
     publish: publishChange
   })
-  const teammate = await openTeammateTabStream(context, publishedContentByWorktree)
-  const unsubscribe = (teammate ?? runtime).onMobileSessionTabsChanged(
+  const unsubscribe = runtime.onMobileSessionTabsChanged(
     (runtimeSnapshot, changeSequence, delivery) => {
       if (closed) {
         return
@@ -215,7 +213,6 @@ export async function subscribeSessionTabsInventory(
       unsubscribe()
       runtime.forgetClientHostedPageObservation?.(pairedDeviceId, observation)
       stopCapabilities?.()
-      teammate?.dispose()
       canonicalSnapshotsByWorktree.clear()
       censusBuffer.clear()
       publishedContentByWorktree.clear()
@@ -265,7 +262,7 @@ export async function subscribeSessionTabsInventory(
     return
   }
   const { changeSequence } = collected
-  const inventory = teammate?.census(collected.inventory) ?? collected.inventory
+  const inventory = collected.inventory
   censusChangeSequence = changeSequence
   const censusContentRevisions = inventory.snapshots.map(captureContentRevision)
   const projectedSnapshots = inventory.snapshots.map(projectChange)

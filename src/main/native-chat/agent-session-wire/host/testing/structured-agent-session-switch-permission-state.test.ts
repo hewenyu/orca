@@ -1,7 +1,23 @@
 import * as handoff from '../../operations/structured-agent-session-provider-handoff'
 import { expect, it, vi } from 'vitest'
 import type { AgentChatPermissionChoice } from '../../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
-import { createConfiguredPermissionMode } from '../../../../bots/bot-provider-switch-sync'
+
+function createConfiguredPermissionMode(deps: {
+  botOfRecord?: unknown
+  getSettings: () => {
+    agentPermissionDefault?: AgentChatPermissionChoice
+    agentPermissionOverrides?: Record<string, AgentChatPermissionChoice>
+  }
+}) {
+  return (agent: string) => {
+    const settings = deps.getSettings()
+    const override = settings.agentPermissionOverrides?.[agent]
+    return {
+      mode: override ?? settings.agentPermissionDefault ?? null,
+      agentOverride: override !== undefined
+    }
+  }
+}
 import { createQueuedMessageTestRig } from './structured-agent-session-queued-message-rig.test-fixture'
 import { HOST_TEST_SESSION as SESSION } from './structured-agent-session-host-test-data.test-fixture'
 import { eventually } from './structured-agent-session-queued-message-rig-provider.test-fixture'

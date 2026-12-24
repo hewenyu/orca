@@ -1,8 +1,6 @@
 import { BotFailureError } from '../../../../shared/bots/bot-failure-copy'
 import { HostCopyError } from '../../../../shared/host-copy/host-copy-error'
 import { BranchSwitchCollisionError } from '../../../git/worktrees/checkout/branch-switch-target'
-import { BotItemError } from '../../../bots/bot-item-error'
-import { BotSessionRefusedError } from '../../../bots/bot-session-refused-error'
 import { AgentConversationRefusal } from '../../agent-conversations/agent-conversation-refusal'
 import { McpServersError } from '../../../mcp-servers/mcp-servers-error'
 import { SparsePresetValidationError } from '../../../../shared/worktree/creation/sparse-preset-failure'
@@ -197,9 +195,6 @@ export function mapRuntimeError(id: string, meta: RpcEnvelopeMeta, error: unknow
   if (isAgentSessionRefusalError(error)) {
     return agentSessionRefusalErrorResponse(id, meta, error)
   }
-  if (error instanceof BotItemError) {
-    return errorResponse(id, meta, error.code, message, error.data)
-  }
   if (error instanceof AgentConversationRefusal) {
     // Each is refused before anything is sent, so a retry would not change the outcome.
     return errorResponse(id, meta, error.code, message, { effectsApplied: false })
@@ -220,7 +215,6 @@ export function mapRuntimeError(id: string, meta: RpcEnvelopeMeta, error: unknow
     error instanceof SparsePresetValidationError ||
     error instanceof WslHostWindowsDriveRefusalError ||
     error instanceof StructuredSessionTeardownRefusedError ||
-    error instanceof BotSessionRefusedError ||
     error instanceof BotFailureError ||
     error instanceof HostCopyError
   ) {

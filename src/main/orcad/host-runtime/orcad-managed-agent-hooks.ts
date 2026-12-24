@@ -13,7 +13,6 @@ import type { ProfilePreferences } from '../../persistence/loading-store/profile
 import type { BackendServiceCleanup } from '../../backend/service-composition'
 import type { AgentHookServer } from '../../agent-hooks/server/agent-hook-server'
 import { installLocalHookRootEvidence } from '../../agent-hooks/observations/local-hook-root-evidence'
-import { botToolRelay } from '../../bots/tool-relay/bot-tool-relay'
 import { startMcpAgentFileSync } from '../../mcp-servers/agent-files/mcp-agent-file-sync'
 import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
@@ -27,10 +26,8 @@ export function startOrcadAgentHookServer(
   return server.start(options)
 }
 
-/** The agents' loopback listeners: the hook server and the bots' tool relay. */
 export function stopOrcadAgentListeners(server: AgentHookServer): void {
   server.stop()
-  botToolRelay.close()
 }
 
 /**

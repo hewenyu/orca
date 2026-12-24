@@ -3,7 +3,6 @@ import { isThreadHomeRequestOrGroup } from '../../../../../shared/folder-workspa
 import { defineMethod, type RpcContext } from '../../core'
 import { resolveRpcWorkspaceCreatorProvenance } from '../../callers/workspace-creator-context'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
-import { assertNotBotGroupHomeFolderWorkspace } from '../../../../bots/bot-group-runtime'
 import {
   removeAnsweringCallerFirst,
   type BeforeCallerStop
@@ -90,7 +89,6 @@ export const FOLDER_WORKSPACE_METHODS = [
     handler: async (params, context) => {
       const { runtime } = context
       assertMobileCanChangeFolder(context, params.folderWorkspaceId)
-      assertNotBotGroupHomeFolderWorkspace(runtime, params.folderWorkspaceId)
       const remove = (beforeCallerStop?: BeforeCallerStop) =>
         runtime.deleteFolderWorkspace(params.folderWorkspaceId, {
           requireUniqueId: params.requireUniqueId,

@@ -8,7 +8,6 @@ import { killAllPty } from '../ipc/pty/provider/kill-all'
 import * as daemon from '../daemon/providers/lifecycle/daemon-provider-state'
 import { beginSshShutdown } from '../ipc/ssh/ssh-shutdown-drain'
 import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
-import { botToolRelay } from '../bots/tool-relay/bot-tool-relay'
 import { disposeLoadedWslHookRelays } from '../agent-hooks/wsl-relay/lazy-wsl-hook-relay'
 import { stopStructuredAgentSessionRuntime } from '../runtime/agent-session/installation/structured-agent-session-runtime'
 import { setStructuredAgentSessionTeardownTrigger } from '../runtime/agent-session/installation/structured-agent-session-runtime-teardown'
@@ -19,7 +18,6 @@ import {
 import { awaitRuntimeFileWatcherUnsubscribes } from '../runtime/files/watch/file-watcher-leases'
 import { clearRuntimeMetadataIfOwned } from '../runtime/rpc/server/runtime-metadata'
 import { worktreeRemovalLifetime } from '../workspaces/removal/worktree-removal-lifetime'
-import { ConnectorTurnEvents } from '../connector-cloud/connector-turn-events'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { getWorkspaceCleanupRunner } from '../workspaces/cleanup/workspace-cleanup-runner-registry'
 import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
@@ -176,7 +174,6 @@ export function beginDesktopCoreShutdown(
   core.uninstallRepoMaintenanceIdleGate = null
   // Chat teardown reads background work afterward; clearing status loses subagent/command-only resume offers.
   agentHookServer.stop({ keepStatus: true })
-  botToolRelay.close()
   const grokHookCleanup = cleanUpGrokHooksOnWindows()
   // Dispose relay timers and wsl.exe children explicitly rather than rely on pipe teardown.
   disposeLoadedWslHookRelays()
@@ -188,12 +185,6 @@ export function beginDesktopCoreShutdown(
         )
       : Promise.resolve()
   const statsFlush = core.stats?.flushAsync() ?? Promise.resolve()
-  // The connector is fenced; previously queued turn ends and memory history rows land now.
-  const connectorTurnEndsFlush = ConnectorTurnEvents.settled()
-  const botMemoryHistoryFlush = runtime?.bots.memory.historySettled() ?? Promise.resolve()
-  // Which Slack drawing each bot shows, unsaved after a failed write: one bounded last try.
-  const botSlackIconRecordsFlush =
-    runtime?.bots.slackIcons.shownRecords.finalSave() ?? Promise.resolve()
   const browserJoins = native.retireBrowsers()
   const emulatorShutdown = runtime?.getEmulatorBridge()?.destroyAllSessions() ?? Promise.resolve()
   const finalStore = profile.store
@@ -288,9 +279,6 @@ export function beginDesktopCoreShutdown(
     { name: 'usage-cache', promise: usageCacheFlush },
     { name: 'notification-dismissals', promise: notificationDismissalClose },
     { name: 'stats', promise: statsFlush },
-    { name: 'connector-turn-ends', promise: connectorTurnEndsFlush },
-    { name: 'bot-memory-history', promise: botMemoryHistoryFlush },
-    { name: 'bot-slack-icon-records', promise: botSlackIconRecordsFlush },
     { name: 'state', promise: storeFlush }
   ]
 }

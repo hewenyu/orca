@@ -151,12 +151,7 @@ export const DESKTOP_DEFERRED_STARTUP_ROOT_SUFFIXES = [
   '/src/main/ipc/memory.ts',
   '/src/main/avatar-generation/avatar-generation-ipc.ts',
   '/src/main/runtime/integrations/skill/runtime-bundled-skill-install.ts',
-  '/src/main/runtime/rpc/methods/bots-list.ts',
-  '/src/main/runtime/rpc/methods/bot-groups.ts',
-  '/src/main/runtime/rpc/methods/bots-access.ts',
   '/src/main/runtime/rpc/methods/mcp-stale-sessions.ts',
-  // MCP connections and WSL uploads read these; inside packed-backend-lazy-bots they would load every bot module.
-  '/src/main/bots/bot-of-caller.ts',
   '/src/main/archive/ustar-entry-header.ts',
   // A new profile opens the home folder and a terminal.
   '/src/main/ipc/filesystem/watchers/filesystem-watcher-local-subscription.ts',
@@ -179,7 +174,7 @@ export const DESKTOP_DEFERRED_STARTUP_ROOT_SUFFIXES = [
   // Helpers lazy-bots shares with workspace and remote; inside it they would load every bot module.
   '/src/shared/concurrency/coalescing-keyed-runner.ts',
   // Chat status lines the Google setup cards share with lazy-bots and orchestration-db cards.
-  '/src/main/bots/bot-chat-status-line.ts',
+  '/src/main/runtime/orchestration/messaging/chat-status-line.ts',
   // Google Docs and Telegram share this pattern. PR refresh must not pull in bots through it.
   '/src/shared/markdown/markdown-glob-stars.ts',
   // Boot agentSession.availability, preflight RPCs and plugin workspace names; inside

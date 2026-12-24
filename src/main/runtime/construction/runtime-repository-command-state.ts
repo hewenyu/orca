@@ -289,7 +289,8 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
     hasLivePlacement: (browserPageId) =>
       getBrowserHostLeaseRegistry(this).getPlacement(browserPageId) !== undefined,
     resolveDeviceName: (pairedDeviceId) => this.getPairedDeviceNameFn(pairedDeviceId),
-    isOwnerDevice: (pairedDeviceId) => this.botShareDevices?.isOwnerDevice(pairedDeviceId) ?? false,
+    isOwnerDevice: (pairedDeviceId) =>
+      this.botShareDevices?.isOwnerDevice?.(pairedDeviceId) ?? false,
     getEmitter: () => {
       const notifier = this.notifier
       const send = notifier?.clientHostedBrowserRowsChanged

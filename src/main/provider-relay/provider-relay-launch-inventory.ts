@@ -3,7 +3,6 @@ import type { ProviderRelayInfo } from '../daemon/protocol/daemon-provider-relay
 import { withTimeout } from '../../shared/concurrency/promise-timeout-fallback'
 import type { ProviderRelayChannel } from './provider-relay-channel'
 import { isNewerDaemonRelayClient } from '../daemon/providers/routing/daemon-newer-protocol-relay-clients'
-import { serveKeptToolGrants } from '../bots/tool-relay/kept-tool-grants'
 import { readProviderRelaySpawnToken } from './provider-relay-spawn-token-read'
 import { scheduleProviderRelayRelist } from './provider-relay-relist'
 import { listProviderRelayInstance } from './provider-relay-instance-listing'
@@ -135,8 +134,6 @@ async function listOne(client: DaemonClient): Promise<boolean> {
     return identity !== null
   }
   const listing = await listProviderRelayInstance(client, identity.launchNonce)
-  // An agent this start keeps carries a tool grant: its front is served from now on.
-  serveKeptToolGrants(listing?.values() ?? [])
   if (listing !== null) {
     listedClientNonces.set(client, identity.launchNonce)
   }

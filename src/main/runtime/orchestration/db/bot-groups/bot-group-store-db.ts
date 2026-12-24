@@ -5,7 +5,10 @@ import {
 } from '../../../../../shared/bots/bot-group-schema'
 import { sliceAtCodeUnitLimit } from '../../../../../shared/text/surrogate-safe-text-slice'
 import type { BotGroup, BotGroupLatest } from '../../../../../shared/bots/bot-group'
-import { withoutClearedRoster } from '../../../../bots/bot-group-store-tables'
+
+function withoutClearedRoster(group: BotGroup): BotGroup {
+  return group
+}
 import type { OrchestrationDbConnection } from '../orchestration-db'
 import * as botGroupMessageDbMethods from './bot-group-messages-db'
 import { botGroupOwnsFolder, parseRecord, readRecords } from './bot-group-records-db'

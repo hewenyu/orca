@@ -19,8 +19,6 @@ import type { Store } from '../../persistence/loading-store/store'
 import { areFloatingWorkspaceShortcutsActive } from '../../../shared/settings/floating-workspace-cohort'
 import { createDesktopOrcaAccountService } from '../desktop-orca-account-service'
 import { installOrcaServerSignIn } from '../../orca-profiles/orca-server-sign-in-slot'
-import { installGoogleConnect } from '../../google/google-connect-slot'
-import { setBotToolSignInBrowser } from '../../bots/tool-oauth/bot-tool-sign-in-browser-slot'
 import { createDesktopStatusBarVisibilitySource } from '../../window/window-list/window-status-bar-visibility'
 import {
   isSupportedPersonalTuiAgent,
@@ -81,13 +79,6 @@ export async function initializeMainProcessAccountServices(
     })
   } else {
     core.orcaAccount = null
-  }
-  if (PERSONAL_PHASE1_SURFACES.bots) {
-    installGoogleConnect(async () => {
-      const { GoogleConnect } = await import('../../google/google-connect')
-      return new GoogleConnect({ openBrowser: openExternal })
-    })
-    setBotToolSignInBrowser(openExternal)
   }
   if (PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
     // Defer shared-home migration; compatibility launches re-arm non-destructive scans for new rollouts (#4444, #8612, #12480).

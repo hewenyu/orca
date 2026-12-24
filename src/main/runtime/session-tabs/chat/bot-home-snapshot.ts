@@ -7,7 +7,6 @@ import {
 import type { Bot } from '../../../../shared/bot-types'
 import { botOfHomeWorkspace } from '../../../../shared/bots/bot-homes'
 import { botHome, type BotHomeOf } from '../../../../shared/bots/bot-home-of'
-import { areHostBotsEnabled } from '../../../bots/bot-team-policy'
 import { readerOfTabList } from '../person/person-workspace-target'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 
@@ -23,9 +22,10 @@ export function botHomeSessionId(
   // Whose list it is: each person's own Home pins in theirs.
   of: BotHomeOf = 'owner'
 ): string | null {
-  const bot = areHostBotsEnabled(store?.getSettings?.())
-    ? botOfHomeWorkspace(store?.getBots?.() ?? [], workspaceId)
-    : undefined
+  const bot =
+    store?.getSettings?.()?.botsEnabled === true
+      ? botOfHomeWorkspace(store?.getBots?.() ?? [], workspaceId)
+      : undefined
   return bot ? botHome(bot, of) : null
 }
 

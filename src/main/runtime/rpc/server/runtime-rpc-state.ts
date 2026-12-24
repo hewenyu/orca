@@ -25,8 +25,6 @@ import type { MobileDesktopRelay } from '../../mobile-desktop-relay/mobile-deskt
 import type { MobileRelayHostCatalog } from '../../mobile-desktop-relay/mobile-relay-host-catalog'
 import { RelayRevokeOutbox } from '../../mobile-cloud-relay/pairing/relay-revoke-outbox'
 import { PushUnregisterOutbox } from '../../push/push-unregister-outbox'
-import { BotSharePhoneCredentialOutbox } from '../../../bots/team-share/bot-share-phone-credentials'
-import { teamSharingOn } from '../../../bots/team-share/team-sharing-switch'
 import { RuntimeBinaryMessageRouter } from './runtime-binary-message-router'
 import { eraseRpcMethods, isStreamingMethod, type RpcResponse } from '../core'
 import { errorResponse } from '../responses/rpc-response'
@@ -95,7 +93,11 @@ export class RuntimeRpcState {
   protected readonly specializedLongPollCap: number
   protected readonly relayRevokeOutbox: RelayRevokeOutbox
   protected readonly pushUnregisterOutbox: PushUnregisterOutbox
-  protected readonly phoneCredentialOutbox: BotSharePhoneCredentialOutbox
+  protected readonly phoneCredentialOutbox = {
+    drain: async () => {},
+    stop: () => {},
+    remove: async (_phone: unknown) => {}
+  }
   protected deviceRegistry: DeviceRegistry | null = null
   protected botShareDevices: BotShareDeviceStore | null = null
   protected e2eeKeypair: E2EEKeypair | null = null
@@ -213,11 +215,6 @@ export class RuntimeRpcState {
     this.specializedLongPollCap = Math.max(1, Math.floor(longPollCap * SPECIALIZED_LONG_POLL_SHARE))
     this.relayRevokeOutbox = new RelayRevokeOutbox(userDataPath)
     this.pushUnregisterOutbox = new PushUnregisterOutbox(userDataPath)
-    this.phoneCredentialOutbox = new BotSharePhoneCredentialOutbox(
-      userDataPath,
-      () => this.runtime.getConnectorCloud(),
-      teamSharingOn
-    )
     this.authenticatedSourceRecorder = new AuthenticatedSourceRecorder(userDataPath)
     this.runtime.configureNotificationDismissalStore(userDataPath)
   }

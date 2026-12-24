@@ -6,9 +6,6 @@ import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import type { OrchestrationSessionCaller } from '../../../../orchestration/addressing/orchestration-caller-identity'
 import { getMessagesByIds } from '../../../../orchestration/db/messages/messages-by-id'
 import { replyFollowUp } from './reply-follow-up'
-import { botItemOfReport } from '../../../../../bots/bot-item-report-fact'
-import type { BotItemReportFact } from '../../../../../../shared/bots/bot-item-report-hint'
-import type { ReportFollowUpAction } from '../../../../../../shared/orchestration/mailbox/orchestration-report-follow-up'
 
 // Hide read/sequence, pointer_* and sender_pane_key: they are runtime delivery plumbing, not caller mailbox truth.
 const INTERNAL_MESSAGE_COLUMNS = [
@@ -160,70 +157,12 @@ export function withReplyFollowUps<T>(
   }
 }
 
-type ReportReceipt = MailboxMessageReceipt & { follow_up?: ReportFollowUpAction }
-
-/** Names the open item each finished worker's report was started for, read now. A failed read leaves
- *  that report as it was. */
 export async function withReportItems<T>(
-  runtime: OrcaRuntimeService,
-  db: OrchestrationDb,
+  _runtime: OrcaRuntimeService,
+  _db: OrchestrationDb,
   result: T
 ): Promise<T> {
-  if (typeof result !== 'object' || result === null || !('messages' in result)) {
-    return result
-  }
-  const { messages } = result
-  if (!Array.isArray(messages)) {
-    return result
-  }
-  const reports = messages.filter((message: ReportReceipt) => message.type === 'worker_done')
-  if (reports.length === 0) {
-    return result
-  }
-  const rows = getMessagesByIds(
-    db,
-    messages.map((message: ReportReceipt) => message.id)
-  )
-  const items = new Map<string, BotItemReportFact>()
-  const readItem = botItemOfReport(runtime.botItems)
-  await Promise.all(
-    reports.map(async (message: ReportReceipt) => {
-      const row = rows.get(message.id)
-      const item = row ? await readItem(db, row).catch(() => null) : null
-      if (item) {
-        items.set(message.id, item)
-      }
-    })
-  )
-  if (items.size === 0) {
-    return result
-  }
-  const formatted = 'formatted' in result && typeof result.formatted === 'string'
-  return {
-    ...result,
-    messages: messages.map((message: ReportReceipt) => {
-      const item = items.get(message.id)
-      return item ? { ...message, for_item: item } : message
-    }),
-    ...(formatted
-      ? {
-          formatted: messages
-            .flatMap((message: ReportReceipt) => {
-              const row = rows.get(message.id)
-              return row
-                ? [
-                    formatMessageBanner(row, {
-                      peerMail: db,
-                      followUp: message.follow_up,
-                      reportItem: items.get(message.id)
-                    })
-                  ]
-                : []
-            })
-            .join('\n\n')
-        }
-      : {})
-  }
+  return result
 }
 
 /** The mailboxes a consuming check took mail from: its messages' own, and the one an acknowledgement

@@ -11,8 +11,6 @@ import type {
   PeerMailRelayPayload,
   PeerMailSender
 } from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
-import { parseOrcaSessionAddress } from '../../../../../shared/agent-session/identity/orca-session-address'
-import { botOfSession } from '../../../../bots/bot-session-tabs'
 import type { BotRequestAsker } from '../../../../../shared/bots/bot-acts-for'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
@@ -62,16 +60,13 @@ export function peerMailSenderLabel(runtime: PeerMailRuntime, sender: string): s
 /** Who is sending, from this Orca's own records, for the receiving card; it grants nothing there. */
 export function peerMailSender(runtime: PeerMailRuntime, address: string): PeerMailSender {
   const named = runtime.orchestrationSenderNames.sender(address)
-  const sessionId = named.party.orcaSessionId ?? parseOrcaSessionAddress(address)
-  const bot = sessionId ? botOfSession(runtime.bots, sessionId) : null
   const runtimeId = typeof runtime.getRuntimeId === 'function' ? runtime.getRuntimeId() : undefined
   const hostId = runtimeId ? getPublishedHostDescriptor(runtimeId)?.installationId : undefined
   return {
     name: named.name,
     ...(named.agent ? { agent: named.agent } : {}),
     computer: runtime.readMachineName(),
-    ...(hostId ? { hostId } : {}),
-    ...(bot ? { bot: { id: bot.id, name: bot.name, avatar: bot.avatar } } : {})
+    ...(hostId ? { hostId } : {})
   }
 }
 

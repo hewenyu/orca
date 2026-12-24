@@ -8,14 +8,25 @@ import {
   BOT_TOOLS_TOKEN_ENV,
   MCP_TOKEN_ENV
 } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
-import {
-  MCP_HOST_LIST_RELAY_OWNER,
-  relayToolUrl,
-  type BotToolRelay,
-  type RelayFolders
-} from '../bots/tool-relay/bot-tool-relay'
-import { relayProcessUrl } from '../bots/tool-relay/bot-tool-relay-grants'
-import type { ToolRelayKeep } from '../bots/tool-relay/bot-tool-relay-fronts'
+
+export const MCP_HOST_LIST_RELAY_OWNER = '__host_mcp__'
+
+export type ToolRelayKeep = { chatKey: string; cwd: string; spawnToken?: string }
+export type RelayFolders = { bot?: string; host?: string }
+export type BotToolRelay = {
+  grant: (
+    owner: string,
+    folders: RelayFolders,
+    options?: { keepFor?: ToolRelayKeep; hostRevocationGeneration?: number }
+  ) => Promise<{ origin: string; token: string; front?: string | null }>
+  hostRevocationGeneration?: (botId: string) => number
+}
+
+const relayToolUrl = (origin: string, scope: keyof RelayFolders, id: string, normalize: boolean) =>
+  `${origin}/mcp/${scope}/${encodeURIComponent(id)}${normalize ? '?normalize=antigravity' : ''}`
+
+const relayProcessUrl = (origin: string, id: string, normalize: boolean) =>
+  `${origin}/mcp/process/${encodeURIComponent(id)}${normalize ? '?normalize=antigravity' : ''}`
 
 const LOOPBACK_HOSTS = ['127.0.0.1', 'localhost', '::1']
 

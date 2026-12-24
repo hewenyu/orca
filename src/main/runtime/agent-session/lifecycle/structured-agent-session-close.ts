@@ -2,7 +2,6 @@ import type { StructuredAgentSessionCloseWork } from '../../../native-chat/agent
 import type { StructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { OrcaRuntimeService } from '../../orca-runtime'
-import { prepareClosingBotSideChatHandover } from '../../../bots/bot-side-chat-handover'
 import {
   observeStructuredSession,
   structuredSessionCloseSettled
@@ -72,12 +71,6 @@ export async function closeStructuredAgentSessionChild(
     options.surface === undefined
       ? captureStructuredSessionSurface(host, sessionId, options.runtime)
       : options.surface
-  const handOver = prepareClosingBotSideChatHandover(
-    host,
-    sessionId,
-    options.runtime,
-    options.skipBotHandover
-  )
   const admitClose = options.admitClose
   const startingOrWindingDown = () =>
     host.reads.agentStarting(sessionId) || host.reads.startWindingDown(sessionId)
@@ -121,7 +114,7 @@ export async function closeStructuredAgentSessionChild(
         surface,
         options.runtime,
         options.chatGone,
-        handOver
+        null
       )
     }
   }
@@ -136,7 +129,6 @@ export async function closeStructuredAgentSessionChild(
     }
   }
   await retireClosedChatTabs(host, sessionId, surface, options.runtime, options.chatGone)
-  await handOver?.()
   return {
     stopped: true,
     closeAttempted: true,

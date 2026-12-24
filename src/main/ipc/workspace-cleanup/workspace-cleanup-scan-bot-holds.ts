@@ -16,7 +16,6 @@ import {
 import type { RuntimeWorktreePsSummary } from '../../../shared/worktree/catalog/runtime-worktree-contracts'
 import type { CrossStoreWorkspaceLineage } from '../../../shared/worktree/lineage-types'
 import type { Worktree } from '../../../shared/worktree/types'
-import { loadedBotGroupHomeFolderIds } from '../../bots/bot-group-runtime-registry'
 import { getCanonicalUserDataPath } from '../../persistence/loading-store/user-data-path'
 import type { RuntimeStore } from '../../runtime/construction/runtime-store-contract'
 import {
@@ -70,15 +69,11 @@ export type ManualScanBotHoldsSharedState = {
 
 export function readManualScanBotHomeKeys(
   store: RuntimeStore,
-  runtime: WorkspaceCleanupBotHoldsRuntime
+  _runtime: WorkspaceCleanupBotHoldsRuntime
 ): ReadonlySet<string> {
   const keys = new Set<string>()
   for (const bot of store.getBots?.() ?? []) {
     keys.add(folderWorkspaceKey(bot.folderWorkspaceId))
-  }
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: loadedBotGroupHomeFolderIds only performs a WeakMap lookup by runtime identity.
-  for (const id of loadedBotGroupHomeFolderIds(runtime as OrcaRuntimeService)) {
-    keys.add(folderWorkspaceKey(id))
   }
   return keys
 }

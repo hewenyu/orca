@@ -1,7 +1,6 @@
 // Keeps the host's MCP server list in step with the servers approved plugins add.
 import { stat } from 'node:fs/promises'
-import { dirname } from 'node:path'
-import { botToolsPath } from '../../bots/bot-tools-path'
+import { join } from 'node:path'
 import { mcpHostListFolder } from '../../mcp-servers/mcp-host-list-folder'
 import { pluginMcpServerTool } from '../../../shared/plugins/contributions/plugin-mcp-server-contribution'
 import type { PluginChangeEvent } from '../../../shared/plugins/events/plugin-change-event'
@@ -56,7 +55,7 @@ export function pluginMcpServers(service: PluginSource): PluginMcpServers {
 async function hostListDirectoryMissing(): Promise<boolean> {
   try {
     // Guarded saves briefly move the file aside, but its directory stays in place.
-    await stat(dirname(botToolsPath(mcpHostListFolder())))
+    await stat(join(mcpHostListFolder(), '.orca'))
     return false
   } catch (error) {
     // Only absence rules out stale entries. Other errors need the sync's retry path.

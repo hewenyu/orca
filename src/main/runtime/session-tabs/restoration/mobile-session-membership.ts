@@ -14,7 +14,6 @@ import type {
 } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { retireTerminalSurfacesFromSnapshot } from '../../terminal/surface/mobile-session-terminal-retirement'
 import { startedMainTerminalSurfaces } from '../../terminal/surface/main-terminal-surfaces'
-import { sharedHomeAgent } from '../../../bots/team-share/chat-tab-person'
 import type { TabListRef } from '../../../bots/team-share/teammate-rules'
 import {
   hasValidMobileTerminalTabIdentity,
@@ -174,15 +173,9 @@ export abstract class OrcaRuntimeWithTouchMobileSessionTabsForWorktree extends O
       ? getStructuredAgentSessionHost()?.deps.store.getConversation(sessionId)
       : undefined
     if (sessionId && conversation) {
-      const workspaceId = conversation.location.workspaceId
-      // Only a shared agent's Home has teammate tab lists; everywhere else every chat belongs to
-      // the workspace's own host list, so skip the per-chat SQLite reads while still owing its version.
-      const person = sharedHomeAgent(workspaceId, this.store?.getBots?.() ?? [])
-        ? this.chatTabPerson(sessionId)
-        : 'owner'
       return {
-        workspaceId,
-        holder: person === 'owner' ? undefined : person
+        workspaceId: conversation.location.workspaceId,
+        holder: undefined
       }
     }
     const handlePtyId = identity.terminalHandle

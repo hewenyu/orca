@@ -1,6 +1,5 @@
 import type { OrcaRuntimeService } from '../../../../../orca-runtime'
 import type { OrchestrationDb } from '../../../../../orchestration/db/orchestration-db'
-import { botOfSession } from '../../../../../../bots/bot-session-tabs'
 
 /** Whether a started worker stays open after it reports when the caller asked nothing. A worker in its
  *  own new workspace is that workspace's chat, so it stays; one a bot's chat started (itself, or through
@@ -77,7 +76,7 @@ export function withKeepOpenDefault<T>(
     runtime.getOrchestrationDb(),
     worktree,
     dispatchId,
-    (sessionId) => botOfSession(runtime.bots, sessionId) !== null
+    () => false
   )
   return { ...receipt, keepOpenByDefault }
 }

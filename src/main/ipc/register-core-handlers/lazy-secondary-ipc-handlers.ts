@@ -132,14 +132,6 @@ export function registerLazySecondaryIpcHandlers(
     const { registerMemoryHandlers } = await import('../memory')
     registerMemoryHandlers(store, ipc)
   })
-  registerLazyIpcHandleGroup(GOOGLE_SETUP_IPC_CHANNELS, async (ipc) => {
-    const { registerGoogleSetupHandlers } = await import('../google-setup')
-    registerGoogleSetupHandlers(ipc)
-  })
-  registerLazyIpcHandleGroup(SLACK_HAND_OFF_IPC_CHANNELS, async (ipc) => {
-    const { registerSlackHandOffHandlers } = await import('../slack-hand-off')
-    registerSlackHandOffHandlers(() => runtime.getConnectorCloud(), ipc)
-  })
   registerLazyIpcHandleGroup(AVATAR_GENERATION_IPC_CHANNELS, async (ipc) => {
     const { registerAvatarGenerationHandlers } =
       await import('../../avatar-generation/avatar-generation-ipc')

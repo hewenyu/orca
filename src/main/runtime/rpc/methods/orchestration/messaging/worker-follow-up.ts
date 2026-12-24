@@ -5,7 +5,6 @@ import {
 /** A message to a worker that finished becomes its next Task: worker-start run for the sender, on that same worker.
  *  Open workers take it in place, closed ones reopen in their saved conversation, and agents that keep none start fresh. */
 
-import { BOT_ITEM_ORIGIN_PREFIX } from '../../bots-items-worker-origin'
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import {
   carryWorkerResumeSession,
@@ -101,9 +100,7 @@ export async function startWorkerFollowUp(args: {
         run: latest.run_id,
         spec: body || subject,
         taskTitle: subject,
-        ...(args.forItem !== undefined
-          ? { origin: `${BOT_ITEM_ORIGIN_PREFIX}${args.forItem}` }
-          : {}),
+        ...(args.forItem !== undefined ? { origin: `item:${args.forItem}` } : {}),
         ...(args.forQuestion !== undefined ? { forQuestion: args.forQuestion } : {})
       },
       // The send's own receipt is already pending; the follow-up only names what it accepted.

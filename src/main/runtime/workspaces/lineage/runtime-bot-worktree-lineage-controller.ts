@@ -10,13 +10,7 @@ import {
 } from '../../../../shared/agent-session/view/chat-pane-address'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { WorkspaceBotOwner } from '../../../../shared/worktree/types'
-import { readHostBotWorkspacePlace } from '../../../bots/bot-workspace-place'
-import {
-  loadedBotGroupHomeFolderIds,
-  groupHomeMemberBot
-} from '../../../bots/bot-group-runtime-registry'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
-import type { OrcaRuntimeService } from '../../orca-runtime'
 import {
   botCreatedLineage,
   resolveBotCaller,
@@ -176,15 +170,9 @@ export class BotWorktreeLineageController extends RuntimeWorktreeLineageControll
   ): BotWorktreeLineageController {
     return new BotWorktreeLineageController({
       ...deps,
-      readBotWorkspacePlace: (id, host) =>
-        readHostBotWorkspacePlace(deps.getStore(), id, host, () =>
-          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: forRuntime is called only on OrcaRuntimeService.
-          loadedBotGroupHomeFolderIds(runtime as unknown as OrcaRuntimeService)
-        ),
+      readBotWorkspacePlace: () => null,
       getSessionWorkspaceKey: (id) => readActingSessionWorkspaceKey(runtime, id, 'worktree.create'),
-      groupHomeMemberBot: (key, sessionId) =>
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: forRuntime is called only on OrcaRuntimeService.
-        groupHomeMemberBot(runtime as unknown as OrcaRuntimeService, key, sessionId),
+      groupHomeMemberBot: () => undefined,
       resolveOriginChatSessionId: (sessionId) =>
         resolveVisibleOriginChatSessionId(sessionId, deps.getDb)
     })

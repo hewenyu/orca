@@ -1,4 +1,3 @@
-import { teamSharingOn } from '../../../bots/team-share/team-sharing-switch'
 import type { WebSocket } from 'ws'
 import type { TerminalStreamFrame } from '../../../../shared/terminal/stream/terminal-stream-protocol'
 import { DeviceRegistry } from './pairing/device-registry'
@@ -6,7 +5,6 @@ import { isPairedRemoteClientDevice } from './pairing/device-entry'
 import { hasPersistedPairedRemoteClients } from './pairing/device-registry-file-read'
 import type { PairedDevicesChange } from './pairing/device-registry-store'
 import { BotShareDeviceStore } from './pairing/bot-share-device-store'
-import { botSharedWithAccount } from '../../../bots/team-share/bot-share-access'
 import { loadOrCreateE2EEKeypair, type E2EEKeypair } from './pairing/e2ee-keypair'
 import { ensureHostInstanceIdentity, type HostIdentityOutcome } from '../../host-instance-identity'
 import { RuntimeRpcState } from './runtime-rpc-state'
@@ -197,11 +195,7 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
     return {
       ok: true,
       deviceRegistry,
-      botShareDevices: new BotShareDeviceStore(
-        this.userDataPath,
-        // Off, no teammate's device signs in or acts; its row stays stored.
-        (grant) => teamSharingOn() && botSharedWithAccount(this.runtime.bots.list(), grant)
-      ),
+      botShareDevices: new BotShareDeviceStore(this.userDataPath, () => false),
       e2eeKeypair
     }
   }

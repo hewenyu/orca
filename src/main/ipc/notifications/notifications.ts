@@ -27,7 +27,6 @@ import {
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 import { isStructuredAttentionRead } from '../../../shared/agent-session/view/agent-session-attention'
 import { registerStructuredPromptSettleHandlers } from './structured-prompt-settle-ipc'
-import { isOwnerWorkPane } from '../../bots/team-share/work-person'
 
 const NOTIFICATION_PERMISSION_IPC_CHANNELS = [
   'notifications:openSystemSettings',
@@ -188,7 +187,6 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
         import('./notification-authorization-status'),
         import('./notification-permission-probe'),
         import('./native-notification-delivery'),
-        import('../../external-conversations/external-conversation-links'),
         import('../../../shared/bots/bot-lookup-index'),
         import('../../../shared/bots/bot-group'),
         import('../../../shared/agent-session/view/chat-pane-address'),
@@ -199,7 +197,6 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
           { readNotificationAuthorizationStatus },
           { recordNotificationDeliveryOutcome },
           { deliverNativeNotification },
-          { sessionRepliesInSlack },
           { createBotLookupIndex },
           { isBotGroupMemberSession },
           { chatPaneKeySessionId },
@@ -223,7 +220,7 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
             now: () => Date.now(),
             wasRead: announced.wasRead,
             promptWasSettled: announced.promptWasSettled,
-            repliesInSlack: (sessionId) => sessionRepliesInSlack(store, sessionId),
+            repliesInSlack: () => false,
             isBotSession: (request) => {
               if (request.surface !== 'agent-session') {
                 return false
@@ -289,14 +286,6 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
   ipcMain.handle(
     'notifications:dispatch',
     async (event, args: NotificationDispatchRequest): Promise<NotificationDispatchResult> => {
-      if (
-        runtime &&
-        !args.executionHost &&
-        args.paneKey &&
-        !isOwnerWorkPane(runtime, args.paneKey, args.worktreeId)
-      ) {
-        return { delivered: false, reason: 'host-muted' }
-      }
       const deliveryService = await getDeliveryService()
       return deliveryService.dispatch(scopeNotificationRequestToOwner(event.sender, args, runtime))
     }

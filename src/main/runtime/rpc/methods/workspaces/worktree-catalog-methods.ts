@@ -18,7 +18,6 @@ import {
   WorktreeListParams,
   WorktreePsParams
 } from '../../../../../shared/rpc-contract/workspaces/worktree-params'
-import { teammateWorkspaceLists } from '../../../../bots/team-share/teammate-workspace-view'
 import { callerTabPerson, ownsHostReadMarks } from '../../../../bots/team-share/teammate-rules'
 
 const worktreePsRowHashes = new WorktreeCatalogRowHashes()
@@ -31,12 +30,10 @@ export const WORKTREE_CATALOG_METHODS = [
     params: WorktreePsParams,
     handler: async (params, context) => {
       const pendingAtScan = snapshotPendingWorktreeRemovals()
-      const teammate = await teammateWorkspaceLists(context)
-      const listed = markWorktreePsOtherClientRows(
+      const result = markWorktreePsOtherClientRows(
         projectWorktreePsRemovals(
           await context.runtime.getWorktreePs(
-            // A teammate's page is cut after filtering, so the owner's rows never use it up.
-            teammate ? Number.MAX_SAFE_INTEGER : params.limit,
+            params.limit,
             supportsWorktreeVisibilitySourceDefaults(
               context,
               params.supportsWorktreeVisibilitySourceDefaults
@@ -53,8 +50,6 @@ export const WORKTREE_CATALOG_METHODS = [
         ),
         context
       )
-      // Before snapshotting, so a teammate's deltas are taken against their own rows.
-      const result = teammate ? teammate.psRows(listed, params.limit) : listed
       // Why: legacy callers keep exact activity; only snapshot pollers are coarsened.
       if (params.afterSnapshotId === undefined && params.acceptRowDelta !== true) {
         // One-shot reads (CLI) backfill uncached linked PRs for the next read; snapshot pollers don't.

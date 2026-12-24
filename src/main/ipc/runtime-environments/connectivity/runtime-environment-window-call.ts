@@ -23,7 +23,6 @@ import {
   BotSlackSetUpForAccount
 } from '../../../../shared/rpc-contract/bots-connector-setup-params'
 import { getCompiledSchema } from '../../../schema-validation/zod-schema-compilation'
-import { guardPairedSlackSetupDispatch } from '../../../connector-cloud/connector-transport'
 
 export type RecordRuntimeEnvironmentAnswer = (
   environment: Awaited<ReturnType<typeof resolveEnvironment>>,
@@ -50,7 +49,7 @@ export async function callFromWindow(
   recordAnswer: RecordRuntimeEnvironmentAnswer | undefined,
   args: WindowCallArgs,
   settingsReader?: RemoteServerPolicySettingsReader,
-  readDesktopConnectorAccount: () => string | null = () => null
+  _readDesktopConnectorAccount: () => string | null = () => null
 ): Promise<RuntimeRpcResponse<unknown>> {
   const slackSetup =
     args.method === BOT_SLACK_SET_UP_APP_FOR_ACCOUNT_METHOD
@@ -135,12 +134,6 @@ export async function callFromWindow(
       expectedPairingRevision,
       rendererOrchestrationEnvelope(args.method, accounts.params, args.orchestrationRequestId),
       {
-        prepareGuard: slackSetup
-          ? guardPairedSlackSetupDispatch(
-              slackSetup.data.expectedAccountId,
-              readDesktopConnectorAccount
-            )
-          : undefined,
         expectedEnvironmentRuntimeId: expectedRuntimeId,
         responseTimeoutMs: args.responseTimeoutMs,
         background: args.background === true,

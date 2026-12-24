@@ -22,16 +22,13 @@ export const MAIN_LAZY_DOMAIN_RULES: readonly { chunk: string; pattern: RegExp }
       /\/src\/(?:main|shared)\/(?:native-chat|acp|claude|claude-accounts|codex|codex-accounts|antigravity|copilot|cursor|droid|grok|hermes|opencode|pi|agent-session|agent-accounts|agent-hooks|agent-launch|agent-status)\/|\/src\/main\/window\/capture\/native-chat-frame-capture\.ts$/
   },
   {
-    // Keep cloud startup’s shared bots separate from the on-demand bot deep link.
-    // Automation IPC loads on first use; inside the workspace chunk it would load every bot module.
     chunk: `${PACKED_LAZY_CHUNK_PREFIX}bots`,
     pattern:
-      /\/src\/(?:main|shared)\/(?:bots(?!\/shared-)|automations|orchestration|runtime\/orchestration|lark|telegram|external-conversations|connector-cloud)\/|\/src\/main\/ipc\/automations\.ts$/
+      /\/src\/(?:main|shared)\/(?:bots|automations|orchestration|runtime\/orchestration)\/|\/src\/main\/ipc\/automations\.ts$/
   },
   {
     chunk: `${PACKED_LAZY_CHUNK_PREFIX}integrations`,
-    pattern:
-      /\/src\/(?:main|shared)\/(?:linear|jira|github|gitlab|google|slack|mcp-servers|connectors)\//
+    pattern: /\/src\/(?:main|shared)\/(?:linear|jira|github|gitlab|slack|mcp-servers|connectors)\//
   },
   {
     chunk: `${PACKED_LAZY_CHUNK_PREFIX}browser`,

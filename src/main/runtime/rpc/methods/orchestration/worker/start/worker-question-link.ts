@@ -14,7 +14,6 @@ import {
 import { noteQuestionEdge } from '../../../../../orchestration/db/messages/question-edges'
 import { botRequestRecord } from '../../messaging/bot-request-record'
 import { getRemoteOwnedQuestion } from '../../../../../orchestration/db/remote-owned/remote-dispatch-records'
-import { botRequestSenderName } from '../../../../../../bots/bot-request-view'
 import type { WorkerStartInput } from './worker-start-input'
 
 export type WorkerQuestionLink =
@@ -262,7 +261,7 @@ function findOpenQuestionForReminder(
     ? db.db.prepare('SELECT from_handle FROM messages WHERE id = ?').get(id)?.from_handle
     : undefined
   const asker = record
-    ? botRequestSenderName(record, typeof from === 'string' ? from : '')
+    ? (record.fromBotName ?? (typeof from === 'string' && from ? from : 'another agent'))
     : worker
       ? `your worker on Dispatch ${worker}`
       : 'another agent'

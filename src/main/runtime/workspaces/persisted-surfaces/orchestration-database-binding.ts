@@ -45,15 +45,6 @@ export abstract class OrcaRuntimeWithOrchestrationDatabaseBinding extends OrcaRu
     // A worker can settle with no agent phase change (a failed start, a release); bots re-read.
     db.workerStatusListener = (dispatchId, change) => {
       if (change === 'progress' && dispatchId !== null) {
-        // Progress notes only touch active dispatches (never cached in the settled worker cache)
-        // and never alter lineage or usage-limit facts.
-        const owners = this.botChatTreeIndex?.knownDispatchOwners(dispatchId)
-        if (owners?.size !== 0) {
-          this.botChangeNotices.changed({
-            ...(owners ? { botIds: [...owners] } : {}),
-            kinds: ['workers']
-          })
-        }
         return
       }
       this.workerTurnStopReportDeps.usageLimitStall?.retire(dispatchId)

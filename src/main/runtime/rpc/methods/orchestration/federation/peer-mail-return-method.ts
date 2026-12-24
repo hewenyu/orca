@@ -8,7 +8,6 @@ import {
   isClientEnvironment
 } from '../../../../orchestration/federation/client-asks/client-ask-environment'
 import { storePeerReply } from '../../../../orchestration/federation/peer-mail/peer-reply-store'
-import { workspaceTeammateOf } from '../../../../../bots/team-share/agent-workspace-tracker'
 import { requireRuntimePairing } from './peer-mail-methods'
 
 /** A paired computer hands back the replies and notices its agents owe asks from this Orca's agents,
@@ -39,13 +38,11 @@ export const ORCHESTRATION_PEER_MAIL_RETURN_METHOD = defineOrchestrationMethod({
       }
       const payload = PeerMailRelayPayload.safeParse(safeJson(item.payload))
       if (payload.success) {
-        const stripBotIdentity = workspaceTeammateOf(ctx) !== null
         const stored = storePeerReply(runtime, db, conversation, item.messageId, payload.data, {
-          verifiedHostId:
-            !stripBotIdentity && conversation.environment_id
-              ? clientEnvironmentParts(conversation.environment_id)?.installationId
-              : undefined,
-          stripBotIdentity
+          verifiedHostId: conversation.environment_id
+            ? clientEnvironmentParts(conversation.environment_id)?.installationId
+            : undefined,
+          stripBotIdentity: false
         })
         if (stored) {
           returned = true

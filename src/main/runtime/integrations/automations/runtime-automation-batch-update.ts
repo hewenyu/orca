@@ -1,6 +1,6 @@
 import type { AutomationUpdateInput } from '../../../../shared/automations/automation-definition'
 import { botAutomationSetup } from '../../../../shared/bots/bot-agent-setup'
-import { assertHostBotsEnabled } from '../../../bots/bot-team-policy'
+import { botsDisabledMessage } from '../../../../shared/personal/phase1-surface-policy'
 import type {
   AutomationBatchUpdate,
   AutomationBatchUpdateResult
@@ -38,14 +38,7 @@ export async function updateRuntimeAutomations(
   }
   const hasClearBotChat = entries.some((entry) => entry.updates.clearBotChat)
   const hasAgentId = entries.some((entry) => entry.updates.agentId !== undefined)
-  let botsDisabledError: unknown = null
-  if (hasClearBotChat) {
-    try {
-      assertHostBotsEnabled(store.getSettings())
-    } catch (error) {
-      botsDisabledError = error
-    }
-  }
+  const botsDisabledError: unknown = hasClearBotChat ? new Error(botsDisabledMessage()) : null
   const needsLookup = hasAgentId || (hasClearBotChat && !botsDisabledError)
   const autosById = needsLookup
     ? new Map((store.listAutomations?.() ?? []).map((entry) => [entry.id, entry]))

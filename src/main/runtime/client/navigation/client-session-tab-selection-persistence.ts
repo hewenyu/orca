@@ -2,7 +2,6 @@ import type {
   PersistedMobileClientTabSelection,
   PersistedMobileClientTabSelections
 } from '../../../../shared/orca-profiles/persisted-state-types'
-import { isTeammateViewDevice } from '../../../bots/team-share/teammate-view-caller'
 import type { StoredClientSessionTabSelection } from './client-session-tab-closed-selection'
 import type { ClientSessionTabSelection } from './client-session-tab-selection-projection'
 
@@ -76,8 +75,7 @@ export function serializeClientSessionTabSelections(
 ): PersistedMobileClientTabSelections {
   const persisted: PersistedMobileClientTabSelections = {}
   for (const [clientNavigationId, statesByWorktree] of statesByClient) {
-    // A view's picks die with it: a restart reopens the owner's own workspace.
-    if (isTeammateViewDevice(clientNavigationId)) {
+    if (clientNavigationId.startsWith('teammate-view:')) {
       continue
     }
     const entries: Record<string, ClientSessionTabSelection> = {}

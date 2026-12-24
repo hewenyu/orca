@@ -115,7 +115,7 @@ export abstract class OrcaRuntimeWithWindowOwnership extends OrcaRuntimeWithClos
         getPendingCreatedWorktrees: () => this.pendingCreatedWorktrees,
         getOwnInstallationId: () => this.ownStoreInstallationId,
         areBotsEnabled: () => this.bots.enabled(),
-        getPairedBotRosters: () => this.pairedBotRosters.lastRead(),
+        getPairedBotRosters: () => this.pairedBotRosters.peek(),
         getLocalBotGroups
       })
     })

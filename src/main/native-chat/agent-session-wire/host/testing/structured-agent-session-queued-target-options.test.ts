@@ -1,5 +1,22 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { createConfiguredPermissionMode } from '../../../../bots/bot-provider-switch-sync'
+import type { AgentChatPermissionChoice } from '../../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
+
+function createConfiguredPermissionMode(deps: {
+  botOfRecord?: unknown
+  getSettings: () => {
+    agentPermissionDefault?: AgentChatPermissionChoice
+    agentPermissionOverrides?: Record<string, AgentChatPermissionChoice>
+  }
+}) {
+  return (agent: string) => {
+    const settings = deps.getSettings()
+    const override = settings.agentPermissionOverrides?.[agent]
+    return {
+      mode: override ?? settings.agentPermissionDefault ?? null,
+      agentOverride: override !== undefined
+    }
+  }
+}
 import { agentSessionRefusalNotice } from '../../../../../shared/agent-session/failures/agent-session-refusal-notice'
 import {
   createQueuedMessageTestRig,

@@ -1,4 +1,3 @@
-import { stampWorkerChatActsFor } from '../../../../../bots/team-share/bot-share-chats'
 import {
   closeStructuredAgentSessionChild,
   type StructuredAgentSessionCloseOptions
@@ -119,19 +118,12 @@ async function seedListedAntigravityFamily(
   }
 }
 
-/** Whom a new worker chat acts for, stamped before it is founded, once its host can tell it is new. */
 async function stampWorkerChat(
-  runtime: OrcaRuntimeService,
-  worktreeId: string,
-  sessionId: string,
-  dispatchId: string
-): Promise<void> {
-  const dispatch = runtime.getOrchestrationDb().getDispatchContextById(dispatchId)
-  if (dispatch) {
-    await runtime.ensureStructuredAgentSessionHost()
-    stampWorkerChatActsFor(runtime, worktreeId, sessionId, dispatch.starter_person ?? 'owner')
-  }
-}
+  _runtime: OrcaRuntimeService,
+  _worktreeId: string,
+  _sessionId: string,
+  _dispatchId: string
+): Promise<void> {}
 
 export async function createStructuredWorkerSession(args: {
   runtime: OrcaRuntimeService

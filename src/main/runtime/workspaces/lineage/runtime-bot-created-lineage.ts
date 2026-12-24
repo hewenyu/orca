@@ -10,7 +10,6 @@ import type {
   WorktreeLineageResolution
 } from './runtime-worktree-lineage-resolution'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
-import { botOwnerOf } from '../../../bots/bot-workspace-place'
 import { workerCreatedLineage } from './runtime-worker-created-lineage'
 
 export type BotCaller = {
@@ -107,23 +106,7 @@ export async function resolveBotOwnerForActorWorkspace(
       }
     }
   }
-  const ownInstallationId = await deps.readStoreInstallationId().catch(() => undefined)
-  const owner = botOwnerOf(store, { workspaceId: callerWorkspaceId }, { ownInstallationId })
-  if (owner?.kind !== 'bot') {
-    return null
-  }
-  const installationId = owner.installationId ?? ownInstallationId
-  return installationId
-    ? {
-        botOwner: {
-          installationId,
-          botId: owner.botId,
-          how: 'created',
-          ...(owner.placement === 'top-level' ? { placement: 'top-level' } : {}),
-          ...(owner.originChatSessionId ? { originChatSessionId: owner.originChatSessionId } : {})
-        }
-      }
-    : null
+  return null
 }
 
 /** Where the creating session or terminal runs among bots, and the `botOwner` to stamp. */

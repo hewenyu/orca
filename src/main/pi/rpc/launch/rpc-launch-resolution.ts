@@ -49,7 +49,7 @@ import {
   PI_BOT_TOOLS_EXTENSION_FILE,
   PI_BOT_TOOLS_EXTENSION_SOURCE,
   piBotToolsConfig
-} from '../../../bots/bot-tools-pi'
+} from './pi-mcp-tools-config'
 import { writePiExtensionFile } from './pi-extension-file'
 import {
   inheritWindowsDiscoveryPath,

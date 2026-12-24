@@ -244,18 +244,7 @@ export function codexStructuredLaunchPart(
     if (offered.front !== null && !tools.usesRelay) {
       pinProviderRelayFront(record.sessionId, null)
     }
-    const threadConfig = basis.readOnly
-      ? codexReadOnlyThreadConfig(basis.readOnly)
-      : tools.servers.length > 0
-        ? await import('../../../bots/bot-tools-codex').then(
-            async ({ codexBotToolsThreadConfig, readCodexStdioToolNames }) =>
-              codexBotToolsThreadConfig(
-                tools,
-                await readCodexStdioToolNames(codexHome),
-                record.sessionId
-              )
-          )
-        : null
+    const threadConfig = basis.readOnly ? codexReadOnlyThreadConfig(basis.readOnly) : null
     // Codex saves a thread at its first turn; one that exchanged a turn lost its history, not nothing.
     // Turns written since this thread's creation fence ran on it, even before Codex echoed the send.
     // Ephemeral read-only threads are never saved to disk, so a cold retry always replaces them.

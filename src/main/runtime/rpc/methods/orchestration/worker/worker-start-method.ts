@@ -25,8 +25,7 @@ import { assertWorkerStartTaskSpecWithinPromptBudget } from './start/admission/w
 import { ORCA_SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
 import { ORCHESTRATION_SESSION_CALLER_ERROR_CODES as SESSION_CODES } from '../../../../../../shared/orchestration/orchestration-session-caller-codes'
 import { resolveDispatchCreator } from '../runs/dispatch-creator'
-import { checkedWorkerOrigin, withCheckedWorkerOrigin } from '../../bots-items-worker-origin'
-import { decideStartMode, noteTerminalFallbackOnItem } from './start/worker-chat-lineage'
+import { decideStartMode } from './start/worker-chat-lineage'
 import { withKeepOpenDefault } from './start/worker-keep-open-default'
 import { withRetryWorkerLaunchDefaults } from './start/worker-retry-launch-defaults'
 import type { WorkerStartInput } from './start/worker-start-input'
@@ -80,27 +79,18 @@ export async function startWorker(
       { effectsApplied: false }
     )
   }
-  if (startParams.origin !== undefined && startParams.on) {
+  if (startParams.origin !== undefined) {
     throw new OrchestrationError(
       'invalid_argument',
-      "--item can't be combined with --on: worker-start --item starts workers on this computer, where the item is. No effects were applied.",
+      'Bot item origins are disabled in Sunshine. No effects were applied.',
       { effectsApplied: false }
     )
   }
-  // A permission switch during preflight must not change the choice this start inherits.
   const parentPermission =
     startParams.on || startParams.terminal
       ? undefined
       : snapshotCoordinatorChatPermission(orchestrationCaller)
-  const checked =
-    startParams.origin !== undefined
-      ? await checkedWorkerOrigin(startParams.origin, ctx, startFollowUp?.of)
-      : undefined
-  const prepared = await prepareWorkerStart(
-    withCheckedWorkerOrigin(startParams, checked),
-    ctx,
-    startFollowUp
-  )
+  const prepared = await prepareWorkerStart(startParams, ctx, startFollowUp)
   const { params, followUp, coordinator, bindRun, helperCreator, taskDeps, existingTask, withRun } =
     prepared
   const db = runtime.getOrchestrationDb()
@@ -149,13 +139,8 @@ export async function startWorker(
     followUp
   })
   await stopHelperAfterStart(runtime, receipt, orchestrationMutation)
-  const note = { itemUid: checked?.itemUid, chatLineage, terminal: params.terminal }
-  void noteTerminalFallbackOnItem(runtime, note, receipt).catch(warnItemNote)
   const next = withKeepOpenDefault(runtime, params.worktree, withWorkerStartNext(receipt))
-  const started = withTerminalUsage(runtime, withLink(withRun(next)))
-  return checked && started && typeof started === 'object'
-    ? { ...started, linkedItem: checked.linkedItem }
-    : started
+  return withTerminalUsage(runtime, withLink(withRun(next)))
 }
 
 /** What every start checks and binds before it is placed, here or on a paired server. */
@@ -321,8 +306,4 @@ export async function prepareWorkerStart(
     existingTask,
     withRun
   }
-}
-
-function warnItemNote(error: unknown): void {
-  console.warn('[orchestration] item fallback note failed', error)
 }

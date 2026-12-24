@@ -6,11 +6,8 @@ import type {
   TeammateMemory
 } from '../../shared/diagnostics/process-stats-types'
 import type { Bot } from '../../shared/bot-types'
-import { teammatePersonName } from '../../shared/bots/bot-home-of'
 import { teammateOfPtyId } from '../runtime/terminal/records/pty-audience'
-import { teamSharingOn } from '../bots/team-share/team-sharing-switch'
 import type { PtyRegistration } from './pty-registry'
-import { pushMemoryHistorySample, readMemoryHistory } from './memory-snapshot-buckets'
 import { clampMemoryMetric, optionalCommitField } from './memory-snapshot-values'
 
 type Teammate = { botId: string; accountId: string }
@@ -69,8 +66,6 @@ export function setTeammateResourceReader(next: TeammateResourceReader): void {
   reader = next
 }
 
-const historyKey = (accountId: string): string => `\u0000teammate:${accountId}`
-
 type Group = Usage & {
   teammate: Teammate
   sessions: SessionMemory[]
@@ -120,53 +115,20 @@ export class TeammateUsage {
     })
   }
 
-  /** Counts a chat's process tree as its teammate's when it is one's; false for the owner's. */
   takeChat(
-    agentSessionId: string,
-    chat: { worktreeId: string; agent: string; name: string | null },
-    usage: Usage
+    _agentSessionId: string,
+    _chat: { worktreeId: string; agent: string; name: string | null },
+    _usage: Usage
   ): boolean {
-    if (!teamSharingOn()) {
-      return false
-    }
-    const teammate = reader.chatTeammate(agentSessionId, chat.worktreeId)
-    if (!teammate) {
-      return false
-    }
-    const group = this.groupOf(teammate)
-    this.add(group, usage)
-    ;(group.chats ??= []).push({
-      agentSessionId,
-      agent: chat.agent,
-      name: chat.name,
-      cpu: clampMemoryMetric(usage.cpu),
-      memory: clampMemoryMetric(usage.memory)
-    })
-    return true
+    return false
   }
 
-  /** The groups, named from the share rows, with this sample in their history; absent when empty. */
   finish(
     teammatePtys: readonly PtyRegistration[],
-    bots: () => readonly Bot[],
-    now: number
+    _bots: () => readonly Bot[],
+    _now: number
   ): TeammateMemory[] | undefined {
     forgetEndedTerminals(new Set(teammatePtys.map((pty) => pty.ptyId)))
-    if (!teamSharingOn() || this.groups.size === 0) {
-      return undefined
-    }
-    const named = bots()
-    return [...this.groups.values()].map(({ teammate, privateMemory, ...group }) => {
-      pushMemoryHistorySample(historyKey(teammate.accountId), group.memory, now)
-      return {
-        ...group,
-        cpu: clampMemoryMetric(group.cpu),
-        memory: clampMemoryMetric(group.memory),
-        ...optionalCommitField(this.hasPrivateMemory, privateMemory),
-        teammateId: teammate.accountId,
-        name: teammatePersonName(named, teammate),
-        history: readMemoryHistory(historyKey(teammate.accountId))
-      }
-    })
+    return undefined
   }
 }

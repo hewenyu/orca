@@ -21,10 +21,6 @@ import {
   runtimeClientRelayCapabilities
 } from './runtime-client-relay-dispatch'
 import { WorktreeRemove } from '../../../../shared/rpc-contract/workspaces/worktree-params'
-import {
-  routeOwnerDeviceViewRequest,
-  routePeerViewRequest
-} from '../../../bots/team-share/teammate-peer-view-request'
 
 export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
   // Relay only to configured execution hosts; unreachable targets fail, never run locally. Return null after relay/reply.
@@ -149,41 +145,17 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
         return
       }
       const callerScope = botShareCallerScopeOf(shareDevice, authenticatedSocket.clientCapabilities)
-      const route = routePeerViewRequest(
-        request,
-        {
-          scope: callerScope,
-          deviceId: shareDevice.deviceId,
-          view: authenticatedSocket.device.teammateView
-        },
-        this.runtime.bots.list()
-      )
-      if (route.kind === 'refused') {
-        reply(JSON.stringify(this.buildError(request.id, 'forbidden', 'unknown_tab_list_person')))
-        return
-      }
-      if (route.kind === 'quiet') {
-        return
-      }
-      const viewed = route.kind === 'view' ? route : null
-      const deviceId = viewed?.deviceId ?? shareDevice.deviceId
-      const admitted = this.stagedReplies.admit(
-        viewed?.request ?? request,
-        rawMessage,
-        deviceId,
-        reply
-      )
+      const admitted = this.stagedReplies.admit(request, rawMessage, shareDevice.deviceId, reply)
       if (!admitted) {
         return
       }
       await this.dispatchForDevice(admitted.request, reply, sendBinary, ws, authenticatedSocket, {
-        deviceId,
+        deviceId: shareDevice.deviceId,
         parentDeviceId: shareDevice.parentDeviceId,
         scope: shareDevice.scope,
         principal: botSharePrincipalOf(shareDevice),
-        callerScope: viewed?.callerScope ?? callerScope,
-        stager: admitted.stager,
-        ...(viewed ? { view: viewed.view } : {})
+        callerScope,
+        stager: admitted.stager
       })
       return
     }
@@ -202,40 +174,8 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
       return
     }
     const principal = devicePrincipalOf(device, token ?? authenticatedSocket?.device.deviceToken)
-    // The owner's own device naming a teammate's workspace acts there as his window's view does.
-    const route = routeOwnerDeviceViewRequest(
-      request,
-      { deviceId: device.deviceId, view: authenticatedSocket?.device.teammateView },
-      this.runtime.bots.list()
-    )
-    if (route.kind === 'refused') {
-      reply(JSON.stringify(this.buildError(request.id, 'forbidden', 'unknown_tab_list_person')))
-      return
-    }
-    if (route.kind === 'quiet') {
-      return
-    }
-    const viewed = route.kind === 'view' ? route : null
-    // Part reads are answered here; `rpc.callInParts` continues as the wrapped request with `raw` as its text.
-    const admitted = this.stagedReplies.admit(
-      viewed?.request ?? request,
-      rawMessage,
-      viewed?.deviceId ?? device.deviceId,
-      reply
-    )
+    const admitted = this.stagedReplies.admit(request, rawMessage, device.deviceId, reply)
     if (!admitted) {
-      return
-    }
-    if (viewed) {
-      await this.dispatchForDevice(admitted.request, reply, sendBinary, ws, authenticatedSocket, {
-        deviceId: viewed.deviceId,
-        parentDeviceId: device.parentDeviceId,
-        scope: device.scope,
-        principal,
-        callerScope: viewed.callerScope,
-        view: viewed.view,
-        stager: admitted.stager
-      })
       return
     }
     request = admitted.request

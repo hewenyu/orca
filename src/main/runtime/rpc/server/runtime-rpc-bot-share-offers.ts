@@ -11,7 +11,6 @@ import type {
   BotShareProvisionPhoneParams
 } from '../../../../shared/bots/bot-share-phone'
 import type { BotTeamShareOffer } from '../../../../shared/bots/bot-team-share-seal'
-import { installBotSharePhoneCredential } from '../../../bots/team-share/bot-share-phone-credentials'
 import { RuntimeRpcPairing } from './runtime-rpc-pairing'
 
 export class RuntimeRpcBotShareOffers extends RuntimeRpcPairing {
@@ -29,8 +28,7 @@ export class RuntimeRpcBotShareOffers extends RuntimeRpcPairing {
       {
         ...this.botShareOfferDeps(),
         bots: () => this.runtime.bots.list(),
-        installCredential: (phone, hash) =>
-          installBotSharePhoneCredential(this.runtime.getConnectorCloud(), phone, hash),
+        installCredential: async () => false,
         revokeDevices: (botId, accountId) => this.revokeBotShareDevices(botId, accountId)
       },
       parentDeviceId,

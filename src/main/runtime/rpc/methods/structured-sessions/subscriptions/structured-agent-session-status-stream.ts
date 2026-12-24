@@ -10,9 +10,6 @@ import { requireStructuredHost as requireHost } from '../creation/structured-age
 import { structuredAgentSessionStatusSubscriptionId } from './structured-agent-session-subscription-id'
 import { clientReadsStructuredSessionAgent } from '../structured-agent-session-policy'
 import type { AgentSessionStatusSummary } from '../../../../../../shared/agent-session/agent-session-wire'
-import { openTeammateChatFilter } from '../../../../../bots/team-share/teammate-workspace-view'
-import { botShareScopedView } from '../../../../../bots/team-share/bot-share-scoped-view'
-import { runsForBot } from '../../../../../bots/bot-session-tabs'
 
 /** Ties a stream to both ends that can close it — the runtime's subscription registry and the
  *  transport abort — so either one runs `onClose` exactly once. */
@@ -59,27 +56,6 @@ export function projectMobileStatusSummary(
   return { ...rest, latestPrompt: '' }
 }
 
-/** A scoped stream hears of a removal only for chats it was sent, its scope lists, or that no longer
- *  exist: a closed chat outside the scope stays hidden, while a deleted chat, which the scope can no
- *  longer resolve, still leaves, even when its tombstone replays before the snapshot. */
-function scopedRemovals(
-  listed: (sessionId: string) => boolean,
-  exists: (sessionId: string) => boolean
-) {
-  const sent = new Set<string>()
-  return {
-    sent: (sessions: readonly AgentSessionStatusSummary[]) => {
-      for (const { sessionId } of sessions) {
-        sent.add(sessionId)
-      }
-    },
-    removed: (sessionIds: readonly string[]) =>
-      sessionIds.filter(
-        (sessionId) => sent.delete(sessionId) || listed(sessionId) || !exists(sessionId)
-      )
-  }
-}
-
 export const STRUCTURED_AGENT_SESSION_STATUS_METHODS = [
   defineStreamingMethod({
     name: 'agentSession.subscribeStatus',
@@ -98,22 +74,10 @@ export const STRUCTURED_AGENT_SESSION_STATUS_METHODS = [
       if (stream.isClosed()) {
         return
       }
-      // A workspace teammate's stream carries the agent's workspaces' chats; any other teammate's,
-      // only their own chats on the shared bot.
-      const teammate = await openTeammateChatFilter(ctx)
-      const scoped = teammate?.listed ?? botShareScopedView(ctx)?.['agentSession.subscribeStatus']
-      const listed = scoped ?? (() => true)
-      const removals = scoped
-        ? scopedRemovals(scoped, (sessionId) => Boolean(host.deps.store.getConversation(sessionId)))
-        : null
+      const listed = (_sessionId: string) => true
       const mobile = ctx.clientKind === 'mobile'
-      const project = (session: AgentSessionStatusSummary): AgentSessionStatusSummary => {
-        const base = mobile ? projectMobileStatusSummary(session) : session
-        return ctx.runtime.bots !== undefined &&
-          runsForBot(ctx.runtime.bots, session.sessionId, host)
-          ? { ...base, keepRunningOnClose: true }
-          : base
-      }
+      const project = (session: AgentSessionStatusSummary): AgentSessionStatusSummary =>
+        mobile ? projectMobileStatusSummary(session) : session
       const stopStatus = host.subscribeStatus({
         id: subscriptionId,
         readsAgent: (agent) => clientReadsStructuredSessionAgent(ctx, agent),
@@ -123,7 +87,6 @@ export const STRUCTURED_AGENT_SESSION_STATUS_METHODS = [
               (session) =>
                 clientReadsStructuredSessionAgent(ctx, session.agent) && listed(session.sessionId)
             )
-            removals?.sent(visible)
             emit({
               ...event,
               ...(event.conversationNames
@@ -152,25 +115,18 @@ export const STRUCTURED_AGENT_SESSION_STATUS_METHODS = [
                 : {}),
               sessions: visible.map(project)
             })
-          } else if (event.type === 'removed' && removals) {
-            const sessionIds = removals.removed(event.sessionIds)
-            if (sessionIds.length > 0) {
-              emit({ ...event, sessionIds })
-            }
           } else if (event.type !== 'status') {
             emit(event)
           } else if (
             clientReadsStructuredSessionAgent(ctx, event.session.agent) &&
             listed(event.session.sessionId)
           ) {
-            removals?.sent([event.session])
             emit({ ...event, session: project(event.session) })
           }
         }
       })
       dispose = () => {
         stopStatus()
-        teammate?.dispose()
       }
       if (stream.isClosed()) {
         dispose()

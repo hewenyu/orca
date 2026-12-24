@@ -4,9 +4,28 @@ import { retireCoordinatorChatRuns } from '../../../../orchestration/db/runs/ret
 import { handOverCoordinatorChatRuns } from '../../../../orchestration/db/runs/run-coordinator-handover'
 import { startRestingQuestionReconciler } from '../../../../orchestration/mailbox/questions/question-reconciler.test-fixture'
 import { createOrchestrationRpcHarness } from '../rpc-test-harness'
-import { caller, DOCS_CHAT, RANGER_CHAT, WORKER } from './bot-recipient.test-fixture'
+import {
+  formatOrcaSessionAddress,
+  type OrcaSessionId
+} from '../../../../../../shared/agent-session/identity/orca-session-address'
+import { testOrcaSessionId } from '../../../../../../shared/agent-session/identity/orca-session-address-test-fixture'
 import { workerAskNotices } from './worker-ask-notices'
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
+
+const DOCS_CHAT = testOrcaSessionId('docs-chat')
+const RANGER_CHAT = testOrcaSessionId('ranger-chat')
+const WORKER = testOrcaSessionId('worker-chat')
+
+function caller(sessionId: OrcaSessionId) {
+  return {
+    sessionId,
+    workspaceId: 'ws-test',
+    address: formatOrcaSessionAddress(sessionId),
+    orcaSessionId: sessionId,
+    terminalHandle: null,
+    paneKey: null
+  }
+}
 
 afterEach(() => {
   vi.useRealTimers()

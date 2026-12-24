@@ -37,7 +37,6 @@ import {
 import { recordRemoteLayoutFrame } from '../../../remote-layout-snapshot/remote-layout-snapshot-recorder'
 import { registerSessionReadAndFlushHandlers } from '../../../ipc/session-write-trace'
 import type { OrcaRuntimeService } from '../../../runtime/orca-runtime'
-import { persistBotStore } from '../../../bots/bot-controller-store'
 import type { RuntimeMobileSessionTabsResult } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 
 const handlers = vi.hoisted(() => new Map<string, () => Promise<void>>())
@@ -585,9 +584,7 @@ describe('profile-state-writer incremental performance contract', () => {
     authority.patchCaptures.length = 0
     const revisionChecks = vi.spyOn(authority, 'assertCurrentRevision')
 
-    // Clean trackedOnly flushes (and callers like persistBotStore) perform zero worker writes and zero revision-fence wakeups.
     await store.flushPendingOrThrowAsync({ trackedOnly: true })
-    await persistBotStore(store)
     await flushSession()
     expect(authority.captures).toHaveLength(0)
     expect(authority.patchCaptures).toHaveLength(0)
@@ -605,7 +602,7 @@ describe('profile-state-writer incremental performance contract', () => {
       lastVisitedAtByWorktreeId: { ...visits, [target]: 9_999 }
     })
     const queuedSelective = flushSession()
-    const coalescedTracked = persistBotStore(store)
+    const coalescedTracked = store.flushPendingOrThrowAsync({ trackedOnly: true })
     gate.finish.resolve()
     await Promise.all([firstFlush, queuedSelective, coalescedTracked])
     await flushSession()

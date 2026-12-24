@@ -1,7 +1,6 @@
 import type { StructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import type { StructuredAgentSessionCloseCause } from '../../../native-chat/agent-session-wire/termination/structured-agent-session-host-lifetime'
 import type { OrcaRuntimeService } from '../../orca-runtime'
-import { runsForBot } from '../../../bots/bot-session-tabs'
 import {
   retireCapturedStructuredSessionSurface,
   structuredSessionSurfaceIsCurrent,
@@ -20,9 +19,7 @@ export async function closeCapturedStructuredSession(
   if (surface && !structuredSessionSurfaceIsCurrent(host, sessionId, surface, runtime)) {
     return false
   }
-  // A bot's thread or run keeps working when its tab closes; it waits in the bot's Activity.
-  const keepRunning =
-    cause === 'user-close' && runtime.bots !== undefined && runsForBot(runtime.bots, sessionId)
+  const keepRunning = false
   const result = await retireCapturedStructuredSessionSurface(
     host,
     sessionId,

@@ -14,7 +14,6 @@ import * as relays from '../../../../provider-relay/app-provider-relays'
 import { withTestAgentSessionDatabase } from '../../../../runtime/agent-session/records/agent-session-record-store-persistence.test-fixture'
 import { agentSessionFailureFact } from '../../../../../shared/agent-session/failures/agent-session-failure'
 import { agentSessionFailureWords } from '../../../../../shared/agent-session/failures/agent-session-failure-words'
-import { typedOnAnotherDevice } from '../../../../bots/bot-typed-in-orca'
 import {
   QUEUE_BATCH_BLOCK_COPY,
   type AgentSessionQueueBatch
@@ -176,8 +175,6 @@ it.each(['idle', 'live'])('%s restores rejected cards in order for retry', async
     ],
     skills: [skill]
   })
-  const body = rig!.dispatch.mock.calls[1]![0].body
-  expect(typedOnAnotherDevice({ body })).toBe(true)
   expect(await journal().queuedMessages.list()).toMatchObject(
     before.map(({ body, messageId, position }) => ({ body, messageId, position }))
   )

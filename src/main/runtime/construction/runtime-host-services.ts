@@ -295,8 +295,7 @@ export abstract class OrcaRuntimeWithPreservedBranchCleanup extends RuntimeAgent
       this.dropAgentStatusForRemovedWorktreeFn?.(worktreeId, ALL_EXECUTION_HOSTS_SCOPE)
     },
     emitWorktreeLifecycle: (event) => this.worktreeLifecycleEvents.emit(event),
-    isBotGroupHome: async (id) =>
-      (await import('../../bots/bot-group-runtime')).isBotGroupHomeFolderWorkspace(this, id)
+    isBotGroupHome: async () => false
   })
 
   private readonly repositoryCatalogDeps = {

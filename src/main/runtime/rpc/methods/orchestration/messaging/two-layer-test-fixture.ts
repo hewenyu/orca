@@ -7,8 +7,9 @@ import { OrcaRuntimeService } from '../../../../orca-runtime'
 import { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { RpcDispatcher } from '../../../dispatcher'
+import { botsDisabledMessage } from '../../../../../../shared/personal/phase1-surface-policy'
 import { AUTOMATION_METHODS } from '../../automations/automations'
-import { BOT_KICKOFF_METHODS } from '../../bots-kickoff'
+import { createDisabledPhase1RpcMethods } from '../../phase1-disabled-rpc-methods'
 import { STRUCTURED_AGENT_SESSION_METHODS } from '../../structured-sessions/structured-agent-session'
 import { AGENT_SESSION_METHODS } from '../../terminal/agent-session'
 import { TERMINAL_LIFECYCLE_METHODS } from '../../terminal/terminal-lifecycle-methods'
@@ -69,7 +70,10 @@ export function createTwoLayerTestHarness() {
       ...WORKTREE_METHODS,
       ...AGENT_SESSION_METHODS,
       ...STRUCTURED_AGENT_SESSION_METHODS,
-      ...BOT_KICKOFF_METHODS
+      ...createDisabledPhase1RpcMethods(
+        ['bots.kickoff.retry', 'bots.chat.open'],
+        botsDisabledMessage()
+      )
     ]
   })
 

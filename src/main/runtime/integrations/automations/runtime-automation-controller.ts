@@ -11,8 +11,10 @@ import type {
 } from '../../../../shared/automations/history/automation-run'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
-import type { AutomationRunEvent } from '../../../../shared/automation-event-triggers'
-import { AutomationWebhookSaves } from '../../../webhooks/automation-webhook-saves'
+import type {
+  AutomationEventTrigger,
+  AutomationRunEvent
+} from '../../../../shared/automation-event-triggers'
 import type {
   AutomationListParams,
   AutomationListResult
@@ -30,27 +32,27 @@ import type {
   RuntimeAutomationCreateInput,
   RuntimeAutomationUpdateInput
 } from './runtime-automation-run-context'
-import type { ConnectorRefResolver } from '../../../connector-cloud/connector-ref-resolution'
+import type { ConnectorRefResolver } from '../../../automations/bot-automation-place-refs'
 import type { Bot } from '../../../../shared/bot-types'
-import type { TriggerPeopleSearch } from '../../../automations/bot-trigger-people'
-import { NO_CLOUD_TRIGGERS } from '../../../automations/bot-trigger-people'
+import { NO_CLOUD_TRIGGERS, type TriggerPeopleSearch } from '../../../automations/bot-trigger-people'
 import type { BotChatLookup, RuntimeAutomationTargetResolvers } from './runtime-automation-target'
 
 export class RuntimeAutomationController {
-  /** Null until the runtime starts automations. */
   service: AutomationService | null = null
-  /** Set once this host can make webhooks. */
-  readonly webhooks = new AutomationWebhookSaves()
+  readonly webhooks = {
+    hearing: <T>(bot: T): T => bot,
+    save: async <T>(
+      _owner: unknown,
+      on: readonly AutomationEventTrigger[] | undefined,
+      write: (on: AutomationEventTrigger[] | undefined, id: string | undefined) => Promise<T>
+    ): Promise<T> => write(on ? [...on] : undefined, undefined),
+    attach: (_service: unknown) => {}
+  }
 
-  /** Whether this host's Orca Cloud binds an event run to its thread; set with the connector. */
   takesThreadReplies: () => boolean = () => false
-  /** Looks places up as refs where this host's Orca Cloud takes them; set with the connector. */
   placeRefs: () => ConnectorRefResolver | null = () => null
-  /** Who a rule's from= names, where this host's Orca Cloud takes it; set with the connector. */
   triggerPeople: (bot: Bot) => TriggerPeopleSearch | null = () => null
-  /** Which rules this host's Orca Cloud takes (CloudTriggers); set with the connector. */
   cloudTriggers = () => NO_CLOUD_TRIGGERS
-  /** A bot's chat a run may continue; set with the runtime, which reads its chats. */
   botChat: BotChatLookup = async () => null
 
   constructor(
@@ -62,12 +64,10 @@ export class RuntimeAutomationController {
     this.service = service
   }
 
-  /** Completed automation run terminals no client used, closed before an update; 0 off-headless. */
   releaseFinishedRunTerminals(): Promise<number> {
     return this.service?.runTerminalRetention?.drain() ?? Promise.resolve(0)
   }
 
-  /** Keep runtime-owned automation work ahead of queued external probes. */
   withExternalProbePriority<T>(run: () => T): T {
     const wrap = this.service?.externalProbePriority
     return wrap ? wrap(run) : run()
@@ -82,15 +82,11 @@ export class RuntimeAutomationController {
   }
 
   listRuns(automationId?: string) {
-    return this.store?.listAutomationRuns
-      ? this.store.listAutomationRuns(automationId)
-      : this.unavailable()
+    return this.store?.listAutomationRuns ? this.store.listAutomationRuns(automationId) : this.unavailable()
   }
 
   listRunsByAutomation(automationIds: readonly string[]) {
-    return this.store?.listAutomationRunsByAutomation
-      ? this.store.listAutomationRunsByAutomation(automationIds)
-      : this.unavailable()
+    return this.store?.listAutomationRunsByAutomation ? this.store.listAutomationRunsByAutomation(automationIds) : this.unavailable()
   }
 
   listRunsPage(automationId?: string, limit?: number, cursor?: string) {
@@ -100,9 +96,7 @@ export class RuntimeAutomationController {
   }
 
   listForScope(params: AutomationListParams = {}): AutomationListResult {
-    return this.store?.listAutomationsForScope
-      ? this.store.listAutomationsForScope(params)
-      : this.unavailable()
+    return this.store?.listAutomationsForScope ? this.store.listAutomationsForScope(params) : this.unavailable()
   }
 
   ownerPrecondition(id: string): AutomationOwnerPrecondition | null {
@@ -288,10 +282,7 @@ export class RuntimeAutomationController {
     return this.service ?? this.unavailable()
   }
 
-  async delete(
-    id: string,
-    expectedOwner?: AutomationOwnerPrecondition
-  ): Promise<{ removed: boolean; id: string }> {
+  async delete(id: string, expectedOwner?: AutomationOwnerPrecondition) {
     const deleteAutomation = this.store?.deleteAutomation ?? this.unavailable()
     this.show(id)
     deleteAutomation.call(this.store, id, expectedOwner ? { expectedOwner } : undefined)
@@ -299,14 +290,9 @@ export class RuntimeAutomationController {
     return { removed: true, id }
   }
 
-  async runNow(
-    id: string,
-    expectedOwner?: AutomationOwnerPrecondition,
-    startedBy?: AutomationRunStarter
-  ): Promise<AutomationRun> {
+  async runNow(id: string, expectedOwner?: AutomationOwnerPrecondition, startedBy?: AutomationRunStarter): Promise<AutomationRun> {
     const service = this.requireService()
-    const { runAutomationNowFenced } =
-      await import('../../../automations/dispatch/refused-manual-run')
+    const { runAutomationNowFenced } = await import('../../../automations/dispatch/refused-manual-run')
     return await runAutomationNowFenced({
       automationId: id,
       service,
@@ -319,11 +305,7 @@ export class RuntimeAutomationController {
     return await this.requireService().runForEvent(id, event, gate)
   }
 
-  assertOwner(
-    id: string,
-    expectedOwner: AutomationOwnerPrecondition | undefined,
-    operation: AutomationOwnerFenceOperation
-  ): void {
+  assertOwner(id: string, expectedOwner: AutomationOwnerPrecondition | undefined, operation: AutomationOwnerFenceOperation): void {
     if (!this.store?.assertAutomationOwnerFence) {
       if (expectedOwner) {
         throw new Error('runtime_unavailable')

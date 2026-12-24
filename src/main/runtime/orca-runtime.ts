@@ -1,7 +1,5 @@
 import { announceAgentCliUpdatesFinished } from '../agent-cli-update/agent-cli-update-events'
 import type { AgentMessageSource } from '../../shared/agent-session/journal/agent-session-message-source'
-import { chatMailPlace } from '../external-conversations/external-conversation-links'
-import { loadBotSubsystems } from './construction/bot-subsystems-slot'
 import * as BotHosts from './construction/lazy-bot-runtime-hosts'
 import { chatReplyFollowUp } from './rpc/methods/orchestration/messaging/reply-follow-up'
 import type { SessionOptionValue } from '../../shared/native-chat/input/native-chat-session-options'
@@ -56,7 +54,6 @@ import {
   notifyAgentQuestionLazy,
   startRestoredWorkerMailLazy
 } from './orchestration/restored-worker-mail-startup'
-import type { Bot, BotAgent } from '../../shared/bot-types'
 import type { PeerServerAnswerStatus } from './orchestration/federation/peer-mail/peer-mail-relay'
 import { LazyPeerMailRelay } from './orchestration/federation/peer-mail/lazy-peer-mail-relay'
 import { watchPairedServerAskListening } from './orchestration/federation/paired-server-asks/paired-server-ask-listening'
@@ -75,26 +72,15 @@ class OrcaRuntimeService extends OrcaRuntimeWithWindowOwnership {
 
   protected override structuredMailReplyFollowUp = chatReplyFollowUp(this)
 
-  protected override chatConversationPlace(sessionId: string, from: AgentMessageSource) {
-    return this.store ? chatMailPlace(this.store, sessionId, from) : null
+  protected override chatConversationPlace(_sessionId: string, _from: AgentMessageSource) {
+    return null
   }
 
   protected override botGroupRoomMailArrived(groupId: string): void {
     BotHosts.takeBotGroupRoomMail(this, groupId, () => this._orchestrationDb)
   }
 
-  protected override async leaveBotGroups(botId: string): Promise<void> {
-    const { forgetPairedServerAsksOf } =
-      await import('./orchestration/federation/paired-server-asks/paired-server-ask-removal')
-    forgetPairedServerAsksOf(this, botId)
-    return (await loadBotSubsystems()).runtimeBotGroups(this).removeBot(botId)
-  }
-
-  /** Moves a bot's saved tool values out of its folder and Claude's config before its CLI runs. */
-  protected override async scrubBotToolSecrets(bot: Bot, agent?: BotAgent) {
-    const { scrubBotToolSecrets: scrub } = await import('./rpc/methods/bots-tools')
-    return scrub(this, bot, agent)
-  }
+  protected override async leaveBotGroups(_botId: string): Promise<void> {}
 
   // Lazy: the database can open, and arm relays, while the runtime is still constructing.
   declare private peerMailRelay: LazyPeerMailRelay | undefined
@@ -196,29 +182,17 @@ class OrcaRuntimeService extends OrcaRuntimeWithWindowOwnership {
 
   constructor(...args: ConstructorParameters<typeof OrcaRuntimeWithWindowOwnership>) {
     super(...args)
-    // Bot hosts install with the bot subsystems: at once for a profile that loaded them.
-    const withBotHosts = BotHosts.botHostInstaller(this)
-    // Headless hosts must register both invalidators themselves; they never load desktop IPC.
     registerDetectedWorktreeScanInvalidation()
     registerWorktreeChangeInvalidator((repoId) => this.invalidateWorktreeCatalog(repoId))
     onWorktreeCatalogHeadsPatched(() => this.invalidateResolvedWorktreeCache())
     registerWorktreeCatalogRoutes(this.store, (repoId) => this.notifyPublishedCatalog(repoId))
     publishWorkspaceViewChanges(this.store, (event) => this.emitClientEvent(event))
-    withBotHosts((bots) => bots.publishBotViewChanges(this.store, this))
     publishNativeChatPreferenceChanges(this.store, (event) => this.emitClientEvent(event))
     publishSettingsChanges(this.store, (event) => this.emitClientEvent(event))
     this.wireActivityMarkChanges()
     announceAgentCliUpdatesFinished((event) => this.emitClientEvent(event))
-    withBotHosts((bots) => {
-      this.botSessions = bots.botSessionHooks(this)
-      this.botChatTreeIndex = bots.runtimeBotChatTreeIndex(this)
-      this.automation.botChat = bots.withGroupRoomChats(this, this.automation.botChat)
-    })
     watchPairedServerAskListening(this, this.store?.onSettingsChanged?.bind(this.store))
     syncPRAutoRefreshCadence(this.store)
-    withBotHosts((bots) =>
-      bots.followBotPermissionDefault(this, this.store?.onSettingsChanged?.bind(this.store))
-    )
     this.wireWindowOwnership(() => BotHosts.localBotGroupsForOwnership(this))
     this.windowOwnership.setBotHomeTabGuard(createBotHomeTabGuard(() => this.bots))
 

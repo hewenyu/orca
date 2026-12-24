@@ -12,7 +12,6 @@ import { OrcaRuntimeService } from '../../orca-runtime'
 import { defineMethod } from '../core'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
 import { STATUS_METHODS } from '../methods/host-management/status'
-import { BOT_METHODS } from '../methods/bots'
 import { CLIENT_EVENT_METHODS } from '../methods/client-events/client-events'
 import { RUNTIME_CLIENT_RELAY_RUNTIME_CAPABILITY } from '../../../../shared/remote-runtime/relay/mobile-desktop-relay-contract'
 import { devicePrincipalOf } from './pairing/device-principal'
@@ -31,8 +30,8 @@ const method = (name: string, permission: 'workspace' | 'pairing-admin' | 'deskt
 
 const methods = [
   ...STATUS_METHODS,
-  ...BOT_METHODS,
   ...CLIENT_EVENT_METHODS,
+  method('bots.list', 'workspace'),
   method('test.workspace', 'workspace'),
   method('test.pairingAdmin', 'pairing-admin'),
   method('test.desktopControl', 'desktop-control'),

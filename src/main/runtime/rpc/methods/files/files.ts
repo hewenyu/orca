@@ -1,6 +1,5 @@
 import type { z } from 'zod'
 import { BOT_FOLDER_READ, confinedFolderRead } from './files-bot-folder-read'
-import { folderConfinedTeammateOf } from '../../../../bots/team-share/teammate-workspace-view'
 import { notShared, defineMethod, type RpcContext } from '../../core'
 import { defineLayoutWriteMethod } from '../../layout-write-method'
 import { FILE_WATCH_METHOD } from './files-watch-method'
@@ -38,8 +37,8 @@ import { FILE_SEARCH_METHODS } from './files-search-methods'
 
 type FileOpenParams = z.infer<typeof FileOpen>
 
-function projectFolderLinkOptions(context: RpcContext): { allowProjectFolderLinks: boolean } {
-  return { allowProjectFolderLinks: folderConfinedTeammateOf(context) === null }
+function projectFolderLinkOptions(_context: RpcContext): { allowProjectFolderLinks: boolean } {
+  return { allowProjectFolderLinks: true }
 }
 
 export const FILE_METHODS = [

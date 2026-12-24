@@ -1,11 +1,6 @@
 import type { z } from 'zod'
 import { parseBotAddress } from '../../../../../../shared/bot-roster'
-import {
-  BOT_REQUEST_UNREAD_NOTE_PAIRED,
-  sentRequestAwaitsWord
-} from '../../../../../bots/bot-request-pending-view'
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
-import { prepareGroupMailBinding } from '../../../../../bots/bot-group-peer-mail-binding'
 import type { OrchestrationEntryCaller } from '../../../../orchestration/addressing/orchestration-caller-identity'
 import type { OrchestrationCompatibilityCallerAuthority } from '../../../../orchestration/terminal-authority/orchestration-compatibility-authority'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
@@ -41,6 +36,9 @@ import { peerMailSendingAskers } from './peer-mail-sending-askers'
 import { clientAskCard } from './client-ask-card'
 
 const NOTHING_SENT = { effectsApplied: false } as const
+const BOT_REQUEST_UNREAD_NOTE_PAIRED =
+  'The paired computer will deliver your request when connected.'
+const sentRequestAwaitsWord = (type: string): boolean => type === 'question' || type === 'handoff'
 
 /** `send --on-client`: an agent here messages an agent on a paired computer, which pulls the mail
  *  while it is connected and decides there whether its agent takes it. Its replies come back here. */
@@ -84,7 +82,6 @@ export async function sendClientAsk(args: {
     )
   }
   const caller = peerMailLocalCaller({ ...args, from: params.from })
-  const groupMailBinding = prepareGroupMailBinding(runtime, args.orchestrationCaller)
   const askers = await peerMailSendingAskers(runtime, args.orchestrationCaller, caller, { to })
   const cardFor = (
     computer: { installationId: string; computer: string },
@@ -139,8 +136,6 @@ export async function sendClientAsk(args: {
     ...(askers ? { askers } : {}),
     rootSession: clientAskRootSession(db, caller.address)
   }
-  const bindGroupMail = await groupMailBinding
-  bindGroupMail(id)
   if (type.data === 'question') {
     // Kept until its answer or notice comes back, so an ended pairing can tell the asker none will;
     // recorded first, as `send --on` does, and forgotten if the queue refuses it.

@@ -4,7 +4,6 @@ import type {
   RuntimeMobileSessionTabCloseResult,
   RuntimeMobileSessionTabsResult
 } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
-import { runsForBot } from '../../../../bots/bot-session-tabs'
 import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { structuredSessionCloseSettled } from '../../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
 import { refusedMobileSessionTabClose } from '../../../session-lifecycle/close/mobile-session-tab-close-outcome'
@@ -24,8 +23,7 @@ export async function finishRetiredChatClose(
     host.deps.store.getConversation(sessionId)?.location.workspaceId === snapshot.worktree &&
     host.deps.store.isSessionExplicitlyClosed(sessionId) &&
     runtime.currentLocalStructuredSessionPresentation(sessionId) === null &&
-    runtime.chatTabPeople(sessionId).every((person) => person === 'owner') &&
-    !runsForBot(runtime.bots, sessionId)
+    runtime.chatTabPeople(sessionId).every((person) => person === 'owner')
   if (
     agentSessionRowId(sessionId, tabId) !== tabId ||
     !hostSnapshotAffirmsAgentSessions(snapshot) ||

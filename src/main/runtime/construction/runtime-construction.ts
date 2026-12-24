@@ -1,6 +1,5 @@
 import { agentCliAutoUpdate } from './runtime-agent-cli-auto-update'
 import { HEADLESS_RUNTIME_WINDOW_ID } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
-import * as teammate from '../../bots/team-share/teammate-view-caller'
 import { collectLocalSavedStructuredAgentSessionIds } from '../agent-session/lifecycle/saved-structured-agent-session-restoration'
 import type {
   RuntimeConstructionBindings as Bindings,
@@ -274,12 +273,7 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
     this.forgetHookAgentExitFn = deps?.forgetHookAgentExit ?? null
     this.dropAgentStatusForRemovedWorktreeFn = deps?.dropAgentStatusForRemovedWorktree ?? null
     this.canRecoverPersistentLocalPtysFn = deps?.canRecoverPersistentLocalPtys ?? (() => true)
-    const pairedDeviceName = deps?.getPairedDeviceName ?? (() => null)
-    // The owner's view of a teammate's workspace is a device on this computer, named as it is.
-    this.getPairedDeviceNameFn = (pairedDeviceId) =>
-      teammate.isTeammateViewDevice(pairedDeviceId) && !teammate.viewerDeviceOfView(pairedDeviceId)
-        ? this.machineName.read()
-        : pairedDeviceName(pairedDeviceId)
+    this.getPairedDeviceNameFn = deps?.getPairedDeviceName ?? (() => null)
     this.getPairedDeviceAccountFn = deps?.getPairedDeviceAccount ?? (() => null)
     // Headless serve skips registerCoreHandlers but still needs managed-Codex/WSL/folder AiVault sources.
     configureRuntimeAiVaultSessionSources(store, deps?.getAdditionalAiVaultCodexHomePaths)

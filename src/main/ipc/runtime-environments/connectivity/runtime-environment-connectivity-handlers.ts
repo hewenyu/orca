@@ -7,11 +7,6 @@ import { withTestRelayReach } from '../../../../shared/remote-runtime/pairing/ru
 import { clearRelayDialHolds } from '../connections/runtime-environment-relay-link'
 import { BrowserWindow, ipcMain } from 'electron'
 import {
-  bindPairedTeammateView,
-  clearPairedTeammateViews
-} from '../../../../shared/remote-runtime/pairing/paired-teammate-views'
-import { onTeamSharingSwitched, teamSharingOn } from '../../../bots/team-share/team-sharing-switch'
-import {
   callFromWindow,
   type RecordRuntimeEnvironmentAnswer,
   type WindowCallArgs
@@ -52,12 +47,6 @@ import {
   scopeSharedHostWindowResponse
 } from '../shared-host-folder-scope'
 import { getRuntimeEnvironmentStatus } from '../status/runtime-environment-status-probe'
-import {
-  answerTeammateViewCall,
-  answerTeammateViewStatus,
-  isHostWindowDocument
-} from '../teammate-view/teammate-view-channel'
-import { isTeammateViewSelector } from '../../../bots/team-share/teammate-view-caller'
 import { noteRuntimeEnvironmentConnectRequested } from '../pairing/runtime-environment-pairing-refusal-registry'
 import { publicRuntimeEnvironmentWithHostKey } from '../catalog/runtime-environment-host-key'
 import { clearSshCredentialDeclinedForEnvironment } from '../../../ssh/authentication/ssh-credential-decline'
@@ -74,19 +63,11 @@ import {
 import { getActiveTeamCapabilities } from '../../../orca-profiles/cloud-auth/active-team-capabilities'
 import type { RemoteServerPolicySettingsReader } from '../../../updater/releases/remote-server-release-policy'
 
-let stopPairedTeammateViewSwitch: (() => void) | null = null
-
 export function registerRuntimeEnvironmentConnectivityHandlers({
   store,
   getUserDataPath,
   invalidateTransport
 }: ConnectivityHandlerOptions): void {
-  stopPairedTeammateViewSwitch?.()
-  stopPairedTeammateViewSwitch = onTeamSharingSwitched((on) => {
-    if (!on) {
-      clearPairedTeammateViews()
-    }
-  })
   ipcMain.handle('runtimeEnvironments:desktopCreatedChatIds', () =>
     desktopChatCreationHistory(getUserDataPath()).sessionIds()
   )
@@ -143,11 +124,7 @@ export function registerRuntimeEnvironmentConnectivityHandlers({
   )
   ipcMain.handle(
     'runtimeEnvironments:bindTeammateView',
-    (_event, args: { view: unknown; environmentId: unknown }) => {
-      if (teamSharingOn()) {
-        bindPairedTeammateView(args.view, args.environmentId)
-      }
-    }
+    (_event, _args: { view: unknown; environmentId: unknown }) => {}
   )
   ipcMain.handle('runtimeEnvironments:resolve', async (_event, args: { selector: string }) =>
     redactRuntimeEnvironment(await resolveEnvironment(getUserDataPath(), args.selector))
@@ -171,12 +148,9 @@ export function registerRuntimeEnvironmentConnectivityHandlers({
   ipcMain.handle(
     'runtimeEnvironments:connect',
     async (
-      event,
+      _event,
       args: { selector: string; timeoutMs?: number }
     ): Promise<RuntimeRpcResponse<RuntimeStatus>> => {
-      if (isTeammateViewSelector(args.selector)) {
-        return answerTeammateViewStatus(args.selector, isHostWindowDocument(event))
-      }
       const relayed = parseRelayedWslHostEnvironmentId(args.selector)
       if (relayed) {
         return await connectRelayedWslHost(getUserDataPath(), relayed, args.timeoutMs)
@@ -220,12 +194,9 @@ function registerPassiveStatusHandler(getUserDataPath: () => string): void {
   ipcMain.handle(
     'runtimeEnvironments:getStatus',
     async (
-      event,
+      _event,
       args: { selector: string; timeoutMs?: number; observeOnly?: true; force?: true }
     ): Promise<RuntimeRpcResponse<RuntimeStatus>> => {
-      if (isTeammateViewSelector(args.selector)) {
-        return answerTeammateViewStatus(args.selector, isHostWindowDocument(event))
-      }
       const ended = await sharedHostEndedAnswer(args.selector, 'status.get')
       if (ended && !ended.ok) {
         return ended
@@ -266,10 +237,7 @@ function registerPassiveCallHandler(
 ): void {
   ipcMain.handle(
     'runtimeEnvironments:call',
-    async (event, args: WindowCallArgs): Promise<RuntimeRpcResponse<unknown>> => {
-      if (isTeammateViewSelector(args.selector)) {
-        return answerTeammateViewCall(args, isHostWindowDocument(event))
-      }
+    async (_event, args: WindowCallArgs): Promise<RuntimeRpcResponse<unknown>> => {
       const relayed = relayedWslHostCall(getUserDataPath(), args)
       if (relayed) {
         return relayed

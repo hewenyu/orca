@@ -1,5 +1,4 @@
 import { coordinatorKeepOpenByDefault } from '../../../rpc/methods/orchestration/worker/start/worker-keep-open-default'
-import { botOfSession } from '../../../../bots/bot-session-tabs'
 import { createHash, randomUUID } from 'node:crypto'
 import type { z } from 'zod'
 import type { WorkerStartParams } from '../../../../../shared/rpc-contract/orchestration/orchestration-worker-start-params'
@@ -174,7 +173,7 @@ export async function startRemoteOwnedWorker(
       orcaSessionId: coordinator?.orcaSessionId ?? null,
       creatorDispatchId: helperCreator?.id ?? null
     },
-    (sessionId) => botOfSession(runtime.bots, sessionId) !== null
+    () => false
   )
   const baseParams = {
     ...options,

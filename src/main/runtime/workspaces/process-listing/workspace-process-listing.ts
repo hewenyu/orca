@@ -1,6 +1,5 @@
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { StructuredAgentSessionHostRequest } from '../../agent-session/installation/structured-agent-session-runtime'
-import { backfillInstalledBotBackgroundChats } from '../../../bots/bot-background-chat-backfill'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { getRepoHostIdentityForParts } from '../../../../shared/repository/repo-host-identity'
 import { createRepoRowExecutionHostLookup } from '../../../../shared/execution-host/worktree-execution-host-resolution'
@@ -273,8 +272,8 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
         refreshStructuredConversationTabTitle: (workspaceId, sessionId) =>
           this.refreshStructuredConversationTabTitle(workspaceId, sessionId),
         structuredAgentCatalogDependencies: () => this.structuredAgentCatalogDependencies(),
-        botStructuredSessionHostDeps: (requireStore, wire) =>
-          this.botStructuredSessionHostDeps(requireStore, wire),
+        botStructuredSessionHostDeps: (requireStore) =>
+          this.botStructuredSessionHostDeps(requireStore),
         usageLimitAutoContinueHostDeps: () => this.usageLimitAutoContinueHostDeps(),
         resolveStructuredAgentLaunchAccountHome: (record, purpose) =>
           this.resolveStructuredAgentLaunchAccountHome(record, purpose),
@@ -315,9 +314,7 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
         reconcileStructuredPromptAttention: (state) =>
           this.reconcileStructuredPromptAttention(state),
         workerTurnStopReportDeps: this.workerTurnStopReportDeps,
-        // Gives installed bots' older background chats their rows once the chat host is up.
-        backfillBotBackgroundChats: () =>
-          backfillInstalledBotBackgroundChats(() => this.wiredBots()),
+        backfillBotBackgroundChats: async () => {},
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: OrcaRuntimeService is the concrete subclass of OrcaRuntimeWithGetWorktreePs.
         ...structuredHostBotChatSweeps(this as unknown as OrcaRuntimeService),
         redriveRestoredStructuredMail: () => this.redriveRestoredStructuredMail()

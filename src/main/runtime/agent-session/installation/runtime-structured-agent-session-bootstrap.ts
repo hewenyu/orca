@@ -33,7 +33,6 @@ import { claudeCliFlagSupport } from '../../../claude/cli-capabilities/claude-cl
 import { nativeChatIdleStopMs } from '../../../../shared/native-chat/settings/native-chat-idle-stop'
 import type { prWatchWorkspaceSources } from '../lifecycle/pr-watch-workspace-sources'
 import { workerDockFailureSink } from '../../orchestration/dock/worker-dock-provider-failures'
-import { botStructuredSessionWiring } from '../../../bots/bot-structured-session-wiring'
 import { workerDockSourceOfSession } from '../../orchestration/dock/worker-dock-source'
 import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import type { OrcaRuntimeService } from '../../orca-runtime'
@@ -73,8 +72,7 @@ export type RuntimeStructuredAgentSessionHostBootstrapContext = {
     OrcaRuntimeService['structuredAgentCatalogDependencies']
   >
   botStructuredSessionHostDeps: (
-    requireStore: () => RuntimeStore,
-    wire: typeof botStructuredSessionWiring
+    requireStore: () => RuntimeStore
   ) => ReturnType<OrcaRuntimeService['botStructuredSessionHostDeps']>
   usageLimitAutoContinueHostDeps: () => StructuredHostDeps['usageLimitAutoContinue']
   resolveStructuredAgentLaunchAccountHome: NonNullable<StructuredHostDeps['launchAccountHome']>
@@ -151,10 +149,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
         logger
       )
     )
-    const botSessionHostDeps = context.botStructuredSessionHostDeps(
-      () => context.requireStore(),
-      botStructuredSessionWiring
-    )
+    const botSessionHostDeps = context.botStructuredSessionHostDeps(() => context.requireStore())
     return {
       legacySessionTabIds: context.legacySessionTabIds,
       teammateHomeBots: context.teammateHomeBots,
@@ -163,14 +158,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       logger,
       ...context.structuredAgentCatalogDependencies(),
       ...botSessionHostDeps,
-      resolveSessionInstructions: async (record, launchDirectory, linkedSkills, eachStart) => {
-        const baseInstructions =
-          (await botSessionHostDeps.resolveSessionInstructions?.(
-            record,
-            launchDirectory,
-            linkedSkills,
-            eachStart
-          )) ?? null
+      resolveSessionInstructions: async (record, launchDirectory) => {
         const db = context.getOrchestrationDbIfAvailable() ?? context.getExistingOrchestrationDb()
         const isLayer2Worker =
           resolveStructuredWorkerIdentityForSession(record.sessionId, db) !== null ||
@@ -179,10 +167,10 @@ export async function ensureRuntimeStructuredAgentSessionHost(
         return resolveLeaderSessionInstructions({
           record,
           launchDirectory,
-          baseInstructions,
+          baseInstructions: null,
           isLayer2Worker,
-          isBotHome: botSessionHostDeps.isBotHome?.(record.location.workspaceId) === true,
-          isReadOnly: (botSessionHostDeps.readOnlySession?.(record.sessionId) ?? null) !== null,
+          isBotHome: false,
+          isReadOnly: false,
           store: context.requireStore()
         })
       },

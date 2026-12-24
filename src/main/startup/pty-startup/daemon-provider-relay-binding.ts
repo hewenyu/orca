@@ -1,7 +1,6 @@
 import { isAbsolute } from 'node:path'
 import { app } from 'electron'
 import { nativeChatIdleStopMs } from '../../../shared/native-chat/settings/native-chat-idle-stop'
-import { configureKeptToolGrants } from '../../bots/tool-relay/kept-tool-grants'
 import { getDaemonRuntimeDirPath } from '../../daemon/launch/daemon-launch-paths'
 import { reportDaemonPtyCwdVerdict } from '../../daemon/observability/daemon-adoption-telemetry-event'
 import {
@@ -161,7 +160,5 @@ export function installDesktopDaemonProviderRoutes(): void {
       idleStopMs: () => nativeChatIdleStopMs(state.store?.getSettings()),
       heldByNewerOrca: (instance) => newerDaemonUnreachable(instance)
     })
-    // Bots' tool grants kept by the daemon for agents that outlive the app; deleted bots' are dropped.
-    configureKeptToolGrants({ bots: () => state.store?.getBots() ?? null })
   }
 }

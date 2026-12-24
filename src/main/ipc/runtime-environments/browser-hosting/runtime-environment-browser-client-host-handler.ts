@@ -7,10 +7,7 @@ import {
 import { pairedRuntimeBrowserClientHostViewer } from '../../../browser/client-hosts/lifecycle/paired-runtime-browser-client-host-viewers'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { prepareRuntimeEnvironmentBrowserPlacement } from './runtime-environment-browser-placement'
-import { isTeammateViewSelector } from '../../../bots/team-share/teammate-view-caller'
-import { isHostWindowDocument } from '../teammate-view/teammate-view-channel'
 import { toBrowserClientHostPrepareIpcError } from '../../../../shared/browser/client-hosting/browser-client-host-prepare-error-code'
-import { prepareTeammateViewBrowserPlacement } from '../teammate-view/teammate-view-browser-host'
 
 export function registerRuntimeEnvironmentBrowserClientHostHandler(
   options: {
@@ -21,17 +18,14 @@ export function registerRuntimeEnvironmentBrowserClientHostHandler(
 ): void {
   ipc.handle(
     'runtimeEnvironments:prepareBrowserClientHostPlacement',
-    async (event, input: unknown): Promise<BrowserPageCreationPlacement> => {
+    async (_event, input: unknown): Promise<BrowserPageCreationPlacement> => {
       try {
         const args = BrowserClientHostPlacementPreparationRequest.parse(input)
         const enabled = options.getSettings().browserClientHostedRemoteEnabled !== false
-        // A view answers its own placement, as it answers its calls and streams.
-        return await (isTeammateViewSelector(args.selector)
-          ? prepareTeammateViewBrowserPlacement({ ...args, enabled }, isHostWindowDocument(event))
-          : prepareRuntimeEnvironmentBrowserPlacement(options.getUserDataPath(), {
-              ...args,
-              enabled
-            }))
+        return await prepareRuntimeEnvironmentBrowserPlacement(options.getUserDataPath(), {
+          ...args,
+          enabled
+        })
       } catch (error) {
         throw toBrowserClientHostPrepareIpcError(error)
       }

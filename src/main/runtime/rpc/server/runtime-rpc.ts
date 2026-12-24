@@ -2,8 +2,6 @@
 import { RuntimeRpcMobilePairing } from './runtime-rpc-mobile-pairing'
 import { publishHostDescriptor } from '../../hosts/platform-probe/host-descriptor'
 import type { OrcaRuntimeRpcServerOptions } from './runtime-rpc-pairing-types'
-import { peerViewEnded } from '../../../bots/team-share/teammate-peer-view-request'
-import { onTeamSharingSwitched } from '../../../bots/team-share/team-sharing-switch'
 import {
   ORCAD_IDLE_STOP_CLOSE_CODE,
   ORCAD_STOPPING_CLOSE_CODE,
@@ -18,29 +16,9 @@ export type RuntimeRpcClientActivity = {
 }
 
 export class OrcaRuntimeRpcServer extends RuntimeRpcMobilePairing {
-  private readonly stopFollowingSharing: () => void
-
   constructor(options: OrcaRuntimeRpcServerOptions) {
     super(options)
-    // Its share device store owns teammates' devices; the share list and connector reach them here.
     this.runtime.botShareDevices = this
-    // A teammate's view of another's workspace ends with that share, as the owner's view does.
-    this.runtime.onBotsWritten(() => {
-      const bots = this.runtime.bots.list()
-      this.mobileSocketWiring?.closeSockets((socket) => peerViewEnded(socket.device, bots))
-    })
-    // Sharing off: every teammate's socket closes at once; their devices stay stored for when it's back.
-    this.stopFollowingSharing = onTeamSharingSwitched((on) => {
-      if (on) {
-        void this.phoneCredentialOutbox.drain()
-      } else {
-        this.phoneCredentialOutbox.stop()
-        this.mobileSocketWiring?.closeSockets(
-          (socket) =>
-            socket.device.botShare !== undefined || socket.device.teammateView !== undefined
-        )
-      }
-    })
   }
 
   /** Each bot's teammates with a share device on it: who already accepted its share. */
@@ -88,7 +66,6 @@ export class OrcaRuntimeRpcServer extends RuntimeRpcMobilePairing {
   }
 
   async stop(): Promise<void> {
-    this.stopFollowingSharing()
     // Fence new exposure and await pending rebind before snapshotting transports, or late wide listeners can leak into cleared arrays (STA-2370).
     this.stopping = true
     const pendingExposure = this.networkExposurePromise

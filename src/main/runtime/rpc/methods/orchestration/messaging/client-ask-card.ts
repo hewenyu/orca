@@ -1,8 +1,6 @@
 // The card a send to an agent on a paired computer leaves in the asking chat: the same bot-request
 // card bot-to-bot requests leave, naming that computer, its outcome read from this Orca's own record.
-import { writeInChat } from '../../../../../bots/bot-chat-status-line'
-import { isBotRequestPurpose } from '../../../../../bots/bot-request-policy'
-import { isBotAnswer } from '../../../../../bots/bot-group-remote-answers'
+import { writeInChat } from '../../../../orchestration/messaging/chat-status-line'
 import { parseBotAddress } from '../../../../../../shared/bot-roster'
 import { parseOrcaSessionAddress } from '../../../../../../shared/agent-session/identity/orca-session-address'
 import {
@@ -13,6 +11,30 @@ import {
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { sliceAtCodeUnitLimit } from '../../../../../../shared/text/surrogate-safe-text-slice'
+
+function isBotRequestPurpose(value: unknown): value is 'status' | 'handoff' | 'question' {
+  return value === 'status' || value === 'handoff' || value === 'question'
+}
+
+function isBotAnswer(reply: { payload: string | null }, messageId: string): boolean {
+  if (!reply.payload) {
+    return false
+  }
+  try {
+    const parsed: unknown = JSON.parse(reply.payload)
+    if (!parsed || typeof parsed !== 'object' || !('botAnswer' in parsed)) {
+      return false
+    }
+    const answer = (parsed as { botAnswer?: unknown }).botAnswer
+    if (!answer || typeof answer !== 'object') {
+      return false
+    }
+    const ref = (answer as { messageId?: unknown }).messageId
+    return ref === undefined || ref === messageId
+  } catch {
+    return false
+  }
+}
 
 /** Writes the card once the send settles: a chat's question or handoff only, never a terminal's. */
 export function clientAskCard(args: {

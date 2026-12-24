@@ -5,7 +5,7 @@ import type {
 } from '../../../../shared/automations/automation-definition'
 import type { Bot } from '../../../../shared/bot-types'
 import { quotePosixDoubleQuotedUnlessPlain } from '../../../../shared/shell/launch/shell-argument-quoting'
-import { assertHostBotsEnabled } from '../../../bots/bot-team-policy'
+import { botsDisabledMessage } from '../../../../shared/personal/phase1-surface-policy'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { hasExtraAgentArgs } from '../../../../shared/agent-launch/startup/automation-extra-agent-args'
@@ -96,19 +96,11 @@ export async function resolveRuntimeAutomationTarget(
 }
 
 export function requireAutomationBot(
-  store: RuntimeStore | null,
-  target: AutomationBotTarget,
-  pendingOfferBotId?: string
+  _store: RuntimeStore | null,
+  _target: AutomationBotTarget,
+  _pendingOfferBotId?: string
 ): Bot {
-  // Every client creates or retargets an automation to a bot through here.
-  assertHostBotsEnabled(store?.getSettings())
-  const bots =
-    (pendingOfferBotId === target.botId && store?.getBotsIncludingPending?.()) || store?.getBots?.()
-  const bot = bots?.find((entry) => entry.id === target.botId)
-  if (!bot) {
-    throw new Error('bot_not_found')
-  }
-  return bot
+  throw new Error(botsDisabledMessage())
 }
 
 /** Again at the write: a bot deleted while a save awaited its lookups must not get the automation. */

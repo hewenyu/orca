@@ -4,11 +4,13 @@ import {
   type RpcMethod,
   type RpcStreamingMethod
 } from './core'
+import { createDisabledPhase1RpcMethod } from './methods/phase1-disabled-rpc-methods'
 import { withoutMethodsThisHostDoesNotServe } from './methods/terminal/session-terminal-scrollback'
 
 export type LazyRpcMethodGroup = {
   readonly matches: (methodName: string) => boolean
   readonly streamingNames?: readonly string[]
+  readonly disabledMessage?: string
   readonly load: () => Promise<readonly RpcAnyMethodDeclaration[]>
 }
 
@@ -23,6 +25,20 @@ export function prefixRpcMethodGroup(
       (exact?.has(name) ?? false) || prefixes.some((prefix) => name.startsWith(prefix)),
     streamingNames: options?.streamingNames,
     load
+  }
+}
+
+export function disabledPrefixRpcMethodGroup(
+  prefixes: readonly string[],
+  disabledMessage: string,
+  options?: { exactNames?: readonly string[] }
+): LazyRpcMethodGroup {
+  const exact = options?.exactNames ? new Set(options.exactNames) : null
+  return {
+    matches: (name) =>
+      (exact?.has(name) ?? false) || prefixes.some((prefix) => name.startsWith(prefix)),
+    disabledMessage,
+    load: async () => []
   }
 }
 
@@ -50,6 +66,10 @@ export class LazyRpcMethodLoader {
     }
     const group = this.groups.find((entry) => entry.matches(methodName))
     if (!group) {
+      return null
+    }
+    if (group.disabledMessage !== undefined) {
+      this.registry.set(methodName, createDisabledPhase1RpcMethod(methodName, group.disabledMessage))
       return null
     }
     const existing = this.inflight.get(group)

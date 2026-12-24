@@ -6,8 +6,6 @@ import type { Duplex } from 'node:stream'
 import { TLSSocket } from 'node:tls'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WebSocketServer, type WebSocket } from 'ws'
-import { setNetworkProxySettingsSource } from '../../../main/browser/network/execution-routes/browser-network-proxy-settings-source'
-import { createConnectorWakeSocket } from '../../../main/connector-cloud/connector-wake-socket'
 import { createRelayControlSocket } from '../../../main/runtime/mobile-cloud-relay/control-channel/relay-control-socket-factory'
 import { CloudRelayTransport } from '../../../main/runtime/rpc/transports/relay-transport'
 import type { PairedRuntimeConnection } from '../../remote-runtime/pairing/paired-runtime-connection'
@@ -349,19 +347,9 @@ describe('env-proxy-websocket-agent', () => {
       attachDeadlineMs: 5_000
     })
 
-    const wakeWs = createConnectorWakeSocket('ws://connector.test:8080/wake', {
-      authorization: 'Bearer wake-tok'
-    })
-    cleanups.push(async () => wakeWs.terminate())
-    await new Promise<void>((resolve, reject) => {
-      wakeWs.on('open', () => resolve())
-      wakeWs.on('error', reject)
-    })
-
     expect(proxy.connects.map((entry) => entry.url)).toEqual([
       'relay.test:8080',
-      'relay.test:8080',
-      'connector.test:8080'
+      'relay.test:8080'
     ])
 
     const loopbackWs = createRelayControlSocket(
@@ -370,28 +358,7 @@ describe('env-proxy-websocket-agent', () => {
     )
     cleanups.push(async () => loopbackWs.terminate())
     expect(await waitForOpenAndEcho(loopbackWs, 'direct-ping')).toBe('direct-ping')
-    expect(proxy.connects).toHaveLength(3)
-  })
-
-  it('tunnels Connector wake sockets through the app proxy without proxy environment variables', async () => {
-    withProcessProxyEnv({})
-    const server = await startWsEchoServer()
-    cleanups.push(server.close)
-    const proxy = await startConnectProxy({ forwardPort: server.port })
-    cleanups.push(proxy.close)
-    setNetworkProxySettingsSource(() => ({ httpProxyUrl: `http://127.0.0.1:${proxy.port}` }))
-    cleanups.push(async () => setNetworkProxySettingsSource(null))
-
-    const wake = createConnectorWakeSocket('ws://connector.invalid:8080/wake', {
-      authorization: 'Bearer wake-tok'
-    })
-    cleanups.push(async () => wake.terminate())
-    await new Promise<void>((resolve, reject) => {
-      wake.on('open', resolve)
-      wake.on('error', reject)
-    })
-    expect(proxy.connects.map((entry) => entry.url)).toEqual(['connector.invalid:8080'])
-    expect(server.requests[0]?.headers.authorization).toBe('Bearer wake-tok')
+    expect(proxy.connects).toHaveLength(2)
   })
 
   it('fails fast on 407 proxy rejection without leaking credentials and closes the proxy socket', async () => {

@@ -1,14 +1,6 @@
 import { normalizeBrowserNavigationUrl } from '../../../../shared/browser/navigation/browser-url'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../shared/browser/browser-blank-page'
-import { botShareUsable } from '../../../../shared/bots/bot-team-shares'
-import {
-  folderWorkspaceKey,
-  workspaceKeyOfRow
-} from '../../../../shared/workspace/identity/workspace-scope'
 import type { Bot } from '../../../../shared/bot-types'
-import { botOwnerOf, type BotWorkspacePlaceStore } from '../../../bots/bot-workspace-place'
-import { knownHostInstallationId } from '../../hosts/platform-probe/host-descriptor'
-import { getCanonicalUserDataPath } from '../../../persistence/loading-store/user-data-path'
 import {
   assertClientOpenableUrl,
   canPlacePairedPage,
@@ -23,41 +15,15 @@ import type {
   RuntimeBrowserCommandHost
 } from '../commands/browser-command-contracts'
 
-type SharedBotStore = Omit<BotWorkspacePlaceStore, 'getBots'> & {
+type SharedBotStore = {
   getBots?: () => readonly Pick<Bot, 'id' | 'folderWorkspaceId' | 'shares'>[]
 }
 
-/** True when the workspace is, or nests under, a teammate-shared bot's Home; read only if one exists. */
 export async function isSharedBotWorkspace(
-  store: SharedBotStore | null,
-  readWorkspace: ReadBrowserWorkspace
+  _store: SharedBotStore | null,
+  _readWorkspace: ReadBrowserWorkspace
 ): Promise<boolean> {
-  const sharedBots = (store?.getBots?.() ?? []).filter((bot) =>
-    bot.shares?.some((share) => share.kind === 'account' && botShareUsable(share))
-  )
-  if (sharedBots.length === 0) {
-    return false
-  }
-  const workspace = await readWorkspace()
-  if (!workspace) {
-    return false
-  }
-  const key = workspaceKeyOfRow(workspace.id)
-  // A shared bot's Home counts even when bots are disabled or another live stamp wins.
-  if (sharedBots.some((bot) => folderWorkspaceKey(bot.folderWorkspaceId) === key)) {
-    return true
-  }
-  const ownInstallationId = knownHostInstallationId(getCanonicalUserDataPath())
-  const owner = botOwnerOf(
-    store,
-    { workspaceId: key, executionHostId: workspace.hostId },
-    { ownInstallationId }
-  )
-  return (
-    owner?.kind === 'bot' &&
-    sharedBots.some((bot) => bot.id === owner.botId) &&
-    (!ownInstallationId || !owner.installationId || owner.installationId === ownInstallationId)
-  )
+  return false
 }
 
 /** True when placing an agent tab on a single paired desktop would hide it from other members or desktops. */

@@ -32,9 +32,6 @@ import { RetiredWorktreeNamePersistence } from './project-catalog/retired-worktr
 import { SshLeaseRecoveryOperations } from './ssh-state/ssh-lease-recovery-operations'
 import { OrcadSourceExportPersistence } from '../migrating-orcad-catalog/source/catalog/orcad-source-export'
 import { OrcadCatalogImportPersistence } from '../migrating-orcad-catalog/orcad-catalog-import'
-import { areHostBotsEnabled } from '../../bots/bot-team-policy'
-import { botOfHomeWorkspace } from '../../../shared/bots/bot-homes'
-import { botHome } from '../../../shared/bots/bot-home-of'
 import { OrcadMigrationBlobInstallPersistence } from '../migrating-orcad-catalog/blob-transfer/orcad-migration-blob-install-persistence'
 
 export type StoreDomainOperations = WriteSchedulingOperations &
@@ -208,13 +205,7 @@ export function createStoreDomains(runtime: StoreRuntimeState): StoreDomains {
       sessions,
       // Retry persistence for terminal closes retained after failed writes; a close edits sessions only.
       () => scheduleSave(scheduling, WORKSPACE_SESSION_DOMAINS),
-      // A bot's Home leads its page: a pin change never moves another tab ahead of it.
-      (workspace) => {
-        const bot = areHostBotsEnabled(preferences.getSettings())
-          ? botOfHomeWorkspace(bots.getBots(), workspace)
-          : null
-        return bot ? botHome(bot, 'owner') : null
-      }
+      () => null
     ),
     sshProfiles,
     retiredWorktreeNames,

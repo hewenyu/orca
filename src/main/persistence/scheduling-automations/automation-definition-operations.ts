@@ -18,7 +18,7 @@ import {
   assertAutomationExtraAgentArgs,
   storedExtraAgentArgs
 } from '../../../shared/automations/launch/automation-extra-agent-args-record'
-import { settleAutomationTriggers } from '../../webhooks/webhook-rule-check'
+import { assertAutomationEventTriggers } from '../../../shared/automation-event-triggers'
 import { deriveAutomationExecutionTargetForCreate } from '../../../shared/automations/ownership/automation-execution-target'
 import {
   assertAutomationDestination,
@@ -151,7 +151,7 @@ export function createAutomation(
   }
   applyAutomationSetupTrust(automation, input)
   assertAutomationExtraAgentArgs(automation)
-  settleAutomationTriggers(automation)
+  assertAutomationEventTriggers(automation)
   operations.state.automations = [...(operations.state.automations ?? []), automation]
   operations.recordCreated()
   operations.flush()

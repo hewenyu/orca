@@ -10,8 +10,13 @@ import type {
   BotShareProvisionPhoneParams
 } from '../../../../../shared/bots/bot-share-phone'
 import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
-import type { BotSharePhoneCredential } from '../../../../bots/team-share/bot-share-phone-credentials'
 import { bindBotShareDevice, inviteBotShareDevice, type BotShareOfferDeps } from './bot-share-offer'
+
+export type BotSharePhoneCredential = {
+  botId: string
+  shareId: string
+  deviceId: string
+}
 
 export type BotSharePhoneDeps = BotShareOfferDeps & {
   bots: () => readonly Pick<Bot, 'id' | 'shares'>[]

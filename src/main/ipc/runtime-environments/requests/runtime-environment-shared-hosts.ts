@@ -1,26 +1,30 @@
-// A shared agent's host is reached as a paired server (shared-host-keys.ts). Two things stay with the
-// desktop's shared-agents owner: a call its share answers here before the paired path sends it, and
-// this computer's phones' keys to those hosts (bots-share-phone.ts).
 import type { RuntimeRpcResponse } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { RpcResponse } from '../../../../shared/remote-runtime/rpc/rpc-response-shape'
-import type { SharedBotHosts } from '../../../bots/shared-with-me/shared-bot-hosts'
 
-type SharedHosts = Pick<
-  SharedBotHosts,
-  'ready' | 'settled' | 'phones' | 'answerHere' | 'endedAnswer'
->
+export type SharedHostPhoneGrants = {
+  byEnvironmentId?: () => ReadonlyMap<string, unknown>
+  forgetPhone?: (deviceId: string) => Promise<void> | void
+} & Record<string, unknown>
+
+type SharedHosts = {
+  ready: () => Promise<void>
+  settled: () => Promise<void>
+  phones: SharedHostPhoneGrants | null
+  answerHere: (
+    selector: string,
+    method: string,
+    params: unknown,
+    sendOn: (sent: string, sentParams: unknown) => Promise<RpcResponse>
+  ) => Promise<RuntimeRpcResponse<unknown> | null>
+  endedAnswer: (selector: string, method: string) => Promise<RuntimeRpcResponse<unknown> | null>
+}
 
 let sharedHosts: SharedHosts | null = null
 
-/** Set once by the desktop's shared-agents owner; `orca serve` and the phone path have none. */
 export function setSharedHostsOwner(hosts: SharedHosts | null): void {
   sharedHosts = hosts
 }
 
-/**
- * Every call to a host, from the window or from main, asks here first: the share answers a call to
- * an ended share, or (held sends on) one its host can't take now. Anything else goes out by `send`.
- */
 export async function answerSharedHostFirst(
   selector: string,
   method: string,
@@ -37,7 +41,6 @@ export async function answerSharedHostFirst(
   return answered ?? send(method, params)
 }
 
-/** A call to a share the owner ended, answered as one; null for every other host. */
 export async function sharedHostEndedAnswer(
   selector: string,
   method: string
@@ -45,12 +48,9 @@ export async function sharedHostEndedAnswer(
   return sharedHosts ? sharedHosts.endedAnswer(selector, method) : null
 }
 
-/** This computer's phones' keys to the shared hosts, once the kept shares are loaded; null where no
- *  window lists shared agents. */
-export async function sharedHostPhoneGrants(): Promise<SharedBotHosts['phones'] | null> {
+export async function sharedHostPhoneGrants(): Promise<SharedHostPhoneGrants | null> {
   const hosts = sharedHosts
   await hosts?.ready()
-  // A phone whose link dropped asks the list to learn whether it was a revoke: the read says.
   await hosts?.settled()
   return hosts?.phones ?? null
 }

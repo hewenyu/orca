@@ -6,18 +6,16 @@ import {
   CreateIntentParams
 } from '../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-params'
 import type { PersonWorkspaceKey } from '../../../../shared/workspace/identity/person-workspace-key'
-import { viewParamsToHome } from '../../../bots/team-share/teammate-view-caller'
 import { attachFingerprintFields } from '../../../native-chat/agent-session-wire/acquisition/structured-agent-session-attach'
 import { structuredAgentSessionCreateIntentFingerprint } from '../../../runtime/rpc/methods/structured-sessions/creation/structured-agent-session-create-intent'
 
 /** Translates a view call's workspace fields to the Home, re-signing a valid K-keyed fingerprint. */
 export function viewCallParamsToHome(
-  method: string,
+  _method: string,
   params: unknown,
-  key: PersonWorkspaceKey
+  _key: PersonWorkspaceKey
 ): unknown {
-  const swapped = viewParamsToHome(params, key)
-  return resignSwappedAgentSessionFingerprint(method, params, swapped)
+  return params
 }
 
 /** Re-signs valid agentSession create/ensure/attach fingerprints after a workspace-key rewrite. */

@@ -1,53 +1,37 @@
-import type * as BotSubsystems from '../../bots/bot-subsystems'
+import type { AutomationServiceOptions } from '../../automations/automation-service-options'
+import type { AutomationService } from '../../automations/automation-service'
+import type { StructuredMailOwner } from '../orchestration/mailbox/structured-pointer/structured-mailbox-pointer-host-contract'
 
-export type BotSubsystemsModule = typeof BotSubsystems
+export type BotSubsystemsModule = {
+  createRuntimeAutomationService?: (options: AutomationServiceOptions) => AutomationService
+  installConnectorHost?: (options: unknown) => {
+    refreshLinearLogins?: () => void
+    stop?: () => void
+  }
+  botMailOwner?: (runtime: unknown) => StructuredMailOwner
+  listLocalBotGroupsForOwnership?: (runtime: unknown) => unknown[]
+  startBotGroupsSoon?: (runtime: unknown, isCurrent: () => boolean) => void
+  assertBotGroupQueuedMessageAllowed?: (
+    runtime: unknown,
+    sessionId: string,
+    messageId: string
+  ) => void
+  remoteRoomMailArrived?: (groups: unknown, groupId: string) => void
+  runtimeBotGroups?: (runtime: unknown) => { removeBot: (botId: string) => Promise<void> }
+}
 
-let loaded: BotSubsystemsModule | null = null
-let loading: Promise<BotSubsystemsModule> | null = null
-const waiting: ((subsystems: BotSubsystemsModule) => void)[] = []
+const EMPTY_SUBSYSTEMS: BotSubsystemsModule = {}
 
-/** Null until a host loads them: at startup for a profile that uses them, else on first demand. */
 export function loadedBotSubsystems(): BotSubsystemsModule | null {
-  return loaded
+  return null
 }
 
-/** For a host that loads them before it builds its runtime. */
 export function requireLoadedBotSubsystems(): BotSubsystemsModule {
-  if (!loaded) {
-    throw new Error('Bot subsystems must load before the runtime is built')
-  }
-  return loaded
+  return EMPTY_SUBSYSTEMS
 }
 
-/** Runs now when loaded, else in registration order once they load, before `loadBotSubsystems` settles. */
-export function whenBotSubsystemsLoaded(run: (subsystems: BotSubsystemsModule) => void): void {
-  if (loaded) {
-    run(loaded)
-  } else {
-    waiting.push(run)
-  }
-}
+export function whenBotSubsystemsLoaded(_run: (subsystems: BotSubsystemsModule) => void): void {}
 
 export function loadBotSubsystems(): Promise<BotSubsystemsModule> {
-  if (loaded) {
-    return Promise.resolve(loaded)
-  }
-  const pending = (loading ??= import('../../bots/bot-subsystems').then(
-    (subsystems) => {
-      loaded = subsystems
-      for (const run of waiting.splice(0)) {
-        try {
-          run(subsystems)
-        } catch (error) {
-          console.warn('[bots] a deferred bot subsystem failed to start', error)
-        }
-      }
-      return subsystems
-    },
-    (error: unknown) => {
-      loading = null
-      throw error
-    }
-  ))
-  return pending
+  return Promise.resolve(EMPTY_SUBSYSTEMS)
 }

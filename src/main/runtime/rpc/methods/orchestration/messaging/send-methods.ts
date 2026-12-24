@@ -36,7 +36,6 @@ import { admitPointToPointDelivery, finishPointToPointReceipt } from './send-del
 import { relayedDeliveryUnknownWarning } from './send-delivery-hold'
 import { recordWorkerStatusNoteIfOwnCoordinator } from './worker-status-note'
 import { sentSessionRequestRouting } from './sent-session-request-journal'
-import { prepareGroupMailBinding } from '../../../../../bots/bot-group-peer-mail-binding'
 import { withRecipientWarnings, type SendRecipientWarning } from './send-recipient-warning'
 import {
   createTwoLayerSendPolicyGuard,
@@ -267,9 +266,6 @@ async function handleLocalSend(
       withSendWarnings
     )
     const fed = Boolean(federatedTarget)
-    // A Dispatch's worker reply already roots through that Dispatch.
-    const groupMailCaller = addressedDispatchId ? undefined : orchestrationCaller
-    const bindGroupMail = await prepareGroupMailBinding(runtime, groupMailCaller)
     const admit = admitPointToPointDelivery(context, to, params, fed, addressedDispatchId)
     const takenByWaiter = admit instanceof Promise ? await admit : admit
     if (admit instanceof Promise && addressedDispatchId) {
@@ -288,7 +284,7 @@ async function handleLocalSend(
       sentSessionRequest: federatedTarget ? null : sentSessionRequest,
       mutationReceiptKey: context.orchestrationMutation,
       withSendWarnings: (s) => finished?.receipt(withSendReceipt(s)) ?? withSendReceipt(s),
-      bindGroupMail
+      bindGroupMail: () => {}
     })
     notifyTwoLayerWorkerBatonReturned(params.type, activeSenderDispatch, sent.receipt)
     return finishPointToPointReceipt(runtime, to, sent, takenByWaiter, fed, params.type)

@@ -17,7 +17,6 @@ import {
 } from './observation/runtime-terminal-run-observer'
 import { createRuntimeTerminalBlockedNotifier } from './observation/automation-run-owner-notice'
 import { bindBotAutomations, botAutomationServiceOptions } from './bot-automation-service-wiring'
-import { runtimeBotRunsNotLaunched } from '../bots/bot-could-not-finish'
 import { automationSystemSettled } from './dispatch/automation-wake-settle'
 import type { AutomationLaunch, AutomationLauncher } from './launch/automation-launch'
 import type { launchAutomationChatAgent } from './launch/automation-chat-agent-launch'
@@ -198,9 +197,6 @@ export function createRuntimeAutomationService(input: {
                 : null)
             const agent = tuiAgentDisplayName(automation?.agentId ?? 'Agent') ?? 'Agent'
             if (!receipt) {
-              if (automation && bot) {
-                runtimeBotRunsNotLaunched(runtime)(automation)
-              }
               return {
                 status: 'dispatch_failed',
                 ...automationRunFailure('agentUnconfirmedAfterRestart', { agent })
@@ -231,9 +227,6 @@ export function createRuntimeAutomationService(input: {
               ...failure
             })
             if (!receipt.accepted) {
-              if (automation && bot) {
-                runtimeBotRunsNotLaunched(runtime)(automation)
-              }
               return { status: 'dispatch_failed', ...failure }
             }
             if (receipt.kind === 'terminal') {

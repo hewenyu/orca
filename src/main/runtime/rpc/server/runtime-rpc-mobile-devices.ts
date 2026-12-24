@@ -13,7 +13,6 @@ import type { PairedDevicesChange } from './pairing/device-registry-store'
 import type { DeviceSelfRpcContext } from '../core'
 import { pairedDeviceTypistOf } from './pairing/paired-device-typist'
 import { botShareGivenName } from '../../../../shared/bots/bot-home-of'
-import { viewerDeviceOfView } from '../../../bots/team-share/teammate-view-caller'
 import type {
   DelegatedPhone,
   DelegatedMobileDeviceSyncResult
@@ -168,7 +167,7 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
         const { deviceId } = device
         this.queuePushUnregister(deviceId, device.pushRegistration?.registrationId)
         // Its keys to agents shared with this computer's account end on their hosts too.
-        void sharedHostPhoneGrants().then((phones) => phones?.forgetPhone(deviceId))
+        void sharedHostPhoneGrants().then((phones) => phones?.forgetPhone?.(deviceId))
       }
     }
     registry.removeDevices(revokedIds)
@@ -193,21 +192,16 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
   /** What a paired device is called: its row's name, or for a teammate's device (which has no row
    *  here) the teammate's name. */
   pairedDeviceName(deviceId: string): string | null {
-    // A teammate's view of another's workspace is named as the device it runs beside.
-    const device = viewerDeviceOfView(deviceId) ?? deviceId
-    const share = this.botShareDevices?.get(device)
+    const share = this.botShareDevices?.get(deviceId)
     return share
-      ? (this.pairedDeviceTypist(device)?.name ?? null)
-      : (this.deviceRegistry?.getDevice(device)?.name ?? null)
+      ? (this.pairedDeviceTypist(deviceId)?.name ?? null)
+      : (this.deviceRegistry?.getDevice(deviceId)?.name ?? null)
   }
-  /** Who typed a paired device's message; see `pairedDeviceTypistOf`. */
   pairedDeviceTypist(
     deviceId: string,
     connectionClaim?: DeviceOrcaAccount | null
   ): PairedDeviceTypist | null {
-    // A shared agent's teammate (their desktop or its phone) types as the account the share names,
-    // in another teammate's workspace too.
-    const teammate = this.botShareDevices?.get(viewerDeviceOfView(deviceId) ?? deviceId)
+    const teammate = this.botShareDevices?.get(deviceId)
     if (teammate) {
       const bot = this.runtime.bots.list().find((entry) => entry.id === teammate.botId)
       return { id: teammate.accountId, name: botShareGivenName(bot ?? {}, teammate.accountId) }

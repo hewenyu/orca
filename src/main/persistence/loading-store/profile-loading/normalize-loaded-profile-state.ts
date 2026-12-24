@@ -22,7 +22,6 @@ import {
   markImmutableBotSnapshot,
   orderBotsBySavedOrder
 } from '../../../../shared/bots/bot-lookup-index'
-import { withBotAutomationAgents } from '../../../bots/bot-automation-agent-sync'
 import {
   normalizeSshRemotePtyLease,
   normalizeSshTarget
@@ -224,12 +223,7 @@ export function normalizeLoadedProfileState(
     sshPtyConsumerRecoveries: parsed.sshPtyConsumerRecoveries,
     migrationUnsupportedPtyEntries,
     legacyPaneKeyAliasEntries,
-    // Bots that switched agents before their automations followed: those catch up once.
-    automations: withBotAutomationAgents(
-      Array.isArray(parsed.automations) ? parsed.automations : [],
-      allBots ?? [],
-      markNeedsSave
-    ),
+    automations: Array.isArray(parsed.automations) ? parsed.automations : [],
     automationRuns: normalizeLoadedAutomationRuns(parsed, markNeedsSave),
     ...(botShares !== undefined ? { botShares } : {}),
     ...(unreadable.length > 0 ? { botsUnreadable: unreadable } : {}),

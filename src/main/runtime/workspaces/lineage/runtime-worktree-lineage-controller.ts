@@ -31,7 +31,6 @@ import { assertParentInAnotherStore } from './cross-store-parent-store-check'
 import { savedInstanceIdReader } from './saved-lineage-reads'
 import { getCanonicalUserDataPath } from '../../../persistence/loading-store/user-data-path'
 import { RuntimeLineageError, LINEAGE_PARENT_AMBIGUOUS } from './runtime-lineage-error'
-import { readHostBotWorkspacePlace } from '../../../bots/bot-workspace-place'
 import type { BotWorkspacePlace } from '../../../../shared/bots/bot-spawned-agent-mute'
 import type { WorkspaceBotOwner } from '../../../../shared/worktree/types'
 import {
@@ -185,7 +184,7 @@ export class RuntimeWorktreeLineageController {
         : LOCAL_EXECUTION_HOST_ID
     const place = this.deps.readBotWorkspacePlace
       ? this.deps.readBotWorkspacePlace(parentWorkspaceId, parentHostId)
-      : readHostBotWorkspacePlace(this.deps.getStore(), parentWorkspaceId, parentHostId)
+      : null
     const botOwner =
       resolution.botOwner ??
       (await this.resolveActorBotOwner(parentWorkspaceId, input.callerAgentSessionId))

@@ -6,7 +6,6 @@ import type {
   ArchiveHookSkipped
 } from '../../../shared/worktree/removal/archive-hook-removal-gate'
 import { UNSAVED_DRAFTS_REMOVAL_REFUSAL } from '../../../shared/worktree/removal/removal'
-import { botHomeFolder } from '../../bots/bot-home'
 import { hasEffectiveArchiveScriptAsync } from '../../workspace-hooks/archive-hook-config-lookup'
 import { gateFolderWorkspaceRemovalOnArchiveHook } from '../../workspaces/removal/folder-workspace-archive-hook'
 import { blockedWslDistroForPath } from '../../wsl/filesystem/wsl-unc-access-gate'
@@ -77,13 +76,7 @@ export async function deleteFolderWorkspaceRow(
   const local = workspace && isLocalWslMoveRow(workspace)
   if (workspace && !options.allowBotHome) {
     const bots = store.getBotsIncludingPending?.() ?? store.getBots?.()
-    if (
-      bots?.some(
-        (bot) =>
-          bot.folderWorkspaceId === folderWorkspaceId ||
-          (local && bot.folderWorkspaceId === bot.id && botHomeFolder(bot) === workspace.folderPath)
-      )
-    ) {
+    if (bots?.some((bot) => bot.folderWorkspaceId === folderWorkspaceId)) {
       throw new Error('Cannot delete a bot home folder workspace directly. Delete the bot instead.')
     }
     if (await deps.isBotGroupHome?.(folderWorkspaceId)) {

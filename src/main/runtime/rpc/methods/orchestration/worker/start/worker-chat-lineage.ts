@@ -1,10 +1,4 @@
-import { z } from 'zod'
-import { lazyZodSchema } from '../../../../../../../shared/schema/lazy-zod-schema'
-import { isInBotHome } from '../../../../../../bots/bot-home-membership'
-import {
-  sessionCallerOf,
-  type OrchestrationEntryCaller
-} from '../../../../../orchestration/addressing/orchestration-caller-identity'
+import type { OrchestrationEntryCaller } from '../../../../../orchestration/addressing/orchestration-caller-identity'
 import type { OrchestrationDb } from '../../../../../orchestration/db/orchestration-db'
 import type { OrcaRuntimeService } from '../../../../../orca-runtime'
 import { resolveDispatchCreator } from '../../runs/dispatch-creator'
@@ -13,8 +7,6 @@ import {
   readWorkerStartModeSettings
 } from '../../structured-workers/orchestration-worker-start-mode'
 
-/** Workers started from a persistent agent's home, and every worker under them at any depth, start
- *  as chats: the home's own chats start the lineage, and each worker passes its Dispatch's stamp on. */
 export function startsInChatLineage(
   runtime: Pick<OrcaRuntimeService, 'bots'> & Parameters<typeof resolveDispatchCreator>[0],
   db: OrchestrationDb,
@@ -22,14 +14,9 @@ export function startsInChatLineage(
   caller: OrchestrationEntryCaller | undefined,
   followUpOf?: string
 ): boolean {
-  if (isInBotHome(runtime.bots, sessionCallerOf(caller))) {
-    return true
-  }
-  // A paired Orca's start continues its lineage here; nobody else can claim one.
   if (params.chatLineage === true && caller?.kind === 'peer') {
     return true
   }
-  // A retry or follow-up of a lineage worker stays in it, whoever sends it.
   const earlier = [params.retryOf, followUpOf].filter((id): id is string => Boolean(id))
   if (earlier.some((id) => db.getDispatchContextById(id)?.chat_lineage === 1)) {
     return true
@@ -37,7 +24,6 @@ export function startsInChatLineage(
   return db.creatorStartsChatWorkers(resolveDispatchCreator(runtime, params.from, caller))
 }
 
-/** The start's mode: the host's settings, unless the caller's lineage starts its workers as chats. */
 export function decideStartMode(
   runtime: Parameters<typeof startsInChatLineage>[0] &
     Parameters<typeof readWorkerStartModeSettings>[0],
@@ -55,8 +41,6 @@ export function decideStartMode(
   return { mode: decideWorkerStartMode({ params, settings, chatLineage }), chatLineage }
 }
 
-/** A configured alias resolves to its agent after the start's mode was decided: a lineage start
- *  decides again for the agent it names, so an alias of a chat-capable agent still starts a chat. */
 export function lineageModeForResolvedAgent(
   runtime: Parameters<typeof readWorkerStartModeSettings>[0],
   decided: ReturnType<typeof decideWorkerStartMode>,
@@ -76,38 +60,8 @@ export function lineageModeForResolvedAgent(
   })
 }
 
-/** A lineage start that had to take a terminal says why on its item too, where its owner looks.
- *  An explicit `--terminal` reuse fell back from nothing (and may name a chat), so it notes nothing. */
 export async function noteTerminalFallbackOnItem(
-  runtime: { botItems: Pick<OrcaRuntimeService['botItems'], 'store' | 'changed'> },
-  start: { itemUid?: string; chatLineage: boolean; terminal?: string },
-  receipt: unknown
-): Promise<void> {
-  const parsed = TerminalFallbackReceipt.safeParse(receipt)
-  if (
-    !start.itemUid ||
-    !start.chatLineage ||
-    start.terminal ||
-    !parsed.success ||
-    parsed.data.mode.mode !== 'terminal'
-  ) {
-    return
-  }
-  const text = `Worker dispatch:${parsed.data.dispatchId} started in a terminal. ${parsed.data.mode.detail}`
-  const store = runtime.botItems.store()
-  await store.orcaComment(start.itemUid, text, 'worker-start')
-  // Open item views re-read on change, as for any other item write.
-  const record = await store.get(start.itemUid)
-  if (record) {
-    runtime.botItems.changed([record])
-  }
-}
-
-// A failed start reports a terminal mode too, but started nothing to note.
-const TerminalFallbackReceipt = lazyZodSchema(() =>
-  z.object({
-    dispatchId: z.string(),
-    state: z.enum(['ready', 'starting']),
-    mode: z.object({ mode: z.string(), detail: z.string() })
-  })
-)
+  _runtime: unknown,
+  _start: { itemUid?: string; chatLineage: boolean; terminal?: string },
+  _receipt: unknown
+): Promise<void> {}

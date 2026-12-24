@@ -1,4 +1,3 @@
-import { typedOnAnotherDevice } from '../../bots/bot-typed-in-orca'
 import {
   personTypistOf,
   typistOtherThanViewer
@@ -94,8 +93,13 @@ export function combinedQueueBody(
     refuseBatch('limits')
   }
   const typedBy =
-    cards.find(typedOnAnotherDevice)?.body.typedBy ??
-    cards.find(({ body }) => body.typedBy?.by === 'agent')?.body.typedBy
+    cards.find(({ body }) => {
+      const tb = body.typedBy
+      return (
+        (tb?.by === 'device' || (tb?.by === 'agent' && tb.deviceId !== undefined)) &&
+        tb.own !== true
+      )
+    })?.body.typedBy ?? cards.find(({ body }) => body.typedBy?.by === 'agent')?.body.typedBy
   const normalizedTypedBy =
     typedBy?.by === 'device'
       ? { by: 'device' as const, deviceId: typedBy.deviceId, own: typedBy.own }

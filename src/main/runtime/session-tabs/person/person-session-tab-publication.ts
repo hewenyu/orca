@@ -7,11 +7,6 @@ import type {
 } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { PersistedMobileClientTabSelections } from '../../../../shared/orca-profiles/persisted-state-types'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import type { BotShareDevices } from '../../../bots/team-share/bot-share-access'
-import {
-  isTeammateViewDevice,
-  teammateOfViewDevice
-} from '../../../bots/team-share/teammate-view-caller'
 import {
   isTeammateTabList,
   tabOwnerOf,
@@ -23,7 +18,6 @@ import {
   type TeammateTabListKey
 } from '../../../bots/team-share/teammate-rules'
 import { BOT_HOME_NAME, ownerHomeName } from '../../../../shared/bots/bot-home-of'
-import { hostOwnerName } from '../../../bots/team-share/bot-share-scoped-view'
 import { botHomeSessionId } from '../chat/bot-home-snapshot'
 import {
   sessionTabListName,
@@ -53,11 +47,15 @@ import { TEAMMATE_HOMES_SESSION_PARTITION } from '../../../../shared/workspace-s
 import type { OrcaRuntimeWithPruneMobileSessionTabGroupLayout as Projection } from '../../session-lifecycle/projection/prune-mobile-session-tab-group-layout'
 import type { OrcaRuntimeWithScheduleMobileSessionTabsChanged as Publication } from '../publication/session-tabs-change-publication'
 
+export type BotShareDevicesLike = {
+  teammateOfDevice: (deviceId: string) => TabTeammate | null
+  isOwnerDevice?: (deviceId: string) => boolean
+}
+
 type OwnList = { person: TeammateTabListKey; worktreeId: string }
 
 export abstract class OrcaRuntimeWithPersonSessionTabs extends OrcaRuntimeWithRuntimeId {
-  /** Set by the RPC server once it starts (`OrcaRuntimeWithBots`). */
-  declare botShareDevices: BotShareDevices | null
+  declare botShareDevices: BotShareDevicesLike | null
 
   protected abstract createMobileSessionTabsDelivery(
     ...args: Parameters<Publication['createMobileSessionTabsDelivery']>
@@ -111,12 +109,9 @@ export abstract class OrcaRuntimeWithPersonSessionTabs extends OrcaRuntimeWithRu
     )
   }
 
-  /** The teammate a client is a device of: their own device, or the owner's view of their workspace. */
   private teammateOfClient(clientNavigationId: string | undefined): TabTeammate | null {
     return clientNavigationId
-      ? (teammateOfViewDevice(clientNavigationId) ??
-          this.botShareDevices?.teammateOfDevice(clientNavigationId) ??
-          null)
+      ? (this.botShareDevices?.teammateOfDevice(clientNavigationId) ?? null)
       : null
   }
 
@@ -143,10 +138,9 @@ export abstract class OrcaRuntimeWithPersonSessionTabs extends OrcaRuntimeWithRu
         ? this.tabOwnerOfClient(client, worktreeId)
         : null
     )
-    // A view, or a teammate's device outside their own list, never follows another person's pick.
     this.clientSessionTabSelections.setListFollowerResolver(
       (client, worktreeId) =>
-        !isTeammateViewDevice(client) &&
+        !client.startsWith('teammate-view:') &&
         (!this.botShareDevices?.teammateOfDevice(client) ||
           isTeammateTabList(this.tabOwnerOfClient(client, worktreeId)))
     )
@@ -177,9 +171,7 @@ export abstract class OrcaRuntimeWithPersonSessionTabs extends OrcaRuntimeWithRu
     const ownersHome = of === 'owner' ? null : botHomeSessionId(this.store, home)
     const named = (sessionId: string): string | null => {
       const name = namer(sessionId)
-      return sessionId === ownersHome && name === BOT_HOME_NAME
-        ? ownerHomeName(hostOwnerName())
-        : name
+      return sessionId === ownersHome && name === BOT_HOME_NAME ? ownerHomeName('') : name
     }
     const titled = titleStructuredConversationTabs(snapshot, named, structuredConversationForked)
     const pinned = projectTabsWithBotHomePins(

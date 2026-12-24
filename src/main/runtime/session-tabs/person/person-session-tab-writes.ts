@@ -2,7 +2,6 @@
 // its person (`TabPerson`): a user action the caller's, a system write the chat's stamp
 // (`chatTabPerson`). A teammate person's chat tab lands in their own workspace (`PersonChatTabs`);
 // an owner person's goes to the host's list.
-import { chatTabPersonOf, sharedHomeAgent } from '../../../bots/team-share/chat-tab-person'
 import type { ClientPageList } from '../../browser/client-pages/runtime-browser-client-page'
 import type { RuntimeMobileSessionTabsSnapshot } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import {
@@ -114,8 +113,8 @@ export abstract class OrcaRuntimeWithPersonSessionTabWrites extends OrcaRuntimeW
   /** Whom a chat's tab is for. A worker's is its Run's (`workerTabPerson`). Any other chat's is its
    *  stamp, whom it was created for: one in an agent's Home that acts for one of its teammates alone
    *  is theirs (their Home Chat, a New chat they started); every other chat is the owner's. */
-  chatTabPersonOf(sessionId: string): NewChatTabPerson {
-    return chatTabPersonOf(this, this.store?.getBots?.() ?? [], sessionId)
+  chatTabPersonOf(_sessionId: string): NewChatTabPerson {
+    return HOST_STATE_PERSON
   }
 
   /** The workspace a person's tab write lands in (`personTabListOf`). */
@@ -169,12 +168,8 @@ export abstract class OrcaRuntimeWithPersonSessionTabWrites extends OrcaRuntimeW
 
   /** Whether the teammate a chat in their agent's Home is for still holds its tab in their own
    *  workspace, which the host's tab table never records. */
-  teammateListsChat(sessionId: string, workspaceId: string): boolean {
-    if (!sharedHomeAgent(workspaceId, this.store?.getBots?.() ?? [])) {
-      return false
-    }
-    const list = this.personChatTabs.listOf(this.chatTabPerson(sessionId), workspaceId)
-    return list !== null && this.personChatTabs.holds(list, sessionId)
+  teammateListsChat(_sessionId: string, _workspaceId: string): boolean {
+    return false
   }
 
   /** Every person a gone chat's tab must close for: the owner, and each teammate holding it. */

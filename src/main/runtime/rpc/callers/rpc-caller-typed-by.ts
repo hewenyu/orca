@@ -1,10 +1,8 @@
 import type { AgentJournalTypedBy } from '../../../../shared/agent-session/journal/agent-journal-typed-by'
 import type { OrcaRuntimeService } from '../../orca-runtime'
-import type { ConnectorCloud } from '../../../connector-cloud/connector-cloud'
 import type { DeviceSelfRpcContext, RpcContext } from '../core'
 import { isAgentRpcCaller, type RpcCallerIdentity } from './rpc-caller-identity'
 import type { RpcCallerScope } from './rpc-caller-scope'
-import { isOwnersView } from '../../../bots/team-share/teammate-view-caller'
 
 /** Where a message was typed, from the transport alone; unknown callers stamp nothing. A paired
  *  device keeps the account it claims as of now (a desktop's from its own connection; a phone's from
@@ -16,12 +14,11 @@ export function typedByOf(context: {
   clientKind?: RpcContext['clientKind']
   deviceSelf?: Pick<DeviceSelfRpcContext, 'orcaAccount'> | undefined
   runtime: Partial<Pick<OrcaRuntimeService, 'pairedDeviceAccount'>> & {
-    getConnectorCloud?: () => Pick<ConnectorCloud, 'signedInAccount'> | null
+    getConnectorCloud?: () => { signedInAccount?: () => string | null } | null
   }
 }): AgentJournalTypedBy | undefined {
   const { caller } = context
-  // The owner typing in a teammate's workspace from his own window types as himself.
-  if (caller?.kind === 'desktop' || isOwnersView(context.callerScope)) {
+  if (caller?.kind === 'desktop') {
     return { by: 'host' }
   }
   if (caller?.kind === 'local-cli') {
@@ -35,7 +32,7 @@ export function typedByOf(context: {
   const claim = context.runtime.pairedDeviceAccount?.(caller.deviceId, connectionClaim)
   // Null when signed out, and in `orca serve`: nothing to compare with, so no message is another's.
   const hostAccountId = claim
-    ? (context.runtime.getConnectorCloud?.()?.signedInAccount() ?? null)
+    ? (context.runtime.getConnectorCloud?.()?.signedInAccount?.() ?? null)
     : null
   // An agent's CLI over a device's pairing is still that device's: whom it acts for reads it.
   if (isAgentRpcCaller(caller)) {

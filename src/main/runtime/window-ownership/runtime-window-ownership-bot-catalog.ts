@@ -16,7 +16,6 @@ import {
   folderWorkspaceKey,
   parseWorkspaceKey
 } from '../../../shared/workspace/identity/workspace-scope'
-import { botsRootFolder, isBotsProjectGroup } from '../../bots/bot-home'
 import { onTeamFeatureBlockChanged } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { savedWorkspaceMembershipState } from '../../persistence/profile-save-domains'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
@@ -60,34 +59,10 @@ function resolveBotGroups(source?: CatalogBotGroupsSource): readonly CatalogBotG
 }
 
 export function collectLocalBotGroupHomes(
-  store: RuntimeStore | null,
-  botsRoot: string = botsRootFolder()
+  _store: RuntimeStore | null,
+  _botsRoot?: string
 ): Set<WorkspaceIdentity> {
-  const homes = new Set<WorkspaceIdentity>()
-  if (!store) {
-    return homes
-  }
-  const botsProjectGroupIds = new Set(
-    (store.getProjectGroups?.() ?? [])
-      .filter((group) => isBotsProjectGroup(group, botsRoot))
-      .map((group) => group.id)
-  )
-  if (botsProjectGroupIds.size === 0) {
-    return homes
-  }
-  const knownBotFolderIds = new Set((store.getBots?.() ?? []).map((bot) => bot.folderWorkspaceId))
-  for (const folder of store.getFolderWorkspaces?.() ?? []) {
-    if (
-      !folder.isArchived &&
-      folder.projectGroupId &&
-      botsProjectGroupIds.has(folder.projectGroupId) &&
-      !knownBotFolderIds.has(folder.id) &&
-      (!folder.executionHostId || folder.executionHostId === LOCAL_EXECUTION_HOST_ID)
-    ) {
-      homes.add(workspaceIdentityOf(LOCAL_EXECUTION_HOST_ID, folderWorkspaceKey(folder.id)))
-    }
-  }
-  return homes
+  return new Set()
 }
 
 export function hasCatalogBot(

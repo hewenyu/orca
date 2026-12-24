@@ -22,7 +22,6 @@ import {
   replayMutationNudge
 } from './mutation-replay-nudge'
 import { botAnswerPayload, groupAnswerTurn } from './bot-request-outcome'
-import { runtimeBotGroups } from '../../../../../bots/bot-group-runtime'
 import { resolveCheckedReplyRecipient } from './reply-follow-up'
 import { replyAccess } from './reply-access'
 import { replyToRemoteRunHome } from '../../../../orchestration/legacy-remote/reply-remote'
@@ -227,11 +226,6 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
       db.markAsRead([original.id], { kind: 'reply' })
       return stored
     })
-    // Written only now, so a reply refused above (the room's second answer) never shows in it.
-    if (answerTurn) {
-      runtimeBotGroups(runtime).saveAnswer(answerTurn, params.body)
-    }
-
     const warnings = [recipient.warning, supersededWarning].filter(
       (warning) => warning !== undefined
     )

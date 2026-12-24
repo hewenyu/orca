@@ -23,11 +23,6 @@ import {
   readWorkerLineageRows
 } from '../dispatch-context/dispatch-worker-reads'
 import { readWorkerAttentionInputs } from '../worker-terminal/worker-terminal-attention-query'
-import {
-  batchDispatchReports,
-  readPrints
-} from '../../../../bots/bot-items-linked-worker-print-reads'
-import { readWorkerDockReasons } from '../../dock/worker-dock-reasons'
 import type { OrchestrationDbConnection } from '../orchestration-db'
 import type {
   OrchestrationReadName,
@@ -75,12 +70,7 @@ const IN_PLACE: {
     }),
   workerLineageRows: (connection, args) => readWorkerLineageRows(connection, args.dispatchIds),
   workerAttentionInputs: (connection, args) =>
-    readWorkerAttentionInputs(connection, args.dispatchIds),
-  linkedWorkerPrints: (connection, args) => readPrints(connection, args.kept),
-  linkedWorkerReportsAndReasons: (connection, args) => ({
-    reports: batchDispatchReports(connection, args.reportDispatchIds),
-    reasons: readWorkerDockReasons(connection, args.reasonDispatchIds)
-  })
+    readWorkerAttentionInputs(connection, args.dispatchIds)
 }
 
 /** The file a connection reads; empty for an in-memory database. */

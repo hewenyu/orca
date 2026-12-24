@@ -7,8 +7,24 @@ import {
 } from '../../shared/concurrency/abort-signal-reason'
 import { logChildStderr } from '../mcp-servers/shared-process/child-stdio-mcp-transport'
 import { prepareLinuxFdClosingLaunch } from '../daemon/launch/daemon-fd-closing-exec'
-import { prepareMcpCommandLaunch } from '../mcp-servers/shared-process/shared-mcp-processes'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
+
+async function prepareMcpCommandLaunch(
+  server: { command: string; args: string[]; env?: Record<string, string> },
+  cwd: string
+): Promise<{
+  program: string
+  args: readonly string[]
+  cwd: string
+  env: NodeJS.ProcessEnv | undefined
+}> {
+  return {
+    program: server.command,
+    args: server.args,
+    cwd,
+    env: server.env ? { ...process.env, ...server.env } : { ...process.env }
+  }
+}
 import { MAX_SKILL_MD_BYTES, MCP_SKILLS_EXTENSION, record } from './mcp-skill-entries'
 import { isAnswerTo, parsedMessage, sseAnswer } from './mcp-skills-sse'
 

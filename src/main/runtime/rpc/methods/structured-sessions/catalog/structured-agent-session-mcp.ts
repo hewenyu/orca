@@ -3,8 +3,6 @@ import {
   type AgentSessionMcpResult
 } from '../../../../../../shared/agent-session/options/protocol/agent-session-mcp'
 import { mcpServerWorkspaceKeyOf } from '../../../../../../shared/mcp-servers/mcp-servers'
-import { botOfHomeWorkspace } from '../../../../../../shared/bots/bot-homes'
-import { resolveBotMcpWorkspaceKey } from '../../../../../bots/bot-project-session-context'
 import { defineMethod } from '../../../core'
 import {
   refuseRemovedOrcaReconnect,
@@ -58,12 +56,7 @@ export const STRUCTURED_AGENT_SESSION_MCP_METHODS = [
         operation.action === 'reconnect' && changes
           ? refuseRemovedOrcaReconnect(sessionId, operation.server, changes)
           : null
-      const workspaceKey = isBot
-        ? resolveBotMcpWorkspaceKey(
-            botOfHomeWorkspace(ctx.runtime.bots.list(), saved.location.workspaceId),
-            ctx.runtime
-          )
-        : mcpServerWorkspaceKeyOf(saved.location.workspaceId)
+      const workspaceKey = mcpServerWorkspaceKeyOf(saved.location.workspaceId)
       const answer: AgentSessionMcpResult = refused
         ? refused
         : starting && operation.action === 'status'

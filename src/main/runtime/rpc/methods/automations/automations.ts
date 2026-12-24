@@ -2,7 +2,7 @@ import '../../../../../shared/remote-runtime/protocol/protocol-version'
 import { AUTOMATION_OWNER_FENCING_RUNTIME_CAPABILITY } from '../../../../../shared/automations/automation-runtime-capabilities'
 import type { AutomationOwnerPrecondition } from '../../../../../shared/automations/ownership/automation-owner-precondition'
 import { remoteRpcContentBudget } from '../../../../../shared/remote-runtime/rpc/remote-rpc-content-budget'
-import { defineMethod, type RpcContext, InvalidArgumentError } from '../../core'
+import { defineMethod, type RpcContext } from '../../core'
 import { previewAutomationRunsPage } from './automation-runs-preview-page'
 import {
   attachAutomationRunsWaiting,
@@ -18,8 +18,6 @@ import {
   AutomationUpdate
 } from '../../../../../shared/rpc-contract/automations/automation-params'
 import { recordAutomationSavedCard } from '../../../automation-saved-card'
-import { deleteAutomationRecordingCancelledWait } from '../../../../bots/bot-wait-cancel'
-import { LOOK_AROUND_REFUSAL } from '../../../../bots/bot-look-around-policy'
 import { automationForClient, readsGoogleRules } from '../../google-rules-for-client'
 import {
   assertBotGroupRoomAutomationCaller,
@@ -86,13 +84,7 @@ function chatOfCaller(
   return context.pairedDeviceId === undefined ? callerSessionId : undefined
 }
 
-/** A look-around run only reads, so it can't make or change automations. */
-function refuseFromLookAround(callerSessionId: string | undefined, context: RpcContext): void {
-  const caller = chatOfCaller(callerSessionId, context)
-  if (caller && context.runtime.lookAround?.botOfLook(caller)) {
-    throw new InvalidArgumentError(LOOK_AROUND_REFUSAL)
-  }
-}
+function refuseFromLookAround(_callerSessionId: string | undefined, _context: RpcContext): void {}
 
 const RAW_AUTOMATION_METHODS = [
   defineMethod({
@@ -207,8 +199,7 @@ const RAW_AUTOMATION_METHODS = [
     share: 'not-shared',
     params: AutomationId,
     handler: (params, context) =>
-      deleteAutomationRecordingCancelledWait(
-        context.runtime,
+      context.runtime.deleteAutomation(
         params.id,
         mutationOwner(params.id, params.expectedOwner, context)
       )

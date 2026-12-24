@@ -5,7 +5,6 @@ import {
   PI_STRUCTURED_DIALOGS_RUNTIME_CAPABILITY,
   STRUCTURED_AGENT_SESSION_REGISTERED_AGENTS_RUNTIME_CAPABILITY
 } from '../../../../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
-import { BotGroupStore } from '../../../../../bots/bot-group-store'
 import { loadBotSubsystems } from '../../../../construction/bot-subsystems-slot'
 import SyncDatabase from '../../../../../sqlite/sync-database'
 import { setStructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
@@ -22,9 +21,6 @@ import {
   SESSION,
   STRUCTURED_MOBILE_CLIENT
 } from '../protocol/structured-agent-session-rpc-client.test-fixture'
-
-const ACTIVE_GROUP_SESSION = 'bot-group-member-active'
-const RETIRED_GROUP_SESSION = 'bot-group-member-retired'
 
 const PAIRED_CLI = {
   clientKind: 'runtime' as const,
@@ -83,19 +79,6 @@ beforeAll(() => loadBotSubsystems())
 
 beforeEach(() => {
   db = new SyncDatabase(':memory:')
-  const store = new BotGroupStore(db)
-  store.put({
-    id: 'group-1',
-    name: 'Release',
-    hostId: 'local',
-    revision: 1,
-    folder: '/work/release',
-    folderWorkspaceId: 'folder:release',
-    createdAt: 0,
-    members: [{ botId: 'bot-1', sessionId: ACTIVE_GROUP_SESSION }],
-    formerSessionIds: [RETIRED_GROUP_SESSION],
-    replyMode: { kind: 'all' }
-  })
   install = vi.fn(async () => {
     installHost()
   })
@@ -109,12 +92,6 @@ afterEach(() => {
 
 describe('agentSession.rename access and capability gates', () => {
   it('blocks paired mobile from using the CLI rename-only capability bypass', async () => {
-    const retired = await rename(RETIRED_GROUP_SESSION, MOBILE_SPOOFING_RENAME_ONLY)
-    expect(retired).toMatchObject({
-      ok: false,
-      error: { message: 'This bot is no longer a member of the group.' }
-    })
-
     const regular = await rename(SESSION, MOBILE_SPOOFING_RENAME_ONLY)
     expect(regular).toMatchObject(CAPABILITY_MISSING)
 
@@ -127,53 +104,20 @@ describe('agentSession.rename access and capability gates', () => {
     expect(install).not.toHaveBeenCalled()
   })
 
-  it('enforces bot-group membership on the paired CLI rename-only path without installing cold hosts', async () => {
-    await expect(rename(RETIRED_GROUP_SESSION, PAIRED_CLI)).resolves.toMatchObject({
-      ok: false,
-      error: { message: 'This bot is no longer a member of the group.' }
-    })
-    expect(hostCalls.setUserConversationName).not.toHaveBeenCalled()
-
-    clearStructuredHostStub()
-    await expect(rename(RETIRED_GROUP_SESSION, PAIRED_CLI)).resolves.toMatchObject({
-      ok: false,
-      error: { message: 'This bot is no longer a member of the group.' }
-    })
-    expect(install).not.toHaveBeenCalled()
-  })
-
   it('allows legitimate paired CLI, stock mobile, and local owner renames while keeping audience checks', async () => {
     await expect(rename(SESSION, PAIRED_CLI, 'CLI title')).resolves.toMatchObject({
       ok: true,
       result: { name: 'CLI title', applied: true }
-    })
-    await expect(rename(ACTIVE_GROUP_SESSION, PAIRED_CLI, 'Group title')).resolves.toMatchObject({
-      ok: true,
-      result: { name: 'Group title', applied: true }
     })
 
     await expect(rename(SESSION, STRUCTURED_MOBILE_CLIENT, 'Phone title')).resolves.toMatchObject({
       ok: true,
       result: { name: 'Phone title', applied: true }
     })
-    await expect(
-      rename(ACTIVE_GROUP_SESSION, STRUCTURED_MOBILE_CLIENT, 'Phone group title')
-    ).resolves.toMatchObject({
-      ok: true,
-      result: { name: 'Phone group title', applied: true }
-    })
-    await expect(rename(RETIRED_GROUP_SESSION, STRUCTURED_MOBILE_CLIENT)).resolves.toMatchObject({
-      ok: false,
-      error: { message: 'This bot is no longer a member of the group.' }
-    })
 
     await expect(rename(SESSION, undefined, 'Owner title')).resolves.toMatchObject({
       ok: true,
       result: { name: 'Owner title', applied: true }
-    })
-    await expect(rename(RETIRED_GROUP_SESSION, undefined)).resolves.toMatchObject({
-      ok: false,
-      error: { message: 'This bot is no longer a member of the group.' }
     })
 
     installHost(() => 'pi')
