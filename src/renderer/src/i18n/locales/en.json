@@ -3332,8 +3332,11 @@
         "contextGroupDescLocal": "Code, secrets, and setup hooks provided to workspaces and sandboxes.",
         "agentTrust": "Agent trust",
         "agentTrustDesc": "Folder trust policy",
-        "orchestration": "团队编排（Leader 与一线员工）",
-        "orchestrationDesc": "为此项目自定义 Leader 与一线员工，或继承全局默认团队"
+        "orchestration": "Team Orchestration (Leader & Frontline Workers)",
+        "orchestrationDesc": "Customize the Leader and frontline workers for this project, or inherit the global default team",
+        "generalDescLocal": "Display name, icon, and sidebar visibility",
+        "workspaceGroup": "Workspace",
+        "workspaceGroupDesc": "Worktree defaults and local preferences."
       },
       "general": {
         "identityDesc": "Name, icon, and project-wide defaults."
@@ -3480,6 +3483,175 @@
     },
     "floatingWorkspace": {
       "descriptionLocal": "Global terminal and markdown tabs."
+    },
+    "personalOrchestration": {
+      "defaults": {
+        "projectLeaderName": "Project Leader",
+        "fullStackWorkerName": "Full-Stack Developer",
+        "codeAuditWorkerName": "Code Auditor",
+        "generalWorkerName": "General Frontline Worker",
+        "fullStackLeaderName": "Full-Stack Leader",
+        "auditLeaderName": "Audit Leader",
+        "projectLeaderResponsibilities": "Sole Layer 1 Leader and main point of contact for the project: clarify requirements with the user, break down tasks, dispatch work to frontline workers via Sunshine orchestration by capability and responsibility, track progress, and review deliverables.",
+        "fullStackWorkerResponsibilities": "Layer 2 frontline developer: handle feature implementation, code refactoring, bug fixes, and necessary local verification.",
+        "codeAuditWorkerResponsibilities": "Layer 2 frontline auditor: perform read-only adversarial audits, reproduce edge-case bugs, verify invariants, and assess regression risks.",
+        "generalWorkerResponsibilities": "Layer 2 frontline worker: handle requirement research, solution design, and cross-module execution as dispatched by the Leader.",
+        "fullStackLeaderResponsibilities": "Sole Layer 1 Leader (Full-Stack Lead): clarify requirements with the user, break down tasks, dispatch work to frontline workers via Sunshine orchestration by capability and responsibility, track progress, and review deliverables.",
+        "auditLeaderResponsibilities": "Sole Layer 1 Leader (Quality Lead): clarify requirements with the user, break down tasks, and coordinate frontline workers on edge-case quality, bug reproduction, and deliverable acceptance."
+      },
+      "badges": {
+        "leader": "Leader",
+        "frontlineWorker": "Frontline Worker",
+        "effort": "Effort: {{effort}}"
+      },
+      "globalTeam": {
+        "title": "Global Default Team (Leader & Frontline Workers)",
+        "description": "Any project without its own .orca/orchestration.json automatically inherits this global default team. Opening a project starts with the Leader as the entry point and injects the frontline worker responsibilities automatically."
+      },
+      "roster": {
+        "leaderTitle": "Leader (Single)",
+        "leaderDescription": "Each team has exactly one Leader. Opening a project defaults to the Leader as the entry point and automatically provides the full roster of frontline worker responsibilities for dispatching.",
+        "workersTitle": "Frontline Workers (Multiple Allowed)",
+        "workersDescription": "Dispatched by the Leader based on responsibilities. Clicking \"Set as Leader\" swaps this worker with the current Leader.",
+        "layer1EntryBadge": "Layer 1 Entry",
+        "workerCount_one": "{{count}} frontline worker",
+        "workerCount_other": "{{count}} frontline workers",
+        "emptyWorkers": "No frontline workers configured yet. Click \"Add Frontline Worker\" below so the Leader can dispatch tasks by responsibility."
+      },
+      "workerRow": {
+        "noResponsibilities": "No responsibilities set. Add details so the Leader can dispatch work accurately.",
+        "setAsLeader": "Set as Leader",
+        "collapse": "Collapse",
+        "edit": "Edit",
+        "deleteAriaLabel": "Remove frontline worker {{name}}",
+        "deleteTooltip": "Remove frontline worker"
+      },
+      "inherited": {
+        "title": "Active Team (Inheriting Global Default)",
+        "description": "This project does not have its own .orca/orchestration.json yet and currently inherits the global default team.",
+        "customizeButton": "Customize Team for Project",
+        "noResponsibilities": "No responsibilities specified",
+        "emptyWorkers": "No frontline workers are configured in the global default team yet. Add them in global settings or customize the team for this project."
+      },
+      "projectOverride": {
+        "title": "Custom Project Team",
+        "revision": "rev {{revision}}",
+        "description": "Saved to {{path}}. Overrides only this project and does not affect the global default team.",
+        "resetButton": "Restore Global Default",
+        "viewConfigLabel": "View .orca/orchestration.json",
+        "viewConfigDesc": "Read-only config file preview"
+      },
+      "slotForm": {
+        "roleNameLabel": "Role name",
+        "harnessLabel": "Harness",
+        "modelLabel": "Model (optional)",
+        "effortLabel": "Reasoning effort (optional)",
+        "extraArgsLabel": "Extra launch args (optional)",
+        "extraArgsPlaceholder": "Space-separated, e.g. --verbose",
+        "responsibilitiesLabel": "Responsibilities & scope",
+        "leaderNamePlaceholder": "e.g. Project Leader",
+        "workerNamePlaceholder": "e.g. Full-Stack Developer",
+        "leaderResponsibilitiesPlaceholder": "Describe how the Leader clarifies requirements, breaks down tasks, dispatches work to frontline workers, and accepts deliverables…",
+        "workerResponsibilitiesPlaceholder": "Describe this frontline worker’s specialty and delivery scope (e.g. frontend implementation, read-only code audit)…"
+      },
+      "addWorker": {
+        "defaultName": "{{harness}} Frontline Worker",
+        "heading": "Add Frontline Worker",
+        "namePlaceholder": "e.g. Frontend Developer / Code Auditor",
+        "responsibilitiesPlaceholder": "Describe the domains or deliverables this frontline worker specializes in…",
+        "cancel": "Cancel",
+        "confirm": "Add Worker",
+        "collapsedHint": "Add as many frontline workers as needed; the Leader dispatches tasks based on their responsibilities.",
+        "openButton": "Add Frontline Worker"
+      },
+      "toasts": {
+        "switchedToCreateMode": "Switched to Create Mode",
+        "switchedToDevMode": "Switched to Dev Mode",
+        "createdProjectConfig": "Created custom project team config (.orca/orchestration.json)",
+        "savedProjectConfigPendingReload": "Saved project team config rev {{revision}} (running frontline workers will not be interrupted; changes apply after the current batch finishes)",
+        "savedProjectConfig": "Saved project team config (rev {{revision}})",
+        "resetToGlobal": "Removed project override and restored global default team",
+        "startedDevRun": "Started Dev Mode Run (coordinated and reviewed by the Leader)",
+        "finishedDevRun": "Ended current Dev Mode Run",
+        "copiedLeaderPrompt": "Copied Leader context (also injected automatically when opening a Leader chat)"
+      },
+      "modeStatus": {
+        "createMode": "Create Mode",
+        "devMode": "Dev Mode",
+        "lockedTitle": "Project Work Mode & Run Status",
+        "title": "Project Orchestration & Work Mode",
+        "description": "Create Mode is for brainstorming and tuning team responsibilities; Dev Mode lets the Leader dispatch work and review deliverables in batches. Running frontline workers are never interrupted.",
+        "projectOverrideBadge": "Project override",
+        "inheritedBadge": "Inherits global default",
+        "pendingHotReload": "New config pending (rev {{revision}})",
+        "targetProjectLabel": "Target project",
+        "targetProjectDesc": "Select a local repository or folder to view or override its team config.",
+        "targetProjectPlaceholder": "Add a local project first",
+        "workModeLabel": "Current work mode",
+        "workModeDesc": "Switch the collaboration cadence for this project without interrupting running frontline workers.",
+        "devRunLabel": "Dev Run & Leader context",
+        "devRunDesc": "New Leader chats inject the current team responsibilities automatically; copy it here if you need to paste it manually.",
+        "endRunButton": "End Run",
+        "startRunButton": "Start Dev Run",
+        "copyLeaderContextButton": "Copy Leader Context",
+        "refreshAriaLabel": "Refresh project orchestration status",
+        "refreshTooltip": "Refresh status",
+        "currentRunLabel": "Current Run",
+        "revisionBadge": "rev {{revision}}",
+        "stepBadge": "Step {{step}}",
+        "runningWorkers_one": "Running: {{count}} frontline worker",
+        "runningWorkers_other": "Running: {{count}} frontline workers",
+        "awaitingLeaderReview": "Awaiting Leader review and next dispatch",
+        "readyToDispatch": "Ready to dispatch",
+        "parseConfigError": "Failed to parse .orca/orchestration.json: {{error}}"
+      },
+      "effort": {
+        "followDefault": "Follow default effort",
+        "levels": {
+          "none": "None",
+          "off": "Off",
+          "minimal": "Minimal",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "xhigh": "Extra high",
+          "max": "Max",
+          "ultra": "Ultra",
+          "persistent": "Persistent"
+        },
+        "currentDefault": "Current default: {{effort}}",
+        "useModelDefault": "Use the model’s default reasoning effort",
+        "loading": "Loading available reasoning efforts…",
+        "refreshing": "Refreshing available reasoning efforts…",
+        "savedNotInList": "Currently saved (not in current list)",
+        "leveledHelper": "This model identifier already encodes the reasoning effort.",
+        "unsupportedHelper": "This model does not support adjusting reasoning effort.",
+        "clearButton": "Clear"
+      },
+      "model": {
+        "followDefaultShort": "Follow default model",
+        "followHarnessDefault": "Follow harness default model",
+        "tagDefault": "Default",
+        "tagLegacy": "Legacy",
+        "loadingModels": "Loading available models for {{harness}}…",
+        "refreshingModels": "Refreshing available models for {{harness}}…",
+        "cliMissing": "{{cli}} CLI was not found. Install it and click refresh to load available models.",
+        "notSignedIn": "Not signed in to {{harness}}. Sign in and click refresh to load available models.",
+        "cliFailed": "Could not run {{cli}}. Check your installation or command configuration, then refresh to retry.",
+        "noModelsFound": "No available models found for {{harness}} yet. Click refresh to retry, or use the default / custom model.",
+        "loadingPreserved": "Loading available models…",
+        "refreshingPreserved": "Refreshing available models…",
+        "savedNotInList": "Currently saved (not in current list)",
+        "currentDefault": "Current default: {{model}}",
+        "useHarnessDefaultDesc": "Use the harness’s default model",
+        "legacyGroupLabel": "Legacy models",
+        "customModelLabel": "Custom model…",
+        "customModelDesc": "Enter any model identifier manually",
+        "refreshTooltip": "Refresh model list",
+        "refreshingTooltip": "Refreshing model list…",
+        "customInputPlaceholder": "Enter model ID (leave blank for default)",
+        "customInputAriaLabel": "Custom model identifier"
+      }
     }
   },
   "menu": {
@@ -26641,7 +26813,7 @@
         "localOnlyNotice": "Plugins installed on this computer. {{host}} keeps its own plugins."
       },
       "orchestration": {
-        "strictTwoLayerLocked": "Locked to 1 in Sunshine (Layer 1 Dictator to Layer 2 Workers). Blocks Sunshine-level Layer 3 workers only; each harness may still run its own internal subagents."
+        "strictTwoLayerLocked": "Locked to 1 in Sunshine (Layer 1 Leader to Layer 2 Frontline Workers). Blocks Sunshine-level Layer 3 workers only; each harness may still run its own internal subagents."
       }
     },
     "agentChildRow": {

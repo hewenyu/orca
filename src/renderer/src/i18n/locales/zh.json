@@ -2269,7 +2269,11 @@
         "agentTrustDesc": "文件夹信任策略",
         "orchestration": "团队编排（Leader 与一线员工）",
         "orchestrationDesc": "为此项目自定义 Leader 与一线员工，或继承全局默认团队",
-        "sourceControlDesc": "Fork 同步、GitHub 账户与 AI 提交设置"
+        "sourceControlDesc": "Fork 同步、GitHub 账户与 AI 提交设置",
+        "generalDescLocal": "显示名称、图标与侧边栏可见性",
+        "workspaceGroup": "工作区",
+        "workspaceGroupDesc": "工作树默认值与本地偏好。",
+        "contextGroupDescNoMcp": "提供给工作区、机器人与沙箱的代码、密钥和初始化钩子。"
       },
       "general": {
         "identityDesc": "名称、图标以及项目级默认值。"
@@ -2383,6 +2387,178 @@
     "openIn": {
       "labelRequired": "请输入菜单标签以保存此应用。",
       "commandRequired": "请输入终端命令以保存此应用。"
+    },
+    "floatingWorkspace": {
+      "descriptionLocal": "全局终端与 Markdown 标签页。"
+    },
+    "personalOrchestration": {
+      "defaults": {
+        "projectLeaderName": "项目 Leader",
+        "fullStackWorkerName": "全栈开发员工",
+        "codeAuditWorkerName": "代码审计员工",
+        "generalWorkerName": "通用一线员工",
+        "fullStackLeaderName": "全栈 Leader",
+        "auditLeaderName": "审计 Leader",
+        "projectLeaderResponsibilities": "作为项目唯一 Layer 1 Leader 与主沟通入口：与用户沟通需求、拆分任务，并按一线员工的能力与职责通过 Sunshine 编排直接派活、跟踪进度与验收交付物。",
+        "fullStackWorkerResponsibilities": "作为 Layer 2 一线开发员工：负责功能实现、代码重构、缺陷修复与必要的本地验证。",
+        "codeAuditWorkerResponsibilities": "作为 Layer 2 一线审计员工：负责只读对抗审计、边界缺陷复现、不变量核验与回归风险评估。",
+        "generalWorkerResponsibilities": "作为 Layer 2 一线员工：负责按 Leader 派发完成需求调研、方案设计与跨模块协作执行。",
+        "fullStackLeaderResponsibilities": "作为项目唯一 Layer 1 Leader（全栈主控）：与用户沟通需求、拆分任务，并按一线员工的能力与职责通过 Sunshine 编排直接派活、跟踪进度与验收交付物。",
+        "auditLeaderResponsibilities": "作为项目唯一 Layer 1 Leader（质量主控）：与用户沟通需求、拆分任务，并统筹一线员工把控边界质量、缺陷复现与交付验收。"
+      },
+      "badges": {
+        "leader": "Leader",
+        "frontlineWorker": "一线员工",
+        "effort": "思考: {{effort}}"
+      },
+      "globalTeam": {
+        "title": "全局默认团队（Leader 与一线员工）",
+        "description": "任何未单独配置 .orca/orchestration.json 的项目都会自动继承这里的全局默认团队。打开项目时默认以 Leader 作为入口，并自动向其注入一线员工职责清单。"
+      },
+      "roster": {
+        "leaderTitle": "Leader（唯一）",
+        "leaderDescription": "每个团队只能有 1 位 Leader，打开项目时默认以 Leader 作为入口，并自动获得全部一线员工的职责清单用于派活。",
+        "workersTitle": "一线员工（可添加多个）",
+        "workersDescription": "由 Leader 按职责拆单派发；点击“设为 Leader”会将该员工与当前 Leader 互换角色。",
+        "layer1EntryBadge": "Layer 1 唯一入口",
+        "workerCount_one": "{{count}} 位一线员工",
+        "workerCount_other": "{{count}} 位一线员工",
+        "emptyWorkers": "当前还没有配置一线员工。点击下方“添加一线员工”后，Leader 即可按职责派活。"
+      },
+      "workerRow": {
+        "noResponsibilities": "未填写工作职责，建议补充以便 Leader 精准派活",
+        "setAsLeader": "设为 Leader",
+        "collapse": "收起",
+        "edit": "编辑",
+        "deleteAriaLabel": "删除一线员工 {{name}}",
+        "deleteTooltip": "删除一线员工"
+      },
+      "inherited": {
+        "title": "当前生效团队（继承全局默认）",
+        "description": "此项目尚未创建独立的 .orca/orchestration.json，当前直接沿用全局默认团队。",
+        "customizeButton": "为此项目自定义团队",
+        "noResponsibilities": "未填写工作职责",
+        "emptyWorkers": "全局默认团队暂未配置一线员工，可在全局设置或为此项目自定义团队后添加。"
+      },
+      "projectOverride": {
+        "title": "项目自定义团队",
+        "revision": "rev {{revision}}",
+        "description": "保存至 {{path}}，仅覆盖当前项目，不影响全局默认团队。",
+        "resetButton": "恢复全局默认",
+        "viewConfigLabel": "查看 .orca/orchestration.json",
+        "viewConfigDesc": "只读配置文件预览"
+      },
+      "slotForm": {
+        "roleNameLabel": "角色名称",
+        "harnessLabel": "所属工具 (Harness)",
+        "modelLabel": "模型（可选）",
+        "effortLabel": "思考强度（可选）",
+        "extraArgsLabel": "附加启动参数（可选）",
+        "extraArgsPlaceholder": "空格分隔，例如 --verbose",
+        "responsibilitiesLabel": "工作职责与功能",
+        "leaderNamePlaceholder": "例如 项目 Leader",
+        "workerNamePlaceholder": "例如 全栈开发员工",
+        "leaderResponsibilitiesPlaceholder": "说明 Leader 的需求沟通、任务拆解、向一线员工派活与验收交付职责…",
+        "workerResponsibilitiesPlaceholder": "说明该一线员工负责的专项领域与交付范围（如前端实现、只读代码审计）…"
+      },
+      "addWorker": {
+        "defaultName": "{{harness}} 一线员工",
+        "heading": "新增一线员工",
+        "namePlaceholder": "例如 前端实现员工 / 代码审计员工",
+        "responsibilitiesPlaceholder": "说明该一线员工擅长负责的功能域或交付职责…",
+        "cancel": "取消",
+        "confirm": "确认添加",
+        "collapsedHint": "可按需新增多位一线员工，由 Leader 按工作职责派发任务。",
+        "openButton": "添加一线员工"
+      },
+      "toasts": {
+        "switchedToCreateMode": "已切换至创造模式（Create Mode）",
+        "switchedToDevMode": "已切换至开发模式（Dev Mode）",
+        "createdProjectConfig": "已为此项目创建自定义团队配置（.orca/orchestration.json）",
+        "savedProjectConfigPendingReload": "已保存项目团队配置 rev {{revision}}（运行中的一线员工不会中断，当前批次完成后自动生效）",
+        "savedProjectConfig": "已保存项目团队配置（rev {{revision}}）",
+        "resetToGlobal": "已移除项目自定义配置，恢复继承全局默认团队",
+        "startedDevRun": "已启动开发模式 Run（由 Leader 统筹派活与验收）",
+        "finishedDevRun": "已结束当前开发模式 Run",
+        "copiedLeaderPrompt": "已复制 Leader 上下文（打开 Leader 对话时也会自动注入）"
+      },
+      "modeStatus": {
+        "createMode": "创造模式",
+        "devMode": "开发模式",
+        "lockedTitle": "项目工作模式与运行状态",
+        "title": "项目编排与工作模式",
+        "description": "创造模式用于发散讨论和调整团队职责；开发模式由 Leader 按职责派发任务并分批验收。运行中的一线员工不会被中断。",
+        "projectOverrideBadge": "项目自定义配置",
+        "inheritedBadge": "继承全局默认",
+        "pendingHotReload": "新配置待切换 (rev {{revision}})",
+        "targetProjectLabel": "目标项目",
+        "targetProjectDesc": "选择要查看或覆盖团队配置的本地项目仓库或文件夹。",
+        "targetProjectPlaceholder": "请先添加本地项目",
+        "workModeLabel": "当前工作模式",
+        "workModeDesc": "切换当前项目的协作节奏，不影响已在执行中的一线员工。",
+        "devRunLabel": "开发 Run 与 Leader 上下文",
+        "devRunDesc": "新建 Leader 对话会自动注入当前团队职责清单；如需手动粘贴也可直接复制。",
+        "endRunButton": "结束 Run",
+        "startRunButton": "启动开发 Run",
+        "copyLeaderContextButton": "复制 Leader 上下文",
+        "refreshAriaLabel": "刷新项目编排状态",
+        "refreshTooltip": "刷新状态",
+        "currentRunLabel": "当前 Run",
+        "revisionBadge": "rev {{revision}}",
+        "stepBadge": "步骤 {{step}}",
+        "runningWorkers_one": "运行中：{{count}} 位一线员工",
+        "runningWorkers_other": "运行中：{{count}} 位一线员工",
+        "awaitingLeaderReview": "等待 Leader 验收并派发下一批",
+        "readyToDispatch": "待派发",
+        "parseConfigError": "解析 .orca/orchestration.json 失败：{{error}}"
+      },
+      "effort": {
+        "followDefault": "跟随默认强度",
+        "levels": {
+          "none": "无 (None)",
+          "off": "关闭 (Off)",
+          "minimal": "极低 (Minimal)",
+          "low": "低 (Low)",
+          "medium": "中 (Medium)",
+          "high": "高 (High)",
+          "xhigh": "超高 (Extra high)",
+          "max": "最大 (Max)",
+          "ultra": "极致 (Ultra)",
+          "persistent": "持久 (Persistent)"
+        },
+        "currentDefault": "当前默认：{{effort}}",
+        "useModelDefault": "使用模型默认思考强度",
+        "loading": "正在加载可用思考强度…",
+        "refreshing": "正在刷新可用思考强度…",
+        "savedNotInList": "当前已保存（未在当前列表中）",
+        "leveledHelper": "该模型标识已包含思考强度",
+        "unsupportedHelper": "该模型不支持调整思考强度",
+        "clearButton": "清除"
+      },
+      "model": {
+        "followDefaultShort": "跟随默认模型",
+        "followHarnessDefault": "跟随 Harness 默认模型",
+        "tagDefault": "默认",
+        "tagLegacy": "旧版",
+        "loadingModels": "正在获取 {{harness}} 可用模型列表…",
+        "refreshingModels": "正在刷新 {{harness}} 可用模型列表…",
+        "cliMissing": "未检测到 {{cli}} CLI，安装后点击刷新即可获取模型列表。",
+        "notSignedIn": "尚未登录 {{harness}}，登录后点击刷新即可获取模型列表。",
+        "cliFailed": "{{cli}} 命令无法执行，请检查安装或命令配置后刷新重试。",
+        "noModelsFound": "暂未获取到 {{harness}} 可用模型，可点击刷新重试，或跟随默认 / 自定义模型。",
+        "loadingPreserved": "正在加载可用模型列表…",
+        "refreshingPreserved": "正在刷新可用模型列表…",
+        "savedNotInList": "当前已保存（未在当前列表中）",
+        "currentDefault": "当前默认：{{model}}",
+        "useHarnessDefaultDesc": "使用工具自身默认模型",
+        "legacyGroupLabel": "旧版模型",
+        "customModelLabel": "自定义模型…",
+        "customModelDesc": "手动输入任意模型标识",
+        "refreshTooltip": "刷新模型列表",
+        "refreshingTooltip": "正在刷新模型列表…",
+        "customInputPlaceholder": "输入模型标识（留空恢复默认模型）",
+        "customInputAriaLabel": "自定义模型标识"
+      }
     }
   },
   "menu": {
@@ -7320,7 +7496,8 @@
           "remoteShareNotice": "这些技能位于 {{host}}，请在该机器上打开“技能”以进行共享",
           "viewSwitch": "显示",
           "searchLinks": "搜索链接",
-          "deleteSkills": "删除技能…"
+          "deleteSkills": "删除技能…",
+          "emptyCopyLocal": "扫描到的技能文件夹为空。添加本地技能后请刷新。"
         },
         "SkillShareSelectionControls": {
           "01c5a15e02": "分享技能",
@@ -8210,7 +8387,8 @@
           "fee535205b": "任务",
           "d599269755": "从侧边栏隐藏",
           "artifacts": "产物",
-          "skills": "技能"
+          "skills": "技能",
+          "searchWorktrees": "搜索工作树"
         },
         "SidebarRepositoryFilterSection": {
           "d3a9c4cea1": "清除",
@@ -18296,7 +18474,8 @@
                       "42525ba8a4": "把常用仓库加入 Sunshine，启动智能体时不必再翻文件夹",
                       "workOnTwoTasks": "同时处理两项任务",
                       "agentSkillsName": "为智能体提供 Sunshine 技能",
-                      "agentSkillsDescription": "安装智能体用于操作 Sunshine 浏览器、控制你的电脑以及协调多步骤工作的技能"
+                      "agentSkillsDescription": "安装智能体用于操作 Sunshine 浏览器、控制你的电脑以及协调多步骤工作的技能",
+                      "agentSkillsDescriptionLocal": "安装供智能体协同完成多步骤任务的技能。"
                     }
                   }
                 }
@@ -25521,6 +25700,9 @@
       },
       "plugins": {
         "localOnlyNotice": "安装在此电脑上的插件。{{host}} 有自己的插件。"
+      },
+      "orchestration": {
+        "strictTwoLayerLocked": "在 Sunshine 中锁定为 1（Layer 1 Leader 到 Layer 2 一线员工）。仅阻止 Sunshine 层级的 Layer 3 员工；各工具仍可运行自身的内部子智能体。"
       }
     },
     "agentChildRow": {
@@ -27818,7 +28000,10 @@
       "enableOnAll": "在所有电脑上启用",
       "wslHostNotRunning": "未运行。启动后可更改会话搜索。",
       "wslHostUnavailable": "目前不可用。",
-      "computersConsent": "每台电脑索引自己的智能体聊天。通过身份验证的配对设备可以接收结果。"
+      "computersConsent": "每台电脑索引自己的智能体聊天。通过身份验证的配对设备可以接收结果。",
+      "descriptionLocal": "搜索此计算机上的智能体对话与操作。",
+      "searchDescriptionLocal": "为此计算机开启会话搜索，或清除搜索数据。",
+      "computersConsentLocal": "此计算机会在本地索引自己的智能体聊天。"
     },
     "dialog": {
       "select": "选择",
@@ -28145,7 +28330,8 @@
       "addExpired": "请先重新登录已过期的账户。",
       "addInstall": "请在此主机上安装 agy CLI 以添加账户。",
       "addPlatform": "请在终端中使用 agy 在此主机上登录。",
-      "addWsl": "请在 WSL 终端中使用 agy 登录以添加账户。"
+      "addWsl": "请在 WSL 终端中使用 agy 登录以添加账户。",
+      "signInViaCliOnly": "Sunshine 中已禁用 AI 提供商账户管理。请直接使用 agy CLI 登录。"
     },
     "claude": {
       "added": "已添加账户，选择它即可将其用于你下次启动的 Claude",
@@ -31093,7 +31279,8 @@
       "section": "Bots",
       "upNext_one": "{{count}} 条新建议",
       "upNext_other": "{{count}} 条新建议",
-      "scopedStatus_one": "仅显示 bots。找到 {{count}} 个结果"
+      "scopedStatus_one": "仅显示 bots。找到 {{count}} 个结果",
+      "sidebarSearchLabelNoBrowser": "搜索机器人和工作区"
     },
     "templates": {
       "browse": "浏览模板",
@@ -33810,7 +33997,11 @@
         "closeAnytime": "可随时关闭",
         "failedFor": "无法为 {{name}} 生成头像",
         "setupAgents": "请设置 Codex、Grok 或 Antigravity 以生成图片。",
-        "signInForPicture": "登录以生成头像"
+        "signInForPicture": "登录以生成头像",
+        "signInViaCliOnly": "请直接在 {{agent}} CLI 中登录，然后重试。",
+        "signInViaCliHint": "通过 CLI 登录",
+        "signInAgentViaCli": "通过 CLI 登录 {{agent}}",
+        "signInAnyViaCli": "请通过智能体 CLI 登录以生成图片。"
       }
     },
     "section": {

@@ -1,3 +1,4 @@
+import { useTranslate } from '@/i18n/use-translate'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import {
   DEFAULT_AGENT_SLOTS,
@@ -14,18 +15,23 @@ export function PersonalAgentSlotsSection({
   settings,
   updateSettings
 }: PersonalAgentSlotsSectionProps): React.JSX.Element {
+  const t = useTranslate()
   const slots = normalizeAgentSlots(settings.personalAgentSlots ?? DEFAULT_AGENT_SLOTS)
 
   return (
     <div className="space-y-4">
       <div className="space-y-1">
         <h2 className="text-base font-semibold text-foreground">
-          全局默认团队（Leader 与一线员工）
+          {t(
+            'settings.personalOrchestration.globalTeam.title',
+            'Global Default Team (Leader & Frontline Workers)'
+          )}
         </h2>
         <p className="text-xs text-muted-foreground">
-          任何未单独配置 <code>.orca/orchestration.json</code>{' '}
-          的项目都会自动继承这里的全局默认团队。打开项目时默认以 Leader
-          作为入口，并自动向其注入一线员工职责清单。
+          {t(
+            'settings.personalOrchestration.globalTeam.description',
+            'Any project without its own .orca/orchestration.json automatically inherits this global default team. Opening a project starts with the Leader as the entry point and injects the frontline worker responsibilities automatically.'
+          )}
         </p>
       </div>
 

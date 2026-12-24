@@ -1145,7 +1145,8 @@
       "notifications": "Benachrichtigungen",
       "keyboardShortcuts": "Tastenkürzel",
       "privacySecurity": "Datenschutz und Sicherheit",
-      "usageAccounts": "Nutzung und Konten"
+      "usageAccounts": "Nutzung und Konten",
+      "chat": "Chat"
     },
     "chat": {
       "permissionsAgentsLink": "Einstellungen → Agenten",
@@ -3341,7 +3342,16 @@
         "worktreesDesc": "Gemeinsame Pfade, Sparse-Checkout-Vorlagen und Formatierer",
         "hostsDesc": "Host-Einrichtungen und lokale Laufzeiteinstellungen",
         "agentsDesc": "Ordner-Vertrauensrichtlinie und gemeinsames Browser-Profil",
-        "sourceControlDesc": "Fork-Synchronisierung, GitHub-Konto und KI-Commit-Einstellungen"
+        "sourceControlDesc": "Fork-Synchronisierung, GitHub-Konto und KI-Commit-Einstellungen",
+        "contextGroupDescNoMcp": "Code, Secrets und Setup-Hooks für Arbeitsbereiche, Bots und Sandboxes.",
+        "contextGroupDescLocal": "Code, Secrets und Setup-Hooks für Arbeitsbereiche und Sandboxes.",
+        "agentTrust": "Agenten-Vertrauen",
+        "agentTrustDesc": "Ordner-Vertrauensrichtlinie",
+        "orchestration": "Team-Orchestrierung (Leader & Frontline-Worker)",
+        "orchestrationDesc": "Leader und Frontline-Worker für dieses Projekt anpassen oder das globale Standardteam übernehmen",
+        "generalDescLocal": "Anzeigename, Symbol und Sichtbarkeit in der Seitenleiste",
+        "workspaceGroup": "Arbeitsbereich",
+        "workspaceGroupDesc": "Worktree-Standards und lokale Einstellungen."
       },
       "general": {
         "identityDesc": "Name, Symbol und projektweite Standards."
@@ -3455,6 +3465,178 @@
     "openIn": {
       "labelRequired": "Gib eine Menübeschriftung ein, um diese App zu speichern.",
       "commandRequired": "Gib einen Terminalbefehl ein, um diese App zu speichern."
+    },
+    "floatingWorkspace": {
+      "descriptionLocal": "Globale Terminal- und Markdown-Tabs."
+    },
+    "personalOrchestration": {
+      "defaults": {
+        "projectLeaderName": "Projekt-Leader",
+        "fullStackWorkerName": "Full-Stack-Entwickler",
+        "codeAuditWorkerName": "Code-Auditor",
+        "generalWorkerName": "Allgemeiner Frontline-Worker",
+        "fullStackLeaderName": "Full-Stack-Leader",
+        "auditLeaderName": "Audit-Leader",
+        "projectLeaderResponsibilities": "Einziger Layer 1 Leader und zentraler Ansprechpartner für das Projekt: Anforderungen mit dem Nutzer klären, Aufgaben aufteilen, Arbeit über Sunshine-Orchestrierung nach Fähigkeit und Zuständigkeit an Frontline-Worker verteilen, den Fortschritt verfolgen und Ergebnisse prüfen.",
+        "fullStackWorkerResponsibilities": "Layer 2 Frontline-Entwickler: übernimmt Feature-Implementierung, Code-Refactoring, Fehlerbehebungen und notwendige lokale Prüfungen.",
+        "codeAuditWorkerResponsibilities": "Layer 2 Frontline-Auditor: führt schreibgeschützte kritische Audits durch, reproduziert Randfall-Bugs, prüft Invarianten und bewertet Regressionsrisiken.",
+        "generalWorkerResponsibilities": "Layer 2 Frontline-Worker: übernimmt Anforderungsanalyse, Lösungsentwurf und modulübergreifende Umsetzung nach Zuweisung durch den Leader.",
+        "fullStackLeaderResponsibilities": "Einziger Layer 1 Leader (Full-Stack-Leitung): Anforderungen mit dem Nutzer klären, Aufgaben aufteilen, Arbeit über Sunshine-Orchestrierung nach Fähigkeit und Zuständigkeit an Frontline-Worker verteilen, den Fortschritt verfolgen und Ergebnisse prüfen.",
+        "auditLeaderResponsibilities": "Einziger Layer 1 Leader (Qualitätsleitung): Anforderungen mit dem Nutzer klären, Aufgaben aufteilen und Frontline-Worker bei Randfall-Qualität, Fehlerreproduktion und Abnahme der Ergebnisse koordinieren."
+      },
+      "badges": {
+        "leader": "Leader",
+        "frontlineWorker": "Frontline-Worker",
+        "effort": "Denktiefe: {{effort}}"
+      },
+      "globalTeam": {
+        "title": "Globales Standardteam (Leader & Frontline-Worker)",
+        "description": "Jedes Projekt ohne eigene .orca/orchestration.json übernimmt automatisch dieses globale Standardteam. Beim Öffnen eines Projekts dient der Leader als Einstiegspunkt und erhält automatisch die Zuständigkeiten aller Frontline-Worker."
+      },
+      "roster": {
+        "leaderTitle": "Leader (Einzeln)",
+        "leaderDescription": "Jedes Team hat genau einen Leader. Beim Öffnen eines Projekts startet standardmäßig der Leader als Einstiegspunkt und erhält automatisch die vollständige Liste der Frontline-Worker-Zuständigkeiten zur Aufgabenverteilung.",
+        "workersTitle": "Frontline-Worker (Mehrere möglich)",
+        "workersDescription": "Werden vom Leader anhand ihrer Zuständigkeiten beauftragt. Ein Klick auf „Als Leader festlegen“ tauscht diesen Worker mit dem aktuellen Leader.",
+        "layer1EntryBadge": "Layer 1 Einstieg",
+        "workerCount_one": "{{count}} Frontline-Worker",
+        "workerCount_other": "{{count}} Frontline-Worker",
+        "emptyWorkers": "Noch keine Frontline-Worker konfiguriert. Klicke unten auf „Frontline-Worker hinzufügen“, damit der Leader Aufgaben nach Zuständigkeit verteilen kann."
+      },
+      "workerRow": {
+        "noResponsibilities": "Keine Zuständigkeiten festgelegt. Füge Details hinzu, damit der Leader Aufgaben gezielt verteilen kann.",
+        "setAsLeader": "Als Leader festlegen",
+        "collapse": "Einklappen",
+        "edit": "Bearbeiten",
+        "deleteAriaLabel": "Frontline-Worker {{name}} entfernen",
+        "deleteTooltip": "Frontline-Worker entfernen"
+      },
+      "inherited": {
+        "title": "Aktives Team (übernimmt globalen Standard)",
+        "description": "Dieses Projekt hat noch keine eigene .orca/orchestration.json und übernimmt derzeit das globale Standardteam.",
+        "customizeButton": "Team für Projekt anpassen",
+        "noResponsibilities": "Keine Zuständigkeiten angegeben",
+        "emptyWorkers": "Im globalen Standardteam sind noch keine Frontline-Worker konfiguriert. Füge sie in den globalen Einstellungen hinzu oder passe das Team für dieses Projekt an."
+      },
+      "projectOverride": {
+        "title": "Benutzerdefiniertes Projektteam",
+        "revision": "Rev. {{revision}}",
+        "description": "Gespeichert unter {{path}}. Überschreibt nur dieses Projekt und beeinflusst das globale Standardteam nicht.",
+        "resetButton": "Globalen Standard wiederherstellen",
+        "viewConfigLabel": ".orca/orchestration.json anzeigen",
+        "viewConfigDesc": "Schreibgeschützte Vorschau der Konfigurationsdatei"
+      },
+      "slotForm": {
+        "roleNameLabel": "Rollenname",
+        "harnessLabel": "Harness",
+        "modelLabel": "Modell (optional)",
+        "effortLabel": "Denktiefe (optional)",
+        "extraArgsLabel": "Zusätzliche Startargumente (optional)",
+        "extraArgsPlaceholder": "Durch Leerzeichen getrennt, z. B. --verbose",
+        "responsibilitiesLabel": "Zuständigkeiten & Aufgabenbereich",
+        "leaderNamePlaceholder": "z. B. Projekt-Leader",
+        "workerNamePlaceholder": "z. B. Full-Stack-Entwickler",
+        "leaderResponsibilitiesPlaceholder": "Beschreibe, wie der Leader Anforderungen klärt, Aufgaben aufteilt, Arbeit an Frontline-Worker verteilt und Ergebnisse abnimmt…",
+        "workerResponsibilitiesPlaceholder": "Beschreibe den Schwerpunkt und Lieferumfang dieses Frontline-Workers (z. B. Frontend-Umsetzung, schreibgeschütztes Code-Audit)…"
+      },
+      "addWorker": {
+        "defaultName": "{{harness}} Frontline-Worker",
+        "heading": "Frontline-Worker hinzufügen",
+        "namePlaceholder": "z. B. Frontend-Entwickler / Code-Auditor",
+        "responsibilitiesPlaceholder": "Beschreibe die Fachgebiete oder Ergebnisse, auf die dieser Frontline-Worker spezialisiert ist…",
+        "cancel": "Abbrechen",
+        "confirm": "Worker hinzufügen",
+        "collapsedHint": "Füge beliebig viele Frontline-Worker hinzu; der Leader verteilt Aufgaben anhand ihrer Zuständigkeiten.",
+        "openButton": "Frontline-Worker hinzufügen"
+      },
+      "toasts": {
+        "switchedToCreateMode": "In den Create-Modus gewechselt",
+        "switchedToDevMode": "In den Dev-Modus gewechselt",
+        "createdProjectConfig": "Benutzerdefinierte Projektteam-Konfiguration (.orca/orchestration.json) erstellt",
+        "savedProjectConfigPendingReload": "Projektteam-Konfiguration Rev. {{revision}} gespeichert (laufende Frontline-Worker werden nicht unterbrochen; Änderungen gelten nach Abschluss des aktuellen Durchlaufs)",
+        "savedProjectConfig": "Projektteam-Konfiguration gespeichert (Rev. {{revision}})",
+        "resetToGlobal": "Projektüberschreibung entfernt und globales Standardteam wiederhergestellt",
+        "startedDevRun": "Dev-Modus-Run gestartet (vom Leader koordiniert und geprüft)",
+        "finishedDevRun": "Aktuellen Dev-Modus-Run beendet",
+        "copiedLeaderPrompt": "Leader-Kontext kopiert (wird beim Öffnen eines Leader-Chats auch automatisch eingefügt)"
+      },
+      "modeStatus": {
+        "createMode": "Create-Modus",
+        "devMode": "Dev-Modus",
+        "lockedTitle": "Projekt-Arbeitsmodus & Run-Status",
+        "title": "Projekt-Orchestrierung & Arbeitsmodus",
+        "description": "Der Create-Modus dient dem Brainstorming und Feintuning der Team-Zuständigkeiten; im Dev-Modus verteilt der Leader Aufgaben und prüft Ergebnisse in Batches. Laufende Frontline-Worker werden nie unterbrochen.",
+        "projectOverrideBadge": "Projektüberschreibung",
+        "inheritedBadge": "Übernimmt globalen Standard",
+        "pendingHotReload": "Neue Konfiguration ausstehend (Rev. {{revision}})",
+        "targetProjectLabel": "Zielprojekt",
+        "targetProjectDesc": "Wähle ein lokales Repository oder einen Ordner aus, um dessen Team-Konfiguration anzuzeigen oder zu überschreiben.",
+        "targetProjectPlaceholder": "Zuerst ein lokales Projekt hinzufügen",
+        "workModeLabel": "Aktueller Arbeitsmodus",
+        "workModeDesc": "Wechsle den Zusammenarbeitsrhythmus für dieses Projekt, ohne laufende Frontline-Worker zu unterbrechen.",
+        "devRunLabel": "Dev-Run & Leader-Kontext",
+        "devRunDesc": "Neue Leader-Chats fügen die aktuellen Team-Zuständigkeiten automatisch ein; kopiere sie hier, wenn du sie manuell einfügen möchtest.",
+        "endRunButton": "Run beenden",
+        "startRunButton": "Dev-Run starten",
+        "copyLeaderContextButton": "Leader-Kontext kopieren",
+        "refreshAriaLabel": "Projekt-Orchestrierungsstatus aktualisieren",
+        "refreshTooltip": "Status aktualisieren",
+        "currentRunLabel": "Aktueller Run",
+        "revisionBadge": "Rev. {{revision}}",
+        "stepBadge": "Schritt {{step}}",
+        "runningWorkers_one": "Aktiv: {{count}} Frontline-Worker",
+        "runningWorkers_other": "Aktiv: {{count}} Frontline-Worker",
+        "awaitingLeaderReview": "Wartet auf Prüfung und nächste Zuweisung durch den Leader",
+        "readyToDispatch": "Bereit zur Verteilung",
+        "parseConfigError": ".orca/orchestration.json konnte nicht geparst werden: {{error}}"
+      },
+      "effort": {
+        "followDefault": "Standard-Denktiefe verwenden",
+        "levels": {
+          "none": "Keine",
+          "off": "Aus",
+          "minimal": "Minimal",
+          "low": "Niedrig",
+          "medium": "Mittel",
+          "high": "Hoch",
+          "xhigh": "Sehr hoch",
+          "max": "Maximal",
+          "ultra": "Ultra",
+          "persistent": "Dauerhaft"
+        },
+        "currentDefault": "Aktueller Standard: {{effort}}",
+        "useModelDefault": "Standard-Denktiefe des Modells verwenden",
+        "loading": "Verfügbare Denktiefen werden geladen…",
+        "refreshing": "Verfügbare Denktiefen werden aktualisiert…",
+        "savedNotInList": "Derzeit gespeichert (nicht in der aktuellen Liste)",
+        "leveledHelper": "Diese Modellkennung enthält die Denktiefe bereits.",
+        "unsupportedHelper": "Dieses Modell unterstützt keine Anpassung der Denktiefe.",
+        "clearButton": "Zurücksetzen"
+      },
+      "model": {
+        "followDefaultShort": "Standardmodell verwenden",
+        "followHarnessDefault": "Standardmodell des Harness verwenden",
+        "tagDefault": "Standard",
+        "tagLegacy": "Veraltet",
+        "loadingModels": "Verfügbare Modelle für {{harness}} werden geladen…",
+        "refreshingModels": "Verfügbare Modelle für {{harness}} werden aktualisiert…",
+        "cliMissing": "Die {{cli}} CLI wurde nicht gefunden. Installiere sie und klicke auf Aktualisieren, um verfügbare Modelle zu laden.",
+        "notSignedIn": "Nicht bei {{harness}} angemeldet. Melde dich an und klicke auf Aktualisieren, um verfügbare Modelle zu laden.",
+        "cliFailed": "{{cli}} konnte nicht ausgeführt werden. Prüfe deine Installation oder Befehlskonfiguration und aktualisiere dann erneut.",
+        "noModelsFound": "Für {{harness}} wurden noch keine verfügbaren Modelle gefunden. Klicke auf Aktualisieren oder verwende das Standard- bzw. ein benutzerdefiniertes Modell.",
+        "loadingPreserved": "Verfügbare Modelle werden geladen…",
+        "refreshingPreserved": "Verfügbare Modelle werden aktualisiert…",
+        "savedNotInList": "Derzeit gespeichert (nicht in der aktuellen Liste)",
+        "currentDefault": "Aktueller Standard: {{model}}",
+        "useHarnessDefaultDesc": "Das Standardmodell des Harness verwenden",
+        "legacyGroupLabel": "Veraltete Modelle",
+        "customModelLabel": "Benutzerdefiniertes Modell…",
+        "customModelDesc": "Beliebige Modellkennung manuell eingeben",
+        "refreshTooltip": "Modellliste aktualisieren",
+        "refreshingTooltip": "Modellliste wird aktualisiert…",
+        "customInputPlaceholder": "Modell-ID eingeben (leer lassen für Standard)",
+        "customInputAriaLabel": "Benutzerdefinierte Modellkennung"
+      }
     }
   },
   "menu": {
@@ -8404,7 +8586,8 @@
           "remoteShareNotice": "Diese Skills befinden sich auf {{host}}. Zum Teilen die Skills auf diesem Rechner öffnen.",
           "viewSwitch": "Anzeigen",
           "searchLinks": "Links suchen",
-          "deleteSkills": "Skills löschen…"
+          "deleteSkills": "Skills löschen…",
+          "emptyCopyLocal": "Die durchsuchten Skill-Ordner sind leer. Nach dem Hinzufügen eines lokalen Skills aktualisieren."
         },
         "SkillFreshnessNudge": {
           "titleOne": "Ein installierter Sunshine-Skill ist veraltet",
@@ -9334,7 +9517,8 @@
           "fee535205b": "Aufgaben",
           "d599269755": "Aus der Seitenleiste ausblenden",
           "artifacts": "Artefakte",
-          "skills": "Skills"
+          "skills": "Skills",
+          "searchWorktrees": "Worktrees durchsuchen"
         },
         "SidebarRepositoryFilterSection": {
           "d3a9c4cea1": "Zurücksetzen",
@@ -19373,7 +19557,8 @@
                       "2cf795433b": "Arbeit in mehreren Repos starten",
                       "42525ba8a4": "Wichtige Repos in Sunshine einbinden, um die Arbeit mit Agenten ohne Ordnersuche zu starten.",
                       "agentSkillsName": "Agenten mit Sunshine-Skills ausstatten",
-                      "agentSkillsDescription": "Die Skills installieren, mit denen Agenten Sunshines Browser steuern, den Computer bedienen und Aufgaben mit mehreren Schritten koordinieren."
+                      "agentSkillsDescription": "Die Skills installieren, mit denen Agenten Sunshines Browser steuern, den Computer bedienen und Aufgaben mit mehreren Schritten koordinieren.",
+                      "agentSkillsDescriptionLocal": "Die Skills installieren, mit denen Agenten Aufgaben mit mehreren Schritten koordinieren."
                     }
                   }
                 }
@@ -24988,7 +25173,8 @@
         "signsInCodexAccount": "Meldet dieses Codex-Konto an",
         "runsCommand": "Führt {{command}} in einem Terminal aus",
         "thenSlashCommand": "Anmelden und dann {{slashCommand}} eingeben.",
-        "signsInAgy": "Meldet agy im Browser mit Google an"
+        "signsInAgy": "Meldet agy im Browser mit Google an",
+        "antigravityLocalSteps": "Antigravity ist nicht angemeldet. Klicke auf „Anmelden“ oder führe `agy` in einem Terminal aus, um dich anzumelden."
       },
       "antigravityAuth": {
         "chipLabel": "Antigravity-Anmeldung: {{method}}. Ändern",
@@ -26594,6 +26780,9 @@
       },
       "plugins": {
         "localOnlyNotice": "Auf diesem Computer installierte Plugins. {{host}} hat eigene Plugins."
+      },
+      "orchestration": {
+        "strictTwoLayerLocked": "In Sunshine auf 1 festgelegt (Layer 1 Leader zu Layer 2 Frontline-Workern). Blockiert nur Layer 3 Worker auf Sunshine-Ebene; jedes Harness kann weiterhin eigene interne Subagenten ausführen."
       }
     },
     "agentChildRow": {
@@ -27025,6 +27214,9 @@
       "web": {
         "pairFromTerminal": "Um ein Smartphone mit diesem Server zu koppeln, öffne ein Terminal und führe `orca pair --mobile` aus."
       }
+    },
+    "worktreeJump": {
+      "descriptionLocal": "Chats, Terminals, Arbeitsbereiche, Einstellungen und Aktionen durchsuchen"
     }
   },
   "dashboardPopout": {
@@ -27868,7 +28060,10 @@
       "enableOnAll": "Überall aktivieren",
       "wslHostNotRunning": "Wird nicht ausgeführt. Starten, um die Sitzungssuche zu ändern.",
       "wslHostUnavailable": "Derzeit nicht verfügbar.",
-      "computersConsent": "Jeder Computer indexiert seine eigenen Agenten-Chats. Authentifizierte gekoppelte Geräte können Ergebnisse erhalten."
+      "computersConsent": "Jeder Computer indexiert seine eigenen Agenten-Chats. Authentifizierte gekoppelte Geräte können Ergebnisse erhalten.",
+      "descriptionLocal": "Agentenunterhaltungen und -aktionen auf diesem Computer durchsuchen.",
+      "searchDescriptionLocal": "Die Sitzungssuche für diesen Computer aktivieren oder Suchdaten löschen.",
+      "computersConsentLocal": "Dieser Computer indexiert seine eigenen Agenten-Chats lokal."
     },
     "dialog": {
       "select": "Auswählen",
@@ -28363,7 +28558,8 @@
       "addExpired": "Melde dich zuerst erneut beim abgelaufenen Konto an.",
       "addInstall": "Installiere die agy-CLI auf diesem Host, um ein Konto hinzuzufügen.",
       "addPlatform": "Verwende agy in einem Terminal, um dich auf diesem Host anzumelden.",
-      "addWsl": "Melde dich mit agy in deinem WSL-Terminal an, um ein Konto hinzuzufügen."
+      "addWsl": "Melde dich mit agy in deinem WSL-Terminal an, um ein Konto hinzuzufügen.",
+      "signInViaCliOnly": "Die Kontoverwaltung für KI-Anbieter ist in Sunshine deaktiviert. Melde dich direkt über die agy CLI an."
     },
     "claude": {
       "added": "Konto hinzugefügt. Das Konto auswählen, um es beim nächsten Start von Claude zu verwenden.",
@@ -31054,7 +31250,11 @@
         "face": "Bild generieren",
         "agent": "Mit {{agent}} generieren",
         "setupAgents": "Richte Codex, Grok oder Antigravity ein, um Bilder zu erstellen.",
-        "signInForPicture": "Anmelden, um ein Bild zu generieren"
+        "signInForPicture": "Anmelden, um ein Bild zu generieren",
+        "signInViaCliOnly": "Melde dich direkt in der {{agent}} CLI an und versuche es dann erneut.",
+        "signInViaCliHint": "Über CLI anmelden",
+        "signInAgentViaCli": "Bei {{agent}} über CLI anmelden",
+        "signInAnyViaCli": "Über die Agenten-CLI anmelden, um Bilder zu generieren."
       }
     },
     "linear": {
@@ -31346,7 +31546,8 @@
       "sidebarSearchLabel": "Bots, Arbeitsbereiche und Browser-Tabs durchsuchen",
       "section": "Bots",
       "upNext_one": "{{count}} neuer Vorschlag",
-      "upNext_other": "{{count}} neue Vorschläge"
+      "upNext_other": "{{count}} neue Vorschläge",
+      "sidebarSearchLabelNoBrowser": "Bots und Arbeitsbereiche durchsuchen"
     },
     "settingsPage": {
       "paused": "Pausiert",

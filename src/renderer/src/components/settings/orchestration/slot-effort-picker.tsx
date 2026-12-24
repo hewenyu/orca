@@ -6,6 +6,8 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { translate } from '@/i18n/i18n'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import {
   findCatalogModel,
   findCatalogOption,
@@ -21,19 +23,6 @@ import {
 } from './use-harness-model-catalog'
 
 const DEFAULT_EFFORT_VALUE = '__default__'
-
-const EFFORT_LABELS: Readonly<Record<string, string>> = {
-  none: '无 (None)',
-  off: '关闭 (Off)',
-  minimal: '极低 (Minimal)',
-  low: '低 (Low)',
-  medium: '中 (Medium)',
-  high: '高 (High)',
-  xhigh: '超高 (Extra high)',
-  max: '最大 (Max)',
-  ultra: '极致 (Ultra)',
-  persistent: '持久 (Persistent)'
-}
 
 type EffortChoice = {
   value: string
@@ -54,12 +43,38 @@ function normalizeEffortValue(value: string | undefined): string | undefined {
   return trimmed
 }
 
-export function formatSlotEffortLabel(effort: string | undefined): string {
+export function formatSlotEffortLabel(
+  effort: string | undefined,
+  t: Translate = translate
+): string {
   const normalized = normalizeEffortValue(effort)
   if (!normalized) {
-    return '跟随默认强度'
+    return t('settings.personalOrchestration.effort.followDefault', 'Follow default effort')
   }
-  return EFFORT_LABELS[normalized.toLowerCase()] ?? normalized
+  switch (normalized.toLowerCase()) {
+    case 'none':
+      return t('settings.personalOrchestration.effort.levels.none', 'None')
+    case 'off':
+      return t('settings.personalOrchestration.effort.levels.off', 'Off')
+    case 'minimal':
+      return t('settings.personalOrchestration.effort.levels.minimal', 'Minimal')
+    case 'low':
+      return t('settings.personalOrchestration.effort.levels.low', 'Low')
+    case 'medium':
+      return t('settings.personalOrchestration.effort.levels.medium', 'Medium')
+    case 'high':
+      return t('settings.personalOrchestration.effort.levels.high', 'High')
+    case 'xhigh':
+      return t('settings.personalOrchestration.effort.levels.xhigh', 'Extra high')
+    case 'max':
+      return t('settings.personalOrchestration.effort.levels.max', 'Max')
+    case 'ultra':
+      return t('settings.personalOrchestration.effort.levels.ultra', 'Ultra')
+    case 'persistent':
+      return t('settings.personalOrchestration.effort.levels.persistent', 'Persistent')
+    default:
+      return normalized
+  }
 }
 
 function resolveMatchedLiveModel(
@@ -80,36 +95,22 @@ function resolveCatalogFallbackEfforts(
     return { status: 'unsupported', choices: [] }
   }
   const staticModel = model ? findCatalogModel(launchCatalog, model) : undefined
-  if (staticModel) {
-    const effortOption = findCatalogOption(staticModel, 'effort')
-    if (!effortOption || effortOption.kind.type !== 'select') {
-      return { status: 'unsupported', choices: [] }
-    }
-    const choices = orderEffortLevels(
-      effortOption.kind.choices.filter((choice) => choice.value.toLowerCase() !== 'default')
-    )
-    return choices.length > 0
-      ? {
-          status: 'supported',
-          choices,
-          defaultEffort: normalizeEffortValue(effortOption.kind.defaultValue)
-        }
-      : { status: 'unsupported', choices: [] }
-  }
-  const unknownEffortOption = launchCatalog.unknownModelOptions?.find(
-    (option) => option.id === 'effort'
-  )
-  if (!unknownEffortOption || unknownEffortOption.kind.type !== 'select') {
+  const option = staticModel
+    ? findCatalogOption(staticModel, 'effort')
+    : launchCatalog.unknownModelOptions?.find((item) => item.id === 'effort')
+  if (!option || option.kind.type !== 'select') {
     return { status: 'unsupported', choices: [] }
   }
   const choices = orderEffortLevels(
-    unknownEffortOption.kind.choices.filter((choice) => choice.value.toLowerCase() !== 'default')
+    option.kind.choices.filter((choice) => choice.value.toLowerCase() !== 'default')
   )
-  return {
-    status: 'supported',
-    choices,
-    defaultEffort: normalizeEffortValue(unknownEffortOption.kind.defaultValue)
-  }
+  return choices.length > 0 || !staticModel
+    ? {
+        status: 'supported',
+        choices,
+        defaultEffort: normalizeEffortValue(option.kind.defaultValue)
+      }
+    : { status: 'unsupported', choices: [] }
 }
 
 function resolveSlotEffortState(args: {
@@ -208,29 +209,47 @@ function SlotEffortPickerBody({
 }: Omit<SlotEffortPickerProps, 'catalog'> & {
   catalog: Pick<UseHarnessModelCatalogResult, 'models' | 'loading' | 'refreshing'>
 }): React.JSX.Element {
+  const t = useTranslate()
   const normalizedValue = normalizeEffortValue(value)
-  const resolved = resolveSlotEffortState({
-    harness,
-    model,
-    liveModels: catalog.models
-  })
+  const resolved = resolveSlotEffortState({ harness, model, liveModels: catalog.models })
   const isDisabledState = resolved.status === 'leveled' || resolved.status === 'unsupported'
   const showPreservedOption =
     Boolean(normalizedValue) && !resolved.choices.some((choice) => choice.value === normalizedValue)
   const selectValue = normalizedValue ?? DEFAULT_EFFORT_VALUE
+  const followDefaultLabel = t(
+    'settings.personalOrchestration.effort.followDefault',
+    'Follow default effort'
+  )
   const defaultDescription = resolved.defaultEffort
-    ? `当前默认：${formatSlotEffortLabel(resolved.defaultEffort)}`
-    : '使用模型默认思考强度'
+    ? t('settings.personalOrchestration.effort.currentDefault', 'Current default: {{effort}}', {
+        effort: formatSlotEffortLabel(resolved.defaultEffort, t)
+      })
+    : t(
+        'settings.personalOrchestration.effort.useModelDefault',
+        'Use the model’s default reasoning effort'
+      )
   const preservedDescription = catalog.loading
-    ? '正在加载可用思考强度…'
+    ? t('settings.personalOrchestration.effort.loading', 'Loading available reasoning efforts…')
     : catalog.refreshing
-      ? '正在刷新可用思考强度…'
-      : '当前已保存（未在当前列表中）'
+      ? t(
+          'settings.personalOrchestration.effort.refreshing',
+          'Refreshing available reasoning efforts…'
+        )
+      : t(
+          'settings.personalOrchestration.effort.savedNotInList',
+          'Currently saved (not in current list)'
+        )
   const helperText =
     resolved.status === 'leveled'
-      ? '该模型标识已包含思考强度'
+      ? t(
+          'settings.personalOrchestration.effort.leveledHelper',
+          'This model identifier already encodes the reasoning effort.'
+        )
       : resolved.status === 'unsupported'
-        ? '该模型不支持调整思考强度'
+        ? t(
+            'settings.personalOrchestration.effort.unsupportedHelper',
+            'This model does not support adjusting reasoning effort.'
+          )
         : null
 
   return (
@@ -242,20 +261,20 @@ function SlotEffortPickerBody({
           onValueChange={(next) => onChange(next === DEFAULT_EFFORT_VALUE ? undefined : next)}
         >
           <SelectTrigger id={id} size="sm" className="min-w-0 flex-1">
-            <SelectValue placeholder="跟随默认强度" />
+            <SelectValue placeholder={followDefaultLabel} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={DEFAULT_EFFORT_VALUE} description={defaultDescription}>
-              跟随默认强度
+              {followDefaultLabel}
             </SelectItem>
             {showPreservedOption && normalizedValue ? (
               <SelectItem value={normalizedValue} description={preservedDescription}>
-                {formatSlotEffortLabel(normalizedValue)}
+                {formatSlotEffortLabel(normalizedValue, t)}
               </SelectItem>
             ) : null}
             {resolved.choices.map((choice) => (
               <SelectItem key={choice.value} value={choice.value} description={choice.description}>
-                {formatSlotEffortLabel(choice.value)}
+                {formatSlotEffortLabel(choice.value, t)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -268,7 +287,7 @@ function SlotEffortPickerBody({
             disabled={disabled}
             onClick={() => onChange(undefined)}
           >
-            清除
+            {t('settings.personalOrchestration.effort.clearButton', 'Clear')}
           </Button>
         ) : null}
       </div>

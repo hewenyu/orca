@@ -1145,7 +1145,8 @@
       "notifications": "Bildirimler",
       "keyboardShortcuts": "Klavye kısayolları",
       "privacySecurity": "Gizlilik ve güvenlik",
-      "usageAccounts": "Kullanım ve hesaplar"
+      "usageAccounts": "Kullanım ve hesaplar",
+      "chat": "Sohbet"
     },
     "chat": {
       "permissionsAgentsLink": "Ayarlar → Ajanlar",
@@ -3341,7 +3342,16 @@
         "worktreesDesc": "Paylaşılan yollar, sparse checkout ön ayarları ve biçimlendirici",
         "hostsDesc": "Ana makine kurulumları ve yerel çalışma zamanı tercihleri",
         "agentsDesc": "Klasör güven ilkesi ve paylaşılan tarayıcı profili",
-        "sourceControlDesc": "Fork eşitleme, GitHub hesabı ve yapay zekâ ile commit ayarları"
+        "sourceControlDesc": "Fork eşitleme, GitHub hesabı ve yapay zekâ ile commit ayarları",
+        "contextGroupDescNoMcp": "Çalışma alanlarına, botlara ve yalıtılmış ortamlara sağlanan kod, gizli bilgiler ve kurulum kancaları.",
+        "contextGroupDescLocal": "Çalışma alanlarına ve yalıtılmış ortamlara sağlanan kod, gizli bilgiler ve kurulum kancaları.",
+        "agentTrust": "Ajan güveni",
+        "agentTrustDesc": "Klasör güven ilkesi",
+        "orchestration": "Ekip Orkestrasyonu (Lider ve Ön Hat Çalışanları)",
+        "orchestrationDesc": "Bu proje için Lideri ve ön hat çalışanlarını özelleştirin veya genel varsayılan ekibi devralın",
+        "generalDescLocal": "Görünen ad, simge ve kenar çubuğu görünürlüğü",
+        "workspaceGroup": "Çalışma alanı",
+        "workspaceGroupDesc": "Worktree varsayılanları ve yerel tercihler."
       },
       "general": {
         "identityDesc": "Ad, simge ve proje genelindeki varsayılanlar."
@@ -3455,6 +3465,178 @@
     "openIn": {
       "labelRequired": "Bu uygulamayı kaydetmek için bir menü etiketi girin.",
       "commandRequired": "Bu uygulamayı kaydetmek için bir terminal komutu girin."
+    },
+    "floatingWorkspace": {
+      "descriptionLocal": "Genel terminal ve Markdown sekmeleri."
+    },
+    "personalOrchestration": {
+      "defaults": {
+        "projectLeaderName": "Proje Lideri",
+        "fullStackWorkerName": "Full-Stack Geliştirici",
+        "codeAuditWorkerName": "Kod Denetçisi",
+        "generalWorkerName": "Genel Ön Hat Çalışanı",
+        "fullStackLeaderName": "Full-Stack Lideri",
+        "auditLeaderName": "Denetim Lideri",
+        "projectLeaderResponsibilities": "Projenin tek Layer 1 Lideri ve ana iletişim noktası: kullanıcıyla gereksinimleri netleştirir, görevleri parçalara ayırır, yetkinlik ve sorumluluklara göre Sunshine orkestrasyonu üzerinden ön hat çalışanlarına iş dağıtır, ilerlemeyi takip eder ve teslimatları inceler.",
+        "fullStackWorkerResponsibilities": "Layer 2 ön hat geliştiricisi: özellik geliştirme, kod yeniden düzenleme, hata düzeltme ve gerekli yerel doğrulamaları üstlenir.",
+        "codeAuditWorkerResponsibilities": "Layer 2 ön hat denetçisi: salt okunur karşıt denetimler yapar, uç durum hatalarını yeniden üretir, değişmezleri doğrular ve gerileme risklerini değerlendirir.",
+        "generalWorkerResponsibilities": "Layer 2 ön hat çalışanı: Lider tarafından atandığı şekilde gereksinim araştırması, çözüm tasarımı ve modüller arası uygulama işlerini yürütür.",
+        "fullStackLeaderResponsibilities": "Tek Layer 1 Lideri (Full-Stack Lideri): kullanıcıyla gereksinimleri netleştirir, görevleri parçalara ayırır, yetkinlik ve sorumluluklara göre Sunshine orkestrasyonu üzerinden ön hat çalışanlarına iş dağıtır, ilerlemeyi takip eder ve teslimatları inceler.",
+        "auditLeaderResponsibilities": "Tek Layer 1 Lideri (Kalite Lideri): kullanıcıyla gereksinimleri netleştirir, görevleri parçalara ayırır ve uç durum kalitesi, hata yeniden üretimi ile teslimat kabulünde ön hat çalışanlarını koordine eder."
+      },
+      "badges": {
+        "leader": "Lider",
+        "frontlineWorker": "Ön Hat Çalışanı",
+        "effort": "Düzey: {{effort}}"
+      },
+      "globalTeam": {
+        "title": "Genel Varsayılan Ekip (Lider ve Ön Hat Çalışanları)",
+        "description": "Kendi .orca/orchestration.json dosyası olmayan her proje bu genel varsayılan ekibi otomatik olarak devralır. Bir proje açıldığında giriş noktası olarak Lider başlar ve ön hat çalışanlarının sorumlulukları otomatik olarak eklenir."
+      },
+      "roster": {
+        "leaderTitle": "Lider (Tek)",
+        "leaderDescription": "Her ekipte tam olarak bir Lider bulunur. Bir proje açıldığında varsayılan giriş noktası Lider olur ve iş dağıtımı için tüm ön hat çalışanlarının sorumluluk listesi otomatik olarak sağlanır.",
+        "workersTitle": "Ön Hat Çalışanları (Birden Fazla Olabilir)",
+        "workersDescription": "Sorumluluklarına göre Lider tarafından görevlendirilir. \"Lider Olarak Ata\" seçeneğine tıklandığında bu çalışan mevcut Lider ile yer değiştirir.",
+        "layer1EntryBadge": "Layer 1 Giriş",
+        "workerCount_one": "{{count}} ön hat çalışanı",
+        "workerCount_other": "{{count}} ön hat çalışanı",
+        "emptyWorkers": "Henüz ön hat çalışanı yapılandırılmadı. Liderin görevleri sorumluluklara göre dağıtabilmesi için aşağıdaki \"Ön Hat Çalışanı Ekle\" düğmesine tıklayın."
+      },
+      "workerRow": {
+        "noResponsibilities": "Sorumluluk belirlenmedi. Liderin işleri doğru dağıtabilmesi için ayrıntı ekleyin.",
+        "setAsLeader": "Lider Olarak Ata",
+        "collapse": "Daralt",
+        "edit": "Düzenle",
+        "deleteAriaLabel": "{{name}} ön hat çalışanını kaldır",
+        "deleteTooltip": "Ön hat çalışanını kaldır"
+      },
+      "inherited": {
+        "title": "Etkin Ekip (Genel Varsayılanı Devralıyor)",
+        "description": "Bu projenin henüz kendi .orca/orchestration.json dosyası yok ve şu anda genel varsayılan ekibi devralıyor.",
+        "customizeButton": "Proje İçin Ekibi Özelleştir",
+        "noResponsibilities": "Sorumluluk belirtilmedi",
+        "emptyWorkers": "Genel varsayılan ekipte henüz ön hat çalışanı yapılandırılmamış. Genel ayarlarda ekleyin veya bu proje için ekibi özelleştirin."
+      },
+      "projectOverride": {
+        "title": "Özel Proje Ekibi",
+        "revision": "rev {{revision}}",
+        "description": "{{path}} konumuna kaydedildi. Yalnızca bu projeyi geçersiz kılar ve genel varsayılan ekibi etkilemez.",
+        "resetButton": "Genel Varsayılana Dön",
+        "viewConfigLabel": ".orca/orchestration.json dosyasını görüntüle",
+        "viewConfigDesc": "Salt okunur yapılandırma dosyası önizlemesi"
+      },
+      "slotForm": {
+        "roleNameLabel": "Rol adı",
+        "harnessLabel": "Harness",
+        "modelLabel": "Model (isteğe bağlı)",
+        "effortLabel": "Akıl yürütme düzeyi (isteğe bağlı)",
+        "extraArgsLabel": "Ek başlatma argümanları (isteğe bağlı)",
+        "extraArgsPlaceholder": "Boşlukla ayrılmış, örn. --verbose",
+        "responsibilitiesLabel": "Sorumluluklar ve kapsam",
+        "leaderNamePlaceholder": "örn. Proje Lideri",
+        "workerNamePlaceholder": "örn. Full-Stack Geliştirici",
+        "leaderResponsibilitiesPlaceholder": "Liderin gereksinimleri nasıl netleştirdiğini, görevleri nasıl parçalara ayırdığını, ön hat çalışanlarına nasıl iş dağıttığını ve teslimatları nasıl onayladığını açıklayın…",
+        "workerResponsibilitiesPlaceholder": "Bu ön hat çalışanının uzmanlık alanını ve teslimat kapsamını açıklayın (örn. ön yüz geliştirme, salt okunur kod denetimi)…"
+      },
+      "addWorker": {
+        "defaultName": "{{harness}} Ön Hat Çalışanı",
+        "heading": "Ön Hat Çalışanı Ekle",
+        "namePlaceholder": "örn. Ön Yüz Geliştirici / Kod Denetçisi",
+        "responsibilitiesPlaceholder": "Bu ön hat çalışanının uzmanlaştığı alanları veya teslimatları açıklayın…",
+        "cancel": "İptal",
+        "confirm": "Çalışan Ekle",
+        "collapsedHint": "Gerektiği kadar ön hat çalışanı ekleyin; Lider görevleri sorumluluklarına göre dağıtır.",
+        "openButton": "Ön Hat Çalışanı Ekle"
+      },
+      "toasts": {
+        "switchedToCreateMode": "Oluşturma Moduna geçildi",
+        "switchedToDevMode": "Geliştirme Moduna geçildi",
+        "createdProjectConfig": "Özel proje ekip yapılandırması (.orca/orchestration.json) oluşturuldu",
+        "savedProjectConfigPendingReload": "Proje ekip yapılandırması rev {{revision}} kaydedildi (çalışan ön hat çalışanları kesintiye uğramaz; değişiklikler geçerli parti bittikten sonra uygulanır)",
+        "savedProjectConfig": "Proje ekip yapılandırması kaydedildi (rev {{revision}})",
+        "resetToGlobal": "Proje geçersiz kılması kaldırıldı ve genel varsayılan ekip geri yüklendi",
+        "startedDevRun": "Geliştirme Modu Run başlatıldı (Lider tarafından koordine edilir ve incelenir)",
+        "finishedDevRun": "Geçerli Geliştirme Modu Run sonlandırıldı",
+        "copiedLeaderPrompt": "Lider bağlamı kopyalandı (Lider sohbeti açıldığında da otomatik olarak eklenir)"
+      },
+      "modeStatus": {
+        "createMode": "Oluşturma Modu",
+        "devMode": "Geliştirme Modu",
+        "lockedTitle": "Proje Çalışma Modu ve Run Durumu",
+        "title": "Proje Orkestrasyonu ve Çalışma Modu",
+        "description": "Oluşturma Modu beyin fırtınası ve ekip sorumluluklarını düzenleme içindir; Geliştirme Modu, Liderin işleri partiler halinde dağıtmasına ve teslimatları incelemesine olanak tanır. Çalışan ön hat çalışanları asla kesintiye uğramaz.",
+        "projectOverrideBadge": "Proje geçersiz kılması",
+        "inheritedBadge": "Genel varsayılanı devralır",
+        "pendingHotReload": "Yeni yapılandırma bekliyor (rev {{revision}})",
+        "targetProjectLabel": "Hedef proje",
+        "targetProjectDesc": "Ekip yapılandırmasını görüntülemek veya geçersiz kılmak için yerel bir repository ya da klasör seçin.",
+        "targetProjectPlaceholder": "Önce yerel bir proje ekleyin",
+        "workModeLabel": "Geçerli çalışma modu",
+        "workModeDesc": "Çalışan ön hat çalışanlarını kesintiye uğratmadan bu projenin iş birliği ritmini değiştirin.",
+        "devRunLabel": "Geliştirme Run ve Lider bağlamı",
+        "devRunDesc": "Yeni Lider sohbetleri geçerli ekip sorumluluklarını otomatik olarak ekler; elle yapıştırmanız gerekirse buradan kopyalayın.",
+        "endRunButton": "Run’ı Bitir",
+        "startRunButton": "Geliştirme Run Başlat",
+        "copyLeaderContextButton": "Lider Bağlamını Kopyala",
+        "refreshAriaLabel": "Proje orkestrasyon durumunu yenile",
+        "refreshTooltip": "Durumu yenile",
+        "currentRunLabel": "Geçerli Run",
+        "revisionBadge": "rev {{revision}}",
+        "stepBadge": "Adım {{step}}",
+        "runningWorkers_one": "Çalışan: {{count}} ön hat çalışanı",
+        "runningWorkers_other": "Çalışan: {{count}} ön hat çalışanı",
+        "awaitingLeaderReview": "Lider incelemesi ve sonraki dağıtım bekleniyor",
+        "readyToDispatch": "Dağıtıma hazır",
+        "parseConfigError": ".orca/orchestration.json ayrıştırılamadı: {{error}}"
+      },
+      "effort": {
+        "followDefault": "Varsayılan düzeyi izle",
+        "levels": {
+          "none": "Yok",
+          "off": "Kapalı",
+          "minimal": "En az",
+          "low": "Düşük",
+          "medium": "Orta",
+          "high": "Yüksek",
+          "xhigh": "Çok yüksek",
+          "max": "Maksimum",
+          "ultra": "Ultra",
+          "persistent": "Sürekli"
+        },
+        "currentDefault": "Geçerli varsayılan: {{effort}}",
+        "useModelDefault": "Modelin varsayılan akıl yürütme düzeyini kullan",
+        "loading": "Kullanılabilir akıl yürütme düzeyleri yükleniyor…",
+        "refreshing": "Kullanılabilir akıl yürütme düzeyleri yenileniyor…",
+        "savedNotInList": "Şu anda kayıtlı (mevcut listede yok)",
+        "leveledHelper": "Bu model tanımlayıcısı akıl yürütme düzeyini zaten içeriyor.",
+        "unsupportedHelper": "Bu model akıl yürütme düzeyini ayarlamayı desteklemiyor.",
+        "clearButton": "Temizle"
+      },
+      "model": {
+        "followDefaultShort": "Varsayılan modeli izle",
+        "followHarnessDefault": "Harness varsayılan modelini izle",
+        "tagDefault": "Varsayılan",
+        "tagLegacy": "Eski",
+        "loadingModels": "{{harness}} için kullanılabilir modeller yükleniyor…",
+        "refreshingModels": "{{harness}} için kullanılabilir modeller yenileniyor…",
+        "cliMissing": "{{cli}} CLI bulunamadı. Yükleyin ve kullanılabilir modelleri yüklemek için yenileye tıklayın.",
+        "notSignedIn": "{{harness}} oturumu açık değil. Oturum açın ve kullanılabilir modelleri yüklemek için yenileye tıklayın.",
+        "cliFailed": "{{cli}} çalıştırılamadı. Kurulumunuzu veya komut yapılandırmanızı kontrol edip yeniden denemek için yenileyin.",
+        "noModelsFound": "{{harness}} için henüz kullanılabilir model bulunamadı. Yeniden denemek için yenileye tıklayın ya da varsayılan / özel modeli kullanın.",
+        "loadingPreserved": "Kullanılabilir modeller yükleniyor…",
+        "refreshingPreserved": "Kullanılabilir modeller yenileniyor…",
+        "savedNotInList": "Şu anda kayıtlı (mevcut listede yok)",
+        "currentDefault": "Geçerli varsayılan: {{model}}",
+        "useHarnessDefaultDesc": "Harness’ın varsayılan modelini kullan",
+        "legacyGroupLabel": "Eski modeller",
+        "customModelLabel": "Özel model…",
+        "customModelDesc": "Herhangi bir model tanımlayıcısını elle girin",
+        "refreshTooltip": "Model listesini yenile",
+        "refreshingTooltip": "Model listesi yenileniyor…",
+        "customInputPlaceholder": "Model kimliğini girin (varsayılan için boş bırakın)",
+        "customInputAriaLabel": "Özel model tanımlayıcısı"
+      }
     }
   },
   "menu": {
@@ -8407,7 +8589,8 @@
           "remoteShareNotice": "Bu beceriler {{host}} üzerinde bulunuyor. Paylaşmak için o makinede Beceriler bölümünü açın.",
           "viewSwitch": "Göster",
           "searchLinks": "Bağlantılarda ara",
-          "deleteSkills": "Becerileri sil…"
+          "deleteSkills": "Becerileri sil…",
+          "emptyCopyLocal": "Taranan beceri klasörleri boş. Yerel bir beceri ekledikten sonra yenileyin."
         },
         "SkillFreshnessNudge": {
           "titleOne": "Yüklü bir Sunshine becerisi güncel değil",
@@ -9332,7 +9515,8 @@
           "fee535205b": "Görevler",
           "d599269755": "Kenar çubuğundan gizle",
           "artifacts": "Artifact'ler",
-          "skills": "Beceriler"
+          "skills": "Beceriler",
+          "searchWorktrees": "Worktree'lerde ara"
         },
         "SidebarRepositoryFilterSection": {
           "d3a9c4cea1": "Temizle",
@@ -19376,7 +19560,8 @@
                       "2cf795433b": "Birden fazla repoda çalışmaya başlayın",
                       "42525ba8a4": "Klasör aramadan ajan işine başlayabilmeniz için önemli repolarınızı Sunshine'a getirin.",
                       "agentSkillsName": "Ajanlara Sunshine becerilerini kazandırın",
-                      "agentSkillsDescription": "Ajanların Sunshine'ın tarayıcısını kullanmak, bilgisayarınızı kontrol etmek ve birden fazla adımdan oluşan işleri koordine etmek için kullandığı becerileri yükleyin."
+                      "agentSkillsDescription": "Ajanların Sunshine'ın tarayıcısını kullanmak, bilgisayarınızı kontrol etmek ve birden fazla adımdan oluşan işleri koordine etmek için kullandığı becerileri yükleyin.",
+                      "agentSkillsDescriptionLocal": "Ajanların çok adımlı işleri koordine etmek için kullandığı becerileri yükleyin."
                     }
                   }
                 }
@@ -25018,7 +25203,8 @@
         "signsInCodexAccount": "Bu Codex hesabında oturum açar",
         "runsCommand": "Terminalde {{command}} komutunu çalıştırır",
         "thenSlashCommand": "Oturum açtıktan sonra {{slashCommand}} yazın.",
-        "signsInAgy": "agy oturumunu tarayıcınızda Google ile açar"
+        "signsInAgy": "agy oturumunu tarayıcınızda Google ile açar",
+        "antigravityLocalSteps": "Antigravity oturumu açık değil. Oturum açmak için Oturum aç’a tıklayın veya terminalde `agy` komutunu çalıştırın."
       },
       "antigravityAuth": {
         "chipLabel": "Antigravity oturum açma yöntemi: {{method}}. Değiştir",
@@ -26597,6 +26783,9 @@
       },
       "plugins": {
         "localOnlyNotice": "Bu bilgisayarda yüklü eklentiler. {{host}} kendi eklentilerini kullanır."
+      },
+      "orchestration": {
+        "strictTwoLayerLocked": "Sunshine’da 1 değerine kilitlidir (Layer 1 Lider’den Layer 2 Ön Hat Çalışanlarına). Yalnızca Sunshine düzeyindeki Layer 3 çalışanlarını engeller; her harness yine kendi dahili alt ajanlarını çalıştırabilir."
       }
     },
     "agentChildRow": {
@@ -27028,6 +27217,9 @@
       "web": {
         "pairFromTerminal": "Bu sunucuyla bir telefon eşleştirmek için bir terminal açın ve `orca pair --mobile` komutunu çalıştırın."
       }
+    },
+    "worktreeJump": {
+      "descriptionLocal": "Sohbetlerde, terminallerde, çalışma alanlarında, ayarlarda ve eylemlerde ara"
     }
   },
   "dashboardPopout": {
@@ -27871,7 +28063,10 @@
       "enableOnAll": "Her yerde etkinleştir",
       "wslHostNotRunning": "Çalışmıyor. Oturum aramasını değiştirmek için başlatın.",
       "wslHostUnavailable": "Şu anda kullanılamıyor.",
-      "computersConsent": "Her bilgisayar kendi ajan sohbetlerini indeksler. Kimliği doğrulanmış eşleştirilmiş cihazlar sonuçları alabilir."
+      "computersConsent": "Her bilgisayar kendi ajan sohbetlerini indeksler. Kimliği doğrulanmış eşleştirilmiş cihazlar sonuçları alabilir.",
+      "descriptionLocal": "Bu bilgisayardaki ajan konuşmalarını ve eylemlerini arayın.",
+      "searchDescriptionLocal": "Bu bilgisayar için oturum aramasını açın veya arama verilerini temizleyin.",
+      "computersConsentLocal": "Bu bilgisayar kendi ajan sohbetlerini yerel olarak indeksler."
     },
     "dialog": {
       "select": "Seç",
@@ -28366,7 +28561,8 @@
       "googleVerificationHelp": "Google doğrulama yardımı",
       "copyVerificationLink": "Bağlantıyı kopyala",
       "verificationLinkMeta": "{{host}} · Doğrulama bağlantılarının süresi birkaç dakika içinde dolar.",
-      "dismissVerification": "Kapat"
+      "dismissVerification": "Kapat",
+      "signInViaCliOnly": "Sunshine’da Yapay Zekâ Sağlayıcı Hesap Yönetimi devre dışıdır. Doğrudan agy CLI üzerinden oturum açın."
     },
     "claude": {
       "added": "Hesap eklendi. Başlatacağınız bir sonraki Claude'da kullanmak için bu hesabı seçin.",
@@ -30923,7 +31119,8 @@
       "sidebarSearchLabel": "Bots’ta, çalışma alanlarında ve tarayıcı sekmelerinde ara",
       "section": "Bots",
       "upNext_one": "{{count}} yeni öneri",
-      "upNext_other": "{{count}} yeni öneri"
+      "upNext_other": "{{count}} yeni öneri",
+      "sidebarSearchLabelNoBrowser": "Botlarda ve çalışma alanlarında ara"
     },
     "templates": {
       "browse": "Şablonlara göz at",
@@ -33693,7 +33890,11 @@
         "face": "Görsel oluştur",
         "agent": "{{agent}} ile oluştur",
         "setupAgents": "Görsel oluşturmak için Codex, Grok veya Antigravity’yi kurun.",
-        "signInForPicture": "Görsel oluşturmak için oturum açın"
+        "signInForPicture": "Görsel oluşturmak için oturum açın",
+        "signInViaCliOnly": "Doğrudan {{agent}} CLI üzerinden oturum açın, ardından yeniden deneyin.",
+        "signInViaCliHint": "CLI ile oturum aç",
+        "signInAgentViaCli": "CLI ile {{agent}} oturumu aç",
+        "signInAnyViaCli": "Görsel oluşturmak için ajan CLI üzerinden oturum açın."
       }
     },
     "linear": {

@@ -2,10 +2,12 @@ import { useEffect } from 'react'
 import { Crown, SlidersHorizontal } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { useTranslate } from '@/i18n/use-translate'
 import { preloadHostModelCatalogSnapshots } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { PERSONAL_HARNESS_CATALOG } from '../../../../../shared/personal/agent-slots'
 import type { EffectiveOrchestrationRoster } from '../../../../../shared/personal/repo-orchestration-config'
+import { localizeSlotName, localizeSlotResponsibilities } from './slot-display-i18n'
 import { formatSlotEffortLabel } from './slot-effort-picker'
 import { formatSlotModelLabel } from './slot-model-picker'
 import {
@@ -26,6 +28,7 @@ export function InheritedRosterSummary({
   busy = false,
   onCustomize
 }: InheritedRosterSummaryProps): React.JSX.Element {
+  const t = useTranslate()
   useHarnessModelCatalogSnapshotVersion()
   useEffect(() => {
     let cancelled = false
@@ -42,63 +45,99 @@ export function InheritedRosterSummary({
   }, [])
   const { leader, workers } = roster
   const leaderHarness = PERSONAL_HARNESS_CATALOG[leader.harness]
+  const leaderResponsibilities = localizeSlotResponsibilities(leader.responsibilities, t)
 
   return (
     <SettingsGroup
-      title="当前生效团队（继承全局默认）"
-      description="此项目尚未创建独立的 .orca/orchestration.json，当前直接沿用全局默认团队。"
+      title={t(
+        'settings.personalOrchestration.inherited.title',
+        'Active Team (Inheriting Global Default)'
+      )}
+      description={t(
+        'settings.personalOrchestration.inherited.description',
+        'This project does not have its own .orca/orchestration.json yet and currently inherits the global default team.'
+      )}
       action={
         <Button type="button" size="toolbar" disabled={busy} onClick={onCustomize}>
           <SlidersHorizontal className="size-3.5" />
-          为此项目自定义团队
+          {t(
+            'settings.personalOrchestration.inherited.customizeButton',
+            'Customize Team for Project'
+          )}
         </Button>
       }
     >
       <div data-settings-row="" className="space-y-1 py-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <Crown className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />
-          <span className="text-sm font-medium text-foreground">{leader.name}</span>
-          <Badge variant="compactOutline">Leader</Badge>
+          <span className="text-sm font-medium text-foreground">
+            {localizeSlotName(leader.name, t)}
+          </span>
+          <Badge variant="compactOutline">
+            {t('settings.personalOrchestration.badges.leader', 'Leader')}
+          </Badge>
           <Badge variant="secondary">{leaderHarness.displayName}</Badge>
-          <Badge variant="compactMuted">{formatSlotModelLabel(leader)}</Badge>
+          <Badge variant="compactMuted">{formatSlotModelLabel(leader, undefined, t)}</Badge>
           {leader.launchConfig?.effort ? (
             <Badge variant="compactMuted">
-              思考: {formatSlotEffortLabel(leader.launchConfig.effort)}
+              {t('settings.personalOrchestration.badges.effort', 'Effort: {{effort}}', {
+                effort: formatSlotEffortLabel(leader.launchConfig.effort, t)
+              })}
             </Badge>
           ) : null}
         </div>
         <p className="truncate text-xs text-muted-foreground">
-          {leader.responsibilities || '未填写工作职责'}
+          {leaderResponsibilities ||
+            t(
+              'settings.personalOrchestration.inherited.noResponsibilities',
+              'No responsibilities specified'
+            )}
         </p>
       </div>
 
       {workers.length === 0 ? (
         <div data-settings-row="" className="py-3">
           <p className="text-xs text-muted-foreground">
-            全局默认团队暂未配置一线员工，可在全局设置或为此项目自定义团队后添加。
+            {t(
+              'settings.personalOrchestration.inherited.emptyWorkers',
+              'No frontline workers are configured in the global default team yet. Add them in global settings or customize the team for this project.'
+            )}
           </p>
         </div>
       ) : (
-        workers.map((worker) => (
-          <div key={worker.id} data-settings-row="" className="space-y-1 py-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-sm font-medium text-foreground">{worker.name}</span>
-              <Badge variant="compactSubtle">一线员工</Badge>
-              <Badge variant="secondary">
-                {PERSONAL_HARNESS_CATALOG[worker.harness].displayName}
-              </Badge>
-              <Badge variant="compactMuted">{formatSlotModelLabel(worker)}</Badge>
-              {worker.launchConfig?.effort ? (
-                <Badge variant="compactMuted">
-                  思考: {formatSlotEffortLabel(worker.launchConfig.effort)}
+        workers.map((worker) => {
+          const workerResponsibilities = localizeSlotResponsibilities(worker.responsibilities, t)
+          return (
+            <div key={worker.id} data-settings-row="" className="space-y-1 py-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-sm font-medium text-foreground">
+                  {localizeSlotName(worker.name, t)}
+                </span>
+                <Badge variant="compactSubtle">
+                  {t('settings.personalOrchestration.badges.frontlineWorker', 'Frontline Worker')}
                 </Badge>
-              ) : null}
+                <Badge variant="secondary">
+                  {PERSONAL_HARNESS_CATALOG[worker.harness].displayName}
+                </Badge>
+                <Badge variant="compactMuted">{formatSlotModelLabel(worker, undefined, t)}</Badge>
+                {worker.launchConfig?.effort ? (
+                  <Badge variant="compactMuted">
+                    {t('settings.personalOrchestration.badges.effort', 'Effort: {{effort}}', {
+                      effort: formatSlotEffortLabel(worker.launchConfig.effort, t)
+                    })}
+                  </Badge>
+                ) : null}
+              </div>
+              <p className="truncate text-xs text-muted-foreground">
+                {workerResponsibilities ||
+                  t(
+                    'settings.personalOrchestration.inherited.noResponsibilities',
+                    'No responsibilities specified'
+                  )}
+              </p>
             </div>
-            <p className="truncate text-xs text-muted-foreground">
-              {worker.responsibilities || '未填写工作职责'}
-            </p>
-          </div>
-        ))
+          )
+        })
       )}
     </SettingsGroup>
   )

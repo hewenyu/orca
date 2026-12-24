@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { useTranslate } from '@/i18n/use-translate'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SettingsRow, SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
 import type { PersonalRepoOrchestrationSnapshot } from '../../../../../preload/api/personal/personal-orchestration-bridge'
@@ -18,11 +19,6 @@ export type ProjectTargetOption = {
   path: string
   label: string
 }
-
-const MODE_OPTIONS: readonly { value: PersonalWorkMode; label: string }[] = [
-  { value: 'create', label: '创造模式' },
-  { value: 'dev', label: '开发模式' }
-]
 
 type ProjectModeStatusGroupProps = {
   lockedRepoPath?: string
@@ -55,22 +51,70 @@ export function ProjectModeStatusGroup({
   onCopyPrompt,
   onRefresh
 }: ProjectModeStatusGroupProps): React.JSX.Element {
+  const t = useTranslate()
   const activeRun = snapshot?.state.activeDevRun ?? null
+  const modeDisabled = !effectiveRepoPath || mutating
+  const modeOptions: { value: PersonalWorkMode; label: string; disabled: boolean }[] = [
+    {
+      value: 'create',
+      label: t('settings.personalOrchestration.modeStatus.createMode', 'Create Mode'),
+      disabled: modeDisabled
+    },
+    {
+      value: 'dev',
+      label: t('settings.personalOrchestration.modeStatus.devMode', 'Dev Mode'),
+      disabled: modeDisabled
+    }
+  ]
+  const workModeLabel = t(
+    'settings.personalOrchestration.modeStatus.workModeLabel',
+    'Current work mode'
+  )
+  const groupTitle = lockedRepoPath
+    ? t('settings.personalOrchestration.modeStatus.lockedTitle', 'Project Work Mode & Run Status')
+    : t('settings.personalOrchestration.modeStatus.title', 'Project Orchestration & Work Mode')
+  const overrideBadgeLabel = snapshot?.hasProjectOverride
+    ? t('settings.personalOrchestration.modeStatus.projectOverrideBadge', 'Project override')
+    : t('settings.personalOrchestration.modeStatus.inheritedBadge', 'Inherits global default')
+  const activeRunStatusText = !activeRun
+    ? null
+    : activeRun.inFlightWorkerDispatchIds.length > 0
+      ? t(
+          'settings.personalOrchestration.modeStatus.runningWorkers',
+          'Running: {{count}} frontline workers',
+          {
+            count: activeRun.inFlightWorkerDispatchIds.length,
+            defaultValue_one: 'Running: {{count}} frontline worker'
+          }
+        )
+      : activeRun.awaitingDictatorReview
+        ? t(
+            'settings.personalOrchestration.modeStatus.awaitingLeaderReview',
+            'Awaiting Leader review and next dispatch'
+          )
+        : t('settings.personalOrchestration.modeStatus.readyToDispatch', 'Ready to dispatch')
 
   return (
     <SettingsGroup
-      title={lockedRepoPath ? '项目工作模式与运行状态' : '项目编排与工作模式'}
-      description="创造模式用于发散讨论和调整团队职责；开发模式由 Leader 按职责派发任务并分批验收。运行中的一线员工不会被中断。"
+      title={groupTitle}
+      description={t(
+        'settings.personalOrchestration.modeStatus.description',
+        'Create Mode is for brainstorming and tuning team responsibilities; Dev Mode lets the Leader dispatch work and review deliverables in batches. Running frontline workers are never interrupted.'
+      )}
       action={
         snapshot ? (
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant={snapshot.hasProjectOverride ? 'secondary' : 'compactMuted'}>
-              {snapshot.hasProjectOverride ? '项目自定义配置' : '继承全局默认'}
+              {overrideBadgeLabel}
             </Badge>
             {snapshot.state.pendingHotReload ? (
               <Badge variant="compactWarning">
                 <Flame className="size-3" />
-                新配置待切换 (rev {snapshot.state.latestConfigRevision})
+                {t(
+                  'settings.personalOrchestration.modeStatus.pendingHotReload',
+                  'New config pending (rev {{revision}})',
+                  { revision: snapshot.state.latestConfigRevision }
+                )}
               </Badge>
             ) : null}
           </div>
@@ -79,8 +123,14 @@ export function ProjectModeStatusGroup({
     >
       {!lockedRepoPath ? (
         <SettingsRow
-          label="目标项目"
-          description="选择要查看或覆盖团队配置的本地项目仓库或文件夹。"
+          label={t(
+            'settings.personalOrchestration.modeStatus.targetProjectLabel',
+            'Target project'
+          )}
+          description={t(
+            'settings.personalOrchestration.modeStatus.targetProjectDesc',
+            'Select a local repository or folder to view or override its team config.'
+          )}
           control={
             <Select
               value={effectiveRepoPath}
@@ -88,7 +138,12 @@ export function ProjectModeStatusGroup({
               disabled={projectOptions.length === 0}
             >
               <SelectTrigger size="sm" className="w-60">
-                <SelectValue placeholder="请先添加本地项目" />
+                <SelectValue
+                  placeholder={t(
+                    'settings.personalOrchestration.modeStatus.targetProjectPlaceholder',
+                    'Add a local project first'
+                  )}
+                />
               </SelectTrigger>
               <SelectContent>
                 {projectOptions.map((option) => (
@@ -103,52 +158,49 @@ export function ProjectModeStatusGroup({
       ) : null}
 
       <SettingsRow
-        label="当前工作模式"
-        description="切换当前项目的协作节奏，不影响已在执行中的一线员工。"
+        label={workModeLabel}
+        description={t(
+          'settings.personalOrchestration.modeStatus.workModeDesc',
+          'Switch the collaboration cadence for this project without interrupting running frontline workers.'
+        )}
         control={
           <SettingsSegmentedControl
             size="sm"
-            ariaLabel="当前工作模式"
+            ariaLabel={workModeLabel}
             value={snapshot?.state.mode ?? 'create'}
             onChange={onModeChange}
-            options={MODE_OPTIONS.map((opt) => ({
-              ...opt,
-              disabled: !effectiveRepoPath || mutating
-            }))}
+            options={modeOptions}
           />
         }
       />
 
       <SettingsRow
-        label="开发 Run 与 Leader 上下文"
-        description="新建 Leader 对话会自动注入当前团队职责清单；如需手动粘贴也可直接复制。"
+        label={t(
+          'settings.personalOrchestration.modeStatus.devRunLabel',
+          'Dev Run & Leader context'
+        )}
+        description={t(
+          'settings.personalOrchestration.modeStatus.devRunDesc',
+          'New Leader chats inject the current team responsibilities automatically; copy it here if you need to paste it manually.'
+        )}
         control={
           <div className="flex flex-wrap items-center gap-1.5">
-            {activeRun ? (
-              <Button
-                type="button"
-                size="toolbar"
-                variant="outline"
-                disabled={mutating}
-                onClick={onFinishDevRun}
-              >
-                <Square className="size-3.5" />
-                结束 Run
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                size="toolbar"
-                variant="outline"
-                disabled={
-                  !effectiveRepoPath || mutating || !snapshot || snapshot.rosterIssues.length > 0
-                }
-                onClick={onStartDevRun}
-              >
-                <Play className="size-3.5" />
-                启动开发 Run
-              </Button>
-            )}
+            <Button
+              type="button"
+              size="toolbar"
+              variant="outline"
+              disabled={
+                activeRun
+                  ? mutating
+                  : !effectiveRepoPath || mutating || !snapshot || snapshot.rosterIssues.length > 0
+              }
+              onClick={activeRun ? onFinishDevRun : onStartDevRun}
+            >
+              {activeRun ? <Square className="size-3.5" /> : <Play className="size-3.5" />}
+              {activeRun
+                ? t('settings.personalOrchestration.modeStatus.endRunButton', 'End Run')
+                : t('settings.personalOrchestration.modeStatus.startRunButton', 'Start Dev Run')}
+            </Button>
             <Button
               type="button"
               size="toolbar"
@@ -157,7 +209,10 @@ export function ProjectModeStatusGroup({
               onClick={onCopyPrompt}
             >
               <Copy className="size-3.5" />
-              复制 Leader 上下文
+              {t(
+                'settings.personalOrchestration.modeStatus.copyLeaderContextButton',
+                'Copy Leader Context'
+              )}
             </Button>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -166,14 +221,17 @@ export function ProjectModeStatusGroup({
                   size="icon-toolbar"
                   variant="ghost"
                   disabled={!effectiveRepoPath || loading}
-                  aria-label="刷新项目编排状态"
+                  aria-label={t(
+                    'settings.personalOrchestration.modeStatus.refreshAriaLabel',
+                    'Refresh project orchestration status'
+                  )}
                   onClick={onRefresh}
                 >
                   <RefreshCw className="size-3.5" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={4}>
-                刷新状态
+                {t('settings.personalOrchestration.modeStatus.refreshTooltip', 'Refresh status')}
               </TooltipContent>
             </Tooltip>
           </div>
@@ -183,17 +241,21 @@ export function ProjectModeStatusGroup({
       {activeRun ? (
         <div data-settings-row="" className="space-y-1.5 py-3">
           <div className="flex flex-wrap items-center gap-2 text-xs text-foreground">
-            <span className="font-medium">当前 Run</span>
-            <code className="font-mono text-muted-foreground">{activeRun.runId}</code>
-            <Badge variant="compactMuted">rev {activeRun.appliedRevision}</Badge>
-            <Badge variant="compactMuted">步骤 {activeRun.currentStepIndex + 1}</Badge>
-            <span className="text-muted-foreground">
-              {activeRun.inFlightWorkerDispatchIds.length > 0
-                ? `运行中：${activeRun.inFlightWorkerDispatchIds.length} 位一线员工`
-                : activeRun.awaitingDictatorReview
-                  ? '等待 Leader 验收并派发下一批'
-                  : '待派发'}
+            <span className="font-medium">
+              {t('settings.personalOrchestration.modeStatus.currentRunLabel', 'Current Run')}
             </span>
+            <code className="font-mono text-muted-foreground">{activeRun.runId}</code>
+            <Badge variant="compactMuted">
+              {t('settings.personalOrchestration.modeStatus.revisionBadge', 'rev {{revision}}', {
+                revision: activeRun.appliedRevision
+              })}
+            </Badge>
+            <Badge variant="compactMuted">
+              {t('settings.personalOrchestration.modeStatus.stepBadge', 'Step {{step}}', {
+                step: activeRun.currentStepIndex + 1
+              })}
+            </Badge>
+            <span className="text-muted-foreground">{activeRunStatusText}</span>
           </div>
           {activeRun.inFlightWorkerDispatchIds.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5">
@@ -216,7 +278,11 @@ export function ProjectModeStatusGroup({
       {snapshot?.parseError ? (
         <div data-settings-row="" className="py-2.5">
           <p className="text-xs text-destructive">
-            解析 <code>.orca/orchestration.json</code> 失败：{snapshot.parseError}
+            {t(
+              'settings.personalOrchestration.modeStatus.parseConfigError',
+              'Failed to parse .orca/orchestration.json: {{error}}',
+              { error: snapshot.parseError }
+            )}
           </p>
         </div>
       ) : null}

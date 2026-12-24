@@ -63,7 +63,10 @@ export function getProjectSubPageTitle(subpage: ProjectSettingsSubpage, t: Trans
     case 'general':
       return t('settings.project.hub.general', 'General')
     case 'orchestration':
-      return t('settings.project.hub.orchestration', '团队编排（Leader 与一线员工）')
+      return t(
+        'settings.project.hub.orchestration',
+        'Team Orchestration (Leader & Frontline Workers)'
+      )
     case 'members':
       return t('settings.project.hub.members', 'Repositories & folders')
     case 'secrets':
@@ -147,16 +150,19 @@ export function ProjectSettingsHub({
                   'settings.project.hub.generalDesc',
                   'Display name, icon, Jira project, and sidebar visibility'
                 )
-              : 'Display name, icon, and sidebar visibility'
+              : t(
+                  'settings.project.hub.generalDescLocal',
+                  'Display name, icon, and sidebar visibility'
+                )
           }
           onClick={() => onOpenSubpage('general')}
         />
         <SettingsNavigationRow
           icon={<Workflow className="size-4" />}
-          title={t('settings.project.hub.orchestration', '团队编排（Leader 与一线员工）')}
+          title={getProjectSubPageTitle('orchestration', t)}
           description={t(
             'settings.project.hub.orchestrationDesc',
-            '为此项目自定义 Leader 与一线员工，或继承全局默认团队'
+            'Customize the Leader and frontline workers for this project, or inherit the global default team'
           )}
           onClick={() => onOpenSubpage('orchestration')}
         />
@@ -235,7 +241,7 @@ export function ProjectSettingsHub({
         title={
           PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
             ? t('settings.project.hub.workspaceHostsGroup', 'Workspace & hosts')
-            : 'Workspace'
+            : t('settings.project.hub.workspaceGroup', 'Workspace')
         }
         description={
           PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
@@ -243,7 +249,10 @@ export function ProjectSettingsHub({
                 'settings.project.hub.workspaceHostsGroupDesc',
                 'Host-specific checkouts, worktree defaults, and local preferences.'
               )
-            : 'Worktree defaults and local preferences.'
+            : t(
+                'settings.project.hub.workspaceGroupDesc',
+                'Worktree defaults and local preferences.'
+              )
         }
       >
         <SettingsNavigationRow
@@ -268,11 +277,7 @@ export function ProjectSettingsHub({
         ) : null}
         <SettingsNavigationRow
           icon={<ShieldCheck className="size-4" />}
-          title={
-            PERSONAL_PHASE1_SURFACES.embeddedBrowser
-              ? t('settings.project.hub.agents', 'Agent trust & browser')
-              : t('settings.project.hub.agentTrust', 'Agent trust')
-          }
+          title={getProjectSubPageTitle('agents', t)}
           description={
             PERSONAL_PHASE1_SURFACES.embeddedBrowser
               ? t(

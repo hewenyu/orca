@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { PersonalRepoOrchestrationSnapshot } from '../../../../../preload/api/personal/personal-orchestration-bridge'
 import type { PersonalWorkMode } from '../../../../../shared/personal/personal-mode-state'
@@ -8,14 +9,16 @@ import { InheritedRosterSummary } from './InheritedRosterSummary'
 import { ProjectModeStatusGroup, type ProjectTargetOption } from './ProjectModeStatusGroup'
 import { ProjectOverrideRosterSection } from './ProjectOverrideRosterSection'
 
+type PersonalApi = NonNullable<Window['api']['personal']>
+
 type PersonalModeControlPanelProps = {
-  /** Locks the panel to a specific project/repo path (used inside Project Settings). */
   lockedRepoPath?: string
 }
 
 export function PersonalModeControlPanel({
   lockedRepoPath
 }: PersonalModeControlPanelProps): React.JSX.Element {
+  const t = useTranslate()
   const repos = useAppStoreKey('repos')
   const folderWorkspaces = useAppStoreKey('folderWorkspaces')
   const personalAgentSlots = useAppStoreKey('settings', (state) => state?.personalAgentSlots)
@@ -125,114 +128,121 @@ export function PersonalModeControlPanel({
     })
   }, [effectiveRepoPath, loadSnapshot])
 
-  const runMutation = async (
-    targetRepoPath: string,
-    task: () => Promise<PersonalRepoOrchestrationSnapshot>,
+  const runMutation = (
+    task: (api: PersonalApi, repoPath: string) => Promise<PersonalRepoOrchestrationSnapshot>,
     onSuccess: (next: PersonalRepoOrchestrationSnapshot) => void
-  ): Promise<void> => {
+  ): void => {
+    const targetRepoPath = loadedRegisteredRepoPath
+    const api = window.api?.personal
+    if (!targetRepoPath || !api) {
+      return
+    }
     const seq = ++loadSeqRef.current
     setMutating(true)
-    try {
-      const next = await task()
-      if (seq !== loadSeqRef.current || activeRequestRepoRef.current !== targetRepoPath) {
-        return
-      }
-      applySnapshot(targetRepoPath, next)
-      onSuccess(next)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err))
-    } finally {
-      setMutating(false)
-    }
+    void task(api, targetRepoPath)
+      .then((next) => {
+        if (seq !== loadSeqRef.current || activeRequestRepoRef.current !== targetRepoPath) {
+          return
+        }
+        applySnapshot(targetRepoPath, next)
+        onSuccess(next)
+      })
+      .catch((err) => {
+        toast.error(err instanceof Error ? err.message : String(err))
+      })
+      .finally(() => {
+        setMutating(false)
+      })
   }
 
   const handleModeChange = (mode: PersonalWorkMode): void => {
-    const targetRepoPath = loadedRegisteredRepoPath
-    if (!targetRepoPath || !window.api?.personal) {
-      return
-    }
-    void runMutation(
-      targetRepoPath,
-      () => window.api.personal.setMode({ repoPath: targetRepoPath, mode }),
+    runMutation(
+      (api, repoPath) => api.setMode({ repoPath, mode }),
       () =>
         toast.success(
-          mode === 'create' ? '已切换至创造模式（Create Mode）' : '已切换至开发模式（Dev Mode）'
+          mode === 'create'
+            ? t(
+                'settings.personalOrchestration.toasts.switchedToCreateMode',
+                'Switched to Create Mode'
+              )
+            : t('settings.personalOrchestration.toasts.switchedToDevMode', 'Switched to Dev Mode')
         )
     )
   }
 
   const handleCustomizeProject = (): void => {
-    const targetRepoPath = loadedRegisteredRepoPath
-    if (!targetRepoPath || !window.api?.personal) {
-      return
-    }
-    void runMutation(
-      targetRepoPath,
-      () => window.api.personal.initRepoConfig({ repoPath: targetRepoPath }),
-      () => toast.success('已为此项目创建自定义团队配置（.orca/orchestration.json）')
+    runMutation(
+      (api, repoPath) => api.initRepoConfig({ repoPath }),
+      () =>
+        toast.success(
+          t(
+            'settings.personalOrchestration.toasts.createdProjectConfig',
+            'Created custom project team config (.orca/orchestration.json)'
+          )
+        )
     )
   }
 
   const handleSaveProjectSlots = (nextSlots: NormalizedAgentSlot[]): void => {
-    const targetRepoPath = loadedRegisteredRepoPath
-    if (!targetRepoPath || !snapshot || !window.api?.personal) {
+    if (!snapshot) {
       return
     }
-    void runMutation(
-      targetRepoPath,
-      () =>
-        window.api.personal.saveRepoSlots({
-          repoPath: targetRepoPath,
-          slots: nextSlots,
-          ...(snapshot.config?.workflow ? { workflow: snapshot.config.workflow } : {})
-        }),
+    const workflow = snapshot.config?.workflow
+    runMutation(
+      (api, repoPath) =>
+        api.saveRepoSlots({ repoPath, slots: nextSlots, ...(workflow ? { workflow } : {}) }),
       (next) => {
+        const revision = next.config?.revision ?? 0
         toast.success(
           next.state.pendingHotReload
-            ? `已保存项目团队配置 rev ${next.config?.revision}（运行中的一线员工不会中断，当前批次完成后自动生效）`
-            : `已保存项目团队配置（rev ${next.config?.revision}）`
+            ? t(
+                'settings.personalOrchestration.toasts.savedProjectConfigPendingReload',
+                'Saved project team config rev {{revision}} (running frontline workers will not be interrupted; changes apply after the current batch finishes)',
+                { revision }
+              )
+            : t(
+                'settings.personalOrchestration.toasts.savedProjectConfig',
+                'Saved project team config (rev {{revision}})',
+                { revision }
+              )
         )
       }
     )
   }
 
   const handleResetToGlobal = (): void => {
-    const targetRepoPath = loadedRegisteredRepoPath
-    if (!targetRepoPath || !window.api?.personal) {
-      return
-    }
-    void runMutation(
-      targetRepoPath,
-      () => window.api.personal.resetRepoConfig({ repoPath: targetRepoPath }),
-      () => toast.success('已移除项目自定义配置，恢复继承全局默认团队')
+    runMutation(
+      (api, repoPath) => api.resetRepoConfig({ repoPath }),
+      () =>
+        toast.success(
+          t(
+            'settings.personalOrchestration.toasts.resetToGlobal',
+            'Removed project override and restored global default team'
+          )
+        )
     )
   }
 
   const handleStartDevRun = (): void => {
-    const targetRepoPath = loadedRegisteredRepoPath
-    if (!targetRepoPath || !window.api?.personal) {
-      return
-    }
-    void runMutation(
-      targetRepoPath,
+    runMutation(
+      (api, repoPath) => api.startDevRun({ repoPath, runId: `dev_${Date.now()}` }),
       () =>
-        window.api.personal.startDevRun({
-          repoPath: targetRepoPath,
-          runId: `dev_${Date.now()}`
-        }),
-      () => toast.success('已启动开发模式 Run（由 Leader 统筹派活与验收）')
+        toast.success(
+          t(
+            'settings.personalOrchestration.toasts.startedDevRun',
+            'Started Dev Mode Run (coordinated and reviewed by the Leader)'
+          )
+        )
     )
   }
 
   const handleFinishDevRun = (): void => {
-    const targetRepoPath = loadedRegisteredRepoPath
-    if (!targetRepoPath || !window.api?.personal) {
-      return
-    }
-    void runMutation(
-      targetRepoPath,
-      () => window.api.personal.finishDevRun({ repoPath: targetRepoPath }),
-      () => toast.success('已结束当前开发模式 Run')
+    runMutation(
+      (api, repoPath) => api.finishDevRun({ repoPath }),
+      () =>
+        toast.success(
+          t('settings.personalOrchestration.toasts.finishedDevRun', 'Ended current Dev Mode Run')
+        )
     )
   }
 
@@ -243,7 +253,14 @@ export function PersonalModeControlPanel({
     }
     void navigator.clipboard
       .writeText(prompt)
-      .then(() => toast.success('已复制 Leader 上下文（打开 Leader 对话时也会自动注入）'))
+      .then(() =>
+        toast.success(
+          t(
+            'settings.personalOrchestration.toasts.copiedLeaderPrompt',
+            'Copied Leader context (also injected automatically when opening a Leader chat)'
+          )
+        )
+      )
   }
 
   return (

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Crown } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
+import { useTranslate } from '@/i18n/use-translate'
 import { preloadHostModelCatalogSnapshots } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import {
@@ -17,6 +18,7 @@ import {
   type NormalizedAgentSlot,
   type PersonalHarnessId
 } from '../../../../../shared/personal/agent-slots'
+import { localizeSlotName } from './slot-display-i18n'
 import { formatSlotEffortLabel } from './slot-effort-picker'
 import { formatSlotModelLabel } from './slot-model-picker'
 import {
@@ -55,11 +57,12 @@ export function OrchestrationRosterEditor({
   slots,
   onChange,
   disabled = false,
-  leaderTitle = 'Leader（唯一）',
-  leaderDescription = '每个团队只能有 1 位 Leader，打开项目时默认以 Leader 作为入口，并自动获得全部一线员工的职责清单用于派活。',
-  workersTitle = '一线员工（可添加多个）',
-  workersDescription = '由 Leader 按职责拆单派发；点击“设为 Leader”会将该员工与当前 Leader 互换角色。'
+  leaderTitle,
+  leaderDescription,
+  workersTitle,
+  workersDescription
 }: OrchestrationRosterEditorProps): React.JSX.Element {
+  const t = useTranslate()
   const normalized = normalizeAgentSlots(slots)
   const leader = getLeaderSlot(normalized) ?? DEFAULT_AGENT_SLOTS[0]
   const workers = getWorkerSlots(normalized)
@@ -79,6 +82,24 @@ export function OrchestrationRosterEditor({
       cancelled = true
     }
   }, [])
+
+  const resolvedLeaderTitle =
+    leaderTitle ?? t('settings.personalOrchestration.roster.leaderTitle', 'Leader (Single)')
+  const resolvedLeaderDescription =
+    leaderDescription ??
+    t(
+      'settings.personalOrchestration.roster.leaderDescription',
+      'Each team has exactly one Leader. Opening a project defaults to the Leader as the entry point and automatically provides the full roster of frontline worker responsibilities for dispatching.'
+    )
+  const resolvedWorkersTitle =
+    workersTitle ??
+    t('settings.personalOrchestration.roster.workersTitle', 'Frontline Workers (Multiple Allowed)')
+  const resolvedWorkersDescription =
+    workersDescription ??
+    t(
+      'settings.personalOrchestration.roster.workersDescription',
+      'Dispatched by the Leader based on responsibilities. Clicking "Set as Leader" swaps this worker with the current Leader.'
+    )
 
   const handleUpdateSlot = (slot: NormalizedAgentSlot, patch: SlotFormPatch): void => {
     const candidate: AgentSlotInput = {
@@ -138,26 +159,34 @@ export function OrchestrationRosterEditor({
   }
 
   const leaderHarnessMeta = PERSONAL_HARNESS_CATALOG[leader.harness]
-  const leaderModelLabel = formatSlotModelLabel(leader)
+  const leaderModelLabel = formatSlotModelLabel(leader, undefined, t)
   const leaderEffort = leader.launchConfig?.effort
 
   return (
     <div className="space-y-6">
-      <SettingsGroup title={leaderTitle} description={leaderDescription}>
+      <SettingsGroup title={resolvedLeaderTitle} description={resolvedLeaderDescription}>
         <div
           data-settings-row=""
           className="flex flex-wrap items-center justify-between gap-2 py-3"
         >
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Crown className="size-4 shrink-0 text-foreground" aria-hidden="true" />
-            <span className="truncate text-sm font-medium text-foreground">{leader.name}</span>
+            <span className="truncate text-sm font-medium text-foreground">
+              {localizeSlotName(leader.name, t)}
+            </span>
             <Badge variant="secondary">{leaderHarnessMeta.displayName}</Badge>
             <Badge variant="compactMuted">{leaderModelLabel}</Badge>
             {leaderEffort ? (
-              <Badge variant="compactMuted">思考: {formatSlotEffortLabel(leaderEffort)}</Badge>
+              <Badge variant="compactMuted">
+                {t('settings.personalOrchestration.badges.effort', 'Effort: {{effort}}', {
+                  effort: formatSlotEffortLabel(leaderEffort, t)
+                })}
+              </Badge>
             ) : null}
           </div>
-          <Badge variant="compactOutline">Layer 1 唯一入口</Badge>
+          <Badge variant="compactOutline">
+            {t('settings.personalOrchestration.roster.layer1EntryBadge', 'Layer 1 Entry')}
+          </Badge>
         </div>
 
         <div data-settings-row="" className="py-3.5">
@@ -171,14 +200,24 @@ export function OrchestrationRosterEditor({
       </SettingsGroup>
 
       <SettingsGroup
-        title={workersTitle}
-        description={workersDescription}
-        action={<Badge variant="compactMuted">{workers.length} 位一线员工</Badge>}
+        title={resolvedWorkersTitle}
+        description={resolvedWorkersDescription}
+        action={
+          <Badge variant="compactMuted">
+            {t('settings.personalOrchestration.roster.workerCount', '{{count}} frontline workers', {
+              count: workers.length,
+              defaultValue_one: '{{count}} frontline worker'
+            })}
+          </Badge>
+        }
       >
         {workers.length === 0 ? (
           <div data-settings-row="" className="py-3">
             <p className="text-xs text-muted-foreground">
-              当前还没有配置一线员工。点击下方“添加一线员工”后，Leader 即可按职责派活。
+              {t(
+                'settings.personalOrchestration.roster.emptyWorkers',
+                'No frontline workers configured yet. Click "Add Frontline Worker" below so the Leader can dispatch tasks by responsibility.'
+              )}
             </p>
           </div>
         ) : (

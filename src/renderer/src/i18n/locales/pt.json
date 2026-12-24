@@ -1352,7 +1352,10 @@
       "enableOnAll": "Ativar em todos os computadores",
       "wslHostNotRunning": "Não está em execução. Inicie-o para alterar a busca de sessões.",
       "wslHostUnavailable": "Não disponível no momento.",
-      "computersConsent": "Cada computador indexa seus próprios chats de agentes. Dispositivos pareados autenticados podem receber resultados."
+      "computersConsent": "Cada computador indexa seus próprios chats de agentes. Dispositivos pareados autenticados podem receber resultados.",
+      "descriptionLocal": "Pesquise conversas e ações de agentes neste computador.",
+      "searchDescriptionLocal": "Ative a busca de sessões para este computador ou limpe os dados de busca.",
+      "computersConsentLocal": "Este computador indexa seus próprios chats de agentes localmente."
     },
     "dialog": {
       "select": "Selecionar",
@@ -2193,7 +2196,8 @@
       "notifications": "Notificações",
       "keyboardShortcuts": "Atalhos de teclado",
       "privacySecurity": "Privacidade e segurança",
-      "usageAccounts": "Uso e contas"
+      "usageAccounts": "Uso e contas",
+      "chat": "Chat"
     },
     "appearance": {
       "language": {
@@ -4442,7 +4446,16 @@
         "agentsDesc": "Política de confiança de pasta e perfil compartilhado do navegador",
         "sourceControlDesc": "Sincronização de fork, conta do GitHub e configurações de commit com IA",
         "memberCount_many": "{{count}} membros",
-        "secretCount_many": "{{count}} segredos"
+        "secretCount_many": "{{count}} segredos",
+        "contextGroupDescNoMcp": "Código, segredos e hooks de configuração fornecidos a espaços de trabalho, bots e sandboxes.",
+        "contextGroupDescLocal": "Código, segredos e hooks de configuração fornecidos a espaços de trabalho e sandboxes.",
+        "agentTrust": "Confiança de agentes",
+        "agentTrustDesc": "Política de confiança de pasta",
+        "orchestration": "Orquestração de equipe (Leader e Workers de linha de frente)",
+        "orchestrationDesc": "Personalize o Leader e os workers de linha de frente deste projeto, ou herde a equipe global padrão",
+        "generalDescLocal": "Nome de exibição, ícone e visibilidade na barra lateral",
+        "workspaceGroup": "Espaço de trabalho",
+        "workspaceGroupDesc": "Padrões de worktree e preferências locais."
       },
       "general": {
         "identityDesc": "Nome, ícone e padrões para todo o projeto."
@@ -4556,6 +4569,180 @@
     "openIn": {
       "labelRequired": "Informe um rótulo de menu para salvar este app.",
       "commandRequired": "Informe um comando de terminal para salvar este app."
+    },
+    "floatingWorkspace": {
+      "descriptionLocal": "Abas globais de terminal e Markdown."
+    },
+    "personalOrchestration": {
+      "defaults": {
+        "projectLeaderName": "Leader de projeto",
+        "fullStackWorkerName": "Desenvolvedor Full-Stack",
+        "codeAuditWorkerName": "Auditor de código",
+        "generalWorkerName": "Worker geral de linha de frente",
+        "fullStackLeaderName": "Leader Full-Stack",
+        "auditLeaderName": "Leader de auditoria",
+        "projectLeaderResponsibilities": "Único Leader de Layer 1 e ponto de contato principal do projeto: esclarecer requisitos com o usuário, dividir tarefas, distribuir trabalho aos workers de linha de frente via orquestração do Sunshine conforme capacidade e responsabilidade, acompanhar o progresso e revisar entregas.",
+        "fullStackWorkerResponsibilities": "Desenvolvedor de linha de frente de Layer 2: cuida da implementação de recursos, refatoração de código, correção de bugs e verificações locais necessárias.",
+        "codeAuditWorkerResponsibilities": "Auditor de linha de frente de Layer 2: executa auditorias críticas somente leitura, reproduz bugs em casos extremos, verifica invariantes e avalia riscos de regressão.",
+        "generalWorkerResponsibilities": "Worker de linha de frente de Layer 2: realiza levantamento de requisitos, desenho de soluções e execução entre módulos conforme distribuído pelo Leader.",
+        "fullStackLeaderResponsibilities": "Único Leader de Layer 1 (liderança Full-Stack): esclarecer requisitos com o usuário, dividir tarefas, distribuir trabalho aos workers de linha de frente via orquestração do Sunshine conforme capacidade e responsabilidade, acompanhar o progresso e revisar entregas.",
+        "auditLeaderResponsibilities": "Único Leader de Layer 1 (liderança de qualidade): esclarecer requisitos com o usuário, dividir tarefas e coordenar os workers de linha de frente em qualidade de casos extremos, reprodução de bugs e aprovação de entregas."
+      },
+      "badges": {
+        "leader": "Leader",
+        "frontlineWorker": "Worker de linha de frente",
+        "effort": "Esforço: {{effort}}"
+      },
+      "globalTeam": {
+        "title": "Equipe global padrão (Leader e Workers de linha de frente)",
+        "description": "Qualquer projeto sem seu próprio .orca/orchestration.json herda automaticamente esta equipe global padrão. Ao abrir um projeto, o Leader é o ponto de entrada e as responsabilidades dos workers de linha de frente são injetadas automaticamente."
+      },
+      "roster": {
+        "leaderTitle": "Leader (Único)",
+        "leaderDescription": "Cada equipe tem exatamente um Leader. Ao abrir um projeto, o Leader é usado por padrão como ponto de entrada e recebe automaticamente a lista completa de responsabilidades dos workers de linha de frente para distribuição de tarefas.",
+        "workersTitle": "Workers de linha de frente (Múltiplos permitidos)",
+        "workersDescription": "Acionados pelo Leader com base em suas responsabilidades. Clicar em \"Definir como Leader\" troca este worker pelo Leader atual.",
+        "layer1EntryBadge": "Entrada Layer 1",
+        "workerCount_one": "{{count}} worker de linha de frente",
+        "workerCount_many": "{{count}} workers de linha de frente",
+        "workerCount_other": "{{count}} workers de linha de frente",
+        "emptyWorkers": "Nenhum worker de linha de frente configurado ainda. Clique em \"Adicionar worker de linha de frente\" abaixo para que o Leader possa distribuir tarefas por responsabilidade."
+      },
+      "workerRow": {
+        "noResponsibilities": "Nenhuma responsabilidade definida. Adicione detalhes para que o Leader distribua o trabalho com precisão.",
+        "setAsLeader": "Definir como Leader",
+        "collapse": "Recolher",
+        "edit": "Editar",
+        "deleteAriaLabel": "Remover worker de linha de frente {{name}}",
+        "deleteTooltip": "Remover worker de linha de frente"
+      },
+      "inherited": {
+        "title": "Equipe ativa (herdando o padrão global)",
+        "description": "Este projeto ainda não possui seu próprio .orca/orchestration.json e atualmente herda a equipe global padrão.",
+        "customizeButton": "Personalizar equipe para o projeto",
+        "noResponsibilities": "Nenhuma responsabilidade especificada",
+        "emptyWorkers": "Ainda não há workers de linha de frente configurados na equipe global padrão. Adicione-os nas configurações globais ou personalize a equipe para este projeto."
+      },
+      "projectOverride": {
+        "title": "Equipe personalizada do projeto",
+        "revision": "rev {{revision}}",
+        "description": "Salvo em {{path}}. Sobrescreve apenas este projeto e não afeta a equipe global padrão.",
+        "resetButton": "Restaurar padrão global",
+        "viewConfigLabel": "Ver .orca/orchestration.json",
+        "viewConfigDesc": "Pré-visualização somente leitura do arquivo de configuração"
+      },
+      "slotForm": {
+        "roleNameLabel": "Nome da função",
+        "harnessLabel": "Harness",
+        "modelLabel": "Modelo (opcional)",
+        "effortLabel": "Esforço de raciocínio (opcional)",
+        "extraArgsLabel": "Argumentos extras de inicialização (opcional)",
+        "extraArgsPlaceholder": "Separados por espaço, ex.: --verbose",
+        "responsibilitiesLabel": "Responsabilidades e escopo",
+        "leaderNamePlaceholder": "ex.: Leader de projeto",
+        "workerNamePlaceholder": "ex.: Desenvolvedor Full-Stack",
+        "leaderResponsibilitiesPlaceholder": "Descreva como o Leader esclarece requisitos, divide tarefas, distribui trabalho aos workers de linha de frente e aprova entregas…",
+        "workerResponsibilitiesPlaceholder": "Descreva a especialidade e o escopo de entrega deste worker de linha de frente (ex.: implementação frontend, auditoria de código somente leitura)…"
+      },
+      "addWorker": {
+        "defaultName": "Worker de linha de frente ({{harness}})",
+        "heading": "Adicionar worker de linha de frente",
+        "namePlaceholder": "ex.: Desenvolvedor Frontend / Auditor de código",
+        "responsibilitiesPlaceholder": "Descreva as áreas ou entregas em que este worker de linha de frente se especializa…",
+        "cancel": "Cancelar",
+        "confirm": "Adicionar worker",
+        "collapsedHint": "Adicione quantos workers de linha de frente forem necessários; o Leader distribui as tarefas conforme suas responsabilidades.",
+        "openButton": "Adicionar worker de linha de frente"
+      },
+      "toasts": {
+        "switchedToCreateMode": "Alternado para o Modo Criação",
+        "switchedToDevMode": "Alternado para o Modo Dev",
+        "createdProjectConfig": "Configuração personalizada da equipe do projeto criada (.orca/orchestration.json)",
+        "savedProjectConfigPendingReload": "Configuração da equipe do projeto salva rev {{revision}} (os workers de linha de frente em execução não serão interrompidos; as alterações serão aplicadas após o lote atual)",
+        "savedProjectConfig": "Configuração da equipe do projeto salva (rev {{revision}})",
+        "resetToGlobal": "Sobrescrita do projeto removida e equipe global padrão restaurada",
+        "startedDevRun": "Run no Modo Dev iniciado (coordenado e revisado pelo Leader)",
+        "finishedDevRun": "Run no Modo Dev atual encerrado",
+        "copiedLeaderPrompt": "Contexto do Leader copiado (também injetado automaticamente ao abrir um chat do Leader)"
+      },
+      "modeStatus": {
+        "createMode": "Modo Criação",
+        "devMode": "Modo Dev",
+        "lockedTitle": "Modo de trabalho do projeto e status do Run",
+        "title": "Orquestração do projeto e modo de trabalho",
+        "description": "O Modo Criação serve para explorar ideias e ajustar as responsabilidades da equipe; o Modo Dev permite que o Leader distribua tarefas e revise entregas em lotes. Workers de linha de frente em execução nunca são interrompidos.",
+        "projectOverrideBadge": "Sobrescrita do projeto",
+        "inheritedBadge": "Herda o padrão global",
+        "pendingHotReload": "Nova configuração pendente (rev {{revision}})",
+        "targetProjectLabel": "Projeto de destino",
+        "targetProjectDesc": "Selecione um repositório ou pasta local para visualizar ou sobrescrever sua configuração de equipe.",
+        "targetProjectPlaceholder": "Adicione primeiro um projeto local",
+        "workModeLabel": "Modo de trabalho atual",
+        "workModeDesc": "Altere a cadência de colaboração deste projeto sem interromper os workers de linha de frente em execução.",
+        "devRunLabel": "Run de Dev e contexto do Leader",
+        "devRunDesc": "Novos chats do Leader injetam automaticamente as responsabilidades atuais da equipe; copie aqui se precisar colar manualmente.",
+        "endRunButton": "Encerrar Run",
+        "startRunButton": "Iniciar Run de Dev",
+        "copyLeaderContextButton": "Copiar contexto do Leader",
+        "refreshAriaLabel": "Atualizar status de orquestração do projeto",
+        "refreshTooltip": "Atualizar status",
+        "currentRunLabel": "Run atual",
+        "revisionBadge": "rev {{revision}}",
+        "stepBadge": "Etapa {{step}}",
+        "runningWorkers_one": "Em execução: {{count}} worker de linha de frente",
+        "runningWorkers_many": "Em execução: {{count}} workers de linha de frente",
+        "runningWorkers_other": "Em execução: {{count}} workers de linha de frente",
+        "awaitingLeaderReview": "Aguardando revisão do Leader e próxima distribuição",
+        "readyToDispatch": "Pronto para distribuir",
+        "parseConfigError": "Falha ao analisar .orca/orchestration.json: {{error}}"
+      },
+      "effort": {
+        "followDefault": "Seguir esforço padrão",
+        "levels": {
+          "none": "Nenhum",
+          "off": "Desativado",
+          "minimal": "Mínimo",
+          "low": "Baixo",
+          "medium": "Médio",
+          "high": "Alto",
+          "xhigh": "Muito alto",
+          "max": "Máximo",
+          "ultra": "Ultra",
+          "persistent": "Persistente"
+        },
+        "currentDefault": "Padrão atual: {{effort}}",
+        "useModelDefault": "Usar o esforço de raciocínio padrão do modelo",
+        "loading": "Carregando níveis de esforço de raciocínio disponíveis…",
+        "refreshing": "Atualizando níveis de esforço de raciocínio disponíveis…",
+        "savedNotInList": "Salvo atualmente (não está na lista atual)",
+        "leveledHelper": "Este identificador de modelo já define o esforço de raciocínio.",
+        "unsupportedHelper": "Este modelo não oferece suporte ao ajuste de esforço de raciocínio.",
+        "clearButton": "Limpar"
+      },
+      "model": {
+        "followDefaultShort": "Seguir modelo padrão",
+        "followHarnessDefault": "Seguir modelo padrão do harness",
+        "tagDefault": "Padrão",
+        "tagLegacy": "Legado",
+        "loadingModels": "Carregando modelos disponíveis para {{harness}}…",
+        "refreshingModels": "Atualizando modelos disponíveis para {{harness}}…",
+        "cliMissing": "A CLI {{cli}} não foi encontrada. Instale-a e clique em atualizar para carregar os modelos disponíveis.",
+        "notSignedIn": "Não conectado ao {{harness}}. Entre e clique em atualizar para carregar os modelos disponíveis.",
+        "cliFailed": "Não foi possível executar {{cli}}. Verifique sua instalação ou a configuração do comando e atualize para tentar novamente.",
+        "noModelsFound": "Nenhum modelo disponível foi encontrado para {{harness}} ainda. Clique em atualizar para tentar novamente ou use o modelo padrão / personalizado.",
+        "loadingPreserved": "Carregando modelos disponíveis…",
+        "refreshingPreserved": "Atualizando modelos disponíveis…",
+        "savedNotInList": "Salvo atualmente (não está na lista atual)",
+        "currentDefault": "Padrão atual: {{model}}",
+        "useHarnessDefaultDesc": "Usar o modelo padrão do harness",
+        "legacyGroupLabel": "Modelos legados",
+        "customModelLabel": "Modelo personalizado…",
+        "customModelDesc": "Inserir manualmente qualquer identificador de modelo",
+        "refreshTooltip": "Atualizar lista de modelos",
+        "refreshingTooltip": "Atualizando lista de modelos…",
+        "customInputPlaceholder": "Digite o ID do modelo (deixe em branco para o padrão)",
+        "customInputAriaLabel": "Identificador de modelo personalizado"
+      }
     }
   },
   "auto": {
@@ -15738,7 +15925,8 @@
           "fee535205b": "Tarefas",
           "d599269755": "Ocultar da barra lateral",
           "artifacts": "Artefatos",
-          "skills": "Skills"
+          "skills": "Skills",
+          "searchWorktrees": "Pesquisar worktrees"
         },
         "AddRepoHostSelector": {
           "host": "Host",
@@ -17626,7 +17814,8 @@
           "remoteShareNotice": "Estas skills estão em {{host}}. Abra Skills nessa máquina para compartilhá-las.",
           "viewSwitch": "Mostrar",
           "searchLinks": "Buscar links",
-          "deleteSkills": "Excluir skills…"
+          "deleteSkills": "Excluir skills…",
+          "emptyCopyLocal": "As pastas de skills escaneadas estão vazias. Atualize após adicionar uma skill local."
         },
         "SkillFreshnessUpdateDialog": {
           "title": "Atualizar skills",
@@ -19184,7 +19373,8 @@
                       "42525ba8a4": "Traga seus repositórios principais para o Sunshine para começar o trabalho de agente sem precisar procurar pastas.",
                       "workOnTwoTasks": "Trabalhe em duas tarefas ao mesmo tempo",
                       "agentSkillsName": "Dê skills do Sunshine aos agentes",
-                      "agentSkillsDescription": "Instale as skills que os agentes usam para operar o navegador do Sunshine, controlar seu computador e coordenar tarefas com várias etapas."
+                      "agentSkillsDescription": "Instale as skills que os agentes usam para operar o navegador do Sunshine, controlar seu computador e coordenar tarefas com várias etapas.",
+                      "agentSkillsDescriptionLocal": "Instale as skills que os agentes usam para coordenar tarefas com várias etapas."
                     }
                   }
                 }
@@ -26243,7 +26433,8 @@
         "signsInCodexAccount": "Faz login nesta conta do Codex",
         "runsCommand": "Executa {{command}} em um terminal",
         "thenSlashCommand": "Entre e depois digite {{slashCommand}}.",
-        "signsInAgy": "Faz login do agy com o Google no seu navegador"
+        "signsInAgy": "Faz login do agy com o Google no seu navegador",
+        "antigravityLocalSteps": "O Antigravity não está conectado. Clique em Entrar ou execute `agy` em um terminal para fazer login."
       },
       "antigravityAuth": {
         "chipLabel": "O Antigravity entra com {{method}}. Alterar",
@@ -27969,6 +28160,9 @@
       },
       "plugins": {
         "localOnlyNotice": "Plugins instalados neste computador. {{host}} mantém seus próprios plugins."
+      },
+      "orchestration": {
+        "strictTwoLayerLocked": "Travado em 1 no Sunshine (Layer 1 Leader para Layer 2 Workers de linha de frente). Bloqueia apenas workers de Layer 3 no nível do Sunshine; cada harness ainda pode executar seus próprios subagentes internos."
       }
     },
     "jiraIssueAssigneeField": {
@@ -28410,6 +28604,9 @@
       "web": {
         "pairFromTerminal": "Para parear um telefone com este servidor, abra um terminal e execute `orca pair --mobile`."
       }
+    },
+    "worktreeJump": {
+      "descriptionLocal": "Pesquisar chats, terminais, espaços de trabalho, configurações e ações"
     }
   },
   "csv": {
@@ -28920,7 +29117,8 @@
       "addExpired": "Faça login novamente na conta expirada primeiro.",
       "addInstall": "Instale a CLI agy neste host para adicionar uma conta.",
       "addPlatform": "Use agy em um terminal para fazer login neste host.",
-      "addWsl": "Faça login com agy no seu terminal WSL para adicionar uma conta."
+      "addWsl": "Faça login com agy no seu terminal WSL para adicionar uma conta.",
+      "signInViaCliOnly": "O gerenciamento de contas de provedores de IA está desativado no Sunshine. Faça login diretamente usando a CLI agy."
     },
     "claude": {
       "added": "Conta adicionada. Selecione-a para usar no próximo Claude que iniciar.",
@@ -31656,7 +31854,11 @@
         "face": "Gerar uma imagem",
         "agent": "Gerar com {{agent}}",
         "setupAgents": "Configure o Codex, o Grok ou o Antigravity para gerar imagens.",
-        "signInForPicture": "Entre para gerar uma imagem"
+        "signInForPicture": "Entre para gerar uma imagem",
+        "signInViaCliOnly": "Entre diretamente na CLI do {{agent}} e tente novamente.",
+        "signInViaCliHint": "Entrar via CLI",
+        "signInAgentViaCli": "Entrar em {{agent}} via CLI",
+        "signInAnyViaCli": "Entre pela CLI do agente para gerar imagens."
       },
       "intake": {
         "tooBig": "Essa imagem tem mais de 10 MB.",
@@ -31837,7 +32039,8 @@
       "section": "Bots",
       "upNext_one": "{{count}} nova sugestão",
       "upNext_other": "{{count}} novas sugestões",
-      "upNext_many": "{{count}} novas sugestões"
+      "upNext_many": "{{count}} novas sugestões",
+      "sidebarSearchLabelNoBrowser": "Buscar bots e espaços de trabalho"
     },
     "templates": {
       "browse": "Ver modelos",

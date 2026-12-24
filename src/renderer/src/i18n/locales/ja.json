@@ -67,7 +67,8 @@
       "notifications": "通知",
       "keyboardShortcuts": "キーボードショートカット",
       "privacySecurity": "プライバシーとセキュリティ",
-      "usageAccounts": "使用状況とアカウント"
+      "usageAccounts": "使用状況とアカウント",
+      "chat": "チャット"
     },
     "chat": {
       "launch": {
@@ -2263,7 +2264,16 @@
         "worktreesDesc": "共有パス、スパースチェックアウトのプリセット、フォーマッタ",
         "hostsDesc": "ホストのセットアップとローカルランタイムの設定",
         "agentsDesc": "フォルダーの信頼ポリシーと共有ブラウザプロファイル",
-        "sourceControlDesc": "フォーク同期、GitHub アカウント、AI コミット設定"
+        "sourceControlDesc": "フォーク同期、GitHub アカウント、AI コミット設定",
+        "contextGroupDescNoMcp": "ワークスペース、ボット、サンドボックスに提供するコード、シークレット、セットアップフック。",
+        "contextGroupDescLocal": "ワークスペースとサンドボックスに提供するコード、シークレット、セットアップフック。",
+        "agentTrust": "Agent の信頼",
+        "agentTrustDesc": "フォルダーの信頼ポリシー",
+        "orchestration": "チームオーケストレーション（リーダーとフロントラインワーカー）",
+        "orchestrationDesc": "このプロジェクト用のリーダーとフロントラインワーカーをカスタマイズするか、グローバル既定チームを継承します",
+        "generalDescLocal": "表示名、アイコン、サイドバーの表示設定",
+        "workspaceGroup": "ワークスペース",
+        "workspaceGroupDesc": "ワークツリーの既定値とローカル設定。"
       },
       "general": {
         "identityDesc": "名前、アイコン、プロジェクト全体のデフォルト設定。"
@@ -2377,6 +2387,178 @@
     "openIn": {
       "labelRequired": "このアプリを保存するには、メニューのラベルを入力してください。",
       "commandRequired": "このアプリを保存するには、ターミナルコマンドを入力してください。"
+    },
+    "floatingWorkspace": {
+      "descriptionLocal": "グローバルなターミナルと Markdown のタブ。"
+    },
+    "personalOrchestration": {
+      "defaults": {
+        "projectLeaderName": "プロジェクトリーダー",
+        "fullStackWorkerName": "フルスタック開発者",
+        "codeAuditWorkerName": "コード監査担当",
+        "generalWorkerName": "汎用フロントラインワーカー",
+        "fullStackLeaderName": "フルスタックリーダー",
+        "auditLeaderName": "監査リーダー",
+        "projectLeaderResponsibilities": "プロジェクト唯一の Layer 1 リーダー兼メイン窓口として、ユーザーと要件をすり合わせ、タスクを分解し、能力と責務に応じて Sunshine オーケストレーションでフロントラインワーカーへ作業を振り分け、進捗管理と成果物のレビューを行います。",
+        "fullStackWorkerResponsibilities": "Layer 2 フロントライン開発者として、機能実装、コードのリファクタリング、不具合修正、および必要なローカル検証を担当します。",
+        "codeAuditWorkerResponsibilities": "Layer 2 フロントライン監査担当として、読み取り専用の敵対的監査、エッジケース不具合の再現、不変条件の検証、リグレッションリスクの評価を担当します。",
+        "generalWorkerResponsibilities": "Layer 2 フロントラインワーカーとして、リーダーからの指示に基づき要件調査、設計検討、モジュール横断の実行作業を担当します。",
+        "fullStackLeaderResponsibilities": "唯一の Layer 1 リーダー（フルスタックリード）として、ユーザーと要件をすり合わせ、タスクを分解し、能力と責務に応じて Sunshine オーケストレーションでフロントラインワーカーへ作業を振り分け、進捗管理と成果物のレビューを行います。",
+        "auditLeaderResponsibilities": "唯一の Layer 1 リーダー（品質リード）として、ユーザーと要件をすり合わせ、タスクを分解し、エッジケースの品質検証、不具合再現、成果物の受け入れにおいてフロントラインワーカーを統括します。"
+      },
+      "badges": {
+        "leader": "リーダー",
+        "frontlineWorker": "フロントラインワーカー",
+        "effort": "推論レベル: {{effort}}"
+      },
+      "globalTeam": {
+        "title": "グローバル既定チーム（リーダーとフロントラインワーカー）",
+        "description": "独自の .orca/orchestration.json を持たないプロジェクトは、このグローバル既定チームを自動的に継承します。プロジェクトを開くとリーダーが入口として起動し、フロントラインワーカーの責務が自動的に注入されます。"
+      },
+      "roster": {
+        "leaderTitle": "リーダー（1 名のみ）",
+        "leaderDescription": "各チームには必ず 1 名のリーダーを配置します。プロジェクトを開くと既定でリーダーが入口となり、振り分け用にフロントラインワーカー全員の責務一覧が自動で提供されます。",
+        "workersTitle": "フロントラインワーカー（複数可）",
+        "workersDescription": "責務に応じてリーダーから作業が振り分けられます。「リーダーに設定」をクリックすると、現在のリーダーと役割を入れ替えます。",
+        "layer1EntryBadge": "Layer 1 入口",
+        "workerCount_one": "フロントラインワーカー {{count}} 名",
+        "workerCount_other": "フロントラインワーカー {{count}} 名",
+        "emptyWorkers": "フロントラインワーカーはまだ設定されていません。下の「フロントラインワーカーを追加」をクリックすると、リーダーが責務ごとにタスクを振り分けられるようになります。"
+      },
+      "workerRow": {
+        "noResponsibilities": "責務が未設定です。リーダーが正確に作業を振り分けられるよう詳細を記入してください。",
+        "setAsLeader": "リーダーに設定",
+        "collapse": "折りたたむ",
+        "edit": "編集",
+        "deleteAriaLabel": "フロントラインワーカー {{name}} を削除",
+        "deleteTooltip": "フロントラインワーカーを削除"
+      },
+      "inherited": {
+        "title": "有効なチーム（グローバル既定を継承中）",
+        "description": "このプロジェクトにはまだ独自の .orca/orchestration.json がなく、現在はグローバル既定チームを継承しています。",
+        "customizeButton": "このプロジェクト用にチームをカスタマイズ",
+        "noResponsibilities": "責務の指定なし",
+        "emptyWorkers": "グローバル既定チームにフロントラインワーカーがまだ設定されていません。グローバル設定で追加するか、このプロジェクト用にチームをカスタマイズしてください。"
+      },
+      "projectOverride": {
+        "title": "カスタムプロジェクトチーム",
+        "revision": "rev {{revision}}",
+        "description": "{{path}} に保存されます。このプロジェクトのみを上書きし、グローバル既定チームには影響しません。",
+        "resetButton": "グローバル既定に戻す",
+        "viewConfigLabel": ".orca/orchestration.json を表示",
+        "viewConfigDesc": "設定ファイルの読み取り専用プレビュー"
+      },
+      "slotForm": {
+        "roleNameLabel": "役割名",
+        "harnessLabel": "ハーネス",
+        "modelLabel": "モデル（任意）",
+        "effortLabel": "推論レベル（任意）",
+        "extraArgsLabel": "追加の起動引数（任意）",
+        "extraArgsPlaceholder": "スペース区切り（例: --verbose）",
+        "responsibilitiesLabel": "責務と担当範囲",
+        "leaderNamePlaceholder": "例: プロジェクトリーダー",
+        "workerNamePlaceholder": "例: フルスタック開発者",
+        "leaderResponsibilitiesPlaceholder": "リーダーがどのように要件を明確化し、タスクを分解してフロントラインワーカーへ振り分け、成果物を受け入れるかを記述してください…",
+        "workerResponsibilitiesPlaceholder": "このフロントラインワーカーの専門領域と担当範囲を記述してください（例: フロントエンド実装、読み取り専用コード監査）…"
+      },
+      "addWorker": {
+        "defaultName": "{{harness}} フロントラインワーカー",
+        "heading": "フロントラインワーカーを追加",
+        "namePlaceholder": "例: フロントエンド開発者 / コード監査担当",
+        "responsibilitiesPlaceholder": "このフロントラインワーカーが得意とする領域や成果物を記述してください…",
+        "cancel": "キャンセル",
+        "confirm": "ワーカーを追加",
+        "collapsedHint": "必要な数だけフロントラインワーカーを追加できます。リーダーが責務に応じてタスクを振り分けます。",
+        "openButton": "フロントラインワーカーを追加"
+      },
+      "toasts": {
+        "switchedToCreateMode": "作成モードに切り替えました",
+        "switchedToDevMode": "開発モードに切り替えました",
+        "createdProjectConfig": "カスタムプロジェクトチーム設定（.orca/orchestration.json）を作成しました",
+        "savedProjectConfigPendingReload": "プロジェクトチーム設定 rev {{revision}} を保存しました（実行中のフロントラインワーカーは中断されず、現在のバッチ完了後に反映されます）",
+        "savedProjectConfig": "プロジェクトチーム設定を保存しました（rev {{revision}}）",
+        "resetToGlobal": "プロジェクトの上書き設定を削除し、グローバル既定チームに戻しました",
+        "startedDevRun": "開発モードの Run を開始しました（リーダーが進行管理とレビューを行います）",
+        "finishedDevRun": "現在の開発モード Run を終了しました",
+        "copiedLeaderPrompt": "リーダーコンテキストをコピーしました（リーダーチャット開始時にも自動注入されます）"
+      },
+      "modeStatus": {
+        "createMode": "作成モード",
+        "devMode": "開発モード",
+        "lockedTitle": "プロジェクト作業モードと Run 状態",
+        "title": "プロジェクトオーケストレーションと作業モード",
+        "description": "作成モードはアイデア出しやチーム責務の調整向け、開発モードはリーダーがバッチ単位で作業を振り分け成果物をレビューするためのモードです。実行中のフロントラインワーカーは中断されません。",
+        "projectOverrideBadge": "プロジェクト独自設定",
+        "inheritedBadge": "グローバル既定を継承",
+        "pendingHotReload": "新しい設定を待機中（rev {{revision}}）",
+        "targetProjectLabel": "対象プロジェクト",
+        "targetProjectDesc": "チーム設定を表示または上書きするローカルリポジトリやフォルダーを選択します。",
+        "targetProjectPlaceholder": "先にローカルプロジェクトを追加してください",
+        "workModeLabel": "現在の作業モード",
+        "workModeDesc": "実行中のフロントラインワーカーを中断せずに、このプロジェクトの協業ペースを切り替えます。",
+        "devRunLabel": "開発 Run とリーダーコンテキスト",
+        "devRunDesc": "新しいリーダーチャットには現在のチーム責務が自動注入されます。手動で貼り付けたい場合はここからコピーしてください。",
+        "endRunButton": "Run を終了",
+        "startRunButton": "開発 Run を開始",
+        "copyLeaderContextButton": "リーダーコンテキストをコピー",
+        "refreshAriaLabel": "プロジェクトオーケストレーション状態を更新",
+        "refreshTooltip": "状態を更新",
+        "currentRunLabel": "現在の Run",
+        "revisionBadge": "rev {{revision}}",
+        "stepBadge": "ステップ {{step}}",
+        "runningWorkers_one": "実行中: フロントラインワーカー {{count}} 名",
+        "runningWorkers_other": "実行中: フロントラインワーカー {{count}} 名",
+        "awaitingLeaderReview": "リーダーのレビューと次の振り分けを待機中",
+        "readyToDispatch": "振り分け可能",
+        "parseConfigError": ".orca/orchestration.json の解析に失敗しました: {{error}}"
+      },
+      "effort": {
+        "followDefault": "既定の推論レベルに従う",
+        "levels": {
+          "none": "なし",
+          "off": "オフ",
+          "minimal": "最小",
+          "low": "低",
+          "medium": "中",
+          "high": "高",
+          "xhigh": "最高（高+）",
+          "max": "最大",
+          "ultra": "ウルトラ",
+          "persistent": "持続"
+        },
+        "currentDefault": "現在の既定: {{effort}}",
+        "useModelDefault": "モデルの既定の推論レベルを使用",
+        "loading": "利用可能な推論レベルを読み込み中…",
+        "refreshing": "利用可能な推論レベルを更新中…",
+        "savedNotInList": "現在保存済み（現在の候補一覧外）",
+        "leveledHelper": "このモデル識別子には推論レベルがすでに含まれています。",
+        "unsupportedHelper": "このモデルは推論レベルの調整に対応していません。",
+        "clearButton": "クリア"
+      },
+      "model": {
+        "followDefaultShort": "既定のモデルに従う",
+        "followHarnessDefault": "ハーネスの既定モデルに従う",
+        "tagDefault": "既定",
+        "tagLegacy": "レガシー",
+        "loadingModels": "{{harness}} で利用可能なモデルを読み込み中…",
+        "refreshingModels": "{{harness}} で利用可能なモデルを更新中…",
+        "cliMissing": "{{cli}} CLI が見つかりませんでした。インストール後に更新をクリックして利用可能なモデルを読み込んでください。",
+        "notSignedIn": "{{harness}} にサインインしていません。サインイン後に更新をクリックして利用可能なモデルを読み込んでください。",
+        "cliFailed": "{{cli}} を実行できませんでした。インストール状態やコマンド設定を確認し、更新して再試行してください。",
+        "noModelsFound": "{{harness}} で利用可能なモデルがまだ見つかりません。更新して再試行するか、既定またはカスタムモデルを使用してください。",
+        "loadingPreserved": "利用可能なモデルを読み込み中…",
+        "refreshingPreserved": "利用可能なモデルを更新中…",
+        "savedNotInList": "現在保存済み（現在の候補一覧外）",
+        "currentDefault": "現在の既定: {{model}}",
+        "useHarnessDefaultDesc": "ハーネスの既定モデルを使用",
+        "legacyGroupLabel": "レガシーモデル",
+        "customModelLabel": "カスタムモデル…",
+        "customModelDesc": "任意のモデル識別子を手動で入力",
+        "refreshTooltip": "モデル一覧を更新",
+        "refreshingTooltip": "モデル一覧を更新中…",
+        "customInputPlaceholder": "モデル ID を入力（空欄で既定値）",
+        "customInputAriaLabel": "カスタムモデル識別子"
+      }
     }
   },
   "menu": {
@@ -7312,7 +7494,8 @@
           "remoteShareNotice": "これらのスキルは {{host}} にあります。共有するには、そのマシンでスキルを開いてください。",
           "viewSwitch": "表示",
           "searchLinks": "リンクを検索",
-          "deleteSkills": "スキルを削除…"
+          "deleteSkills": "スキルを削除…",
+          "emptyCopyLocal": "スキャンしたスキルフォルダーは空です。ローカルスキルを追加してから更新してください。"
         },
         "SkillShareSelectionControls": {
           "01c5a15e02": "スキルを共有",
@@ -8207,7 +8390,8 @@
           "fee535205b": "タスク",
           "d599269755": "サイドバーから非表示",
           "artifacts": "アーティファクト",
-          "skills": "スキル"
+          "skills": "スキル",
+          "searchWorktrees": "ワークツリーを検索"
         },
         "SidebarRepositoryFilterSection": {
           "d3a9c4cea1": "クリア",
@@ -18288,7 +18472,8 @@
                       "42525ba8a4": "主要なリポジトリを Sunshine に取り込んでおくと、フォルダーを探し回らずに Agent の作業を始められます。",
                       "workOnTwoTasks": "2つのタスクを同時に進める",
                       "agentSkillsName": "Agent に Sunshine スキルを追加",
-                      "agentSkillsDescription": "Agent が Sunshine のブラウザを操作し、コンピューターを制御し、複数ステップの作業を調整するためのスキルをインストールします。"
+                      "agentSkillsDescription": "Agent が Sunshine のブラウザを操作し、コンピューターを制御し、複数ステップの作業を調整するためのスキルをインストールします。",
+                      "agentSkillsDescriptionLocal": "Agent が複数ステップの作業を調整するためのスキルをインストールします。"
                     }
                   }
                 }
@@ -24071,7 +24256,8 @@
         "signsInCodexAccount": "この Codex アカウントにサインインします",
         "runsCommand": "ターミナルで {{command}} を実行します",
         "thenSlashCommand": "サインインしてから {{slashCommand}} を入力してください。",
-        "signsInAgy": "ブラウザで Google を使って agy にサインインします"
+        "signsInAgy": "ブラウザで Google を使って agy にサインインします",
+        "antigravityLocalSteps": "Antigravity にサインインしていません。「サインイン」をクリックするか、ターミナルで `agy` を実行してサインインしてください。"
       },
       "antigravityAuth": {
         "chipLabel": "Antigravity のサインイン方法: {{method}}。変更",
@@ -25510,6 +25696,9 @@
       },
       "plugins": {
         "localOnlyNotice": "このコンピュータにインストールされているプラグインです。{{host}} のプラグインは別に管理されます。"
+      },
+      "orchestration": {
+        "strictTwoLayerLocked": "Sunshine では 1 に固定されています（Layer 1 リーダーから Layer 2 フロントラインワーカーへ）。Sunshine レベルの Layer 3 ワーカーのみを制限し、各ハーネスは引き続き独自の内部サブ Agent を実行できます。"
       }
     },
     "agentChildRow": {
@@ -25946,6 +26135,9 @@
       "web": {
         "pairFromTerminal": "スマートフォンをこのサーバーとペアリングするには、ターミナルを開いて `orca pair --mobile` を実行してください。"
       }
+    },
+    "worktreeJump": {
+      "descriptionLocal": "チャット、ターミナル、ワークスペース、設定、アクションを検索"
     }
   },
   "dashboardPopout": {
@@ -27795,7 +27987,10 @@
       "open": "オープン",
       "enableOnAll": "すべてのコンピュータで有効化",
       "wslHostNotRunning": "実行中ではありません。セッション検索を変更するには起動してください。",
-      "wslHostUnavailable": "現在利用できません。"
+      "wslHostUnavailable": "現在利用できません。",
+      "descriptionLocal": "このコンピュータ上の Agent の会話と操作を検索します。",
+      "searchDescriptionLocal": "このコンピュータのセッション検索をオンにするか、検索データをクリアします。",
+      "computersConsentLocal": "このコンピュータは自身の Agent チャットをローカルにインデックス化します。"
     },
     "dialog": {
       "select": "選択",
@@ -28122,7 +28317,8 @@
       "addExpired": "先に期限切れのアカウントに再度サインインしてください。",
       "addInstall": "アカウントを追加するには、このホストに agy CLI をインストールしてください。",
       "addPlatform": "このホストでサインインするには、ターミナルで agy を使用してください。",
-      "addWsl": "アカウントを追加するには、WSL ターミナルで agy を使ってサインインしてください。"
+      "addWsl": "アカウントを追加するには、WSL ターミナルで agy を使ってサインインしてください。",
+      "signInViaCliOnly": "Sunshine では AI プロバイダーアカウント管理が無効になっています。agy CLI から直接サインインしてください。"
     },
     "claude": {
       "added": "アカウントを追加しました。次に起動する Claude で使用するには、これを選択してください。",
@@ -31253,7 +31449,11 @@
         "face": "画像を生成",
         "agent": "{{agent}} で生成",
         "setupAgents": "画像を生成するには、Codex、Grok、Antigravity のいずれかを設定してください。",
-        "signInForPicture": "画像を生成するにはサインインしてください"
+        "signInForPicture": "画像を生成するにはサインインしてください",
+        "signInViaCliOnly": "{{agent}} CLI で直接サインインしてから、もう一度お試しください。",
+        "signInViaCliHint": "CLI からサインイン",
+        "signInAgentViaCli": "CLI で {{agent}} にサインイン",
+        "signInAnyViaCli": "画像を生成するには、Agent の CLI からサインインしてください。"
       }
     },
     "linear": {
@@ -31545,7 +31745,8 @@
       "section": "Bots",
       "upNext_other": "新規提案 {{count}} 件",
       "upNext_one": "新しい提案 {{count}} 件",
-      "scopedStatus_one": "ボットのみを表示しています。{{count}} 件の結果が見つかりました。"
+      "scopedStatus_one": "ボットのみを表示しています。{{count}} 件の結果が見つかりました。",
+      "sidebarSearchLabelNoBrowser": "ボットとワークスペースを検索"
     },
     "settingsPage": {
       "paused": "一時停止中",

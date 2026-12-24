@@ -3333,7 +3333,16 @@
         "worktreesDesc": "共用路徑、稀疏檢出預設與格式化工具",
         "hostsDesc": "主機設定與本機執行環境偏好設定",
         "agentsDesc": "資料夾信任原則與共用瀏覽器設定檔",
-        "sourceControlDesc": "Fork 同步、GitHub 帳戶與 AI 提交設定"
+        "sourceControlDesc": "Fork 同步、GitHub 帳戶與 AI 提交設定",
+        "orchestration": "團隊編排（Leader 與一線員工）",
+        "orchestrationDesc": "為此專案自訂 Leader 與一線員工，或繼承全域預設團隊",
+        "generalDescLocal": "顯示名稱、圖示與側邊欄顯示狀態",
+        "workspaceGroup": "工作區",
+        "workspaceGroupDesc": "工作樹預設值與本機偏好設定。",
+        "contextGroupDescNoMcp": "提供給工作區、機器人與沙箱的程式碼、機密與設定掛鉤。",
+        "contextGroupDescLocal": "提供給工作區與沙箱的程式碼、機密與設定掛鉤。",
+        "agentTrust": "代理程式信任",
+        "agentTrustDesc": "資料夾信任原則"
       },
       "general": {
         "identityDesc": "名稱、圖示與全專案預設值。"
@@ -3447,6 +3456,178 @@
     "openIn": {
       "labelRequired": "請輸入選單標籤以儲存此應用程式。",
       "commandRequired": "請輸入終端機命令以儲存此應用程式。"
+    },
+    "floatingWorkspace": {
+      "descriptionLocal": "全域終端機與 Markdown 分頁。"
+    },
+    "personalOrchestration": {
+      "defaults": {
+        "projectLeaderName": "專案 Leader",
+        "fullStackWorkerName": "全端開發員工",
+        "codeAuditWorkerName": "程式碼稽核員工",
+        "generalWorkerName": "通用一線員工",
+        "fullStackLeaderName": "全端 Leader",
+        "auditLeaderName": "稽核 Leader",
+        "projectLeaderResponsibilities": "作為專案唯一 Layer 1 Leader 與主要溝通入口：與使用者溝通需求、拆分任務，並依一線員工的能力與職責透過 Sunshine 編排直接派工、追蹤進度與驗收交付成果。",
+        "fullStackWorkerResponsibilities": "作為 Layer 2 一線開發員工：負責功能實作、程式碼重構、缺陷修復與必要的本機驗證。",
+        "codeAuditWorkerResponsibilities": "作為 Layer 2 一線稽核員工：負責唯讀對抗稽核、邊界缺陷重現、不變數核驗與回歸風險評估。",
+        "generalWorkerResponsibilities": "作為 Layer 2 一線員工：負責依 Leader 派工完成需求調研、方案設計與跨模組協作執行。",
+        "fullStackLeaderResponsibilities": "作為專案唯一 Layer 1 Leader（全端主控）：與使用者溝通需求、拆分任務，並依一線員工的能力與職責透過 Sunshine 編排直接派工、追蹤進度與驗收交付成果。",
+        "auditLeaderResponsibilities": "作為專案唯一 Layer 1 Leader（品質主控）：與使用者溝通需求、拆分任務，並統籌一線員工把關邊界品質、缺陷重現與交付驗收。"
+      },
+      "badges": {
+        "leader": "Leader",
+        "frontlineWorker": "一線員工",
+        "effort": "思考：{{effort}}"
+      },
+      "globalTeam": {
+        "title": "全域預設團隊（Leader 與一線員工）",
+        "description": "任何未單獨設定 .orca/orchestration.json 的專案都會自動繼承這裡的全域預設團隊。開啟專案時預設以 Leader 作為入口，並自動向其注入一線員工職責清單。"
+      },
+      "roster": {
+        "leaderTitle": "Leader（唯一）",
+        "leaderDescription": "每個團隊只能有 1 位 Leader，開啟專案時預設以 Leader 作為入口，並自動取得全部一線員工的職責清單用於派工。",
+        "workersTitle": "一線員工（可新增多個）",
+        "workersDescription": "由 Leader 依職責拆單派發；點擊「設為 Leader」會將該員工與目前 Leader 互換角色。",
+        "layer1EntryBadge": "Layer 1 唯一入口",
+        "workerCount_one": "{{count}} 位一線員工",
+        "workerCount_other": "{{count}} 位一線員工",
+        "emptyWorkers": "目前尚未設定一線員工。點擊下方「新增一線員工」後，Leader 即可依職責派工。"
+      },
+      "workerRow": {
+        "noResponsibilities": "尚未填寫工作職責，建議補充以便 Leader 精準派工",
+        "setAsLeader": "設為 Leader",
+        "collapse": "收合",
+        "edit": "編輯",
+        "deleteAriaLabel": "移除一線員工 {{name}}",
+        "deleteTooltip": "移除一線員工"
+      },
+      "inherited": {
+        "title": "目前生效團隊（繼承全域預設）",
+        "description": "此專案尚未建立獨立的 .orca/orchestration.json，目前直接沿用全域預設團隊。",
+        "customizeButton": "為此專案自訂團隊",
+        "noResponsibilities": "未填寫工作職責",
+        "emptyWorkers": "全域預設團隊尚未設定一線員工，可在全域設定或為此專案自訂團隊後新增。"
+      },
+      "projectOverride": {
+        "title": "專案自訂團隊",
+        "revision": "rev {{revision}}",
+        "description": "儲存至 {{path}}，僅覆寫目前專案，不影響全域預設團隊。",
+        "resetButton": "恢復全域預設",
+        "viewConfigLabel": "檢視 .orca/orchestration.json",
+        "viewConfigDesc": "唯讀設定檔預覽"
+      },
+      "slotForm": {
+        "roleNameLabel": "角色名稱",
+        "harnessLabel": "所屬工具 (Harness)",
+        "modelLabel": "模型（選填）",
+        "effortLabel": "思考強度（選填）",
+        "extraArgsLabel": "附加啟動參數（選填）",
+        "extraArgsPlaceholder": "以空格分隔，例如 --verbose",
+        "responsibilitiesLabel": "工作職責與功能",
+        "leaderNamePlaceholder": "例如 專案 Leader",
+        "workerNamePlaceholder": "例如 全端開發員工",
+        "leaderResponsibilitiesPlaceholder": "說明 Leader 的需求溝通、任務拆解、向一線員工派工與驗收交付職責…",
+        "workerResponsibilitiesPlaceholder": "說明該一線員工負責的專項領域與交付範圍（如前端實作、唯讀程式碼稽核）…"
+      },
+      "addWorker": {
+        "defaultName": "{{harness}} 一線員工",
+        "heading": "新增一線員工",
+        "namePlaceholder": "例如 前端開發員工 / 程式碼稽核員工",
+        "responsibilitiesPlaceholder": "說明該一線員工擅長負責的功能域或交付職責…",
+        "cancel": "取消",
+        "confirm": "確認新增",
+        "collapsedHint": "可依需求新增多位一線員工，由 Leader 依工作職責派發任務。",
+        "openButton": "新增一線員工"
+      },
+      "toasts": {
+        "switchedToCreateMode": "已切換至創造模式（Create Mode）",
+        "switchedToDevMode": "已切換至開發模式（Dev Mode）",
+        "createdProjectConfig": "已為此專案建立自訂團隊設定（.orca/orchestration.json）",
+        "savedProjectConfigPendingReload": "已儲存專案團隊設定 rev {{revision}}（執行中的一線員工不會中斷，目前批次完成後自動生效）",
+        "savedProjectConfig": "已儲存專案團隊設定（rev {{revision}}）",
+        "resetToGlobal": "已移除專案自訂設定，恢復繼承全域預設團隊",
+        "startedDevRun": "已啟動開發模式 Run（由 Leader 統籌派工與驗收）",
+        "finishedDevRun": "已結束目前開發模式 Run",
+        "copiedLeaderPrompt": "已複製 Leader 上下文（開啟 Leader 對話時也會自動注入）"
+      },
+      "modeStatus": {
+        "createMode": "創造模式",
+        "devMode": "開發模式",
+        "lockedTitle": "專案工作模式與執行狀態",
+        "title": "專案編排與工作模式",
+        "description": "創造模式用於發散討論與調整團隊職責；開發模式由 Leader 依職責派發任務並分批驗收。執行中的一線員工不會被中斷。",
+        "projectOverrideBadge": "專案自訂設定",
+        "inheritedBadge": "繼承全域預設",
+        "pendingHotReload": "新設定待切換 (rev {{revision}})",
+        "targetProjectLabel": "目標專案",
+        "targetProjectDesc": "選擇要檢視或覆寫團隊設定的本機專案存放庫或資料夾。",
+        "targetProjectPlaceholder": "請先新增本機專案",
+        "workModeLabel": "目前工作模式",
+        "workModeDesc": "切換目前專案的協作節奏，不影響已在執行中的一線員工。",
+        "devRunLabel": "開發 Run 與 Leader 上下文",
+        "devRunDesc": "新建 Leader 對話會自動注入目前團隊職責清單；如需手動貼上也可直接複製。",
+        "endRunButton": "結束 Run",
+        "startRunButton": "啟動開發 Run",
+        "copyLeaderContextButton": "複製 Leader 上下文",
+        "refreshAriaLabel": "重新整理專案編排狀態",
+        "refreshTooltip": "重新整理狀態",
+        "currentRunLabel": "目前 Run",
+        "revisionBadge": "rev {{revision}}",
+        "stepBadge": "步驟 {{step}}",
+        "runningWorkers_one": "執行中：{{count}} 位一線員工",
+        "runningWorkers_other": "執行中：{{count}} 位一線員工",
+        "awaitingLeaderReview": "等待 Leader 驗收並派發下一批",
+        "readyToDispatch": "待派發",
+        "parseConfigError": "解析 .orca/orchestration.json 失敗：{{error}}"
+      },
+      "effort": {
+        "followDefault": "跟隨預設強度",
+        "levels": {
+          "none": "無 (None)",
+          "off": "關閉 (Off)",
+          "minimal": "極低 (Minimal)",
+          "low": "低 (Low)",
+          "medium": "中 (Medium)",
+          "high": "高 (High)",
+          "xhigh": "超高 (Extra high)",
+          "max": "最大 (Max)",
+          "ultra": "極致 (Ultra)",
+          "persistent": "持久 (Persistent)"
+        },
+        "currentDefault": "目前預設：{{effort}}",
+        "useModelDefault": "使用模型預設思考強度",
+        "loading": "正在載入可用思考強度…",
+        "refreshing": "正在重新整理可用思考強度…",
+        "savedNotInList": "目前已儲存（不在目前清單中）",
+        "leveledHelper": "此模型識別碼已包含思考強度",
+        "unsupportedHelper": "此模型不支援調整思考強度",
+        "clearButton": "清除"
+      },
+      "model": {
+        "followDefaultShort": "跟隨預設模型",
+        "followHarnessDefault": "跟隨 Harness 預設模型",
+        "tagDefault": "預設",
+        "tagLegacy": "舊版",
+        "loadingModels": "正在取得 {{harness}} 可用模型清單…",
+        "refreshingModels": "正在重新整理 {{harness}} 可用模型清單…",
+        "cliMissing": "未偵測到 {{cli}} CLI，安裝後點擊重新整理即可取得模型清單。",
+        "notSignedIn": "尚未登入 {{harness}}，登入後點擊重新整理即可取得模型清單。",
+        "cliFailed": "無法執行 {{cli}} 命令，請檢查安裝或命令設定後重新整理重試。",
+        "noModelsFound": "暫未取得 {{harness}} 可用模型，可點擊重新整理重試，或跟隨預設 / 自訂模型。",
+        "loadingPreserved": "正在載入可用模型清單…",
+        "refreshingPreserved": "正在重新整理可用模型清單…",
+        "savedNotInList": "目前已儲存（不在目前清單中）",
+        "currentDefault": "目前預設：{{model}}",
+        "useHarnessDefaultDesc": "使用工具自身的預設模型",
+        "legacyGroupLabel": "舊版模型",
+        "customModelLabel": "自訂模型…",
+        "customModelDesc": "手動輸入任意模型識別碼",
+        "refreshTooltip": "重新整理模型清單",
+        "refreshingTooltip": "正在重新整理模型清單…",
+        "customInputPlaceholder": "輸入模型識別碼（留空恢復預設模型）",
+        "customInputAriaLabel": "自訂模型識別碼"
+      }
     }
   },
   "menu": {
@@ -8397,7 +8578,8 @@
           "remoteShareNotice": "這些技能位於 {{host}}。請在該電腦上開啟「技能」進行分享。",
           "viewSwitch": "顯示",
           "searchLinks": "搜尋連結",
-          "deleteSkills": "刪除技能…"
+          "deleteSkills": "刪除技能…",
+          "emptyCopyLocal": "掃描到的技能資料夾為空。新增本機技能後請重新整理。"
         },
         "SkillFreshnessNudge": {
           "titleOne": "已安裝的 Sunshine 技能不是最新版本",
@@ -9327,7 +9509,8 @@
           "fee535205b": "任務",
           "d599269755": "從側邊欄隱藏",
           "artifacts": "成品",
-          "skills": "技能"
+          "skills": "技能",
+          "searchWorktrees": "搜尋工作樹"
         },
         "SidebarRepositoryFilterSection": {
           "d3a9c4cea1": "清除",
@@ -19366,7 +19549,8 @@
                       "2cf795433b": "在多個存放庫中開始工作",
                       "42525ba8a4": "將你的關鍵存放庫帶入 Sunshine，這樣你就可以讓代理程式開始工作，而無需尋找資料夾。",
                       "agentSkillsName": "為代理程式提供 Sunshine 技能",
-                      "agentSkillsDescription": "安裝代理程式用於操作 Sunshine 瀏覽器、控制你的電腦以及協調多步驟工作的技能。"
+                      "agentSkillsDescription": "安裝代理程式用於操作 Sunshine 瀏覽器、控制你的電腦以及協調多步驟工作的技能。",
+                      "agentSkillsDescriptionLocal": "安裝代理程式用來協作多步驟工作所需的技能。"
                     }
                   }
                 }
@@ -26586,6 +26770,9 @@
       },
       "plugins": {
         "localOnlyNotice": "安裝在這台電腦上的外掛程式。{{host}} 有自己的外掛程式。"
+      },
+      "orchestration": {
+        "strictTwoLayerLocked": "在 Sunshine 中鎖定為 1（Layer 1 Leader 到 Layer 2 一線員工）。僅阻擋 Sunshine 層級的 Layer 3 員工；各工具仍可執行自身的內部子代理程式。"
       }
     },
     "agentChildRow": {
@@ -27863,7 +28050,10 @@
       "open": "開啟",
       "enableOnAll": "在所有電腦上啟用",
       "wslHostNotRunning": "未執行。請先啟動以變更工作階段搜尋。",
-      "wslHostUnavailable": "目前無法使用。"
+      "wslHostUnavailable": "目前無法使用。",
+      "descriptionLocal": "搜尋這台電腦上的代理程式對話與操作。",
+      "searchDescriptionLocal": "啟用這台電腦的工作階段搜尋，或清除搜尋資料。",
+      "computersConsentLocal": "這台電腦會在本機為自己的代理程式聊天建立索引。"
     },
     "dialog": {
       "select": "選取",
@@ -28358,7 +28548,8 @@
       "googleVerificationHelp": "Google 驗證說明",
       "copyVerificationLink": "複製連結",
       "verificationLinkMeta": "{{host}} · 驗證連結會在幾分鐘後過期。",
-      "dismissVerification": "關閉"
+      "dismissVerification": "關閉",
+      "signInViaCliOnly": "Sunshine 中已停用 AI 供應商帳戶管理。請直接使用 agy CLI 登入。"
     },
     "claude": {
       "added": "已新增帳戶。選擇它即可將其用於你下次啟動的 Claude。",
@@ -31108,7 +31299,11 @@
         "face": "產生圖片",
         "agent": "使用 {{agent}} 產生",
         "setupAgents": "設定 Codex、Grok 或 Antigravity 以產生圖片。",
-        "signInForPicture": "登入以產生圖片"
+        "signInForPicture": "登入以產生圖片",
+        "signInViaCliOnly": "請直接在 {{agent}} CLI 中登入，然後再試一次。",
+        "signInViaCliHint": "透過 CLI 登入",
+        "signInAgentViaCli": "透過 CLI 登入 {{agent}}",
+        "signInAnyViaCli": "請透過代理程式 CLI 登入以產生圖片。"
       }
     },
     "linear": {
@@ -31400,7 +31595,8 @@
       "section": "Bots",
       "upNext_other": "{{count}} 則新建議",
       "upNext_one": "{{count}} 則新建議",
-      "scopedStatus_one": "僅顯示機器人。找到 {{count}} 個結果。"
+      "scopedStatus_one": "僅顯示機器人。找到 {{count}} 個結果。",
+      "sidebarSearchLabelNoBrowser": "搜尋機器人與工作區"
     },
     "settingsPage": {
       "paused": "已暫停",

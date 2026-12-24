@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   PERSONAL_FIRST_BATCH_HARNESSES,
   PERSONAL_HARNESS_CATALOG,
@@ -36,6 +37,7 @@ function AddWorkerInlineFormFields({
   onCancel: () => void
   onAdd: (draft: Omit<AgentSlotInput, 'id' | 'role' | 'isDictator'>) => boolean
 }): React.JSX.Element {
+  const t = useTranslate()
   const baseId = useId()
   const [name, setName] = useState('')
   const [harness, setHarness] = useState<PersonalHarnessId>('claude')
@@ -59,7 +61,11 @@ function AddWorkerInlineFormFields({
   const handleSubmit = (): void => {
     const extraArgs = parseSlotExtraArgs(extraArgsRaw)
     const created = onAdd({
-      name: name.trim() || `${PERSONAL_HARNESS_CATALOG[harness].displayName} 一线员工`,
+      name:
+        name.trim() ||
+        t('settings.personalOrchestration.addWorker.defaultName', '{{harness}} Frontline Worker', {
+          harness: PERSONAL_HARNESS_CATALOG[harness].displayName
+        }),
       harness,
       launchConfig: {
         ...(model ? { model } : {}),
@@ -77,13 +83,15 @@ function AddWorkerInlineFormFields({
   return (
     <div data-settings-row="" className="space-y-3 py-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium text-foreground">新增一线员工</span>
+        <span className="text-sm font-medium text-foreground">
+          {t('settings.personalOrchestration.addWorker.heading', 'Add Frontline Worker')}
+        </span>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label variant="settings" htmlFor={`${baseId}-name`}>
-            角色名称
+            {t('settings.personalOrchestration.slotForm.roleNameLabel', 'Role name')}
           </Label>
           <Input
             id={`${baseId}-name`}
@@ -91,14 +99,17 @@ function AddWorkerInlineFormFields({
             disabled={disabled}
             maxLength={80}
             value={name}
-            placeholder="例如 前端实现员工 / 代码审计员工"
+            placeholder={t(
+              'settings.personalOrchestration.addWorker.namePlaceholder',
+              'e.g. Frontend Developer / Code Auditor'
+            )}
             onChange={(event) => setName(event.target.value)}
           />
         </div>
 
         <div className="space-y-1.5">
           <Label variant="settings" htmlFor={`${baseId}-harness`}>
-            所属工具 (Harness)
+            {t('settings.personalOrchestration.slotForm.harnessLabel', 'Harness')}
           </Label>
           <Select
             value={harness}
@@ -122,7 +133,7 @@ function AddWorkerInlineFormFields({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label variant="settings" htmlFor={`${baseId}-model`}>
-            模型（可选）
+            {t('settings.personalOrchestration.slotForm.modelLabel', 'Model (optional)')}
           </Label>
           <SlotModelPicker
             id={`${baseId}-model`}
@@ -148,7 +159,10 @@ function AddWorkerInlineFormFields({
 
         <div className="space-y-1.5">
           <Label variant="settings" htmlFor={`${baseId}-effort`}>
-            思考强度（可选）
+            {t(
+              'settings.personalOrchestration.slotForm.effortLabel',
+              'Reasoning effort (optional)'
+            )}
           </Label>
           <SlotEffortPicker
             id={`${baseId}-effort`}
@@ -164,7 +178,10 @@ function AddWorkerInlineFormFields({
 
       <div className="space-y-1.5">
         <Label variant="settings" htmlFor={`${baseId}-args`}>
-          附加启动参数（可选）
+          {t(
+            'settings.personalOrchestration.slotForm.extraArgsLabel',
+            'Extra launch args (optional)'
+          )}
         </Label>
         <Input
           id={`${baseId}-args`}
@@ -172,14 +189,20 @@ function AddWorkerInlineFormFields({
           variant="code"
           disabled={disabled}
           value={extraArgsRaw}
-          placeholder="空格分隔，例如 --verbose"
+          placeholder={t(
+            'settings.personalOrchestration.slotForm.extraArgsPlaceholder',
+            'Space-separated, e.g. --verbose'
+          )}
           onChange={(event) => setExtraArgsRaw(event.target.value)}
         />
       </div>
 
       <div className="space-y-1.5">
         <Label variant="settings" htmlFor={`${baseId}-responsibilities`}>
-          工作职责与功能
+          {t(
+            'settings.personalOrchestration.slotForm.responsibilitiesLabel',
+            'Responsibilities & scope'
+          )}
         </Label>
         <Textarea
           id={`${baseId}-responsibilities`}
@@ -188,18 +211,21 @@ function AddWorkerInlineFormFields({
           disabled={disabled}
           className="min-h-14"
           value={responsibilities}
-          placeholder="说明该一线员工擅长负责的功能域或交付职责…"
+          placeholder={t(
+            'settings.personalOrchestration.addWorker.responsibilitiesPlaceholder',
+            'Describe the domains or deliverables this frontline worker specializes in…'
+          )}
           onChange={(event) => setResponsibilities(event.target.value)}
         />
       </div>
 
       <div className="flex items-center justify-end gap-2 pt-1">
         <Button type="button" variant="ghost" size="toolbar" onClick={onCancel}>
-          取消
+          {t('settings.personalOrchestration.addWorker.cancel', 'Cancel')}
         </Button>
         <Button type="button" size="toolbar" disabled={disabled} onClick={handleSubmit}>
           <Plus className="size-3.5" />
-          确认添加
+          {t('settings.personalOrchestration.addWorker.confirm', 'Add Worker')}
         </Button>
       </div>
     </div>
@@ -210,6 +236,7 @@ export function AddWorkerInlineForm({
   disabled = false,
   onAdd
 }: AddWorkerInlineFormProps): React.JSX.Element {
+  const t = useTranslate()
   const [open, setOpen] = useState(false)
 
   if (!open) {
@@ -219,7 +246,10 @@ export function AddWorkerInlineForm({
         className="flex flex-wrap items-center justify-between gap-3 py-2.5"
       >
         <p className="text-xs text-muted-foreground">
-          可按需新增多位一线员工，由 Leader 按工作职责派发任务。
+          {t(
+            'settings.personalOrchestration.addWorker.collapsedHint',
+            'Add as many frontline workers as needed; the Leader dispatches tasks based on their responsibilities.'
+          )}
         </p>
         <Button
           type="button"
@@ -229,7 +259,7 @@ export function AddWorkerInlineForm({
           onClick={() => setOpen(true)}
         >
           <Plus className="size-3.5" />
-          添加一线员工
+          {t('settings.personalOrchestration.addWorker.openButton', 'Add Frontline Worker')}
         </Button>
       </div>
     )

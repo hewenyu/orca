@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   PERSONAL_FIRST_BATCH_HARNESSES,
   PERSONAL_HARNESS_CATALOG,
@@ -16,6 +17,11 @@ import {
   type NormalizedAgentSlot,
   type PersonalHarnessId
 } from '../../../../../shared/personal/agent-slots'
+import {
+  commitLocalizedSlotText,
+  localizeSlotName,
+  localizeSlotResponsibilities
+} from './slot-display-i18n'
 import { SlotEffortPicker, reconcileSlotEffortForModel } from './slot-effort-picker'
 import { SlotModelPicker } from './slot-model-picker'
 import { useHarnessModelCatalog } from './use-harness-model-catalog'
@@ -47,6 +53,7 @@ export function SlotFormFields({
   disabled = false,
   onCommit
 }: SlotFormFieldsProps): React.JSX.Element {
+  const t = useTranslate()
   const baseId = useId()
   const [nameDraft, setNameDraft] = useState<string | null>(null)
   const [extraArgsDraft, setExtraArgsDraft] = useState<string | null>(null)
@@ -56,17 +63,22 @@ export function SlotFormFields({
     slot.launchConfig?.model?.trim() || undefined
   )
 
-  const displayedName = nameDraft ?? slot.name
+  const localizedName = localizeSlotName(slot.name, t)
+  const localizedResponsibilities = localizeSlotResponsibilities(slot.responsibilities, t)
+  const displayedName = nameDraft ?? localizedName
   const storedExtraArgs = slot.launchConfig?.extraArgs?.join(' ') ?? ''
   const displayedExtraArgs = extraArgsDraft ?? storedExtraArgs
-  const displayedResponsibilities = responsibilitiesDraft ?? slot.responsibilities
+  const displayedResponsibilities = responsibilitiesDraft ?? localizedResponsibilities
 
   const commitName = (raw: string): void => {
-    const trimmed = raw.trim().slice(0, 80)
     setNameDraft(null)
-    const fallback = trimmed || slot.name
-    if (fallback !== slot.name) {
-      onCommit({ name: fallback })
+    const next = commitLocalizedSlotText(raw, slot.name, localizedName)
+    if (next === null) {
+      return
+    }
+    const clamped = next.slice(0, 80)
+    if (clamped && clamped !== slot.name) {
+      onCommit({ name: clamped })
     }
   }
 
@@ -85,10 +97,14 @@ export function SlotFormFields({
   }
 
   const commitResponsibilities = (raw: string): void => {
-    const trimmed = raw.trim().slice(0, 2000)
     setResponsibilitiesDraft(null)
-    if (trimmed !== slot.responsibilities) {
-      onCommit({ responsibilities: trimmed })
+    const next = commitLocalizedSlotText(raw, slot.responsibilities, localizedResponsibilities)
+    if (next === null) {
+      return
+    }
+    const clamped = next.slice(0, 2000)
+    if (clamped !== slot.responsibilities) {
+      onCommit({ responsibilities: clamped })
     }
   }
 
@@ -109,15 +125,21 @@ export function SlotFormFields({
 
   const responsibilitiesPlaceholder =
     slot.role === 'leader'
-      ? '说明 Leader 的需求沟通、任务拆解、向一线员工派活与验收交付职责…'
-      : '说明该一线员工负责的专项领域与交付范围（如前端实现、只读代码审计）…'
+      ? t(
+          'settings.personalOrchestration.slotForm.leaderResponsibilitiesPlaceholder',
+          'Describe how the Leader clarifies requirements, breaks down tasks, dispatches work to frontline workers, and accepts deliverables…'
+        )
+      : t(
+          'settings.personalOrchestration.slotForm.workerResponsibilitiesPlaceholder',
+          'Describe this frontline worker’s specialty and delivery scope (e.g. frontend implementation, read-only code audit)…'
+        )
 
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label variant="settings" htmlFor={`${baseId}-name`}>
-            角色名称
+            {t('settings.personalOrchestration.slotForm.roleNameLabel', 'Role name')}
           </Label>
           <Input
             id={`${baseId}-name`}
@@ -125,7 +147,17 @@ export function SlotFormFields({
             disabled={disabled}
             maxLength={80}
             value={displayedName}
-            placeholder={slot.role === 'leader' ? '例如 项目 Leader' : '例如 全栈开发员工'}
+            placeholder={
+              slot.role === 'leader'
+                ? t(
+                    'settings.personalOrchestration.slotForm.leaderNamePlaceholder',
+                    'e.g. Project Leader'
+                  )
+                : t(
+                    'settings.personalOrchestration.slotForm.workerNamePlaceholder',
+                    'e.g. Full-Stack Developer'
+                  )
+            }
             onChange={(event) => setNameDraft(event.target.value)}
             onBlur={(event) => commitName(event.target.value)}
             onKeyDown={(event) => {
@@ -138,7 +170,7 @@ export function SlotFormFields({
 
         <div className="space-y-1.5">
           <Label variant="settings" htmlFor={`${baseId}-harness`}>
-            所属工具 (Harness)
+            {t('settings.personalOrchestration.slotForm.harnessLabel', 'Harness')}
           </Label>
           <Select
             value={slot.harness}
@@ -162,7 +194,7 @@ export function SlotFormFields({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label variant="settings" htmlFor={`${baseId}-model`}>
-            模型（可选）
+            {t('settings.personalOrchestration.slotForm.modelLabel', 'Model (optional)')}
           </Label>
           <SlotModelPicker
             id={`${baseId}-model`}
@@ -191,7 +223,10 @@ export function SlotFormFields({
 
         <div className="space-y-1.5">
           <Label variant="settings" htmlFor={`${baseId}-effort`}>
-            思考强度（可选）
+            {t(
+              'settings.personalOrchestration.slotForm.effortLabel',
+              'Reasoning effort (optional)'
+            )}
           </Label>
           <SlotEffortPicker
             id={`${baseId}-effort`}
@@ -214,7 +249,10 @@ export function SlotFormFields({
 
       <div className="space-y-1.5">
         <Label variant="settings" htmlFor={`${baseId}-args`}>
-          附加启动参数（可选）
+          {t(
+            'settings.personalOrchestration.slotForm.extraArgsLabel',
+            'Extra launch args (optional)'
+          )}
         </Label>
         <Input
           id={`${baseId}-args`}
@@ -222,7 +260,10 @@ export function SlotFormFields({
           variant="code"
           disabled={disabled}
           value={displayedExtraArgs}
-          placeholder="空格分隔，例如 --verbose"
+          placeholder={t(
+            'settings.personalOrchestration.slotForm.extraArgsPlaceholder',
+            'Space-separated, e.g. --verbose'
+          )}
           onChange={(event) => setExtraArgsDraft(event.target.value)}
           onBlur={(event) => commitExtraArgs(event.target.value)}
           onKeyDown={(event) => {
@@ -235,7 +276,10 @@ export function SlotFormFields({
 
       <div className="space-y-1.5">
         <Label variant="settings" htmlFor={`${baseId}-responsibilities`}>
-          工作职责与功能
+          {t(
+            'settings.personalOrchestration.slotForm.responsibilitiesLabel',
+            'Responsibilities & scope'
+          )}
         </Label>
         <Textarea
           id={`${baseId}-responsibilities`}

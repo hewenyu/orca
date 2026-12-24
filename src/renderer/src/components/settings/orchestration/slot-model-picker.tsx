@@ -13,94 +13,24 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { readHostModelCatalogSnapshot } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
-import type { AgentSessionUnavailable } from '../../../../../shared/agent-session/failures/agent-session-availability'
-import type { AgentSessionModelOption } from '../../../../../shared/agent-session/options/model-catalog/agent-session-model-option'
+import type { PersonalHarnessId } from '../../../../../shared/personal/agent-slots'
 import {
-  PERSONAL_HARNESS_CATALOG,
-  toOrcaAgentId,
-  type NormalizedAgentSlot,
-  type PersonalHarnessId
-} from '../../../../../shared/personal/agent-slots'
+  formatCatalogHelper,
+  formatModelDescription,
+  formatSlotModelLabel
+} from './slot-model-picker-copy'
 import {
-  HARNESS_MODEL_CATALOG_LAUNCH,
-  LOCAL_HARNESS_CATALOG_TARGET,
   useHarnessModelCatalog,
   type HarnessCatalogModel,
   type UseHarnessModelCatalogResult
 } from './use-harness-model-catalog'
 
+export { formatSlotModelLabel }
+
 const DEFAULT_MODEL_VALUE = '__default__'
 const CUSTOM_MODEL_VALUE = '__custom__'
-
-export function formatSlotModelLabel(
-  slot: NormalizedAgentSlot,
-  liveModels?: readonly Pick<AgentSessionModelOption, 'id' | 'label'>[]
-): string {
-  const model = slot.launchConfig?.model?.trim()
-  if (!model) {
-    return '跟随默认模型'
-  }
-  const liveMatch = liveModels?.find((entry) => entry.id === model)
-  if (liveMatch?.label) {
-    return liveMatch.label
-  }
-  const snapshot = readHostModelCatalogSnapshot(
-    LOCAL_HARNESS_CATALOG_TARGET,
-    toOrcaAgentId(slot.harness),
-    HARNESS_MODEL_CATALOG_LAUNCH
-  )
-  if (snapshot && snapshot.origin !== 'unknown') {
-    const snapshotMatch = snapshot.models.find((entry) => entry.id === model)
-    if (snapshotMatch?.label) {
-      return snapshotMatch.label
-    }
-  }
-  return slot.launchConfig?.modelLabel?.trim() || model
-}
-
-function formatModelDescription(model: HarnessCatalogModel): string | undefined {
-  const parts = [
-    model.isDefault ? '默认' : null,
-    model.legacy ? '旧版' : null,
-    model.description || (model.id !== model.label ? model.id : null)
-  ].filter(Boolean)
-  return parts.length > 0 ? parts.join(' · ') : undefined
-}
-
-function formatCatalogHelper(args: {
-  harness: PersonalHarnessId
-  loading: boolean
-  refreshing: boolean
-  unavailable: AgentSessionUnavailable | null
-  origin: 'unknown' | 'live-session' | 'probe'
-  modelCount: number
-}): { text: string; tone: 'muted' | 'warning' } | null {
-  const { displayName, cliCommand } = PERSONAL_HARNESS_CATALOG[args.harness]
-  if (args.loading) {
-    return { text: `正在获取 ${displayName} 可用模型列表…`, tone: 'muted' }
-  }
-  if (args.refreshing) {
-    return { text: `正在刷新 ${displayName} 可用模型列表…`, tone: 'muted' }
-  }
-  if (args.unavailable) {
-    const text =
-      args.unavailable.reason === 'cliMissing'
-        ? `未检测到 ${cliCommand} CLI，安装后点击刷新即可获取模型列表。`
-        : args.unavailable.reason === 'notSignedIn'
-          ? `尚未登录 ${displayName}，登录后点击刷新即可获取模型列表。`
-          : `${cliCommand} 命令无法执行，请检查安装或命令配置后刷新重试。`
-    return { text, tone: 'warning' }
-  }
-  if (args.modelCount === 0 && args.origin === 'unknown') {
-    return {
-      text: `暂未获取到 ${displayName} 可用模型，可点击刷新重试，或跟随默认 / 自定义模型。`,
-      tone: 'muted'
-    }
-  }
-  return null
-}
 
 type SlotModelPickerProps = {
   id?: string
@@ -123,6 +53,7 @@ function SlotModelPickerBody({
 }: Omit<SlotModelPickerProps, 'catalog'> & {
   catalog: UseHarnessModelCatalogResult
 }): React.JSX.Element {
+  const t = useTranslate()
   const trimmedValue = value?.trim() ?? ''
   const trimmedSavedLabel = savedModelLabel?.trim() || undefined
   const { models, loading, refreshing, unavailable, origin, refresh } = catalog
@@ -146,14 +77,17 @@ function SlotModelPickerBody({
     : trimmedValue.length === 0
       ? DEFAULT_MODEL_VALUE
       : trimmedValue
-  const helper = formatCatalogHelper({
-    harness,
-    loading,
-    refreshing,
-    unavailable,
-    origin,
-    modelCount: models.length
-  })
+  const helper = formatCatalogHelper(
+    {
+      harness,
+      loading,
+      refreshing,
+      unavailable,
+      origin,
+      modelCount: models.length
+    },
+    t
+  )
 
   const commitCustomDraft = (raw: string): void => {
     const next = raw.trim().slice(0, 120)
@@ -190,14 +124,24 @@ function SlotModelPickerBody({
     onChange(next, picked?.label ?? (next === trimmedValue ? trimmedSavedLabel : undefined))
   }
 
+  const followHarnessDefaultLabel = t(
+    'settings.personalOrchestration.model.followHarnessDefault',
+    'Follow harness default model'
+  )
   const preservedDescription = loading
-    ? '正在加载可用模型列表…'
+    ? t('settings.personalOrchestration.model.loadingPreserved', 'Loading available models…')
     : refreshing
-      ? '正在刷新可用模型列表…'
-      : '当前已保存（未在当前列表中）'
+      ? t(
+          'settings.personalOrchestration.model.refreshingPreserved',
+          'Refreshing available models…'
+        )
+      : t(
+          'settings.personalOrchestration.model.savedNotInList',
+          'Currently saved (not in current list)'
+        )
 
   const renderModelItem = (model: HarnessCatalogModel): React.JSX.Element => (
-    <SelectItem key={model.id} value={model.id} description={formatModelDescription(model)}>
+    <SelectItem key={model.id} value={model.id} description={formatModelDescription(model, t)}>
       {model.label}
     </SelectItem>
   )
@@ -207,16 +151,25 @@ function SlotModelPickerBody({
       <div className="flex items-center gap-1.5">
         <Select value={selectValue} disabled={disabled} onValueChange={handleSelectChange}>
           <SelectTrigger id={id} size="sm" className="min-w-0 flex-1">
-            <SelectValue placeholder="跟随 Harness 默认模型" />
+            <SelectValue placeholder={followHarnessDefaultLabel} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem
               value={DEFAULT_MODEL_VALUE}
               description={
-                defaultModel ? `当前默认：${defaultModel.label}` : '使用工具自身默认模型'
+                defaultModel
+                  ? t(
+                      'settings.personalOrchestration.model.currentDefault',
+                      'Current default: {{model}}',
+                      { model: defaultModel.label }
+                    )
+                  : t(
+                      'settings.personalOrchestration.model.useHarnessDefaultDesc',
+                      'Use the harness’s default model'
+                    )
               }
             >
-              跟随 Harness 默认模型
+              {followHarnessDefaultLabel}
             </SelectItem>
             {showPreservedOption ? (
               <SelectItem value={trimmedValue} description={preservedDescription}>
@@ -228,14 +181,22 @@ function SlotModelPickerBody({
               <>
                 <SelectSeparator />
                 <SelectGroup>
-                  <SelectLabel>旧版模型</SelectLabel>
+                  <SelectLabel>
+                    {t('settings.personalOrchestration.model.legacyGroupLabel', 'Legacy models')}
+                  </SelectLabel>
                   {legacyModels.map(renderModelItem)}
                 </SelectGroup>
               </>
             ) : null}
             <SelectSeparator />
-            <SelectItem value={CUSTOM_MODEL_VALUE} description="手动输入任意模型标识">
-              自定义模型…
+            <SelectItem
+              value={CUSTOM_MODEL_VALUE}
+              description={t(
+                'settings.personalOrchestration.model.customModelDesc',
+                'Enter any model identifier manually'
+              )}
+            >
+              {t('settings.personalOrchestration.model.customModelLabel', 'Custom model…')}
             </SelectItem>
           </SelectContent>
         </Select>
@@ -246,14 +207,22 @@ function SlotModelPickerBody({
               variant="outline"
               size="icon-sm"
               disabled={disabled || busy}
-              aria-label="刷新模型列表"
+              aria-label={t(
+                'settings.personalOrchestration.model.refreshTooltip',
+                'Refresh model list'
+              )}
               onClick={refresh}
             >
               <RefreshCw className={cn('size-3.5', busy && 'animate-spin')} />
             </Button>
           </TooltipTrigger>
           <TooltipContent side="top" sideOffset={4}>
-            {busy ? '正在刷新模型列表…' : '刷新模型列表'}
+            {busy
+              ? t(
+                  'settings.personalOrchestration.model.refreshingTooltip',
+                  'Refreshing model list…'
+                )
+              : t('settings.personalOrchestration.model.refreshTooltip', 'Refresh model list')}
           </TooltipContent>
         </Tooltip>
       </div>
@@ -264,8 +233,14 @@ function SlotModelPickerBody({
           disabled={disabled}
           maxLength={120}
           value={customDraft ?? trimmedValue}
-          placeholder="输入模型标识（留空恢复默认模型）"
-          aria-label="自定义模型标识"
+          placeholder={t(
+            'settings.personalOrchestration.model.customInputPlaceholder',
+            'Enter model ID (leave blank for default)'
+          )}
+          aria-label={t(
+            'settings.personalOrchestration.model.customInputAriaLabel',
+            'Custom model identifier'
+          )}
           onChange={(event) => setCustomDraft(event.target.value)}
           onBlur={(event) => commitCustomDraft(event.target.value)}
           onKeyDown={(event) => {
