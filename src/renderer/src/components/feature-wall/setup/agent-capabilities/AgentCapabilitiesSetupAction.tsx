@@ -284,11 +284,6 @@ function AgentCapabilitySetupControls(props: {
       />
       {showSetupAction && showComputerUseAccess && installState.kind !== 'installing' ? (
         <ComputerUseAccessButton />
-      ) : showSetupAction && noInstallWork && props.allReady ? (
-        <p className="mt-6 flex items-center gap-1.5 text-sm text-muted-foreground">
-          <Check className="size-4" />
-          {t('auto.components.skills.skillPlanOpCopy.installed', 'Installed')}
-        </p>
       ) : showSetupAction && !noInstallWork ? (
         <div className="mt-6 flex items-center">
           <BundledSkillReplaceHint
@@ -338,6 +333,7 @@ function AgentCapabilitySetupControls(props: {
             ? { retry: props.onStartFeatureSetup, message: props.installAction.attentionMessage }
             : undefined
         }
+        hideSuccessfulResultLine={props.allReady}
         className="mt-4"
       />
     </>

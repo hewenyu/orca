@@ -80,10 +80,23 @@ export function ChatAgentLaunchSettings({
     if (!opensAs) {
       return []
     }
+    const missingCli = detected !== null && !detected.includes(agent.id) && !chatOnly.has(agent.id)
     return managedChatAgents.has(agent.id) && !chatUnavailableOnThisDesktop(agent.id) ? (
       <ManagedChatAgentRow key={agent.id} agent={agent.id} label={agent.label} opensAs={opensAs} />
     ) : (
-      <ChatAgentRow key={agent.id} agent={agent.id} label={agent.label} opensAs={opensAs} />
+      <ChatAgentRow
+        key={agent.id}
+        agent={agent.id}
+        label={agent.label}
+        opensAs={opensAs}
+        line={
+          missingCli ? (
+            <p className="text-xs text-muted-foreground">
+              {t('components.managed-runtime.notInstalled', 'Not installed.')}
+            </p>
+          ) : null
+        }
+      />
     )
   })
   return (

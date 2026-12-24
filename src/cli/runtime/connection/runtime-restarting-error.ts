@@ -60,7 +60,7 @@ export function runtimeRestartedSincePreflightError(): RuntimeClientError {
   )
 }
 
-/** No nextSteps, so the CLI adds its plain "Orca isn't running right now" guidance. */
+/** No nextSteps, so the CLI adds its plain "Sunshine isn't running right now" guidance. */
 export function runtimeNotRunningError(): RuntimeClientError {
   return new RuntimeClientError(
     'runtime_unavailable',

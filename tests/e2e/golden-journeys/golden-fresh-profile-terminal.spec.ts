@@ -221,7 +221,7 @@ async function assertLiveHomeTerminal(electronApp: ElectronApplication, orcaPage
       },
       { message: 'fresh terminal should start in the Home project' }
     )
-    .toContain(normalizePath(join(homePath, 'orca', 'projects', 'Home')))
+    .toContain(normalizePath(join(homePath, 'sunshine', 'projects', 'Home')))
 }
 
 for (const arm of ['control', 'treatment'] as const) {

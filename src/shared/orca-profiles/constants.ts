@@ -40,12 +40,33 @@ import {
 
 export const SCHEMA_VERSION = 1
 
-/** Expose the stock root so callers can distinguish an untouched default from a user-selected directory. */
-export function getDefaultWorkspaceDir(homeDir: string): string {
+const DEFAULT_PRODUCT_DIR = 'sunshine'
+const LEGACY_PRODUCT_DIR = 'orca'
+
+function joinHomeSegments(homeDir: string, ...segments: string[]): string {
   const separator = homeDir.includes('\\') ? '\\' : '/'
   const trimmedHomeDir = homeDir.replace(/[\\/]+$/, '')
-  return [trimmedHomeDir, 'orca', 'workspaces'].join(separator)
+  return [trimmedHomeDir, ...segments].join(separator)
 }
+
+/** Expose the stock root so callers can distinguish an untouched default from a user-selected directory. */
+export function getDefaultWorkspaceDir(homeDir: string): string {
+  return joinHomeSegments(homeDir, DEFAULT_PRODUCT_DIR, 'workspaces')
+}
+
+export function getLegacyDefaultWorkspaceDir(homeDir: string): string {
+  return joinHomeSegments(homeDir, LEGACY_PRODUCT_DIR, 'workspaces')
+}
+
+export function getDefaultProjectsDir(homeDir: string): string {
+  return joinHomeSegments(homeDir, DEFAULT_PRODUCT_DIR, 'projects')
+}
+
+export function getLegacyDefaultProjectsDir(homeDir: string): string {
+  return joinHomeSegments(homeDir, LEGACY_PRODUCT_DIR, 'projects')
+}
+
+export const DEFAULT_HOME_FALLBACK_NAME = 'Sunshine Home'
 
 export function getDefaultSettings(homedir: string): GlobalSettings {
   return buildDefaultSettings({

@@ -17,7 +17,7 @@ export function readMetadata(userDataPath: string): RuntimeMetadata {
     if (!metadata || !findTransport(metadata, 'unix', 'named-pipe') || !metadata.authToken) {
       throw new RuntimeClientError(
         'runtime_unavailable',
-        `Orca runtime metadata is incomplete at ${metadataPath}`
+        `${PERSONAL_BRAND.productName} runtime metadata is incomplete at ${metadataPath}`
       )
     }
     return metadata
@@ -30,7 +30,7 @@ export function readMetadata(userDataPath: string): RuntimeMetadata {
       denied ??
       new RuntimeClientError(
         'runtime_unavailable',
-        `Could not read Orca runtime metadata at ${metadataPath}.`
+        `Could not read ${PERSONAL_BRAND.productName} runtime metadata at ${metadataPath}.`
       )
     )
   }
@@ -93,11 +93,14 @@ export function getPlatformUserDataPath(
     if (!appData) {
       throw new RuntimeClientError(
         'runtime_unavailable',
-        'APPDATA is not set, so the Orca runtime metadata path cannot be resolved.'
+        `APPDATA is not set, so the ${PERSONAL_BRAND.productName} runtime metadata path cannot be resolved.`
       )
     }
     return join(appData, PERSONAL_BRAND.userDataDirName)
   }
   // Match Electron’s packaged userData path.
-  return join(process.env.XDG_CONFIG_HOME || join(homeDir, '.config'), PERSONAL_BRAND.userDataDirName)
+  return join(
+    process.env.XDG_CONFIG_HOME || join(homeDir, '.config'),
+    PERSONAL_BRAND.userDataDirName
+  )
 }

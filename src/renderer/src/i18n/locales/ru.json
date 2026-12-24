@@ -26244,7 +26244,7 @@
         "continueInTerminalButtonSearchCli": "CLI",
         "backgroundCompactionToggleLabel": "Включить или отключить фоновое сжатие контекста",
         "backgroundCompactionTitle": "Фоновое сжатие контекста",
-        "backgroundCompactionCopy": "Пока агент работает в Codex, Claude, Pi или OpenCode версии 2.3.1 и новее, заранее создаются краткие сводки контекста. Их создание учитывается в расходе даже в том случае, если чат завершится до сжатия контекста.",
+        "backgroundCompactionCopy": "Пока агент работает в Codex или Claude, заранее создаются краткие сводки контекста. Их создание учитывается в расходе даже в том случае, если чат завершится до сжатия контекста.",
         "backgroundCompactionSearchCompact": "сжать",
         "backgroundCompactionSearchBackground": "фоновый режим",
         "backgroundCompactionSearchContext": "контекст"
@@ -36139,7 +36139,7 @@
     "accessRequest": "{{name}} запрашивает доступ",
     "accessContext": "Запрос доступа · {{source}}",
     "caughtUp": "Всё просмотрено",
-    "caughtUpDetail": "Здесь появляются агенты, ожидающие вас, боты с задачами для вас и завершённая работа. Работающие агенты остаются на карточках рабочих пространств.",
+    "caughtUpDetail": "Здесь появляются агенты, ожидающие вас, и завершённая работа. Работающие агенты остаются на карточках рабочих пространств.",
     "itemNeedsYou": "Ждёт вас",
     "itemNoLongerNeedsYou": "Больше не ждёт вас",
     "accessContextExpires": "Запрос доступа · {{source}} · Истекает через {{left}}",
