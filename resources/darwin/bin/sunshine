@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # A login shell can put this launcher ahead of the session's own CLI on PATH; run the one the
-# session names. ORCA_CLI_HANDOFF marks the hop so the named CLI never hands back.
+# session names. SUNSHINE_CLI_HANDOFF marks the hop so the named CLI never hands back.
 function real_file() {
 	local source=$1 dir
 	while [ -h "$source" ]; do
@@ -12,14 +12,28 @@ function real_file() {
 	done
 	echo "$(cd -P "$(dirname "$source")" >/dev/null 2>&1 && pwd)/$(basename "$source")"
 }
-SESSION_CLI="${ORCA_CLI_COMMAND:-}"
-if [[ $SESSION_CLI == /* ]] && [ "${ORCA_CLI_HANDOFF:-}" != "$SESSION_CLI" ] &&
+SESSION_CLI="${SUNSHINE_CLI_COMMAND:-}"
+if [[ $SESSION_CLI == /* ]] && [ "${SUNSHINE_CLI_HANDOFF:-}" != "$SESSION_CLI" ] &&
 	[ -f "$SESSION_CLI" ] && [ -x "$SESSION_CLI" ] &&
 	[ "$(real_file "$SESSION_CLI")" != "$(real_file "${BASH_SOURCE[0]}")" ]; then
-	export ORCA_CLI_HANDOFF="$SESSION_CLI"
+	export SUNSHINE_CLI_HANDOFF="$SESSION_CLI"
 	exec "$SESSION_CLI" "$@"
 fi
-unset ORCA_CLI_HANDOFF
+unset SUNSHINE_CLI_HANDOFF
+
+# Guard against inherited upstream Orca.app profile env when invoking `sunshine` from an Orca terminal.
+if [ -n "${SUNSHINE_USER_DATA_PATH:-}" ]; then
+	export ORCA_USER_DATA_PATH="$SUNSHINE_USER_DATA_PATH"
+elif [ -z "${SUNSHINE_CLI_COMMAND:-}" ]; then
+	_orca_user_data="${ORCA_USER_DATA_PATH:-}"
+	_orca_user_data="${_orca_user_data%/}"
+	if [[ ${ORCA_CLI_COMMAND:-} == */Orca.app/* ]] ||
+		[[ $_orca_user_data == */orca ]] ||
+		[[ $_orca_user_data == */Orca ]]; then
+		unset ORCA_USER_DATA_PATH
+	fi
+	unset _orca_user_data
+fi
 
 function app_realpath() {
 	SOURCE=$1

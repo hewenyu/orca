@@ -1,6 +1,7 @@
 // Publish and track the child before handshaking so startup cancellation can reach it.
 
 import { initializeAcpStructuredSession } from './start/acp-structured-handshake'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 import { acpLaunchAccountProof } from './start/acp-launch-account-proof'
 import { acpLocalPidProbe } from './acp-structured-location-support'
 import { AgentSessionPreSpawnError } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
@@ -60,9 +61,9 @@ export async function acquireAcpStructuredSession(input: {
   const { acquire, deps, generation } = input
   const agentName = acpAgentName(deps.spec.agent)
   const logger = deps.logger ?? createStructuredAgentSessionLogger()
-  const sessionId = acquire.identity.sessionId
+  const { sessionId } = acquire.identity
   const now = deps.now ?? Date.now
-  const events = acquire.events
+  const { events } = acquire
   const sink = events ? providerTimelineSink(events) : null
   if (!sink) {
     throw new AgentSessionPreSpawnError(new Error(`${deps.spec.agent} chats need a journal sink`))
@@ -239,7 +240,8 @@ export async function acquireAcpStructuredSession(input: {
     spec,
     cwd: launch.cwd,
     ...childState.acpSpawnedChildFields(spawnedLaunch, connection.kept),
-    orcaCliCommand: spawnedLaunch.env.ORCA_CLI_COMMAND,
+    orcaCliCommand:
+      spawnedLaunch.env[PERSONAL_BRAND.cliCommandEnvVar] ?? spawnedLaunch.env.ORCA_CLI_COMMAND,
     windowsPathext: childState.readWindowsPathext(spawnedLaunch.env),
     hasActiveWorkerDispatch: () => deps.hasActiveWorkerDispatch?.(sessionId) === true,
     ...launchPermission,
@@ -300,14 +302,11 @@ export async function acquireAcpStructuredSession(input: {
   }
   session = child
   childState.assertAcpStartingSession(child, input.abandoned)
-  const launchAccount = acpLaunchAccountProof(
-    spawnedLaunch,
-    connection.kept,
-    relayed?.keptAccountKey
-  )
-  const acquisition = { process, acquisitionGeneration: generation, launchAccount }
-  return {
-    acquisition: { ...acquisition, ...restartKeptAccount(acquire, relayed) },
-    session: child
+  const acquisition = {
+    process,
+    acquisitionGeneration: generation,
+    launchAccount: acpLaunchAccountProof(spawnedLaunch, connection.kept, relayed?.keptAccountKey),
+    ...restartKeptAccount(acquire, relayed)
   }
+  return { acquisition, session: child }
 }

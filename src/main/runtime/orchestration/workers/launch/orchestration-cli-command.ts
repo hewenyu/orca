@@ -18,12 +18,7 @@ import {
   structuredWorkerSession
 } from '../../terminal-authority/structured-sessions/structured-worker-authority'
 
-export type OrchestrationCliCommand =
-  | 'orca'
-  | 'orca-dev'
-  | 'orca-ide'
-  | 'sunshine'
-  | 'sunshine-dev'
+export type OrchestrationCliCommand = 'orca' | 'orca-dev' | 'orca-ide' | 'sunshine' | 'sunshine-dev'
 
 export function isOrchestrationCliCommand(value: string): value is OrchestrationCliCommand {
   return (
@@ -34,6 +29,12 @@ export function isOrchestrationCliCommand(value: string): value is Orchestration
     value === 'sunshine-dev'
   )
 }
+
+export const PROD_ORCHESTRATION_CLI_COMMAND: OrchestrationCliCommand = isOrchestrationCliCommand(
+  PERSONAL_BRAND.cliCommandName
+)
+  ? PERSONAL_BRAND.cliCommandName
+  : 'sunshine'
 
 export const DEV_ORCHESTRATION_CLI_COMMAND: OrchestrationCliCommand = isOrchestrationCliCommand(
   PERSONAL_BRAND.devCliCommandName
@@ -50,9 +51,9 @@ export function runtimeOrchestrationCliCommand(): OrchestrationCliCommand | unde
 function nativeHostOrchestrationCliCommand(
   hostPlatform: NodeJS.Platform = process.platform,
   skipLinuxRename: boolean = skipsLinuxOrcaCliRename(false)
-): 'orca' | 'orca-ide' {
-  // GNOME's screen reader installs `/usr/bin/orca` on Linux desktops; headless Linux servers keep `orca`.
-  return hostPlatform === 'linux' && !skipLinuxRename ? 'orca-ide' : 'orca'
+): OrchestrationCliCommand {
+  // GNOME's screen reader installs `/usr/bin/orca` on Linux desktops; headless Linux servers keep the branded CLI.
+  return hostPlatform === 'linux' && !skipLinuxRename ? 'orca-ide' : PROD_ORCHESTRATION_CLI_COMMAND
 }
 
 /** What a local, non-WSL terminal is told to run; a structured session is always one. */
@@ -77,7 +78,7 @@ export function resolveTerminalOrchestrationCliCommand(args: {
   skipLinuxRename?: boolean
 }): OrchestrationCliCommand {
   if (args.connectionId) {
-    return 'orca'
+    return PROD_ORCHESTRATION_CLI_COMMAND
   }
   if (args.runtimeCliCommand) {
     return args.runtimeCliCommand
@@ -236,12 +237,13 @@ export function resolveRuntimeTerminalOrchestrationCliTarget(
     runtimeCliCommand: runtimeOrchestrationCliCommand()
   })
   const terminalAgent = pty.foregroundAgent ?? pty.launchAgent ?? pty.launchCommandAgent
+  const hostCli = resolveHostCliCommandForNativeWindowsCheck(cliCommand, terminal)
   return {
     cliCommand,
     runsOnNativeWindows:
       process.platform === 'win32' &&
       !pty.connectionId &&
-      resolveHostCliCommandForNativeWindowsCheck(cliCommand, terminal) === 'orca',
+      (hostCli === PROD_ORCHESTRATION_CLI_COMMAND || hostCli === 'orca'),
     ...(terminalAgent
       ? { agent: terminalAgent, runsInAntigravity: terminalAgent === 'antigravity' }
       : {})

@@ -5,10 +5,10 @@ import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-p
 export const WORKTREE_CREATE_COMMAND_SPEC: CommandSpec = {
   path: ['worktree', 'create'],
   repeatableFlags: ['reference'],
-  summary: 'Create a new Orca-managed worktree',
+  summary: 'Create a new Sunshine-managed worktree',
   usage: PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
     ? 'orca worktree create --name <name> [--repo <selector>|--project <id-or-name>|--project-host-setup <id>] [--agent <id>] [--prompt <text>] [--model <id>] [--effort <level>] [--surface chat|terminal] [--setup run|skip|inherit] [--base-branch <ref>] [--branch <name>] [--reference <url-or-jira-key>...] [--reference-site <id>] [--issue <number>] [--pr <number>] [--linear-issue <identifier-or-url>] [--gitlab-issue <number-or-url>] [--gitlab-mr <number-or-url>] [--comment <text>] [--parent-worktree <selector>] [--no-parent] [--run-hooks] [--activate] [--retry-launch <operationId>] [--retry-request <id>] [--json]'
-    : 'orca worktree create --name <name> [--repo <selector>|--project <id-or-name>|--project-host-setup <id>] [--agent <id>] [--prompt <text>] [--model <id>] [--effort <level>] [--surface chat|terminal] [--setup run|skip|inherit] [--base-branch <ref>] [--branch <name>] [--reference <url>...] [--issue <number>] [--pr <number>] [--gitlab-issue <number-or-url>] [--gitlab-mr <number-or-url>] [--comment <text>] [--parent-worktree <selector>] [--no-parent] [--run-hooks] [--activate] [--retry-launch <operationId>] [--retry-request <id>] [--json]',
+    : 'orca worktree create --name <name> [--repo <selector>|--project <id-or-name>|--project-host-setup <id>] [--agent <id>] [--prompt <text>] [--model <id>] [--effort <level>] [--surface chat|terminal] [--setup run|skip|inherit] [--base-branch <ref>] [--branch <name>] [--reference <url>...] [--issue <number>] [--pr <number>] [--comment <text>] [--parent-worktree <selector>] [--no-parent] [--run-hooks] [--activate] [--retry-launch <operationId>] [--retry-request <id>] [--json]',
   allowedFlags: [
     ...GLOBAL_FLAGS,
     'repo',
@@ -46,23 +46,25 @@ export const WORKTREE_CREATE_COMMAND_SPEC: CommandSpec = {
       ? 'Repeat --reference to attach full issue or review URLs, or Jira issue keys, before setup or agent startup. Use --reference-site to choose the Jira site for keys. Other providers require full URLs. Cannot combine with legacy link flags.'
       : 'Repeat --reference to attach full issue or review URLs before setup or agent startup. Cannot combine with legacy link flags.',
     'This creates a new checkout. For a fresh agent in an existing worktree, use `orca agent launch` instead.',
-    'By default, Orca records the new worktree as a child of the caller context when it can infer one from the Orca terminal or current directory.',
-    'If --repo is omitted, Orca infers the repo from the current Orca-managed worktree.',
+    'By default, Sunshine records the new worktree as a child of the caller context when it can infer one from the Sunshine terminal or current directory.',
+    'If --repo is omitted, Sunshine infers the repo from the current Sunshine-managed worktree.',
     'Use --project to create on a ready local project setup without spelling the backing repo id. --project takes the project id or the display name from `orca project list`.',
     'For related work, use the inferred parent or pass --parent-worktree active, folder:<id>, or worktree:<worktreeId> to make the relationship explicit. Worktree ids are the full <repo-id>::<path> values returned by `orca worktree list --json`.',
-    '--parent-worktree is looked up in this local Orca runtime.',
+    '--parent-worktree is looked up in this local Sunshine runtime.',
     'Use --no-parent when the new worktree should be independent of the current context.',
     'Pass --branch to name the Git branch without the configured prefix (a taken name gets a numeric suffix); --base-branch selects the starting ref instead.',
-    '--no-parent only affects Orca lineage; omit --base-branch to use the repo default base, or pass the default base ref explicitly for independent top-level work.',
-    'By default this creates the worktree and its first terminal without switching the active Orca view.',
+    '--no-parent only affects Sunshine lineage; omit --base-branch to use the repo default base, or pass the default base ref explicitly for independent top-level work.',
+    'By default this creates the worktree and its first terminal without switching the active Sunshine view.',
     'Pass --agent to start an agent with the worktree, as a chat or a terminal per your Chat | CLI choice for that agent, exactly as a new agent tab does; --prompt sends initial work to it. --model and --effort pick its model and reasoning effort, and --surface chat|terminal picks chat or terminal for this launch instead of your setting.',
     'After a lost agent launch reply, re-issue the same command from the same directory on the same host with --retry-launch <operationId> from the error. Never retry as a fresh launch; older hosts require inspecting the workspace first.',
     'After a runtime_timeout or dropped reply without --agent, check `orca worktree ps --json` or re-issue the same command with --retry-request <id> from the error; --retry-request only joins an in-flight create or replays a recent result and refuses with retry_not_replayable if the entry is gone instead of creating a duplicate.',
-    'With --agent --json, result.launch says what started: launch.outcome.kind (structured chat or terminal), launch.outcome.handle, and launch.receipt.detail for why. An Orca host older than this returns the terminal agent handle in result.agentTerminalHandle instead.',
+    'With --agent --json, result.launch says what started: launch.outcome.kind (structured chat or terminal), launch.outcome.handle, and launch.receipt.detail for why. A Sunshine host older than this returns the terminal agent handle in result.agentTerminalHandle instead.',
     'Repo-defined setup hooks follow the repository setup policy; pass --setup run to force them.',
     'Pass --activate when the CLI caller intentionally wants to reveal the new worktree in the app.',
     'Passing --run-hooks is kept as a legacy alias for --setup run and reveals the worktree; agents should pass --setup run instead unless the user asked to switch to it.',
-    'Use --pr for GitHub pull requests; --gitlab-issue and --gitlab-mr write separate GitLab links. GitLab URLs must match the stored source project or remote; they cannot select a foreign project.'
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+      ? 'Use --pr for GitHub pull requests; --gitlab-issue and --gitlab-mr write separate GitLab links. GitLab URLs must match the stored source project or remote; they cannot select a foreign project.'
+      : 'Use --issue and --pr for GitHub issues and pull requests.'
   ],
   examples: [
     'orca worktree create --name agent-task --agent codex --prompt "hi" --json',

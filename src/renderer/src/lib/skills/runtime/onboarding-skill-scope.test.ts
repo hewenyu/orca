@@ -30,15 +30,15 @@ const sources: SkillDiscoverySource[] = [
 ]
 const sharedOnly: DiscoveredSkill[] = [
   {
-    id: 'orchestration',
-    name: 'orchestration',
+    id: 'sunshine-orchestration',
+    name: 'sunshine-orchestration',
     description: null,
     providers: ['agent-skills'],
     sourceKind: 'home',
     sourceLabel: 'agents',
     rootPath: AGENTS_HOME,
-    directoryPath: `${AGENTS_HOME}/orchestration`,
-    skillFilePath: `${AGENTS_HOME}/orchestration/SKILL.md`,
+    directoryPath: `${AGENTS_HOME}/sunshine-orchestration`,
+    skillFilePath: `${AGENTS_HOME}/sunshine-orchestration/SKILL.md`,
     installed: true,
     updatedAt: null
   }
@@ -51,7 +51,7 @@ function terminalReadiness(selectedAgent: TuiAgent) {
     waitingForChatCatalog: false,
     projectTarget: { kind: 'local' }
   })
-  const installed = hasInstalledAgentSkill(sharedOnly, 'orchestration', {
+  const installed = hasInstalledAgentSkill(sharedOnly, 'sunshine-orchestration', {
     agent: scope.agent,
     sources
   })
@@ -73,10 +73,13 @@ describe('resolveOnboardingSkillScope', () => {
     })
   })
 
-  it('installs for OpenClaude into its own folders', () => {
-    expect(terminalReadiness('openclaude').target).toEqual({
+  it('installs for Antigravity into its own folders and ignores unsupported agents', () => {
+    expect(terminalReadiness('antigravity').target).toEqual({
       kind: 'local',
-      includeAgent: 'openclaude'
+      includeAgent: 'antigravity'
+    })
+    expect(terminalReadiness('openclaude').target).toEqual({
+      kind: 'local'
     })
   })
 })

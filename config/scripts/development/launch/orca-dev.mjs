@@ -2,6 +2,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { accessSync, constants, existsSync, realpathSync, statSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import {
   ensurePosixDevCliReplayShim,
@@ -13,29 +14,36 @@ import {
   resolveDevCliUserDataPath
 } from '../instance-isolation/dev-instance-isolation.mjs'
 
+const require = createRequire(import.meta.url)
+const personalBrand = require('../../../../src/shared/app-lifecycle/identity/personal-brand.json')
+const DEV_CLI_COMMAND = personalBrand.devCliCommandName
+const CLI_COMMAND_ENV = personalBrand.cliCommandEnvVar
+
 const scriptPath = realpathSync(import.meta.filename)
 const scriptDir = path.dirname(scriptPath)
 const repoRoot = path.resolve(scriptDir, '..', '..', '..', '..')
 const cliEntry =
   process.env.ORCA_DEV_CLI_ENTRY_PATH ?? path.join(repoRoot, 'out', 'cli', 'index.js')
 
-// Why: a production `orca` launcher marks its hop with this; it means nothing to the dev CLI.
+// Why: a production launcher marks its hop with these; they mean nothing to the dev CLI.
 delete process.env.ORCA_CLI_HANDOFF
+delete process.env.SUNSHINE_CLI_HANDOFF
+delete process.env.ORCA_CLI_COMMAND
 
 if (!existsSync(cliEntry)) {
-  console.error("orca-dev: CLI not built yet. Run 'pnpm run build:cli' first.")
+  console.error(`${DEV_CLI_COMMAND}: CLI not built yet. Run 'pnpm run build:cli' first.`)
   process.exit(1)
 }
 
 // Why: target the profile this checkout's `pnpm dev` uses (per-worktree in linked worktrees).
 process.env.ORCA_USER_DATA_PATH = resolveDevCliUserDataPath({ repoRoot })
-// Why: runtimes started by `orca-dev open`/`serve` export their owning checkout to sessions.
+// Why: runtimes started by `sunshine-dev open`/`serve` export their owning checkout to sessions.
 process.env.ORCA_DEV_REPO_ROOT = canonicalizeFilesystemPath(repoRoot)
-const hadSessionCliCommand = Boolean(process.env.ORCA_CLI_COMMAND)
+const hadSessionCliCommand = Boolean(process.env[CLI_COMMAND_ENV])
 // Why: in a session this is easy to mistake for the session's own CLI; stderr keeps stdout parseable.
 if (hadSessionCliCommand) {
   console.error(
-    `orca-dev: running this checkout's dev build on profile ${sanitizeTerminalText(process.env.ORCA_USER_DATA_PATH)}, not this session's CLI (ORCA_CLI_COMMAND=${sanitizeTerminalText(process.env.ORCA_CLI_COMMAND)})`
+    `${DEV_CLI_COMMAND}: running this checkout's dev build on profile ${sanitizeTerminalText(process.env.ORCA_USER_DATA_PATH)}, not this session's CLI (${CLI_COMMAND_ENV}=${sanitizeTerminalText(process.env[CLI_COMMAND_ENV])})`
   )
 }
 // Why: custom dev profiles do not necessarily contain "orca-dev" in their path; carry explicit provenance into the CLI.
@@ -62,7 +70,7 @@ prepareDevCliTerminalWrappers({
 // orca-dev.mjs (which recomputes the profile from ambient env and out/dev-instance.json).
 // Windows keeps its existing behavior until native dev launcher replay lands separately.
 if (hadSessionCliCommand && process.platform !== 'win32') {
-  process.env.ORCA_CLI_COMMAND = ensurePosixDevCliReplayShim({
+  process.env[CLI_COMMAND_ENV] = ensurePosixDevCliReplayShim({
     repoRoot,
     userDataPath: process.env.ORCA_USER_DATA_PATH,
     electronExecutable: resolvedElectronExecutable

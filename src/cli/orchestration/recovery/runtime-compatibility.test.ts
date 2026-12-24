@@ -55,19 +55,63 @@ describe('resolvePackagedWindowsCompatibilityCommand', () => {
 })
 
 describe('resolveCompatibilityCliCommand', () => {
-  it('names dev and branded launcher paths', () => {
+  it('prefers SUNSHINE_CLI_COMMAND and ignores upstream Orca paths in ORCA_CLI_COMMAND', () => {
+    vi.stubEnv('SUNSHINE_CLI_COMMAND', '/home/alice/orca/out/sunshine-dev')
+    vi.stubEnv('ORCA_CLI_COMMAND', '/Applications/Orca.app/Contents/Resources/bin/orca')
+    expect(resolveCompatibilityCliCommand('darwin')).toBe('sunshine-dev')
+
+    vi.stubEnv('SUNSHINE_CLI_COMMAND', '')
+    vi.stubEnv('ORCA_DEV_CLI_INVOCATION', '')
+    vi.stubEnv('ORCA_DEV_REPO_ROOT', '')
+    vi.stubEnv('ORCA_USER_DATA_PATH', '')
+    vi.stubEnv('ORCA_CLI_COMMAND', '/Applications/Orca.app/Contents/Resources/bin/orca')
+    expect(resolveCompatibilityCliCommand('darwin')).toBe(PERSONAL_BRAND.cliCommandName)
+
+    vi.stubEnv('ORCA_CLI_COMMAND', 'orca')
+    expect(resolveCompatibilityCliCommand('darwin')).toBe(PERSONAL_BRAND.cliCommandName)
+
     vi.stubEnv('ORCA_CLI_COMMAND', '/home/alice/orca/out/orca-dev')
-    expect(resolveCompatibilityCliCommand()).toBe('orca-dev')
+    expect(resolveCompatibilityCliCommand('darwin')).toBe(PERSONAL_BRAND.cliCommandName)
 
     vi.stubEnv('ORCA_CLI_COMMAND', '/usr/local/bin/sunshine')
-    expect(resolveCompatibilityCliCommand()).toBe('sunshine')
+    expect(resolveCompatibilityCliCommand('darwin')).toBe('sunshine')
 
     vi.stubEnv('ORCA_CLI_COMMAND', '/home/alice/orca/out/sunshine-dev')
-    expect(resolveCompatibilityCliCommand()).toBe('sunshine-dev')
+    expect(resolveCompatibilityCliCommand('darwin')).toBe('sunshine-dev')
   })
 })
 
 describe('resolveOrchestrationCliExecutable', () => {
+  it('prefers SUNSHINE_CLI_COMMAND and ignores upstream Orca paths in ORCA_CLI_COMMAND', () => {
+    expect(
+      resolveOrchestrationCliExecutable(
+        {
+          SUNSHINE_CLI_COMMAND: '/usr/local/bin/sunshine-dev',
+          ORCA_CLI_COMMAND: '/Applications/Orca.app/Contents/Resources/bin/orca'
+        },
+        'darwin'
+      )
+    ).toBe('/usr/local/bin/sunshine-dev')
+
+    expect(
+      resolveOrchestrationCliExecutable(
+        { ORCA_CLI_COMMAND: '/Applications/Orca.app/Contents/Resources/bin/orca' },
+        'darwin'
+      )
+    ).toBe(PERSONAL_BRAND.cliCommandName)
+
+    expect(resolveOrchestrationCliExecutable({ ORCA_CLI_COMMAND: 'orca' }, 'darwin')).toBe(
+      PERSONAL_BRAND.cliCommandName
+    )
+
+    expect(
+      resolveOrchestrationCliExecutable(
+        { ORCA_CLI_COMMAND: 'C:\\Program Files\\Sunshine\\resources\\bin\\orca.exe' },
+        'win32'
+      )
+    ).toBe('C:\\Program Files\\Sunshine\\resources\\bin\\orca.exe')
+  })
+
   it('uses PERSONAL_BRAND.devCliCommandName when ORCA_DEV_REPO_ROOT is set', () => {
     expect(resolveOrchestrationCliExecutable({ ORCA_DEV_REPO_ROOT: '/tmp/orca' }, 'darwin')).toBe(
       PERSONAL_BRAND.devCliCommandName
@@ -140,10 +184,24 @@ describe('resolveInvokedCliCommand', () => {
     expect(resolveInvokedCliCommand('win32')).toBe(PERSONAL_BRAND.devCliCommandName)
   })
 
-  it('ignores an inherited upstream Orca.app ORCA_CLI_COMMAND when running Sunshine', () => {
+  it('prefers SUNSHINE_CLI_COMMAND and unconditionally ignores upstream Orca ORCA_CLI_COMMAND', () => {
     const originalArgv = process.argv
     try {
+      vi.stubEnv('ORCA_DEV_CLI_INVOCATION', '')
+      vi.stubEnv('ORCA_DEV_REPO_ROOT', '')
+      vi.stubEnv('ORCA_USER_DATA_PATH', '')
+      vi.stubEnv('SUNSHINE_CLI_COMMAND', '/usr/local/bin/sunshine-dev')
       vi.stubEnv('ORCA_CLI_COMMAND', '/Applications/Orca.app/Contents/Resources/bin/orca')
+      process.argv = ['node', 'out/cli/index.js']
+      expect(resolveInvokedCliCommand('darwin')).toBe('sunshine-dev')
+
+      vi.stubEnv('SUNSHINE_CLI_COMMAND', '')
+      vi.stubEnv('ORCA_CLI_COMMAND', '/Applications/Orca.app/Contents/Resources/bin/orca')
+      expect(resolveInvokedCliCommand('darwin')).toBe(PERSONAL_BRAND.cliCommandName)
+
+      vi.stubEnv('ORCA_CLI_COMMAND', 'orca')
+      expect(resolveInvokedCliCommand('darwin')).toBe(PERSONAL_BRAND.cliCommandName)
+
       process.argv = ['node', '/Applications/Sunshine.app/Contents/Resources/bin/sunshine']
       expect(resolveInvokedCliCommand('darwin')).toBe('sunshine')
 
@@ -157,7 +215,7 @@ describe('resolveInvokedCliCommand', () => {
 
 describe('withInvokedCliCommandInNextStep', () => {
   it('rewrites orca after Did you mean: and comma separators', () => {
-    vi.stubEnv('ORCA_CLI_COMMAND', '/usr/local/bin/sunshine')
+    vi.stubEnv('SUNSHINE_CLI_COMMAND', '/usr/local/bin/sunshine')
     expect(
       withInvokedCliCommandInNextStep('Did you mean: orca worktree list, orca worktree show')
     ).toBe('Did you mean: sunshine worktree list, sunshine worktree show')
@@ -166,7 +224,7 @@ describe('withInvokedCliCommandInNextStep', () => {
   it.runIf(process.platform === 'linux')(
     'rewrites executable commands without corrupting quoted selectors',
     () => {
-      vi.stubEnv('ORCA_CLI_COMMAND', 'orca-ide')
+      vi.stubEnv('SUNSHINE_CLI_COMMAND', 'orca-ide')
       expect(
         withInvokedCliCommandInNextStep(
           "Run `orca computer get-app-state --app <app> --json --environment 'orca dev'` to see what the app shows now."

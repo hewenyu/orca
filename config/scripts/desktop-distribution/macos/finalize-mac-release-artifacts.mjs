@@ -1,7 +1,15 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import {
+  accessSync,
+  constants,
+  createReadStream,
+  existsSync,
+  readFileSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { parse } from 'yaml'
@@ -17,7 +25,9 @@ const {
   resolveMacSigningIdentity,
   resolveMacTeamId
 } = require('./macos-signing-identity.cjs')
-const { macTerminalHostPaths } = require('../../macos/terminal-host-bundle/macos-terminal-host-bundle.cjs')
+const {
+  macTerminalHostPaths
+} = require('../../macos/terminal-host-bundle/macos-terminal-host-bundle.cjs')
 
 export function expectedMacArtifactNames(arch) {
   if (arch !== 'arm64' && arch !== 'x64') {
@@ -95,12 +105,12 @@ export async function verifyLatestMacManifest(
     const actualSize = statSync(filePath).size
     const actualSha512 = await sha512Base64(filePath)
     if (actualSize !== entry.size) {
-      throw new Error(
-        `Size mismatch for ${name}: disk=${actualSize}, latest-mac.yml=${entry.size}`
-      )
+      throw new Error(`Size mismatch for ${name}: disk=${actualSize}, latest-mac.yml=${entry.size}`)
     }
     if (actualSha512 !== entry.sha512) {
-      throw new Error(`SHA-512 mismatch for ${name}: disk=${actualSha512}, latest-mac.yml=${entry.sha512}`)
+      throw new Error(
+        `SHA-512 mismatch for ${name}: disk=${actualSha512}, latest-mac.yml=${entry.sha512}`
+      )
     }
     const blockmapPath = `${filePath}.blockmap`
     if (!existsSync(blockmapPath) || statSync(blockmapPath).size <= 0) {
@@ -127,7 +137,11 @@ function buildNotarytoolSubmitArgs(targetPath, env = process.env) {
     }
     return args
   }
-  if (env.APPLE_ID?.trim() && env.APPLE_APP_SPECIFIC_PASSWORD?.trim() && env.APPLE_TEAM_ID?.trim()) {
+  if (
+    env.APPLE_ID?.trim() &&
+    env.APPLE_APP_SPECIFIC_PASSWORD?.trim() &&
+    env.APPLE_TEAM_ID?.trim()
+  ) {
     args.push(
       '--apple-id',
       env.APPLE_ID.trim(),
@@ -189,6 +203,28 @@ async function regenerateBlockmap(dmgPath) {
   return buildBlockMap(dmgPath, 'gzip', `${dmgPath}.blockmap`)
 }
 
+export function assertPackagedMacCliLauncher(appPath) {
+  const expectedLauncher = join(
+    appPath,
+    'Contents',
+    'Resources',
+    'bin',
+    personalBrand.cliCommandName
+  )
+  if (!existsSync(expectedLauncher)) {
+    throw new Error(`Missing required packaged macOS CLI launcher: ${expectedLauncher}`)
+  }
+  try {
+    accessSync(expectedLauncher, constants.X_OK)
+  } catch {
+    throw new Error(`Packaged macOS CLI launcher is not executable: ${expectedLauncher}`)
+  }
+  const legacyOrcaLauncher = join(appPath, 'Contents', 'Resources', 'bin', 'orca')
+  if (personalBrand.cliCommandName !== 'orca' && existsSync(legacyOrcaLauncher)) {
+    throw new Error(`Unexpected legacy macOS CLI launcher present: ${legacyOrcaLauncher}`)
+  }
+}
+
 async function main() {
   const distDir = resolve(process.argv[2] || 'dist')
   const arch = process.argv[3] || 'arm64'
@@ -217,6 +253,7 @@ async function main() {
   }
 
   console.log('[finalize-mac-release] Verifying app bundle and nested helper signatures...')
+  assertPackagedMacCliLauncher(appPath)
   assertSignedWithTeam(appPath, expectedTeamId, { deep: true })
   const requiredNestedApps = [
     join(appPath, 'Contents', 'Resources', 'Sunshine Menu Bar.app'),
@@ -282,7 +319,10 @@ async function main() {
     size: dmgUpdateInfo.size,
     sha512: dmgUpdateInfo.sha512
   })
-  const stampedYaml = withMinimumSystemVersion(`${formatManifestYaml(updatedManifest)}\n`, darwinFloor)
+  const stampedYaml = withMinimumSystemVersion(
+    `${formatManifestYaml(updatedManifest)}\n`,
+    darwinFloor
+  )
   writeFileSync(manifestPath, stampedYaml, 'utf8')
 
   await verifyLatestMacManifest(distDir, { arch, expectedVersion })

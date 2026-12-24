@@ -13,9 +13,11 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 CLI_ENTRY="$REPO_ROOT/out/cli/index.js"
 
 if [ ! -f "$CLI_ENTRY" ]; then
-  echo "orca-dev: CLI not built yet. Run 'pnpm run build:cli' first." >&2
+  echo "sunshine-dev: CLI not built yet. Run 'pnpm run build:cli' first." >&2
   exit 1
 fi
+
+unset ORCA_CLI_HANDOFF SUNSHINE_CLI_HANDOFF ORCA_CLI_COMMAND
 
 case "$(uname -s)" in
   Darwin)       default_data="$HOME/Library/Application Support/sunshine-dev" ;;

@@ -15,9 +15,12 @@ const OUTPUT_ROOT = path.join(REPO_ROOT, 'resources', 'skills')
 const PHASE1_EXCLUDED_SKILLS = new Set([
   'jira-tickets',
   'linear-tickets',
+  'orca-cli',
   'orca-computer-use',
   'orca-jira',
-  'orca-linear'
+  'orca-linear',
+  'orca-per-workspace-env',
+  'orchestration'
 ])
 const CURRENT_MANIFEST_PATH = path.join(OUTPUT_ROOT, 'current-manifest.json')
 // Digest ledger is add-only or older untouched SKILL.md installs become unrecognizable.

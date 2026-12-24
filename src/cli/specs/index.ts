@@ -105,8 +105,9 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
     ? [...JIRA_COMMAND_SPECS, ...LINEAR_COMMAND_SPECS]
     : []),
-  ...VM_COMMAND_SPECS,
-  ...VM_ENV_COMMAND_SPECS,
+  ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+    ? [...VM_COMMAND_SPECS, ...VM_ENV_COMMAND_SPECS]
+    : []),
   ...(PERSONAL_PHASE1_SURFACES.mobileEmulator ? EMULATOR_COMMAND_SPECS : []),
   ...SKILL_COMMAND_SPECS,
   ...SEARCH_COMMAND_SPECS,

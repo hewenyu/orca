@@ -33,12 +33,12 @@ function setupFakeCheckout(dir, checkoutLabel) {
   mkdirSync(path.join(dir, 'out', 'cli'), { recursive: true })
   writeFileSync(
     path.join(dir, 'out', 'cli', 'index.js'),
-    `process.stdout.write(JSON.stringify({ checkout: ${JSON.stringify(checkoutLabel)}, argv: process.argv.slice(2), profile: process.env.ORCA_USER_DATA_PATH, cliCommand: process.env.ORCA_CLI_COMMAND, devInvocation: process.env.ORCA_DEV_CLI_INVOCATION }))`
+    `process.stdout.write(JSON.stringify({ checkout: ${JSON.stringify(checkoutLabel)}, argv: process.argv.slice(2), profile: process.env.ORCA_USER_DATA_PATH, cliCommand: process.env.SUNSHINE_CLI_COMMAND, devInvocation: process.env.ORCA_DEV_CLI_INVOCATION }))`
   )
   return path.join(dir, launcherFile)
 }
 
-// Inside an Orca session ORCA_CLI_COMMAND names the session's own (possibly real) app; orca-dev must never run it.
+// Inside a Sunshine session SUNSHINE_CLI_COMMAND names the session's own (possibly real) app; sunshine-dev must never run it.
 describe.skipIf(process.platform === 'win32')(
   'orca-dev inside a session',
   { timeout: 60_000 },
@@ -61,12 +61,12 @@ describe.skipIf(process.platform === 'win32')(
       launcher = setupFakeCheckout(checkoutA, 'A')
       launcherB = setupFakeCheckout(checkoutB, 'B')
       sessionRan = path.join(root, 'session-cli-ran')
-      sessionCli = path.join(root, 'session-bin', 'orca')
+      sessionCli = path.join(root, 'session-bin', 'sunshine')
       mkdirSync(path.dirname(sessionCli))
       writeFileSync(sessionCli, `#!/bin/sh\ntouch "${sessionRan}"\nprintf session\n`)
       chmodSync(sessionCli, 0o755)
       // The name the session's CLI has, which the removed handoff used to forward.
-      sameNameLink = path.join(root, 'link-bin', 'orca')
+      sameNameLink = path.join(root, 'link-bin', 'sunshine')
       mkdirSync(path.dirname(sameNameLink))
       symlinkSync(launcher, sameNameLink)
       profile = path.join(root, 'dev-profile')
@@ -80,13 +80,13 @@ describe.skipIf(process.platform === 'win32')(
     })
 
     it("runs this checkout's dev build, never the session's CLI, and says so on stderr only", () => {
-      const expectedReplayShim = path.join(profile, 'cli', 'bin', 'orca-dev')
+      const expectedReplayShim = path.join(profile, 'cli', 'bin', 'sunshine-dev')
       for (const entry of [launcher, sameNameLink]) {
         const result = spawnSync(nodeExecutable, [entry, 'repo', 'add', 'x'], {
           env: {
             PATH: basePath,
             HOME: path.join(root, 'home'),
-            ORCA_CLI_COMMAND: sessionCli,
+            SUNSHINE_CLI_COMMAND: sessionCli,
             ORCA_USER_DATA_PATH: path.join(root, 'real-app-profile'),
             ORCA_DEV_USER_DATA_PATH: profile,
             ORCA_APP_EXECUTABLE: path.join(root, 'Electron')
@@ -121,14 +121,14 @@ describe.skipIf(process.platform === 'win32')(
         env: {
           PATH: basePath,
           HOME: path.join(root, 'home'),
-          ORCA_CLI_COMMAND: sessionCli,
+          SUNSHINE_CLI_COMMAND: sessionCli,
           ORCA_USER_DATA_PATH: path.join(root, 'real-app-profile'),
           ORCA_APP_EXECUTABLE: path.join(root, 'Electron')
         },
         encoding: 'utf8'
       })
       expect(firstRun.status).toBe(0)
-      const expectedShim = path.join(profileP, 'cli', 'bin', 'orca-dev')
+      const expectedShim = path.join(profileP, 'cli', 'bin', 'sunshine-dev')
       expect(JSON.parse(firstRun.stdout)).toEqual({
         checkout: 'A',
         argv: ['status'],
@@ -146,7 +146,7 @@ describe.skipIf(process.platform === 'win32')(
           env: {
             PATH: basePath,
             HOME: path.join(root, 'home'),
-            ORCA_CLI_COMMAND: sessionCli,
+            SUNSHINE_CLI_COMMAND: sessionCli,
             ORCA_DEV_PROFILE: 'shared',
             ORCA_USER_DATA_PATH: path.join(root, 'real-app-profile')
           },
@@ -180,7 +180,7 @@ describe.skipIf(process.platform === 'win32')(
 
       for (const testCase of cases) {
         const staleProfile = path.join(root, testCase.name)
-        const shimPath = path.join(staleProfile, 'cli', 'bin', 'orca-dev')
+        const shimPath = path.join(staleProfile, 'cli', 'bin', 'sunshine-dev')
         mkdirSync(path.dirname(shimPath), { recursive: true })
         writeFileSync(shimPath, testCase.content(staleProfile), 'utf8')
         chmodSync(shimPath, 0o755)
@@ -189,7 +189,7 @@ describe.skipIf(process.platform === 'win32')(
           env: {
             PATH: basePath,
             HOME: path.join(root, 'home'),
-            ORCA_CLI_COMMAND: sessionCli,
+            SUNSHINE_CLI_COMMAND: sessionCli,
             ORCA_USER_DATA_PATH: path.join(root, 'real-app-profile'),
             ORCA_DEV_USER_DATA_PATH: staleProfile,
             ORCA_APP_EXECUTABLE: path.join(checkoutB, 'Electron')
@@ -207,7 +207,7 @@ describe.skipIf(process.platform === 'win32')(
           env: {
             PATH: basePath,
             HOME: path.join(root, 'home'),
-            ORCA_CLI_COMMAND: sessionCli
+            SUNSHINE_CLI_COMMAND: sessionCli
           },
           encoding: 'utf8'
         })
@@ -225,13 +225,13 @@ describe.skipIf(process.platform === 'win32')(
     it('keeps $(), $VAR, and apostrophes literal in the replay shim path', () => {
       const marker = path.join(root, 'replay-dollar-marker')
       const trickyProfile = path.join(root, `profile $EXPANDED $(touch ${marker}) it's`)
-      const expectedShim = path.join(trickyProfile, 'cli', 'bin', 'orca-dev')
+      const expectedShim = path.join(trickyProfile, 'cli', 'bin', 'sunshine-dev')
 
       const run = spawnSync(nodeExecutable, [launcher, 'status'], {
         env: {
           PATH: basePath,
           HOME: path.join(root, 'home'),
-          ORCA_CLI_COMMAND: sessionCli,
+          SUNSHINE_CLI_COMMAND: sessionCli,
           ORCA_USER_DATA_PATH: path.join(root, 'real-app-profile'),
           ORCA_DEV_USER_DATA_PATH: trickyProfile,
           ORCA_APP_EXECUTABLE: path.join(checkoutA, 'Electron')
@@ -246,7 +246,7 @@ describe.skipIf(process.platform === 'win32')(
           PATH: basePath,
           HOME: path.join(root, 'home'),
           EXPANDED: 'SHOULD_NOT_EXPAND',
-          ORCA_CLI_COMMAND: sessionCli
+          SUNSHINE_CLI_COMMAND: sessionCli
         },
         encoding: 'utf8'
       })
@@ -261,16 +261,16 @@ describe.skipIf(process.platform === 'win32')(
       })
     })
 
-    it('keeps checkout-local out/bin shims from overwriting an inherited profile-pinned ORCA_CLI_COMMAND', () => {
+    it('keeps checkout-local out/bin shims from overwriting an inherited profile-pinned SUNSHINE_CLI_COMMAND', () => {
       const profileP = path.join(root, 'checkout-local-preserve-p')
-      const pinnedShim = path.join(profileP, 'cli', 'bin', 'orca-dev')
-      const outBinShim = path.join(checkoutA, 'out', 'bin', 'orca-dev')
+      const pinnedShim = path.join(profileP, 'cli', 'bin', 'sunshine-dev')
+      const outBinShim = path.join(checkoutA, 'out', 'bin', 'sunshine-dev')
 
       const run = spawnSync(nodeExecutable, [launcher, 'status'], {
         env: {
           PATH: basePath,
           HOME: path.join(root, 'home'),
-          ORCA_CLI_COMMAND: sessionCli,
+          SUNSHINE_CLI_COMMAND: sessionCli,
           ORCA_USER_DATA_PATH: path.join(root, 'real-app-profile'),
           ORCA_DEV_USER_DATA_PATH: profileP,
           ORCA_APP_EXECUTABLE: path.join(checkoutA, 'Electron')
@@ -278,13 +278,13 @@ describe.skipIf(process.platform === 'win32')(
         encoding: 'utf8'
       })
       expect(run.status).toBe(0)
-      expect(readFileSync(outBinShim, 'utf8')).not.toContain('ORCA_CLI_COMMAND')
+      expect(readFileSync(outBinShim, 'utf8')).not.toContain('SUNSHINE_CLI_COMMAND')
 
       const localWrapperRun = spawnSync(outBinShim, ['status'], {
         env: {
           PATH: basePath,
           HOME: path.join(root, 'home'),
-          ORCA_CLI_COMMAND: pinnedShim
+          SUNSHINE_CLI_COMMAND: pinnedShim
         },
         encoding: 'utf8'
       })

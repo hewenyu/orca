@@ -123,7 +123,9 @@ function checkLines({
 
 // Place behavior rules beside CLI examples, where agent readers use them.
 export function buildDispatchPreamble(params: PreambleParams): string {
-  const cli = params.devMode ? PERSONAL_BRAND.devCliCommandName : (params.cliCommand ?? 'orca')
+  const cli = params.devMode
+    ? PERSONAL_BRAND.devCliCommandName
+    : (params.cliCommand ?? PERSONAL_BRAND.cliCommandName)
   const chat = isSessionHandle(params.workerHandle)
   const surface = chat ? 'chat' : 'terminal'
   const postDoneInstructions = buildPostWorkerDoneInstructions({
@@ -133,7 +135,7 @@ export function buildDispatchPreamble(params: PreambleParams): string {
   })
 
   // Use one-line recipes across POSIX/PowerShell/cmd; fence comments and use plain reasons to avoid misleading Chat rendering (STA-8200).
-  const header = `You are working inside Orca, a multi-agent IDE. You are a dispatched worker.
+  const header = `You are working inside ${PERSONAL_BRAND.productName}, a multi-agent IDE. You are a dispatched worker.
 ${dispatchIdentityLines(params)}
 
 The coordinator cannot see this ${surface}. Reach it with the \`${cli} orchestration\` commands

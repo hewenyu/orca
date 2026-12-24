@@ -8,6 +8,7 @@ import {
   getAppEnvironment,
   hasAppEnvironment
 } from '../../../../shared/app-lifecycle/app-environment'
+import { PERSONAL_BRAND } from '../../../../shared/app-lifecycle/identity/personal-brand'
 import {
   CALLER_IDENTITY_ENV,
   ORCA_AGENT_SESSION_ID_ENV,
@@ -40,6 +41,9 @@ export const STRUCTURED_CHILD_ENV_TO_DELETE: readonly string[] = [
   'ORCA_WORKSPACE_ID',
   'ORCA_TERMINAL_HANDLE',
   'ORCA_AGENT_LAUNCH_TOKEN',
+  'ORCA_CLI_COMMAND',
+  'ORCA_CLI_HANDOFF',
+  'SUNSHINE_CLI_HANDOFF',
   ORCA_SCRUB_SAFE_PANE_ENV,
   ORCA_SCRUB_SAFE_LAUNCH_ENV,
   ...AGENT_HOOK_RUNTIME_ENV_KEYS
@@ -112,7 +116,11 @@ function childIdentity(
 
 /** Without an installed app environment, no user-data root is known; inventing one would write the CLI shim into the wrong directory. */
 function applyThisAppCli(env: Record<string, string>): Record<string, string> {
+  const cliCommandEnv = PERSONAL_BRAND.cliCommandEnvVar
   delete env.ORCA_CLI_COMMAND
+  delete env.ORCA_CLI_HANDOFF
+  delete env[cliCommandEnv]
+  delete env.SUNSHINE_CLI_HANDOFF
   if (!hasAppEnvironment()) {
     return {}
   }
@@ -130,11 +138,11 @@ function applyThisAppCli(env: Record<string, string>): Record<string, string> {
     resourcesPath: process.resourcesPath ?? null
   })
   if (launcher) {
-    set.ORCA_CLI_COMMAND = launcher
-    env.ORCA_CLI_COMMAND = launcher
+    set[cliCommandEnv] = launcher
+    env[cliCommandEnv] = launcher
   } else {
     console.warn(
-      "[structured-session] This app's CLI launcher did not resolve; the session's child has no ORCA_CLI_COMMAND."
+      `[structured-session] This app's CLI launcher did not resolve; the session's child has no ${cliCommandEnv}.`
     )
   }
   return set

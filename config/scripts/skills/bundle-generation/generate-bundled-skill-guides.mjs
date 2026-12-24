@@ -16,9 +16,12 @@ const REPO_ROOT = path.resolve(SCRIPT_DIR, '../../..', '..')
 const PHASE1_EXCLUDED_SKILLS = new Set([
   'jira-tickets',
   'linear-tickets',
+  'orca-cli',
   'orca-computer-use',
   'orca-jira',
-  'orca-linear'
+  'orca-linear',
+  'orca-per-workspace-env',
+  'orchestration'
 ])
 
 const PHASE1_EXCLUDED_GUIDE_REFERENCES = {
@@ -38,7 +41,7 @@ const PHASE1_EXCLUDED_GUIDE_REFERENCES = {
   ])
 }
 
-const CANONICAL_GUIDE_NAMES = ['orca-cli', 'orca-per-workspace-env', 'orchestration']
+const CANONICAL_GUIDE_NAMES = ['sunshine-cli', 'sunshine-orchestration']
 
 // Aliases preserve renamed discovery stubs; append ledger entries, never remove them.
 const GUIDE_ALIASES = Object.fromEntries(
@@ -47,7 +50,7 @@ const GUIDE_ALIASES = Object.fromEntries(
 
 // Stubbed topics install thin projections but skills get serves full version-matched guides.
 // Only add topics so older full installs can migrate to stubs.
-const STUB_TOPICS = ['orca-cli', 'orca-per-workspace-env', 'orchestration']
+const STUB_TOPICS = ['sunshine-cli', 'sunshine-orchestration']
 
 function normalizeMarkdown(markdown) {
   return markdown.replace(/\r\n/g, '\n').replace(/\r/g, '\n')

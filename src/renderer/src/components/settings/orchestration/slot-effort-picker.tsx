@@ -170,7 +170,6 @@ export function reconcileSlotEffortForModel(args: {
     if (matchedLive.effortsKnown !== false) {
       return undefined
     }
-    return effort
   }
   if (trimmedModel) {
     const launchCatalog = getAgentSessionOptionLaunchCatalog(agent)

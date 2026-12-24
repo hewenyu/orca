@@ -6,7 +6,7 @@ it('does not serve the stripped Slack cards reference in Phase 1', async () => {
   const stderr = vi.spyOn(console, 'error').mockImplementation(() => {})
   const exitCode = process.exitCode
   try {
-    await main(['skills', 'get', 'orca-cli', '--reference', 'slack-cards'])
+    await main(['skills', 'get', 'sunshine-cli', '--reference', 'slack-cards'])
     expect(process.exitCode).toBe(1)
     expect(stdout).not.toHaveBeenCalled()
     expect(stderr.mock.calls.flat().map(String).join('\n')).toContain('has no bundled references')

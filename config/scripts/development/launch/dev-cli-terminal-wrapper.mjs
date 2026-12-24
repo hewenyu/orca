@@ -15,16 +15,10 @@ const require = createRequire(import.meta.url)
 const personalBrand = require('../../../../src/shared/app-lifecycle/identity/personal-brand.json')
 const BRANDED_DEV_CLI_COMMAND = personalBrand.devCliCommandName
 const BRANDED_CLI_COMMAND = personalBrand.cliCommandName
-const POSIX_DEV_WRAPPER_NAMES = [
-  ...new Set([BRANDED_DEV_CLI_COMMAND, BRANDED_CLI_COMMAND, 'orca-dev', 'orca'])
-]
+const CLI_COMMAND_ENV = personalBrand.cliCommandEnvVar
+const POSIX_DEV_WRAPPER_NAMES = [...new Set([BRANDED_DEV_CLI_COMMAND, BRANDED_CLI_COMMAND])]
 const WINDOWS_DEV_WRAPPER_NAMES = [
-  ...new Set([
-    `${BRANDED_DEV_CLI_COMMAND}.cmd`,
-    `${BRANDED_CLI_COMMAND}.cmd`,
-    'orca-dev.cmd',
-    'orca.cmd'
-  ])
+  ...new Set([`${BRANDED_DEV_CLI_COMMAND}.cmd`, `${BRANDED_CLI_COMMAND}.cmd`])
 ]
 
 const VALUE_FLAGS = new Set([
@@ -93,7 +87,7 @@ function writeExecutableFileAtomically(filePath, content) {
 
 function buildPosixDevCliWrapper({ userDataPath, electronExecutable, cliPath, launcherPath }) {
   const cliCommandLine = launcherPath
-    ? `export ORCA_CLI_COMMAND=${quotePosixShell(launcherPath)}\n`
+    ? `export ${CLI_COMMAND_ENV}=${quotePosixShell(launcherPath)}\n`
     : ''
   return `#!/usr/bin/env bash\nexport ORCA_USER_DATA_PATH=${quotePosixShell(userDataPath)}\nexport ORCA_DEV_CLI_INVOCATION=1\n${cliCommandLine}export ORCA_APP_EXECUTABLE=${quotePosixShell(electronExecutable)}\nexport ORCA_APP_EXECUTABLE_NEEDS_APP_ROOT=1\nexec node ${quotePosixShell(cliPath)} "$@"\n`
 }
@@ -110,8 +104,8 @@ function refreshStalePosixDevShim(content, launcherPath) {
   if (!/^export ORCA_DEV_CLI_INVOCATION=1$/m.test(content)) {
     missing.push('export ORCA_DEV_CLI_INVOCATION=1')
   }
-  if (!/^export ORCA_CLI_COMMAND=/m.test(content)) {
-    missing.push(`export ORCA_CLI_COMMAND=${quotePosixShell(launcherPath)}`)
+  if (!new RegExp(`^export ${CLI_COMMAND_ENV}=`, 'm').test(content)) {
+    missing.push(`export ${CLI_COMMAND_ENV}=${quotePosixShell(launcherPath)}`)
   }
   if (missing.length === 0) {
     return null
@@ -127,28 +121,20 @@ function refreshStalePosixDevShim(content, launcherPath) {
 
 export function ensurePosixDevCliReplayShim({ repoRoot, userDataPath, electronExecutable }) {
   const shimPath = path.resolve(userDataPath, 'cli', 'bin', BRANDED_DEV_CLI_COMMAND)
-  const legacyShimPath = path.resolve(userDataPath, 'cli', 'bin', 'orca-dev')
-  const ensureShim = (targetPath) => {
-    if (!existsSync(targetPath)) {
-      mkdirSync(path.dirname(targetPath), { recursive: true })
-      const content = buildPosixDevCliWrapper({
-        userDataPath,
-        electronExecutable,
-        cliPath: path.join(repoRoot, 'out', 'cli', 'index.js'),
-        launcherPath: targetPath
-      })
-      writeExecutableFileAtomically(targetPath, content)
-      return targetPath
-    }
-    const refreshed = refreshStalePosixDevShim(readFileSync(targetPath, 'utf8'), targetPath)
-    if (refreshed !== null) {
-      writeExecutableFileAtomically(targetPath, refreshed)
-    }
-    return targetPath
+  if (!existsSync(shimPath)) {
+    mkdirSync(path.dirname(shimPath), { recursive: true })
+    const content = buildPosixDevCliWrapper({
+      userDataPath,
+      electronExecutable,
+      cliPath: path.join(repoRoot, 'out', 'cli', 'index.js'),
+      launcherPath: shimPath
+    })
+    writeExecutableFileAtomically(shimPath, content)
+    return shimPath
   }
-  ensureShim(shimPath)
-  if (legacyShimPath !== shimPath) {
-    ensureShim(legacyShimPath)
+  const refreshed = refreshStalePosixDevShim(readFileSync(shimPath, 'utf8'), shimPath)
+  if (refreshed !== null) {
+    writeExecutableFileAtomically(shimPath, refreshed)
   }
   return shimPath
 }
@@ -185,7 +171,7 @@ export function prepareDevCliTerminalWrappers({
           electronExecutable,
           cliPath,
           // Only `<profile>/cli/bin` shims are permanently pinned to one profile; checkout-local `out/bin`
-          // shims are rewritten per run and must not overwrite an inherited profile-pinned ORCA_CLI_COMMAND.
+          // shims are rewritten per run and must not overwrite an inherited profile-pinned SUNSHINE_CLI_COMMAND.
           launcherPath: isProfilePinnedDir ? wrapperPath : undefined
         })
         writeExecutableFileAtomically(wrapperPath, wrapperContent)

@@ -36,12 +36,12 @@ function unsupportedOffMac(): DeveloperPermissionStatus | null {
 }
 
 async function openPrivacyPane(id: DeveloperPermissionId): Promise<boolean> {
+  if (STRIPPED_PERMISSION_IDS.has(id) || !Object.hasOwn(PRIVACY_PANE_URLS, id)) {
+    return false
+  }
   const url = PRIVACY_PANE_URLS[id]
   if (!url) {
-    await shell.openExternal(
-      'x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension'
-    )
-    return true
+    return false
   }
   await shell.openExternal(url)
   return true
@@ -127,8 +127,8 @@ async function requestPermission(
     return { id, status: 'unknown', openedSystemSettings: false }
   }
 
-  await openPrivacyPane(id)
-  return { id, status: (await getPermissionState(id)).status, openedSystemSettings: true }
+  const openedSystemSettings = await openPrivacyPane(id)
+  return { id, status: (await getPermissionState(id)).status, openedSystemSettings }
 }
 
 export function registerDeveloperPermissionHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
@@ -159,6 +159,13 @@ export function registerDeveloperPermissionHandlers(ipc: IpcHandleRegistrar = ip
   ipc.handle(
     'developerPermissions:openSettings',
     async (_event, args: { id: DeveloperPermissionId }): Promise<void> => {
+      if (
+        !args ||
+        STRIPPED_PERMISSION_IDS.has(args.id) ||
+        !Object.hasOwn(PRIVACY_PANE_URLS, args.id)
+      ) {
+        return
+      }
       await openPrivacyPane(args.id)
     }
   )

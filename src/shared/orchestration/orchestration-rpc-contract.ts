@@ -1,3 +1,4 @@
+import { PERSONAL_BRAND } from '../app-lifecycle/identity/personal-brand'
 import { ORCHESTRATION_CONTRACT_VERSION } from './orchestration-runtime-capabilities'
 
 export type OrchestrationMigrationReason =
@@ -9,7 +10,7 @@ export type OrchestrationMigrationReason =
 export const ORCHESTRATION_SKILL_COMMAND_ARGS = [
   'skills',
   'get',
-  'orchestration',
+  PERSONAL_BRAND.orchestrationSkillName,
   '--full'
 ] as const
 
@@ -95,16 +96,16 @@ export function isDurableMutation(method: string, params: unknown): boolean {
 
 export function orchestrationSkillRecoveryData(): {
   effectsApplied: false
-  guide: { topic: 'orchestration'; full: true }
+  guide: { topic: typeof PERSONAL_BRAND.orchestrationSkillName; full: true }
   nextCommandArgs: typeof ORCHESTRATION_SKILL_COMMAND_ARGS
   nextSteps: string[]
 } {
   return {
     effectsApplied: false,
-    guide: { topic: 'orchestration', full: true },
+    guide: { topic: PERSONAL_BRAND.orchestrationSkillName, full: true },
     nextCommandArgs: ORCHESTRATION_SKILL_COMMAND_ARGS,
     nextSteps: [
-      'Using this same Orca CLI executable, run: skills get orchestration --full',
+      `Using this same Sunshine CLI executable, run: skills get ${PERSONAL_BRAND.orchestrationSkillName} --full`,
       'Read the returned guide completely and do not retry the previous command unchanged.'
     ]
   }

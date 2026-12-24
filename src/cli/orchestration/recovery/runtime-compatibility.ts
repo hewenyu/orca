@@ -4,7 +4,7 @@ import { RuntimeClientError } from '../../runtime/connection/types'
 
 export type CompatibilityCliCommand = 'orca' | 'orca-ide' | 'orca-dev' | 'sunshine' | 'sunshine-dev'
 
-// A packaged launcher and a shared tool process publish ORCA_CLI_COMMAND as their executable's path.
+// A packaged launcher and a shared tool process publish SUNSHINE_CLI_COMMAND (or legacy ORCA_CLI_COMMAND) as their executable's path.
 function compatibilityCommand(raw: string | undefined): CompatibilityCliCommand | undefined {
   const name = basename((raw ?? '').trim().replaceAll('\\', '/'))
     .replace(/\.(exe|cmd)$/i, '')
@@ -35,7 +35,7 @@ export function resolveCompatibilityCliCommand(
   platform: NodeJS.Platform = process.platform
 ): CompatibilityCliCommand {
   return (
-    compatibilityCommand(process.env.ORCA_CLI_COMMAND) ??
+    compatibilityCommand(resolveConfiguredCliCommand()) ??
     (isDevCliInvocation() ? personalDevCliCommand() : personalPackagedCliCommand(platform))
   )
 }
@@ -48,13 +48,15 @@ export function resolvePackagedWindowsCompatibilityCommand():
   if (process.env.ORCA_WINDOWS_PACKAGED_CLI_LAUNCHER !== '1') {
     return undefined
   }
-  const command = compatibilityCommand(process.env.ORCA_CLI_COMMAND)
+  const command = compatibilityCommand(
+    process.env[PERSONAL_BRAND.cliCommandEnvVar]?.trim() || process.env.ORCA_CLI_COMMAND
+  )
   if (command === 'orca' || command === 'orca-ide' || command === 'sunshine') {
     return command
   }
   throw new RuntimeClientError(
     'invalid_argument',
-    'The packaged Orca launcher did not provide a valid resume command. No question was created.'
+    'The packaged Sunshine launcher did not provide a valid resume command. No question was created.'
   )
 }
 
@@ -119,7 +121,7 @@ function invokedSunshineCommand(
   return undefined
 }
 
-function isUpstreamOrcaCliCommand(raw: string): boolean {
+export function isUpstreamOrcaCliCommand(raw: string): boolean {
   const normalized = raw.trim().replaceAll('\\', '/')
   const lowerPath = normalized.toLowerCase()
   const name = basename(normalized)
@@ -134,12 +136,26 @@ function isUpstreamOrcaCliCommand(raw: string): boolean {
   )
 }
 
+export function resolveConfiguredCliCommand(
+  env: NodeJS.ProcessEnv = process.env
+): string | undefined {
+  const sunshineConfigured = env[PERSONAL_BRAND.cliCommandEnvVar]?.trim()
+  if (sunshineConfigured) {
+    return sunshineConfigured
+  }
+  const legacyConfigured = env.ORCA_CLI_COMMAND?.trim()
+  if (legacyConfigured && !isUpstreamOrcaCliCommand(legacyConfigured)) {
+    return legacyConfigured
+  }
+  return undefined
+}
+
 export function resolveInvokedCliCommand(platform: NodeJS.Platform = process.platform): string {
-  const sunshineFromProcess = invokedSunshineCommand()
-  const configured = process.env.ORCA_CLI_COMMAND?.trim()
-  if (configured && !(sunshineFromProcess && isUpstreamOrcaCliCommand(configured))) {
+  const configured = resolveConfiguredCliCommand()
+  if (configured) {
     return basename(configured.replaceAll('\\', '/')).replace(/\.(exe|cmd)$/i, '')
   }
+  const sunshineFromProcess = invokedSunshineCommand()
   if (sunshineFromProcess) {
     return sunshineFromProcess
   }

@@ -1,4 +1,5 @@
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
+import { PERSONAL_BRAND } from '../../../../../../shared/app-lifecycle/identity/personal-brand'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FolderOpen, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
@@ -42,13 +43,13 @@ function getInstallDescription(platform: string, t: Translate = translate): stri
   if (platform === 'darwin') {
     return t(
       'auto.components.settings.CliSection.installDescription.darwin',
-      'Register `orca` in /usr/local/bin.'
+      `Register \`${PERSONAL_BRAND.cliCommandName}\` in /usr/local/bin.`
     )
   }
   if (platform === 'linux') {
     return t(
       'auto.components.settings.CliSection.installDescription.linux',
-      'Register `orca-ide` in ~/.local/bin.'
+      `Register \`${PERSONAL_BRAND.cliCommandName}\` in ~/.local/bin.`
     )
   }
   if (platform === 'win32') {
@@ -64,7 +65,7 @@ function getInstallDescription(platform: string, t: Translate = translate): stri
 }
 
 function getFallbackCommandName(platform: string): string {
-  return platform === 'linux' ? 'orca-ide' : 'orca'
+  return platform === 'win32' ? 'orca' : PERSONAL_BRAND.cliCommandName
 }
 
 export function CliSection({

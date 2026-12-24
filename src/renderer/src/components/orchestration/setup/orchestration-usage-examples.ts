@@ -1,10 +1,15 @@
 import { translate } from '@/i18n/i18n'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
-import { ORCA_CLI_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
+import {
+  ORCA_CLI_SKILL_NAME,
+  ORCHESTRATION_SKILL_NAME
+} from '@/lib/skills/installation/agent-feature-skill-names'
+import { PERSONAL_BRAND } from '../../../../../shared/app-lifecycle/identity/personal-brand'
 import type { SkillUsageExample } from '../../../lib/skills/examples/skill-usage-example'
 
 const HANDOFF_COMMAND = `/${ORCA_CLI_SKILL_NAME}`
-const HANDOFF_GUIDE = `Use ${HANDOFF_COMMAND}. If the skill is missing, run "orca skills get ${ORCA_CLI_SKILL_NAME}".`
+const ORCHESTRATION_COMMAND = `/${ORCHESTRATION_SKILL_NAME}`
+const HANDOFF_GUIDE = `Use ${HANDOFF_COMMAND}. If the skill is missing, run "${PERSONAL_BRAND.cliCommandName} skills get ${ORCA_CLI_SKILL_NAME}".`
 
 export const getOrchestrationUsageExamples = createLocalizedCatalog((): SkillUsageExample[] => [
   {
@@ -37,8 +42,7 @@ export const getOrchestrationUsageExamples = createLocalizedCatalog((): SkillUsa
       'auto.lib.orchestration.usage.examples.childSequenceSummary',
       'Use child agents one after another when each phase depends on the last.'
     ),
-    prompt:
-      'Use /orchestration to run this auth refactor in phases: plan, backend, UI, then tests. Start each child agent after the previous phase is done.'
+    prompt: `Use ${ORCHESTRATION_COMMAND} to run this auth refactor in phases: plan, backend, UI, then tests. Start each child agent after the previous phase is done.`
   },
   {
     id: 'child-parallel',
@@ -50,8 +54,7 @@ export const getOrchestrationUsageExamples = createLocalizedCatalog((): SkillUsa
       'auto.lib.orchestration.usage.examples.childParallelSummary',
       'Split non-overlapping investigation or implementation tasks across child agents.'
     ),
-    prompt:
-      'Use /orchestration to split this auth refactor across parallel child agents: API contract, backend call sites, UI flow, and test gaps.'
+    prompt: `Use ${ORCHESTRATION_COMMAND} to split this auth refactor across parallel child agents: API contract, backend call sites, UI flow, and test gaps.`
   },
   {
     id: 'child-worktrees',
@@ -63,7 +66,6 @@ export const getOrchestrationUsageExamples = createLocalizedCatalog((): SkillUsa
       'auto.lib.orchestration.usage.examples.prSplitSummary',
       'Give each child agent its own worktree so parallel implementation stays reviewable.'
     ),
-    prompt:
-      'Use /orchestration to split this onboarding update into smaller PRs, each in its own child worktree: setup state, settings UI, copy, and tests.'
+    prompt: `Use ${ORCHESTRATION_COMMAND} to split this onboarding update into smaller PRs, each in its own child worktree: setup state, settings UI, copy, and tests.`
   }
 ])

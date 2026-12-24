@@ -100,7 +100,7 @@ function defaultTestArgs() {
     .sort()
 }
 
-/** The server's own CLI must plan an install of Orca's bundled skills, offline and npx-free. */
+/** The server's own CLI must plan an install of Sunshine's bundled skills, offline and npx-free. */
 function assertBundledCliPlansSkillInstall() {
   // Why the real path: the planner reports real paths, and macOS tmpdir is a /var symlink.
   const home = realpathSync(mkdtempSync(join(tmpdir(), 'orcad-skills-home-')))
@@ -113,7 +113,7 @@ function assertBundledCliPlansSkillInstall() {
         'skills',
         'install',
         '--skill',
-        'orca-cli',
+        'sunshine-cli',
         '--agent',
         'universal',
         '--dry-run',
@@ -128,14 +128,14 @@ function assertBundledCliPlansSkillInstall() {
       throw new Error(`Bundled CLI skills dry-run failed: ${failure}`)
     }
     const result = JSON.parse(cli.stdout)
-    const ops = result.plan?.skills?.find((skill) => skill.name === 'orca-cli')?.ops ?? []
+    const ops = result.plan?.skills?.find((skill) => skill.name === 'sunshine-cli')?.ops ?? []
     if (
       result.executed !== false ||
       !/^[0-9a-f]{64}$/.test(result.planDigest) ||
       ops.length === 0 ||
       !ops.every((op) => op.path.startsWith(home))
     ) {
-      throw new Error(`Bundled CLI did not plan orca-cli into ${home}: ${cli.stdout}`)
+      throw new Error(`Bundled CLI did not plan sunshine-cli into ${home}: ${cli.stdout}`)
     }
     if (readdirSync(home).length > 0) {
       throw new Error(

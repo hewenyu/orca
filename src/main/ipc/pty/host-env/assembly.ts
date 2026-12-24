@@ -25,6 +25,7 @@ import { mergePersistedWindowsPath } from '../../../pty/environment/windows-envi
 import { resolveCodexShellLaunchPreflightCommand } from '../../../pty/shell-startup/codex-shell-launch-preflight'
 import { scheduleCodexHookReconcile } from '../../../codex/hooks/reconciliation/codex-hook-reconcile'
 import { buildConfiguredProxyEnv } from '../../../../shared/network/network-proxy'
+import { PERSONAL_BRAND } from '../../../../shared/app-lifecycle/identity/personal-brand'
 import { isSupportedPersonalTuiAgent } from '../../../../shared/personal/phase1-surface-policy'
 import { isTuiAgentEnabled } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { BuildPtyHostEnvOptions } from './types'
@@ -195,29 +196,32 @@ export function buildPtyHostEnv(
     scheduleCodexHookReconcile()
   }
 
-  // An inherited WSL CLI path belongs to another launch.
+  // An inherited WSL CLI path or upstream Orca CLI handoff belongs to another launch.
   delete baseEnv.ORCA_WSL_CLI_DIR
+  delete baseEnv.ORCA_CLI_COMMAND
+  delete baseEnv.ORCA_CLI_HANDOFF
+  delete baseEnv[PERSONAL_BRAND.cliCommandEnvVar]
+  delete baseEnv.SUNSHINE_CLI_HANDOFF
   // WSL wrapper state and development CLI routing require the owning instance's userData root.
   if (opts.isWsl) {
     wslInteropHealthMonitor.noteActivity(opts.wslDistro ?? null)
     baseEnv.ORCA_USER_DATA_PATH = opts.userDataPath
-    // Advertise the managed WSL CLI name for agent guidance.
-    baseEnv.ORCA_CLI_COMMAND = getWslCliCommandName(opts.isPackaged)
     const managedCliDir = getManagedWslCliDir(opts)
     if (managedCliDir) {
       baseEnv.ORCA_WSL_CLI_DIR = managedCliDir
     }
-  } else {
-    if (!opts.isPackaged) {
-      baseEnv.ORCA_USER_DATA_PATH ??= opts.userDataPath
-    }
-    delete baseEnv.ORCA_CLI_COMMAND
+  } else if (!opts.isPackaged) {
+    baseEnv.ORCA_USER_DATA_PATH ??= opts.userDataPath
   }
   const cliLauncher = prependOrcaCliDirToChildPath(baseEnv, {
     isPackaged: opts.isPackaged,
     userDataPath: opts.userDataPath,
     resourcesPath: opts.resourcesPath
   })
+  if (opts.isWsl) {
+    // Advertise the managed WSL CLI name for agent guidance.
+    baseEnv[PERSONAL_BRAND.cliCommandEnvVar] = getWslCliCommandName(opts.isPackaged)
+  }
   recordWindowsPtyCliPathPrefix(baseEnv, opts.isWsl ? null : cliLauncher)
   appendAgentFallbackDirsToChildPath(baseEnv, process.platform, {
     includeCodexAppFallback: !opts.isWsl

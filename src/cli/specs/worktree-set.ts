@@ -4,10 +4,10 @@ import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-p
 
 export const WORKTREE_SET_COMMAND_SPEC: CommandSpec = {
   path: ['worktree', 'set'],
-  summary: 'Update Orca metadata for a worktree',
+  summary: 'Update Sunshine metadata for a worktree',
   usage: PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
     ? 'orca worktree set --worktree <selector> [--display-name <name>] [--issue <number|null>] [--pr <number|null>] [--linear-issue <identifier-or-url|null>] [--gitlab-issue <number-or-url|null>] [--gitlab-mr <number-or-url|null>] [--comment <text>] [--workspace-status <id>] [--unread|--read] [--parent-worktree <selector>|--no-parent] [--json]'
-    : 'orca worktree set --worktree <selector> [--display-name <name>] [--issue <number|null>] [--pr <number|null>] [--gitlab-issue <number-or-url|null>] [--gitlab-mr <number-or-url|null>] [--comment <text>] [--workspace-status <id>] [--unread|--read] [--parent-worktree <selector>|--no-parent] [--json]',
+    : 'orca worktree set --worktree <selector> [--display-name <name>] [--issue <number|null>] [--pr <number|null>] [--comment <text>] [--workspace-status <id>] [--unread|--read] [--parent-worktree <selector>|--no-parent] [--json]',
   allowedFlags: [
     ...GLOBAL_FLAGS,
     'worktree',
@@ -33,9 +33,13 @@ export const WORKTREE_SET_COMMAND_SPEC: CommandSpec = {
     ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
       ? ['Pass --linear-issue null to clear the Linear issue link.']
       : []),
-    '--parent-worktree is looked up in this local Orca runtime.',
-    'Pass --pr null, --gitlab-issue null, or --gitlab-mr null to clear only the matching link.',
-    'Each link flag updates its own field and leaves unrelated links unchanged. GitLab URLs must match the stored source project or remote; they cannot select a foreign project.',
+    '--parent-worktree is looked up in this local Sunshine runtime.',
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+      ? 'Pass --pr null, --gitlab-issue null, or --gitlab-mr null to clear only the matching link.'
+      : 'Pass --issue null or --pr null to clear only the matching link.',
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+      ? 'Each link flag updates its own field and leaves unrelated links unchanged. GitLab URLs must match the stored source project or remote; they cannot select a foreign project.'
+      : 'Each link flag updates its own field and leaves unrelated links unchanged.',
     'On a folder workspace (folder:<id>, or a path:/name: selector that matches one), only --display-name, --comment, --workspace-status and --unread/--read apply. Parent and link flags are refused; link it with orca reference add. A folder workspace has no automatic name, so a blank --display-name is refused.'
   ],
   examples: [

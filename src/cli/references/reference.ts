@@ -24,6 +24,11 @@ import {
 } from './reference-input'
 import { RuntimeClientError } from '../runtime/connection/types'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import {
+  externalTaskIntegrationsDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../shared/personal/phase1-surface-policy'
 
 // Older hosts may advertise linked-item deltas without supporting reference.*.
 async function callReference<TResult>(
@@ -37,7 +42,7 @@ async function callReference<TResult>(
     if (error instanceof RuntimeClientError && error.code === 'method_not_found') {
       throw new RuntimeClientError(
         'incompatible_runtime',
-        'This Orca host does not support reference commands yet. Update Orca on the execution host.'
+        'This Sunshine host does not support reference commands yet. Update Sunshine on the execution host.'
       )
     }
     throw error
@@ -93,6 +98,16 @@ function formatFind(result: RuntimeReferenceFindResult): string {
 
 async function mutateReferences(context: HandlerContext, operation: 'add' | 'remove') {
   const { flags, client, json } = context
+  if (
+    operation === 'add' &&
+    !PERSONAL_PHASE1_SURFACES.externalTaskIntegrations &&
+    flags.has('reference-site')
+  ) {
+    throw new RuntimeClientError(
+      PHASE1_STRIPPED_SURFACE_CODE,
+      externalTaskIntegrationsDisabledMessage()
+    )
+  }
   const target = workspaceTarget(context)
   const values = getPresentNonBlankRepeatedStringFlag(flags, 'url')
   const input =
@@ -104,7 +119,9 @@ async function mutateReferences(context: HandlerContext, operation: 'add' | 'rem
     throw new RuntimeClientError(
       'invalid_argument',
       operation === 'add'
-        ? 'Pass at least one full URL or Jira issue key.'
+        ? PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+          ? 'Pass at least one full URL or Jira issue key.'
+          : 'Pass at least one full review or issue URL.'
         : 'Pass at least one full URL or --key.'
     )
   }
@@ -177,12 +194,19 @@ export const REFERENCE_HANDLERS: Record<string, CommandHandler> = {
   'reference remove': (context) => mutateReferences(context, 'remove'),
   'reference find': async (context) => {
     const query = getRequiredStringFlag(context.flags, 'query')
+    let parsedQuery: ReturnType<typeof parseWorkspaceReferenceQuery>
     try {
-      parseWorkspaceReferenceQuery(query)
+      parsedQuery = parseWorkspaceReferenceQuery(query)
     } catch (error) {
       throw new RuntimeClientError(
         'invalid_argument',
         error instanceof Error ? error.message : 'Invalid reference query.'
+      )
+    }
+    if (!PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && parsedQuery.kind === 'issue-key') {
+      throw new RuntimeClientError(
+        PHASE1_STRIPPED_SURFACE_CODE,
+        externalTaskIntegrationsDisabledMessage()
       )
     }
     const target = workspaceTarget(context, false)

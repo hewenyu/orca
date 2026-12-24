@@ -6,9 +6,13 @@ import { COMMAND_SPECS } from '../specs'
 import {
   normalizeCommandPositionals,
   parseArgs,
+  refuseStrippedCliCommand,
   resolveHelpPath,
   validateCommandAndFlags
 } from './args'
+import { getCreateReferenceInputs, parseReferenceInputs } from '../references/reference-input'
+import { REFERENCE_HANDLERS } from '../references/reference'
+import { PHASE1_STRIPPED_SURFACE_CODE } from '../../shared/personal/phase1-surface-policy'
 import { getRepeatedStringFlag } from './flags'
 
 describe('parseArgs', () => {
@@ -186,6 +190,8 @@ describe('parseArgs', () => {
           'parent-environment',
           'pairing-code',
           'linear-issue',
+          'gitlab-issue',
+          'gitlab-mr',
           'reference-site'
         ]
       },
@@ -222,5 +228,63 @@ describe('parseArgs', () => {
       COMMAND_SPECS
     )
     expect(() => validateCommandAndFlags(COMMAND_SPECS, explicitStripped)).not.toThrow()
+  })
+
+  it.each([
+    [['vm']],
+    [['vm', 'recipe', 'doctor']],
+    [['vm', 'env', 'doctor']],
+    [['project', 'setup-create']],
+    [['project', 'setup-update']],
+    [['project', 'setup-delete']]
+  ])('refuses stripped remote command %j with phase1_surface_disabled', (commandPath) => {
+    let caught: unknown
+    try {
+      refuseStrippedCliCommand(commandPath)
+    } catch (error) {
+      caught = error
+    }
+    expect(caught).toBeInstanceOf(RuntimeClientError)
+    expect((caught as RuntimeClientError).code).toBe(PHASE1_STRIPPED_SURFACE_CODE)
+  })
+
+  it('refuses --reference-site and bare Jira issue keys when external task integrations are disabled', async () => {
+    expect(() => parseReferenceInputs(['ENG-123'])).toThrowError(
+      expect.objectContaining({ code: PHASE1_STRIPPED_SURFACE_CODE })
+    )
+    expect(() =>
+      getCreateReferenceInputs(
+        new Map<string, string | boolean>([
+          ['reference', 'https://github.com/acme/api/pull/1'],
+          ['reference-site', 'site-1']
+        ])
+      )
+    ).toThrowError(expect.objectContaining({ code: PHASE1_STRIPPED_SURFACE_CODE }))
+
+    const mockContext = (flags: Map<string, string | boolean>) => ({
+      flags,
+      client: {} as never,
+      cwd: '/tmp',
+      json: false,
+      rawArgs: []
+    })
+
+    await expect(
+      REFERENCE_HANDLERS['reference add'](
+        mockContext(
+          new Map<string, string | boolean>([
+            ['worktree', 'active'],
+            ['reference-site', 'site-1'],
+            ['url', 'https://github.com/acme/api/pull/1']
+          ])
+        )
+      )
+    ).rejects.toMatchObject({ code: PHASE1_STRIPPED_SURFACE_CODE })
+
+    await expect(
+      REFERENCE_HANDLERS['reference find'](
+        mockContext(new Map<string, string | boolean>([['query', 'ENG-123']]))
+      )
+    ).rejects.toMatchObject({ code: PHASE1_STRIPPED_SURFACE_CODE })
   })
 })

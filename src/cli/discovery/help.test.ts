@@ -139,13 +139,41 @@ describe('formatCommandHelp', () => {
     expect(visibleAllowedFlags(worktreeCreateSpec)).not.toContain('host')
     expect(visibleAllowedFlags(worktreeCreateSpec)).not.toContain('parent-environment')
     expect(visibleAllowedFlags(worktreeCreateSpec)).not.toContain('linear-issue')
+    expect(visibleAllowedFlags(worktreeCreateSpec)).not.toContain('gitlab-issue')
+    expect(visibleAllowedFlags(worktreeCreateSpec)).not.toContain('gitlab-mr')
     expect(visibleAllowedFlags(worktreeCreateSpec)).not.toContain('reference-site')
 
     const worktreeSetSpec = findCommandSpec(COMMAND_SPECS, ['worktree', 'set'])!
     expect(visibleAllowedFlags(worktreeSetSpec)).not.toContain('linear-issue')
+    expect(visibleAllowedFlags(worktreeSetSpec)).not.toContain('gitlab-issue')
+    expect(visibleAllowedFlags(worktreeSetSpec)).not.toContain('gitlab-mr')
+    const worktreeSetHelp = formatCommandHelp(worktreeSetSpec)
+    expect(worktreeSetHelp).not.toContain('--gitlab-issue')
+    expect(worktreeSetHelp).not.toContain('--gitlab-mr')
+
+    const worktreeActivateSpec = findCommandSpec(COMMAND_SPECS, ['worktree', 'activate'])!
+    expect(formatCommandHelp(worktreeActivateSpec)).not.toContain('waking a sleeping recipe VM')
 
     const referenceAddSpec = findCommandSpec(COMMAND_SPECS, ['reference', 'add'])!
     expect(visibleAllowedFlags(referenceAddSpec)).not.toContain('reference-site')
+
+    const referenceFindSpec = findCommandSpec(COMMAND_SPECS, ['reference', 'find'])!
+    const referenceFindHelp = formatCommandHelp(referenceFindSpec)
+    expect(referenceFindHelp).not.toContain('<url-or-issue-key>')
+    expect(referenceFindHelp).not.toContain('Issue keys')
+
+    const skillsGetSpec = findCommandSpec(COMMAND_SPECS, ['skills', 'get'])!
+    const skillsGetHelp = formatCommandHelp(skillsGetSpec)
+    expect(skillsGetHelp).toContain('sunshine-cli')
+    expect(skillsGetHelp).toContain('sunshine-orchestration')
+    expect(skillsGetHelp).not.toContain('orca-cli')
+    expect(skillsGetHelp).not.toContain('Orca')
+
+    expect(findCommandSpec(COMMAND_SPECS, ['vm', 'recipe', 'doctor'])).toBeUndefined()
+    expect(findCommandSpec(COMMAND_SPECS, ['vm', 'env', 'doctor'])).toBeUndefined()
+    expect(findCommandSpec(COMMAND_SPECS, ['project', 'setup-create'])).toBeUndefined()
+    expect(findCommandSpec(COMMAND_SPECS, ['project', 'setup-update'])).toBeUndefined()
+    expect(findCommandSpec(COMMAND_SPECS, ['project', 'setup-delete'])).toBeUndefined()
 
     const openSpec = findCommandSpec(COMMAND_SPECS, ['open'])!
     expect(visibleAllowedFlags(openSpec)).not.toContain('bot')
@@ -172,6 +200,8 @@ describe('formatCommandHelp', () => {
       expect(entry.flags).not.toContain('parent-environment')
       expect(entry.flags).not.toContain('browser-profile')
       expect(entry.flags).not.toContain('linear-issue')
+      expect(entry.flags).not.toContain('gitlab-issue')
+      expect(entry.flags).not.toContain('gitlab-mr')
       expect(entry.flags).not.toContain('reference-site')
     }
   })
@@ -181,6 +211,13 @@ describe('formatCommandHelp', () => {
     expect(rootHelp).not.toContain('Accounts:')
     expect(rootHelp).not.toContain('Hosts:')
     expect(rootHelp).not.toContain('Environments:')
+    expect(rootHelp).not.toContain('Environment Recipes:')
+    expect(rootHelp).not.toContain('vm recipe doctor')
+    expect(rootHelp).not.toContain('vm env doctor')
+    expect(rootHelp).not.toContain('project setup-create')
+    expect(rootHelp).not.toContain('project setup-update')
+    expect(rootHelp).not.toContain('project setup-delete')
+    expect(rootHelp).not.toContain('waking a sleeping recipe VM')
     expect(rootHelp).not.toContain('MCP servers:')
     expect(rootHelp).not.toContain('Mobile Emulator')
     expect(rootHelp).not.toContain('Browser Automation:')
@@ -192,6 +229,10 @@ describe('formatCommandHelp', () => {
     expect(rootHelp).not.toContain('--parent-environment')
     expect(rootHelp).not.toContain('orca serve')
     expect(rootHelp).not.toContain('--linear-issue')
+    expect(rootHelp).not.toContain('--gitlab-issue')
+    expect(rootHelp).not.toContain('--gitlab-mr')
+    expect(rootHelp).not.toContain('issue key')
+    expect(rootHelp).not.toContain('Orca')
     expect(rootHelp).toContain('orchestration worker-start')
     expect(rootHelp).toContain('orchestration brief')
   })

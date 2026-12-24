@@ -155,14 +155,37 @@ export function resolveRepoPathForProjectSelection(
 type LaunchInputs = WorktreeCreationRequest['launchInputs']
 type LegacyLaunchInputs = WorktreeCreationRequest['legacyLaunchInputs']
 
-function withLeaderLaunchSessionOptions(
+function mergeLeaderLaunchSessionView(
   existing: Readonly<Record<string, string>> | undefined,
-  defaults: { model?: string; effort?: string }
-): Record<string, string> {
-  return {
+  leaderLaunch: Pick<ProjectDefaultLeaderLaunch, 'model' | 'effort'>
+): Record<string, string> | undefined {
+  const explicitModel = existing?.model?.trim() || undefined
+  const leaderModel = leaderLaunch.model?.trim() || undefined
+  const leaderEffort = leaderLaunch.effort?.trim() || undefined
+  if (explicitModel !== undefined && explicitModel !== leaderModel) {
+    return existing ? { ...existing } : undefined
+  }
+  const explicitEffort = existing?.effort?.trim() || undefined
+  const merged: Record<string, string> = {
     ...existing,
-    ...(existing?.model === undefined && defaults.model ? { model: defaults.model } : {}),
-    ...(existing?.effort === undefined && defaults.effort ? { effort: defaults.effort } : {})
+    ...(!explicitModel && leaderModel ? { model: leaderModel } : {}),
+    ...(!explicitEffort && leaderEffort ? { effort: leaderEffort } : {})
+  }
+  return Object.keys(merged).length > 0 ? merged : existing ? { ...existing } : undefined
+}
+
+function mergeSingleLaunchInputs(
+  inputs: LaunchInputs,
+  leaderLaunch: Pick<ProjectDefaultLeaderLaunch, 'model' | 'effort'>
+): NonNullable<LaunchInputs> {
+  const sessionBase = inputs?.sessionOptions
+  const chatBase = inputs?.chatSessionOptions ?? inputs?.sessionOptions
+  const sessionOptions = mergeLeaderLaunchSessionView(sessionBase, leaderLaunch)
+  const chatSessionOptions = mergeLeaderLaunchSessionView(chatBase, leaderLaunch)
+  return {
+    ...inputs,
+    ...(sessionOptions ? { sessionOptions } : {}),
+    ...(chatSessionOptions ? { chatSessionOptions } : {})
   }
 }
 
@@ -179,68 +202,23 @@ export function mergeProjectLeaderLaunchInputs(args: {
   if (
     !quickAgent ||
     quickAgent !== leaderLaunch.agent ||
-    (!leaderLaunch.model && !leaderLaunch.effort)
+    (!leaderLaunch.model?.trim() && !leaderLaunch.effort?.trim())
   ) {
     return {
       ...(launchInputs ? { launchInputs } : {}),
       ...(legacyLaunchInputs ? { legacyLaunchInputs } : {})
     }
   }
-  const explicitModel =
-    launchInputs?.sessionOptions?.model ??
-    launchInputs?.chatSessionOptions?.model ??
-    legacyLaunchInputs?.sessionOptions?.model ??
-    legacyLaunchInputs?.chatSessionOptions?.model
-  const hasExplicitModel = explicitModel !== undefined
-  if (hasExplicitModel && explicitModel !== leaderLaunch.model) {
+  if (!launchInputs && !legacyLaunchInputs) {
     return {
-      ...(launchInputs ? { launchInputs } : {}),
-      ...(legacyLaunchInputs ? { legacyLaunchInputs } : {})
+      launchInputs: mergeSingleLaunchInputs(undefined, leaderLaunch),
+      legacyLaunchInputs: mergeSingleLaunchInputs(undefined, leaderLaunch)
     }
   }
-  const hasExplicitEffort =
-    launchInputs?.sessionOptions?.effort !== undefined ||
-    launchInputs?.chatSessionOptions?.effort !== undefined ||
-    legacyLaunchInputs?.sessionOptions?.effort !== undefined ||
-    legacyLaunchInputs?.chatSessionOptions?.effort !== undefined
-  const defaults = {
-    ...(!hasExplicitModel && leaderLaunch.model ? { model: leaderLaunch.model } : {}),
-    ...(!hasExplicitEffort && leaderLaunch.effort ? { effort: leaderLaunch.effort } : {})
-  }
-  if (!defaults.model && !defaults.effort) {
-    return {
-      ...(launchInputs ? { launchInputs } : {}),
-      ...(legacyLaunchInputs ? { legacyLaunchInputs } : {})
-    }
-  }
-  const nextLaunchInputs: LaunchInputs = launchInputs
-    ? {
-        ...launchInputs,
-        sessionOptions: withLeaderLaunchSessionOptions(launchInputs.sessionOptions, defaults),
-        chatSessionOptions: withLeaderLaunchSessionOptions(
-          launchInputs.chatSessionOptions,
-          defaults
-        )
-      }
-    : {
-        sessionOptions: { ...defaults },
-        chatSessionOptions: { ...defaults }
-      }
-  const nextLegacyLaunchInputs: LegacyLaunchInputs = legacyLaunchInputs
-    ? {
-        ...legacyLaunchInputs,
-        sessionOptions: withLeaderLaunchSessionOptions(legacyLaunchInputs.sessionOptions, defaults),
-        chatSessionOptions: withLeaderLaunchSessionOptions(
-          legacyLaunchInputs.chatSessionOptions,
-          defaults
-        )
-      }
-    : {
-        sessionOptions: { ...defaults },
-        chatSessionOptions: { ...defaults }
-      }
   return {
-    launchInputs: nextLaunchInputs,
-    legacyLaunchInputs: nextLegacyLaunchInputs
+    ...(launchInputs ? { launchInputs: mergeSingleLaunchInputs(launchInputs, leaderLaunch) } : {}),
+    ...(legacyLaunchInputs
+      ? { legacyLaunchInputs: mergeSingleLaunchInputs(legacyLaunchInputs, leaderLaunch) }
+      : {})
   }
 }

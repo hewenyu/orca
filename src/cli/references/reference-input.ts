@@ -13,6 +13,11 @@ import type { RuntimeClient } from '../runtime/client'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { getOptionalStringFlag, getPresentNonBlankRepeatedStringFlag } from '../arguments/flags'
 import { resolveJiraTarget } from '../jira/jira-target'
+import {
+  externalTaskIntegrationsDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../shared/personal/phase1-surface-policy'
 
 type ReferenceInput = { key: string } | { item: WorkspaceAttachment }
 
@@ -31,17 +36,32 @@ export function parseReferenceUrls(urls: string[]): WorkspaceAttachment[] {
 }
 
 export function parseReferenceInputs(values: string[]): ReferenceInput[] {
-  return values.map((value) =>
-    JIRA_ISSUE_KEY_PATTERN.test(value.trim())
-      ? { key: value.trim().toUpperCase() }
-      : { item: parseReferenceUrls([value])[0] }
-  )
+  return values.map((value) => {
+    if (JIRA_ISSUE_KEY_PATTERN.test(value.trim())) {
+      if (!PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+        throw new RuntimeClientError(
+          PHASE1_STRIPPED_SURFACE_CODE,
+          externalTaskIntegrationsDisabledMessage()
+        )
+      }
+      return { key: value.trim().toUpperCase() }
+    }
+    return { item: parseReferenceUrls([value])[0] }
+  })
 }
 
 export async function resolveReferenceInputs(
   context: HandlerContext,
   inputs: ReferenceInput[]
 ): Promise<WorkspaceAttachment[]> {
+  if (!PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+    if (context.flags.has('reference-site') || inputs.some((input) => 'key' in input)) {
+      throw new RuntimeClientError(
+        PHASE1_STRIPPED_SURFACE_CODE,
+        externalTaskIntegrationsDisabledMessage()
+      )
+    }
+  }
   getOptionalStringFlag(context.flags, 'reference-site')
   const firstKey = inputs.find((input) => 'key' in input)
   const target =
@@ -87,7 +107,7 @@ export async function assertReferenceWritesSupported(client: RuntimeClient): Pro
   if (!status.result.capabilities?.includes(WORKTREE_LINKED_ITEMS_DELTA_RUNTIME_CAPABILITY)) {
     throw new RuntimeClientError(
       'incompatible_runtime',
-      'This Orca host cannot merge reference changes safely. Update Orca on the execution host.'
+      'This Sunshine host cannot merge reference changes safely. Update Sunshine on the execution host.'
     )
   }
 }
@@ -95,6 +115,12 @@ export async function assertReferenceWritesSupported(client: RuntimeClient): Pro
 export function getCreateReferenceInputs(
   flags: Map<string, string | boolean>
 ): ReferenceInput[] | undefined {
+  if (!PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && flags.has('reference-site')) {
+    throw new RuntimeClientError(
+      PHASE1_STRIPPED_SURFACE_CODE,
+      externalTaskIntegrationsDisabledMessage()
+    )
+  }
   if (!flags.has('reference')) {
     if (flags.has('reference-site')) {
       throw new RuntimeClientError('invalid_argument', '--reference-site requires --reference.')

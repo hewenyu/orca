@@ -70,11 +70,11 @@ export const ROOT_HELP_TEXT_SECONDARY = [
       ]
     : []),
   '  orca worktree list [--repo <selector>] [--limit <n>] [--json]',
-  `  orca worktree create --name <name> [--repo <selector>|--project <id-or-name>${PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? ' [--host <host>]' : ''}|--project-host-setup <id>] [--agent <id>] [--prompt <text>] [--model <id>] [--effort <level>] [--setup run|skip|inherit] [--base-branch <ref>] [--issue <number>] [--pr <number>]${PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? ' [--linear-issue <identifier-or-url>]' : ''} [--gitlab-issue <number-or-url>] [--gitlab-mr <number-or-url>] [--comment <text>] [--parent-worktree <selector>${PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? ' [--parent-environment <environment>]' : ''}] [--no-parent] [--run-hooks] [--activate] [--json]`,
+  `  orca worktree create --name <name> [--repo <selector>|--project <id-or-name>${PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? ' [--host <host>]' : ''}|--project-host-setup <id>] [--agent <id>] [--prompt <text>] [--model <id>] [--effort <level>] [--setup run|skip|inherit] [--base-branch <ref>] [--issue <number>] [--pr <number>]${PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? ' [--linear-issue <identifier-or-url>] [--gitlab-issue <number-or-url>] [--gitlab-mr <number-or-url>]' : ''} [--comment <text>] [--parent-worktree <selector>${PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? ' [--parent-environment <environment>]' : ''}] [--no-parent] [--run-hooks] [--activate] [--json]`,
   '  orca worktree show --worktree <selector> [--json]',
   '  orca worktree activate --worktree <selector> [--json]',
   '  orca worktree current [--json]',
-  `  orca worktree set --worktree <selector> [--display-name <name>] [--issue <number|null>] [--pr <number|null>]${PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? ' [--linear-issue <identifier-or-url|null>]' : ''} [--gitlab-issue <number-or-url|null>] [--gitlab-mr <number-or-url|null>] [--comment <text>] [--workspace-status <id>] [--unread|--read] [--parent-worktree <selector>${PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? ' [--parent-environment <environment>]' : ''}|--no-parent] [--json]`,
+  `  orca worktree set --worktree <selector> [--display-name <name>] [--issue <number|null>] [--pr <number|null>]${PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? ' [--linear-issue <identifier-or-url|null>] [--gitlab-issue <number-or-url|null>] [--gitlab-mr <number-or-url|null>]' : ''} [--comment <text>] [--workspace-status <id>] [--unread|--read] [--parent-worktree <selector>${PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? ' [--parent-environment <environment>]' : ''}|--no-parent] [--json]`,
   '  orca worktree rm --worktree <selector> [--force] [--run-hooks] [--allow-failed-archive-hook] [--json]',
   '  orca worktree ps [--limit <n>] [--agent-wait] [--json]',
   '  orca ports [--worktree <selector>] [--all] [--json]',
@@ -101,15 +101,13 @@ export const ROOT_HELP_TEXT_SECONDARY = [
   PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
     ? '  orca project setup-clone --project <id> --host <host> --url <clone-url> --destination <path> [--display-name <name>] [--json]'
     : '  orca project setup-clone --project <id> --host local --url <clone-url> --destination <path> [--display-name <name>] [--json]',
-  PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
-    ? '  orca project setup-create --project <id> --host <host> [--setup-id <id>] [--path <path>] [--kind git|folder] [--display-name <name>] [--worktree-base-path <path>] [--git-username <name>] [--state ready|not-set-up|setting-up|error|unsupported] [--method imported-existing-folder|cloned|provisioned] [--json]'
-    : '  orca project setup-create --project <id> --host local [--setup-id <id>] [--path <path>] [--kind git|folder] [--display-name <name>] [--worktree-base-path <path>] [--git-username <name>] [--state ready|not-set-up|setting-up|error|unsupported] [--method imported-existing-folder|cloned|provisioned] [--json]',
-  PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
-    ? '  orca project setup-update --setup <setup-id> [--host <host>] [--display-name <name>] [--path <path>] [--worktree-base-path <path>] [--git-username <name>] [--kind git|folder] [--state ready|not-set-up|setting-up|error|unsupported] [--method legacy-repo|imported-existing-folder|cloned|provisioned] [--json]'
-    : '  orca project setup-update --setup <setup-id> [--display-name <name>] [--path <path>] [--worktree-base-path <path>] [--git-username <name>] [--kind git|folder] [--state ready|not-set-up|setting-up|error|unsupported] [--method legacy-repo|imported-existing-folder|cloned|provisioned] [--json]',
-  PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
-    ? '  orca project setup-delete --setup <setup-id> [--host <host>] [--force] [--json]'
-    : '  orca project setup-delete --setup <setup-id> [--force] [--json]',
+  ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+    ? [
+        '  orca project setup-create --project <id> --host <host> [--setup-id <id>] [--path <path>] [--kind git|folder] [--display-name <name>] [--worktree-base-path <path>] [--git-username <name>] [--state ready|not-set-up|setting-up|error|unsupported] [--method imported-existing-folder|cloned|provisioned] [--json]',
+        '  orca project setup-update --setup <setup-id> [--host <host>] [--display-name <name>] [--path <path>] [--worktree-base-path <path>] [--git-username <name>] [--kind git|folder] [--state ready|not-set-up|setting-up|error|unsupported] [--method legacy-repo|imported-existing-folder|cloned|provisioned] [--json]',
+        '  orca project setup-delete --setup <setup-id> [--host <host>] [--force] [--json]'
+      ]
+    : []),
   '  orca repo list [--json]',
   '  orca repo add --path <path> [--kind git|folder] [--json]',
   '  orca repo show --repo <selector> [--json]',
@@ -155,14 +153,14 @@ export const ROOT_HELP_TEXT_SECONDARY = [
   '  --json                    Emit machine-readable JSON instead of human text',
   ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
     ? [
-        '  --pairing-code <code>      Connect to a remote Orca runtime using an orca://pair?... code',
-        "  --environment <selector>   Connect using a saved environment id or name; `local` is this machine's own Orca"
+        '  --pairing-code <code>      Connect to a remote Sunshine runtime using an orca://pair?... code',
+        "  --environment <selector>   Connect using a saved environment id or name; `local` is this machine's own Sunshine"
       ]
     : []),
   '  --help                    Show this help message',
   '',
   'Behavior:',
-  '  Most commands require a running Orca runtime. If Orca is not open yet, run `orca open` first.',
+  '  Most commands require a running Sunshine runtime. If Sunshine is not open yet, run `orca open` first.',
   ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
     ? ['  Remote runtime access can also be supplied with ORCA_PAIRING_CODE or ORCA_ENVIRONMENT.']
     : []),
@@ -229,10 +227,12 @@ export const ROOT_HELP_TEXT_SECONDARY = [
   '  $ orca worktree current',
   '  $ orca worktree set --worktree active --comment "waiting on review"',
   ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
-    ? ['  $ orca worktree set --worktree active --linear-issue null']
+    ? [
+        '  $ orca worktree set --worktree active --linear-issue null',
+        "  $ orca worktree set --worktree active --gitlab-mr '!77'",
+        '  $ orca worktree set --worktree active --gitlab-issue https://gitlab.example.com/group/project/-/issues/42'
+      ]
     : []),
-  "  $ orca worktree set --worktree active --gitlab-mr '!77'",
-  '  $ orca worktree set --worktree active --gitlab-issue https://gitlab.example.com/group/project/-/issues/42',
   '  $ orca worktree ps --limit 10',
   '  $ orca file open-changed --mode diff',
   '  $ orca file open src/App.tsx',

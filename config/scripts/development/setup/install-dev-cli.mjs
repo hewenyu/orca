@@ -19,7 +19,7 @@ const commandPath =
     : null
 
 if (!commandPath) {
-  console.log('[orca-dev] Skipping global symlink (unsupported platform).')
+  console.log(`[${devCliCommand}] Skipping global symlink (unsupported platform).`)
   process.exit(0)
 }
 
@@ -45,7 +45,7 @@ function isOwnedByUs(target) {
 // existsSync follows the link, so a link to a removed checkout reads as absent and `ln` then fails.
 if (isDanglingSymlink(commandPath)) {
   console.error(
-    `[orca-dev] ${commandPath} points to ${readlinkSync(commandPath)}, which no longer exists, so orca-dev runs nothing. Point it at this checkout with:\n` +
+    `[${devCliCommand}] ${commandPath} points to ${readlinkSync(commandPath)}, which no longer exists, so ${devCliCommand} runs nothing. Point it at this checkout with:\n` +
       `  sudo ln -sf ${source} ${commandPath}`
   )
   process.exit(0)
@@ -53,21 +53,21 @@ if (isDanglingSymlink(commandPath)) {
 
 if (existsSync(commandPath)) {
   if (isOwnedByUs(commandPath)) {
-    console.log(`[orca-dev] ${commandPath} already points to dev CLI.`)
+    console.log(`[${devCliCommand}] ${commandPath} already points to dev CLI.`)
     process.exit(0)
   }
   console.error(
-    `[orca-dev] ${commandPath} exists but is not our symlink. Remove it manually if you want the dev CLI installed globally.`
+    `[${devCliCommand}] ${commandPath} exists but is not our symlink. Remove it manually if you want the dev CLI installed globally.`
   )
   process.exit(0)
 }
 
 try {
   execFileSync('ln', ['-s', source, commandPath], { stdio: 'inherit' })
-  console.log(`[orca-dev] Symlinked ${commandPath} → ${source}`)
+  console.log(`[${devCliCommand}] Symlinked ${commandPath} → ${source}`)
 } catch {
   console.log(
-    `[orca-dev] Could not create ${commandPath} (permission denied). Run once with:\n` +
+    `[${devCliCommand}] Could not create ${commandPath} (permission denied). Run once with:\n` +
       `  sudo ln -s ${source} ${commandPath}`
   )
 }

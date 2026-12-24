@@ -1,4 +1,5 @@
 import { translate } from '@/i18n/i18n'
+import { PERSONAL_BRAND } from '../../../../shared/app-lifecycle/identity/personal-brand'
 
 const KNOWN_CLI_DETAILS: {
   test: RegExp | string
@@ -88,7 +89,7 @@ const KNOWN_CLI_DETAILS: {
     key: 'auto.lib.cli.detail.readlinkPermissionDenied',
     fallback:
       'Sunshine does not have permission to inspect {{path}}. Check the path and its parent directory permissions, then try again.',
-    vars: (match) => ({ path: match?.[1] ?? 'orca' })
+    vars: (match) => ({ path: match?.[1] ?? PERSONAL_BRAND.cliCommandName })
   },
   {
     test: /Registered at (.+)\.?$/,
@@ -133,13 +134,13 @@ const KNOWN_CLI_DETAILS: {
     test: /^(.+) cannot be read\. Register again to repair it\.?$/i,
     key: 'auto.lib.cli.detail.unreadableSymlink',
     fallback: '{{path}} cannot be read. Register again to repair it.',
-    vars: (match) => ({ path: match?.[1] ?? 'orca' })
+    vars: (match) => ({ path: match?.[1] ?? PERSONAL_BRAND.cliCommandName })
   },
   {
     test: /^(.+) does not point to the current (?:Orca|Sunshine) AppImage payload\.?$/,
     key: 'auto.lib.cli.detail.appImagePayloadStale',
     fallback: '{{commandPath}} does not point to the current Sunshine AppImage payload.',
-    vars: (match) => ({ commandPath: match?.[1] ?? 'orca' })
+    vars: (match) => ({ commandPath: match?.[1] ?? PERSONAL_BRAND.cliCommandName })
   },
   {
     test: /^(.+) is no longer an installed WSL distro, so nothing is registered in it\.?$/,
@@ -170,7 +171,7 @@ function stripElectronInvokePrefix(raw: string): string {
 /** Path may be blank when status is still resolving — keep a usable command token. */
 function registerPathToken(raw: string | undefined): string {
   const trimmed = raw?.trim() ?? ''
-  return trimmed.length > 0 ? trimmed : 'orca'
+  return trimmed.length > 0 ? trimmed : PERSONAL_BRAND.cliCommandName
 }
 
 /** Map stable English "Register … to use Orca from …" status details. */

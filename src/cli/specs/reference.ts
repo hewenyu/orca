@@ -52,13 +52,16 @@ export const REFERENCE_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['reference', 'find'],
     summary: 'Find workspaces and agents associated with a review or issue',
-    usage:
-      'orca reference find <url-or-issue-key> [--worktree <selector>|--repo <selector>] [--include-archived] [--limit <n>] [--json]',
+    usage: PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+      ? 'orca reference find <url-or-issue-key> [--worktree <selector>|--repo <selector>] [--include-archived] [--limit <n>] [--json]'
+      : 'orca reference find <url> [--worktree <selector>|--repo <selector>] [--include-archived] [--limit <n>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'query', 'worktree', 'repo', 'include-archived', 'limit'],
     positionalArgs: ['query'],
     notes: [
       'Reads stored references only. Use orca search to search agent conversations.',
-      'Issue keys search every matching source. Bare numbers and custom shorthand are unsupported.',
+      PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+        ? 'Issue keys search every matching source. Bare numbers and custom shorthand are unsupported.'
+        : 'Pass a full review or issue URL. Bare numbers and custom shorthand are unsupported.',
       'Returns up to 50 workspaces by default; truncated is true when more match.',
       'linked means recorded evidence associates that agent with the reference; workspace membership alone does not establish ownership.'
     ],

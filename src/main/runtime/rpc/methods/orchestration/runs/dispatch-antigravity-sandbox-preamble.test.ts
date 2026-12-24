@@ -487,10 +487,10 @@ describe('orchestration.dispatch Antigravity sandbox bypass preamble', () => {
       packaged.indexOf('```sh')
     )
     expect(bypassSection).toContain(
-      'Run only these `orca orchestration` commands (`check`, `ask`, `send`, `task-update`, `reply`)'
+      'Run only these `sunshine orchestration` commands (`check`, `ask`, `send`, `task-update`, `reply`)'
     )
     expect(bypassSection).not.toContain('such as')
-    expect(bypassSection).not.toContain('Run `orca` commands')
+    expect(bypassSection).not.toContain('Run `sunshine` commands')
     expect(bypassSection).not.toContain('worker-start')
     expect(bypassSection).not.toContain('plugin')
 

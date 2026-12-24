@@ -1,3 +1,4 @@
+import { PERSONAL_BRAND } from '../app-lifecycle/identity/personal-brand'
 import {
   PERSONAL_HARNESS_CATALOG,
   getLeaderSlot,
@@ -19,7 +20,7 @@ export function formatSlotDispatchHint(slot: NormalizedAgentSlot): string {
     '--spec "<任务说明>"',
     '--from <your-handle>'
   ]
-  return `sunshine orchestration worker-start ${flags.join(' ')}`
+  return `${PERSONAL_BRAND.cliCommandName} orchestration worker-start ${flags.join(' ')}`
 }
 
 export function formatAgentSlotsBriefForLeader(
@@ -49,7 +50,7 @@ export function formatAgentSlotsBriefForLeader(
       ? `，附加参数: \`${leader.launchConfig.extraArgs.join(' ')}\``
       : ''
     lines.push(
-      `- **Layer 1 唯一 Leader:** **${leader.name}** (\`${leader.id}\`) — 工具: ${PERSONAL_HARNESS_CATALOG[leader.harness].displayName} (\`${leader.harness}\`, orca agent: \`${toOrcaAgentId(leader.harness)}\`)，模型: ${modelText}${effortText}${args}`
+      `- **Layer 1 唯一 Leader:** **${leader.name}** (\`${leader.id}\`) — 工具: ${PERSONAL_HARNESS_CATALOG[leader.harness].displayName} (\`${leader.harness}\`, sunshine agent: \`${toOrcaAgentId(leader.harness)}\`)，模型: ${modelText}${effortText}${args}`
     )
     if (leader.responsibilities) {
       lines.push(`  - 职责与能力: ${leader.responsibilities}`)
@@ -78,7 +79,7 @@ export function formatAgentSlotsBriefForLeader(
         ? `，附加参数: \`${worker.launchConfig.extraArgs.join(' ')}\``
         : ''
       lines.push(
-        `  - **${worker.name}** (\`${worker.id}\`) — 工具: ${PERSONAL_HARNESS_CATALOG[worker.harness].displayName} (\`${worker.harness}\`, orca agent: \`${toOrcaAgentId(worker.harness)}\`)，模型: ${modelText}${effortText}${args}`
+        `  - **${worker.name}** (\`${worker.id}\`) — 工具: ${PERSONAL_HARNESS_CATALOG[worker.harness].displayName} (\`${worker.harness}\`, sunshine agent: \`${toOrcaAgentId(worker.harness)}\`)，模型: ${modelText}${effortText}${args}`
       )
       if (worker.responsibilities) {
         lines.push(`    - 职责与能力: ${worker.responsibilities}`)

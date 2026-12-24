@@ -28,7 +28,7 @@ afterEach(() => {
 })
 
 describe('orchestration CLI command resolution', () => {
-  it('uses orca-ide on native Linux desktops and keeps orca on headless Linux, SSH, macOS, and native Windows', () => {
+  it('uses orca-ide on native Linux desktops and keeps sunshine on headless Linux, SSH, macOS, and native Windows', () => {
     expect(
       resolveTerminalOrchestrationCliCommand({
         connectionId: null,
@@ -47,7 +47,7 @@ describe('orchestration CLI command resolution', () => {
         hostPlatform: 'linux',
         skipLinuxRename: true
       })
-    ).toBe('orca')
+    ).toBe(PERSONAL_BRAND.cliCommandName)
 
     expect(
       resolveTerminalOrchestrationCliCommand({
@@ -57,7 +57,7 @@ describe('orchestration CLI command resolution', () => {
         hostPlatform: 'linux',
         skipLinuxRename: false
       })
-    ).toBe('orca')
+    ).toBe(PERSONAL_BRAND.cliCommandName)
 
     expect(
       resolveTerminalOrchestrationCliCommand({
@@ -77,7 +77,7 @@ describe('orchestration CLI command resolution', () => {
         worktreeId: 'repo::/Users/alice/repo',
         hostPlatform: 'darwin'
       })
-    ).toBe('orca')
+    ).toBe(PERSONAL_BRAND.cliCommandName)
 
     expect(
       resolveTerminalOrchestrationCliCommand({
@@ -110,7 +110,7 @@ describe('orchestration CLI command resolution', () => {
       isPackaged: () => true,
       getCliLauncherPath: () => '/usr/local/bin/orca'
     })
-    expect(localOrchestrationCliCommand('linux')).toBe('orca')
+    expect(localOrchestrationCliCommand('linux')).toBe(PERSONAL_BRAND.cliCommandName)
 
     setAppEnvironment({
       ...baseAppEnv,

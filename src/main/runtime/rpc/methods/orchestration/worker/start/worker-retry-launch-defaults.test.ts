@@ -27,6 +27,22 @@ import {
   prepareRemoteOwnedRetryLaunch
 } from './worker-retry-launch-defaults'
 
+const OPENCODE_MODEL = 'anthropic/claude-sonnet-4-5'
+const OPENCODE_HOST_ERR =
+  'OpenCode cannot apply a model choice on this execution host. Use a fresh local terminal in an existing workspace, or omit --model.'
+
+function mutationCtx(runtime: WorkerReleaseFixture['runtime'], suffix: string): RpcContext {
+  return {
+    runtime,
+    orchestrationMutation: {
+      callerFingerprint: 'caller_coord',
+      requestId: `req_${suffix}`,
+      method: 'orchestration.workerStart',
+      payloadHash: `hash_${suffix}`
+    }
+  }
+}
+
 function createRetryStartFixture() {
   const base: WorkerReleaseFixture = createWorkerReleaseFixture()
   const { db, runtime, activeRunId } = base
@@ -76,36 +92,27 @@ function createRetryStartFixture() {
     return method.handler(method.params ? method.params.parse(params) : undefined, ctx)
   }
 
+  function settleFailed(taskId: string, dispatchId: string, result = 'attempt failed'): void {
+    expect(db.settleWorkerReport({ taskId, dispatchId, outcome: 'failed', result }).action).toBe(
+      'settled'
+    )
+  }
+
   async function startFailedAttempt(
     launch: { agent: string; model?: string; effort?: string },
     options: { releaseTerminal?: boolean } = {}
   ): Promise<{ taskId: string; dispatchId: string; terminalHandle: string }> {
     const task = db.createTask({ spec: 'retry launch defaults task', runId: activeRunId })
-    const started = await callStart({
-      task: task.id,
-      from: 'term_coord',
-      ...launch
-    })
+    const started = await callStart({ task: task.id, from: 'term_coord', ...launch })
     if (!isStartReceipt(started)) {
       throw new Error('expected worker-start receipt')
     }
     expect(started.state).toBe('ready')
-    expect(
-      db.settleWorkerReport({
-        taskId: task.id,
-        dispatchId: started.dispatchId,
-        outcome: 'failed',
-        result: 'attempt failed'
-      }).action
-    ).toBe('settled')
+    settleFailed(task.id, started.dispatchId)
     if (options.releaseTerminal !== false) {
       await releaseWorker(started.dispatchId)
     }
-    return {
-      taskId: task.id,
-      dispatchId: started.dispatchId,
-      terminalHandle: `term_worker_${seq}`
-    }
+    return { taskId: task.id, dispatchId: started.dispatchId, terminalHandle: `term_worker_${seq}` }
   }
 
   async function releaseWorker(dispatchId: string): Promise<void> {
@@ -138,6 +145,7 @@ function createRetryStartFixture() {
     runtime,
     activeRunId,
     callStart,
+    settleFailed,
     startFailedAttempt,
     releaseWorker,
     nextWorkerHandle,
@@ -155,7 +163,8 @@ describe('worker-start --retry-of launch preference rehydration', () => {
   })
 
   it('rehydrates agent, model, and effort when omitted on --retry-of', async () => {
-    const { db, runtime, callStart, startFailedAttempt, releaseWorker } = createRetryStartFixture()
+    const { db, runtime, callStart, settleFailed, startFailedAttempt, releaseWorker } =
+      createRetryStartFixture()
     activeDb = db
     const launch = { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' }
     const first = await startFailedAttempt(launch)
@@ -172,10 +181,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
 
     expect(retried).toMatchObject({
       state: 'ready',
-      launch: {
-        requested: launch,
-        effective: launch
-      }
+      launch: { requested: launch, effective: launch }
     })
     expect(vi.mocked(runtime.sendTerminalAgentPrompt).mock.lastCall?.[1]).toContain(
       'Configured model=gpt-5.2-codex effort=high. If asked, quote these settings without guessing.'
@@ -190,21 +196,9 @@ describe('worker-start --retry-of launch preference rehydration', () => {
     const persisted: unknown = JSON.parse(
       db.getWorkerDispatch(retried.dispatchId)?.start_options ?? '{}'
     )
-    expect(persisted).toMatchObject({
-      agent: 'codex',
-      launch: {
-        requested: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' }
-      }
-    })
+    expect(persisted).toMatchObject({ agent: 'codex', launch: { requested: launch } })
 
-    expect(
-      db.settleWorkerReport({
-        taskId: first.taskId,
-        dispatchId: retried.dispatchId,
-        outcome: 'failed',
-        result: 'second attempt failed'
-      }).action
-    ).toBe('settled')
+    settleFailed(first.taskId, retried.dispatchId, 'second attempt failed')
     await releaseWorker(retried.dispatchId)
 
     const sameAgentExplicit = await callStart({
@@ -215,22 +209,16 @@ describe('worker-start --retry-of launch preference rehydration', () => {
     })
     expect(sameAgentExplicit).toMatchObject({
       state: 'ready',
-      launch: {
-        requested: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' },
-        effective: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' }
-      }
+      launch: { requested: launch, effective: launch }
     })
   })
 
   it('treats model and effort as a unit when --model or --effort is passed', async () => {
-    const { db, runtime, callStart, startFailedAttempt, releaseWorker } = createRetryStartFixture()
+    const { db, runtime, callStart, settleFailed, startFailedAttempt, releaseWorker } =
+      createRetryStartFixture()
     activeDb = db
     // Claude opus accepts effort=high, whereas haiku accepts no effort levels at all.
-    const first = await startFailedAttempt({
-      agent: 'claude',
-      model: 'opus',
-      effort: 'high'
-    })
+    const first = await startFailedAttempt({ agent: 'claude', model: 'opus', effort: 'high' })
 
     const effortOverride = await callStart({
       task: first.taskId,
@@ -245,25 +233,16 @@ describe('worker-start --retry-of launch preference rehydration', () => {
         effective: { agent: 'claude', model: null, effort: 'medium' }
       }
     })
-    const effortDispatchId =
-      typeof effortOverride === 'object' &&
-      effortOverride !== null &&
-      'dispatchId' in effortOverride &&
-      typeof effortOverride.dispatchId === 'string'
-        ? effortOverride.dispatchId
-        : ''
-    db.settleWorkerReport({
-      taskId: first.taskId,
-      dispatchId: effortDispatchId,
-      outcome: 'failed',
-      result: 'retry failed'
-    })
-    await releaseWorker(effortDispatchId)
+    if (!isStartReceipt(effortOverride)) {
+      throw new Error('expected effort override receipt')
+    }
+    settleFailed(first.taskId, effortOverride.dispatchId, 'retry failed')
+    await releaseWorker(effortOverride.dispatchId)
 
     const modelOverride = await callStart({
       task: first.taskId,
       from: 'term_coord',
-      retryOf: effortDispatchId,
+      retryOf: effortOverride.dispatchId,
       model: 'haiku'
     })
     expect(modelOverride).toMatchObject({
@@ -416,15 +395,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
           worktree: 'id:remote-worktree',
           model: 'gpt-5.2-codex'
         },
-        {
-          runtime,
-          orchestrationMutation: {
-            callerFingerprint: 'caller_coord',
-            requestId: 'req_explicit_older_peer_retry',
-            method: 'orchestration.workerStart',
-            payloadHash: 'hash_explicit_older_peer_retry'
-          }
-        }
+        mutationCtx(runtime, 'explicit_older_peer_retry')
       )
     ).rejects.toMatchObject({
       code: 'capability_unsupported',
@@ -439,15 +410,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
         on: 'older-peer',
         worktree: 'id:remote-worktree'
       },
-      {
-        runtime,
-        orchestrationMutation: {
-          callerFingerprint: 'caller_coord',
-          requestId: 'req_older_peer_retry',
-          method: 'orchestration.workerStart',
-          payloadHash: 'hash_older_peer_retry'
-        }
-      }
+      mutationCtx(runtime, 'older_peer_retry')
     )
 
     expect(retried).toMatchObject({
@@ -496,10 +459,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
       truncated: false
     })
 
-    const first = await startFailedAttempt({
-      agent: 'opencode',
-      model: 'anthropic/claude-sonnet-4-5'
-    })
+    const first = await startFailedAttempt({ agent: 'opencode', model: OPENCODE_MODEL })
 
     await expect(
       callStart({
@@ -509,7 +469,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
         worktree: 'new-top-level',
         repo: 'repo',
         name: 'new-wt',
-        model: 'anthropic/claude-sonnet-4-5'
+        model: OPENCODE_MODEL
       })
     ).rejects.toMatchObject({
       code: 'capability_unsupported',
@@ -531,8 +491,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
         requested: { agent: 'opencode', model: null, effort: null },
         effective: { agent: 'opencode', model: null, effort: null }
       },
-      warning:
-        'not carrying over model anthropic/claude-sonnet-4-5 from the earlier worker: OpenCode model selection requires an existing worktree. Use --worktree current or an existing worktree selector, or omit --model.'
+      warning: `not carrying over model ${OPENCODE_MODEL} from the earlier worker: OpenCode model selection requires an existing worktree. Use --worktree current or an existing worktree selector, or omit --model.`
     })
     expect(createWorktree.mock.calls[0]?.[0]).not.toHaveProperty('startupLaunchPreferences')
   })
@@ -545,23 +504,16 @@ describe('worker-start --retry-of launch preference rehydration', () => {
       .mockResolvedValueOnce(false)
       .mockResolvedValueOnce(false)
 
-    const first = await startFailedAttempt({
-      agent: 'opencode',
-      model: 'anthropic/claude-sonnet-4-5'
-    })
+    const first = await startFailedAttempt({ agent: 'opencode', model: OPENCODE_MODEL })
 
     await expect(
       callStart({
         task: first.taskId,
         from: 'term_coord',
         retryOf: first.dispatchId,
-        model: 'anthropic/claude-sonnet-4-5'
+        model: OPENCODE_MODEL
       })
-    ).rejects.toMatchObject({
-      code: 'capability_unsupported',
-      message:
-        'OpenCode cannot apply a model choice on this execution host. Use a fresh local terminal in an existing workspace, or omit --model.'
-    })
+    ).rejects.toMatchObject({ code: 'capability_unsupported', message: OPENCODE_HOST_ERR })
 
     const retried = await callStart({
       task: first.taskId,
@@ -574,8 +526,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
         requested: { agent: 'opencode', model: null, effort: null },
         effective: { agent: 'opencode', model: null, effort: null }
       },
-      warning:
-        'not carrying over model anthropic/claude-sonnet-4-5 from the earlier worker: OpenCode cannot apply a model choice on this execution host. Use a fresh local terminal in an existing workspace, or omit --model.'
+      warning: `not carrying over model ${OPENCODE_MODEL} from the earlier worker: ${OPENCODE_HOST_ERR}`
     })
     expect(probe).toHaveBeenCalledTimes(3)
   })
@@ -586,18 +537,11 @@ describe('worker-start --retry-of launch preference rehydration', () => {
     stubOpenCode().mockResolvedValue(true)
     vi.spyOn(runtime, 'ensureOrchestrationFederationRelay').mockImplementation(() => {})
 
-    const first = await startFailedAttempt({
-      agent: 'opencode',
-      model: 'anthropic/claude-sonnet-4-5'
-    })
-    const second = await startFailedAttempt({
-      agent: 'opencode',
-      model: 'anthropic/claude-sonnet-4-5'
-    })
-    const third = await startFailedAttempt({
-      agent: 'opencode',
-      model: 'anthropic/claude-sonnet-4-5'
-    })
+    const [first, second, third] = [
+      await startFailedAttempt({ agent: 'opencode', model: OPENCODE_MODEL }),
+      await startFailedAttempt({ agent: 'opencode', model: OPENCODE_MODEL }),
+      await startFailedAttempt({ agent: 'opencode', model: OPENCODE_MODEL })
+    ]
 
     vi.spyOn(runtime, 'resolveOrchestrationWorkerServer').mockResolvedValue({
       environmentId: 'env_attach_peer',
@@ -605,10 +549,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
       peerFingerprint: 'peer_fp_attach',
       pairingRevision: 1
     })
-    const hostRefusal = new OrchestrationError(
-      'capability_unsupported',
-      'OpenCode cannot apply a model choice on this execution host. Use a fresh local terminal in an existing workspace, or omit --model.'
-    )
+    const hostRefusal = new OrchestrationError('capability_unsupported', OPENCODE_HOST_ERR)
     let fallbackState: 'ready' | 'outcome_unknown' = 'ready'
     vi.spyOn(runtime, 'callOrchestrationWorkerServer').mockImplementation(
       async (_envId, method, payload) => {
@@ -648,17 +589,9 @@ describe('worker-start --retry-of launch preference rehydration', () => {
         retryOf: first.dispatchId,
         on: 'attach-peer',
         worktree: 'id:remote-worktree',
-        model: 'anthropic/claude-sonnet-4-5'
+        model: OPENCODE_MODEL
       },
-      {
-        runtime,
-        orchestrationMutation: {
-          callerFingerprint: 'caller_coord',
-          requestId: 'req_explicit_attach_host_refusal',
-          method: 'orchestration.workerStart',
-          payloadHash: 'hash_explicit_attach_host_refusal'
-        }
-      }
+      mutationCtx(runtime, 'explicit_attach_host_refusal')
     )
     expect(explicitAttachRetry).toMatchObject({ state: 'failed' })
     expect(explicitAttachRetry).not.toHaveProperty('warning')
@@ -671,15 +604,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
         on: 'attach-peer',
         worktree: 'id:remote-worktree'
       },
-      {
-        runtime,
-        orchestrationMutation: {
-          callerFingerprint: 'caller_coord',
-          requestId: 'req_inherited_attach_host_refusal',
-          method: 'orchestration.workerStart',
-          payloadHash: 'hash_inherited_attach_host_refusal'
-        }
-      }
+      mutationCtx(runtime, 'inherited_attach_host_refusal')
     )
     expect(federatedRetry).toMatchObject({
       state: 'ready',
@@ -687,8 +612,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
         requested: { agent: 'opencode', model: null, effort: null },
         effective: { agent: 'opencode', model: null, effort: null }
       },
-      warning:
-        'not carrying over model anthropic/claude-sonnet-4-5 from the earlier worker: OpenCode cannot apply a model choice on this execution host. Use a fresh local terminal in an existing workspace, or omit --model.'
+      warning: `not carrying over model ${OPENCODE_MODEL} from the earlier worker: ${OPENCODE_HOST_ERR}`
     })
 
     fallbackState = 'outcome_unknown'
@@ -700,20 +624,11 @@ describe('worker-start --retry-of launch preference rehydration', () => {
         on: 'attach-peer',
         worktree: 'id:remote-worktree'
       },
-      {
-        runtime,
-        orchestrationMutation: {
-          callerFingerprint: 'caller_coord',
-          requestId: 'req_inherited_attach_unknown',
-          method: 'orchestration.workerStart',
-          payloadHash: 'hash_inherited_attach_unknown'
-        }
-      }
+      mutationCtx(runtime, 'inherited_attach_unknown')
     )
     expect(unknownFallbackRetry).toMatchObject({
       state: 'outcome_unknown',
-      warning:
-        'not carrying over model anthropic/claude-sonnet-4-5 from the earlier worker: OpenCode cannot apply a model choice on this execution host. Use a fresh local terminal in an existing workspace, or omit --model.'
+      warning: `not carrying over model ${OPENCODE_MODEL} from the earlier worker: ${OPENCODE_HOST_ERR}`
     })
   })
 
@@ -779,14 +694,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
         throw new Error('expected remote-owned start receipt')
       }
       expect(first.state).toBe('ready')
-      expect(
-        peer.db.settleWorkerReport({
-          taskId: first.taskId,
-          dispatchId: first.dispatchId,
-          outcome: 'failed',
-          result: 'remote attempt failed'
-        }).action
-      ).toBe('settled')
+      peer.settleFailed(first.taskId, first.dispatchId, 'remote attempt failed')
       await peer.releaseWorker(first.dispatchId)
       home.db.db.prepare("UPDATE tasks SET status = 'failed' WHERE id = ?").run(first.taskId)
       peerProbe.mockResolvedValue(false)

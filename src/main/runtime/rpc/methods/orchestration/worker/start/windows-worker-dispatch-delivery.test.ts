@@ -26,9 +26,9 @@ const FIXED_TEST_TIME_MS = 1_767_225_600_000
 
 const DISPATCH_ID = 'ctx_7a1e3c9b4d2f'
 const EXPECTED_POINTER =
-  'You are a worker started by Orca, the multi-agent IDE you are running in. Get your task from Orca by running `orca orchestration brief --dispatch ctx_7a1e3c9b4d2f`, then follow it.'
+  'You are a worker started by Orca, the multi-agent IDE you are running in. Get your task from Orca by running `sunshine orchestration brief --dispatch ctx_7a1e3c9b4d2f`, then follow it.'
 const EXPECTED_DEV_POINTER =
-  'You are a worker started by Orca, the multi-agent IDE you are running in. Get your task from Orca by running `orca-dev orchestration brief --dispatch ctx_7a1e3c9b4d2f`, then follow it.'
+  'You are a worker started by Orca, the multi-agent IDE you are running in. Get your task from Orca by running `sunshine-dev orchestration brief --dispatch ctx_7a1e3c9b4d2f`, then follow it.'
 
 const TERMINAL_MODE: AgentLaunchModeReceipt = {
   mode: 'terminal',
@@ -98,8 +98,8 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
   })
 
   it('builds the exact one-line pointer with intact backticks and quotes it safely for PowerShell and cmd.exe', () => {
-    expect(buildWindowsDispatchBriefPointer(DISPATCH_ID, 'orca')).toBe(EXPECTED_POINTER)
-    expect(buildWindowsDispatchBriefPointer(DISPATCH_ID, 'orca-dev')).toBe(EXPECTED_DEV_POINTER)
+    expect(buildWindowsDispatchBriefPointer(DISPATCH_ID, 'sunshine')).toBe(EXPECTED_POINTER)
+    expect(buildWindowsDispatchBriefPointer(DISPATCH_ID, 'sunshine-dev')).toBe(EXPECTED_DEV_POINTER)
 
     for (const agent of [
       'codex',

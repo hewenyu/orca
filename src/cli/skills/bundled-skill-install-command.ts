@@ -4,6 +4,7 @@ import type { CommandHandler } from '../dispatch/dispatch'
 import { rejectRemoteSelectionFlags } from '../dispatch/remote-selection-flag-rejection'
 import { isLocalEnvironmentSelector } from '../hosts/local-environment-selector'
 import { RuntimeClientError } from '../runtime/connection/types'
+import { resolveInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
 import { getDefaultUserDataPath } from '../runtime/profile/metadata'
 import { getPresentNonBlankRepeatedStringFlag } from '../arguments/flags'
 import { writeStdoutLine } from '../output/stdout-line'
@@ -106,12 +107,13 @@ function resolveSelectedSkillNames(
 }
 
 function formatSkillSelectionHelp(verb: SkillMutationVerb, skillNames: string[]): string {
+  const cli = resolveInvokedCliCommand()
   return [
     `Choose one or more skills to ${verb}:`,
     ...skillNames.map((name) => `  ${name}`),
     '',
-    `Usage: orca skills ${verb} --skill <name> [--skill <name> ...]`,
-    `   or: orca skills ${verb} --all`
+    `Usage: ${cli} skills ${verb} --skill <name> [--skill <name> ...]`,
+    `   or: ${cli} skills ${verb} --all`
   ].join('\n')
 }
 
@@ -124,6 +126,7 @@ function rejectNonlocalSkillMutationFlags(
   flags: ReadonlyMap<string, string | boolean>,
   verb: SkillMutationVerb
 ): void {
+  const cli = resolveInvokedCliCommand()
   const nonlocalFlags = new Map(flags)
   // `--environment local` is this machine, which is the only place this command writes.
   if (isLocalEnvironmentSelector(nonlocalFlags.get('environment'))) {
@@ -131,10 +134,10 @@ function rejectNonlocalSkillMutationFlags(
   }
   rejectRemoteSelectionFlags(
     nonlocalFlags,
-    `orca skills ${verb}; it writes on the machine that runs it`,
+    `${cli} skills ${verb}; it writes on the machine that runs it`,
     {
       nextSteps: [
-        `Run \`orca skills ${verb}\` on the machine whose agents need the skills.`,
+        `Run \`${cli} skills ${verb}\` on the machine whose agents need the skills.`,
         'Drop the flag to write on this machine.'
       ]
     }
@@ -144,6 +147,7 @@ function rejectNonlocalSkillMutationFlags(
 export function createSkillMutationHandler(verb: SkillMutationVerb): CommandHandler {
   return async ({ flags, json }) => {
     rejectNonlocalSkillMutationFlags(flags, verb)
+    const cli = resolveInvokedCliCommand()
     const guides = await loadCanonicalGuides()
     const skillNames = resolveSelectedSkillNames(flags, guides)
     if (skillNames.length === 0) {
@@ -160,8 +164,8 @@ export function createSkillMutationHandler(verb: SkillMutationVerb): CommandHand
     if (process.env.ORCA_CLI_CWD) {
       throw new RuntimeClientError(
         'invalid_environment',
-        `orca skills ${verb} writes to the machine that runs it, but this shell forwards ` +
-          `orca to the Orca host. Run the same orca skills ${verb} command on the machine ` +
+        `${cli} skills ${verb} writes to the machine that runs it, but this shell forwards ` +
+          `${cli} to the Sunshine host. Run the same ${cli} skills ${verb} command on the machine ` +
           "you want it on, where it can detect that host's agents."
       )
     }
@@ -192,7 +196,7 @@ export function createSkillMutationHandler(verb: SkillMutationVerb): CommandHand
         : []
     const notInstalledLines = notInstalled.map(
       (name) =>
-        `${name}: not installed, so skipped. Install it with: orca skills install --skill ${name}`
+        `${name}: not installed, so skipped. Install it with: ${cli} skills install --skill ${name}`
     )
     // Why the home's own separator: path.join would mix them for a home from another OS.
     const backupFolder = collapseHomePath(
@@ -203,7 +207,7 @@ export function createSkillMutationHandler(verb: SkillMutationVerb): CommandHand
       ? [
           '',
           'Rerun with --force to replace skipped copies where possible. ' +
-            `Orca moves each copy it replaces, including any extra files, to ${backupFolder} first.`
+            `Sunshine moves each copy it replaces, including any extra files, to ${backupFolder} first.`
         ]
       : []
 
@@ -266,7 +270,7 @@ export function createSkillMutationHandler(verb: SkillMutationVerb): CommandHand
       )
     ])
     if (lines.length === 0 && notInstalledLines.length === 0) {
-      lines.push('No Orca skills are installed here, so there is nothing to update.')
+      lines.push('No Sunshine skills are installed here, so there is nothing to update.')
     }
     writeStdoutLine([...lines, ...notInstalledLines, ...forceHint].join('\n'))
   }

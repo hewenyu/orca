@@ -26,7 +26,16 @@ const BOT_ORCA_CLI_REFERENCES: ReadonlySet<string> = new Set([
   'takeover'
 ])
 
+const RETIRED_UPSTREAM_SKILLS: ReadonlySet<string> = new Set([
+  'orca-cli',
+  'orca-per-workspace-env',
+  'orchestration'
+])
+
 function isGuideEnabledInPhase1(name: string): boolean {
+  if (RETIRED_UPSTREAM_SKILLS.has(name)) {
+    return false
+  }
   if (!PERSONAL_PHASE1_SURFACES.computerUse && name === 'orca-computer-use') {
     return false
   }
@@ -43,7 +52,7 @@ function isGuideEnabledInPhase1(name: string): boolean {
 }
 
 function isReferenceEnabledInPhase1(guideName: string, referenceName: string): boolean {
-  if (guideName !== 'orca-cli') {
+  if (guideName !== 'sunshine-cli') {
     return true
   }
   if (

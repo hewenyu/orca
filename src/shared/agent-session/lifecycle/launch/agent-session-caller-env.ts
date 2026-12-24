@@ -1,5 +1,6 @@
 /** Injected session identity resolves the orchestration caller without guessing a terminal. Valid only on the same host/user: refuse claims across SSH, pairing or WSL, and omit it from SSH passthrough. */
 import { ORCA_SESSION_ADDRESS_PREFIX } from '../../identity/orca-session-address-prefix'
+import { PERSONAL_BRAND } from '../../../app-lifecycle/identity/personal-brand'
 import { isStructuredWorkerHandle } from '../../../orchestration/workers/structured-worker-handle'
 import { ORCA_STRUCTURED_SESSION_ENV } from '../../../agent-launch/environment/structured-session-marker'
 import {
@@ -71,6 +72,7 @@ export const REMOTE_RUNTIME_SELECTOR_ENV_KEYS = [
 export const SHARED_TOOL_PROCESS_CLI_ENV: readonly string[] = [
   ORCA_STRUCTURED_SESSION_ENV,
   'ORCA_USER_DATA_PATH',
+  PERSONAL_BRAND.cliCommandEnvVar,
   'ORCA_CLI_COMMAND',
   ...REMOTE_RUNTIME_SELECTOR_ENV_KEYS,
   RUNTIME_SOURCE_ID_ENV,

@@ -13,6 +13,7 @@ import { isEquivalentPaneKey } from '../../db/pane-key-match'
 import { OrchestrationError } from '../../orchestration-error'
 import {
   DEV_ORCHESTRATION_CLI_COMMAND,
+  PROD_ORCHESTRATION_CLI_COMMAND,
   isOrchestrationCliCommand,
   resolveDispatchCliTarget,
   type OrchestrationCliCommand,
@@ -65,7 +66,10 @@ export function buildWindowsDispatchBriefPointerForTarget(
   devMode: boolean | undefined,
   runtime?: { requireStore?: () => { getSettings(): AgentLaunchProfileSettings } }
 ): string {
-  const cli = resolveBriefPointerCliCommand(cliTarget ?? { cliCommand: 'orca' }, devMode)
+  const cli = resolveBriefPointerCliCommand(
+    cliTarget ?? { cliCommand: PROD_ORCHESTRATION_CLI_COMMAND },
+    devMode
+  )
   const sandboxHint = resolveWindowsBriefPointerSandboxHint({
     agent: cliTarget?.agent,
     settings: readRuntimeLaunchProfileSettings(runtime)

@@ -5,8 +5,8 @@ import { posix, resolve, win32 } from 'node:path'
 import type { RequestPermissionRequest } from '../generated/acp-protocol.generated'
 import { tokenizeSimpleCommand } from './acp-simple-command-tokenizer'
 
-const BARE_ORCA_LAUNCHER_POSIX = /^orca(?:-dev|-ide)?$/
-const BARE_ORCA_LAUNCHER_WIN32 = /^orca(?:-dev|-ide)?(?:\.exe)?$/i
+const BARE_ORCA_LAUNCHER_POSIX = /^(?:sunshine(?:-dev)?|orca(?:-dev|-ide)?)$/
+const BARE_ORCA_LAUNCHER_WIN32 = /^(?:sunshine(?:-dev)?|orca(?:-dev|-ide)?)(?:\.exe)?$/i
 
 const COMMAND_INPUT_KEYS = ['CommandLine', 'command_line', 'commandLine', 'command'] as const
 const CWD_INPUT_KEYS = ['Cwd', 'WorkingDirectory', 'working_dir', 'workingDir', 'cwd'] as const
@@ -121,8 +121,10 @@ function matchesPinnedBareStem(
   if (stem === pinnedStem) {
     return true
   }
-  // Packaged Linux desktops pin ORCA_CLI_COMMAND to `<shim>/orca` while worker prompts run `orca-ide`.
-  return platform === 'linux' && pinnedStem === 'orca' && stem === 'orca-ide'
+  // Packaged Linux desktops pin SUNSHINE_CLI_COMMAND to `<shim>/orca` while worker prompts run `orca-ide` or `sunshine`.
+  return (
+    platform === 'linux' && pinnedStem === 'orca' && (stem === 'orca-ide' || stem === 'sunshine')
+  )
 }
 
 function matchOrcaLauncher(

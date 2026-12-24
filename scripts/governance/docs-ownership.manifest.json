@@ -54,7 +54,7 @@
         "config/scripts/native-build/macos/build-computer-macos.mjs",
         "config/scripts/native-build/macos/build-menu-bar-macos.mjs",
         "config/scripts/diagnostics/macos-launch/macos-launch-diagnostics.sh",
-        "resources/darwin/bin/orca",
+        "resources/darwin/bin/sunshine",
         "resources/linux/bin/orca-ide",
         "resources/linux/packaging/**",
         "native/windows-cli-launcher/src/main.rs",

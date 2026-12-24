@@ -105,6 +105,14 @@ describe('isAllowedAntigravityWorkerOrchestrationCommand', () => {
       orcaCliCommand: '/Applications/Orca.app/Contents/Resources/bin/orca',
       platform: 'darwin' as const
     }
+    const sunshineDarwin = {
+      orcaCliCommand: '/Applications/Sunshine.app/Contents/Resources/bin/sunshine',
+      platform: 'darwin' as const
+    }
+    const sunshineDevDarwin = {
+      orcaCliCommand: '/Users/dev/Library/Application Support/sunshine-dev/cli/bin/sunshine-dev',
+      platform: 'darwin' as const
+    }
     const linux = {
       orcaCliCommand: '/home/user/.config/orca/linux-orca-cli-shim/orca',
       platform: 'linux' as const
@@ -123,8 +131,31 @@ describe('isAllowedAntigravityWorkerOrchestrationCommand', () => {
     ]) {
       expect(await check(cmd, darwin), cmd).toBe(true)
     }
-    // Packaged Linux desktop pins ORCA_CLI_COMMAND to `<shim>/orca` while worker prompts run `orca-ide`.
+    expect(
+      await check(
+        'sunshine orchestration send --from term_worker_1 --type worker_done --subject "Fixed bug" --body "Updated parser. Verified tests pass. Nothing left." --task-id task_1 --dispatch-id disp_1 --outcome succeeded',
+        sunshineDarwin
+      )
+    ).toBe(true)
+    expect(
+      await check(
+        '"/Applications/Sunshine.app/Contents/Resources/bin/sunshine" orchestration brief --dispatch disp_1',
+        sunshineDarwin
+      )
+    ).toBe(true)
+    expect(await check('sunshine-dev orchestration brief --dispatch disp_1', sunshineDarwin)).toBe(
+      false
+    )
+    expect(await check('orca orchestration brief --dispatch disp_1', sunshineDarwin)).toBe(false)
+    expect(
+      await check('sunshine-dev orchestration brief --dispatch disp_1', sunshineDevDarwin)
+    ).toBe(true)
+    expect(await check('sunshine orchestration brief --dispatch disp_1', sunshineDevDarwin)).toBe(
+      false
+    )
+    // Packaged Linux desktop pins CLI command to `<shim>/orca` while worker prompts run `orca-ide` or `sunshine`.
     expect(await check('orca-ide orchestration brief --dispatch d1', linux)).toBe(true)
+    expect(await check('sunshine orchestration brief --dispatch d1', linux)).toBe(true)
     expect(await check('orca-dev orchestration brief --dispatch d1', linux)).toBe(false)
     for (const cmd of [
       WORKER_DONE_CMD,

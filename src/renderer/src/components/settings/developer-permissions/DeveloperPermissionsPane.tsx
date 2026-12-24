@@ -64,8 +64,12 @@ const PERMISSIONS: PermissionDefinition[] = [
         'Local network'
       )
     },
-    description:
-      'Allow LAN mobile remote pairing and local dev servers on your local network. macOS doesn’t report this permission’s status.',
+    get description() {
+      return translate(
+        'auto.components.settings.DeveloperPermissionsPane.f903bf20b5',
+        'Allow LAN mobile remote pairing and local dev servers on your local network. macOS doesn’t report this permission’s status.'
+      )
+    },
     get actionLabel() {
       return translate(
         'auto.components.settings.DeveloperPermissionsPane.e2596159f6',

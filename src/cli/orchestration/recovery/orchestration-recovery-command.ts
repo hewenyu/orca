@@ -1,11 +1,11 @@
 import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
-import { isDevCliInvocation } from './runtime-compatibility'
+import { isDevCliInvocation, resolveConfiguredCliCommand } from './runtime-compatibility'
 
 export function resolveOrchestrationCliExecutable(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform
 ): string {
-  const configured = env.ORCA_CLI_COMMAND?.trim()
+  const configured = resolveConfiguredCliCommand(env)
   if (configured) {
     return configured
   }

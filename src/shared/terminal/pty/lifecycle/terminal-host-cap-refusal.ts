@@ -1,3 +1,4 @@
+import { PERSONAL_BRAND } from '../../../app-lifecycle/identity/personal-brand'
 import { TERMINAL_HOST_CAP_HINT } from './terminal-spawn-error-copy'
 
 export const TERMINAL_HOST_CAP_CODE = 'terminal_host_cap'
@@ -62,7 +63,8 @@ export function terminalUsageNotice(
   ) {
     return undefined
   }
-  return `${usage.terminalsInUse} of ${usage.maxTerminals} in use on this computer; release finished workers with \`orca orchestration worker-release --dispatch <dispatch_id>\` (list them with \`orca orchestration worker-list --terminal-state reclaimable\`)`
+  const cli = PERSONAL_BRAND.cliCommandName
+  return `${usage.terminalsInUse} of ${usage.maxTerminals} in use on this computer; release finished workers with \`${cli} orchestration worker-release --dispatch <dispatch_id>\` (list them with \`${cli} orchestration worker-list --terminal-state reclaimable\`)`
 }
 
 /** Why a start failed at the cap and how to free terminals, for agents and the people they tell. */
@@ -74,5 +76,5 @@ export function describeTerminalHostCapRefusal(
     refusal.inUse !== undefined && refusal.limit !== undefined
       ? ` (${refusal.inUse} of ${refusal.limit} terminals in use)`
       : ''
-  return `Orca refused ${subject} ${DESCRIBED_CAP}${counts}. Free terminals, then try again: release finished workers (list them with your Orca CLI's \`orchestration worker-list --terminal-state reclaimable\`, release each with \`orchestration worker-release --dispatch <dispatch_id>\`), or close terminals you no longer need.`
+  return `${PERSONAL_BRAND.productName} refused ${subject} ${DESCRIBED_CAP}${counts}. Free terminals, then try again: release finished workers (list them with your ${PERSONAL_BRAND.productName} CLI's \`orchestration worker-list --terminal-state reclaimable\`, release each with \`orchestration worker-release --dispatch <dispatch_id>\`), or close terminals you no longer need.`
 }

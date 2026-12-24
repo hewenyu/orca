@@ -39,7 +39,14 @@ const REMOTE_CLI_ROOT_COMMANDS: ReadonlySet<string> = new Set([
   'environment',
   'host',
   'ssh',
-  'relay'
+  'relay',
+  'vm'
+])
+
+const REMOTE_PROJECT_SUBCOMMANDS: ReadonlySet<string> = new Set([
+  'setup-create',
+  'setup-update',
+  'setup-delete'
 ])
 
 const BROWSER_CLI_ROOT_COMMANDS: ReadonlySet<string> = new Set([
@@ -113,7 +120,13 @@ export function refuseStrippedCliCommand(commandPath: readonly string[]): void {
   ) {
     throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, claudeAgentTeamsDisabledMessage())
   }
-  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && REMOTE_CLI_ROOT_COMMANDS.has(root)) {
+  if (
+    !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
+    (REMOTE_CLI_ROOT_COMMANDS.has(root) ||
+      (root === 'project' &&
+        typeof commandPath[1] === 'string' &&
+        REMOTE_PROJECT_SUBCOMMANDS.has(commandPath[1])))
+  ) {
     throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, remotePairingDisabledMessage())
   }
   if (

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
 import { DEV_COMMAND_NAME, DEV_LAUNCHER_DIR } from '../installation/cli-install-constants'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 import {
   escapeWindowsBatchValue,
   isAbsoluteForPlatform
@@ -45,9 +46,13 @@ export async function ensureDevLauncher(args: {
     encoding: 'utf8',
     mode: args.platform === 'win32' ? undefined : 0o755
   })
-  if (args.commandName === DEV_COMMAND_NAME && args.platform !== 'win32') {
-    const aliasPath = join(dirname(launcherPath), 'orca')
-    // Why: dev PTYs prepend this dir to PATH, so keep a local `orca` alias with its own pinned ORCA_CLI_COMMAND.
+  if (
+    args.commandName === DEV_COMMAND_NAME &&
+    args.platform !== 'win32' &&
+    PERSONAL_BRAND.cliCommandName !== DEV_COMMAND_NAME
+  ) {
+    const aliasPath = join(dirname(launcherPath), PERSONAL_BRAND.cliCommandName)
+    // Why: dev PTYs prepend this dir to PATH, so keep a local branded alias with its own pinned CLI env without shadowing upstream `orca`.
     const aliasContent = buildUnixCliLauncher(
       args.execPath,
       args.cliEntryPath,
@@ -90,7 +95,7 @@ exec ${quotePosixShellDoubleQuotedApostrophe(execPathValue)}${bunSecurityFlags} 
 `
   }
   const cliCommandLine = launcherPath
-    ? `\nexport ORCA_CLI_COMMAND=${quotePosixShellDoubleQuotedApostrophe(launcherPath)}`
+    ? `\nexport ${PERSONAL_BRAND.cliCommandEnvVar}=${quotePosixShellDoubleQuotedApostrophe(launcherPath)}`
     : ''
   return `#!/usr/bin/env bash
 set -euo pipefail

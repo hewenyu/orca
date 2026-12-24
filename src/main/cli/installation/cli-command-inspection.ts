@@ -124,6 +124,26 @@ export class CliCommandInspection extends CliInstallLocation {
       return true
     }
 
+    if (this.platform === 'darwin') {
+      const targetName = basename(resolvedTarget)
+      const isDarwinManagedName =
+        targetName === expectedName ||
+        (expectedName === PERSONAL_BRAND.cliCommandName && targetName === 'orca')
+      if (isDarwinManagedName) {
+        const escapedBundle = `${PERSONAL_BRAND.productName}.app`.replace(
+          /[.*+?^${}()|[\]\\]/g,
+          '\\$&'
+        )
+        if (
+          new RegExp(
+            `(?:^|[/\\\\])${escapedBundle}[/\\\\]Contents[/\\\\]Resources[/\\\\]bin[/\\\\][^/\\\\]+$`
+          ).test(resolvedTarget)
+        ) {
+          return true
+        }
+      }
+    }
+
     if (basename(resolvedTarget) !== expectedName) {
       return false
     }
@@ -131,16 +151,6 @@ export class CliCommandInspection extends CliInstallLocation {
     const devLauncherDir = resolve(this.userDataPath, ...DEV_LAUNCHER_DIR)
     if (isPathInsideOrEqual(devLauncherDir, resolvedTarget)) {
       return true
-    }
-
-    if (this.platform === 'darwin') {
-      const escapedBundle = `${PERSONAL_BRAND.productName}.app`.replace(
-        /[.*+?^${}()|[\]\\]/g,
-        '\\$&'
-      )
-      return new RegExp(
-        `(?:^|[/\\\\])${escapedBundle}[/\\\\]Contents[/\\\\]Resources[/\\\\]bin[/\\\\][^/\\\\]+$`
-      ).test(resolvedTarget)
     }
 
     if (this.platform === 'linux') {

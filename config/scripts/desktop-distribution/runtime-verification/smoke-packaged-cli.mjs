@@ -14,7 +14,7 @@ function readAppDirArg(argv) {
     return explicit.slice('--app-dir='.length)
   }
   if (process.platform === 'darwin') {
-    return 'dist/mac-arm64/Orca.app'
+    return 'dist/mac-arm64/Sunshine.app'
   }
   if (process.platform === 'win32') {
     return 'dist/win-unpacked'
@@ -24,16 +24,16 @@ function readAppDirArg(argv) {
 
 function getPackagedCliPath(appDir) {
   if (process.platform === 'darwin' || appDir.endsWith('.app')) {
-    return join(appDir, 'Contents', 'Resources', 'bin', 'orca')
+    return join(appDir, 'Contents', 'Resources', 'bin', 'sunshine')
   }
   if (process.platform === 'win32') {
-    return join(appDir, 'resources', 'bin', 'orca.exe')
+    return join(appDir, 'resources', 'bin', 'sunshine.exe')
   }
-  return join(appDir, 'resources', 'bin', 'orca-ide')
+  return join(appDir, 'resources', 'bin', 'sunshine')
 }
 
 const appDir = resolve(readAppDirArg(process.argv.slice(2)))
-const tempRoot = await mkdtemp(join(tmpdir(), 'orca-packaged-cli-smoke-'))
+const tempRoot = await mkdtemp(join(tmpdir(), 'sunshine-packaged-cli-smoke-'))
 const copiedAppDir = join(tempRoot, basename(appDir))
 
 let smokeFailure = null
@@ -53,25 +53,32 @@ try {
   const [
     ,
     listResult,
-    orcaCliResult,
-    orcaComputerUseResult,
-    computerUseResult,
+    sunshineCliResult,
+    sunshineOrchestrationResult,
     installResult,
     updateResult
   ] = await Promise.all([
     run(['--help']),
     run(['skills', 'list', '--json']),
-    run(['skills', 'get', 'orca-cli']),
-    run(['skills', 'get', 'orca-computer-use']),
-    run(['skills', 'get', 'computer-use']),
-    run(['skills', 'install', '--skill', 'orca-cli', '--agent', 'codex', '--dry-run', '--json']),
-    run(['skills', 'update', '--skill', 'orca-cli', '--dry-run', '--json'])
+    run(['skills', 'get', 'sunshine-cli']),
+    run(['skills', 'get', 'sunshine-orchestration']),
+    run([
+      'skills',
+      'install',
+      '--skill',
+      'sunshine-cli',
+      '--agent',
+      'codex',
+      '--dry-run',
+      '--json'
+    ]),
+    run(['skills', 'update', '--skill', 'sunshine-cli', '--dry-run', '--json'])
   ])
   const list = JSON.parse(listResult.stdout)
-  assert(list.topics.some((topic) => topic.name === 'orca-cli'))
-  assert.match(orcaCliResult.stdout, /name: orca-cli/)
-  assert.match(orcaComputerUseResult.stdout, /name: orca-computer-use/)
-  assert.match(computerUseResult.stdout, /name: orca-computer-use/)
+  assert(list.topics.some((topic) => topic.name === 'sunshine-cli'))
+  assert(list.topics.some((topic) => topic.name === 'sunshine-orchestration'))
+  assert.match(sunshineCliResult.stdout, /name: sunshine-cli/)
+  assert.match(sunshineOrchestrationResult.stdout, /name: sunshine-orchestration/)
   const install = JSON.parse(installResult.stdout)
   const update = JSON.parse(updateResult.stdout)
   assert.equal(install.executed, false)

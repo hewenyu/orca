@@ -92,7 +92,7 @@ export function visibleAllowedFlags(spec: CommandSpec): string[] {
     if (!PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
       if (
         (command === 'worktree create' || command === 'worktree set') &&
-        flag === 'linear-issue'
+        (flag === 'linear-issue' || flag === 'gitlab-issue' || flag === 'gitlab-mr')
       ) {
         return false
       }

@@ -118,14 +118,21 @@ describe('dev-cli-terminal-wrapper quoting and shim ownership', { timeout: 60_00
     const profileP = path.join(root, 'profile-p')
     const shimNames =
       process.platform === 'win32'
-        ? ['sunshine.cmd', 'sunshine-dev.cmd', 'orca.cmd', 'orca-dev.cmd']
-        : ['sunshine', 'sunshine-dev', 'orca', 'orca-dev']
+        ? ['sunshine.cmd', 'sunshine-dev.cmd']
+        : ['sunshine', 'sunshine-dev']
+    const forbiddenUpstreamShims =
+      process.platform === 'win32' ? ['orca.cmd', 'orca-dev.cmd'] : ['orca', 'orca-dev']
 
     prepareDevCliTerminalWrappers({
       repoRoot: checkoutA.dir,
       userDataPath: profileP,
       electronExecutable: path.join(checkoutA.dir, 'Electron')
     })
+
+    for (const forbidden of forbiddenUpstreamShims) {
+      expect(existsSync(path.join(profileP, 'cli', 'bin', forbidden))).toBe(false)
+      expect(existsSync(path.join(checkoutA.dir, 'out', 'bin', forbidden))).toBe(false)
+    }
 
     const originalShims = Object.fromEntries(
       shimNames.map((name) => [name, readFileSync(path.join(profileP, 'cli', 'bin', name))])
@@ -235,17 +242,17 @@ describe('dev-cli-terminal-wrapper quoting and shim ownership', { timeout: 60_00
       })
       expect(path.basename(replayShim)).toBe('sunshine-dev')
       expect(existsSync(replayShim)).toBe(true)
-      expect(existsSync(path.join(replayProfile, 'cli', 'bin', 'orca-dev'))).toBe(true)
+      expect(existsSync(path.join(replayProfile, 'cli', 'bin', 'orca-dev'))).toBe(false)
     }
   )
 
   it('escapes control characters in the in-session stderr notice', () => {
     const profileP = path.join(root, 'notice-profile')
-    const rawCliCommand = `/tmp/fake\x1b[31m\n\r\x9b2J/orca`
+    const rawCliCommand = `/tmp/fake\x1b[31m\n\r\x9b2J/sunshine`
     const run = spawnSync(nodeExecutable, [checkoutA.launcher, 'status'], {
       env: {
         ...homeEnv,
-        ORCA_CLI_COMMAND: rawCliCommand,
+        SUNSHINE_CLI_COMMAND: rawCliCommand,
         ORCA_USER_DATA_PATH: path.join(root, 'real-profile'),
         ORCA_DEV_USER_DATA_PATH: profileP,
         ORCA_APP_EXECUTABLE: path.join(checkoutA.dir, 'Electron')

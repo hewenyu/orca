@@ -1,4 +1,4 @@
-import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
+import { PERSONAL_PHASE1_SURFACES as S } from '../../shared/personal/phase1-surface-policy'
 
 export const ROOT_HELP_TEXT_PRIMARY = [
   'orca',
@@ -7,7 +7,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '',
   'Startup:',
   '  open                      Launch Sunshine and wait for the runtime to be reachable',
-  ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+  ...(S.remotePairingAndDispatch
     ? ['  serve                     Start a headless Sunshine runtime server']
     : []),
   '  status                    Show app/runtime/graph readiness',
@@ -22,11 +22,13 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   "  reference list            List a workspace's linked reviews and issues",
   '  reference add             Attach review or issue URLs to a workspace',
   '  reference remove          Detach review or issue URLs from a workspace',
-  '  reference find            Find workspaces and agents by URL or issue key',
+  S.externalTaskIntegrations
+    ? '  reference find            Find workspaces and agents by URL or issue key'
+    : '  reference find            Find workspaces and agents by review or issue URL',
   '',
   'Agent Sessions:',
   '  search                    Search the full text of agent sessions on this Sunshine host',
-  ...(PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+  ...(S.aiProviderAccounts
     ? [
         '',
         'Accounts:',
@@ -39,21 +41,21 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '',
   'Skills:',
   '  skills installed          List installed skill selectors',
-  ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+  ...(S.orcaCloudAccount
     ? ['  skills share              Publish selected skills behind one unlisted link']
     : []),
   '  skills list               List version-matched skill guides bundled with this Sunshine CLI',
   '  skills get                Print a version-matched skill guide as Markdown',
   '  skills install            Install bundled Sunshine skills globally via the community skills CLI',
   '  skills update             Update Sunshine skills to the version this Sunshine build ships',
-  ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+  ...(S.orcaCloudAccount
     ? [
         '',
         'Artifacts:',
         '  artifacts                 Publish, list, update, and manage shared Sunshine artifacts'
       ]
     : []),
-  ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+  ...(S.remotePairingAndDispatch
     ? [
         '',
         'Hosts:',
@@ -67,14 +69,14 @@ export const ROOT_HELP_TEXT_PRIMARY = [
         '  environment rm            Remove a saved remote Sunshine runtime'
       ]
     : []),
-  ...(PERSONAL_PHASE1_SURFACES.mcpManagement
+  ...(S.mcpManagement
     ? [
         '',
         'MCP servers:',
         '  mcp list                  List the MCP servers configured in Sunshine on the selected host'
       ]
     : []),
-  ...(PERSONAL_PHASE1_SURFACES.plugins
+  ...(S.plugins
     ? [
         '',
         'Plugins:',
@@ -107,11 +109,15 @@ export const ROOT_HELP_TEXT_PRIMARY = [
         '  plugin dev unload         Remove a development folder'
       ]
     : []),
-  '',
-  'Environment Recipes:',
-  '  vm recipe doctor          Validate a per-workspace environment recipe',
-  '  vm env doctor             Check that this environment can run agents',
-  ...(PERSONAL_PHASE1_SURFACES.automations
+  ...(S.remotePairingAndDispatch
+    ? [
+        '',
+        'Environment Recipes:',
+        '  vm recipe doctor          Validate a per-workspace environment recipe',
+        '  vm env doctor             Check that this environment can run agents'
+      ]
+    : []),
+  ...(S.automations
     ? [
         '',
         'Automations:',
@@ -125,7 +131,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
         '  automations cancel-run    Cancel an automation run Sunshine still shows as running'
       ]
     : []),
-  ...(PERSONAL_PHASE1_SURFACES.bots
+  ...(S.bots
     ? [
         '',
         'Bots:',
@@ -149,18 +155,22 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '',
   'Projects:',
   '  project list              List durable projects known to Sunshine',
-  '  project setups            List project host setups',
-  '  project setup-existing-folder Make a project available on a host by importing an existing folder',
-  '  project setup-clone       Make a project available on a host by cloning a repository',
-  '  project setup-create      Create independent project host setup metadata',
-  '  project setup-update      Update project host setup metadata',
-  '  project setup-delete      Remove a project host setup',
+  '  project setups            List local project setups',
+  '  project setup-existing-folder Make a project available locally by importing an existing folder',
+  '  project setup-clone       Make a project available locally by cloning a repository',
+  ...(S.remotePairingAndDispatch
+    ? [
+        '  project setup-create      Create independent project host setup metadata',
+        '  project setup-update      Update project host setup metadata',
+        '  project setup-delete      Remove a project host setup'
+      ]
+    : []),
   '',
   'Repos:',
   '  repo list                 List repos registered in Sunshine',
   '  repo add                  Add a project to Sunshine by filesystem path',
   '  repo show                 Show one registered repo',
-  PERSONAL_PHASE1_SURFACES.embeddedBrowser
+  S.embeddedBrowser
     ? "  repo set                  Set a repo's non-Sunshine worktree visibility or browser profile"
     : "  repo set                  Set a repo's non-Sunshine worktree visibility",
   "  repo hide                 Hide a project from Sunshine's sidebar",
@@ -171,7 +181,9 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   'Worktrees:',
   '  worktree list             List Sunshine-managed worktrees',
   '  worktree show             Show one worktree',
-  '  worktree activate         Ask its host to open a worktree, waking a sleeping recipe VM',
+  S.remotePairingAndDispatch
+    ? '  worktree activate         Ask its host to open a worktree, waking a sleeping recipe VM'
+    : '  worktree activate         Ask Sunshine to open a worktree',
   '  worktree current          Show the Sunshine-managed worktree for the current directory',
   '  worktree create           Create a new Sunshine-managed worktree',
   '  worktree set              Update Sunshine metadata for a worktree',
@@ -192,17 +204,15 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  agent list                List open agents, chats and terminals, with their Sunshine session IDs',
   '  agent show                Show where an agent is open, by its Sunshine session ID',
   '  agent read                Read what an agent said, by its Sunshine session ID',
-  PERSONAL_PHASE1_SURFACES.workerToWorkerChat
+  S.workerToWorkerChat
     ? '  agent send                Send a message to a chat agent, by its Sunshine session ID'
     : '  agent send                Send a message to a chat agent, by its Sunshine session ID (operator / Layer 1)',
   '  agent wait                Wait for the turn that took an agent send to end',
   '  agent hooks               Inspect and toggle Sunshine agent lifecycle hooks',
-  ...(PERSONAL_PHASE1_SURFACES.claudeAgentTeams
+  ...(S.claudeAgentTeams
     ? ['  claude-teams              Start Claude Code Agent Teams in the current Sunshine terminal']
     : []),
-  ...(PERSONAL_PHASE1_SURFACES.bots
-    ? ['', 'Chats:', '  chat rename               Rename a chat tab']
-    : []),
+  ...(S.bots ? ['', 'Chats:', '  chat rename               Rename a chat tab'] : []),
   '',
   'Files:',
   '  file open                 Open a file as a tab, view stays put (--focus brings you to it)',
@@ -240,12 +250,12 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  orchestration dispatch    Dispatch a task to a terminal',
   '  orchestration dispatch-show Show dispatch context for a task',
   '  orchestration brief       Print the full dispatch brief for a Dispatch',
-  PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+  S.remotePairingAndDispatch
     ? '  orchestration worker-start Start a supervised worker locally or on a connected Sunshine server'
     : '  orchestration worker-start Start a local supervised Layer 2 worker (strict two-layer orchestration)',
   '  orchestration worker-show Inspect one supervised worker',
   '  orchestration worker-read Read bounded output from one supervised worker',
-  PERSONAL_PHASE1_SURFACES.nestedLayer3Orchestration
+  S.nestedLayer3Orchestration
     ? '  orchestration worker-stop Fence one Dispatch; stop its supervised worker and its helpers'
     : '  orchestration worker-stop Fence one Dispatch and stop its supervised worker',
   '  orchestration worker-abandon Fence an uncertain worker without claiming it stopped',
@@ -256,7 +266,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  orchestration gate-resolve Resolve a pending decision gate',
   '  orchestration gate-list   List decision gates',
   '  orchestration reset       Reset orchestration state',
-  ...(PERSONAL_PHASE1_SURFACES.computerUse
+  ...(S.computerUse
     ? [
         '',
         'Computer Use:',
@@ -278,7 +288,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
         '  computer set-value        Set the value of a settable app element'
       ]
     : []),
-  ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+  ...(S.externalTaskIntegrations
     ? [
         '',
         'Linear:',

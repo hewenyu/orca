@@ -1,6 +1,7 @@
 // PTY and structured children must reach this app's CLI regardless of global registration.
 import { delimiter, dirname, join } from 'node:path'
 import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 import { readInheritedPath } from '../../ipc/pty/host-env/path'
 import { resolvePathEnvKey } from '../../pty/environment/windows-path-segment-merge'
 import { ensureLinuxTerminalOrcaCliShimDir } from './linux-terminal-orca-cli-shim'
@@ -31,7 +32,12 @@ export function prependOrcaCliDirToChildPath(
   opts: OrcaCliChildPathOptions
 ): string | null {
   const platform = opts.platform ?? process.platform
+  const cliCommandEnv = PERSONAL_BRAND.cliCommandEnvVar
   delete env.ORCA_CLI_BIN_DIR
+  delete env.SUNSHINE_CLI_BIN_DIR
+  delete env.ORCA_CLI_COMMAND
+  delete env.ORCA_CLI_HANDOFF
+  delete env.SUNSHINE_CLI_HANDOFF
   // Honor injected Windows platforms when tests run on another host.
   const pathDelimiter = platform === 'win32' ? ';' : delimiter
   const hostLauncher = hasAppEnvironment() ? getAppEnvironment().getCliLauncherPath?.() : null
@@ -43,9 +49,10 @@ export function prependOrcaCliDirToChildPath(
     env[resolvePathEnvKey(env, platform)] = [binDir, ...inheritedEntries].join(pathDelimiter)
     if (platform !== 'win32') {
       env.ORCA_CLI_BIN_DIR = binDir
+      env.SUNSHINE_CLI_BIN_DIR = binDir
     }
     env.ORCA_USER_DATA_PATH = opts.userDataPath
-    env.ORCA_CLI_COMMAND = hostLauncher
+    env[cliCommandEnv] = hostLauncher
     return hostLauncher
   }
   // Development children must reach their build rather than a globally installed release.
@@ -53,24 +60,31 @@ export function prependOrcaCliDirToChildPath(
     const devCliBin = join(opts.userDataPath, 'cli', 'bin')
     if (platform !== 'win32') {
       env.ORCA_CLI_BIN_DIR = devCliBin
+      env.SUNSHINE_CLI_BIN_DIR = devCliBin
     }
     const inheritedPath = readInheritedPath(env, platform)
     // Empty PATH segments can execute commands from cwd; avoid a trailing delimiter.
     env[resolvePathEnvKey(env, platform)] = inheritedPath
       ? `${devCliBin}${pathDelimiter}${inheritedPath}`
       : devCliBin
-    return join(devCliBin, platform === 'win32' ? `${DEV_COMMAND_NAME}.cmd` : DEV_COMMAND_NAME)
+    const launcher = join(
+      devCliBin,
+      platform === 'win32' ? `${DEV_COMMAND_NAME}.cmd` : DEV_COMMAND_NAME
+    )
+    env[cliCommandEnv] = launcher
+    return launcher
   } else if (platform === 'linux') {
     // Managed children need bare `orca` to reach the CLI instead of GNOME's screen reader.
     const shimDir = ensureLinuxTerminalOrcaCliShimDir({ userDataPath: opts.userDataPath })
     if (shimDir) {
       env.ORCA_CLI_BIN_DIR = shimDir
+      env.SUNSHINE_CLI_BIN_DIR = shimDir
       const inheritedEntries = readInheritedPath(env, platform)
         .split(pathDelimiter)
         .filter((entry) => entry.length > 0 && entry !== shimDir)
       env.PATH = [shimDir, ...inheritedEntries].join(pathDelimiter)
       const launcher = join(shimDir, 'orca')
-      env.ORCA_CLI_COMMAND = launcher
+      env[cliCommandEnv] = launcher
       env.ORCA_USER_DATA_PATH = opts.userDataPath
       return launcher
     }
@@ -78,13 +92,18 @@ export function prependOrcaCliDirToChildPath(
     const bundledCliBin = join(opts.resourcesPath, 'bin')
     if (platform === 'darwin') {
       env.ORCA_CLI_BIN_DIR = bundledCliBin
+      env.SUNSHINE_CLI_BIN_DIR = bundledCliBin
     }
     const inheritedPath = readInheritedPath(env, platform)
     env[resolvePathEnvKey(env, platform)] = inheritedPath
       ? `${bundledCliBin}${pathDelimiter}${inheritedPath}`
       : bundledCliBin
     // Why the native launcher on Windows: `orca.cmd` refuses message bodies cmd.exe would mangle.
-    return getBundledLauncherPath(platform, opts.resourcesPath)
+    const launcher = getBundledLauncherPath(platform, opts.resourcesPath)
+    if (launcher) {
+      env[cliCommandEnv] = launcher
+    }
+    return launcher
   }
   return null
 }
