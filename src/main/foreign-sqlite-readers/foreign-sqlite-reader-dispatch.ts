@@ -2,7 +2,6 @@ import type {
   ForeignSqliteReaderRequest,
   ForeignSqliteReaderResponse
 } from './foreign-sqlite-reader-protocol'
-import { readBrowserHistorySqlite } from './readers/browser-history'
 import { readCursorProfile } from './readers/cursor-profile'
 import { readOpenCodeBinderSessions } from './readers/opencode-binder-sessions'
 import { readOpenCodePromptFailure } from './readers/opencode-prompt-failure'
@@ -72,24 +71,11 @@ export function handleForeignSqliteReaderRequest(
           )
         }
       case 'browserSiteCookieSource':
-        // Lazy: keeps cookie-source detection and public-suffix data out of the worker's static closure.
-        return import('./readers/browser-site-cookie-source')
-          .then(({ readBrowserSiteCookieSource }) =>
-            readBrowserSiteCookieSource(request.site, request.nowMs)
-          )
-          .then(
-            (source): ForeignSqliteReaderResponse => ({ id, ok: true, value: { source } }),
-            (err: unknown): ForeignSqliteReaderResponse => ({
-              id,
-              ok: false,
-              error: err instanceof Error ? err.message : String(err)
-            })
-          )
       case 'browserHistory':
         return {
           id,
-          ok: true,
-          value: readBrowserHistorySqlite(request.dbPath, request.format)
+          ok: false,
+          error: 'Embedded browser is disabled in Sunshine.'
         }
     }
     return unknownKind(id, kind)

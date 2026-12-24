@@ -1,14 +1,6 @@
 import React from 'react'
 import type { TabGroupLayoutNode } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
 import type { ActivityTerminalPortalTarget } from '../../activity/terminal-portal/activity-terminal-portal'
-import {
-  useBrowserGuestPaintRetention,
-  useWorktreeBrowserPageIds
-} from '../../browser-pane/host-guest/retention/browser-guest-paint-retention'
-import {
-  shouldKeepHiddenWorktreeSurfacePaintable,
-  shouldMountRetainedBrowserOverlay
-} from '../../browser-pane/host-guest/retention/browser-worktree-surface-paintability'
 import TabGroupSplitLayout from '../../tab-group/TabGroupSplitLayout'
 import { useReleasedLayoutInputs } from './released-layout-inputs'
 import { layoutHoldsOnlyOverlayViews } from './released-layout-eligibility'
@@ -48,14 +40,8 @@ export const WorktreeSplitSurface = React.memo(function WorktreeSplitSurface({
   hasPendingBackgroundMounts: boolean
   activationDeferredMountTabIds: ReadonlySet<string> | null
 }): React.JSX.Element {
-  const browserPageIds = useWorktreeBrowserPageIds(worktreeId)
-  const needsBrowserGuestPaint = useBrowserGuestPaintRetention(browserPageIds)
-  // Allowlist: only views drawn outside the layout (terminals restore from parking snapshots, chats stay mounted).
-  // Keyed on membership, not the tab array: title updates replace the array but never a tab's content type.
-  const releaseGateOpen =
-    shouldColdParkTerminalPanes && !isForceParked && browserPageIds.length === 0
+  const releaseGateOpen = shouldColdParkTerminalPanes && !isForceParked
   const { groups } = useReleasedLayoutInputs(worktreeId, releaseGateOpen)
-  // Closing the dialog or finishing editor parking must re-check release; eligibility reads itself outside React.
   const quickCommandEditorOpen = useIsQuickCommandEditorOpen(worktreeId)
   const hasUnparkedEditor = useHasUnparkedEditorSlot(worktreeId, releaseGateOpen)
   const surfaceReleased =
@@ -63,11 +49,7 @@ export const WorktreeSplitSurface = React.memo(function WorktreeSplitSurface({
     !quickCommandEditorOpen &&
     !hasUnparkedEditor &&
     layoutHoldsOnlyOverlayViews(worktreeId, groups ?? [])
-  const shouldKeepPaintable = shouldKeepHiddenWorktreeSurfacePaintable({
-    // A mount-stage prewarm stays display:none so its style/layout cost lands in a later task.
-    shouldMeasureHiddenWorktree: shouldMeasureHiddenWorktree && prewarmStage !== 'mount',
-    needsBrowserGuestPaint
-  })
+  const shouldKeepPaintable = shouldMeasureHiddenWorktree && prewarmStage !== 'mount'
 
   return (
     <div
@@ -102,11 +84,7 @@ export const WorktreeSplitSurface = React.memo(function WorktreeSplitSurface({
         backgroundMountTabIds={backgroundMountTabIds}
         activationDeferredMountTabIds={activationDeferredMountTabIds}
         surfaceReleased={surfaceReleased}
-        mountRetainedBrowserOverlay={shouldMountRetainedBrowserOverlay({
-          isWorktreeVisible: isVisible,
-          hasDeferredBackgroundMounts: hasPendingBackgroundMounts,
-          needsBrowserGuestPaint
-        })}
+        mountRetainedBrowserOverlay={false}
         mountEmulatorOverlay={isVisible || !hasPendingBackgroundMounts}
         useWindowChatSurface
       />

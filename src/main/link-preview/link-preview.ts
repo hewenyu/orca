@@ -5,7 +5,7 @@ import {
 } from '../../shared/browser/link-preview'
 import { MAX_TIMER_DELAY_MS } from '../../shared/concurrency/timer-delay'
 import { unrefTimer } from '../../shared/timers/unref-timer'
-import { readNetworkProxySettings } from '../browser/network/execution-routes/browser-network-proxy-settings-source'
+import { readNetworkProxySettings } from '../network/network-proxy-settings-source'
 import { REMOTE_RPC_MAX_CONTENT_BYTES } from '../../shared/remote-runtime/rpc/remote-rpc-content-budget'
 import { withImageFetchSlot } from './link-preview-image-fetch-slots'
 import { fetchLinkPreviewResource } from './link-preview-page-fetch'

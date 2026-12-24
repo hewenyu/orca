@@ -12,7 +12,7 @@ import {
   resolveEnvProxyForUrl,
   unbracketHost
 } from '../../shared/network/websocket/env-proxy-websocket-agent'
-import { readNetworkProxySettings } from '../browser/network/execution-routes/browser-network-proxy-settings-source'
+import { readNetworkProxySettings } from '../network/network-proxy-settings-source'
 import { getMainHttpClient } from '../network/http-client'
 import {
   isProxySessionApplicationReady,

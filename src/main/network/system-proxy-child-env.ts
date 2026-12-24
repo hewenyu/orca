@@ -1,6 +1,6 @@
 import { sharedPromiseSettlementWaiters } from '../../shared/concurrency/promise-settlement-waiters'
 import { normalizeProxyUrl, type NetworkProxySettings } from '../../shared/network/network-proxy'
-import { readNetworkProxySettings } from '../browser/network/execution-routes/browser-network-proxy-settings-source'
+import { readNetworkProxySettings } from './network-proxy-settings-source'
 import {
   applyProxyEnvToChild,
   GO_NET_HTTP_UNSUPPORTED_PROXY_PROTOCOLS,

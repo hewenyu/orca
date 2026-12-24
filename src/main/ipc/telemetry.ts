@@ -3,7 +3,7 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import { consumeConsentMutationToken } from '../telemetry/burst-cap'
 import type { BrowserExtensionsBannerAssignmentReply } from '../../shared/browser/extensions/browser-extensions-banner'
-import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
+import { isFullTrustRendererSender } from './renderer-requests/main-renderer-sender-trust'
 import { hasTrackedAgentDashboardActiveToday } from '../telemetry/agent-dashboard-active-days'
 import { persistBannerAcknowledgeWithoutEmitting, setOptIn, track } from '../telemetry/client'
 import { getCohortAtEmit } from '../telemetry/cohort-classifier'
@@ -88,7 +88,7 @@ export function registerTelemetryHandlers(store: Store): void {
     async (event): Promise<BrowserExtensionsBannerAssignmentReply> => {
       if (
         !PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics ||
-        !isTrustedBrowserRenderer(event.sender) ||
+        !isFullTrustRendererSender(event.sender) ||
         !storeRef
       ) {
         return { status: 'not_ready' }

@@ -31,13 +31,8 @@ export const MAIN_LAZY_DOMAIN_RULES: readonly { chunk: string; pattern: RegExp }
     pattern: /\/src\/(?:main|shared)\/(?:linear|jira|github|gitlab|slack|mcp-servers|connectors)\//
   },
   {
-    chunk: `${PACKED_LAZY_CHUNK_PREFIX}browser`,
-    pattern:
-      /\/src\/(?:main|shared)\/(?:browser|computer|emulator)\/(?!extensions\/declarative-net-request\/)/
-  },
-  {
-    chunk: `${PACKED_LAZY_CHUNK_PREFIX}browser-dnr`,
-    pattern: /\/src\/main\/browser\/extensions\/declarative-net-request\//
+    chunk: `${PACKED_LAZY_CHUNK_PREFIX}computer`,
+    pattern: /\/src\/(?:main|shared)\/(?:computer|emulator)\//
   },
   {
     chunk: `${PACKED_LAZY_CHUNK_PREFIX}plugins`,
@@ -88,7 +83,7 @@ export function normalizeModulePath(id: string): string {
 export function classifyMainLazyChunk(id: string): string {
   const normalized = normalizeModulePath(id)
   if (DESKTOP_BROWSER_MODULE_PATHS.some((path) => normalized.includes(path))) {
-    return `${PACKED_LAZY_CHUNK_PREFIX}browser`
+    return `${PACKED_LAZY_CHUNK_PREFIX}workspace`
   }
   // Desktop frame streams belong with their IPC handlers, independently of the backend grouping.
   if (normalized.includes('/src/main/emulator/')) {

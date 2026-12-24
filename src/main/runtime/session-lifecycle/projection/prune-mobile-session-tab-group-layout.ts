@@ -43,7 +43,6 @@ import {
   hostMobileTerminalTheme,
   notifyHostMobileTerminalThemeSnapshots
 } from './host-mobile-terminal-theme'
-import { createLazyRuntimeBrowserEngineSessionTabsReader } from '../../browser/installation/runtime-browser-commands-factory'
 
 export abstract class OrcaRuntimeWithPruneMobileSessionTabGroupLayout extends OrcaRuntimeWithSavedConversationTitlePublication {
   private readonly hostMobileTerminalTheme = hostMobileTerminalTheme(this.store, () =>
@@ -182,7 +181,6 @@ export abstract class OrcaRuntimeWithPruneMobileSessionTabGroupLayout extends Or
   ): RuntimeMobileSessionProjectionHost {
     const resolvedPtyLookup = ptyLookup ?? this.createPtyLookup()
     const mainWrites = this.captureMainOwnership()
-    const engineTabs = createLazyRuntimeBrowserEngineSessionTabsReader()
     return {
       getRendererStatus: (paneKey) => this.mobileRendererStatus(paneKey),
       tabs: this.tabs,
@@ -191,7 +189,7 @@ export abstract class OrcaRuntimeWithPruneMobileSessionTabGroupLayout extends Or
       getPtyAvailability: (ptyId) => this.ptyController?.getPtyAvailability?.(ptyId) ?? null,
       isSessionTitlePublisher: (worktreeId, surfaceId) =>
         this.isSessionTitlePublisher(worktreeId, surfaceId, mainWrites(worktreeId)),
-      getLiveBrowserTabs: (worktreeId) => this.getListedBrowserTabsByPageId(worktreeId, engineTabs),
+      getLiveBrowserTabs: (worktreeId) => this.getListedBrowserTabsByPageId(worktreeId),
       isRendererOwnedMobileBrowserTab: (...args) => this.isRendererOwnedMobileBrowserTab(...args),
       getProviderSessionRows: (paneKey) => this.getAgentProviderSessionRowsForPaneFn?.(paneKey),
       getProviderSessionSnapshot: () => this.getAgentProviderSessionSnapshotFn?.() ?? [],

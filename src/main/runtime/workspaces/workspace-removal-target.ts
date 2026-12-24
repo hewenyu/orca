@@ -17,9 +17,7 @@ import {
   pruneRemovedWorktreeSnapshots
 } from '../../workspaces/removal/worktree-removal-process-cleanup'
 import { forgetFailedAgentLaunches } from '../../agent-launch/agent-launch-pane-attachment'
-import { closeClientHostedBrowserPagesForWorktree } from './removal/worktree-browser-client-page-close'
 import { teardownStops } from './removal/owned-session-teardown-policy'
-import { deleteRemovedOwnerBrowserProfile } from '../browser-host/profiles/managed-browser-profile-removal'
 import type {
   ForceDeleteWorktreeBranchResult,
   RemoveWorktreeResult
@@ -262,7 +260,6 @@ export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends Runtim
     }
   }
 
-  // All removal paths stop PTYs/chats first; release headless windows that would outlive the workspace.
   releaseRemovedWorktreeHostSessions(
     worktreeId: string,
     entryPoint: 'worktree-removal' | 'folder-removal' | 'project-removal'
@@ -270,15 +267,6 @@ export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends Runtim
     if (teardownStops(entryPoint, 'launch')) {
       forgetFailedAgentLaunches(worktreeId, null)
     }
-    if (!teardownStops(entryPoint, 'host-browser')) {
-      return
-    }
-    const backend = this.offscreenBrowserBackend
-    for (const tab of backend ? (this.agentBrowserBridge?.tabList?.(worktreeId).tabs ?? []) : []) {
-      void backend?.closeTab(tab.browserPageId).catch(() => {})
-    }
-    closeClientHostedBrowserPagesForWorktree(this, worktreeId)
-    deleteRemovedOwnerBrowserProfile({ kind: 'worktree', id: worktreeId })
   }
 
   async forceDeletePreservedBranch(

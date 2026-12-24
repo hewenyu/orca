@@ -1,8 +1,6 @@
 import type React from 'react'
-import { Eye, ShieldAlert } from 'lucide-react'
+import { Eye, Globe, ShieldAlert } from 'lucide-react'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
-import { BrowserFavicon } from '@/components/browser-pane/describe-page/browser-favicon'
-import { AgentCursorGlyph } from '../../browser-pane/agent-cursor/agent-cursor-glyph'
 import { PluginContributionIcon } from '../../plugins/PluginContributionIcon'
 import { getEditorFileTabModeIcon } from '../editor-tabs/editor-file-tab-mode-icon'
 import { TerminalTabLeadingIcon } from '../terminal-tabs/TerminalTabLeadingIcon'
@@ -79,31 +77,7 @@ export function TabLeadingIcon({
   }
 
   if (spec.kind === 'browser') {
-    if (spec.agentDriving) {
-      // Why: the dimmed favicon keeps the site recognizable under the agent's arrow.
-      return (
-        <span
-          role="img"
-          aria-label={spec.agentDrivingLabel}
-          className="relative mr-1 size-3 shrink-0"
-        >
-          <BrowserFavicon
-            faviconUrl={spec.faviconUrl}
-            className="size-3 opacity-30"
-            fallbackClassName="text-blue-500"
-          />
-          <AgentCursorGlyph className="pointer-events-none absolute inset-0 size-3" />
-        </span>
-      )
-    }
-    return (
-      <BrowserFavicon
-        faviconUrl={spec.faviconUrl}
-        loading={spec.loading}
-        className="mr-1 size-3"
-        fallbackClassName="text-blue-500"
-      />
-    )
+    return <Globe className="mr-1 size-3 shrink-0 text-blue-500" aria-hidden="true" />
   }
 
   if (spec.file.mode === 'conflict-review') {

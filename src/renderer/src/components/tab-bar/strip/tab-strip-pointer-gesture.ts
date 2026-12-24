@@ -1,5 +1,3 @@
-import { isAgentInputMovingFocus } from '../../browser-pane/host-guest/input/agent-input-focus-guard'
-
 let activeTabStripPointerGestureCount = 0
 let activeRevealTabStripPointerGestureCount = 0
 const releaseListeners = new Set<() => void>()
@@ -21,19 +19,10 @@ export function createEmbedderWindowFocusGuard(
 } {
   // Forgive one focus restoration when a gesture starts in a guest-blurred embedder; that press is leaving the guest.
   let pendingGuestFocusHandoff = isGuestHoldingKeyboard(doc)
-  // Pair an agent-caused blur with its focus, which can arrive after the guard settles.
-  let agentBlurPending = false
 
   return {
     onWindowBlur(event?: Event): boolean {
       const forgivenByPeer = event !== undefined && forgivenEmbedderWindowEvents.has(event)
-      if (isAgentInputMovingFocus()) {
-        agentBlurPending = true
-        if (event) {
-          forgivenEmbedderWindowEvents.add(event)
-        }
-        return true
-      }
       if (options?.recoverGuestBlur && isGuestHoldingKeyboard(doc)) {
         pendingGuestFocusHandoff = true
         if (event) {
@@ -53,13 +42,6 @@ export function createEmbedderWindowFocusGuard(
     },
     onWindowFocus(event?: Event): boolean {
       const forgivenByPeer = event !== undefined && forgivenEmbedderWindowEvents.has(event)
-      if (agentBlurPending || isAgentInputMovingFocus()) {
-        agentBlurPending = false
-        if (event) {
-          forgivenEmbedderWindowEvents.add(event)
-        }
-        return true
-      }
       if (pendingGuestFocusHandoff) {
         pendingGuestFocusHandoff = false
         if (event) {

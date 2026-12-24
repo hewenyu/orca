@@ -1,4 +1,4 @@
-import type { BrowserFocusTarget } from '../../../components/browser-pane/host-guest/input/browser-focus'
+export type BrowserFocusTarget = 'webview' | 'address-bar'
 import type { WorkspaceVisibleTabType } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
 
 /** Capture focus before Radix mounts the modal; document.activeElement no longer identifies the return surface at close. */

@@ -10,25 +10,36 @@ import {
   attachPluginFrameGuest,
   isPluginFramePartition
 } from '../../plugins/panels/guest-isolation/plugin-frame-guest-registry'
-import { whenBrowserHubLoaded } from '../../browser/hub/browser-hub-loader'
+import { DOC_PREVIEW_PARTITION } from '../../../shared/document-preview/doc-preview-scheme'
 import type { BrowserWebviewHostPolicy } from './browser-webview-host-policy'
+
+const docPreviewPolicyByWindow = new WeakMap<BrowserWindow, BrowserWebviewHostPolicy>()
+
+export async function ensureDocPreviewWebviewHostPolicy(
+  mainWindow: BrowserWindow
+): Promise<BrowserWebviewHostPolicy | null> {
+  if (mainWindow.isDestroyed()) {
+    return null
+  }
+  const existing = docPreviewPolicyByWindow.get(mainWindow)
+  if (existing) {
+    return existing
+  }
+  const { installBrowserWebviewHostPolicy } = await import('./browser-webview-host-policy')
+  if (mainWindow.isDestroyed()) {
+    return null
+  }
+  const policy = installBrowserWebviewHostPolicy(mainWindow)
+  docPreviewPolicyByWindow.set(mainWindow, policy)
+  return policy
+}
 
 export function installMainWindowWebviewSecurity(mainWindow: BrowserWindow): void {
   const host = mainWindow.webContents
   installNativeChatVisualGuestTheme(mainWindow)
   installPrivilegedWindowNavigationPolicy(host)
-  // Why: plugin panels are frames of this renderer; same IP-handling fence as doc preview guests.
   host.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')
-  // Install containment before any plugin/chat srcdoc frame is created.
   registerHostFrameNavigationGuard(host)
-
-  let browserPolicy: BrowserWebviewHostPolicy | null = null
-  const stopWaiting = whenBrowserHubLoaded((hub) => {
-    if (!host.isDestroyed()) {
-      browserPolicy = hub.installBrowserWebviewHostPolicy(mainWindow)
-    }
-  })
-  host.once('destroyed', stopWaiting)
 
   const pluginFrameGuestPreload = join(
     resolveMainBundleDir(__dirname),
@@ -36,7 +47,6 @@ export function installMainWindowWebviewSecurity(mainWindow: BrowserWindow): voi
   )
   host.on('will-attach-webview', (event, webPreferences, params) => {
     const partition = typeof webPreferences.partition === 'string' ? webPreferences.partition : ''
-    // Plugin partitions are their own rule: never a browser guest, never another plugin's origin.
     if (isPluginFramePartition(partition)) {
       if (!admitPluginFrameAttach(partition, typeof params.src === 'string' ? params.src : '')) {
         event.preventDefault()
@@ -47,18 +57,22 @@ export function installMainWindowWebviewSecurity(mainWindow: BrowserWindow): voi
       delete params.allowpopups
       return
     }
-    // Browser, document and extension guests attach only after the IPC that minted them loaded the hub.
-    if (!browserPolicy) {
-      event.preventDefault()
+    if (partition === DOC_PREVIEW_PARTITION) {
+      const policy = docPreviewPolicyByWindow.get(mainWindow)
+      if (!policy) {
+        event.preventDefault()
+        return
+      }
+      policy.willAttach(event, webPreferences, params)
       return
     }
-    browserPolicy.willAttach(event, webPreferences, params)
+    event.preventDefault()
   })
 
   host.on('did-attach-webview', (_event, guest) => {
     if (attachPluginFrameGuest(guest, host)) {
       return
     }
-    browserPolicy?.didAttach(guest)
+    docPreviewPolicyByWindow.get(mainWindow)?.didAttach(guest)
   })
 }

@@ -1,5 +1,4 @@
 import type { BrowserWindow, WebContents } from 'electron'
-import { isNativeBrowserPopupWindow } from '../../browser/guest-lifecycle/popups/presentation/native-browser-popup-windows'
 import { isNativeUpdateInstallUnderWay } from '../../updater/updater-service-slot'
 import { safelyRevealWindow } from '../../window/activation/focus-existing-window'
 import { focusedFullWindow, mainWindow, windowOfSender } from '../../window/app-window-registry'
@@ -12,7 +11,7 @@ function resolveMenuTargetRenderer(targetWindow?: BrowserWindow | null): WebCont
   const invokingWindow = targetWindow && !targetWindow.isDestroyed() ? targetWindow : undefined
   const isCompanion =
     invokingWindow && windowOfSender(invokingWindow.webContents)?.trust === 'companion'
-  if (invokingWindow && !isCompanion && !isNativeBrowserPopupWindow(invokingWindow)) {
+  if (invokingWindow && !isCompanion) {
     return invokingWindow.webContents
   }
   const fallback = focusedFullWindow()?.window ?? mainWindow()

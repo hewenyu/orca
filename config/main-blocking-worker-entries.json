@@ -1,5 +1,4 @@
 {
-  "src/main/browser/cookies/sources/source-sites/browser-cookie-source-sites-worker-entry.ts": "Dedicated worker-thread entry; reads another browser's cookie store off Electron main.",
   "src/main/plugins/panels/plugin-source-transpile-worker-entry.ts": "Dedicated worker-thread entry; blocking work stays off Electron main.",
   "src/main/claude/transcripts/claude-conversation-fork-worker-entry.ts": "Dedicated worker-thread entry; blocking work stays off Electron main.",
   "src/main/speech/stt-worker.ts": "Dedicated utility/forked-process entry; speech work stays off Electron main.",
@@ -22,7 +21,6 @@
   "src/main/persistence/profile-state/backup/profile-state-backup-worker-entry.ts": "Dedicated worker-thread entry; blocking work stays off Electron main.",
   "src/main/persistence/profile-state/writer/profile-state-writer-worker-entry.ts": "Dedicated worker-thread entry; blocking work stays off Electron main.",
   "src/main/hang-watchdog/main-thread-hang-watchdog-entry.ts": "Dedicated worker-thread entry; blocking work stays off Electron main.",
-  "src/main/browser/extensions/native-messaging/browser-extension-native-host-supervisor-entry.ts": "Dedicated utility/child-process entry; blocking work stays off Electron main.",
   "src/main/plugins/workers/plugin-host-entry.ts": "Dedicated utility/child-process entry; blocking work stays off Electron main.",
   "src/main/computer/computer-sidecar.ts": "Dedicated utility/child-process entry; blocking work stays off Electron main.",
   "src/main/ai-vault/scan-service/session-scanner-service-entry.ts": "Dedicated utility/child-process entry; blocking work stays off Electron main.",
@@ -33,6 +31,5 @@
   "src/main/runtime/orchestration/db/reader-worker/orchestration-reader-entry.ts": "Dedicated worker-thread entry; orchestration read SQL stays off Electron main and orcad's loop.",
   "src/main/native-chat/agent-session-journal/journal-sql-reader-entry.ts": "Dedicated worker-thread entry; blocking work stays off Electron main.",
   "src/main/native-chat/agent-session-journal/journal-sql-worker-entry.ts": "Dedicated worker-thread entry; blocking work stays off Electron main.",
-  "src/main/browser/cdp/commands/cdp-screenshot-stitch-worker-entry.ts": "Dedicated worker-thread entry; tiled screenshot PNG decoding, stitching, and encoding stay off Electron main.",
   "src/main/ai-vault/scanners/opencode/reader-transport/session-scanner-opencode-sqlite-process-entry.ts": "WSL guest program (build-wsl-guest.mjs) run on Orca's pinned Node inside the distro; its SQLite reads run in a worker thread it spawns, never in Electron main."
 }

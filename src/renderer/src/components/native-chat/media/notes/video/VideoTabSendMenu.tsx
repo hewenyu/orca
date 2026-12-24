@@ -13,7 +13,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { editorTabWorkspace } from '@/store/slices/editor/tabs/workspace-editor-files'
 import { prepareVideoTabSend } from '@/components/editor/document-media/video-tab-send'
-import { preventAgentSendTargetOutsideDismiss } from '@/components/browser-pane/annotate/delivery/prevent-agent-send-target-outside-dismiss'
+import { preventAgentSendTargetOutsideDismiss } from '@/components/native-chat/media/prevent-agent-send-target-outside-dismiss'
 import {
   hiddenCharacterRemovalNotice,
   stripHiddenPromptCharacters

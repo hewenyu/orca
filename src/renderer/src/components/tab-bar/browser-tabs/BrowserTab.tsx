@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
-import { Volume2, VolumeX } from 'lucide-react'
+import { Globe, Volume2, VolumeX } from 'lucide-react'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
@@ -24,13 +24,7 @@ import { TAB_LABEL_WIDTH_CLASSES } from '../strip/tab-width-rules'
 import { useTabStripSlotProps } from '../strip/use-tab-strip-slot-props'
 import { useTabStripActivation } from '../strip/tab-strip-activation'
 import { useTabContextMenuOpening } from '../strip/tab-context-menu-opening'
-import { BrowserFavicon } from '@/components/browser-pane/describe-page/browser-favicon'
 import { TabLeadingIcon, type TabLeadingIconSpec } from '../strip/TabLeadingIcon'
-import {
-  useBrowserAgentControllerHost,
-  useBrowserAgentDrivesAnyPage
-} from '../../browser-pane/agent-cursor/browser-agent-activity-state'
-import { useBrowserPagesHaveHeldPrompt } from '../../browser-pane/page-prompts/browser-page-prompt-held-state'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 
 const LazyBrowserTabContextMenu = lazyWithRetry(
@@ -90,14 +84,10 @@ export default function BrowserTab({
   const toggleAudioMutedLabel = audioMuted
     ? t('components.tab.bar.BrowserTab.unmuteTab', 'Unmute')
     : t('components.tab.bar.BrowserTab.muteTab', 'Mute')
-  const tabPageIds =
-    tab.pageIds && tab.pageIds.length > 0 ? tab.pageIds : [tab.activePageId ?? tab.id]
-  const agentDriving = useBrowserAgentDrivesAnyPage(tabPageIds)
-  const controllerHost = useBrowserAgentControllerHost(tabPageIds)
-  const hasPendingPrompt = useBrowserPagesHaveHeldPrompt(tabPageIds)
-  const agentDrivingLabel = controllerHost
-    ? t('browserTab.controlledByHost', 'Controlled by {{host}}', { host: controllerHost })
-    : t('browserTab.agentDriving', 'An agent is using this page')
+  const agentDriving = false
+  const controllerHost: string | null = null
+  const hasPendingPrompt = false
+  const agentDrivingLabel = t('browserTab.agentDriving', 'An agent is using this page')
   const pendingPromptLabel = t('browserTab.pendingPrompt', 'Page is waiting for a response')
   const leadingIcon: TabLeadingIconSpec = {
     kind: 'browser',
@@ -232,7 +222,7 @@ export default function BrowserTab({
             <TabHoverCard
               title={tabLabel}
               showWhenUnclipped={controllerHost !== null || hasPendingPrompt}
-              icon={<BrowserFavicon faviconUrl={tab.faviconUrl} className="size-4" />}
+              icon={<Globe className="size-4" aria-hidden="true" />}
               programName={
                 hasPendingPrompt
                   ? pendingPromptLabel

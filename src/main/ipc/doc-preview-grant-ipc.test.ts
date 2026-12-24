@@ -11,16 +11,16 @@ vi.mock('electron', () => ({ ipcMain: { handle: () => {}, on: () => {} } }))
 vi.mock('../browser/guest-lifecycle/manager/browser-manager', () => ({
   browserManager: { getGuestWebContentsId: () => null }
 }))
-vi.mock('../browser/document-preview/doc-preview-protocol', () => ({
+vi.mock('../document-preview/doc-preview-protocol', () => ({
   installDocPreviewProtocolHandler: () => {}
 }))
-vi.mock('./browser/browser-renderer-trust', () => ({ isTrustedBrowserRenderer: () => true }))
+vi.mock('./renderer-requests/main-renderer-sender-trust', () => ({
+  isTrustedBrowserRenderer: () => true
+}))
 
 const { registerDocPreviewGrantHandlers } = await import('./doc-preview-grant-ipc')
-const { getDocPreviewGrant } =
-  await import('../browser/document-preview/doc-preview-grant-registry')
-const { takeDocPreviewReadIntent } =
-  await import('../browser/document-preview/doc-preview-read-intent')
+const { getDocPreviewGrant } = await import('../document-preview/doc-preview-grant-registry')
+const { takeDocPreviewReadIntent } = await import('../document-preview/doc-preview-read-intent')
 
 const handlers = new Map<string, IpcHandleListener>()
 registerDocPreviewGrantHandlers({ handle: (channel, listener) => handlers.set(channel, listener) })

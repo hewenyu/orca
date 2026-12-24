@@ -1,10 +1,6 @@
 /** Emit periodic renderer_memory samples and one-shot renderer_memory_highwater subsystem censuses. */
 import type { CrashReportDetailValue } from '../../../../shared/crash-reporting/crash-reporting'
 import type { RendererProcessMemory } from '../../../../shared/crash-reporting/renderer-process-memory'
-import {
-  getBrowserWebviewMemoryProfile,
-  type BrowserWebviewMemoryProfile
-} from '../../components/browser-pane/host-guest/webview-registry'
 import { recordRendererCrashBreadcrumb } from '../crash-reporting/crash-breadcrumb-recorder'
 import { compactBreadcrumbData, toMegabytes } from '../crash-reporting/crash-breadcrumb-data'
 import { collectRendererMemoryProfileCounts } from './renderer-memory-profile'
@@ -88,8 +84,6 @@ export function recordRendererMemorySample(reason: string): void {
   if (!memory) {
     return
   }
-  const browserWebviews = getBrowserWebviewMemoryProfile()
-  // Refresh async footprint in background and use the last answer to keep samples nonreentrant. One interval’s staleness is harmless for trends; first sample omits it.
   const footprint = lastProcessFootprint
   refreshProcessFootprint()
 
@@ -116,11 +110,11 @@ export function recordRendererMemorySample(reason: string): void {
       mallocedMB: toMegabytes(memory.mallocedBytes),
       blinkAllocatedMB: toMegabytes(memory.blinkAllocatedBytes),
       ...describeProcessFootprint(memory, footprint),
-      browserWebviews: browserWebviews.browserWebviewCount,
-      registeredBrowserGuests: browserWebviews.registeredBrowserGuestCount
+      browserWebviews: 0,
+      registeredBrowserGuests: 0
     })
   )
-  recordRendererMemoryHighwater(memory, browserWebviews, footprint)
+  recordRendererMemoryHighwater(memory, footprint)
 }
 
 /** Stays null on shells without the bridge, or when the runtime withholds it. */
@@ -174,7 +168,6 @@ function describeProcessFootprint(
 
 function recordRendererMemoryHighwater(
   memory: HeapMetrics,
-  browserWebviews: BrowserWebviewMemoryProfile,
   footprint: RendererProcessMemory | null = null
 ): void {
   const used = memory.usedJSHeapSize
@@ -216,8 +209,8 @@ function recordRendererMemoryHighwater(
     ...describeProcessFootprint(memory, footprint),
     domNodes: document.getElementsByTagName('*').length,
     terminalElements: document.querySelectorAll('.xterm').length,
-    browserWebviews: browserWebviews.browserWebviewCount,
-    registeredBrowserGuests: browserWebviews.registeredBrowserGuestCount,
+    browserWebviews: 0,
+    registeredBrowserGuests: 0,
     ...collectRendererMemoryProfileCounts()
   })
   if (ratio !== null) {

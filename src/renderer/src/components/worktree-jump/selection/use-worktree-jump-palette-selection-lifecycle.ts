@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useListedDomainParserReady } from '@/components/tab-bar/create-entry/tab-create-entry-url-classification'
-import {
-  ORCA_BROWSER_FOCUS_REQUEST_EVENT,
-  queueBrowserFocusRequest
-} from '@/components/browser-pane/host-guest/input/browser-focus'
 import { captureCmdJActiveGroupSnapshot } from '@/components/cmd-j/quick-action-context'
 import { usePaletteFallbackFocus } from '@/components/cmd-j/palette-focus-restore-target'
 import {
@@ -249,10 +245,7 @@ export function useWorktreeJumpPaletteSelectionLifecycle({
     fallbackFocusInnerFrameRef
   )
   const requestBrowserFocus = useCallback(
-    (detail: { pageId: string; target: 'webview' | 'address-bar' }) => {
-      queueBrowserFocusRequest(detail)
-      window.dispatchEvent(new CustomEvent(ORCA_BROWSER_FOCUS_REQUEST_EVENT, { detail }))
-    },
+    (_detail: { pageId: string; target: 'webview' | 'address-bar' }) => {},
     []
   )
   const handleOpenChange = useCallback(

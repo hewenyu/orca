@@ -24,7 +24,6 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { SEARCH_ENGINE_LABELS } from '../../../../../shared/browser/navigation/browser-url'
 import { formatBrowserHistoryUrl } from '@/lib/browser/history/browser-history-match'
 import type { ActiveOption } from './tab-create-entry-active-option'
-import { BrowserFavicon } from '@/components/browser-pane/describe-page/browser-favicon'
 import { AgentLaunchSetupButton } from '../../agent/AgentLaunchSetupButton'
 import type { AgentPickerDraft } from '../../../../../shared/agent-launch/picker/agent-launch-picker'
 
@@ -253,7 +252,7 @@ function getOpenTabIcon(option: Extract<ActiveOption, { kind: 'tab' }>['option']
     return <TerminalSquare className="size-3.5 shrink-0" aria-hidden="true" />
   }
   if (contentType === 'browser') {
-    return <BrowserFavicon faviconUrl={option.faviconUrl} className="size-3.5" />
+    return <Globe className="size-3.5 shrink-0" aria-hidden="true" />
   }
   if (contentType === 'simulator') {
     return <Smartphone className="size-3.5 shrink-0" aria-hidden="true" />
@@ -320,7 +319,7 @@ function getActionPresentation(
     return {
       // Put variable titles in the truncating detail slot; labels with detail cannot shrink.
       detail: entry.title ? `${entry.title} · ${url}` : url,
-      icon: <BrowserFavicon faviconUrl={entry.faviconUrl} className="size-3.5" />,
+      icon: <Globe className="size-3.5 shrink-0" aria-hidden="true" />,
       label: t('auto.components.tab.bar.TabBarCreateEntry.openPage', 'Open page'),
       showDetail: true
     }

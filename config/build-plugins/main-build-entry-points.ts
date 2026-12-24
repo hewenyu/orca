@@ -9,9 +9,6 @@ export const MAIN_BUILD_ENTRY_POINTS: Record<string, string> = {
     'src/shared/remote-runtime/host-store/runtime-environment-store-worker-entry.ts'
   ),
   'backend-entry': resolve('src/main/backend/backend-entry.ts'),
-  'browser-extension-native-host-supervisor-entry': resolve(
-    'src/main/browser/extensions/native-messaging/browser-extension-native-host-supervisor-entry.ts'
-  ),
   'daemon-entry': resolve('src/main/daemon/daemon-entry.ts'),
   'daemon-relay-entry': resolve('src/main/daemon/daemon-relay-entry.ts'),
   'plugin-host-entry': resolve('src/main/plugins/workers/plugin-host-entry.ts'),
@@ -83,14 +80,6 @@ export const MAIN_BUILD_ENTRY_POINTS: Record<string, string> = {
   ),
   'worktree-catalog-worker-entry': resolve(
     'src/main/workspaces/catalog/worker/worktree-catalog-worker-entry.ts'
-  ),
-  // Tiled screenshot decoding, stitching, and PNG encoding would otherwise stall main.
-  'cdp-screenshot-stitch-worker-entry': resolve(
-    'src/main/browser/cdp/commands/cdp-screenshot-stitch-worker-entry.ts'
-  ),
-  // Copies and reads another browser's cookie store to list its sites.
-  'browser-cookie-source-sites-worker-entry': resolve(
-    'src/main/browser/cookies/sources/source-sites/browser-cookie-source-sites-worker-entry.ts'
   ),
   // Why: a first account setup can merge a large history tree with sync fs calls.
   'claude-profile-setup-worker-entry': resolve(

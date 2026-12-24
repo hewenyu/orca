@@ -3,7 +3,6 @@ import type { AgentHookServer } from '../agent-hooks/server/agent-hook-server'
 import { toAgentStatusIpcPayload } from '../agent-hooks/server/server-status-identity'
 import { agentHookRuntimeDeps } from '../agent-hooks/runtime/agent-hook-runtime-deps'
 import { getLocalPtyProvider } from '../ipc/pty/provider/registry'
-import { dropUnhostedClientBrowserTabs } from '../runtime/browser/client-pages/client-hosted-browser-tab-records'
 import type { RuntimeConstructionDependencies } from '../runtime/construction/runtime-construction-dependencies'
 import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 import { OrcaRuntimeService } from '../runtime/orca-runtime'
@@ -163,9 +162,6 @@ export function attachSharedRuntimeHostPorts(
   runtime: OrcaRuntimeService,
   options: SharedRuntimeHostAttachmentOptions
 ): void {
-  // Rehydrate before clients attach so restarted runtimes can return their owned pages.
-  runtime.rehydrateClientHostedBrowserPages()
-  dropUnhostedClientBrowserTabs(runtime)
   options.desktopHost?.attachBrowserHost?.(runtime)
   if (options.desktopHost?.systemAppearance) {
     const { prefersDark, onUpdated } = options.desktopHost.systemAppearance

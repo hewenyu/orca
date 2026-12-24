@@ -6,7 +6,7 @@ import {
   relayedWslExecutionHost
 } from '../../../../shared/remote-runtime/relay/relayed-wsl-host-id'
 import type { PairedRuntimeConnection } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
-import type { PairedRuntimeTunnelSubscribe } from '../../../browser/network/execution-routes/paired-runtime-browser-network-transport'
+import type { PairedRuntimeTunnelSubscribe } from '../../../network/tunnels/paired-runtime-browser-network-transport'
 import { relayedWslHostRefusal, subscribeRelayedWslHost } from './relayed-wsl-host-calls'
 
 /** A relayed tunnel shares its machine's socket with terminals and every other call: a host that

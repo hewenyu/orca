@@ -4,7 +4,6 @@ import { redactKagiSessionToken } from '../../../../../shared/browser/navigation
 import { resolveBrowserSourceUnifiedTab } from '../workspace/browser-workspace-source-resolution'
 import type { BrowserLinkPlacement } from '../navigation/visible-browser-link-target'
 import { queueBrowserPageInitialReferrer } from '../navigation/browser-page-initial-referrer'
-import { requestBrowserFocus } from '@/components/browser-pane/host-guest/input/browser-focus'
 
 export function openUrlInTabBesideBrowserPage(args: {
   sourcePageId: string
@@ -44,10 +43,6 @@ export function openUrlInTabBesideBrowserPage(args: {
   })
   if (referrerToken && created.activePageId) {
     queueBrowserPageInitialReferrer(created.activePageId, url, referrerToken)
-  }
-  // Why: keyboard focus follows a foreground tab, so Cmd/Ctrl+W closes it instead of its opener.
-  if (activate && created.activePageId) {
-    requestBrowserFocus({ pageId: created.activePageId, target: 'webview' })
   }
   return created.activePageId ?? null
 }

@@ -5,7 +5,7 @@ import { parseDocPreviewUrl } from '../../../shared/document-preview/doc-preview
 import {
   getDocPreviewGrant,
   type DocPreviewGrant
-} from '../../browser/document-preview/doc-preview-grant-registry'
+} from '../../document-preview/doc-preview-grant-registry'
 
 /** Presentation identity only; existing file/grant policies still own every read. */
 export function isNativeChatVisualGuestLocation(url: string, scratchRoot: string): boolean {

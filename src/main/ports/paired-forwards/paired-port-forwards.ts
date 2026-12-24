@@ -40,7 +40,7 @@ import {
   pairedForwardTunnelEnvironmentIds,
   tearDownPairedForwardTunnel
 } from './paired-port-forward-tunnels'
-import { assertSocksClientOwnerLookup } from '../../browser/network/tunnels/remote-browser-socks-client-owner'
+import { assertSocksClientOwnerLookup } from '../../network/tunnels/remote-browser-socks-client-owner'
 
 type PairedPortForwardsDeps = {
   /** `background`: a dial no person's act made, which must not wake a host stopped idle. */

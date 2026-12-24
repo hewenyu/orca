@@ -1,4 +1,3 @@
-import { requestBrowserFocus } from '@/components/browser-pane/host-guest/input/browser-focus'
 import { findVisibleBrowserLinkTarget } from './visible-browser-link-target'
 import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
 import { resolveLinkOpenSidePlacement } from '../../links/placement/adjacent-link-open-group'
@@ -76,12 +75,7 @@ export function openLocalHttpLinkTab(
   focusHttpLinkPage(tab?.activePageId)
 }
 
-/** Keyboard focus follows a link's tab, so Cmd/Ctrl+W closes the link rather than its source. */
-export function focusHttpLinkPage(pageId: string | null | undefined): void {
-  if (pageId) {
-    requestBrowserFocus({ pageId, target: 'webview' })
-  }
-}
+export function focusHttpLinkPage(_pageId: string | null | undefined): void {}
 
 export function prepareRemoteHttpLinkTab(
   state: Omit<HttpLinkBrowserTabState, 'createBrowserTab'>,

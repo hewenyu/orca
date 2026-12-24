@@ -14,15 +14,8 @@ import {
   type RemoteRuntimeOneLink
 } from '../../../../shared/remote-runtime/control/remote-runtime-one-link'
 import { RemoteRuntimeClientError } from '../../../../shared/remote-runtime/remote-runtime-client-error'
-import { loadBrowserHub } from '../../../browser/hub/browser-hub-loader'
-import { prepareBrowserClientHostPlacement } from '../../../browser/client-hosts/lifecycle/browser-client-host-placement-preparation'
-import {
-  closePairedRuntimeBrowserClientHostEnvironment,
-  startPairedRuntimeBrowserClientHost
-} from '../../../browser/client-hosts/lifecycle/paired-runtime-browser-client-host-runtime'
 import {
   answerTeammateViewCall,
-  answerTeammateViewStatus,
   onTeammateViewRetentionChange,
   openTeammateViewStream
 } from './teammate-view-channel'
@@ -108,48 +101,22 @@ export function linkTeammateView(selector: string, name: string): KnownRuntimeEn
   return environment
 }
 
-/** Releases a view's in-process one-link and browser client host when its share ends. */
 export function unlinkTeammateView(selector: string): void {
   if (!linkedViews.delete(selector)) {
     return
   }
   clearRemoteRuntimeOneLink(selector)
-  void closePairedRuntimeBrowserClientHostEnvironment(selector).catch(() => {})
 }
 
-/** Placement for a page on a view: client-hosted on this computer, as a teammate's device hosts its own. */
 export async function prepareTeammateViewBrowserPlacement(
-  args: {
+  _args: {
     selector: string
     expectedPairingRevision?: number
     preference: BrowserClientHostPlacementPreference
     enabled: boolean
     requireStatus?: boolean
   },
-  fromWindow: boolean
+  _fromWindow: boolean
 ): Promise<BrowserPageCreationPlacement> {
-  const status = await answerTeammateViewStatus(args.selector, fromWindow)
-  if (!status.ok) {
-    throw new RemoteRuntimeClientError(status.error.code, status.error.message)
-  }
-  const environment = linkTeammateView(args.selector, status.result.machineName ?? 'Orca')
-  return prepareBrowserClientHostPlacement({
-    selector: environment.id,
-    expectedPairingRevision: args.expectedPairingRevision,
-    preference: args.preference,
-    enabled: args.enabled,
-    resolveEnvironment: () => environment,
-    getStatus: async () => {
-      const probe = await answerTeammateViewStatus(args.selector, fromWindow)
-      if (args.requireStatus && !probe.ok) {
-        throw new RemoteRuntimeClientError(probe.error.code, probe.error.message)
-      }
-      return probe
-    },
-    startHost: async (input) => {
-      await loadBrowserHub()
-      return startPairedRuntimeBrowserClientHost(input)
-    },
-    closeHost: closePairedRuntimeBrowserClientHostEnvironment
-  })
+  return { kind: 'server' }
 }

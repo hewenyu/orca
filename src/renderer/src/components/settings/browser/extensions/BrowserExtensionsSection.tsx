@@ -13,8 +13,6 @@ import { Button } from '../../../ui/button'
 import { Label } from '../../../ui/label'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
 import { useConfirmationDialog } from '../../../dismiss/confirmation/confirmation-dialog-context'
-import { describeUnsupportedBrowserExtensionFeatures } from '../../../browser-pane/assemble-chrome/extensions/browser-extension-permission-messages'
-import { browserExtensionRemovalDescription } from '../../../browser-pane/assemble-chrome/extensions/browser-extension-removal-description'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { SETTINGS_GROUP_SCROLL_ROW_LIMIT } from '../../section-layout/SettingsGroup'
 import { cn } from '@/lib/class-names'
@@ -47,7 +45,7 @@ function ExtensionRow({
   onRemove: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const unsupported = describeUnsupportedBrowserExtensionFeatures(extension.permissions, t)
+  const unsupported: string | null = null
   const sourceLabel =
     extension.source === 'unpacked'
       ? t('settings.browser.extensions.sourceUnpacked', 'Unpacked')
@@ -209,7 +207,7 @@ export function BrowserExtensionsSection({
       title: t('settings.browser.extensions.removeTitle', 'Remove {{name}}?', {
         name: extension.name
       }),
-      description: browserExtensionRemovalDescription(extension.source),
+      description: '',
       confirmLabel: t('settings.browser.extensions.remove', 'Remove'),
       confirmVariant: 'destructive',
       surface: 'security'

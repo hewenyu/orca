@@ -56,9 +56,7 @@ export const ORCAD_CHILD_ENTRY_POINTS = {
   workspaceSpaceScanWorker:
     'src/main/workspaces/space-analysis/workspace-space-scan-worker-entry.ts',
   sttWorker: 'src/main/speech/stt-worker.ts',
-  computerSidecar: 'src/main/computer/computer-sidecar.ts',
-  cookieSourceSites:
-    'src/main/browser/cookies/sources/source-sites/browser-cookie-source-sites-worker-entry.ts'
+  computerSidecar: 'src/main/computer/computer-sidecar.ts'
 }
 
 /** Each child ships flat beside orcad.js under its source basename; the runtime resolvers look there. */

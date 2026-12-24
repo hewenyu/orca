@@ -1,18 +1,12 @@
 import { Suspense } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { useClientHostedBrowserRows } from '@/runtime/browser/client-hosting/client-hosted-browser-row-state'
 import { isStructuredTab } from '../../../../../shared/agent-session/view/structured-agent-session-tab'
 import type { ActivityTerminalPortalTarget } from '../../activity/terminal-portal/activity-terminal-portal'
 import TerminalPaneOverlayLayer from '../../terminal-pane/mounting/TerminalPaneOverlayLayer'
 import AiVaultSessionDropLayer from '../../tab-group/drag/AiVaultSessionDropLayer'
 import type { HiddenTerminalPrewarm } from '../../terminal-pane/controller/terminal-pane-types'
 
-const LazyRetainedBrowserPaneOverlayLayer = lazy(() =>
-  import('../../browser-pane/assemble-chrome/BrowserPaneOverlayLayer').then((module) => ({
-    default: module.RetainedBrowserPaneOverlayLayer
-  }))
-)
 const LazyEmulatorPaneOverlayLayer = lazy(
   () => import('../../emulator-pane/EmulatorPaneOverlayLayer')
 )
@@ -32,7 +26,7 @@ export function WorkspacePaneOverlayLayers({
   activityTerminalPortals,
   backgroundMountTabIds,
   activationDeferredMountTabIds,
-  mountRetainedBrowserOverlay,
+  mountRetainedBrowserOverlay: _mountRetainedBrowserOverlay,
   mountEmulatorOverlay,
   surfaceReleased = false,
   ownsNativeChatToggleShortcut = true,
@@ -57,11 +51,6 @@ export function WorkspacePaneOverlayLayers({
   /** Main window workspaces delegate structured chat surfaces to the window-level NativeChatSurfaceHost. */
   useWindowChatSurface?: boolean
 }): React.JSX.Element {
-  const hasBrowserTabs = useAppStoreKey(
-    'browserTabsByWorktree',
-    (browserTabsByWorktree) => (browserTabsByWorktree[worktreeId]?.length ?? 0) > 0
-  )
-  const hasClientHostedBrowserRows = useClientHostedBrowserRows(worktreeId).length > 0
   const hasEmulatorTabs = useAppStoreKey(
     'unifiedTabsByWorktree',
     (unifiedTabsByWorktree) =>
@@ -90,15 +79,6 @@ export function WorkspacePaneOverlayLayers({
         activationDeferredMountTabIds={activationDeferredMountTabIds}
         ownsNativeChatToggleShortcut={ownsNativeChatToggleShortcut}
       />
-      {hasBrowserTabs || hasClientHostedBrowserRows ? (
-        <Suspense fallback={null}>
-          <LazyRetainedBrowserPaneOverlayLayer
-            worktreeId={worktreeId}
-            isWorktreeActive={isVisible}
-            mountEligible={mountRetainedBrowserOverlay}
-          />
-        </Suspense>
-      ) : null}
       {mountEmulatorOverlay && hasEmulatorTabs ? (
         <Suspense fallback={null}>
           <LazyEmulatorPaneOverlayLayer worktreeId={worktreeId} isWorktreeActive={isVisible} />

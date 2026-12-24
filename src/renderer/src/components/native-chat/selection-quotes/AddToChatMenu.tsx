@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { ReviewNotesSendMenuContent } from '@/components/editor/review-note-delivery/ReviewNotesSendMenuContent'
-import { preventAgentSendTargetOutsideDismiss } from '@/components/browser-pane/annotate/delivery/prevent-agent-send-target-outside-dismiss'
+import { preventAgentSendTargetOutsideDismiss } from '@/components/native-chat/media/prevent-agent-send-target-outside-dismiss'
 import { setPointMenu, type OpenPointMenu, type AddToChatSource } from './add-to-chat-point-menu'
 
 /** The notes target list, adding the quote unsent to the chat or new agent the user picks. */

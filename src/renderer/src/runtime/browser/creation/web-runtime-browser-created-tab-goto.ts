@@ -1,6 +1,5 @@
 import { RuntimeRpcCallError, unwrapRuntimeRpcResult } from '../../rpc/calls/runtime-rpc-result'
 import { toRuntimeWorktreeSelector } from '../../rpc/targets/runtime-worktree-selector'
-import * as pendingInitialOpen from '@/components/browser-pane/stream-remote/remote-browser-initial-open'
 import { browserCreateErrorForLog } from './web-runtime-browser-create-failure-code'
 import { StagedWebRuntimeBrowserTabCancelledError } from './web-runtime-browser-tab-staging'
 import type {
@@ -50,7 +49,7 @@ export function navigateCreatedWebRuntimeBrowserTab(
   context: WebRuntimeBrowserCreationContext,
   args: CreateWebRuntimeSessionBrowserTabArgs,
   browserPageId: string,
-  stagedPageId: string | undefined
+  _stagedPageId: string | undefined
 ): Promise<unknown> {
   const goto = context
     .callEnvironment({
@@ -64,14 +63,13 @@ export function navigateCreatedWebRuntimeBrowserTab(
       timeoutMs: args.initialNavigationSignal ? 45_000 : 15_000
     })
     .then((response) => unwrapRuntimeRpcResult(response))
-  const initialOpen = pendingInitialOpen.followRemoteBrowserInitialOpenGoto(stagedPageId, goto)
   if (!args.initialNavigationSignal) {
-    void initialOpen.catch((error) => {
+    void goto.catch((error) => {
       console.warn(
         '[web-runtime-session] created browser tab navigation failed:',
         browserCreateErrorForLog(args.failureLogMode, error)
       )
     })
   }
-  return initialOpen
+  return goto
 }

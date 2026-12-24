@@ -1,9 +1,4 @@
 import { app, type Event } from 'electron'
-import {
-  closeBrowserHubLoader,
-  getLoadedBrowserHub,
-  type BrowserHub
-} from '../../browser/hub/browser-hub-loader'
 import { ORCA_DESKTOP_CORE_OWNER_IS_BACKEND } from '../../../shared/backend/desktop-core-owner-switch'
 import {
   clearHostQuitPending,
@@ -105,42 +100,6 @@ function stopNativeObserversAndTray(updateQuitInProgress: boolean): void {
   disposeUnreadDockBadge()
 }
 
-function retireBrowsers(hub: Promise<BrowserHub> | null): NamedQuitTeardown[] {
-  if (!hub) {
-    return []
-  }
-  return [
-    {
-      name: 'browser',
-      promise: hub.then(async () => {
-        // Headless owners retire before the per-session children they share with the agent bridge.
-        await state.core.runtime?.getOffscreenBrowserBackend()?.destroyAll?.()
-        await state.core.runtime?.getAgentBrowserBridge()?.destroyAllSessions()
-      })
-    },
-    {
-      name: 'browser-session-cookies',
-      promise: hub.then(async () => {
-        const { flushBrowserSessionCookiesOnQuit } =
-          await import('../../browser/cookies/session-restore/browser-session-cookie-restore')
-        await flushBrowserSessionCookiesOnQuit()
-      })
-    },
-    {
-      name: 'browser-route-startup',
-      promise: hub.then((browser) => browser.whenBrowserRoutePartitionsReady())
-    },
-    {
-      name: 'local-ssh-browser-routes',
-      promise: hub.then(async () => {
-        const { closeAllLocalSshBrowserRoutes } =
-          await import('../../browser/routing/local-host-partitions/local-ssh-browser-route')
-        await closeAllLocalSshBrowserRoutes()
-      })
-    }
-  ]
-}
-
 function installWillQuitHandler(): void {
   app.on('will-quit', (event: Event) => {
     // The second pass must not start fresh writes that process exit would interrupt.
@@ -174,20 +133,10 @@ function installWillQuitHandler(): void {
     }
     void (async () => {
       try {
-        const hub = closeBrowserHubLoader()
-        const browserManager = getLoadedBrowserHub()?.browserManager
-        browserManager?.setBrowserGuestStateChangedListener(null)
-        browserManager?.setWindowPageRowChangedListener(null)
-        browserManager?.setOffscreenTabOpener(null)
-        browserManager?.setServerPagePopupPresenter(null)
         let coreTeardowns: NamedQuitTeardown[]
         if (hasDesktopCore) {
-          const [browserBridgeMod, { beginDesktopCoreShutdown }] = await Promise.all([
-            import('../../ipc/browser/desktop-browser-bridge-reconcile').catch(() => null),
-            import('../../core-desktop/desktop-core-shutdown')
-          ])
-          const disposeDesktopBrowserBridgeControl =
-            browserBridgeMod?.disposeDesktopBrowserBridgeControl ?? null
+          const { beginDesktopCoreShutdown } =
+            await import('../../core-desktop/desktop-core-shutdown')
           coreTeardowns = beginDesktopCoreShutdown(
             state.core,
             {
@@ -200,28 +149,16 @@ function installWillQuitHandler(): void {
             updateQuitInProgress ? 'update' : 'quit',
             {
               afterPushStopped: () => stopNativeObserversAndTray(updateQuitInProgress),
-              retireBrowsers: () => retireBrowsers(hub),
+              retireBrowsers: () => [],
               stopUsageBackend: () => state.backend?.stop(),
-              retireBrowserClientHosts: () => {
-                disposeDesktopBrowserBridgeControl?.()
-                return [
-                  {
-                    name: 'browser-client-hosts',
-                    promise:
-                      hub?.then(async () => {
-                        const { shutdownPairedRuntimeBrowserClientHosts } =
-                          await import('../../browser/client-hosts/lifecycle/paired-runtime-browser-client-host-runtime')
-                        await shutdownPairedRuntimeBrowserClientHosts()
-                      }) ?? Promise.resolve()
-                  },
-                  {
-                    name: 'paired-port-forwards',
-                    promise: import('../../ports/paired-forwards/paired-port-forwards').then(
-                      ({ closeAllPairedPortForwards }) => closeAllPairedPortForwards()
-                    )
-                  }
-                ]
-              },
+              retireBrowserClientHosts: () => [
+                {
+                  name: 'paired-port-forwards',
+                  promise: import('../../ports/paired-forwards/paired-port-forwards').then(
+                    ({ closeAllPairedPortForwards }) => closeAllPairedPortForwards()
+                  )
+                }
+              ],
               isDevParentShutdown: isDevParentShutdownRequested
             }
           )
@@ -241,10 +178,7 @@ function installWillQuitHandler(): void {
             }
             await state.backend?.stop()
           })()
-          coreTeardowns = [
-            { name: 'backend', promise: backendStop },
-            { name: 'browser-startup', promise: hub ?? Promise.resolve() }
-          ]
+          coreTeardowns = [{ name: 'backend', promise: backendStop }]
         }
         // Bound unsettled transports so quit cannot hang (#9447); atomic swaps preserve old files if a debounce is lost.
         const { teardownsFulfilled } = await finishQuitTeardown({
@@ -260,23 +194,7 @@ function installWillQuitHandler(): void {
             }
           ],
           deadlineMs: quitTeardownDeadlineMs(updateQuitInProgress),
-          // After the teardown, so they save every write it accepted; each never rejects.
-          closeDataStores: async () => {
-            if (!hub) {
-              return
-            }
-            const [
-              { closeBrowserExtensionProfileDocumentStores },
-              { closeBrowserExtensionProfileStateStore }
-            ] = await Promise.all([
-              import('../../browser/extensions/profile-storage/browser-extension-profile-document-store'),
-              import('../../browser/extensions/profile-storage/browser-extension-profile-state-store')
-            ])
-            await Promise.all([
-              closeBrowserExtensionProfileDocumentStores(),
-              closeBrowserExtensionProfileStateStore()
-            ])
-          },
+          closeDataStores: async () => {},
           closeWorkerStores: async () => {
             const { closeEnvironmentStore } =
               await import('../../../shared/remote-runtime/host-store/runtime-environment-store-worker-client')

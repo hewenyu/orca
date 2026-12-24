@@ -4,7 +4,6 @@ import { LazyBackgroundService } from './LazyBackgroundService'
 import { AiVaultTabTitleSyncGate } from '../lib/agent-session/history/title-sync/AiVaultTabTitleSyncGate'
 import { TerminalSessionNameSyncGate } from '../lib/agent-session/history/session-names/TerminalSessionNameSyncGate'
 import { SavedHostScopeWidenGate } from '../components/sidebar/worktree-list/listing/SavedHostScopeWidenGate'
-import { RemoteHostBrowserControlNoticeHost } from '../components/browser-pane/remote-host-control/RemoteHostBrowserControlNoticeHost'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { ActiveWorkspaceSyncGate } from './ActiveWorkspaceSyncGate'
 import { usePairedMobileDevices } from '../components/mobile/paired-mobile-devices'
@@ -108,7 +107,6 @@ export function AppBackgroundServices(): React.JSX.Element {
           <MacosTccPromptNoticeHost />
         </LazyBackgroundService>
       ) : null}
-      {PERSONAL_PHASE1_SURFACES.embeddedBrowser ? <RemoteHostBrowserControlNoticeHost /> : null}
       {/* Keep agent-status retention subscriptions out of the App render tree. */}
       <AiVaultTabTitleSyncGate />
       <TerminalSessionNameSyncGate />

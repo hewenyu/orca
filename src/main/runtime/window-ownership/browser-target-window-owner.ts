@@ -19,8 +19,14 @@ import {
 } from '../../../shared/worktree/host-qualified-identity'
 import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
 import type { WorkspaceLayout } from '../../../shared/workspace-layout/workspace-layout-model'
-import type { BrowserOwnerWindowTarget } from '../browser/commands/browser-command-contracts'
 import type { WindowOwnershipService } from './window-ownership'
+
+export type BrowserOwnerWindowTarget = {
+  readonly browserPageId?: string | null
+  readonly tabId?: string | null
+  readonly worktreeId?: string | null
+  readonly hostId?: ExecutionHostId | null
+}
 
 export type BrowserTargetWindowOwnerStore = {
   getRepo?(repoId: string): unknown

@@ -14,7 +14,6 @@ import {
   type MobileSessionTabCloseOutcome,
   type MobileSessionTabCloseOptions
 } from './mobile-session-tab-close-outcome'
-import type { RuntimeEdgeCommandSurface } from '../../construction/runtime-edge-command-controller'
 import { getRuntimeDesktopSurface } from '../../construction/runtime-desktop-surface'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { closeMobileStructuredSessionPresentation } from '../../session-tabs/chat/structured-session-tab-presentation'
@@ -38,8 +37,6 @@ export abstract class OrcaRuntimeWithCloseMobileSessionTab extends OrcaRuntimeWi
   abstract removeCapturedStructuredSessionSavedTabs(
     ...args: Parameters<ChatPresentation['removeCapturedStructuredSessionSavedTabs']>
   ): ReturnType<ChatPresentation['removeCapturedStructuredSessionSavedTabs']>
-
-  declare browserTabClose: RuntimeEdgeCommandSurface['browserTabClose']
 
   async closeMobileSessionTab(
     worktreeSelector: string,
@@ -272,7 +269,7 @@ export abstract class OrcaRuntimeWithCloseMobileSessionTab extends OrcaRuntimeWi
         snapshot,
         tab,
         options,
-        (p) => this.browserTabClose(p)
+        async () => {}
       )
       if (!closed) {
         return refusedMobileSessionTabClose('retirement-owner')

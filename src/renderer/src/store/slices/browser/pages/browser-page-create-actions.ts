@@ -21,9 +21,7 @@ import '../../../../../../shared/orca-profiles/constants'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
 import { closeRemoteBrowserPageInOwningEnvironment } from '../hosts/browser-remote-close'
 import { releaseDocPreviewGrant } from '@/lib/browser/documents/doc-preview-grants'
-import { admitBrowserPageMount } from '@/components/browser-pane/host-guest/retention/browser-page-mount-admission'
 import { sendBrowserLayoutCommand } from '../tabs/browser-layout-owner-commands'
-import { forgetBrowserAgentPage } from '@/components/browser-pane/agent-cursor/browser-agent-activity-state'
 
 export function createBrowserPageCreateActions(
   set: BrowserSliceSet,
@@ -49,9 +47,6 @@ export function createBrowserPageCreateActions(
       )
       if (!options?.browserRuntimeEnvironmentId && !options?.docLocation) {
         queueKagiPrivateInitialNavigation(page.id, url)
-      }
-      if (!options?.browserRuntimeEnvironmentId && !options?.docLocation) {
-        admitBrowserPageMount(page.id)
       }
       const addPage = (): void => {
         // The tab may have closed while main was asked.
@@ -133,7 +128,6 @@ export function createBrowserPageCreateActions(
 
     closeBrowserPage: (pageId) => {
       discardKagiPrivateInitialNavigation(pageId)
-      forgetBrowserAgentPage(pageId)
       const closeHere = (): void => {
         let closedWorkspaceIdForLabel: string | null = null
         let docPageIdToRelease: string | null = null

@@ -36,7 +36,6 @@ export const UNPACKED_MAIN_WORKER_ENTRY_NAMES = [
   'journal-sql-worker-entry',
   'journal-sql-reader-entry',
   'plugin-host-entry',
-  'browser-extension-native-host-supervisor-entry',
   'computer-sidecar',
   'parcel-watcher-process-entry',
   'orcad/orcad-local-serve-selection-entry'
@@ -64,8 +63,7 @@ export const LIGHTWEIGHT_WORKER_ENTRY_NAMES = [
   'port-scan-command-worker-entry',
   'workspace-space-scan-worker-entry',
   'worktree-stat-worker-entry',
-  'worker-thread-child-process-entry',
-  'cdp-screenshot-stitch-worker-entry'
+  'worker-thread-child-process-entry'
 ] as const
 
 export const WATCHDOG_WORKER_ENTRY_NAMES = ['main-thread-hang-watchdog-entry'] as const

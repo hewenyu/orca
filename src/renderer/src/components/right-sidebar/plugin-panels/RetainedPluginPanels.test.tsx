@@ -6,7 +6,7 @@ import { PANEL_WATCHDOG_PONG_TIMEOUT_MS } from '../../../../../shared/plugins/fr
 import { PLUGIN_PANEL_RETAIN_HIDDEN_TTL_MS } from './plugin-panel-retention'
 import type { PluginHostListEntry } from '../../../../../shared/plugins/plugin-list-entry'
 import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
-import { acquireWebviewsDragPassthrough } from '../../browser-pane/host-guest/drag/webview-drag-passthrough'
+import { acquireWebviewsDragPassthrough } from '@/lib/drag/webview-drag-passthrough'
 import { RetainedPluginPanels } from './RetainedPluginPanels'
 
 const KEPT = 'plugin:samples.kept/panel'

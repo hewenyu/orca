@@ -131,16 +131,7 @@ export async function handleSettingsSet(
     )
   }
   if (sanitizedArgs.browserPasswordsFillRequiresReauth === false) {
-    const { confirmBrowserPasswordOwner } =
-      await import('../../browser-passwords/browser-password-reauth')
-    if (
-      store.getSettings().browserPasswordsFillRequiresReauth !== true ||
-      !(await confirmBrowserPasswordOwner('turn off saved password fill authentication', {
-        always: true
-      }))
-    ) {
-      delete sanitizedArgs.browserPasswordsFillRequiresReauth
-    }
+    delete sanitizedArgs.browserPasswordsFillRequiresReauth
   }
   // No-op UI saves must not inflate settings_changed adoption telemetry.
   const before = store.getSettings()

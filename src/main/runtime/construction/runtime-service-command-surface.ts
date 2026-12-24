@@ -1,6 +1,5 @@
 import type { RuntimeAccountController } from '../agent-session/environment/runtime-account-controller'
 import type { RuntimeAiVaultCommands } from '../integrations/ai-vault/runtime-ai-vault-commands'
-import type { RuntimeBrowserDriverController } from '../browser/driver/runtime-browser-driver-controller'
 import type { RuntimeClientEventBus } from '../client/events/runtime-client-event-bus'
 import type { RuntimeMessageWaiters } from '../orchestration/mailbox/runtime-message-waiters'
 import type { RuntimeMobileDictationController } from '../speech/runtime-mobile-dictation-controller'
@@ -99,8 +98,6 @@ export type RuntimeServiceCommandSurface = {
   feedMobileDictation: RuntimeMobileDictationController['feed']
   finishMobileDictation: RuntimeMobileDictationController['finish']
   cancelMobileDictation: RuntimeMobileDictationController['cancel']
-  getAllBrowserDrivers: RuntimeBrowserDriverController['getAll']
-  reclaimBrowserForDesktop: RuntimeBrowserDriverController['reclaimForDesktop']
   notifyMessageArrived(handle: string, messageType?: string, escalationId?: string): void
   waitForMessage: RuntimeMessageWaiters['wait']
   notifyMessageWaiters: RuntimeMessageWaiters['notify']
@@ -116,7 +113,6 @@ type RuntimeServiceCommandOwners = {
   mobileNotifications: RuntimeMobileNotificationController
   accounts: RuntimeAccountController
   mobileSpeechOwners: LazyMobileSpeechOwners
-  browserDrivers: RuntimeBrowserDriverController
   messageWaiters: RuntimeMessageWaiters
 }
 
@@ -132,7 +128,6 @@ export function installRuntimeServiceCommandSurface(
   const notifications = owners.mobileNotifications
   const accounts = owners.accounts
   const speechOwners = owners.mobileSpeechOwners
-  const browsers = owners.browserDrivers
   const waiters = owners.messageWaiters
   const promptSettlementListeners = new Set<(state: StructuredAttentionState) => void>()
   Object.assign(target, {
@@ -253,8 +248,6 @@ export function installRuntimeServiceCommandSurface(
         .then((dictation) => dictation.finish(params, accounts.getCommitMessageAgentEnvironment())),
     cancelMobileDictation: (params) =>
       speechOwners.loadMobileDictation().then((dictation) => dictation.cancel(params)),
-    getAllBrowserDrivers: browsers.getAll.bind(browsers),
-    reclaimBrowserForDesktop: browsers.reclaimForDesktop.bind(browsers),
     waitForMessage: waiters.wait.bind(waiters),
     notifyMessageWaiters: waiters.notify.bind(waiters),
     cancelMessageWaiters: waiters.cancel.bind(waiters)

@@ -2,7 +2,6 @@
 // its person (`TabPerson`): a user action the caller's, a system write the chat's stamp
 // (`chatTabPerson`). A teammate person's chat tab lands in their own workspace (`PersonChatTabs`);
 // an owner person's goes to the host's list.
-import type { ClientPageList } from '../../browser/client-pages/runtime-browser-client-page'
 import type { RuntimeMobileSessionTabsSnapshot } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import {
   homeTabListOf,
@@ -21,10 +20,8 @@ import type {
 import type { ChatTabChange } from '../chat/agent-session-tab-layout'
 import { TEAMMATE_HOMES_SESSION_PARTITION } from '../../../../shared/workspace-session/teammate-homes-session-partition'
 import { PersonChatTabs } from './person-chat-tabs'
-import { randomUUID } from 'node:crypto'
-import type { RuntimeEdgeCommandSurface } from '../../construction/runtime-edge-command-controller'
 import { OrcaRuntimeWithPersonSessionTabs } from './person-session-tab-publication'
-import { holderOfTabList, personTabListOf } from './person-workspace-target'
+import { personTabListOf } from './person-workspace-target'
 import type { OrcaRuntimeWithPerformMobileSessionPtyRecordsRefresh as ActivationMethods } from '../../session-lifecycle/projection/perform-mobile-session-pty-records-refresh'
 import type { OrcaRuntimeWithHydrateHeadlessMobileSessionTabsFromWorkspaceSession as HydrationMethods } from '../restoration/mobile-session-hydration'
 
@@ -57,9 +54,6 @@ export abstract class OrcaRuntimeWithPersonSessionTabWrites extends OrcaRuntimeW
     ...args: Parameters<ActivationMethods['activateMobileSessionTab']>
   ): ReturnType<ActivationMethods['activateMobileSessionTab']>
 
-  declare readonly browserTabCreate: RuntimeEdgeCommandSurface['browserTabCreate']
-  declare readonly browserTabClose: RuntimeEdgeCommandSurface['browserTabClose']
-
   protected readonly personChatTabs = new PersonChatTabs({
     snapshots: () => this.mobileSessionTabsByWorktree,
     storeSnapshot: (list, snapshot) => this.storeMobileSessionSnapshot(list, snapshot),
@@ -76,35 +70,6 @@ export abstract class OrcaRuntimeWithPersonSessionTabWrites extends OrcaRuntimeW
     agents: () => this.store?.getBots?.() ?? []
   })
 
-  /** A teammate's browser tab create, filed into their own list `list` (resolved once at admission,
-   *  `browserTabListOf`): stamped as its page is published, so no host list ever shows it. */
-  async createOwnListBrowserTab(
-    params: Parameters<RuntimeEdgeCommandSurface['browserTabCreate']>[0],
-    caller: Parameters<RuntimeEdgeCommandSurface['browserTabCreate']>[1],
-    list: string
-  ): Promise<{ browserPageId: string }> {
-    const { home, holder: listHolder } = holderOfTabList(list)
-    if (!listHolder) {
-      throw new Error('teammate_tab_list_required')
-    }
-    const browserPageId = params.page ?? randomUUID()
-    const created = await this.heldPageStarts.whileStarting(browserPageId, listHolder, () =>
-      this.browserTabCreate({ ...params, worktree: `id:${home}`, page: browserPageId }, caller)
-    )
-    if (params.activate !== false) {
-      // Their device shows what it opened; no other list's pick moves.
-      await this.activateMobileSessionTab(`id:${home}`, browserPageId, undefined, {
-        person: listHolder,
-        navigation: 'caller',
-        clientNavigationId: caller?.pairedDeviceId,
-        notifyClients: true
-      })
-    }
-    return created
-  }
-
-  /** Whom a chat's tab is for, where a person must be named (a close, a status): a worker no one
-   *  started has no tab, so it is the host's, which holds nothing of it. */
   chatTabPerson(sessionId: string): TabPerson {
     const person = this.chatTabPersonOf(sessionId)
     return person === 'no-one' ? HOST_STATE_PERSON : person
@@ -127,9 +92,7 @@ export abstract class OrcaRuntimeWithPersonSessionTabWrites extends OrcaRuntimeW
     return homeTabListOf(person, worktreeId, this.store?.getBots?.() ?? [])
   }
 
-  /** The one way a browser page's change is announced, from every page write and client-page path:
-   *  only the list that holds the page (its workspace) hears, and saves it. */
-  notifyBrowserPageList(page: ClientPageList): void {
+  notifyBrowserPageList(page: { workspaceId: string }): void {
     this.notifyMobileSessionTabsChanged(page.workspaceId)
   }
 

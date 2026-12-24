@@ -1,6 +1,6 @@
 import { getEventListeners } from 'node:events'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { setNetworkProxySettingsSource } from '../browser/network/execution-routes/browser-network-proxy-settings-source'
+import { setNetworkProxySettingsSource } from './network-proxy-settings-source'
 import { setDefaultProxySessionResolver, type ProxySession } from './electron-default-proxy-session'
 import { applyProxySettingsToSession } from './proxy-settings'
 import { resolveConfiguredOrSystemProxyEnv } from './system-proxy-child-env'

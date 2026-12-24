@@ -26,7 +26,6 @@ import type { WorkspaceSessionState } from '../../../../shared/workspace-session
 import { SSH_PANE_RECOVERY_GRACE_MS } from '../../terminal/recovery/ssh-pane-recovery-window'
 import { findTerminalTabIdForLeaf } from '../../../persistence/terminal-topology/pane-ownership/terminal-topology-membership'
 import { isServeMintedPtySessionId } from '../../../../shared/terminal/pty/lifecycle/pty-session-id-format'
-import { browserPopupPageWebContentsId } from '../../../browser/guest-lifecycle/popups/browser-popup-page-id'
 import { windowOwns } from '../../session-tabs/person/person-workspace-target'
 import {
   collectRecentExpiredSshLeaseTabIdsForWorktree,
@@ -73,25 +72,10 @@ export abstract class OrcaRuntimeWithReconcileHeadlessMobileSessionBrowserTabs e
     const existingBrowserTabs = existing.tabs.filter(
       (tab): tab is RuntimeMobileSessionBrowserTab => tab.type === 'browser'
     )
-    if (this.offscreenBrowserBackend) {
-      return this.reconcileOffscreenOwnedMobileSessionBrowserTabs(
-        worktreeId,
-        existing,
-        existingBrowserTabs
-      )
-    }
     const publishedBrowserTabs = this.buildHeadlessMobileSessionBrowserTabs(worktreeId)
-    // An attached renderer owns its browser rows; client pages and main-owned popups retire from their own sources.
     const rendererBrowserTabs =
       windowOwns(worktreeId) && this.hasAuthoritativeWindow()
-        ? existingBrowserTabs.filter(
-            (tab) =>
-              tab.placement?.kind !== 'client' &&
-              !(
-                typeof tab.browserPageId === 'string' &&
-                browserPopupPageWebContentsId(tab.browserPageId) !== null
-              )
-          )
+        ? existingBrowserTabs.filter((tab) => tab.placement?.kind !== 'client')
         : []
     // Deduplicate overlapping sources by id; newly built rows replace retained rows.
     const liveById = new Map(

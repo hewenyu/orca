@@ -33,7 +33,6 @@ import {
 } from './secondary-window-initial-bounds'
 import { seedMovedBotsFoldState } from './bot-fold-carryover-sync'
 import { installSecondaryWindowQuitCloseLifecycle } from './secondary-window-quit-close'
-import { watchBrowserWindowReadiness } from '../../browser/guest-lifecycle/browser-main-window-readiness'
 import { mainProcessState } from '../../startup/main-process-state'
 import { closingWindowQuitsApp } from '../../startup/quit/window-all-closed-quit-policy'
 
@@ -274,7 +273,6 @@ export function createSecondaryFullWindowOpener(deps: {
       getKeybindings
     })
     installCloseInterceptor(params.windowKey, win)
-    watchBrowserWindowReadiness(win)
     return win
   }
 }

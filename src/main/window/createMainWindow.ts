@@ -4,8 +4,6 @@ import { pathToFileURL } from 'node:url'
 import { desktopPreloadPath, desktopRendererHtmlPath } from './desktop-bundle-paths'
 import { installRendererHangStackPolicy } from '../hang-watchdog/renderer-hang-stack-policy'
 import { getAppIconPath } from './desktop-integration/app-icon'
-import { getLoadedBrowserHub, whenBrowserHubLoaded } from '../browser/hub/browser-hub-loader'
-import { flushStartedBrowserSessionCookiesBeforeExit } from '../browser/loaded-browser-singletons'
 import { resolveWindowMaterial } from '../../shared/app-lifecycle/windows/window-material'
 import { fullWindowChromeOptions, fullWindowPreloadArguments } from './full-window-options'
 import { rememberWindowMaterial } from './presentation/window-material-suppression'
@@ -48,7 +46,6 @@ import { recordAgentSessionRuntimeEnd } from '../runtime/agent-session/records/a
 import { installNativeUnloadCoordinator } from './renderer-relays/native-unload-coordinator'
 import { ELECTRON_EMITTER_MAX_LISTENERS_PER_EVENT } from './electron-emitter-listener-budget'
 import { setUnreadDockBadgeCount } from '../dock/unread-badge'
-import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 export function loadMainWindow(mainWindow: BrowserWindow, observer?: MainWindowLoadObserver): void {
   installRendererHangStackPolicy(
@@ -111,15 +108,6 @@ export function createMainWindow(
   const settings = nativeSettings?.getSettings()
   // Frame style is fixed at creation; toggling tiling mode takes effect on the next window.
   const linuxTilingWindowMode = settings?.linuxTilingWindowMode === true
-  const cancelDictationForwarding = PERSONAL_PHASE1_SURFACES.voiceDictation
-    ? whenBrowserHubLoaded(({ browserManager }) =>
-        browserManager.setDictationShortcutForwardingPredicate(() => {
-          const voice = nativeSettings?.getSettings().voice
-          // Chromium drops a page's key releases after a press cancelled here, so Hold can't see its release; the page keeps the key then.
-          return voice?.enabled === true && voice.dictationMode !== 'hold'
-        })
-      )
-    : () => {}
   const windowMaterial = resolveWindowMaterial(
     settings,
     { platform: process.platform, osRelease: release() },
@@ -200,7 +188,6 @@ export function createMainWindow(
       // Windows emits no before-quit or will-quit for an OS shutdown or logoff, so flush open windows here.
       appWindowList.freezeAndFlushForQuit()
       opts?.onSessionEnd?.()
-      void flushStartedBrowserSessionCookiesBeforeExit().catch(() => {})
       // Windows emits no will-quit for an OS shutdown or logoff, so its teardown never records it.
       recordAgentSessionRuntimeEnd('quit')
     })
@@ -261,10 +248,6 @@ export function createMainWindow(
     // Only clear app-wide badge and dictation forwarding when no other full window remains open.
     if (!hasFullTrustWindow()) {
       setUnreadDockBadgeCount(0)
-      cancelDictationForwarding()
-      if (PERSONAL_PHASE1_SURFACES.voiceDictation) {
-        getLoadedBrowserHub()?.browserManager.setDictationShortcutForwardingPredicate(null)
-      }
     }
     closeDashboardPopout()
     closeWorkspaceSpaceWindow()

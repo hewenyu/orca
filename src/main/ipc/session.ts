@@ -27,7 +27,6 @@ import {
 } from './session-write-trace'
 import type { WorkspaceSessionSetResult } from '../../shared/workspace-session/desktop-relay-write'
 import { isNoopWindowSessionPatch } from '../persistence/window-session-patch-noop'
-import { noteWindowSessionSaveUnchangedIfLoaded } from '../browser/extensions/browser-extension-runtime-hooks'
 import type {
   WorkspaceSessionPatch,
   WorkspaceSessionState
@@ -160,7 +159,6 @@ export function registerSessionHandlers(store: Store, runtime: OrcaRuntimeServic
       fencedView
     )
     if (Object.keys(save).length === 0 || isNoopWindowSessionPatch(stored, save)) {
-      noteWindowSessionSaveUnchangedIfLoaded(hostId)
       return { status: 'unchanged', ...(unkept ? { unkept } : {}) }
     }
     runWithDraftWriteWindow(senderWindowKey, () => {

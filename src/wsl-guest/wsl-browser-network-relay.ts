@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import { connect } from 'node:net'
-import { BrowserNetworkTunnelSession } from '../main/browser/network/tunnels/browser-network-tunnel-session'
+import { BrowserNetworkTunnelSession } from '../main/network/tunnels/browser-network-tunnel-session'
 import {
   BROWSER_NETWORK_RELAY_FLOW_CONTROL,
   BROWSER_NETWORK_RELAY_WRITER_LIMITS
-} from '../main/browser/network/tunnels/browser-network-tunnel-stream-state'
+} from '../main/network/tunnels/browser-network-tunnel-stream-state'
 import {
   BrowserNetworkTunnelStreamFrameDecoder,
   BrowserNetworkTunnelStreamFrameWriter

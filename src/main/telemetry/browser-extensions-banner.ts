@@ -6,7 +6,6 @@ import {
   type BrowserExtensionsBannerAssignment,
   type BrowserExtensionsBannerAssignmentReply
 } from '../../shared/browser/extensions/browser-extensions-banner'
-import { getBrowserExtensionInstallStore } from '../browser/extensions/installation/browser-extension-install-store'
 import { isTelemetryEnabled, track } from './client'
 
 const BANNERS = [
@@ -83,7 +82,7 @@ async function assign(): Promise<BrowserExtensionsBannerAssignmentReply> {
     saved = {
       banner: browserExtensionsBannerForInstall(installId),
       assignedAt: Date.now(),
-      hadExtensions: getBrowserExtensionInstallStore().list().length > 0
+      hadExtensions: false
     }
     try {
       save(store, saved, false)

@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { RUNTIME_CLIENT_RELAY_RUNTIME_CAPABILITY } from '../../../../shared/remote-runtime/relay/mobile-desktop-relay-contract'
 import { NETWORK_PORT_FORWARD_RUNTIME_CAPABILITY } from '../../../../shared/remote-runtime/protocol/workspace-ports-runtime-capabilities'
 import { BROWSER_NETWORK_TUNNEL_WINDOW_V2_CAPABILITY } from '../../../../shared/browser/runtime/browser-runtime-capabilities'
-import { useVouchingSocketOwnerHelper } from '../../../browser/network/tunnels/darwin-socket-owner-helper.test-fixture'
+import { useVouchingSocketOwnerHelper } from '../../../network/tunnels/darwin-socket-owner-helper.test-fixture'
 import { runtimeHostKeyFingerprint } from '../catalog/runtime-environment-host-key'
 
 // `legacy`: a host that attaches without connection windows, bounding nothing this side sends.

@@ -1,5 +1,3 @@
-import type { AgentBrowserBridge } from '../browser/agent-browser/agent-browser-bridge'
-import type { BrowserClientPageAutomationRpc } from '../browser/client-pages/execution/browser-client-page-automation-runtime'
 import type { RuntimeDesktopHostPorts } from '../backend/runtime-desktop-host-ports'
 import type { Store } from '../persistence/loading-store/store'
 import type { AutomationUsageClient } from '../../shared/backend/backend-service-contract'
@@ -29,10 +27,6 @@ export type DesktopCoreNative = {
     codexUsage: AutomationUsageClient
   }
   desktopHost: RuntimeDesktopHostPorts
-  createAgentBrowserBridge(
-    onTabsChanged: (worktreeId?: string) => void
-  ): Promise<AgentBrowserBridge>
-  configureBrowserAutomation(executeRpc: BrowserClientPageAutomationRpc): void
   afterFirstWindowShown(task: () => void, fallbackMs: number): void
   /** Speech warmup, theme sync and theme source, at their place after core's deferred maintenance. */
   startThemeAndSpeech(fallbackMs: number): void

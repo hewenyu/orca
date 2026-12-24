@@ -4,7 +4,7 @@ import {
   normalizeNoProxyRules,
   PROXY_ENV_KEYS
 } from '../../shared/network/network-proxy'
-import { readNetworkProxySettings } from '../browser/network/execution-routes/browser-network-proxy-settings-source'
+import { readNetworkProxySettings } from './network-proxy-settings-source'
 
 export const GO_NET_HTTP_UNSUPPORTED_PROXY_PROTOCOLS = new Set(['socks:', 'socks4:'])
 const PROXY_URL_KEYS = new Set(PROXY_ENV_KEYS.map((key) => key.toLowerCase()))

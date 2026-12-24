@@ -29,9 +29,6 @@ import {
   LazyRuntimeGitHubReviewMutationCommands,
   LazyRuntimeGitHubReviewQueryCommands
 } from '../integrations/github/lazy-runtime-github-review-commands'
-import { ClientHostedBrowserRowPublisher } from '../browser/client-pages/client-hosted-browser-row-publication'
-import { getRuntimeBrowserPageRegistry } from '../browser/client-pages/runtime-browser-page-registry'
-import { getBrowserHostLeaseRegistry } from '../browser-host/leases/browser-host-lease-registry-instance'
 import { isWslMoveWorktreeBlocked } from '../../persistence/moving-wsl-projects/orchestration/wsl-move-background-backoff'
 import {
   readWorktreeMetaForHost,
@@ -283,25 +280,7 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
     getStore: () => this.store
   })
 
-  protected readonly clientHostedBrowserRows = new ClientHostedBrowserRowPublisher({
-    listClientPages: (worktreeId) => getRuntimeBrowserPageRegistry(this).pagesOf(worktreeId),
-    getClientPage: (browserPageId) => getRuntimeBrowserPageRegistry(this).getPage(browserPageId),
-    hasLivePlacement: (browserPageId) =>
-      getBrowserHostLeaseRegistry(this).getPlacement(browserPageId) !== undefined,
-    resolveDeviceName: (pairedDeviceId) => this.getPairedDeviceNameFn(pairedDeviceId),
-    isOwnerDevice: (pairedDeviceId) =>
-      this.botShareDevices?.isOwnerDevice?.(pairedDeviceId) ?? false,
-    getEmitter: () => {
-      const notifier = this.notifier
-      const send = notifier?.clientHostedBrowserRowsChanged
-      return send ? (event) => send.call(notifier, event) : null
-    }
-  })
-
-  /** Host rows follow which computers are the owner's: re-read once pairing loads or devices change. */
-  republishClientHostedBrowserRows(): void {
-    this.clientHostedBrowserRows.publishAll()
-  }
+  republishClientHostedBrowserRows(): void {}
 
   protected readonly persistedClientHostedBrowserWorktreeIds = new Set<string>()
 }

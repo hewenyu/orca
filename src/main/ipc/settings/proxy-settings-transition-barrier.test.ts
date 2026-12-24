@@ -244,26 +244,10 @@ describe('settings:set proxy transition barrier', () => {
       await import('../../updater/lifecycle/electron-updater-proxy-session')
     const { installElectronProxyRequestGuard } =
       await import('../../network/electron-proxy-request-guard')
-    const { installBrowserSessionRequestGate } =
-      await import('../../browser/sessions/requests/browser-session-request-gate')
-    const { setLoadedBrowserSessionRegistry } =
-      await import('../../browser/loaded-browser-singletons')
     const { registerSettingsHandlers } = await import('./settings')
 
     setDefaultProxySessionResolver(() => defaultSession)
     installElectronProxyRequestGuard(defaultSession)
-    const profile = {
-      id: 'profile-1',
-      partition: 'persist:browser-profile-1',
-      label: 'Default',
-      scope: 'default' as const,
-      source: null
-    }
-    setLoadedBrowserSessionRegistry({
-      getProfile: (id) => (id === profile.id ? profile : null),
-      listMaterializedProfiles: () => [profile]
-    })
-    installBrowserSessionRequestGate(browserSession)
     await applyProxyToElectronUpdaterSession(storeHarness.store.getSettings())
     if (activeUpdater) {
       expect(await awaitProxySessionApplication(prepareElectronUpdaterProxySession())).toBe(true)
@@ -295,10 +279,8 @@ describe('settings:set proxy transition barrier', () => {
     await committed.promise
     await vi.waitFor(() => {
       expect(defaultSession.pendingSetProxy).toHaveLength(1)
-      expect(browserSession.pendingSetProxy).toHaveLength(1)
     })
     defaultSession.pendingSetProxy.shift()!.resolve()
-    browserSession.pendingSetProxy.shift()!.resolve()
     await change
     expect(partitions.has('electron-updater')).toBe(false)
 
@@ -318,11 +300,8 @@ describe('settings:set proxy transition barrier', () => {
     for (const proxyUrl of ['http://proxy-cold.example:8080', 'http://proxy-cached.example:8080']) {
       const snapshotReady = createDeferred<{
         defaultReady: boolean
-        browserReady: boolean
         updaterReady: boolean
-        browserGateListening: boolean
         defaultProbe: { settled: boolean; response: Electron.CallbackResponse | null }
-        browserProbe: { settled: boolean; response: Electron.CallbackResponse | null }
         updaterProbe: { settled: boolean; response: Electron.CallbackResponse | null }
       }>()
 
@@ -330,11 +309,8 @@ describe('settings:set proxy transition barrier', () => {
         queueMicrotask(() => {
           snapshotReady.resolve({
             defaultReady: isProxySessionApplicationReady(defaultSession),
-            browserReady: isProxySessionApplicationReady(browserSession),
             updaterReady: isProxySessionApplicationReady(updaterSession),
-            browserGateListening: browserSession.hasBeforeRequestListener(),
             defaultProbe: defaultSession.probeRequest(),
-            browserProbe: browserSession.probeRequest(),
             updaterProbe: updaterSession.probeRequest()
           })
         })
@@ -344,33 +320,24 @@ describe('settings:set proxy transition barrier', () => {
       const snapshot = await snapshotReady.promise
 
       expect(snapshot.defaultReady).toBe(false)
-      expect(snapshot.browserReady).toBe(false)
       expect(snapshot.updaterReady).toBe(false)
-      expect(snapshot.browserGateListening).toBe(true)
       expect(snapshot.defaultProbe.settled).toBe(false)
-      expect(snapshot.browserProbe.settled).toBe(false)
       expect(snapshot.updaterProbe.settled).toBe(false)
 
       await vi.waitFor(() => {
         expect(defaultSession.pendingSetProxy).toHaveLength(1)
-        expect(browserSession.pendingSetProxy).toHaveLength(1)
         expect(updaterSession.pendingSetProxy).toHaveLength(1)
       })
       defaultSession.pendingSetProxy.shift()!.resolve()
-      browserSession.pendingSetProxy.shift()!.resolve()
       updaterSession.pendingSetProxy.shift()!.resolve()
       await setPromise
       await flushMicrotasks()
 
       expect(snapshot.defaultProbe.settled).toBe(true)
       expect(snapshot.defaultProbe.response).toEqual({})
-      expect(snapshot.browserProbe.settled).toBe(true)
-      expect(snapshot.browserProbe.response).toEqual({})
       expect(snapshot.updaterProbe.settled).toBe(true)
       expect(snapshot.updaterProbe.response).toEqual({})
-      expect(browserSession.hasBeforeRequestListener()).toBe(false)
       expect(defaultSession.appliedConfigs.at(-1)?.proxyRules).toBe(proxyUrl)
-      expect(browserSession.appliedConfigs.at(-1)?.proxyRules).toBe(proxyUrl)
       expect(updaterSession.appliedConfigs.at(-1)?.proxyRules).toBe(proxyUrl)
     }
   })
@@ -393,29 +360,23 @@ describe('settings:set proxy transition barrier', () => {
     const retryPromise = invokeSettingsSet({ httpProxyUrl: proxyUrl })
     await vi.waitFor(() => {
       expect(defaultSession.pendingSetProxy).toHaveLength(1)
-      expect(browserSession.pendingSetProxy).toHaveLength(1)
       expect(updaterSession.pendingSetProxy).toHaveLength(1)
     })
 
     const defaultProbe = defaultSession.probeRequest()
-    const browserProbe = browserSession.probeRequest()
     const updaterProbe = updaterSession.probeRequest()
     expect(defaultProbe.settled).toBe(false)
-    expect(browserProbe.settled).toBe(false)
     expect(updaterProbe.settled).toBe(false)
 
     defaultSession.pendingSetProxy.shift()!.resolve()
-    browserSession.pendingSetProxy.shift()!.resolve()
     updaterSession.pendingSetProxy.shift()!.resolve()
     await retryPromise
     await flushMicrotasks()
 
     expect(storeHarness.store.getSettings().httpProxyUrl).toBe(proxyUrl)
     expect(defaultProbe.settled).toBe(true)
-    expect(browserProbe.settled).toBe(true)
     expect(updaterProbe.settled).toBe(true)
     expect(defaultSession.appliedConfigs.at(-1)?.proxyRules).toBe(proxyUrl)
-    expect(browserSession.appliedConfigs.at(-1)?.proxyRules).toBe(proxyUrl)
     expect(updaterSession.appliedConfigs.at(-1)?.proxyRules).toBe(proxyUrl)
   })
 
@@ -427,50 +388,35 @@ describe('settings:set proxy transition barrier', () => {
     const second = invokeSettingsSet({ httpProxyUrl: 'http://proxy-2.example:8080' })
     await vi.waitFor(() => {
       expect(defaultSession.pendingSetProxy).toHaveLength(1)
-      expect(browserSession.pendingSetProxy).toHaveLength(1)
       expect(updaterSession.pendingSetProxy).toHaveLength(1)
     })
 
     const defaultProbe = defaultSession.probeRequest()
-    const browserProbe = browserSession.probeRequest()
     const updaterProbe = updaterSession.probeRequest()
     expect(defaultProbe.settled).toBe(false)
-    expect(browserProbe.settled).toBe(false)
     expect(updaterProbe.settled).toBe(false)
 
-    // Complete proxy-1 while proxy-2 is still pending on each session's queue.
     defaultSession.pendingSetProxy.shift()!.resolve()
-    browserSession.pendingSetProxy.shift()!.resolve()
     updaterSession.pendingSetProxy.shift()!.resolve()
     await first
     await vi.waitFor(() => {
       expect(defaultSession.pendingSetProxy).toHaveLength(1)
-      expect(browserSession.pendingSetProxy).toHaveLength(1)
       expect(updaterSession.pendingSetProxy).toHaveLength(1)
     })
 
     expect(defaultProbe.settled).toBe(false)
-    expect(browserProbe.settled).toBe(false)
     expect(updaterProbe.settled).toBe(false)
 
-    // Complete proxy-2; all held requests are now admitted under the newest policy.
     defaultSession.pendingSetProxy.shift()!.resolve()
-    browserSession.pendingSetProxy.shift()!.resolve()
     updaterSession.pendingSetProxy.shift()!.resolve()
     await second
     await flushMicrotasks()
 
     expect(defaultProbe.settled).toBe(true)
     expect(defaultProbe.response).toEqual({})
-    expect(browserProbe.settled).toBe(true)
-    expect(browserProbe.response).toEqual({})
     expect(updaterProbe.settled).toBe(true)
     expect(updaterProbe.response).toEqual({})
     expect(defaultSession.appliedConfigs.map((c) => c.proxyRules)).toEqual([
-      'http://proxy-1.example:8080',
-      'http://proxy-2.example:8080'
-    ])
-    expect(browserSession.appliedConfigs.map((c) => c.proxyRules)).toEqual([
       'http://proxy-1.example:8080',
       'http://proxy-2.example:8080'
     ])

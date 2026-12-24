@@ -1,6 +1,5 @@
 /** #49559: the launch connect's schedule and the per-host "Connect on launch" switch's IPC. */
 import { app, BrowserWindow, type IpcMain } from 'electron'
-import { isHiddenHelperContents } from '../../browser/hidden-helper-window'
 import { runAfterFirstWindowShown } from '../../startup/main-window/first-window-deferral'
 import { setWslHostConnectOnLaunch } from '../../../shared/remote-runtime/host-store/runtime-environment-wsl-host-store'
 import { readWslHostRecordsQuietly } from '../../wsl/host-lifecycle/wsl-host-connection-record'
@@ -21,9 +20,7 @@ const LAUNCH_CONNECT_FALLBACK_MS = 15_000
  * WSL handlers register, so its `browser-window-created` has already fired.
  */
 export function runAfterFirstAppWindowPaint(task: () => void, fallbackMs: number): void {
-  const windows = BrowserWindow.getAllWindows().filter(
-    (window) => !window.isDestroyed() && !isHiddenHelperContents(window.webContents)
-  )
+  const windows = BrowserWindow.getAllWindows().filter((window) => !window.isDestroyed())
   if (windows.length === 0) {
     runAfterFirstWindowShown(task, fallbackMs)
     return

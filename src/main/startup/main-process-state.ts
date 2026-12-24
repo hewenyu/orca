@@ -4,7 +4,6 @@ import type { Store } from '../persistence/loading-store/store'
 import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
 import type { AgentAwakeService } from '../power/agent-awake-service'
 import type { CrashReportStore } from '../crash-reporting/reports/crash-report-store'
-import type { AgentBrowserBridge } from '../browser/agent-browser/agent-browser-bridge'
 import type { GpuFallbackMarker, GpuFallbackEnvironment } from './gpu-recovery/gpu-fallback-marker'
 import type { getDevInstanceIdentity } from './profile-startup/dev-instance-identity'
 import type { createServeDesktopActivationGate } from './serve-launch/serve-desktop-activation'
@@ -122,7 +121,6 @@ export const mainProcessState = {
   hangDetection: null as HangDetectionMarker | null,
   serveOptions: null as ServeOptions | null,
   desktopWindow: null as BrowserWindow | null,
-  agentBrowserBridge: null as AgentBrowserBridge | null,
   tray: null as Tray | null
 }
 

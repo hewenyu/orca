@@ -1,7 +1,7 @@
 import http from 'node:http'
 import type { Session } from 'electron'
 import { afterEach, describe, expect, it } from 'vitest'
-import { setNetworkProxySettingsSource } from '../browser/network/execution-routes/browser-network-proxy-settings-source'
+import { setNetworkProxySettingsSource } from '../network/network-proxy-settings-source'
 import type { ProxySession } from '../network/electron-default-proxy-session'
 import { setMainHttpClient } from '../network/http-client'
 import { applyProxySettingsToSession } from '../network/proxy-settings'

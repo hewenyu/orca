@@ -7,10 +7,9 @@ import { installFakeAppEnvironment } from '../../../../config/scripts/test-runti
 import type * as SavedIds from './catalog/runtime-environment-saved-ids'
 import type { Store } from '../../persistence/loading-store/store'
 
-const { getPathMock, reads, browserRelease } = vi.hoisted(() => ({
+const { getPathMock, reads } = vi.hoisted(() => ({
   getPathMock: vi.fn(),
-  reads: { started: 0, settled: 0 },
-  browserRelease: { fail: false }
+  reads: { started: 0, settled: 0 }
 }))
 vi.mock('electron', () => ({
   BrowserWindow: { getAllWindows: () => [] },
@@ -52,30 +51,10 @@ vi.mock('./catalog/runtime-environment-session-reconcile', () => ({
 vi.mock('./catalog/runtime-environment-catalog-broadcast', () => ({
   publishRuntimeEnvironmentCatalogChanged: vi.fn()
 }))
-// The Electron-bound browser host runtime, reduced to the release step Settings' Remove awaits.
-vi.mock(
-  '../../browser/client-hosts/lifecycle/paired-runtime-browser-client-host-runtime',
-  async () => {
-    const state =
-      await import('../../browser/client-hosts/lifecycle/paired-runtime-browser-client-host-state')
-    state.registerPairedRuntimeBrowserClientHostPageQuery(() => false)
-    return {
-      retirePairedRuntimeBrowserClientHostEnvironment: async () => {
-        if (browserRelease.fail) {
-          throw new Error('browser release failed')
-        }
-        return true
-      }
-    }
-  }
-)
 
 import { startRemovedServerFixture } from './catalog/removed-server.test-fixture'
 import { reconcileOrphanedRuntimeSessions } from './catalog/runtime-environment-session-reconcile'
-import {
-  invalidateRuntimeEnvironmentTransport,
-  registerRuntimeEnvironmentHandlers
-} from './runtime-environments'
+import { registerRuntimeEnvironmentHandlers } from './runtime-environments'
 import { onRuntimeEnvironmentTransportPublished } from './connections/runtime-environment-transport-publication'
 import { bindPairedTeammateView } from '../../../shared/remote-runtime/pairing/paired-teammate-views'
 import {
@@ -152,8 +131,6 @@ const viewThrough = (hostId: string, folderWorkspaceId: string): string => {
 beforeAll(async () => {
   useUserDataPath()
   fixture = await startRemovedServerFixture(userDataPath)
-  // Loads the browser runtime stand-in, as opening a paired browser page would.
-  await import('../../browser/client-hosts/lifecycle/paired-runtime-browser-client-host-runtime')
   for (const id of [fixture.keptId, 'gone', 'late', 'same', 'viewed', 'readd']) {
     saved.set(id, undefined)
   }
@@ -276,20 +253,5 @@ describe('desktop: a server removed outside Settings stops redialing', () => {
     } finally {
       setSharedHosts(NO_SHARED_HOSTS)
     }
-  })
-
-  it('does not cut short callers awaiting a re-pair when the browser host release fails', async () => {
-    // Re-pairing, SSH access changes and managed updates await this after their change is saved.
-    browserRelease.fail = true
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
-    await expect(invalidateRuntimeEnvironmentTransport(fixture.keptId)).resolves.toBeUndefined()
-
-    expect(warn).toHaveBeenCalledWith(
-      '[runtime-environments] browser client host retirement failed:',
-      expect.any(Error)
-    )
-    warn.mockRestore()
-    browserRelease.fail = false
   })
 })

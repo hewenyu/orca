@@ -94,9 +94,8 @@ vi.mock('../../shared/remote-runtime/host-catalog/runtime-environments', async (
 
 type PreviewSender = Parameters<typeof grantRemoteFilePreview>[0]['sender']
 const { grantRemoteFilePreview } = await import('./media-preview-protocol')
-const { mintDocPreviewGrant } =
-  await import('../browser/document-preview/doc-preview-grant-registry')
-const { readDocPreviewFile } = await import('../browser/document-preview/doc-preview-file-reader')
+const { mintDocPreviewGrant } = await import('../document-preview/doc-preview-grant-registry')
+const { readDocPreviewFile } = await import('../document-preview/doc-preview-file-reader')
 
 const environmentId = toRelayedWslHostEnvironmentId({
   pairedEnvironmentId: 'windows',

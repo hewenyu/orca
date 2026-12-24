@@ -34,7 +34,7 @@ vi.mock('./use-native-chat-visual-theme', () => ({
   useNativeChatVisualTheme: () => ({ colorScheme: 'dark', tokens: {} })
 }))
 
-vi.mock('../../../browser-pane/host-guest/drag/use-webview-drag-passthrough-active', () => ({
+vi.mock('@/lib/drag/use-webview-drag-passthrough-active', () => ({
   useWebviewDragPassthroughActive: () => false
 }))
 

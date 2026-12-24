@@ -157,17 +157,9 @@ export abstract class OrcaRuntimeWithSyncMobileSessionTabs extends OrcaRuntimeWi
         notify: false
       })
     }
-    // Scan each persisted host partition once per graph sync, not once per workspace.
     const worktreeSessionsToHydrate = new Map<string, WorkspaceSessionState | null>(
-      this.getWorkspaceSessionHydrationTargets(Boolean(this.offscreenBrowserBackend))
+      this.getWorkspaceSessionHydrationTargets(false)
     )
-    if (this.offscreenBrowserBackend) {
-      for (const snapshot of acceptedSnapshots) {
-        if (!worktreeSessionsToHydrate.has(snapshot.worktree)) {
-          worktreeSessionsToHydrate.set(snapshot.worktree, null)
-        }
-      }
-    }
     // Empty renderer frames after HUB restart must retain SSH panes saved in this host partition.
     for (const [worktreeId, workspaceSession] of worktreeSessionsToHydrate) {
       tracker.recordBefore(worktreeId)

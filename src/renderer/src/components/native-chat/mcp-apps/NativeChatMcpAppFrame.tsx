@@ -24,7 +24,7 @@ import {
   type NativeChatMcpAppRef
 } from '../../../../../shared/native-chat/mcp-apps/native-chat-mcp-app'
 import { useNativeChatVisualTheme } from '../media/visuals/use-native-chat-visual-theme'
-import { useWebviewDragPassthroughActive } from '../../browser-pane/host-guest/drag/use-webview-drag-passthrough-active'
+import { useWebviewDragPassthroughActive } from '@/lib/drag/use-webview-drag-passthrough-active'
 import { useNativeChatPaneVisible } from '../pane/ownership/native-chat-pane-lifetime'
 import { attachMcpAppDocumentLink } from './mcp-app-document-link'
 import { askWithPromptSignal } from './mcp-app-prompt-signal'

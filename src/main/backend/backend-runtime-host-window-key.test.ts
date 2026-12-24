@@ -25,7 +25,7 @@ vi.mock('../orcad/profile-state/orcad-profile-state-startup', () => ({
 vi.mock('../persistence/profile-state/access/profile-state-access', () => ({
   acquireProfileStateRuntimeAdmission: () => ({ release: () => {} })
 }))
-vi.mock('../browser/network/execution-routes/browser-network-proxy-settings-source', () => ({
+vi.mock('../network/network-proxy-settings-source', () => ({
   setNetworkProxySettingsSource: () => {}
 }))
 vi.mock('./backend-jira-bridge', () => ({

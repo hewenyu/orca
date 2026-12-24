@@ -12,10 +12,6 @@ import {
 import { writableWebSessionTabsRecord } from './state-equality-core'
 import type { WebSessionTabsBatchContext, WebSessionTabsSyncState } from '../state'
 import { markWebSessionBrowserPlacementAdopted } from '../../browser/placement/web-session-browser-placement'
-import {
-  forgetBrowserAgentPage,
-  mirrorBrowserAgentPageActive
-} from '@/components/browser-pane/agent-cursor/browser-agent-activity-state'
 
 type BrowserRecordContext = ReturnType<typeof applyTerminalRecordUpdates>
 
@@ -70,7 +66,6 @@ export function applyBrowserRecordUpdates(context: BrowserRecordContext) {
           continue
         }
         revokeBrowserPageLoadingOwner(page)
-        forgetBrowserAgentPage(page.id)
         nextBrowserAudiblePageIds = withAudioFlag(
           state,
           batchContext,
@@ -113,7 +108,6 @@ export function applyBrowserRecordUpdates(context: BrowserRecordContext) {
     certificateFailure,
     audible,
     audioMuted,
-    sourceTab,
     remotePageId,
     browserProfileId,
     placement,
@@ -203,8 +197,6 @@ export function applyBrowserRecordUpdates(context: BrowserRecordContext) {
         audioMuted
       )
     }
-    const active = placement?.kind === 'client' ? null : sourceTab.agentDriving === true
-    mirrorBrowserAgentPageActive(page.id, active, worktreeId, sourceTab.agentDrivingActivityId)
   }
 
   return {

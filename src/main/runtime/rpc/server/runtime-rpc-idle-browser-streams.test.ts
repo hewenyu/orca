@@ -13,7 +13,7 @@ import { defineMethod, defineStreamingMethod } from '../core'
 import { STATUS_METHODS } from '../methods/host-management/status'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import { OrcaRuntimeRpcServer } from './runtime-rpc'
-import { browserHostLeaseIdleCapabilities } from '../../../browser/client-hosts/leases/browser-host-lease-idle-stop'
+import { browserHostLeaseIdleCapabilities } from '../../../network/tunnels/browser-host-lease-idle-stop'
 
 const stream = (name: string) =>
   defineStreamingMethod({

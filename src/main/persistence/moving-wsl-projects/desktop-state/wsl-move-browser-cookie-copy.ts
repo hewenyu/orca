@@ -14,15 +14,22 @@ import {
   type WslMoveBrowserCookieFreshPartitionReason
 } from '../../../../shared/wsl-move/wsl-move-browser-cookie-copy'
 import type { WslMoveCutover } from '../../../../shared/wsl-move/wsl-move-cutover'
-import type {
-  WslHostBrowserRouteStorage,
-  WslHostBrowserRouteStorageResult
-} from '../../../browser/routing/local-host-partitions/wsl-host-browser-route-partition'
 import {
   listWslMoveCutovers,
   writeWslMoveCutover
 } from '../cutover-recovery/wsl-move-cutover-journal'
 import type { WslMoveDesktopRewriteContext } from './wsl-move-desktop-rewrite-stores'
+
+export type WslHostBrowserRouteStorage = {
+  readonly orcaProfileId: string
+  readonly hostKey: string
+  readonly environmentId: string
+  readonly distroId?: string
+}
+
+export type WslHostBrowserRouteStorageResult =
+  | { readonly kind: 'stable'; readonly storage: WslHostBrowserRouteStorage }
+  | { readonly kind: 'unstable'; readonly reason: WslMoveBrowserCookieFreshPartitionReason }
 
 export type WslMoveBrowserCookieCopyDependencies = {
   userDataPath: string

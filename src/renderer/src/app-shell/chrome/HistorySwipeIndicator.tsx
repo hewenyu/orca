@@ -3,7 +3,6 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { useAppStore } from '@/store'
-import { webviewRegistry } from '@/components/browser-pane/host-guest/webview-registry'
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
 import {
   canGoBackWorktreeHistory,
@@ -28,10 +27,8 @@ const isMacDesktop = isMac && !isPairedWebClientWindow()
 type Bounds = { left: number; top: number; width: number; height: number }
 type Shown = HistorySwipeIndicatorState & { bounds: Bounds; tracking: boolean }
 
-function readBounds(browserPageId: string | null): Bounds {
-  const target = browserPageId
-    ? webviewRegistry.get(browserPageId)
-    : document.querySelector('[data-app-page-column]')
+function readBounds(): Bounds {
+  const target = document.querySelector('[data-app-page-column]')
   const rect = target?.getBoundingClientRect()
   if (rect && rect.width > 0 && rect.height > 0) {
     return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
@@ -128,7 +125,7 @@ function MacHistorySwipeIndicator(): React.JSX.Element | null {
         bounds:
           current?.tracking && current.browserPageId === indicator.browserPageId
             ? current.bounds
-            : readBounds(indicator.browserPageId),
+            : readBounds(),
         tracking: true
       }))
     })

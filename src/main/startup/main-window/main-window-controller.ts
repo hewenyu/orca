@@ -48,8 +48,6 @@ import {
 } from './synthetic-title-runtime'
 import { requireMainWindowServices } from './main-window-service-readiness'
 import { recordRendererLaunchFailureProbe } from '../../window/renderer-recovery/renderer-launch-failure-probe'
-import { watchBrowserMainWindowReadiness } from '../../browser/guest-lifecycle/browser-main-window-readiness'
-import { trackBrowserExtensionMainWindowIfLoaded } from '../../browser/extensions/browser-extension-runtime-hooks'
 
 import { isResourceWindowVisible } from '../../window/visibility/resource-view-admission'
 import {
@@ -240,8 +238,6 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
       stopSyntheticTitleSpinnerTimer()
     }
   })
-  // Watch before async service setup so readiness queries never see a registered-but-unwatched window.
-  watchBrowserMainWindowReadiness(window)
   const hostInitialization = Promise.withResolvers<void>()
   if (!backendOwned) {
     try {
@@ -272,7 +268,6 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
   window.on('restore', publishResourceVisibility)
   window.on('hide', publishResourceVisibility)
   window.on('minimize', publishResourceVisibility)
-  trackBrowserExtensionMainWindowIfLoaded(window)
   window.on('show', resumeSyntheticTitleSpinnerTimer)
   window.on('restore', resumeSyntheticTitleSpinnerTimer)
   window.on('hide', stopSyntheticTitleSpinnerTimer)

@@ -30,8 +30,7 @@ import {
 import { WindowOwnershipService } from './window-ownership'
 import { RuntimeSplitWorkspaces } from './runtime-split-workspace-layout'
 import type { LayoutApplyReply } from '../../../shared/workspace-layout/workspace-layout-command-types'
-import type { BrowserOwnerWindowTarget } from '../browser/commands/browser-command-contracts'
-import { resolveBrowserTargetOwnerWindowKey } from './browser-target-window-owner'
+import * as bt from './browser-target-window-owner'
 import { applyPureClientRemoteLayoutCommand } from './runtime-pure-client-layout-command'
 import type {
   RuntimeLayoutApplyRun,
@@ -298,8 +297,8 @@ export abstract class OrcaRuntimeWithWindowOwnership extends OrcaRuntimeWithClos
     return this.windowOwnership.ownerOf(this.resolveWorkspaceIdentity(workspaceKey))
   }
 
-  override ownerWindowKeyForBrowserTarget = (target: BrowserOwnerWindowTarget): string | null =>
-    resolveBrowserTargetOwnerWindowKey(this, target, this.store)
+  override ownerWindowKeyForBrowserTarget = (target: bt.BrowserOwnerWindowTarget): string | null =>
+    bt.resolveBrowserTargetOwnerWindowKey(this, target, this.store)
 
   override focusLaunchedChatInHostWindow(
     worktreeId: string,

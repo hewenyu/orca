@@ -281,10 +281,6 @@ export abstract class OrcaRuntimeWithPerformMobileSessionPtyRecordsRefresh exten
         opts.clientNavigationId
       )
     } else if (tab.type === 'browser') {
-      if (tab.browserPageId) {
-        await this.serveBrowserTabs.start(worktreeId, tab.browserPageId)
-      }
-      // Browser rows are renderer-owned; session-tab focus preserves desktop order/group authority.
       if (targetsHost && windowOwns(worktreeId)) {
         this.notifier?.focusEditorTab?.(tab.id, worktreeId)
       }

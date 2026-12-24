@@ -8,8 +8,7 @@ import { getBrowserUsePaneSearchEntries } from './browser-use-search'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
 import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../../shared/orca-profiles/orca-cloud-team-policy'
-import { BrowserDataImportDialog } from '../../../browser-pane/import/BrowserDataImportDialog'
-import type { BrowserImportDestinationRoute } from '../../../browser-pane/import/browser-data-import-model'
+import type { BrowserImportDestinationRoute } from '@/lib/browser/cookies/browser-cookie-refresh'
 import type { BrowserUseImportReason } from './browser-use-import-target'
 
 type BrowserUseCookieImportStepProps = {
@@ -31,14 +30,12 @@ export function BrowserUseCookieImportStep({
   reason,
   prepareImport,
   sourceLabel,
-  destinationRoute,
   onConfigureMoreBrowsers
 }: BrowserUseCookieImportStepProps): React.JSX.Element | null {
   const t = useTranslate()
   const cookieImportBlocked = useOrcaTeamFeatureBlocked(
     ORCA_CLOUD_TEAM_POLICY_FLAGS.browserCookieImport
   )
-  const [importProfileId, setImportProfileId] = useState<string | null>(null)
   const [preparing, setPreparing] = useState(false)
   if (cookieImportBlocked) {
     return null
@@ -49,9 +46,7 @@ export function BrowserUseCookieImportStep({
     setPreparing(true)
     const profileId = await prepareImport().catch(() => null)
     setPreparing(false)
-    if (profileId) {
-      setImportProfileId(profileId)
-    } else {
+    if (!profileId) {
       toast.error(
         t('settings.browserUse.importProfileFailed', "Couldn't create {{profile}}. Try again.", {
           profile: profileLabel
@@ -135,16 +130,6 @@ export function BrowserUseCookieImportStep({
             : t('auto.components.settings.BrowserUsePane.2ccfc9cff8', 'Import')}
         </Button>
       </div>
-      <BrowserDataImportDialog
-        open={importProfileId !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setImportProfileId(null)
-          }
-        }}
-        profileId={importProfileId ?? 'default'}
-        destinationRoute={destinationRoute}
-      />
     </SearchableSetting>
   )
 }

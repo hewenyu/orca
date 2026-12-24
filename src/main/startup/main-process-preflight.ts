@@ -66,7 +66,7 @@ import '../orca-profiles/profile-index-store'
 import { getProfileUserDataPath, initOrcaProfilePaths } from '../orca-profiles/profile-storage-paths'
 import { recoverPendingProfileProjectMoves } from '../orca-profiles/project-transfer/profile-project-move-intent'
 import { initStatsPath } from '../stats/collector'
-import { registerDocPreviewSchemePrivileges } from '../browser/document-preview/doc-preview-scheme-privileges'
+import { registerDocPreviewSchemePrivileges } from '../document-preview/doc-preview-scheme-privileges'
 import { PRIVILEGED_CUSTOM_SCHEMES } from './chromium-policy/privileged-custom-schemes'
 import { startCrashpadCapture } from '../crash-reporting/capture/crashpad-capture'
 import { CrashReportStore } from '../crash-reporting/reports/crash-report-store'
@@ -83,8 +83,6 @@ import {
   registerGpuLifecycleHandlers
 } from './gpu-recovery/gpu-lifecycle'
 import { mainProcessState as state } from './main-process-state'
-import { initializeBrowserProcessUserAgent } from '../browser/identity/browser-process-user-agent'
-import { initializeBrowserIdentityModeStore } from '../browser/identity/mode/browser-identity-mode-store'
 import { acquireProfileStateRuntimeAdmission } from '../persistence/profile-state/access/profile-state-access'
 import { getActiveProfileStateLocation } from '../persistence/profile-state/offline-access/profile-state-active-location'
 import {
@@ -270,10 +268,6 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
     return false
   }
   state.profileStateAdmission = acquireProfileStateRuntimeAdmission(getCanonicalUserDataPath())
-  // Renderer and worker defaults must be fixed before any session exists.
-  initializeBrowserProcessUserAgent(
-    initializeBrowserIdentityModeStore(getCanonicalUserDataPath()).appliedMode
-  )
   // Select Linux os_crypt before credential reads/config initialization; install lazy secret access before Store without triggering pre-ready Keychain resolution.
   selectLinuxKeyringBackend()
   setSecretStore(new ElectronSecretStore())

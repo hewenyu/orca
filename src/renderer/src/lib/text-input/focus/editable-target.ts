@@ -9,9 +9,39 @@ export function isNativeChatPaneTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('[data-native-chat-root]') !== null
 }
 
-// Hidden textareas that stand for terminal, emulator or streamed-page focus, not a text field the user edits.
-export const BROWSER_KEYBOARD_PROXY_SELECTOR = '[data-browser-keyboard-proxy]'
-export const INPUT_PROXY_SELECTOR = `.xterm-helper-textarea, [data-emulator-keyboard-proxy], ${BROWSER_KEYBOARD_PROXY_SELECTOR}`
+export const INPUT_PROXY_SELECTOR = '.xterm-helper-textarea, [data-emulator-keyboard-proxy]'
+
+type EditableTargetLike = {
+  isContentEditable?: boolean
+  closest?: (selector: string) => unknown
+}
+
+export function isEditableKeyboardTarget(target: EventTarget | EditableTargetLike | null): boolean {
+  const element =
+    target && typeof target === 'object' && ('closest' in target || 'isContentEditable' in target)
+      ? (target as EditableTargetLike)
+      : null
+  if (!element) {
+    return false
+  }
+  const editableHost = element.closest?.(
+    [
+      'input',
+      'textarea',
+      'select',
+      '[contenteditable=""]',
+      '[contenteditable="true"]',
+      '.monaco-editor',
+      '.diff-editor',
+      '.rich-markdown-editor',
+      '.rich-markdown-editor-shell'
+    ].join(', ')
+  )
+  if (editableHost) {
+    return true
+  }
+  return element.isContentEditable === true
+}
 
 // Share the capture-listener guard so app/onboarding shortcuts cannot hijack active text edits.
 export function isEditableTarget(target: EventTarget | null): boolean {

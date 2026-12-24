@@ -9,7 +9,6 @@ import {
 } from '../../shared/native-chat/visuals/native-chat-visual-shell'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { nativeChatScratchRootFor } from '../native-chat/conversation-files/native-chat-scratch-folder'
-import { getLoadedBrowserHub } from '../browser/hub/browser-hub-loader'
 import { isNativeChatVisualGuestLocation } from '../native-chat/conversation-files/native-chat-visual-guest-location'
 
 type HostThemeState = {
@@ -19,9 +18,6 @@ type HostThemeState = {
 }
 
 const hosts = new Map<WebContents, HostThemeState>()
-
-// Visual guests are browser pages, so they exist only once the browser hub has loaded.
-const siteDisplay = () => getLoadedBrowserHub()?.browserSiteDisplayController
 
 const publish = (event: IpcMainEvent, value: NativeChatVisualTheme): void => {
   event.returnValue = null
@@ -44,7 +40,6 @@ const publish = (event: IpcMainEvent, value: NativeChatVisualTheme): void => {
   host.theme = next
   for (const guest of host.guests.values()) {
     if (!guest.isDestroyed()) {
-      siteDisplay()?.setGuestColorSchemeFallback(guest, host.theme.colorScheme)
       guest.send(NATIVE_CHAT_VISUAL_GUEST_THEME_UPDATE, host.theme)
     }
   }
@@ -68,12 +63,6 @@ const read = (event: IpcMainEvent): void => {
     ) {
       return
     }
-    const hub = getLoadedBrowserHub()
-    hub?.browserSiteDisplayController.onGuestDocumentStart(guest, {
-      url: event.senderFrame.url,
-      profileId: hub.localBrowserProfileIdForSession(guest.session),
-      colorScheme: host.theme.colorScheme
-    })
     host.guests.set(guest.id, guest)
     if (!host.watched.has(guest)) {
       host.watched.add(guest)
@@ -81,14 +70,10 @@ const read = (event: IpcMainEvent): void => {
         if (
           !isNativeChatVisualGuestLocation(url, nativeChatScratchRootFor(getProfileUserDataPath()))
         ) {
-          siteDisplay()?.setGuestColorSchemeFallback(guest, undefined)
           host.guests.delete(guest.id)
-        } else {
-          siteDisplay()?.onMainFrameNavigationCommitted(guest.id)
         }
       })
       guest.once('destroyed', () => {
-        siteDisplay()?.onGuestRetired(guest.id)
         host.guests.delete(guest.id)
       })
     }
@@ -98,7 +83,6 @@ const read = (event: IpcMainEvent): void => {
   }
 }
 
-/** Install before the host loads: an unanswered synchronous preload request blocks its guest. */
 export function installNativeChatVisualGuestTheme(window: BrowserWindow): void {
   const hostWebContents = window.webContents
   if (hostWebContents.isDestroyed() || hosts.has(hostWebContents)) {
@@ -119,9 +103,6 @@ export function installNativeChatVisualGuestTheme(window: BrowserWindow): void {
     if (hosts.size === 0) {
       ipcMain.removeListener(NATIVE_CHAT_VISUAL_GUEST_THEME_PUBLISH, publish)
       ipcMain.removeListener(NATIVE_CHAT_VISUAL_GUEST_THEME_READ, read)
-    }
-    for (const guest of state.guests.values()) {
-      siteDisplay()?.setGuestColorSchemeFallback(guest, undefined)
     }
     state.guests.clear()
   })

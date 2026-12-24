@@ -3,11 +3,7 @@ import { performance } from 'node:perf_hooks'
 import { initializeSharedCodexServerRollout } from '../codex/app-server/shared-servers/codex-shared-server-rollout'
 import { prepareBunAotRuntimeForBoot, startBunAotRuntimeLifecycle } from '../ipc/bun-aot-runtime'
 import { shouldLoadRealtimeSchedulingGuard } from './linux-runtime/linux-rttime-limit'
-import {
-  attachRuntimeBrowserHost,
-  configureBrowserAutomationWhenHubLoads,
-  createAgentBrowserBridgeWithHub
-} from './browser-hub-startup'
+import { attachRuntimeBrowserHost } from './browser-hub-startup'
 import {
   readLiveProcessMetricDetails,
   startPreGoneCrashSampling
@@ -193,8 +189,6 @@ function desktopCoreNative(store: Store): DesktopCoreNative {
       attachBrowserHost: attachRuntimeBrowserHost,
       headlessServer: state.isServeMode
     }),
-    createAgentBrowserBridge: createAgentBrowserBridgeWithHub,
-    configureBrowserAutomation: configureBrowserAutomationWhenHubLoads,
     afterFirstWindowShown: runAfterFirstWindowShown,
     startThemeAndSpeech: (fallbackMs) => startThemeAndSpeech(store, fallbackMs),
     startCrashObservers: startProcessCrashObservers

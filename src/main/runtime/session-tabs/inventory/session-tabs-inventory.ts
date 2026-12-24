@@ -13,7 +13,6 @@ import type {
 import type { RuntimeLeafRecord } from '../../terminal/records/runtime-terminal-state-records'
 import type { PtyControllerInventory } from '../../terminal/lifecycle/runtime-pty-controller-contract'
 import { OrcaRuntimeWithMainSurfaces } from '../../terminal/surface/main-surfaces-runtime'
-import { withRuntimeBrowserEngineSessionTabsPass } from '../../browser/installation/runtime-browser-commands-factory'
 
 export abstract class OrcaRuntimeWithCollectMobileVisibleGraphChangedWorktrees extends OrcaRuntimeWithMainSurfaces {
   protected abstract getAuthoritativeSessionTabsInventoryEpoch(
@@ -115,13 +114,11 @@ export abstract class OrcaRuntimeWithCollectMobileVisibleGraphChangedWorktrees e
   ): Promise<RuntimeMobileSessionTabsResult> {
     const explicitWorktreeId = this.getExplicitSessionWorktreeIdSelector(worktreeSelector)
     if (explicitWorktreeId) {
-      withRuntimeBrowserEngineSessionTabsPass(() => {
-        this.hydrateHeadlessMobileSessionTabsFromWorkspaceSession(explicitWorktreeId, {
-          allowAttachedWindow: true,
-          onlyRuntimeOwnedTerminals: true
-        })
-        this.hydrateHeadlessMobileSessionTabsFromWorkspaceSession(explicitWorktreeId)
+      this.hydrateHeadlessMobileSessionTabsFromWorkspaceSession(explicitWorktreeId, {
+        allowAttachedWindow: true,
+        onlyRuntimeOwnedTerminals: true
       })
+      this.hydrateHeadlessMobileSessionTabsFromWorkspaceSession(explicitWorktreeId)
       await this.refreshMobileSessionPtyRecords(explicitWorktreeId)
       // Refresh may find surviving PTYs under the host's original path spelling.
       const resolvedId =
@@ -130,13 +127,11 @@ export abstract class OrcaRuntimeWithCollectMobileVisibleGraphChangedWorktrees e
       return await this.getMobileSessionTabsForWorktree(resolvedId, clientNavigationId, options)
     }
     const worktree = await this.resolveWorkspaceSelector(worktreeSelector)
-    withRuntimeBrowserEngineSessionTabsPass(() => {
-      this.hydrateHeadlessMobileSessionTabsFromWorkspaceSession(worktree.id, {
-        allowAttachedWindow: true,
-        onlyRuntimeOwnedTerminals: true
-      })
-      this.hydrateHeadlessMobileSessionTabsFromWorkspaceSession(worktree.id)
+    this.hydrateHeadlessMobileSessionTabsFromWorkspaceSession(worktree.id, {
+      allowAttachedWindow: true,
+      onlyRuntimeOwnedTerminals: true
     })
+    this.hydrateHeadlessMobileSessionTabsFromWorkspaceSession(worktree.id)
     await this.refreshMobileSessionPtyRecords()
     this.restoreLivePairedRendererSessionOwnedMobileTerminals(worktree.id)
     return await this.getMobileSessionTabsForWorktree(worktree.id, clientNavigationId, options)
@@ -172,15 +167,13 @@ export abstract class OrcaRuntimeWithCollectMobileVisibleGraphChangedWorktrees e
     changeSequence: number
     provenCurrent: boolean
   }> {
-    withRuntimeBrowserEngineSessionTabsPass(() => {
-      for (const worktreeId of this.getKnownWorkspaceSessionWorktreeIds()) {
-        this.hydrateHeadlessMobileSessionTabsFromWorkspaceSession(worktreeId, {
-          allowAttachedWindow: true,
-          onlyRuntimeOwnedTerminals: true
-        })
-      }
-      this.hydrateHeadlessMobileSessionTabsFromWorkspaceSession()
-    })
+    for (const worktreeId of this.getKnownWorkspaceSessionWorktreeIds()) {
+      this.hydrateHeadlessMobileSessionTabsFromWorkspaceSession(worktreeId, {
+        allowAttachedWindow: true,
+        onlyRuntimeOwnedTerminals: true
+      })
+    }
+    this.hydrateHeadlessMobileSessionTabsFromWorkspaceSession()
     const ptyInventory = await this.refreshMobileSessionPtyInventory()
     this.restoreLivePairedRendererSessionOwnedMobileTerminals(null)
     const { snapshots, changeSequence, provenCurrent } = await this.collectMobileSessionTabsFrames(

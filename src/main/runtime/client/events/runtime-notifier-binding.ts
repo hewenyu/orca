@@ -9,7 +9,6 @@ import {
 } from './window-relay-guard'
 import { setRuntimeDesktopSurfaceGate } from '../../construction/runtime-desktop-surface'
 import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
-import { getRuntimeBrowserPageRegistry } from '../../browser/client-pages/runtime-browser-page-registry'
 import { windowOwns } from '../../session-tabs/person/person-workspace-target'
 
 /** A workspace, or a terminal whose tabs' workspace is its holder's list. */
@@ -78,12 +77,7 @@ export abstract class RuntimeNotifierBinding extends OrcaRuntimeWithPtyControlle
   protected windowRelayLists(): WindowRelayLists {
     return {
       heldPty: (ptyId) => this.isTeammatePtyId(ptyId),
-      heldPage: (browserPageId) => {
-        const registry = getRuntimeBrowserPageRegistry(this)
-        const page = registry.getPage(browserPageId)
-        // Filed under a teammate's own workspace, or theirs while it starts.
-        return page ? !windowOwns(page.workspaceId) : registry.heldBy(browserPageId) !== null
-      }
+      heldPage: () => false
     }
   }
 }

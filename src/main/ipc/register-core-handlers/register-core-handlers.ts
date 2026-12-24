@@ -1,7 +1,6 @@
 import { registerDesktopReceipts } from '../settings/desktop-cli-receipts'
 import { registerAgentCliAutoUpdate } from '../settings/agent-cli-auto-update'
 import { app, ipcMain } from 'electron'
-import { flushStartedBrowserSessionCookiesBeforeExit } from '../../browser/loaded-browser-singletons'
 import { registerAppHandlers } from '../app'
 import { registerBunAotRuntimeHandlers } from '../bun-aot-runtime'
 import { registerWslDistroUnregisteredHandler } from '../wsl/wsl-distro-unregistered-handler'
@@ -30,7 +29,7 @@ import { folderWorkspacePathsFromList } from '../../ai-vault/discovery/ai-vault-
 import { registerLazyNativeChatHandlers } from '../lazy-native-chat-handlers'
 import { registerLazyNativeChatFrameCaptureHandler } from '../../window/capture/lazy-native-chat-frame-capture'
 import { registerNotificationHandlers } from '../notifications/notifications'
-import { registerLazyBrowserHubHandlers } from '../browser/lazy-browser-hub-ipc'
+import { registerDisabledBrowserHubHandlers } from '../disabled-browser-hub-ipc'
 import { registerSessionHandlers } from '../session'
 import { registerSettingsHandlers } from '../settings/settings'
 import { registerPersonalOrchestrationHandlers } from '../personal/personal-orchestration-ipc'
@@ -104,14 +103,7 @@ export async function registerCoreHandlers(
       onQuit: lifecycleOptions.onQuit,
       // Restart/profile switching closes these through will-quit; this callback covers relaunch exit.
       onBeforeRelaunchExit: async () => {
-        // Settle both first: a failed dismissal close must not cut the cookie save short.
-        const [dismissals] = await Promise.allSettled([
-          closeNotificationDismissalsBeforeRelaunch(runtime),
-          flushStartedBrowserSessionCookiesBeforeExit()
-        ])
-        if (dismissals.status === 'rejected') {
-          throw dismissals.reason
-        }
+        await closeNotificationDismissalsBeforeRelaunch(runtime)
       }
     })
     registerBunAotRuntimeHandlers(store)
@@ -182,10 +174,7 @@ export async function registerCoreHandlers(
       onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch,
       onRelaunchCommitted: lifecycleOptions.onRelaunchCommitted
     })
-    registerLazyBrowserHubHandlers((hub, registrar) => {
-      hub.setAgentBrowserBridgeRef(runtime.getAgentBrowserBridge())
-      hub.registerBrowserHandlers(store, registrar)
-    })
+    registerDisabledBrowserHubHandlers()
     registerSessionHandlers(store, runtime)
     registerUIHandlers(store)
     registerLazyEmulatorHandlers(

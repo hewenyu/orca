@@ -212,25 +212,6 @@ export class RpcDispatcher {
   ): Promise<unknown> {
     const { runtime, pinnedCallerScope: scope } = this
     const context = guardedRpcCallContext(runtime, request, options, scope, caller, params)
-    // Runtime test fakes may omit client-hosted browser routing.
-    const clientHostedBrowser = await (runtime.routeClientHostedBrowserRpc?.(
-      request.method,
-      params,
-      context.caller
-    ) ?? { handled: false as const })
-    if (clientHostedBrowser.handled) {
-      const { result } = clientHostedBrowser
-      recordRuntimeFeatureInteraction(runtime, request.method, result, undefined, request.params)
-      return result
-    }
-    const desktopBrowser = await (runtime.routeDesktopBrowserBridgeRpc?.(
-      request.method,
-      params,
-      context
-    ) ?? { handled: false as const })
-    if (desktopBrowser.handled) {
-      return desktopBrowser.result
-    }
 
     const { compatibility, legacyCoordinator } = await this.orchestrationRouting.resolveLegacy(
       request,

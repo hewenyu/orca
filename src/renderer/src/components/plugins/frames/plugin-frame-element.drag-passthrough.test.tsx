@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { acquireWebviewsDragPassthrough } from '../../browser-pane/host-guest/drag/webview-drag-passthrough'
-import { setWebviewsDragPassthrough } from '../../browser-pane/host-guest/webview-registry'
+import { acquireWebviewsDragPassthrough } from '@/lib/drag/webview-drag-passthrough'
 import { PluginFrameView, type PluginFrameElement } from './plugin-frame-element'
 
 const heldReleases: (() => void)[] = []
@@ -19,7 +18,6 @@ afterEach(() => {
   for (const release of heldReleases.splice(0)) {
     release()
   }
-  setWebviewsDragPassthrough(false)
 })
 
 function renderFrame(guest: { partition: string; url: string } | null): HTMLElement {
@@ -61,7 +59,11 @@ describe('PluginFrameView tab-drag passthrough', () => {
   it('leaves native drags (Orca file paths) to the plugin frame', () => {
     const frame = renderFrame(null)
 
-    act(() => setWebviewsDragPassthrough(true))
+    let releaseNative: () => void = () => {}
+    act(() => {
+      releaseNative = acquireWebviewsDragPassthrough({ nativeDrag: true })
+      heldReleases.push(releaseNative)
+    })
     expect(frame.style.pointerEvents).toBe('')
 
     let release: () => void = () => {}
@@ -70,7 +72,10 @@ describe('PluginFrameView tab-drag passthrough', () => {
     })
     expect(frame.style.pointerEvents).toBe('none')
 
-    act(() => release())
+    act(() => {
+      release()
+      releaseNative()
+    })
     expect(frame.style.pointerEvents).toBe('')
   })
 })

@@ -1,13 +1,7 @@
 import { agentSessionRecordStoreHostServing } from '../../runtime/agent-session/records/agent-session-record-store-serving'
 import { closeEnvironmentStore } from '../../../shared/remote-runtime/host-store/runtime-environment-store-worker-client'
 import { worktreeRemovalLifetime } from '../../workspaces/removal/worktree-removal-lifetime'
-import { setRuntimeBrowserCommandsFactory } from '../../runtime/browser/installation/runtime-browser-commands-factory'
 import { markHostShuttingDown } from '../../startup/quit/host-shutdown-state'
-import {
-  isManagedDesktopBrowserBridgeHostEnv,
-  setDesktopBrowserBridgeHostEnabled
-} from '../../runtime/desktop-browser-bridge/desktop-browser-bridge-registry'
-import { startOrcadBrowserProvider } from '../browser-providers/orcad-browser-startup'
 import { BackendServiceLifetime } from '../../backend/service-composition'
 import type { BackendServiceCleanup } from '../../backend/service-composition'
 import type { OrcadManagedStopInstance } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
@@ -280,14 +274,9 @@ export async function startOrcadWithHost<T extends object>(
   const { pid, startedAtMs, nonce } = instanceLock.record
   const instance = { pid, startedAtMs, nonce, lockPath: instanceLock.path }
   let admission: ReturnType<typeof acquireProfileStateRuntimeAdmission> | undefined
-  let browserProvider: ReturnType<typeof startOrcadBrowserProvider> | undefined
   return startOrcadWithLifecycle(
     async (registerCleanup) => {
       admission = await admitOrcadToProfile(() => acquireProfileStateRuntimeAdmission(userDataPath))
-      // Browser authorization UI must not block RPC readiness.
-      browserProvider = startOrcadBrowserProvider({ userDataPath })
-      // Only managed SSH hosts have opted-in desktop bridges; WSL and user-started hosts route to paired page hosts.
-      setDesktopBrowserBridgeHostEnabled(isManagedDesktopBrowserBridgeHostEnv())
       return { ...(await start(registerCleanup)), instance }
     },
     async (runtimeCleanupSucceeded) => {
@@ -304,9 +293,6 @@ export async function startOrcadWithHost<T extends object>(
         }
       })
       host.add(() => runQuitHandlers())
-      host.add(() => setRuntimeBrowserCommandsFactory(null))
-      host.add(() => setDesktopBrowserBridgeHostEnabled(false))
-      host.add(() => browserProvider?.stop())
       await host.stop()
     },
     checkpoint

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   acquireWebviewsDragPassthrough,
   isWebviewDragPassthroughActive
-} from '../../browser-pane/host-guest/drag/webview-drag-passthrough'
+} from '@/lib/drag/webview-drag-passthrough'
 import * as dropCommit from './tab-drag-drop-commit'
 import { useHeldTabDragEnd } from './use-held-tab-drag-end'
 

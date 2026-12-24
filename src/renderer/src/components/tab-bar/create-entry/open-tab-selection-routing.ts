@@ -1,6 +1,3 @@
-// Route switch rows through palette activation and return focus handoff for after the menu closes.
-
-import { requestBrowserFocus } from '@/components/browser-pane/host-guest/input/browser-focus'
 import { translate } from '@/i18n/i18n'
 import {
   activateBrowserPagePaletteResult,
@@ -60,8 +57,7 @@ export function activateOpenTabSearchResult(result: OpenTabSearchResult): OpenTa
     }
     return {
       status: 'activated',
-      focus: () =>
-        requestBrowserFocus({ pageId: activation.pageId, target: activation.focusTarget })
+      focus: null
     }
   }
 

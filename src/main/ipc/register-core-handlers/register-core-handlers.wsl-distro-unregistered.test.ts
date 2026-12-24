@@ -44,7 +44,7 @@ vi.mock('../../ai-vault/discovery/ai-vault-session-sources-registry', () => ({
 vi.mock('../lazy-native-chat-handlers', () => ({ registerLazyNativeChatHandlers: vi.fn() }))
 vi.mock('../notifications/notifications', () => ({ registerNotificationHandlers: vi.fn() }))
 vi.mock('../browser/lazy-browser-hub-ipc', () => ({ registerLazyBrowserHubHandlers: vi.fn() }))
-vi.mock('../browser/browser-renderer-trust', () => ({
+vi.mock('../renderer-requests/main-renderer-sender-trust', () => ({
   setTrustedBrowserRendererWebContentsId: vi.fn()
 }))
 vi.mock('../session', () => ({ registerSessionHandlers: vi.fn() }))

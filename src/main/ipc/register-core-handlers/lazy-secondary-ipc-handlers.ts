@@ -48,11 +48,6 @@ export const TERMINAL_RENDER_DESYNC_EVIDENCE_IPC_CHANNELS = [
   'terminal:writeRenderDesyncEvidence'
 ] as const
 
-export const BROWSER_SERVER_DOWNLOAD_COPY_IPC_CHANNELS = [
-  'browser:copyServerDownload',
-  'browser:cancelServerDownloadCopy'
-] as const
-
 export const MEMORY_IPC_CHANNELS = [
   'memory:getSnapshot',
   'memory:readPerfNoticeSignals',
@@ -122,11 +117,6 @@ export function registerLazySecondaryIpcHandlers(
     const { registerTerminalRenderDesyncEvidenceHandler } =
       await import('../terminal-views/terminal-render-desync-evidence')
     registerTerminalRenderDesyncEvidenceHandler(ipc)
-  })
-  registerLazyIpcHandleGroup(BROWSER_SERVER_DOWNLOAD_COPY_IPC_CHANNELS, async (ipc) => {
-    const { registerBrowserServerDownloadCopyHandlers } =
-      await import('../browser/browser-server-download-copy-ipc')
-    registerBrowserServerDownloadCopyHandlers(ipc)
   })
   registerLazyIpcHandleGroup(MEMORY_IPC_CHANNELS, async (ipc) => {
     const { registerMemoryHandlers } = await import('../memory')

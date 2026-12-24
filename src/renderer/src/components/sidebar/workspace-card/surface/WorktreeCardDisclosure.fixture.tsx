@@ -1,6 +1,5 @@
 import { useAppStore } from '@/store'
 import { applySleepingMailWorktrees } from '@/attention/sleeping-mail-worktrees'
-import { recordHeldBrowserPagePrompt } from '@/components/browser-pane/page-prompts/browser-page-prompt-held-state'
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import {
   FIXTURE_REPO,
@@ -71,7 +70,6 @@ export const pendingPrompts = defineFixture({
   ...collapsed,
   setup: () => {
     seedWorkspaces(seeds, now)
-    recordHeldBrowserPagePrompt('fixture-pending-page', 'disclosure-single')
     applySleepingMailWorktrees({ worktreeIds: ['disclosure-quiet'] })
   }
 })

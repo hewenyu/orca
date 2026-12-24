@@ -5,7 +5,6 @@ import {
   prepareBrowserHistoryEntries,
   type PreparedBrowserHistoryEntry
 } from '@/lib/browser/history/browser-history-match'
-import { isBrowserAddressBarQueryTooLarge } from '../../browser-pane/assemble-chrome/address-bar/browser-address-bar-suggestions'
 import { dropHistoryRowsCoveredByBrowserPages } from './open-tab-entry-dedupe'
 import { isTabEntryAbsolutePathLike } from './tab-create-entry-path-validation'
 import { parseForcedSearchQuery } from './tab-create-entry-forced-search'
@@ -18,13 +17,11 @@ export const OMNIBOX_BROWSER_HISTORY_MIN_QUERY_LENGTH = 2
 
 const NO_ROWS: readonly BrowserHistoryOmniboxRow[] = []
 
-// Do not reveal history on an empty omnibox: users may open it in front of other people.
 export function isOmniboxBrowserHistoryQueryEligible(query: string): boolean {
   const trimmed = query.trim()
   return (
     trimmed.length >= OMNIBOX_BROWSER_HISTORY_MIN_QUERY_LENGTH &&
-    !isBrowserAddressBarQueryTooLarge(query) &&
-    // `/Users/...` is a file intent and `?foo` an explicit web-search intent.
+    query.length <= 512 &&
     !isTabEntryAbsolutePathLike(trimmed) &&
     !parseForcedSearchQuery(query).forced
   )

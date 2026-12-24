@@ -1,7 +1,7 @@
 import type { EmulatorBridge } from '../../emulator/emulator-bridge'
-import { RuntimeBrowserHostBindings } from '../browser/installation/runtime-browser-host-bindings'
+import { RuntimeWorkspaceNavigation } from '../workspaces/startup/runtime-workspace-navigation'
 
-export abstract class RuntimeEmulatorBinding extends RuntimeBrowserHostBindings {
+export abstract class RuntimeEmulatorBinding extends RuntimeWorkspaceNavigation {
   private emulatorBridgeLoader: (() => Promise<EmulatorBridge>) | null = null
   private emulatorBridgePromise: Promise<EmulatorBridge> | null = null
 

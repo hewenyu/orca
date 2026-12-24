@@ -19,7 +19,6 @@ import {
 } from '../../../../../../shared/execution-host/execution-host'
 import { useTranslate } from '@/i18n/use-translate'
 import { getBrowserPaneSettingKeywords } from '../browser-pane-search'
-import { useIsCookieRefreshActive } from '../../../browser-pane/assemble-chrome/profile-routing/use-browser-cookie-refresh'
 
 type BrowserSessionCookiesSectionProps = {
   defaultProfile: BrowserSessionProfile | undefined
@@ -91,10 +90,7 @@ export function BrowserSessionCookiesSection({
       t
     )
   )
-  const activeProfileRefreshing = useIsCookieRefreshActive({
-    profileId: activeProfileId,
-    destinationRoute: importDestinationRoute
-  })
+  const activeProfileRefreshing = false
   return (
     <SearchableSetting
       id="browser-session-cookies"

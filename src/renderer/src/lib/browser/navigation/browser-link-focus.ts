@@ -1,4 +1,3 @@
-import { requestBrowserFocus } from '@/components/browser-pane/host-guest/input/browser-focus'
 import { useAppStore } from '@/store/index'
 import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
 import type { BrowserOpenResult } from './browser-link-destination'
@@ -22,5 +21,4 @@ export function focusOpenedBrowserLink(result: BrowserOpenResult): void {
   }
   state.consumeAddressBarFocusRequest(result.browserPageId)
   state.consumeAddressBarFocusRequest(result.browserWorkspaceId)
-  requestBrowserFocus({ pageId: result.browserPageId, target: 'webview' })
 }

@@ -11,11 +11,6 @@ import {
 } from '../../../../../shared/browser/site-settings/browser-site-permission'
 import { Label } from '../../ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
-import {
-  browserExternalAppPermissionLabel,
-  browserSitePermissionLabel,
-  browserSitePermissionSiteName
-} from '../../browser-pane/page-prompts/browser-site-permission-copy'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SETTINGS_GROUP_SCROLL_ROW_LIMIT } from '../section-layout/SettingsGroup'
 import { cn } from '@/lib/class-names'
@@ -27,23 +22,21 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { translateBrowserSessionProfileLabel } from '@/lib/browser/profiles/browser-session-profile-label'
 import { appStoreActions } from '@/store/actions'
 
-// Permissions in prompt order, then apps by scheme; apps can't be blocked, only asked again.
 function sitePermissionRows(
   entry: BrowserSitePermissionEntry,
-  t: Translate
+  _t: Translate
 ): { permission: BrowserSitePermissionKey; label: string; canBlock: boolean }[] {
   const permissions = BROWSER_SITE_PERMISSIONS.filter((permission) => entry.decisions[permission])
-  // One shared prefix, so key order is scheme order.
   const apps = Object.keys(entry.decisions).filter(isBrowserExternalAppPermission).sort()
   return [
     ...permissions.map((permission) => ({
       permission,
-      label: browserSitePermissionLabel(permission, t),
+      label: permission,
       canBlock: true
     })),
     ...apps.map((permission) => ({
       permission,
-      label: browserExternalAppPermissionLabel(browserExternalAppPermissionScheme(permission), t),
+      label: browserExternalAppPermissionScheme(permission),
       canBlock: false
     }))
   ]
@@ -220,7 +213,7 @@ export function BrowserSitePermissionsSetting(): React.JSX.Element {
           {entries.map((entry) => (
             <div key={entry.origin} className="rounded-md border border-border/70 px-3 py-1">
               <p className="truncate pt-2 text-sm font-medium" title={entry.origin}>
-                {browserSitePermissionSiteName(entry.origin, t)}
+                {entry.origin}
               </p>
               {sitePermissionRows(entry, t).map(({ permission, label, canBlock }) => (
                 <SitePermissionRow

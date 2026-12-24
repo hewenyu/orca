@@ -1,13 +1,19 @@
 // session.tabs rows for a workspace main owns: main's projection (its layout under the winning client
 // view), plus the live facts main holds (its pages) or the reporting window's view names.
 
-import type { RuntimeMobileSessionSnapshotTab } from '../../../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
+import type {
+  RuntimeMobileSessionBrowserTab,
+  RuntimeMobileSessionSnapshotTab
+} from '../../../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
 import type { RuntimeMobileSessionTabsSnapshot } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { isTerminalLeafId, makePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 import { isValidTerminalTabId } from '../../../../shared/workspace-layout/terminal-surfaces/terminal-tab-id'
 import type { WindowWorkspaceView } from '../../../../shared/workspace-layout/workspace-layout-reported-view'
 import { placeInMainGroups, withStrayIn } from './main-session-tab-group-placement'
-import type { BrowserTabLiveRowFields } from '../../../browser/guest-lifecycle/manager/browser-tab-live-row-fields'
+
+export type BrowserTabLiveRowFields = Partial<RuntimeMobileSessionBrowserTab> & {
+  certificateFailure?: RuntimeMobileSessionBrowserTab['certificateFailure'] | null
+}
 
 /** Main's projection of the rows (projectSessionTabs): the snapshot minus the runtime's stamps. */
 export type MainSessionTabRows = Omit<

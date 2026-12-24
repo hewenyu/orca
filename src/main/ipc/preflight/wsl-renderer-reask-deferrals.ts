@@ -1,5 +1,4 @@
 import { BrowserWindow } from 'electron'
-import { isHiddenHelperContents } from '../../browser/hidden-helper-window'
 import { hasMainWindowBeenShown } from '../../window/visibility/main-window-visibility'
 import {
   deferUntilWslDistroRunning,
@@ -105,11 +104,7 @@ function anyWindowVisible(): boolean {
   return (
     hasMainWindowBeenShown() &&
     BrowserWindow.getAllWindows().some(
-      (window) =>
-        !window.isDestroyed() &&
-        !isHiddenHelperContents(window.webContents) &&
-        window.isVisible() &&
-        !window.isMinimized()
+      (window) => !window.isDestroyed() && window.isVisible() && !window.isMinimized()
     )
   )
 }

@@ -47,15 +47,6 @@ import { MOBILE_WEB_BUNDLE_METHODS } from './mobile-delivery/mobile-web-bundle'
 import { ORCHESTRATION_METHODS } from './orchestration/orchestration'
 import { PAIRED_SERVER_ASKS_METHODS } from './paired-server-asks/paired-server-asks-methods'
 import { REFERENCE_METHODS } from './reference/reference'
-import { BROWSER_CORE_METHODS } from './browser/browser-core'
-import { BROWSER_IDENTITY_METHODS } from './browser/browser-identity-rpc'
-import { BROWSER_EXTRA_METHODS } from './browser/browser-extras'
-import { BROWSER_SCREENCAST_METHODS } from './browser/browser-screencast'
-import { BROWSER_GRAB_METHODS } from './browser/browser-grab'
-import { BROWSER_CLIENT_HOST_METHODS } from './browser/browser-client-host'
-import { DESKTOP_BROWSER_BRIDGE_RPC_METHODS } from './browser/desktop-browser-bridge'
-import { BROWSER_CLIENT_FILE_CHANNEL_METHODS } from './browser/browser-client-file-channel'
-import { BROWSER_NETWORK_TUNNEL_METHODS } from './browser/browser-network-tunnel'
 import { STATS_METHODS } from './host-management/stats'
 import { USAGE_ANALYTICS_METHODS } from './host-management/usage-analytics'
 import { ACCOUNT_METHODS } from './accounts/accounts'
@@ -160,15 +151,6 @@ const SERVICE_RPC_METHODS = [
   ...MOBILE_PROJECT_SECTIONS_METHODS,
   ...MOBILE_WEB_BUNDLE_METHODS,
   ...ORCHESTRATION_METHODS,
-  ...BROWSER_CORE_METHODS,
-  ...BROWSER_IDENTITY_METHODS,
-  ...BROWSER_SCREENCAST_METHODS,
-  ...BROWSER_GRAB_METHODS,
-  ...BROWSER_EXTRA_METHODS,
-  ...BROWSER_CLIENT_HOST_METHODS,
-  ...DESKTOP_BROWSER_BRIDGE_RPC_METHODS,
-  ...BROWSER_CLIENT_FILE_CHANNEL_METHODS,
-  ...BROWSER_NETWORK_TUNNEL_METHODS,
   ...STATS_METHODS,
   ...USAGE_ANALYTICS_METHODS,
   ...ACCOUNT_METHODS,

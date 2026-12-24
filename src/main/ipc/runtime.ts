@@ -249,16 +249,10 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
 
   replaceHandler('runtime:getTerminalDrivers', () => terminalFitHandlers.getTerminalDrivers())
 
-  replaceHandler('runtime:getBrowserDrivers', () =>
-    Array.from(runtime.getAllBrowserDrivers().entries()).map(([browserPageId, driver]) => ({
-      browserPageId,
-      driver
-    }))
-  )
+  replaceHandler('runtime:getBrowserDrivers', () => [])
 
-  replaceHandler('runtime:getBrowserRemoteViewerPages', () => runtime.getBrowserRemoteViewerPages())
+  replaceHandler('runtime:getBrowserRemoteViewerPages', () => [])
 
-  // In-memory renderer rows need a main-owned source for reload restoration.
   replaceHandler('runtime:getClientHostedBrowserRows', () => runtime.listClientHostedBrowserRows())
 
   // Restore desktop dimensions through the mobile display-mode path so subscribers receive resize events.
@@ -266,14 +260,7 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
     terminalFitHandlers.restoreTerminalFit(args)
   )
 
-  replaceHandler(
-    'runtime:reclaimBrowserForDesktop',
-    (_event, args: { browserPageId: string }): { reclaimed: boolean } => {
-      try {
-        return { reclaimed: runtime.reclaimBrowserForDesktop(args.browserPageId) }
-      } catch {
-        return { reclaimed: false }
-      }
-    }
-  )
+  replaceHandler('runtime:reclaimBrowserForDesktop', (): { reclaimed: boolean } => ({
+    reclaimed: false
+  }))
 }

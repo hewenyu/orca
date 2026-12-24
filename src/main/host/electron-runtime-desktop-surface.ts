@@ -18,7 +18,6 @@ import {
   openNotificationClickRoute,
   resolveOwnerNoticeClickTarget
 } from '../ipc/notifications/notification-click-route'
-import { screencastHostDisplay } from '../browser/cdp/screencast/browser-screencast-host-scale'
 import { routeBotOpenInMain } from '../window/ownership/bot-open-routing'
 
 function openOnClick(notification: Notification, target: OwnerNoticeClickTarget): void {
@@ -74,7 +73,6 @@ export const electronRuntimeDesktopSurface: RuntimeDesktopSurface = {
     }
   },
   ...electronRendererWindows,
-  ...screencastHostDisplay,
   holdDisplayAwake: () => holdPowerSaveBlocker('prevent-display-sleep'),
   readScreenState: () => {
     // The shortest display-sleep setting is a minute, so a shorter idle can't mean a sleeping display.

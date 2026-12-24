@@ -1,14 +1,6 @@
 import { clientOnboardingUI } from './client-onboarding-ui'
-import type { RuntimeBrowserClientPage } from '../browser/client-pages/runtime-browser-client-page'
 import { TEAMMATE_HOMES_SESSION_PARTITION } from '../../../shared/workspace-session/teammate-homes-session-partition'
-import { toWireWorkspaceId } from '../session-tabs/person/person-workspace-target'
 import { OrcaRuntimeWithStateFields } from '../construction/runtime-construction'
-import {
-  persistClientHostedBrowserPages,
-  rehydrateClientHostedBrowserPages
-} from '../browser/client-pages/client-hosted-browser-page-persistence'
-import { getRuntimeBrowserPageRegistry } from '../browser/client-pages/runtime-browser-page-registry'
-import { splitWorktreeIdForFilesystem } from '../../../shared/worktree/id'
 import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
 
 import {
@@ -99,71 +91,9 @@ export abstract class OrcaRuntimeWithPtyForegroundProcessReads extends OrcaRunti
     return this.messageWaiters.map
   }
 
-  /** Rehydrate before attach; fleet restarts can kill client guests too, leaving only persisted page records.
-   * Startup owns ordering and I/O so runtime construction stays free of persistence reads. */
-  rehydrateClientHostedBrowserPages(): void {
-    if (!this.store?.getWorkspaceSession) {
-      return
-    }
-    try {
-      const registry = getRuntimeBrowserPageRegistry(this)
-      const liveRepoIds = new Set((this.store.getRepos?.() ?? []).map((repo) => repo.id))
-      rehydrateClientHostedBrowserPages(registry, {
-        listWorkspaceSessions: () => this.listWorkspaceSessionPartitions(),
-        // Match hydration's repo discriminant: stale sessions for removed repos must not resurrect tabs.
-        isKnownWorktree: (worktreeId) => {
-          const ownerRepoId = splitWorktreeIdForFilesystem(worktreeId)?.repoId
-          return !ownerRepoId || liveRepoIds.has(ownerRepoId)
-        }
-      })
-      for (const page of registry.everyPage()) {
-        this.persistedClientHostedBrowserWorktreeIds.add(page.workspaceId)
-      }
-    } catch (error) {
-      console.warn('[browser-host-lease] client page rehydration failed:', error)
-    }
-  }
+  rehydrateClientHostedBrowserPages(): void {}
 
-  /** Skip session reads for workspaces without client pages on this hot terminal/editor-change seam.
-   *  A Home saves its teammates' own workspaces' pages too, each in their partition. */
-  protected persistClientHostedBrowserPagesForWorktree(worktreeId: string): void {
-    const registry = getRuntimeBrowserPageRegistry(this)
-    const lists = new Set([worktreeId])
-    for (const id of [
-      ...this.persistedClientHostedBrowserWorktreeIds,
-      ...registry.everyPage().map((page) => page.workspaceId)
-    ]) {
-      if (toWireWorkspaceId(id) === worktreeId) {
-        lists.add(id)
-      }
-    }
-    for (const list of lists) {
-      this.persistClientHostedBrowserPagesOfList(list, registry.pagesOf(list))
-    }
-  }
-
-  private persistClientHostedBrowserPagesOfList(
-    list: string,
-    pages: readonly RuntimeBrowserClientPage[]
-  ): void {
-    const hasPages = pages.length > 0
-    if (!hasPages && !this.persistedClientHostedBrowserWorktreeIds.has(list)) {
-      return
-    }
-    if (hasPages) {
-      this.persistedClientHostedBrowserWorktreeIds.add(list)
-    } else {
-      this.persistedClientHostedBrowserWorktreeIds.delete(list)
-    }
-    persistClientHostedBrowserPages(
-      {
-        getWorkspaceSession: (id) => this.getWorkspaceSessionForWorktree(id),
-        setWorkspaceSession: (id, session) => this.setWorkspaceSessionForWorktree(id, session)
-      },
-      pages,
-      list
-    )
-  }
+  protected persistClientHostedBrowserPagesForWorktree(_worktreeId: string): void {}
 
   protected listWorkspaceSessionPartitions(): WorkspaceSessionState[] {
     const hostIds = new Set<ExecutionHostId>([LOCAL_EXECUTION_HOST_ID])

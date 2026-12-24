@@ -1,9 +1,5 @@
 import { describePairedServerHosts } from '../../../../shared/remote-runtime/host-catalog/paired-server-hosts'
 import * as recipeVmAsleep from '../../../ephemeral-vm/recipe-vm-asleep'
-import {
-  pairedRuntimeBrowserClientHostId,
-  pairedRuntimeBrowserClientHostsPage
-} from '../../../browser/client-hosts/lifecycle/paired-runtime-browser-client-host-state'
 import { listEnvironments } from '../../../../shared/remote-runtime/host-store/runtime-environment-store'
 import { prepareRuntimeEnvironmentBrowserPlacement } from '../browser-hosting/runtime-environment-browser-placement'
 import {
@@ -237,8 +233,8 @@ export function createRuntimeEnvironmentMobileRelayHosts(
     serverStateForOpening: async (environmentId) =>
       await recipeVmServerState(userDataPath, environmentId),
     userDisconnects: runtimeEnvironmentManualDisconnectCount,
-    hostsBrowserPage: pairedRuntimeBrowserClientHostsPage,
-    browserHostClientId: pairedRuntimeBrowserClientHostId,
+    hostsBrowserPage: () => false,
+    browserHostClientId: () => null,
     prepareBrowserHost: (host, enabled) =>
       prepareRuntimeEnvironmentBrowserPlacement(userDataPath, {
         selector: host.environmentId,

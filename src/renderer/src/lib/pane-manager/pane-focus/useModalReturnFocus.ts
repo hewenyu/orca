@@ -3,11 +3,6 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useAppStore } from '../../../store/index'
 import { focusTerminalTabSurface } from '../../../components/terminal-pane/input/focus/focus-terminal-tab-surface'
 import {
-  ORCA_BROWSER_FOCUS_REQUEST_EVENT,
-  queueBrowserFocusRequest,
-  type BrowserFocusRequestDetail
-} from '../../../components/browser-pane/host-guest/input/browser-focus'
-import {
   resolveModalReturnFocusAction,
   type ModalReturnFocusSurface
 } from './modal-return-focus-action'
@@ -105,11 +100,6 @@ export function useModalReturnFocus(
     focusFirstMatchingSurface(['.xterm-helper-textarea', '.monaco-editor textarea'])
   }, [focusFirstMatchingSurface])
 
-  const requestBrowserFocus = useCallback((detail: BrowserFocusRequestDetail): void => {
-    queueBrowserFocusRequest(detail)
-    window.dispatchEvent(new CustomEvent(ORCA_BROWSER_FOCUS_REQUEST_EVENT, { detail }))
-  }, [])
-
   const captureReturnFocus = useCallback((): void => {
     const state = useAppStore.getState()
     const worktreeId = state.activeWorktreeId
@@ -169,7 +159,6 @@ export function useModalReturnFocus(
         cancelFrames()
       } else if (action.kind === 'browser') {
         cancelFrames()
-        requestBrowserFocus({ pageId: action.pageId, target: action.target })
       } else if (action.kind === 'terminal') {
         cancelFrames()
         focusTerminalTabSurface(action.tabId, action.leafId)
@@ -192,8 +181,7 @@ export function useModalReturnFocus(
     focusEditorSurface,
     focusFallbackSurface,
     focusSimulatorSurface,
-    preferCapturedElement,
-    requestBrowserFocus
+    preferCapturedElement
   ])
 
   // Skip restoration when close already moves focus, such as opening a file.

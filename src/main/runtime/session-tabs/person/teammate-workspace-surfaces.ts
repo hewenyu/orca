@@ -11,15 +11,13 @@ import type { WorkspaceSessionState } from '../../../../shared/workspace-session
 import type { RuntimeMobileSessionSnapshotTab } from '../../../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
 import { normalizeMobileSessionTabSelection } from '../layout/mobile-session-tab-selection'
 import { holderOfTabList, tabListOfPty } from './person-workspace-target'
-import { getRuntimeBrowserPageRegistry } from '../../browser/client-pages/runtime-browser-page-registry'
 
 type Stamped = Parameters<typeof tabListOfPty>[0]
 
-/** A list keeps only its own terminals and pages; a record not yet made stays where it is. */
 export function withOwnSurfacesOnly(
   snapshot: RuntimeMobileSessionTabsSnapshot,
   ptys: ReadonlyMap<string, Stamped>,
-  runtime: WeakKey
+  _runtime: WeakKey
 ): RuntimeMobileSessionTabsSnapshot {
   const elsewhere = (record: Stamped | undefined) =>
     record !== undefined && tabListOfPty(record) !== snapshot.worktree
@@ -27,11 +25,7 @@ export function withOwnSurfacesOnly(
     if (tab.type === 'terminal') {
       return Boolean(tab.ptyId && elsewhere(ptys.get(tab.ptyId)))
     }
-    const page =
-      tab.type === 'browser' && tab.browserPageId
-        ? getRuntimeBrowserPageRegistry(runtime).getPage(tab.browserPageId)
-        : undefined
-    return Boolean(page && page.workspaceId !== snapshot.worktree)
+    return false
   })
 }
 

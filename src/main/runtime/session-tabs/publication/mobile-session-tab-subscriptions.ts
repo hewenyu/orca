@@ -7,7 +7,6 @@ import type { RuntimeMobileSessionTabsResult } from '../../../../shared/remote-r
 import { HEADLESS_RUNTIME_WINDOW_ID } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { RuntimeWorkspaceFileTargets } from '../../workspaces/workspace-file-session-targets'
 import type { SessionTabListName } from '../../client/navigation/client-session-tab-selection'
-import { tabListOfPty } from '../person/person-workspace-target'
 import { CHAT_PANE_ADDRESS_PREFIX } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 export abstract class RuntimeMobileSessionTabSubscriptions extends RuntimeWorkspaceFileTargets {
   onMobileSessionTabsChanged(
@@ -36,7 +35,6 @@ export abstract class RuntimeMobileSessionTabSubscriptions extends RuntimeWorksp
       // Flush before removal so this listener receives the latest settled state.
       this.mobileSessionTabsNotifyCoalescer.flushAll()
       const removed = this.mobileSessionTabListeners.delete(subscription)
-      this.clientHostedPageReconciliation.forgetObservation(clientNavigationId, subscription)
       if (removed) {
         this.releaseAgentSenderHistoryIfUnobserved()
       }
@@ -65,40 +63,18 @@ export abstract class RuntimeMobileSessionTabSubscriptions extends RuntimeWorksp
       return
     }
     subscription.listener(frame, sequence, delivery)
-    if (
-      subscription.observation === 'caller' ||
-      !this.mobileSessionTabListeners.has(subscription)
-    ) {
-      return
-    }
-    this.clientHostedPageReconciliation.observe(
-      [frame],
-      subscription.clientNavigationId,
-      subscription
-    )
   }
 
   observeClientHostedPageSnapshots(
-    frames: readonly RuntimeMobileSessionTabsResult[],
-    clientNavigationId?: string,
-    observer?: ClientHostedPageObservation
-  ): void {
-    // A device read its own workspace as the Home; its pages are observed where the host keeps them.
-    const kept = frames.map((frame) => {
-      const list = this.sessionTabListOf(clientNavigationId, frame.worktree)
-      return list === 'host'
-        ? frame
-        : { ...frame, worktree: tabListOfPty({ worktreeId: frame.worktree, holder: list }) }
-    })
-    this.clientHostedPageReconciliation.observe(kept, clientNavigationId, observer)
-  }
+    _frames: readonly RuntimeMobileSessionTabsResult[],
+    _clientNavigationId?: string,
+    _observer?: ClientHostedPageObservation
+  ): void {}
 
   forgetClientHostedPageObservation(
-    clientNavigationId: string | undefined,
-    observer: ClientHostedPageObservation
-  ): void {
-    this.clientHostedPageReconciliation.forgetObservation(clientNavigationId, observer)
-  }
+    _clientNavigationId: string | undefined,
+    _observer: ClientHostedPageObservation
+  ): void {}
 
   /** Listeners of one workspace's tab list: a device's own list (`tabOwnerOf`), or the list a watcher
    *  named. A frame of the host's list never reaches a teammate's device whose own list is there. */
@@ -170,7 +146,6 @@ export abstract class RuntimeMobileSessionTabSubscriptions extends RuntimeWorksp
 
   forgetClientNavigationState(clientNavigationId: string): void {
     this.clientSessionTabSelections.forgetClient(clientNavigationId)
-    this.clientHostedPageReconciliation.forgetClient(clientNavigationId)
   }
 
   getMobileSessionTabsContentRevision(

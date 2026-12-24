@@ -10,7 +10,6 @@ import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { connectInFlight } from './ssh-connect-attempt-registry'
 import { registerPlainSshTerminalHandlers } from './plain-ssh-terminal-handlers'
 import { connectionManager } from './ssh-ipc-context'
-import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { registerLegacyRelayBridgeIpc } from '../../ssh/legacy-relay/bridge/legacy-relay-bridge-ipc'
 import { installLegacyRelayBridgeApplication } from '../../ssh/legacy-relay/bridge/legacy-relay-bridge-application'
 import {
@@ -84,17 +83,7 @@ export async function registerSshHandlers(
   // COMPAT(legacy-relay-bridge): terminals an older Orca's relay still runs.
   registerLegacyRelayBridgeIpc({ runtime: () => runtime ?? null })
 
-  const result = await started
-  if (runtime) {
-    const { installDesktopBrowserBridge } = await import('../browser/desktop-browser-bridge-wiring')
-    installDesktopBrowserBridge({
-      userDataPath: getAppEnvironment().getPath('userData'),
-      runtime,
-      getMainWindow: getCurrentMainWindow,
-      getConnectionManager: () => connectionManager
-    })
-  }
-  return result
+  return await started
 }
 
 export function getSshConnectionStore(): SshConnectionStore | null {

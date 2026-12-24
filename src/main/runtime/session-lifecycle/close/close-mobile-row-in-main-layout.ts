@@ -1,5 +1,3 @@
-// In main-owned layouts, phone row closes use main's pane/tab close with or without a window.
-import { browserPopupPageWebContentsId } from '../../../browser/guest-lifecycle/popups/browser-popup-page-id'
 import { OrcaRuntimeWithRefuseUnattributedMobileSessionTabClose } from './refuse-unattributed-mobile-session-tab-close'
 import type {
   RuntimeMobileSessionBrowserTab,
@@ -9,12 +7,7 @@ import type {
   RuntimeMobileSessionTabsSnapshot,
   RuntimeSessionTabCloseReason
 } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
-import { getRuntimeBrowserPageRegistry } from '../../browser/client-pages/runtime-browser-page-registry'
-import {
-  runtimeBrowserCommandsFactoryIsAvailable,
-  tryCloseRuntimeBrowserEngineTab
-} from '../../browser/installation/runtime-browser-commands-factory'
-import { toWireWorkspaceId, windowOwns } from '../../session-tabs/person/person-workspace-target'
+import { windowOwns } from '../../session-tabs/person/person-workspace-target'
 import { startedMainTerminalSurfaces } from '../../terminal/surface/main-terminal-surfaces'
 import {
   closeInMainLayout,
@@ -97,38 +90,14 @@ export abstract class OrcaRuntimeWithCloseMobileRowInMainLayout extends OrcaRunt
     )
   }
 
-  /** Close a browser row in a mobile session snapshot; returns false if refused for non-user lifecycle echoes. */
   protected async closeMobileBrowserSessionTab(
     worktreeId: string,
-    snapshot: RuntimeMobileSessionTabsSnapshot,
+    _snapshot: RuntimeMobileSessionTabsSnapshot,
     tab: RuntimeMobileSessionBrowserTab,
     options: { force?: boolean; reason?: RuntimeSessionTabCloseReason },
-    closeClientPage: (params: { worktree: string; page: string }) => Promise<unknown>
+    _closeClientPage: (params: { worktree: string; page: string }) => Promise<unknown>
   ): Promise<boolean> {
     const pageId = tab.browserPageId
-    const clientPage = pageId ? getRuntimeBrowserPageRegistry(this).getPage(pageId) : undefined
-    if (clientPage) {
-      await closeClientPage({
-        worktree: `id:${toWireWorkspaceId(clientPage.workspaceId)}`,
-        page: clientPage.browserPageId
-      })
-      return true
-    }
-    if (await tryCloseRuntimeBrowserEngineTab(this, worktreeId, pageId)) {
-      return true
-    }
-    if (pageId && browserPopupPageWebContentsId(pageId) !== null) {
-      if (this.agentBrowserBridge?.getRegisteredTabs(worktreeId).has(pageId)) {
-        await this.agentBrowserBridge.closePopupPage?.(pageId).catch(() => {})
-      }
-      this.retireRuntimeOwnedBrowserSessionTab(worktreeId, pageId)
-      return true
-    }
-    if (this.isOffscreenMobileSessionBrowserTab(snapshot, tab)) {
-      await this.offscreenBrowserBackend!.closeTab(pageId!).catch(() => {})
-      this.retireRuntimeOwnedBrowserSessionTab(worktreeId, pageId!)
-      return true
-    }
     if (!windowOwns(worktreeId) || !this.notifier?.closeSessionTab) {
       if (options.reason !== undefined && options.reason !== 'user') {
         return false
@@ -149,16 +118,12 @@ export abstract class OrcaRuntimeWithCloseMobileRowInMainLayout extends OrcaRunt
     return true
   }
 
-  /** Close a persisted headless browser tab or page when no browser backend runs; preserves pin guard unless forced. */
   protected async closeHeadlessBrowserRow(
     worktreeId: string,
     tabId: string,
     force: boolean | undefined,
     preferPage = false
   ): Promise<boolean> {
-    if (runtimeBrowserCommandsFactoryIsAvailable() || this.offscreenBrowserBackend) {
-      return false
-    }
     const session = this.getWorkspaceSessionForWorktree(worktreeId)
     const unifiedTabs = session?.unifiedTabs?.[worktreeId] ?? []
     const browserTabs = session?.browserTabsByWorktree?.[worktreeId] ?? []
@@ -213,13 +178,6 @@ export abstract class OrcaRuntimeWithCloseMobileRowInMainLayout extends OrcaRunt
     ) {
       return false
     }
-    if (browserTab) {
-      this.serveBrowserTabs.dropSavedPages(
-        worktreeId,
-        browserTab.id,
-        singlePage ? tabId : undefined
-      )
-    }
     const retiredPageIds = singlePage
       ? [tabId]
       : [
@@ -232,7 +190,6 @@ export abstract class OrcaRuntimeWithCloseMobileRowInMainLayout extends OrcaRunt
     for (const retiredPageId of retiredPageIds) {
       this.retireRuntimeOwnedBrowserSessionTab(worktreeId, retiredPageId, { skipSavedClose: true })
     }
-    await this.serveBrowserTabs.closesSettled()
     return true
   }
 

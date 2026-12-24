@@ -7,10 +7,6 @@ import type {
 } from '../runtime/construction/runtime-desktop-surface'
 import { rendererPublicationThrottle } from '../window/visibility/renderer-publication-throttle'
 import { appWindowByKey, isAppWindowRendererCrashed } from '../window/app-window-registry'
-import {
-  isBrowserWindowReady,
-  whenBrowserWindowReady
-} from '../browser/guest-lifecycle/browser-main-window-readiness'
 
 function liveRenderer(windowId: number): Electron.WebContents | null {
   const window = BrowserWindow.fromId(windowId)
@@ -75,6 +71,6 @@ export const electronRendererWindows: Pick<
       ? entry.window.id
       : null
   },
-  isBrowserTabsReady: (windowId) => isBrowserWindowReady(windowId),
-  whenBrowserTabsReady: (windowId, timeoutMs) => whenBrowserWindowReady(windowId, timeoutMs)
+  isBrowserTabsReady: () => false,
+  whenBrowserTabsReady: () => Promise.resolve(false)
 }

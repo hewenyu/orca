@@ -46,13 +46,10 @@ export const TERMINAL_EMULATION_ROOT_SUFFIXES = [
   '/src/main/daemon/emulation/headless-emulator-entry.ts'
 ] as const
 
-// Desktop IPC and commands that statically use the hub, outside the browser directory.
 export const DESKTOP_BROWSER_MODULE_PATHS = [
-  '/src/main/browser-passwords/',
-  '/src/main/runtime/browser/',
-  '/src/main/ipc/browser/',
   '/src/main/ipc/runtime-environments/browser-hosting/',
-  '/src/main/ipc/doc-preview-grant-ipc.ts'
+  '/src/main/ipc/doc-preview-grant-ipc.ts',
+  '/src/main/document-preview/'
 ] as const
 
 export const WSL_STARTUP_ROOT_SUFFIXES = [
@@ -74,7 +71,6 @@ export const DESKTOP_BOOT_ROOT_SUFFIXES = [
   '/src/main/startup/main-window/main-window-controller.ts',
   '/src/main/startup/main-window/main-window-core-services.ts',
   '/src/main/core-desktop/desktop-core-shutdown.ts',
-  '/src/main/ipc/browser/desktop-browser-bridge-reconcile.ts',
   '/src/main/runtime/rpc/methods/plugins/plugin-list-rpc.ts'
 ] as const
 
@@ -127,12 +123,6 @@ export const DESKTOP_DEFERRED_STARTUP_ROOT_SUFFIXES = [
   '/src/main/runtime/repositories/runtime-repository-fork-backfill.ts',
   '/src/main/runtime/agent-session/lifecycle/pr-watch-workspace-sources.ts',
   '/src/main/runtime/rpc/methods/host-management/managed-runtime-install.ts',
-  // Initial renderer requests, including the empty workspace.
-  '/src/main/ipc/browser/desktop-browser-bridge-wiring.ts',
-  // Shared with Windows move recovery before there is a browser client host.
-  '/src/main/browser/client-hosts/leases/paired-runtime-browser-authority-identity.ts',
-  // Plugin guests and filesystem downloads share these helpers with the on-demand browser.
-  '/src/main/browser/guest-lifecycle/input/shortcuts/browser-guest-shortcut-forwarding.ts',
   '/src/main/window/editing/editable-context-menu.ts',
   '/src/main/ipc/filesystem/downloads/filesystem-download-promotion.ts',
   '/src/main/ipc/mobile.ts',

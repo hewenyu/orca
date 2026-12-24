@@ -2,8 +2,6 @@ import { placeUnshownLiveTerminalsBestEffort } from '../../runtime/terminal/adop
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import { registerHeadlessPtyRuntime } from '../../ipc/pty/register-headless-runtime'
 import { publishHeadlessRuntimeGraph } from '../../runtime/session-graph/headless-runtime-graph'
-import { loadBrowserHub } from '../../browser/hub/browser-hub-loader'
-import { setAgentBrowserUseEnabledResolver } from '../../browser/browser-team-policy'
 import { setGiteaApiBaseUrlResolver } from '../../gitea/auth-config'
 import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 import { startMainProcessRelayService } from '../cloud-startup/main-process-relay-startup'
@@ -24,10 +22,7 @@ import { logStartupMilestone } from '../diagnostics/startup-diagnostics'
 import { setupHeadlessServeAutoUpdater } from '../../updater/lifecycle/main-window-updater'
 import { preserveStateBeforeUpdateRestart } from '../../core-desktop/update-restart-preservation'
 import { scheduleAgentLaunchRecordWarmup } from '../agent-accounts/agent-launch-record-warmup'
-import { emitServeBrowserIdentityActionLine } from '../../server/serve-stdout-boundary'
-import { getBrowserIdentityModeStatus } from '../../browser/identity/mode/browser-identity-mode-store'
 import { chatJournalHostServing } from './chat-journal-startup'
-import { e2eHeadlessServeWithoutBrowser } from '../serve-launch/e2e-headless-serve-without-browser'
 import { settleDesktopActivation } from './runtime-launch-activation'
 import { setRepoRemoteClientNotifier } from '../../ipc/repos/repos-changed-notification'
 import { startLazyFolderRepoGitUpgradeWatch } from '../../ipc/worktrees/listing/lazy-folder-repo-git-upgrade'
@@ -39,10 +34,6 @@ export async function launchServeMode(
   runtimeRpc: OrcaRuntimeRpcServer,
   serveOptions: ServeOptions
 ): Promise<void> {
-  // Headless serve has no first paint to prioritize; apply persisted proxy before relay/CLI/RPC fetchers.
-  setAgentBrowserUseEnabledResolver(
-    () => state.store?.getSettings().agentBrowserUseEnabled !== false
-  )
   setGiteaApiBaseUrlResolver(() => state.store?.getSettings().giteaApiBaseUrl)
   await state.initialProxyApplicationReady
   if (PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
@@ -74,20 +65,6 @@ export async function launchServeMode(
 
   await placeUnshownLiveTerminalsBestEffort(runtime)
 
-  // Headless hosts need display-backed offscreen WebContents; advertise browser capability only when usable.
-  if (state.headlessBrowserDisplayAvailable && !e2eHeadlessServeWithoutBrowser()) {
-    const { OffscreenBrowserBackend, browserManager, memorySaverIdleMs } = await loadBrowserHub()
-    runtime.setOffscreenBrowserBackend(
-      new OffscreenBrowserBackend(browserManager, {
-        getAgentBrowserBridge: () => state.agentBrowserBridge,
-        onPageNavigated: (page) => runtime.serveBrowserPageNavigated(page),
-        isPageSaved: (page) => runtime.serveBrowserTabs.isSaved(page),
-        idleFreeMs: () => memorySaverIdleMs(state.store?.getSettings())
-      })
-    )
-    // Tabs saved under a profile an older build deleted would otherwise stay listed but never load.
-    void runtime.browserCloseServerPagesOfMissingProfiles()
-  }
   publishHeadlessRuntimeGraph(runtime)
   // Register SSH before binding RPC so the first paired client sees targets.
   await registerHeadlessServeSshHandlers(state.store!, runtime)
@@ -119,7 +96,6 @@ export async function launchServeMode(
   startLazyFolderRepoGitUpgradeWatch(state.store!, null)
   // Arm history-removal GC without a window so interrupted serve deletions do not leak until desktop launch.
   void scheduleAllPendingHistoryTreeRemovals()
-  emitServeBrowserIdentityActionLine(getBrowserIdentityModeStatus())
   await printServeReady(serveOptions)
   chatJournalHostServing()
   const store = state.store!

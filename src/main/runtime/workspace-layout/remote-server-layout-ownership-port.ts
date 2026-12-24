@@ -31,7 +31,6 @@ import {
 } from '../../../shared/workspace-layout/editor-tabs/workspace-layout-editor-tab-file'
 import { serverTabIdOf } from '../../../shared/workspace-layout/published-layout/server-layout-ids'
 import type { PureClientDesktopOverlay } from '../../../shared/workspace-session/pure-client-desktop-overlay'
-import { peekBrowserClientHostId } from '../../browser/client-hosts/lifecycle/browser-client-host-id'
 import type { WorkspaceTabOverviewEntry } from '../window-ownership/window-hidden-tabs-overview'
 import type { GroupLayoutCommand } from '../window-ownership/window-group-commit'
 import { tagUpstreamReplyFrameSeq } from '../terminal/surface/workspace-layout-stream-hydration'
@@ -184,7 +183,7 @@ export function readRemoteWorkspaceTabOverview(
   ws: WorkspaceIdentity,
   session: RemoteServerUpstreamSession | undefined,
   readOverlay: (environmentId: string) => PureClientDesktopOverlay | null,
-  ownHostClientId: string | null = peekBrowserClientHostId()
+  ownHostClientId: string | null = null
 ): WorkspaceTabOverviewEntry[] {
   return session
     ? buildRemoteWorkspaceTabOverview(

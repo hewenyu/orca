@@ -9,8 +9,6 @@ import {
 import type { HostWorktreeTarget } from '../../../../shared/worktree/host-qualified-identity'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { getRuntimeBrowserPageRegistry } from '../../browser/client-pages/runtime-browser-page-registry'
-import { deleteRemovedOwnerBrowserProfile } from '../../browser-host/profiles/managed-browser-profile-removal'
 import { listFailedAgentLaunchWorktreeIds } from '../../../agent-launch/agent-launch-pane-attachment'
 import {
   TerminalUpdateAdmission,
@@ -133,26 +131,18 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
     }
   }
 
-  /** Browser pages and failed-launch records of a removed project's workspaces on this host. */
   private releaseProjectHostSessions(repoId: string, knownWorktreeIds: readonly string[]): void {
-    // Why: page records carry no host, so a surviving same-id row's pages are indistinguishable.
     if (this.rowsRunHere().some((row) => row.id === repoId)) {
       return
     }
-    const pageOwners = [
-      ...getRuntimeBrowserPageRegistry(this)
-        .everyPage()
-        .map((page) => page.workspaceId),
-      ...listFailedAgentLaunchWorktreeIds(),
-      ...(this.agentBrowserBridge?.tabWorktreeIds?.() ?? []).map((id) => id ?? '')
-    ]
     const worktreeIds = new Set(
-      [...knownWorktreeIds, ...pageOwners].filter((id) => getRepoIdFromWorktreeId(id) === repoId)
+      [...knownWorktreeIds, ...listFailedAgentLaunchWorktreeIds()].filter(
+        (id) => getRepoIdFromWorktreeId(id) === repoId
+      )
     )
     for (const worktreeId of worktreeIds) {
       this.releaseRemovedWorktreeHostSessions(worktreeId, 'project-removal')
     }
-    deleteRemovedOwnerBrowserProfile({ kind: 'repo', id: repoId })
   }
 
   private async stopProjectPtys(

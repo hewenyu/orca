@@ -1,5 +1,4 @@
 import { focusOpenedBrowserLink } from './browser-link-focus'
-import { releaseBrowserPageMount } from '@/components/browser-pane/host-guest/retention/browser-page-mount-admission'
 import { createBrowserLinkHostMatcher } from './browser-link-owner'
 import { useAppStore } from '@/store/index'
 import { activateBrowserWorkspaceTab } from '../workspace/browser-workspace-tab-activation'
@@ -98,7 +97,6 @@ export async function openLocalBrowserLink(params: {
     }
   }
   let createdTabId: string | undefined
-  let createdPageId: string | undefined
   let retainCreatedTab = false
   let createRejected = false
   try {
@@ -131,7 +129,6 @@ export async function openLocalBrowserLink(params: {
       })
       createRejected = false
       createdTabId = created.id
-      createdPageId = created.activePageId ?? undefined
       if (hasPendingEntityTab(destination.worktreeId, created.id)) {
         await new Promise<void>((resolve) =>
           afterPendingEntityTabs(destination.worktreeId, created.id, resolve)
@@ -200,9 +197,6 @@ export async function openLocalBrowserLink(params: {
     signal?.removeEventListener('abort', reveal.dispose)
     reveal.dispose()
     if (createdTabId && !retainCreatedTab) {
-      if (createdPageId) {
-        releaseBrowserPageMount(createdPageId)
-      }
       useAppStore.getState().closeBrowserTab(createdTabId, { reason: 'cleanup' })
     }
   }

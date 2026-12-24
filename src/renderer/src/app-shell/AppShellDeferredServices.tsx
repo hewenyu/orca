@@ -4,14 +4,12 @@ import { useOsc52ClipboardDefaultOnNotice } from '../components/terminal-pane/cl
 import { useWindowsTerminalFontWeightNotice } from '../components/terminal-pane/appearance/windows-terminal-font-weight-notice'
 import { useTerminalAttentionDeprecationNotice } from '../components/terminal-pane/attention-deprecation/terminal-attention-deprecation-notice'
 import { useLegacyChatRenameMigration } from '../runtime/native-chat/naming/legacy-chat-rename-migration'
-import { useBrowserClientHostedDownloadNotices } from '../components/browser-pane/navigate/browser-client-hosted-download-notices'
 import { useBotFollowUpsChangeNotice } from '../components/bots/bot-follow-ups-change-notice'
 import { useCodexTerminalServerIsolationNotice } from '../components/terminal-pane/provider-notices/codex-server-isolation/codex-terminal-server-isolation-notice'
 import { useClaudeThemeSyncOffer } from '../components/terminal-pane/provider-notices/claude-theme-sync/claude-theme-sync-offer'
 import { usePerfNotices } from '../components/perf-notices/use-perf-notices'
 import { useVisibleHostedReviewRefresh } from '../store/slices/hosted-review/refresh/use-visible-hosted-review-refresh'
 import { useProfileStateSaveDelayNotice } from './storage/use-profile-state-save-delay-notice'
-import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 /** Notices and store-reconciling services that tolerate mounting a chunk load after first paint. */
 export default function AppShellDeferredServices(): null {
@@ -25,7 +23,6 @@ export default function AppShellDeferredServices(): null {
   useOsc52ClipboardDefaultOnNotice(persistedUIReady)
   useWindowsTerminalFontWeightNotice(persistedUIReady)
   useTerminalAttentionDeprecationNotice(persistedUIReady)
-  useBrowserClientHostedDownloadNotices(PERSONAL_PHASE1_SURFACES.embeddedBrowser)
   useCodexTerminalServerIsolationNotice()
   useBotFollowUpsChangeNotice()
   useClaudeThemeSyncOffer()

@@ -12,7 +12,6 @@ import type {
 import { paneKeyOf } from '../../../../shared/workspace-layout/workspace-layout-model'
 import { withClosedTabPtyCleanup } from '../../terminal/recovery/layout-command-pane-starts'
 import type { WorkspaceLayoutReads } from '../../terminal/surface/workspace-layout-stream'
-import { findSavedBrowserPage } from '../../browser/headless/serve-browser-tab-layout'
 import { ClosedTabReopenStack } from './closed-tab-reopen-stack'
 import { splitWorktreeIdForFilesystem } from '../../../../shared/worktree/id'
 import { rebasePathInsideRoot } from '../../../../shared/file-access/cross-platform-path'
@@ -171,29 +170,8 @@ export abstract class OrcaRuntimeWithClosedTabReopen extends OrcaRuntimeWithRela
         })
         return created.tab.parentTabId
       },
-      createBrowser: async (worktreeId, page) => {
-        const { browserPageId } = await this.browserTabCreate(
-          {
-            url: page.url,
-            worktree: `id:${worktreeId}`,
-            // Closed tabs saved with no profile belong to built-in 'default', not a newer default pick.
-            profileId: page.profileId ?? 'default',
-            ...(page.groupId ? { targetGroupId: page.groupId } : {}),
-            activate: true,
-            ...(navigation ? { navigation } : {})
-          },
-          caller
-        )
-        const session = this.getWorkspaceSessionForWorktree(worktreeId)
-        // A window's tab lists the page in its record before the page's own saved row is written.
-        return (
-          (session && findSavedBrowserPage(session, worktreeId, browserPageId)?.tabId) ??
-          [
-            ...(mainLayout(worktreeId)?.browserTabs ?? []),
-            ...(session?.browserTabsByWorktree?.[worktreeId] ?? [])
-          ].find((tab) => tab.pageIds?.includes(browserPageId))?.id ??
-          browserPageId
-        )
+      createBrowser: async () => {
+        throw new Error('embedded_browser_disabled')
       },
       showToCaller: async (worktreeId, tabId) => {
         if (!caller.pairedDeviceId) {

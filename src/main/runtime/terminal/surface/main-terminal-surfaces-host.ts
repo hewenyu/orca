@@ -8,9 +8,11 @@ import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import type { WorkspaceLayoutReads } from './workspace-layout-stream'
 import type { BoundTerminal } from './terminal-surface-index'
 import type { WorkspaceViewReport } from '../../view-facts/workspace-view-reports'
-import type { BrowserTabLiveRowFields } from '../../../browser/guest-lifecycle/manager/browser-tab-live-row-fields'
 import type { RuntimeMobileSessionBrowserTab } from '../../../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
-import type { MainSessionTabRows } from '../../session-tabs/layout/main-session-tab-rows'
+import type {
+  BrowserTabLiveRowFields,
+  MainSessionTabRows
+} from '../../session-tabs/layout/main-session-tab-rows'
 
 export type MainTerminalSurfacesHost = {
   store: () =>

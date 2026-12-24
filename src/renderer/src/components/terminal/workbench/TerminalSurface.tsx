@@ -1,7 +1,6 @@
 import { Suspense, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import EditorAutosaveController from '../../editor/autosave/EditorAutosaveController'
-import { useAnyBrowserGuestNeedsPaint } from '../../browser-pane/host-guest/retention/browser-guest-paint-retention'
 import { TerminalTitlebarTabs } from './TerminalTitlebarTabs'
 import { TerminalSplitWorkspaceSurfaces } from './TerminalSplitWorkspaceSurfaces'
 import { TerminalWorkspaceDialogs } from './TerminalWorkspaceDialogs'
@@ -21,7 +20,6 @@ export function TerminalSurface({
   controller: TerminalController
 }): React.JSX.Element {
   const { renderedActiveWorktreeId } = controller
-  const retainBrowserGuestPaint = useAnyBrowserGuestNeedsPaint(!renderedActiveWorktreeId)
   const legacyLayoutFree =
     !controller.effectiveActiveLayout && !controller.anyMountedWorktreeHasLayout
   // Latch on the first layout-free active workspace: afterwards the legacy surface stays mounted
@@ -34,13 +32,8 @@ export function TerminalSurface({
   }
   return (
     <div
-      // The workbench already removes hidden content from flow; only keep this ancestor paintable.
       className={`relative flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden${
-        renderedActiveWorktreeId
-          ? ''
-          : retainBrowserGuestPaint
-            ? ' opacity-0 pointer-events-none'
-            : ' hidden'
+        renderedActiveWorktreeId ? '' : ' hidden'
       }`}
       data-rendered-active-worktree-id={renderedActiveWorktreeId ?? undefined}
     >

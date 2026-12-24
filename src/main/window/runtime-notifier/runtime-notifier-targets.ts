@@ -5,7 +5,6 @@ import {
   MAIN_WINDOW_KEY,
   type WorkspaceIdentity
 } from '../../../shared/window-ownership/window-claims'
-import { getLoadedBrowserHub } from '../../browser/hub/browser-hub-loader'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { appWindowByKey, fullAppWindows } from '../app-window-registry'
 import type { RuntimeTrackedWindowSet } from '../runtime-tracked-windows'
@@ -140,10 +139,7 @@ export function createRuntimeNotifierTargets(
     if (!runtime.windowOwnership.hasNonMainOwners()) {
       return sendToMain(channel, payload)
     }
-    const worktreeId = getLoadedBrowserHub()?.browserManager.getWorktreeIdForTab(browserPageId)
-    const ws = worktreeId
-      ? runtime.resolveWorkspaceIdentity(worktreeId)
-      : runtime.findWorkspaceForBrowserPage(browserPageId)
+    const ws = runtime.findWorkspaceForBrowserPage(browserPageId)
     return ws
       ? sendToWindow(
           resolveLiveWindow(runtime.windowOwnership.groups.ownerOfBrowserPage(ws, browserPageId)),

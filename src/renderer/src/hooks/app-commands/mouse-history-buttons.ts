@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { BROWSER_ANNOTATE_SURFACE_ATTRIBUTE } from '@/components/browser-pane/annotate/palette/annotate-esc-ownership'
 import { canNavigateWorktreeHistory } from '@/app-shell/chrome/titlebar-worktree-history-controls'
 import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 import { runBuiltInOrReplacement } from '@/lib/plugins/commands/plugin-command-replacements'
@@ -12,8 +11,7 @@ const BROWSER_PAGE_SURFACE_SELECTOR = [
   'webview',
   '[data-browser-page-viewport-id]',
   '[data-browser-page-mouse-history]',
-  '[data-browser-page-scroller]',
-  `[${BROWSER_ANNOTATE_SURFACE_ATTRIBUTE}]`
+  '[data-browser-page-scroller]'
 ].join(', ')
 
 export function mouseHistoryDirectionForButton(button: number): MouseHistoryDirection | null {

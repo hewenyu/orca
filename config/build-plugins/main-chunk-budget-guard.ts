@@ -1,9 +1,6 @@
 import type { Plugin, Rollup } from 'vite'
 import { assertIntegrationsChunkIsolated } from './main-chunk-integrations-guard'
-import {
-  assertBrowserHubInLazyBrowserChunk,
-  assertBrowserHubOutOfPreWhenReady
-} from './main-chunk-browser-startup-guard'
+import { assertBrowserHubOutOfPreWhenReady } from './main-chunk-browser-startup-guard'
 import { assertIsolatedLazyChunks } from './main-chunk-lazy-root-guard'
 import {
   assertDeferredPluginAndBackendReadyIsolation,
@@ -84,8 +81,7 @@ const LIGHTWEIGHT_WORKER_CLOSURE_BUDGETS: Readonly<
   'worker-thread-child-process-entry': 128 * 1024,
   'workspace-space-scan-worker-entry': 264 * 1024,
   'worktree-stat-worker-entry': 256 * 1024,
-  'port-scan-command-worker-entry': 256 * 1024,
-  'cdp-screenshot-stitch-worker-entry': 256 * 1024
+  'port-scan-command-worker-entry': 256 * 1024
 }
 
 const WATCHDOG_WORKER_CLOSURE_BUDGETS: Readonly<
@@ -222,7 +218,6 @@ export function createMainChunkBudgetGuardPlugin(): Plugin {
       )
       assertIsolatedLazyChunks(allMainChunks, byFileName)
       assertIntegrationsChunkIsolated(allMainChunks, byFileName)
-      assertBrowserHubInLazyBrowserChunk(byFileName)
 
       const backendEntry = entryByName.get('backend-entry')
       if (backendEntry) {

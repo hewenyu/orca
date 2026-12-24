@@ -25,11 +25,7 @@ import { resolveZoomShortcutDirection } from '../../../../../shared/keybindings/
 import { dispatchZoomLevelChanged } from '@/app-shell/chrome/zoom-events'
 
 import { useAppStore } from '../../../store/index'
-import {
-  focusedBrowserPageId,
-  resolveZoomTarget
-} from '../../../app-shell/chrome/resolve-zoom-target'
-import { dispatchBrowserPageZoom } from '@/components/browser-pane/host-guest/viewport/browser-page-zoom'
+import { resolveZoomTarget } from '../../../app-shell/chrome/resolve-zoom-target'
 import {
   requestFrontDialogViewerZoom,
   requestViewerZoom
@@ -52,14 +48,7 @@ export function registerZoomIpcBridge(unsubs: (() => void)[]): void {
         )
         return
       }
-      if (target === 'terminal') {
-        return
-      }
-      if (target === 'browser') {
-        const browserPageId = focusedBrowserPageId(document.activeElement)
-        if (browserPageId) {
-          dispatchBrowserPageZoom({ browserPageId, direction })
-        }
+      if (target === 'terminal' || target === 'browser') {
         return
       }
       if (target === 'editor') {

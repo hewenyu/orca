@@ -1,11 +1,11 @@
 import { createServer, type Server, type Socket } from 'node:net'
-import { BROWSER_NETWORK_TUNNEL_MAX_STREAMS } from '../../browser/network/tunnels/browser-network-tunnel-stream-state'
-import { reserveBrowserTunnelOrcaListenerPort } from '../../browser/network/tunnels/browser-network-tunnel-destination-policy'
-import { pipeUpstreamToClient } from '../../browser/network/tunnels/remote-browser-socks-upstream'
+import { BROWSER_NETWORK_TUNNEL_MAX_STREAMS } from '../../network/tunnels/browser-network-tunnel-stream-state'
+import { reserveBrowserTunnelOrcaListenerPort } from '../../network/tunnels/browser-network-tunnel-destination-policy'
+import { pipeUpstreamToClient } from '../../network/tunnels/remote-browser-socks-upstream'
 import {
   createSocksClientAdmission,
   holdSocksClientOwnerLookup
-} from '../../browser/network/tunnels/remote-browser-socks-client-owner'
+} from '../../network/tunnels/remote-browser-socks-client-owner'
 import { listenForPortForward } from '../../ssh/port-forwarding/ssh2-port-forward-provider'
 import type {
   PortForwardStartOptions,

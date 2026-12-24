@@ -12,7 +12,6 @@ import * as surfaceWorkspaceLookup from '../../window-ownership/runtime-surface-
 import type { OrcaRuntimeWithTouchMobileSessionTabsForWorktree as TouchMobileSessionTabsForWorktreeMethods } from '../../session-tabs/restoration/mobile-session-membership'
 import { OrcaRuntimeWithSyncWindowGraph } from '../../session-graph/session-window-graph'
 import {
-  collectRuntimeBrowserPageIds,
   emptyMobileSessionTabsSnapshot,
   mainTerminalSurfaces,
   startedMainTerminalSurfaces
@@ -21,7 +20,10 @@ import { createMainRowExternalChangeReader } from './main-owned-session-rows'
 import { RetainedSourcePartitionExclusionCache } from '../../../persistence/migrating-orcad-catalog/retained-source/orcad-retained-source-session'
 import type { MainTerminalSurfacesHost } from './main-terminal-surfaces-host'
 import type { WorkspaceLayoutReads } from './workspace-layout-stream'
-import type { MainSessionTabRows } from '../../session-tabs/layout/main-session-tab-rows'
+import type {
+  BrowserTabLiveRowFields,
+  MainSessionTabRows
+} from '../../session-tabs/layout/main-session-tab-rows'
 import {
   HEADLESS_RUNTIME_WINDOW_ID,
   type RuntimeMobileSessionTabsSnapshot,
@@ -31,9 +33,6 @@ import {
 import type { PaneStartStatuses } from './pane-start-statuses'
 import { isHeadlessBuiltPublication } from '../../session-tabs/publication/mobile-session-snapshot-equality'
 import type { OrcaRuntimeWithStoredMobileSnapshotHasStalePreservedTab as PublicationPreservationMethods } from '../../session-tabs/restoration/mobile-session-publication-preservation'
-import type { BrowserTabLiveRowFields } from '../../../browser/guest-lifecycle/manager/browser-tab-live-row-fields'
-import { getRuntimeBrowserPageRegistry } from '../../browser/client-pages/runtime-browser-page-registry'
-import { runtimeBrowserEngineSessionTabs } from '../../browser/installation/runtime-browser-commands-factory'
 import { paneOfPty, type PtyPane, type PtyPaneSource, type PtyPaneOf } from './pty-pane-query'
 
 type BrowserTabLiveRowReader = (
@@ -257,16 +256,8 @@ export abstract class OrcaRuntimeWithMainSurfaces extends OrcaRuntimeWithSyncWin
     return mainTerminalSurfaces(this, host)
   }
 
-  private runtimeBrowserPageIds(worktreeId: string): ReadonlySet<string> {
-    const backend = this.offscreenBrowserBackend
-    return collectRuntimeBrowserPageIds({
-      worktreeId,
-      registryPages: getRuntimeBrowserPageRegistry(this).pagesOf(worktreeId),
-      backend,
-      bridge: this.agentBrowserBridge,
-      unstartedServeTabs: backend ? this.serveBrowserTabs.listUnstarted(worktreeId) : [],
-      engineSessionTabs: backend ? undefined : runtimeBrowserEngineSessionTabs(worktreeId)
-    })
+  private runtimeBrowserPageIds(_worktreeId: string): ReadonlySet<string> {
+    return new Set()
   }
 
   protected abstract applyMobileSessionRetirementFences(

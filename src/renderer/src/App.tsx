@@ -4,9 +4,6 @@ import { createPortal } from 'react-dom'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ConfirmationDialogProvider } from './components/dismiss/confirmation/confirmation-dialog'
-import { BrowserWebAuthnAccountDialog } from './components/browser-pane/page-prompts/browser-webauthn-account-dialog'
-import { BrowserExtensionInstallDialog } from './components/browser-pane/page-prompts/browser-extension-install-dialog'
-import { BrowserPagePrompts } from './components/browser-pane/page-prompts/browser-page-prompts'
 import { LinkRoutingPreferenceDialogProvider } from './components/link-actions/link-routing-preference-dialog'
 import PinnedTabCloseDialog from './components/terminal-pane/layout/close/PinnedTabCloseDialog'
 import RunningTerminalCloseDialog from './components/terminal-pane/layout/close/RunningTerminalCloseDialog'
@@ -184,7 +181,6 @@ function App(): React.JSX.Element {
         ) : (
           <>
             <ConfirmationDialogProvider>
-              {desktop && PERSONAL_PHASE1_SURFACES.embeddedBrowser && <BrowserPagePrompts />}
               <AddToChatPointMenuHost />
               <LinkRoutingPreferenceDialogProvider>
                 <AppBackgroundServices />
@@ -204,12 +200,6 @@ function App(): React.JSX.Element {
                   floatingWorkspace={floatingWorkspace}
                   onboardingGate={onboardingGate}
                 />
-                {desktop && PERSONAL_PHASE1_SURFACES.embeddedBrowser && (
-                  <BrowserWebAuthnAccountDialog />
-                )}
-                {desktop && PERSONAL_PHASE1_SURFACES.embeddedBrowser && (
-                  <BrowserExtensionInstallDialog />
-                )}
               </LinkRoutingPreferenceDialogProvider>
             </ConfirmationDialogProvider>
             {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? <PlainSshTerminalPanels /> : null}

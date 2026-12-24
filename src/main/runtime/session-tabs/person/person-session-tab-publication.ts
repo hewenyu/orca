@@ -24,14 +24,13 @@ import {
   type SessionTabListName
 } from '../../client/navigation/client-session-tab-selection'
 import { OrcaRuntimeWithRuntimeId } from '../../construction/runtime-identity-state'
-import { getRuntimeBrowserPageRegistry } from '../../browser/client-pages/runtime-browser-page-registry'
 import {
   readerOfTabList,
   tabListOfPty,
   tabOwnerOfDevice,
   windowOwns
 } from './person-workspace-target'
-import { HeldPageStarts, heldPageOf } from './teammate-workspace-surfaces'
+import { HeldPageStarts } from './teammate-workspace-surfaces'
 import {
   structuredConversationForked,
   titleStructuredConversationTabs
@@ -127,9 +126,6 @@ export abstract class OrcaRuntimeWithPersonSessionTabs extends OrcaRuntimeWithRu
     if (persisted) {
       this.clientSessionTabSelections.hydrate(persisted)
     }
-    getRuntimeBrowserPageRegistry(this).setHolderLookup((pageId) =>
-      heldPageOf(this.heldPageStarts, this.store, pageId)
-    )
     const bots = () => this.store?.getBots?.() ?? []
     this.clientSessionTabSelections.setPersistListener(() => this.persistSessionTabLists())
     // Until the share devices load, a device in an agent's Home may be a teammate's: left alone.

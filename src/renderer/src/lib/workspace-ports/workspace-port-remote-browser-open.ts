@@ -5,7 +5,6 @@ import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktre
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { BROWSER_SCREENCAST_RUNTIME_CAPABILITY } from '../../../../shared/browser/runtime/browser-runtime-capabilities'
 import { getRuntimeBrowserUnavailableMessage } from '../workspace/creation/surface-policy/client-creation-action-policy'
-import { markSettledRemoteBrowserInitialOpen } from '@/components/browser-pane/stream-remote/remote-browser-initial-open'
 import type { useAppStore } from '@/store/index'
 
 type AppActions = ReturnType<typeof useAppStore.getState>
@@ -41,6 +40,4 @@ export async function openWorkspacePortInStreamedBrowser(args: {
     environmentId: args.environmentId,
     remotePageId: remotePage.browserPageId
   })
-  // The host answered tabCreate before its first load commits; its blank first reports are not a New Tab.
-  markSettledRemoteBrowserInitialOpen(browserPageId, args.url)
 }

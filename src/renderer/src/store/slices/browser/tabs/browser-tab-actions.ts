@@ -13,7 +13,6 @@ import {
 import { getBrowserSessionProfileHostId } from '../hosts/browser-host-state'
 import { resolveNewBrowserTabProfile } from '../profiles/browser-new-tab-profile'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
-import { admitBrowserPageMount } from '@/components/browser-pane/host-guest/retention/browser-page-mount-admission'
 import {
   getRegisteredPairedBrowserTabCreator,
   loadPairedBrowserTabCreator
@@ -53,13 +52,6 @@ export function createBrowserTabActions(
       if (!options?.browserRuntimeEnvironmentId && !options?.docLocation) {
         queueKagiPrivateInitialNavigation(page.id, url)
       }
-      if (
-        !options?.browserRuntimeEnvironmentId &&
-        !options?.docLocation &&
-        !options?.validateLinkPlacement
-      ) {
-        admitBrowserPageMount(page.id)
-      }
       // Why: with no explicit profile, Settings decides, so the profile scope applies to every way a tab opens.
       const { sessionProfileId, sessionPartition } =
         options?.sessionProfileId !== undefined
@@ -82,15 +74,7 @@ export function createBrowserTabActions(
         sessionPartition
       )
 
-      const admitLinkPageMount = (): void => {
-        if (
-          options?.validateLinkPlacement &&
-          !options.browserRuntimeEnvironmentId &&
-          !options.docLocation
-        ) {
-          admitBrowserPageMount(page.id)
-        }
-      }
+      const admitLinkPageMount = (): void => {}
 
       const drawHere = (): void => {
         set((s) => {

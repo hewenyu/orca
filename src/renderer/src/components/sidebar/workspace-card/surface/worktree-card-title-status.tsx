@@ -10,7 +10,6 @@ import {
 } from '@/store/use-app-store-keys'
 import type { AppState } from '@/store/types'
 import { useHasSleepingMail } from '@/attention/sleeping-mail-worktrees'
-import { useWorktreeHasHeldBrowserPrompt } from '@/components/browser-pane/page-prompts/browser-page-prompt-held-state'
 import {
   selectActivityStampsFor,
   selectWorkspaceLastActivityAt
@@ -160,7 +159,7 @@ export function WorktreeCardTitleStatusProvider({
   const agents = card.inlineAgentRows
   const signals = useSlotAgentSignals(agents)
   const sleepingMail = useHasSleepingMail(worktree.id, v2)
-  const pendingBrowserPrompt = useWorktreeHasHeldBrowserPrompt(worktree.id, v2)
+  const pendingBrowserPrompt = false
   const offline = card.isRuntimeDisconnected || card.isSshDisconnected
   // Why: only v2's title shows VM state; v1's status lane already subscribes to it.
   const vmRuntime = useAppStoreKeyWhen(

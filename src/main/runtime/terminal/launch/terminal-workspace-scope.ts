@@ -1,21 +1,14 @@
-import { OrcaRuntimeWithBrowserWorkspaceRouting } from '../../browser/client-pages/runtime-browser-workspace-routing'
+import { OrcaRuntimeWithTransitionGraphReloadToTerminalState } from '../../session-graph/session-graph-authority'
 
 import {
   floatingWorkspaceToWorktree,
   isFloatingWorkspaceSelector
 } from '../../../../shared/workspace/identity/floating-workspace-worktree'
 import { resolveFloatingTerminalCwd } from '../../../ipc/worktrees/floating-workspace-directory'
-import type { BrowserNetworkExecutionHost } from '../../../../shared/browser/client-hosting/browser-network-execution-host'
 import {
-  type ExecutionHostId,
-  LOCAL_EXECUTION_HOST_ID,
   getConnectionExecutionHostId,
-  getWorktreeExecutionHostId,
   parseExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
-import { resolveRuntimeBrowserNetworkExecutionHost } from '../../browser/network/runtime-browser-network-execution-host'
-import { resolveLocalProjectRuntimeForWorktreeId } from '../../../workspaces/execution-host/local-project-runtime-resolution'
-import { getRegisteredSshState } from '../../../ssh/targets/ssh-target-registry'
 import {
   resolveWorktreeHostRouting,
   resolveWorktreeLaunchHost
@@ -75,35 +68,7 @@ function withoutWorktreeLineage(worktree: Worktree): ResolvedWorktree {
   }
 }
 
-export abstract class OrcaRuntimeWithResolveBrowserNetworkExecutionHostForWorktree extends OrcaRuntimeWithBrowserWorkspaceRouting {
-  protected resolveBrowserNetworkExecutionHostForWorktree(worktree?: {
-    id: string
-    repoId?: string
-    hostId?: ExecutionHostId
-  }): BrowserNetworkExecutionHost | Promise<BrowserNetworkExecutionHost> {
-    const repo = worktree?.repoId ? this.requireStore().getRepo(worktree.repoId) : undefined
-    const executionHostId = worktree
-      ? getWorktreeExecutionHostId(worktree, repo)
-      : LOCAL_EXECUTION_HOST_ID
-    const parsedHost = parseExecutionHostId(executionHostId)
-    return resolveRuntimeBrowserNetworkExecutionHost({
-      runtimeId: this.getRuntimeId(),
-      runtimeRevision: this.getStartedAt(),
-      executionHostId,
-      ...(worktree
-        ? {
-            projectRuntime: resolveLocalProjectRuntimeForWorktreeId(
-              this.requireStore(),
-              worktree.id
-            )
-          }
-        : {}),
-      ...(parsedHost?.kind === 'ssh'
-        ? { sshState: getRegisteredSshState(parsedHost.targetId) }
-        : {})
-    })
-  }
-
+export abstract class OrcaRuntimeWithResolveBrowserNetworkExecutionHostForWorktree extends OrcaRuntimeWithTransitionGraphReloadToTerminalState {
   protected async resolveEmulatorCleanupWorkspaceId(selector: string): Promise<string> {
     const parsed = parseWorkspaceKey(selector.startsWith('id:') ? selector.slice(3) : selector)
     return parsed?.type === 'folder'

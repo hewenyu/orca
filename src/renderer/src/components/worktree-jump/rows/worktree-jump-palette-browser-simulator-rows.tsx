@@ -1,5 +1,5 @@
 import type React from 'react'
-import { Smartphone } from 'lucide-react'
+import { Globe, Smartphone } from 'lucide-react'
 import { CommandItem } from '@/components/ui/command'
 import { getPaletteHostBadge } from '@/components/cmd-j/palette-host-badge'
 import { useTranslate } from '@/i18n/use-translate'
@@ -13,7 +13,6 @@ import {
 } from './worktree-jump-palette-row-content'
 import { formatPaletteSessionAge } from '@/components/cmd-j/palette-session-age'
 import { resolvePaletteRepoForWorktree } from '@/lib/workspace/search/palette-repo-resolution'
-import { BrowserFavicon } from '@/components/browser-pane/describe-page/browser-favicon'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { WindowMarkerBadge } from '@/components/window-ownership/WindowMarkerBadge'
 import { currentWindowKey } from '@/lib/workspace/ownership/window-ownership-client'
@@ -170,7 +169,7 @@ export function WorktreeJumpPaletteBrowserRow({
       shape="palette-row"
     >
       <div className="flex h-5 w-4 shrink-0 items-center justify-center self-start text-muted-foreground/85">
-        <BrowserFavicon faviconUrl={result.faviconUrl} className="size-3.5" />
+        <Globe className="size-3.5" aria-hidden="true" />
       </div>
       <div className="min-w-0 flex-1 overflow-hidden">
         <div className="flex items-center justify-between gap-2.5">

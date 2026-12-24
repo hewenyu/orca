@@ -1,4 +1,4 @@
-import { isEditableKeyboardTarget } from '@/components/browser-pane/host-guest/input/browser-keyboard'
+import { isEditableKeyboardTarget } from '@/lib/text-input/focus/editable-target'
 
 type TerminalPastePaneIdentity = {
   id: number

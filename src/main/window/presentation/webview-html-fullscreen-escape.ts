@@ -1,6 +1,5 @@
 import type { BrowserWindow, Event as ElectronEvent, Input, WebContents } from 'electron'
 import { textInputOwnsComposition } from '../../../shared/keybindings/text-input-shortcut-policy'
-import { isAgentInjectingInput } from '../../browser/cdp/input/agent-input-injection'
 import { isRendererShortcutRecorderFocused } from '../renderer-focus-mirror'
 
 const WEBVIEW_FULLSCREEN_EXIT_WORLD_ID = 1_212
@@ -158,15 +157,12 @@ export function installWebviewHtmlFullscreenEscape(window: BrowserWindow): void 
     }
   }
 
-  const attachEscapeListener = (target: WebContents, guardAgentInput: boolean): void => {
+  const attachEscapeListener = (target: WebContents): void => {
     if (escapeListeners.has(target) || target.isDestroyed()) {
       return
     }
     const listener: BeforeInputListener = (event, input) => {
       if (!isPlainEscapeKeyDown(input) || isRendererShortcutRecorderFocused(host)) {
-        return
-      }
-      if (guardAgentInput && isAgentInjectingInput(target)) {
         return
       }
       event.preventDefault()
@@ -229,7 +225,7 @@ export function installWebviewHtmlFullscreenEscape(window: BrowserWindow): void 
       return
     }
 
-    attachEscapeListener(host, false)
+    attachEscapeListener(host)
     if (!leaveFullScreenAttached) {
       leaveFullScreenAttached = true
       window.on('leave-full-screen', onLeaveFullScreen)
@@ -238,7 +234,7 @@ export function installWebviewHtmlFullscreenEscape(window: BrowserWindow): void 
       if (fullscreenGuests.has(guest)) {
         detachEscapeListener(guest)
       } else {
-        attachEscapeListener(guest, true)
+        attachEscapeListener(guest)
       }
     }
   }
@@ -268,7 +264,7 @@ export function installWebviewHtmlFullscreenEscape(window: BrowserWindow): void 
     }
     attachedGuests.add(guest)
     if (fullscreenGuests.size > 0) {
-      attachEscapeListener(guest, true)
+      attachEscapeListener(guest)
     }
 
     const onEnterHtmlFullScreen = (): void => {

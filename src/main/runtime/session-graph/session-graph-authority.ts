@@ -6,7 +6,6 @@ import {
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import { WORKSPACE_ON_OTHER_RUNTIME } from '../../../shared/remote-runtime/protocol/preflight-runtime-capabilities'
-import type { OrcaRuntimeWithResolveBrowserNetworkExecutionHostForWorktree as ResolveBrowserNetworkExecutionHostForWorktreeMethods } from '../terminal/launch/terminal-workspace-scope'
 import { OrcaRuntimeWithHasTerminalsForWorktree } from './session-graph-reload-lifecycle'
 import { HEADLESS_RUNTIME_WINDOW_ID } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { startedMainTerminalSurfaces } from '../terminal/surface/main-terminal-surfaces'
@@ -74,14 +73,6 @@ export abstract class OrcaRuntimeWithTransitionGraphReloadToTerminalState extend
   }
 
   protected abstract floatingWorkspaceToResolvedWorktree(path: string): ResolvedWorktree
-
-  protected abstract resolveBrowserNetworkExecutionHostForWorktree(
-    ...args: Parameters<
-      ResolveBrowserNetworkExecutionHostForWorktreeMethods['resolveBrowserNetworkExecutionHostForWorktree']
-    >
-  ): ReturnType<
-    ResolveBrowserNetworkExecutionHostForWorktreeMethods['resolveBrowserNetworkExecutionHostForWorktree']
-  >
 
   private clearRendererTerminalGraphState(): void {
     this.terminalIdentity.clearTabs()
@@ -295,41 +286,5 @@ export abstract class OrcaRuntimeWithTransitionGraphReloadToTerminalState extend
     return this.resolveWorkspaceSelector(selector, { requireUsableFolderPath: true })
   }
 
-  /** Reconcile client-hosted pages per paired device; one attached client cannot account for another's pages. */
-  async markClientHostedPagesReconciled(pairedDeviceId: string): Promise<void> {
-    const held = this.clientHostedPageReconciliation.markReconciled(pairedDeviceId)
-    if (!held?.size) {
-      return
-    }
-    const candidates = this.selectMobileSessionTabsListeners(undefined, pairedDeviceId)
-    if (candidates.length === 0) {
-      return
-    }
-    const delivered: Promise<boolean>[] = []
-    for (const worktree of held) {
-      // The device's own list there: a teammate's own in their agent's Home holds their pages.
-      const list = this.sessionTabListOf(pairedDeviceId, worktree)
-      const selected = this.selectMobileSessionTabsListeners(
-        worktree,
-        pairedDeviceId,
-        candidates,
-        list
-      )
-      if (selected.length === 0) {
-        continue
-      }
-      delivered.push(
-        this.createMobileSessionTabsDelivery(list)(
-          await this.getMobileSessionTabsForWorktree(worktree, pairedDeviceId, {
-            includeAgentSenders: false
-          }),
-          ++this.mobileSessionTabsChangeSequence,
-          pairedDeviceId,
-          selected,
-          'reconciliation'
-        )
-      )
-    }
-    await Promise.all(delivered)
-  }
+  async markClientHostedPagesReconciled(_pairedDeviceId: string): Promise<void> {}
 }

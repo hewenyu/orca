@@ -166,8 +166,7 @@ export abstract class RuntimeHeadlessTabProperties extends OrcaRuntimeWithHeadle
     }
 
     const unifiedTabs = session.unifiedTabs?.[worktreeId]
-    // A browser row is named by its page; a window keys the tab's props by the saved tab.
-    const unifiedId = this.serveBrowserTabs.unifiedTabId(worktreeId, tabId)
+    const unifiedId = tabId
     if (unifiedTabs?.some((tab) => tab.id === unifiedId || tab.entityId === unifiedId)) {
       changed = true
       nextSession.unifiedTabs = {

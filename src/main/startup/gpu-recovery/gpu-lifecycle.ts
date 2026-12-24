@@ -1,5 +1,4 @@
 import { app, type BrowserWindow } from 'electron'
-import { flushStartedBrowserSessionCookiesBeforeExit } from '../../browser/loaded-browser-singletons'
 import type { CrashReportBreadcrumbData } from '../../../shared/crash-reporting/crash-reporting'
 import { relaunchAppIfPossible } from '../quit/app-relaunch'
 import { destroySystemTray } from '../../tray/system-tray'
@@ -142,18 +141,12 @@ const GPU_CRASH_RESTART_FLUSH_DEADLINE_MS = 1_000
 
 async function relaunchAndExitForGpuFallback(
   data: CrashReportBreadcrumbData,
-  flushDeadlineMs?: number
+  _flushDeadlineMs?: number
 ): Promise<void> {
   state.isQuitting = true
   relaunchAppIfPossible('gpu-fallback', data)
-  try {
-    await flushStartedBrowserSessionCookiesBeforeExit(flushDeadlineMs)
-  } catch {
-    // Best-effort final save must not prevent the GPU recovery exit.
-  } finally {
-    destroySystemTray()
-    app.exit(0)
-  }
+  destroySystemTray()
+  app.exit(0)
 }
 
 export async function presentGpuFallbackRecoveredLaunchPrompt(

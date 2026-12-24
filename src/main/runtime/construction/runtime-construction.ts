@@ -194,7 +194,6 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
       mobileNotifications: this.mobileNotifications,
       accounts: this.accounts,
       mobileSpeechOwners: this.mobileSpeechOwners,
-      browserDrivers: this.browserDrivers,
       messageWaiters: this.messageWaiters
     })
     this.skillCommands = new LazyRuntimeSkillCommands({

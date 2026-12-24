@@ -9,8 +9,6 @@ import {
   ClientEventsSubscribeParams,
   ClientEventsUnsubscribeParams
 } from '../../../../../shared/rpc-contract/client-ui/client-events-params'
-import { BROWSER_CLIENT_HOST_REQUEST_CAPABILITY } from '../../../../../shared/browser/client-hosting/browser-client-host-request-protocol'
-import { getBrowserHostRequestRegistry } from '../../../browser-host/leases/browser-host-request-registry'
 import {
   STRUCTURED_CHAT_START_TELEMETRY_CLIENT_CAPABILITY,
   STRUCTURED_CHAT_PROMPT_TELEMETRY_CLIENT_CAPABILITY
@@ -45,8 +43,8 @@ export const CLIENT_EVENT_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: ClientEventsSubscribeParams,
-    handler: async (params, ctx, emit) => {
-      const { runtime, connectionId, clientKind, pairedDeviceId, clientCapabilities } = ctx
+    handler: async (_params, ctx, emit) => {
+      const { runtime, connectionId, clientKind, clientCapabilities } = ctx
       if (ctx.signal?.aborted) {
         return
       }
@@ -71,14 +69,6 @@ export const CLIENT_EVENT_METHODS = [
           },
           { consumesTerminalSideEffects: clientKind !== 'mobile', tabLists }
         )
-        const unregisterHostVolunteer =
-          params.browserHostRequests === true &&
-          ctx.callerScope?.kind !== 'bot-share' &&
-          clientKind === 'runtime' &&
-          pairedDeviceId &&
-          clientCapabilities?.includes(BROWSER_CLIENT_HOST_REQUEST_CAPABILITY)
-            ? getBrowserHostRequestRegistry(runtime).register({ pairedDeviceId, emit })
-            : undefined
         const readsStarts = clientCapabilities?.includes(
           STRUCTURED_CHAT_START_TELEMETRY_CLIENT_CAPABILITY
         )
@@ -105,7 +95,6 @@ export const CLIENT_EVENT_METHODS = [
           subscriptionId,
           () => {
             unsubscribe()
-            unregisterHostVolunteer?.()
             unsubscribeTelemetry?.()
             unsubscribeRetirement?.()
             emit({ type: 'end' })

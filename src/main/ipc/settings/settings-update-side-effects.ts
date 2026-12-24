@@ -16,9 +16,7 @@ import {
   pendingAgentHookBirthProof
 } from '../../agent-hooks/installation/agent-hook-birth-proof'
 import { applyElectronProxySettings } from '../../network/proxy-settings'
-import { applyBrowserSessionProxies } from '../../browser/sessions/proxy/browser-session-proxy'
 import { applyProxyToElectronUpdaterSession } from '../../updater/lifecycle/electron-updater-proxy-session'
-import { getLoadedBrowserSessionRegistry } from '../../browser/loaded-browser-singletons'
 import { prepareLocalWorktreeRootsForRepos } from '../../workspaces/creation/worktree-root-preparation'
 import { scheduleCurrentWorktreeBaseDirectoryWatcherSync } from '../worktrees/creation/worktree-base-directory-watcher'
 import { haveSameDisabledTuiAgents } from '../../../shared/agent-launch/catalog/tui-agent-selection'
@@ -79,20 +77,12 @@ export async function applySettingsUpdateSideEffects(args: {
     ('httpProxyBypassRules' in sanitizedArgs &&
       before.httpProxyBypassRules !== result.httpProxyBypassRules)
   if (proxySettingsChanged) {
-    // Start every authority before yielding so requests cannot enter between their barriers.
-    // Restored sessions can already be active while hub startup is still pending.
-    const activeBrowserProfiles =
-      getLoadedBrowserSessionRegistry()?.listMaterializedProfiles() ?? []
-    const [defaultSessionResult, browserSessionsResult] = await Promise.allSettled([
+    const [defaultSessionResult] = await Promise.allSettled([
       applyElectronProxySettings(result),
-      applyBrowserSessionProxies(activeBrowserProfiles, result),
       applyProxyToElectronUpdaterSession(result)
     ])
     if (defaultSessionResult.status === 'rejected') {
       console.warn('[settings] failed to apply network proxy settings')
-    }
-    if (browserSessionsResult.status === 'rejected') {
-      console.warn('[settings] failed to apply network proxy settings to browser sessions')
     }
   }
   const hookSettingChanged =

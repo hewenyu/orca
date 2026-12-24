@@ -5,11 +5,8 @@ import { promisify } from 'node:util'
 import { runProcess } from '@orca/process-host'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
-import {
-  cookieEncryptionVersion,
-  decryptChromiumEncryptedValue
-} from '../../../browser/cookies/sources/browser-cookie-decryption'
-import type { EncryptionKeyResult } from '../../../browser/cookies/sources/chromium-encryption-key-contract'
+import { cookieEncryptionVersion, decryptChromiumEncryptedValue } from './chromium-os-crypt'
+import type { EncryptionKeyResult } from './chromium-os-crypt'
 import { secretServiceProcessEnvironment } from '../../../linux-secret-service/session-bus-environment'
 import {
   execSecurityCommand,

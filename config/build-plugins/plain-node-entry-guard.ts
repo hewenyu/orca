@@ -34,7 +34,6 @@ type OutputChunk = Rollup.OutputChunk
 // Plain-Node processes and CLI modules cannot load Electron's API.
 const PLAIN_NODE_ENTRY_NAMES: readonly string[] = [
   'backend-entry',
-  'browser-extension-native-host-supervisor-entry',
   'daemon-entry',
   'daemon-relay-entry',
   'parcel-watcher-process-entry',

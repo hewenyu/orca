@@ -1,5 +1,4 @@
 import { app, type BrowserWindow } from 'electron'
-import { isHiddenHelperContents } from '../../browser/hidden-helper-window'
 
 const pendingTasks: (() => void)[] = []
 let draining = false
@@ -43,15 +42,7 @@ export function runAfterFirstWindowShown(task: () => void, fallbackMs: number): 
   }
   const fallback = setTimeout(run, fallbackMs)
   fallback.unref?.()
-  const waitForAppWindow = (): void => {
-    app.once('browser-window-created', (_event: Electron.Event, window: BrowserWindow) => {
-      // A hidden helper (such as a launch cookie restore's) is not the first app window.
-      if (isHiddenHelperContents(window.webContents)) {
-        waitForAppWindow()
-        return
-      }
-      window.once('ready-to-show', run)
-    })
-  }
-  waitForAppWindow()
+  app.once('browser-window-created', (_event: Electron.Event, window: BrowserWindow) => {
+    window.once('ready-to-show', run)
+  })
 }

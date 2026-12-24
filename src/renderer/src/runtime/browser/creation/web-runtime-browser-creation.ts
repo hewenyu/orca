@@ -44,7 +44,6 @@ import {
   finishCreatedBrowserNavigation,
   navigateCreatedWebRuntimeBrowserTab
 } from './web-runtime-browser-created-tab-goto'
-import * as pendingInitialOpen from '@/components/browser-pane/stream-remote/remote-browser-initial-open'
 
 export async function createWebRuntimeSessionBrowserTab(
   args: CreateWebRuntimeSessionBrowserTabArgs
@@ -162,9 +161,6 @@ export async function createWebRuntimeSessionBrowserTabOnHost(
     }
     if (context.frameDrawn && placement.kind !== 'client') {
       completeWebRuntimeBrowserCreation(context)
-      pendingInitialOpen.settleRemoteBrowserPendingInitialOpen(
-        navigateAfterCreate ? undefined : stagedPageId
-      )
       materializedPageId = created.browserPageId
       return finishMaterialized(args, materializedPageId)
     }
@@ -242,12 +238,8 @@ export async function createWebRuntimeSessionBrowserTabOnHost(
       markDesktopPlacedClientPage(environmentId, created.browserPageId)
     }
     completeWebRuntimeBrowserCreation(context)
-    pendingInitialOpen.settleRemoteBrowserPendingInitialOpen(
-      navigateAfterCreate ? undefined : stagedPageId
-    )
     materializedPageId = created.browserPageId
   } catch (error) {
-    pendingInitialOpen.clearRemoteBrowserPendingInitialOpen(stagedPageId)
     const failure = prepareWebRuntimeBrowserCreationFailure(context, error)
     if (failure.cleanupPageId) {
       try {

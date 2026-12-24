@@ -4,12 +4,7 @@ import {
   setupLayoutOwnerRuntime,
   WORKTREE_ID
 } from '../layout/orca-runtime-layout-owner-start-fixture'
-import {
-  bindPaneFirst,
-  closeTabFirst,
-  registerBoundPty
-} from '../layout/bind-first-pane.test-fixture'
-import { getRuntimeBrowserPageRegistry } from '../../browser/client-pages/runtime-browser-page-registry'
+import { registerBoundPty } from '../layout/bind-first-pane.test-fixture'
 import { HEADLESS_RUNTIME_WINDOW_ID } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 
 beforeEach(() => {
@@ -72,42 +67,6 @@ it('writes a windowless host under a headless epoch, which headless tab activati
     `${TAB_A}::22222222-2222-4222-8222-222222222222`
   )
   expect(listed.publicationEpoch).toMatch(/^headless:/)
-})
-
-it('shows a client-hosted page in a workspace whose layout lists no row and holds none', async () => {
-  const { runtime } = setupLayoutOwnerRuntime()
-  const tab = { worktreeId: WORKTREE_ID, tabId: TAB_A }
-  bindPaneFirst(runtime, {
-    ...tab,
-    leafId: '22222222-2222-4222-8222-222222222222',
-    ptyId: 'pty-a'
-  })
-  closeTabFirst(runtime, tab)
-  await runtime.syncWindowGraph(HEADLESS_RUNTIME_WINDOW_ID, { tabs: [], leaves: [] })
-  expect(runtime.writesMainRowsOf(WORKTREE_ID)).toBe(true)
-  getRuntimeBrowserPageRegistry(runtime).publishClientPage({
-    browserPageId: 'page-1',
-    workspaceId: WORKTREE_ID,
-    browserProfileId: 'default',
-    executionHostKey: 'local',
-    placement: {
-      kind: 'client',
-      browserHostClientId: 'desktop-2',
-      browserHostGeneration: 1,
-      pageHostGeneration: 1
-    },
-    url: 'https://example.com',
-    loading: false,
-    active: true
-  })
-  const listed = await runtime.listMobileSessionTabs(`id:${WORKTREE_ID}`)
-  expect(listed.tabs).toEqual([
-    expect.objectContaining({
-      type: 'browser',
-      browserPageId: 'page-1',
-      url: 'https://example.com'
-    })
-  ])
 })
 
 it('restamps unchanged rows under a headless epoch when the host window closes', async () => {

@@ -29,7 +29,6 @@ import { admitOrchestrationPeerCall } from '../orchestration/callers/orchestrati
 import { waitForRestoredWorkerCallerIdentity } from '../orchestration/callers/worker-caller-identity-restore-wait'
 import { admitBotShareCall } from './bot-share-call-admission'
 import { reachesHostWindow } from '../../../bots/team-share/teammate-rules'
-import { getRuntimeBrowserPageRegistry } from '../../browser/client-pages/runtime-browser-page-registry'
 
 const HOST_WINDOW_REFUSAL =
   "A teammate's pages and navigation stay on their own computer, never on the host's window."
@@ -110,10 +109,7 @@ export function admitRpcRequest<M extends RpcMethod | RpcStreamingMethod>(
     if (
       reachesHostWindow(method.name, admitted.params, {
         pairedDeviceId: options?.pairedDeviceId,
-        pageDeviceOf: (page) => {
-          const clientPage = getRuntimeBrowserPageRegistry(runtime).getPage(page)
-          return clientPage ? (clientPage.pairedDeviceId ?? null) : undefined
-        },
+        pageDeviceOf: () => undefined,
         inOwnList: false
       })
     ) {

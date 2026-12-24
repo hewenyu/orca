@@ -2,14 +2,44 @@ import { execFileSync } from 'node:child_process'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { crc32, deflateSync } from 'node:zlib'
 import { expect, it, vi } from 'vitest'
 import { GitCommandTimeoutError } from '../../../shared/git/commands/git-command-timeout'
-import { encodeRgbaPng } from '../../browser/extensions/actions/browser-extension-action-icon'
 import * as repository from '../installation/plugin-git-repository'
 import { PluginImageCache, sha256Hex } from '../media/plugin-image-cache'
 import { CATALOG_FETCH_ROUND_MAX_OBJECTS } from './plugin-catalog-fetch-round'
 import { catalogReads } from './plugin-catalog-read-state'
 import { PluginMarketplaceService } from './plugin-marketplace-service'
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const length = Buffer.alloc(4)
+  length.writeUInt32BE(data.length)
+  const typed = Buffer.concat([Buffer.from(type, 'ascii'), data])
+  const checksum = Buffer.alloc(4)
+  checksum.writeUInt32BE(crc32(typed) >>> 0)
+  return Buffer.concat([length, typed, checksum])
+}
+
+function encodeRgbaPng(width: number, height: number, rgba: ArrayLike<number>): Buffer {
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
+  header.writeUInt8(8, 8)
+  header.writeUInt8(6, 9)
+  const stride = width * 4
+  const raw = Buffer.alloc((stride + 1) * height)
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < stride; x++) {
+      raw[y * (stride + 1) + 1 + x] = rgba[y * stride + x] ?? 0
+    }
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    pngChunk('IDAT', deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0))
+  ])
+}
 
 function coverRef(path: string, sha256: string) {
   return { path, alt: path, sha256, width: 800, height: 500 }
