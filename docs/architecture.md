@@ -40,8 +40,10 @@ Within this local trust model, the runtime enforces four rules:
 - **OS Keychain Integration (`osKeychainIntegration: false`):** Startup passes `--use-mock-keychain` (macOS) / `--password-store=basic` (Linux) and skips `scheduleSecretProtectionGapReport`; all state persists locally in SQLite and JSON.
 - **Computer Use (`computerUse: false`):** Disabled across `computer.*` RPCs, permission IPC, `sunshine computer` CLI, onboarding/setup guide, settings, and macOS native builds.
 - **Automations (`automations: false`):** Disabled across `AutomationService`, IPC, `automation.*` RPCs, `sunshine automations` CLI, sidebar/palette, and settings.
-- **Bots, Bot Group Rooms, and External Connectors (`bots: false`):** Disabled across `bots.*` kickoff/RPCs, connector startup, CLI (`bot`, `chat`, `slack`, `lark`, `google`, `gmail`, `calendar`, `contacts`, `drive`, `docs`, `sheets`, `webhooks`), app rail/right sidebar, and settings.
+- **Bots, Bot Group Rooms, and External Connectors (`bots: false`):** Disabled across `bots.*` kickoff/RPCs, CLI, and UI; `src/main/{lark,telegram,composio,google,webhooks,external-conversations,connector-cloud,imessage,local-connectors}` and ~99% of `src/main/bots` are physically deleted.
 - **Claude Agent Teams (`claudeAgentTeams: false`):** `claude-teams` / `agent-teams-tmux` CLI and tmux teammate pane spawning are disabled to preserve strict two-layer orchestration.
+- **External Tasks, Plugins, Voice, Stats, Cloud Diagnostics, and Non-Code Media Viewers (`externalTaskIntegrations`, `plugins`, `voiceDictation`, `statsPage`, `telemetryAndCloudDiagnostics` all `false`):** Settings pages (`integrations`, `tasks`, `linear`, `plugins`, `voice`, `stats`, `privacy`), `TaskPage`, `orca-plugin-authoring`, `transcribe-cpp`, `heic-to`, and `pdfjs-dist` (`PdfViewer` + `packed-workers-pdf`) are removed; `.pdf`/`.heic` fall back cleanly to binary "Open with default app".
+- **macOS-Only Physical Source Demolition:** `src/main/browser`, `src/renderer/src/components/browser-pane`, `src/main/pi`, 34 unused agent dirs, non-Antigravity ACP dialects, `src/main/{rate-limits,managed-server,ssh}`, and ~98% of `src/main/wsl` are physically deleted (keeping `src/main/acp` core + `antigravity` dialect, `claude`, `codex`, and minimal macOS pass-through shims).
 
 ## Agent Slots, Override Precedence, and Create/Dev Modes
 
