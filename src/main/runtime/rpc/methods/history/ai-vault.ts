@@ -9,7 +9,6 @@ import {
 import { sessionSearchTransportForClient } from '../../../../../shared/ai-vault/search/ai-vault-search-transport'
 import type { AiVaultSearchNamedSession } from '../../../../../shared/ai-vault/search/ai-vault-search-title-match'
 import {
-  clearSessionSearchIndex,
   searchSessionService,
   sessionSearchServiceStatus
 } from '../../../../ai-vault-search/session-search-service-registry'
@@ -43,9 +42,6 @@ import {
 } from '../structured-sessions/structured-agent-session-policy'
 import {
   AiVaultDeleteSessionParams,
-  AiVaultLocalPromptParams,
-  AiVaultLocalSubagentsParams,
-  AiVaultScanProgressParams,
   AiVaultListSessionsParams,
   AiVaultPrepareSessionHandoffParams,
   AiVaultPrepareSessionHandoffPromptParams,
@@ -53,54 +49,11 @@ import {
   AiVaultSessionTitlesParams
 } from '../../../../../shared/rpc-contract/ai-vault/ai-vault-params'
 
-import { desktop, isLocalDesktop } from '../client-state/personal'
-import { handleAiVaultGetFirstUserPrompt } from '../../../../ai-vault/prompts/session-first-user-prompt-handler'
-import { localAiVaultScanProgress } from '../../../../ai-vault/scan-lifecycle/ai-vault-local-scan-progress'
-import { listAiVaultSubagentSessions } from '../../../../ipc/ai-vault/ai-vault-subagent-list'
+import { isLocalDesktop } from '../client-state/personal'
+import { DESKTOP_VAULT_METHODS } from './desktop-ai-vault'
 
 export const AI_VAULT_METHODS = [
-  defineMethod({
-    name: 'aiVault.clearSearchIndex',
-    permission: 'settings-write',
-    share: 'not-shared',
-    requires: ['sessionSearch'],
-    params: null,
-    handler: async (_, ctx) => {
-      desktop(ctx)
-      await clearSessionSearchIndex(ctx.signal)
-      return { ok: true }
-    }
-  }),
-  defineMethod({
-    name: 'aiVault.getFirstUserPrompt',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: AiVaultLocalPromptParams,
-    handler: (args, ctx) => {
-      desktop(ctx)
-      return handleAiVaultGetFirstUserPrompt(args)
-    }
-  }),
-  defineMethod({
-    name: 'aiVault.listSubagentSessions',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: AiVaultLocalSubagentsParams,
-    handler: (args, ctx) => {
-      desktop(ctx)
-      return listAiVaultSubagentSessions(args)
-    }
-  }),
-  defineMethod({
-    name: 'aiVault.getScanProgress',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: AiVaultScanProgressParams,
-    handler: ({ scanKey }, ctx) => {
-      desktop(ctx)
-      return localAiVaultScanProgress(scanKey)
-    }
-  }),
+  ...DESKTOP_VAULT_METHODS,
   defineMethod({
     name: 'aiVault.searchSessions',
     requires: ['sessionSearch'],

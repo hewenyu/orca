@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import {
   compareOrcadProcessIdentity,
+  orcadLockHolderIsAlive,
   readOrcadProcessIncarnation,
   readOrcadProcessName,
   readOrcadProcessStartedAtMs,
@@ -18,10 +19,7 @@ import {
   OrcadInstanceLockError,
   type OrcadDataRootPrivacyHooks
 } from './orcad-data-root-privacy'
-import {
-  hasErrorCode,
-  isProcessAlive
-} from '../../daemon/endpoint/identity/daemon-process-inspection'
+import { hasErrorCode } from '../../daemon/endpoint/identity/daemon-process-inspection'
 import { profileStateAccessMachineIdentity } from '../../persistence/profile-state/access/profile-state-access-identity'
 import { orcadDataRootIsOnLocalDisk } from './orcad-data-root-locality'
 import type { OrcadReclaimHintRuntime } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stale-lock-reclaim'
@@ -100,7 +98,7 @@ export function acquireOrcadInstanceLock(
   hooks: OrcadInstanceLockHooks = {}
 ): OrcadInstanceLock {
   const identity = (hooks.identity ?? defaultIdentity)()
-  const isAlive = hooks.processIsAlive ?? isProcessAlive
+  const isAlive = hooks.processIsAlive ?? orcadLockHolderIsAlive
   const readStartedAt = hooks.startedAtMs ?? readOrcadProcessStartedAtMs
   const readIncarnation = hooks.incarnation ?? readOrcadProcessIncarnation
   const holderIdentity =

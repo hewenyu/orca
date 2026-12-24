@@ -10,6 +10,18 @@ type Pending = {
   stream: boolean | 'multiplex'
 }
 
+function failure(error: unknown) {
+  return error instanceof Error ? error : new Error('Runtime connection failed')
+}
+
+function notify(pending: Pending, error: Error) {
+  try {
+    pending.fail(error)
+  } catch {
+    console.error('Runtime error handler failed')
+  }
+}
+
 export class RuntimeRpcClient {
   private sequence = 0
   private pending = new Map<string, Pending>()
@@ -48,15 +60,22 @@ export class RuntimeRpcClient {
         ) {
           this.pending.delete(response.id)
         }
-        if (response.ok) {
+        if (!response.ok) {
+          notify(pending, new Error(response.error?.message ?? 'RPC failed'))
+          continue
+        }
+        try {
           pending.accept(response.result)
-        } else {
-          pending.fail(new Error(response.error?.message ?? 'RPC failed'))
+        } catch (error) {
+          if (this.pending.delete(response.id)) {
+            this.cancel(response.id)
+          }
+          notify(pending, failure(error))
         }
       }
     } catch (error) {
       if (!this.stopped) {
-        const reason = error instanceof Error ? error : new Error('Connection failed')
+        const reason = failure(error)
         this.close(reason)
         this.onDisconnect?.(reason)
       }
@@ -70,36 +89,58 @@ export class RuntimeRpcClient {
     const id = String(++this.sequence)
     const data = JSON.stringify({ id, method, params })
     this.pending.set(id, pending)
-    this.socket.write(data).catch((error) => {
-      if (this.pending.delete(id)) {
-        pending.fail(error)
-      }
-    })
+    try {
+      this.socket.write(data).catch((error) => {
+        if (this.pending.delete(id)) {
+          notify(pending, failure(error))
+        }
+      })
+    } catch (error) {
+      this.pending.delete(id)
+      throw error
+    }
     return id
   }
 
-  call(method: string, params: unknown = {}, timeout = 30000): Promise<unknown> {
+  private cancel(id: string) {
+    void this.call('rpc.cancel', { id }).catch(() => {})
+  }
+
+  call(
+    method: string,
+    params: unknown = {},
+    timeout = 30000,
+    signal?: AbortSignal
+  ): Promise<unknown> {
     return new Promise((resolve, reject) => {
-      const id = this.send(method, params, {
-        stream: false,
-        accept: (value) => {
-          clearTimeout(timer)
-          resolve(value)
-        },
-        fail: (error) => {
-          clearTimeout(timer)
-          reject(error)
-        }
-      })
-      const timer = setTimeout(() => {
+      signal?.throwIfAborted()
+      const finish = () => {
+        clearTimeout(timer)
+        signal?.removeEventListener('abort', abort)
+      }
+      const abort = () => {
         if (!this.pending.delete(id)) {
           return
         }
-        reject(new Error(`${method} timed out`))
+        finish()
+        reject(signal?.reason ?? new Error(`${method} timed out`))
         if (method !== 'rpc.cancel') {
-          void this.call('rpc.cancel', { id }).catch(() => {})
+          this.cancel(id)
         }
-      }, timeout)
+      }
+      const id = this.send(method, params, {
+        stream: false,
+        accept: (value) => {
+          finish()
+          resolve(value)
+        },
+        fail: (error) => {
+          finish()
+          reject(error)
+        }
+      })
+      const timer = setTimeout(abort, timeout)
+      signal?.addEventListener('abort', abort, { once: true })
     })
   }
 
@@ -116,8 +157,11 @@ export class RuntimeRpcClient {
     }
   }
 
-  sendBinary(data: Uint8Array) {
-    return this.socket.write(data)
+  async sendBinary(data: Uint8Array) {
+    if (this.stopped) {
+      throw new Error('Connection closed')
+    }
+    await this.socket.write(data)
   }
 
   close(reason = new Error('Connection closed')) {
@@ -125,10 +169,12 @@ export class RuntimeRpcClient {
       return
     }
     this.stopped = true
-    for (const request of this.pending.values()) {
-      request.fail(reason)
-    }
+    this.onBinary = undefined
+    const requests = [...this.pending.values()]
     this.pending.clear()
+    for (const request of requests) {
+      notify(request, reason)
+    }
     void this.socket.close().catch(() => {})
   }
 }

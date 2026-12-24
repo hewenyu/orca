@@ -34,9 +34,23 @@ Install `mobile/` dependencies (`pnpm -C mobile install --frozen-lockfile`) befo
 
 ### NSH desktop integration (Linux)
 
-Use Node 24, Rust, GTK 4, WebKitGTK 6 and NSH 0.6.1. From the repository root, run `pnpm build:mobile-web && pnpm build:orcad` after both frozen installs. Run `ORCA_BACKGROUND_LAUNCH=1 node --import tsx v2/scripts/verify-local.mjs` for a temporary-profile RPC and PTY check.
+Use Node 24, Rust, GTK 4, WebKitGTK 6 and NSH 0.6.1. After both frozen installs, build from the repository root and launch the desktop.
 
-For a native connection check, put `$PWD/v2/bin` on PATH, then run `nsh check v2/desktop`, `nsh build v2/desktop` and `ORCA_BACKGROUND_LAUNCH=1 xvfb-run -a nsh test --target linux v2/desktop`. Use an isolated HOME for tests. The TSX client connects through `~/.sunshine-v2/orca-runtime.json` or starts `sunshine-headless-daemon` when disconnected. For LAN or Tailscale pairing, start `sunshine-headless-daemon --lan` manually before the app. The desktop route still requires IPv4 loopback. The connection screen exercises the runtime and agent feed. The existing desktop remains the workbench.
+```sh
+pnpm build:mobile-web && pnpm build:orcad
+nsh check v2/desktop && nsh build v2/desktop
+v2/bin/sunshine
+```
+
+The TSX client discovers its daemon via `~/.sunshine-v2/orca-runtime.json`, starts it on demand and reconnects automatically. For mobile pairing, start `v2/bin/sunshine-headless-daemon --lan` first. Desktop access stays on IPv4 loopback.
+
+Linux checks use Xvfb and isolated profiles. Add `--lan` to test encrypted pairing. Reconnection screenshots go to `out/nsh-linux/`.
+
+```sh
+export ORCA_BACKGROUND_LAUNCH=1
+node --import tsx v2/scripts/verify-local.mjs --gtk
+node --import tsx v2/scripts/verify-reconnect.mjs
+```
 
 ## Dev Profiles and Parallel Instances
 

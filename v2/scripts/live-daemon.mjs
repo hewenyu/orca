@@ -15,7 +15,7 @@ import { DaemonClient } from '../../src/main/daemon/transport/client/daemon-clie
 
 export async function temporaryRuntime(lan = false) {
   const home = await mkdtemp(join(tmpdir(), 'sunshine-live-'))
-  const profile = join(home, 'profile')
+  const profile = join(home, '.sunshine-v2')
 
   let server
   async function start() {
@@ -81,16 +81,21 @@ export async function temporaryRuntime(lan = false) {
         socketPath: getDaemonSocketPath(dir),
         tokenPath: getDaemonTokenPath(dir)
       })
+      let shutdownError
       try {
         await pty.ensureConnectedWithin(5000)
         await pty.request('shutdown', { killSessions: true }, 5000)
+      } catch (error) {
+        shutdownError = error
       } finally {
         pty.disconnect()
       }
       for (let i = 0; i < 100 && existsSync(pidPath); i++) {
         await delay(50)
       }
-      assert(!existsSync(pidPath), 'Temporary PTY host still running')
+      if (existsSync(pidPath)) {
+        throw shutdownError ?? new Error('Temporary PTY host still running')
+      }
       console.log('PASS temporary PTY host shutdown')
     }
     await rm(home, { force: true, recursive: true, maxRetries: 3 })

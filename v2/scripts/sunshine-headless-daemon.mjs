@@ -1,19 +1,28 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { packagedNodeRuntimePath } from '../../config/scripts/orcad-distribution/prebuilds/build-orcad-node.mjs'
-import { currentTarget } from '../../config/scripts/orcad-distribution/prebuilds/server-build-target.mjs'
-import { ORCAD_SERVER_ENTRY_FILENAME } from '../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
+import { fileURLToPath } from 'node:url'
 
-const directory = resolve(import.meta.dirname, '../../out/orcad')
+const directory = fileURLToPath(new URL('../../out/orcad/', import.meta.url))
+const runtime = readFileSync(join(directory, '.runtime-node'), 'utf8').trim()
+if (!/^[a-f0-9]{64}$/.test(runtime)) {
+  throw new Error('Invalid daemon runtime marker. Rebuild with pnpm build:orcad.')
+}
+const executable = join(
+  directory,
+  '..',
+  'runtimes',
+  `node-${runtime}`,
+  process.platform === 'win32' ? 'node.exe' : 'bin/node'
+)
 const profile = resolve(process.env.ORCA_USER_DATA || join(homedir(), '.sunshine-v2'))
 mkdirSync(profile, { recursive: true, mode: 0o700 })
 const server = spawn(
-  packagedNodeRuntimePath(directory, currentTarget()),
+  executable,
   [
-    join(directory, ORCAD_SERVER_ENTRY_FILENAME),
+    join(directory, 'orcad-server.js'),
     '--bind',
     process.argv.includes('--lan') ? '0.0.0.0' : '127.0.0.1',
     '--refuse-public',

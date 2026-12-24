@@ -1,12 +1,10 @@
+import { DESKTOP_KEYBINDING_METHODS, ensureKeys } from './desktop-keybindings'
 import { DESKTOP_SESSION_METHODS } from './desktop-session'
 import { runProcess } from '@orca/process-host'
-import { homedir } from 'node:os'
 import { dirname } from 'node:path'
 import { getAppEnvironment } from '../../../../../shared/app-lifecycle/app-environment'
 import { runKeyedSerializedOperation } from '../../../../../shared/concurrency/keyed-serialized-operations'
-import { isKeybindingActionId } from '../../../../../shared/keybindings/definitions'
 import {
-  LocalKeybinding,
   LocalPermission,
   LocalNetworkTest,
   LocalPath,
@@ -28,27 +26,13 @@ import {
 import { testLocalNetworkConnection } from '../../../../ipc/developer-permissions/local-network-connection-test'
 import { registerLocalhostLabel } from '../../../../ipc/ports/register-localhost-label'
 import { resolveOwnedPathTarget } from '../../../../ipc/shell/shell-owned-path-target'
-import { KeybindingService } from '../../../../keybindings/keybinding-service'
-import {
-  defineMethod,
-  defineStreamingMethod,
-  InvalidArgumentError,
-  notShared,
-  type RpcContext
-} from '../../core'
+import { defineMethod, defineStreamingMethod, notShared, type RpcContext } from '../../core'
 import { getPairingNetworkInterfaces } from '../../server/pairing/network/pairing-network-interfaces'
 import { desktop, listen } from './personal'
 
 const read = notShared('workspace')
 const write = notShared('settings-write')
 const pairing = notShared('pairing-admin')
-let service: KeybindingService | undefined
-function keys(ctx: RpcContext) {
-  desktop(ctx)
-  service ??= new KeybindingService({ homePath: homedir() })
-  return service
-}
-
 const registrations = new Map<string, Promise<void>>()
 function cli(ctx: RpcContext, operation: 'install' | 'remove' | 'getStatus') {
   desktop(ctx)
@@ -82,41 +66,13 @@ async function reveal(path: string) {
 }
 
 export const LOCAL_HOST_METHODS = [
-  defineMethod({
-    name: 'keybindings.get',
-    ...read,
-    params: null,
-    handler: (_, ctx) => keys(ctx).getSnapshot()
-  }),
-  defineMethod({
-    name: 'keybindings.reload',
-    ...read,
-    params: null,
-    handler: (_, ctx) => keys(ctx).reload()
-  }),
-  defineMethod({
-    name: 'keybindings.ensureFile',
-    ...write,
-    params: null,
-    handler: (_, ctx) => keys(ctx).ensureFile()
-  }),
-  defineMethod({
-    name: 'keybindings.setAction',
-    ...write,
-    params: LocalKeybinding,
-    handler: ({ actionId, bindings }, ctx) => {
-      if (!isKeybindingActionId(actionId)) {
-        throw new InvalidArgumentError('Unknown shortcut action')
-      }
-      return keys(ctx).setActionBindings(actionId, bindings)
-    }
-  }),
+  ...DESKTOP_KEYBINDING_METHODS,
   defineMethod({
     name: 'keybindings.openFile',
     ...write,
     params: null,
     handler: async (_, ctx) => {
-      const snapshot = keys(ctx).ensureFile()
+      const snapshot = ensureKeys(ctx)
       await launchExternalEditor(
         resolveExternalEditorLaunchSpec(resolveOpenInEditorCommand({}, undefined)!, snapshot.path)
       )
@@ -128,7 +84,7 @@ export const LOCAL_HOST_METHODS = [
     ...write,
     params: null,
     handler: async (_, ctx) => {
-      const snapshot = keys(ctx).ensureFile()
+      const snapshot = ensureKeys(ctx)
       await reveal(snapshot.path)
       return snapshot
     }

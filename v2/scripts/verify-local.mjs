@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import WebSocket from 'ws'
+import { verifyHost, verifyProject } from './live-host.mjs'
 import { pairMobile } from './live-mobile.mjs'
 import { temporaryRuntime } from './live-daemon.mjs'
 import { connectDesktop, verifySession } from './live-session.mjs'
@@ -79,39 +80,7 @@ async function run() {
     await stopDevices()
     console.log('PASS LAN mobile QR creation, events and revocation')
   }
-  assert.ok(Array.isArray((await client.call('pairing.listDevices')).devices))
-  assert.equal((await client.call('developerPermissions.getStatus')).length, 2)
-  assert.equal((await client.call('cli.getInstallStatus')).platform, process.platform)
-  const bindings = await client.call('keybindings.ensureFile')
-  assert.equal((await client.call('keybindings.reload')).path, bindings.path)
-  await client.call('session.get')
-  assert.ok(Array.isArray(await client.call('session.listHostIds')))
-  assert.equal((await client.call('session.flush')).ok, true)
-  assert.equal(await client.call('aiVault.getScanProgress', { scanKey: randomUUID() }), null)
-  assert.deepEqual(
-    await client.call('aiVault.listSubagentSessions', {
-      agent: 'claude',
-      parentFilePath: join(home, 'missing.jsonl')
-    }),
-    { sessions: [], issues: [] }
-  )
-  assert.equal(
-    (
-      await client.call('aiVault.getFirstUserPrompt', {
-        agent: 'claude',
-        filePath: join(home, 'missing.jsonl')
-      })
-    ).prompt,
-    null
-  )
-  assert.equal((await client.call('aiVault.clearSearchIndex')).ok, true)
-  console.log('PASS AI Vault scan state, transcript lookup and isolated search index cleanup')
-  await assert.rejects(
-    client.call('shell.openInExternalEditor', { path: home, ownerHostId: 'other' })
-  )
-  console.log(
-    'PASS device list, interfaces, permissions, CLI, shortcuts, session, editor ownership'
-  )
+  await verifyHost(client, home, until, failure)
   await mkdir(repoPath)
   const git = (...args) =>
     execFileSync('git', args, {
@@ -135,41 +104,15 @@ async function run() {
   const { repo } = await client.call('repo.add', { path: repoPath })
   await until(() => catalog.some((v) => v.type === 'changed'), 'catalog change')
   await stopCatalog()
-  await assert.rejects(client.call('personal.getRepoSnapshot', { repoPath: home }), /Unregistered/)
-  const updates = []
-  const unsubscribe = client.subscribe(
-    'settings.subscribe',
-    {},
-    (value) => updates.push(value),
-    failure
-  )
-  await until(() => updates.length, 'settings snapshot')
-  const slots = [{ id: 'lead', role: 'leader', name: 'Test Lead', harness: 'codex' }]
-  const { settings } = await client.call('settings.update', {
-    personalAgentSlots: slots,
-    nestedWorkerMaxDepth: 9,
-    terminalScopeHistoryByWorktree: false
-  })
-  assert.equal(settings.nestedWorkerMaxDepth, 1)
-  assert.equal(settings.terminalScopeHistoryByWorktree, false)
-  await until(
-    () => updates.some((u) => u.settings.personalAgentSlots?.[0]?.id === 'lead'),
-    'slot update'
-  )
-  await unsubscribe()
-  const states = []
-  const stop = client.subscribe(
-    'personal.subscribeRepoState',
-    { repoPath },
-    (v) => states.push(v),
-    failure
-  )
-  await until(() => states.length, 'project state')
-  await client.call('personal.setMode', { repoPath, mode: 'dev' })
-  await until(() => states.some((v) => v.state.mode === 'dev'), 'mode change')
-  await stop()
-  console.log('PASS project isolation, agent slots, subscriptions')
+  await verifyProject(client, home, repoPath, until, failure)
   const { worktrees } = await client.call('worktree.list')
+  await assert.rejects(
+    client.call('session.readTerminalScrollback', {
+      worktree: `id:${worktrees[0].id}`,
+      ref: `v1-${'0'.repeat(32)}`
+    }),
+    /terminal_scrollback_not_found/
+  )
   const second = await connectDesktop(url, headers)
   try {
     await verifySession(client, second, repo.id, worktrees[0].id)
@@ -193,8 +136,21 @@ async function run() {
     failure,
     randomUUID()
   )
-  await until(() => events.some((e) => e.type === 'ready'), 'multiplex')
   await mux.attach(1, terminal.handle)
+  assert.ok(events.some((e) => e.type === 'ready'))
+  await assert.rejects(mux.attach(1, terminal.handle))
+  await assert.rejects(mux.input(2, 'ignored'))
+  await assert.rejects(mux.input(0, 'ignored'))
+  await assert.rejects(mux.resize(0, 80, 24))
+  await assert.rejects(mux.detach(0))
+  const other = await client.call('terminal.create', { worktree: `id:${worktrees[0].id}` })
+  const interrupted = mux.attach(2, other.terminal.handle)
+  const dropped = assert.rejects(interrupted, /detached/)
+  await mux.detach(2)
+  await dropped
+  await mux.attach(2, other.terminal.handle)
+  await mux.detach(2)
+  console.log('PASS per-stream cancellation and immediate stream ID reuse')
   await until(() => events.some((e) => e.type === 'subscribed'), 'PTY subscribe')
   await mux.resize(1, 101, 37)
   if (process.platform !== 'win32') {
@@ -213,6 +169,7 @@ async function run() {
   }
   await mux.detach(1)
   await mux.close()
+  await assert.rejects(mux.input(1, 'ignored'))
   const ready = []
   const reopened = terminalMultiplex(
     client,
@@ -228,8 +185,9 @@ async function run() {
   assert.equal((await client.call('status.get')).pid, meta.pid)
   console.log('PASS binary PTY input/output, stream cancellation, connection reuse')
   if (process.platform === 'linux') {
-    const oldPty = (await client.call('terminal.list', { includePreview: false })).terminals[0]
-      .ptyId
+    const oldPty = (await client.call('terminal.list', { includePreview: false })).terminals.find(
+      (item) => item.handle === terminal.handle
+    ).ptyId
     assert.ok(oldPty)
     client.close()
     await host.stop()
@@ -270,6 +228,28 @@ async function run() {
     await until(() => output.includes(`after:${nonce}`), 'shell continuity')
     await restored.close()
     console.log('PASS session persistence and live PTY after daemon restart')
+    if (process.argv.includes('--gtk')) {
+      execFileSync(
+        'xvfb-run',
+        [
+          '-a',
+          '-s',
+          '-screen 0 1600x1000x24',
+          'nsh',
+          'test',
+          '--target',
+          'linux',
+          join(import.meta.dirname, '../tests/terminal.test.tsx')
+        ],
+        {
+          env: { ...process.env, HOME: home, ORCA_BACKGROUND_LAUNCH: '1' },
+          timeout: 70000,
+          stdio: 'inherit'
+        }
+      )
+      assert.equal((await client.call('status.get')).pid, next.meta.pid)
+      console.log('PASS native NSH client, binary UTF-8 echo, resize and shared host lifetime')
+    }
   }
 }
 

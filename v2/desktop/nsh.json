@@ -6,8 +6,31 @@
   "capabilities": {
     "homeDir": true,
     "statusBar": true,
-    "network": { "http": [{ "host": "127.0.0.1", "paths": ["/local-ws"] }] },
-    "process": { "execute": ["sunshine-headless-daemon"] },
-    "fs": { "read": ["${homeDir}/.sunshine-v2"] }
+    "network": {
+      "http": [
+        {
+          "host": "127.0.0.1",
+          "paths": ["/local-ws"]
+        }
+      ]
+    },
+    "process": {
+      "execute": ["sunshine-headless-daemon"],
+      "env": [
+        "DISPLAY",
+        "WAYLAND_DISPLAY",
+        "XAUTHORITY",
+        "XDG_RUNTIME_DIR",
+        "XDG_CURRENT_DESKTOP",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "SHELL",
+        "TERM",
+        "COLORTERM",
+        "SSH_AUTH_SOCK"
+      ]
+    },
+    "fs": {
+      "read": ["${homeDir}/.sunshine-v2"]
+    }
   }
 }

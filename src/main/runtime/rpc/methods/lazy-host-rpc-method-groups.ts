@@ -2,6 +2,13 @@ import { prefixRpcMethodGroup, type LazyRpcMethodGroup } from '../lazy-rpc-metho
 
 export const LAZY_HOST_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   prefixRpcMethodGroup(
+    ['aiVault.'],
+    async () => (await import('./history/ai-vault')).AI_VAULT_METHODS,
+    {
+      streamingNames: ['aiVault.subscribeScanProgress']
+    }
+  ),
+  prefixRpcMethodGroup(
     [
       'keybindings.',
       'developerPermissions.',
@@ -25,7 +32,7 @@ export const LAZY_HOST_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
         'pairing.listNetworkInterfaces',
         'pairing.subscribe'
       ],
-      streamingNames: ['catalog.subscribe', 'pairing.subscribe']
+      streamingNames: ['catalog.subscribe', 'keybindings.subscribe', 'pairing.subscribe']
     }
   ),
   prefixRpcMethodGroup(
