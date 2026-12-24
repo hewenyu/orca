@@ -11,9 +11,7 @@ import { extractString } from '../../../../shared/text/trimmed-string'
 import { parseJsonObject } from '../../../ai-vault/parsing/session-json-object'
 import { asRecord } from '../../../ai-vault/parsing/session-record-fields'
 
-import { extractCopilotSessionRecordIdentity } from '../../../copilot/copilot-session-identity'
 import { readKimiWireSessionWorkDir } from '../../../ai-vault/scanners/kimi/session-scanner-kimi-paths'
-import { parseHermesSqliteSessionViaWorker } from '../../../ai-vault/scanners/hermes/session-scanner-hermes-worker'
 import { readOpenCodeTranscriptSignalViaWorker } from '../../../ai-vault/scanners/opencode/reader-transport/session-scanner-opencode-sqlite-worker-spawn'
 import { admitTranscriptPath } from '../../transcript-discovery/transcript-path-admission'
 import { adoptedSourceFolder } from './adopted-source-folder'
@@ -130,10 +128,6 @@ export function adoptedTranscriptSourceObserver(input: {
     ) {
       sessionId = extractString(record.id)
       cwd = extractString(record.cwd)
-    } else if (input.agent === 'copilot') {
-      const copilot = extractCopilotSessionRecordIdentity(record)
-      sessionId ??= copilot?.sessionId ?? null
-      cwd ??= copilot?.cwd ?? null
     }
     return cwd !== null
   }
@@ -233,14 +227,7 @@ export async function resolveAdoptedTranscriptFolder(
   const transcriptAgent = folderCheckedTranscriptAgent(input.agent)
   try {
     let actual: { cwd: string | null } | null = null
-    if (input.agent === 'hermes') {
-      const session = await parseHermesSqliteSessionViaWorker({
-        dbPath: input.filePath,
-        sessionId: source.providerSessionId,
-        platform: process.platform
-      })
-      actual = { cwd: session?.cwd ?? null }
-    } else if (input.agent === 'kimi') {
+    if (input.agent === 'kimi') {
       actual = { cwd: await readKimiWireSessionWorkDir(input.filePath) }
     } else if (transcriptAgent === 'opencode') {
       actual = await readAdoptedOpenCodeIdentity(input.filePath, source, input.signal)

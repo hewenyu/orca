@@ -21,10 +21,6 @@ import {
   findActiveJsonNode,
   removeJsonNode
 } from '../../mcp-servers/agent-configs/json-property-removal'
-import { ORCA_OPENCODE_PLUGIN_FILE } from '../../opencode/status-hooks/overlay-dir-names'
-import { ORCA_PI_AGENT_STATUS_EXTENSION_FILE } from '../../pi/managed-extensions/agent-status/agent-status-extension-source'
-import { ORCA_PI_PREFILL_EXTENSION_FILE } from '../../pi/managed-extensions/prefill-extension-source'
-import { ORCA_PI_EXTENSION_FILE } from '../../pi/managed-extensions/titlebar-extension-source'
 import {
   resolvePluginHookDirectories,
   type PluginHookAgent,
@@ -41,12 +37,8 @@ export type PluginHookRemoval = PluginHookFiles & { error: string | null }
 // Every generated OpenCode plugin reads Orca's hook endpoint variables.
 export const OPENCODE_MARKER = 'ORCA_AGENT_HOOK_'
 const PI_MARKER = '@orca-managed-pi-extension'
-export const OPENCODE_PLUGIN_FILES = [ORCA_OPENCODE_PLUGIN_FILE, 'orca-opencode2-status.js']
-export const PI_EXTENSION_FILES = [
-  ORCA_PI_EXTENSION_FILE,
-  ORCA_PI_PREFILL_EXTENSION_FILE,
-  ORCA_PI_AGENT_STATUS_EXTENSION_FILE
-]
+export const OPENCODE_PLUGIN_FILES = ['orca-opencode-status.js', 'orca-opencode2-status.js']
+export const PI_EXTENSION_FILES = ['orca-titlebar.ts', 'orca-prefill.ts', 'orca-agent-status.ts']
 
 async function hasMarker(path: string, marker: string): Promise<boolean> {
   try {

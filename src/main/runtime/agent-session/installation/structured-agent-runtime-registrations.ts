@@ -3,7 +3,6 @@ import { withSupportedCodexCli } from '../../../codex/structured/launch/codex-cl
 import { codexStructuredLaunchPart } from '../../../codex/structured/launch/codex-structured-launch-resolution'
 import { claudeStructuredLaunchPart } from '../../../claude/structured/launch/claude-structured-launch-resolution'
 import { withClaudeWorkspaceTrust } from '../../../claude/structured/launch/claude-structured-workspace-trust'
-import { withCursorAcpWorkspaceTrust } from '../../../cursor/cursor-acp-workspace-trust'
 import { claudeNamingInvocation } from '../../../claude/conversation-naming/claude-naming-invocation'
 import { createClaudeCommandCatalogProbe } from '../../../claude/command-catalog/claude-command-catalog-probe'
 import { CodexStructuredSessionAdapter } from '../../../codex/structured/session-lifecycle/codex-structured-session-adapter'
@@ -27,10 +26,8 @@ import type { AcpLaunchSpec } from '../../../acp/launch/acp-launch-contract'
 import { acpStructuredAgentDefinition } from '../../../acp/session/acp-structured-agent-definitions'
 import type { SavedProviderTurnReads } from '../../../native-chat/agent-session-journal/journal-provider-turn-saved'
 import { createAcpAgentConnection } from '../../../acp/process/acp-agent-connection'
-import { createOpenCodeAcpConnection } from '../../../opencode/acp/opencode-acp-connection'
 import { acpStructuredLaunchPart } from '../../../acp/launch/acp-structured-launch-resolution'
 import { AcpStructuredSessionAdapter } from '../../../acp/session/acp-structured-session-adapter'
-import { PI_RPC_RUNTIME_REGISTRATION } from '../../../pi/rpc-runtime-registration'
 import {
   claudeLaunchEnvOverlay,
   claudeListingDeps
@@ -204,7 +201,7 @@ function createAcpAdapter(
     const savedSession = savedProviderTurns(context)
     const definition = acpStructuredAgentDefinition(spec)
     const sources = structuredAgentLaunchSources(context)
-    const rawPart = acpStructuredLaunchPart(spec, {
+    const part = acpStructuredLaunchPart(spec, {
       savedSession,
       ...deps.acpLaunchCommand,
       resolveLaunchArgs: () => deps.resolveLaunchArgs(spec.agent),
@@ -212,8 +209,6 @@ function createAcpAdapter(
       ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction),
       logger: deps.logger
     })
-    const part =
-      spec.agent === 'cursor' ? withCursorAcpWorkspaceTrust(rawPart, deps.workspaceTrust) : rawPart
     return new AcpStructuredSessionAdapter({
       spec,
       textTaskLaunch: {
@@ -229,11 +224,7 @@ function createAcpAdapter(
       readLaunch: composeStructuredLaunchRead(definition, sources, part),
       dataDirectory: deps.stateDirectory,
       resolveLaunchArgs: () => deps.resolveLaunchArgs(spec.agent),
-      connect:
-        deps.openAcpConnection ??
-        (spec.agent === 'opencode' || spec.agent === 'opencode2'
-          ? createOpenCodeAcpConnection
-          : createAcpAgentConnection),
+      connect: deps.openAcpConnection ?? createAcpAgentConnection,
       onChildWorkEvidence: (sessionId, evidence, producer) =>
         context.host()?.publishChildWorkEvidence(sessionId, evidence, producer),
       keptWork: async (sessionId) => {
@@ -279,8 +270,6 @@ function registrationWithAdapter(
 ): StructuredAgentRuntimeRegistration {
   // Keep overrides visible through both the metadata and full-registration views.
   switch (entry.kind) {
-    case 'pi':
-      return PI_RPC_RUNTIME_REGISTRATION
     case 'codex':
       return Object.assign(entry.metadata, { createAdapter: createCodexAdapter })
     case 'claude':

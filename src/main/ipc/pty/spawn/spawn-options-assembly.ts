@@ -9,7 +9,6 @@ import { resolveEffectiveWindowsTerminalShellAsync } from '../../../pty/shell-st
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
 import { withCodexStartupImageCommand } from '../../../../shared/agent-launch/startup/codex-startup-image-command'
-import { prepareOpenCodePtyLaunch } from '../../../opencode/opencode-pty-launch'
 import { planCodexNoDaemonLaunch } from '../../../pty/shell-startup/codex-no-daemon-launch-command'
 import { applyAgentWorkspaceTrustToSpawn } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
 import type { PtySpawnOptions } from '../../../providers/pty/provider-contract'
@@ -107,21 +106,8 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
       terminalWindowsShell: effectiveWindowsShell
     })
   )
-  const openCodeLaunch = await prepareOpenCodePtyLaunch({
-    command: input.launchCommand,
-    agent: launchAgent,
-    env: input.env,
-    envToDelete: input.envToDelete,
-    cwd: input.cwd,
-    connectionId,
-    isFreshLaunch: !input.preAdoptedStablePane && input.launchCommand !== undefined,
-    shell,
-    ...(input.codexRuntime === 'wsl'
-      ? { wsl: { distro: input.expectedWslDistro ?? undefined } }
-      : {})
-  })
   const settings = input.getSettings?.()
-  const env = { ...openCodeLaunch.env }
+  const env = { ...input.env }
   const inlineImagesEnabled = applyTerminalImageEnvironment(
     env,
     input.envToDelete,
@@ -131,7 +117,7 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
   )
   const mcp = await withSpawnTerminalMcpServers(input, {
     launchAgent,
-    command: await withClaudeForkResumeFallback(input, openCodeLaunch.command, launchAgent, shell),
+    command: await withClaudeForkResumeFallback(input, input.launchCommand, launchAgent, shell),
     env,
     shell,
     connectionId

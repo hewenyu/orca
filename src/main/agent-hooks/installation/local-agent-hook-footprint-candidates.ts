@@ -6,11 +6,7 @@ import {
 import { resolveXdgAppConfigDirectory } from '../../../shared/agent-launch/environment/xdg-app-config-directory'
 import { isSupportedPersonalTuiAgent } from '../../../shared/personal/phase1-surface-policy'
 import { readEnvironmentVariable } from '../../../shared/shell/launch/environment-overlay'
-import { AMP_PLUGIN_FILE } from '../../amp/agent-status-plugin-source'
 import { readUserClaudeConfigDirAsSet } from '../../claude-accounts/profiles/claude-profile-paths'
-import { GROK_SYMLINK_CLEANUP_MARKER_SUFFIX } from '../../grok/grok-hook-symlink-cleanup-marker'
-import { HERMES_PLUGIN_NAME } from '../../hermes/hermes-managed-plugin-source'
-import { KIRO_STANDALONE_HOOKS_FILE_NAME } from '../../kiro/standalone-hook-settings'
 import {
   BASH_LOGIN_FILES,
   FISH_CONFIG_FILE,
@@ -41,9 +37,9 @@ type AgentFootprintSpec = {
 }
 
 const SETTINGS = 'settings.json'
-export const HERMES_PLUGIN_PATH = `plugins/${HERMES_PLUGIN_NAME}`
+export const HERMES_PLUGIN_PATH = 'plugins/orca-status'
 const GROK_HOOK = 'hooks/orca-status.json'
-const GROK_FILES = [GROK_HOOK, `${GROK_HOOK}${GROK_SYMLINK_CLEANUP_MARKER_SUFFIX}`]
+const GROK_FILES = [GROK_HOOK]
 const cliSettingsSpec = (
   homeDir: string,
   homeEnv: readonly string[],
@@ -72,7 +68,7 @@ const AGENT_SPECS: Record<AgentHookTarget, AgentFootprintSpec> = {
     homeDir: '.gemini',
     configFiles: ['config/hooks.json', 'antigravity-cli/settings.json']
   },
-  amp: { xdgApp: 'amp', orcaNamedFiles: [`plugins/${AMP_PLUGIN_FILE}`] },
+  amp: { xdgApp: 'amp', orcaNamedFiles: ['plugins/orca-agent-status.js'] },
   cursor: { homeDir: '.cursor', configFiles: ['hooks.json'] },
   droid: {
     homeDir: '.factory',
@@ -97,7 +93,7 @@ const AGENT_SPECS: Record<AgentHookTarget, AgentFootprintSpec> = {
   jcode: { homeDir: '.jcode', configFiles: ['config.toml'], homeEnv: ['JCODE_HOME'] },
   kiro: {
     homeDir: '.kiro',
-    orcaNamedFiles: [`hooks/${KIRO_STANDALONE_HOOKS_FILE_NAME}`],
+    orcaNamedFiles: ['hooks/orca-status.kiro.hook'],
     homeEnv: ['KIRO_HOME'],
     enumerate: 'agents'
   }

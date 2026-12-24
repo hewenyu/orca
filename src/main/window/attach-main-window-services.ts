@@ -50,16 +50,10 @@ import { installPluginDesktopFrameServices } from '../plugins/panels/desktop-act
 import { isFullTrustWindowSender } from './app-window-registry'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import { registerAppReloadHandler } from './app-reload-ipc'
-import {
-  isSupportedPersonalTuiAgent,
-  PERSONAL_PHASE1_SURFACES
-} from '../../shared/personal/phase1-surface-policy'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 let tccPromptHandlerTokenCounter = 0
 let activeTccPromptHandlerToken: number | null = null
-
-const OPENCODE_CONFIG_DIR_GC_DELAY_MS = 3 * 60_000
-let openCodeConfigDirGcScheduled = false
 
 export async function attachMainWindowServices(
   mainWindow: BrowserWindow,
@@ -147,19 +141,6 @@ export async function attachMainWindowServices(
       }
     })
   })
-  if (isSupportedPersonalTuiAgent('opencode') && !openCodeConfigDirGcScheduled) {
-    openCodeConfigDirGcScheduled = true
-    // Defer loading opencode hook service until the 3-minute overlay GC delay actually elapses.
-    const openCodeGcTimer = setTimeout(() => {
-      void import('../opencode/status-hooks/hook-service').then(
-        ({ openCodeHookService, openCode2HookService }) => {
-          openCodeHookService.configDirGc.schedule(listLiveDaemonPtyIds, 0)
-          openCode2HookService.configDirGc.schedule(listLiveDaemonPtyIds, 0)
-        }
-      )
-    }, OPENCODE_CONFIG_DIR_GC_DELAY_MS)
-    openCodeGcTimer.unref()
-  }
   const localPtyProviderStartupReady = options?.awaitLocalPtyProviderStartup?.()
   const hydrateLocalPty = (): Promise<void> =>
     import('../memory/hydrate-local-pty-registry').then(({ hydrateLocalPtyRegistryAtBoot }) =>

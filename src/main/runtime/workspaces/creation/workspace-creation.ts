@@ -55,13 +55,6 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
   ): Promise<CreateWorktreeResult> {
     this.requireStore()
 
-    const { assertOpenCodeModelLaunchPreferencesAbsent } =
-      await import('../../../opencode/model-launch/opencode-model-startup-plan')
-    assertOpenCodeModelLaunchPreferencesAbsent(
-      args.startup ? (args.startupAgent ?? args.createdWithAgent) : undefined,
-      args.startupSessionOptions ?? args.startupLaunchPreferences
-    )
-
     const repo = await this.resolveRepoSelector(args.repoSelector)
     return withProjectWorktreeCreate(repo, async () => {
       const { applyWorkspaceCreatePluginHook } =

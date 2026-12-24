@@ -5,7 +5,6 @@ import {
   preferPlainRolloutTwin,
   rolloutTwinPath
 } from '../../codex/history/rollouts/codex-rollout-compressed-twin'
-import { findCopilotSessionTranscript } from '../../copilot/copilot-transcript-import'
 import {
   findGrokChatHistoryByCwd,
   findGrokChatHistoryBySessionId
@@ -51,8 +50,7 @@ export async function findHostSessionFile(
     return findClaudeSessionFile(root, sessionId, options)
   }
   if (agent === 'copilot') {
-    signal?.throwIfAborted()
-    return findCopilotSessionTranscript(root, sessionId)
+    return null
   }
   const { fileMatchesId, directoryPredicate } = SESSION_FILE_ID_LAYOUTS[agent]
   const wanted = (id: string): boolean => id === sessionId

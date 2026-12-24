@@ -10,13 +10,10 @@ import {
 } from '../../wsl/discovery/wsl-home-unless-stopped'
 import { filterPathsToRunningWslDistrosAsync } from '../../wsl/filesystem/wsl-running-path-filter'
 import type { AiVaultScanOptions } from '../session-scanner-types'
-import { getManagedDataAccountService } from '../../managed-data-accounts/service'
-import { managedOpenCodeAccountDataDirs } from '../../opencode/accounts/opencode-managed-account-data-dirs'
 import { antigravityChatBrainDir } from '../../antigravity/antigravity-chat-home'
 import { antigravitySessionSlotRoots } from '../../antigravity/antigravity-session-slot-lookup'
 import { journalDomainDatabasePath } from '../../native-chat/agent-session-journal/database/journal-host-database'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
-import { defaultDevinCliDirectory } from '../scanners/devin/session-scanner-devin-sources'
 import { prepareOpenCodeWslReaders } from '../scanners/opencode/reader-transport/opencode-wsl-runtime-preparation'
 import { getAiVaultSessionSources } from './ai-vault-session-sources-registry'
 
@@ -72,7 +69,6 @@ export async function resolveLocalAiVaultScanRoots(options?: {
     }).catch(() => configuredAdditionalCodexHomePaths().filter((home) => !isWslUncPath(home))),
     scanWslHomeDirs()
   ])
-  const devinAccountCliDirs = managedDevinCliDirectories()
   const antigravityOrigins =
     options?.includeAntigravitySummaryReaders === true
       ? options.includeAntigravityIdeSessions === true
@@ -91,8 +87,8 @@ export async function resolveLocalAiVaultScanRoots(options?: {
       wslHomeDirs: wsl.homes,
       // Scanner workers have no account router; supply profile roots from this process.
       claudeProfileProjectsDirs: claudeProfileHistoryDirs('projects'),
-      opencodeAccountDataDirs: managedOpenCodeAccountDataDirs(),
-      devinAccountCliDirs,
+      opencodeAccountDataDirs: [],
+      devinAccountCliDirs: [],
       // The chat host's state root, as structured-session-account-home resolves it.
       antigravityChatBrainDir: antigravityChatBrainDir(getProfileUserDataPath()),
       antigravitySessionSlotsDirs: antigravitySessionSlotRoots(getProfileUserDataPath()),
@@ -100,26 +96,10 @@ export async function resolveLocalAiVaultScanRoots(options?: {
       ...(getAiVaultSessionSources().getFolderWorkspacePathsById
         ? { folderWorkspacePathsById: getAiVaultSessionSources().getFolderWorkspacePathsById!() }
         : {}),
-      wslOpenCodeReaders: await prepareOpenCodeWslReaders(wsl.homes, [
-        ...[defaultDevinCliDirectory(), ...devinAccountCliDirs].map((dir) =>
-          join(dir, 'sessions.db')
-        ),
-        ...wslAntigravitySummaryDbs
-      ]),
+      wslOpenCodeReaders: await prepareOpenCodeWslReaders(wsl.homes, wslAntigravitySummaryDbs),
       // Runtime-addressed callers restamp host-local results at the RPC edge instead of rescanning.
       executionHostId: LOCAL_EXECUTION_HOST_ID
     }
-  }
-}
-
-function managedDevinCliDirectories(): string[] {
-  try {
-    return getManagedDataAccountService()
-      .transcriptEnvironments('devin')
-      .map((env) => join(env.XDG_DATA_HOME, 'devin', 'cli'))
-  } catch (error) {
-    console.warn('[ai-vault] Could not read Devin managed accounts:', error)
-    return []
   }
 }
 

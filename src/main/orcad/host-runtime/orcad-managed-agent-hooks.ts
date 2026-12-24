@@ -8,7 +8,6 @@ import {
   isAgentStatusHooksEnabledForAgent
 } from '../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import { reconcileStartupManagedAgentHooks } from '../../agent-hooks/installation/managed-agent-hook-startup'
-import { refreshInstalledOpenCodeStatusPlugins } from '../../opencode/status-hooks/opencode-status-plugin-startup-refresh'
 import type { ProfilePreferences } from '../../persistence/loading-store/profile-preferences/profile-preferences'
 import type { BackendServiceCleanup } from '../../backend/service-composition'
 import type { AgentHookServer } from '../../agent-hooks/server/agent-hook-server'
@@ -72,11 +71,6 @@ export function startOrcadManagedAgentHooks(
   // Grok's, Cursor's and Droid's own MCP files follow this host's list.
   if (PERSONAL_PHASE1_SURFACES.mcpManagement) {
     void published.promise.then(() => registerCleanup(startMcpAgentFileSync()))
-  }
-  try {
-    refreshInstalledOpenCodeStatusPlugins(getSettings())
-  } catch (error) {
-    console.warn('[orcad] could not refresh OpenCode status plugins:', error)
   }
   return { readinessPublished: () => published.resolve() }
 }

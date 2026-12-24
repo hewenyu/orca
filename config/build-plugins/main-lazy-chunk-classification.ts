@@ -19,7 +19,7 @@ export const MAIN_LAZY_DOMAIN_RULES: readonly { chunk: string; pattern: RegExp }
   {
     chunk: `${PACKED_LAZY_CHUNK_PREFIX}agents`,
     pattern:
-      /\/src\/(?:main|shared)\/(?:native-chat|acp|claude|claude-accounts|codex|codex-accounts|antigravity|copilot|cursor|droid|grok|hermes|opencode|pi|agent-session|agent-accounts|agent-hooks|agent-launch|agent-status)\/|\/src\/main\/window\/capture\/native-chat-frame-capture\.ts$/
+      /\/src\/(?:main|shared)\/(?:native-chat|acp|claude|claude-accounts|codex|codex-accounts|antigravity|agent-session|agent-accounts|agent-hooks|agent-launch|agent-status)\/|\/src\/main\/window\/capture\/native-chat-frame-capture\.ts$/
   },
   {
     chunk: `${PACKED_LAZY_CHUNK_PREFIX}bots`,

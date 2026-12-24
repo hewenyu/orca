@@ -1,8 +1,8 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { HERMES_LAUNCH_SPEC } from '../../hermes/hermes-acp-launch-spec'
 import { ANTIGRAVITY_LAUNCH_SPEC } from '../../antigravity/antigravity-acp-launch-spec'
+import type { AcpLaunchSpec } from '../launch/acp-launch-contract'
 import { acpLaunchPermission } from '../launch/acp-launch-permission-modes'
 import { computeAgentSessionPayloadFingerprint } from '../../../shared/agent-session/lifecycle/operations/agent-session-mutation-envelope'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
@@ -42,10 +42,38 @@ import type { AcpStructuredSession } from '../session/acp-structured-session-con
 import { AcpStructuredOptions } from './acp-structured-options'
 
 const BUSY = 'Mode changes apply when the session is idle; try again after this turn.'
-const SESSION = 'hermes-native-1'
+const SESSION = 'deferred-native-1'
 
-const HERMES_SELECTOR = {
-  spec: HERMES_LAUNCH_SPEC,
+const DEFERRED_TEST_SPEC: AcpLaunchSpec = {
+  ...ANTIGRAVITY_LAUNCH_SPEC,
+  dialect: {
+    ...ANTIGRAVITY_LAUNCH_SPEC.dialect,
+    needsModelList: undefined,
+    permissionConfig: undefined,
+    keepStricterAdoptedMode: true,
+    modeChangeBusy: (error) => error.message === BUSY
+  },
+  permissionModeConfig: {
+    values: {
+      ask: 'ask',
+      'accept-edits': 'workspace_session',
+      'full-access': 'session'
+    },
+    reopenReportsEnforcedMode: true
+  },
+  resumePreference: undefined,
+  authMethod: undefined,
+  authMethodBeforeSession: undefined,
+  resolveSessionMeta: undefined,
+  reconcileAtRestHistory: undefined,
+  transcriptImport: null,
+  observeChildSessions: undefined,
+  conversationBackend: undefined,
+  keepsEverySession: undefined
+}
+
+const DEFERRED_SELECTOR = {
+  spec: DEFERRED_TEST_SPEC,
   id: 'edit_approval_policy',
   choices: [
     { value: 'ask', name: 'Ask' },
@@ -69,7 +97,7 @@ const ANTIGRAVITY_SELECTOR_WITHOUT_AUTO = {
   choices: ANTIGRAVITY_SELECTOR.choices.filter((choice) => choice.value !== 'auto')
 }
 
-function modeConfigOptions(currentValue: string, selector = HERMES_SELECTOR) {
+function modeConfigOptions(currentValue: string, selector = DEFERRED_SELECTOR) {
   return [
     {
       id: selector.id,
@@ -82,7 +110,7 @@ function modeConfigOptions(currentValue: string, selector = HERMES_SELECTOR) {
   ]
 }
 
-function makeFakeSession(initialNativeMode: string, selector = HERMES_SELECTOR) {
+function makeFakeSession(initialNativeMode: string, selector = DEFERRED_SELECTOR) {
   let busy = true
   let failWith: Error | null = null
   let handler:
@@ -648,8 +676,8 @@ describe('Hermes mid-turn reopen end-to-end through AcpStructuredSessionAdapter'
     }
     bindAgent(agent)
     const launch = async (input: { permissionMode?: string }) => ({
-      spec: HERMES_LAUNCH_SPEC,
-      command: HERMES_LAUNCH_SPEC.command,
+      spec: DEFERRED_TEST_SPEC,
+      command: DEFERRED_TEST_SPEC.command,
       prefixArgs: [],
       args: [],
       cwd: tmpdir(),
@@ -659,12 +687,12 @@ describe('Hermes mid-turn reopen end-to-end through AcpStructuredSessionAdapter'
       resume: reopened
         ? await resolveAcpLaunchResume({
             sessionId: HOST_TEST_SESSION,
-            agent: 'hermes',
-            dialect: HERMES_LAUNCH_SPEC.dialect,
+            agent: 'antigravity',
+            dialect: DEFERRED_TEST_SPEC.dialect,
             providerHandleChain: ([adopted ? 'adopted' : 'created', 'resumed'] as const).map(
               (origin, index) => ({
                 origin,
-                handle: { agent: 'hermes', nativeId: SESSION, transport: 'acp' },
+                handle: { agent: 'antigravity', nativeId: SESSION, transport: 'acp' },
                 linkId: `link-${index}`,
                 mintedAtFence: index + 1,
                 observedAt: index + 1
@@ -677,7 +705,7 @@ describe('Hermes mid-turn reopen end-to-end through AcpStructuredSessionAdapter'
     let host: StructuredAgentSessionHost | undefined
     let spawns = 0
     const adapter = new AcpStructuredSessionAdapter({
-      spec: HERMES_LAUNCH_SPEC,
+      spec: DEFERRED_TEST_SPEC,
       resolveLaunch: launch,
       readLaunch: () => launch({}),
       dataDirectory: tmpdir(),
@@ -691,17 +719,17 @@ describe('Hermes mid-turn reopen end-to-end through AcpStructuredSessionAdapter'
       onEvent: (event) => host?.handleAdapterEvent(event)
     })
     const agents = new StructuredAgentRegistry([
-      { definition: acpStructuredAgentDefinition(HERMES_LAUNCH_SPEC), adapter }
+      { definition: acpStructuredAgentDefinition(DEFERRED_TEST_SPEC), adapter }
     ])
     const router = new StructuredAgentSessionAdapterRouter(agents, () => adapter.closeAll())
     const rig = await createQueuedMessageTestRig({
       attach: {
-        provider: 'hermes',
-        agent: 'hermes',
+        provider: 'antigravity',
+        agent: 'antigravity',
         providerHandle: undefined,
         accountHome: {
-          variable: 'HERMES_HOME',
-          path: join(tmpdir(), 'hermes-home')
+          variable: 'GEMINI_HOME',
+          path: join(tmpdir(), 'antigravity-home')
         }
       },
       hostDeps: { agents, adapter: router }
@@ -761,12 +789,12 @@ describe('Hermes mid-turn reopen end-to-end through AcpStructuredSessionAdapter'
     const attach = await rig.host.attach(
       QUEUED_RIG_CALLER,
       hostTestAttachParams(restFence, {
-        provider: 'hermes',
-        agent: 'hermes',
+        provider: 'antigravity',
+        agent: 'antigravity',
         providerHandle: undefined,
         accountHome: {
-          variable: 'HERMES_HOME',
-          path: join(tmpdir(), 'hermes-home')
+          variable: 'GEMINI_HOME',
+          path: join(tmpdir(), 'antigravity-home')
         }
       })
     )

@@ -8,10 +8,7 @@ import { createWorkspaceCleanupRunnerGate } from '../workspaces/cleanup/workspac
 import { worktreeRemovalLifetime } from '../workspaces/removal/worktree-removal-lifetime'
 import { wslHostsServing } from '../wsl/host-lifecycle/wsl-host-gate'
 import { hasWslMoveJournalFiles } from '../startup/wsl-move-startup-probe'
-import {
-  isSupportedPersonalTuiAgent,
-  PERSONAL_PHASE1_SURFACES
-} from '../../shared/personal/phase1-surface-policy'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 const STAR_NAG_IPC_CHANNELS = [
   'star-nag:dismiss',
@@ -128,16 +125,6 @@ export function scheduleDeferredMaintenance(
       console.warn('[worktrees] Failed to collect stale worktree metadata:', error)
     })
   })
-  // Defer noncritical plugin-file refresh past first paint.
-  if (isSupportedPersonalTuiAgent('opencode')) {
-    afterFirstWindow(() => {
-      void import('../opencode/status-hooks/opencode-status-plugin-startup-refresh')
-        .then(({ refreshInstalledOpenCodeStatusPlugins }) =>
-          refreshInstalledOpenCodeStatusPlugins(store.getSettings())
-        )
-        .catch((error) => console.warn('[opencode] Failed to refresh status plugins:', error))
-    })
-  }
   if (process.platform === 'win32') {
     afterFirstWindow(() => {
       void import('../telemetry/wsl-usage-reporter')

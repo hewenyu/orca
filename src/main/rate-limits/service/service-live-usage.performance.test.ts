@@ -2,14 +2,7 @@ import { resolve } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import type { AccountUsageUpdate } from '../../../shared/agent-usage/rate-limits/rate-limit-usage-updates'
 import type { ClaudeStatusLineRateLimits } from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
-import { hasMiniMaxSessionCookie } from '../../minimax/minimax-cookie-store'
 import { RateLimitService } from './rate-limit-service'
-
-vi.mock('../../minimax/minimax-cookie-store', () => ({
-  hasMiniMaxSessionCookie: vi.fn(async () => false)
-}))
-vi.mock('../../minimax/minimax-api-key-store', () => ({ hasMiniMaxApiKey: async () => false }))
-vi.mock('../../zcode/zcode-plan-api-key-store', () => ({ hasZcodePlanApiKey: async () => false }))
 
 const now = Date.parse('2026-06-02T12:00:00Z')
 const resetsAt = now / 1_000 + 3_600
@@ -76,7 +69,6 @@ it('applies reports to the launch account until that home is reauthenticated', a
     expect((await service.getState()).inactiveClaudeAccounts).toEqual([])
     experiment = true
     roster.mockClear()
-    vi.mocked(hasMiniMaxSessionCookie).mockClear()
 
     claudeSelected?.(claude(selected, 17))
     claudeUnselected?.(claude(unselected, 69))
@@ -108,7 +100,6 @@ it('applies reports to the launch account until that home is reauthenticated', a
     await vi.advanceTimersByTimeAsync(0)
     expect(batches).toHaveLength(1)
     expect(roster).not.toHaveBeenCalled()
-    expect(hasMiniMaxSessionCookie).not.toHaveBeenCalled()
     expect(request).not.toHaveBeenCalled()
     expect(vi.getTimerCount()).toBe(0)
   } finally {

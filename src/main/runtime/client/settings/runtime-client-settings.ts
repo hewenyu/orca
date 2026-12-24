@@ -20,7 +20,6 @@ import { projectChatPreferences } from '../../agent-session/launch/runtime-nativ
 import { normalizeDesktopTerminalScrollbackRows } from '../../../../shared/terminal/replay/terminal-scrollback-policy'
 import { TERMINAL_DEFAULT_WORD_SEPARATOR } from '../../../../shared/terminal/input/terminal-word-separator'
 import type { TerminalQuickCommand } from '../../../../shared/terminal/quick-commands/terminal-quick-command-types'
-import { hermesLaunchNeedsPlugin } from '../../../hermes/hermes-arguments-profile'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import { normalizePRAutoRefreshCadence } from '../../../../shared/source-control/hosted-review/review-refresh-policy'
 import {
@@ -196,7 +195,7 @@ export class RuntimeClientSettingsController {
     }
     const reconcile = hookReconcile.settingsUpdateHookReconcile(beforeSettings, settings, updates)
     if (reconcile) {
-      await this.reconcileManagedAgentHooks({ hermesOnly: reconcile === 'hermes', heldProof })
+      await this.reconcileManagedAgentHooks({ heldProof })
     }
     return projectRuntimeClientSettingsUpdateReply(this.get(), updates)
   }
@@ -232,8 +231,7 @@ export class RuntimeClientSettingsController {
           settings: projectAgentLaunchSettings(applied, process.platform),
           reconcileHooks:
             updates.disabledTuiAgents !== undefined &&
-            !haveSameDisabledTuiAgents(before.disabledTuiAgents, applied.disabledTuiAgents),
-          reconcileHermesHooks: hermesLaunchNeedsPlugin(before, applied)
+            !haveSameDisabledTuiAgents(before.disabledTuiAgents, applied.disabledTuiAgents)
         },
         writtenHostIds: [],
         rollback: () => {
@@ -249,9 +247,8 @@ export class RuntimeClientSettingsController {
         }
       }
     })
-    if (committed.reconcileHooks || committed.reconcileHermesHooks) {
+    if (committed.reconcileHooks) {
       void this.reconcileManagedAgentHooks({
-        hermesOnly: !committed.reconcileHooks,
         heldProof: heldProof ?? hookReconcile.pendingBirthProof()
       }).catch((error) => {
         console.error(

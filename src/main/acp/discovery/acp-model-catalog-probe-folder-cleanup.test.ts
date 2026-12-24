@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { COPILOT_LAUNCH_SPEC } from '../../copilot/copilot-acp-launch-spec'
+import { ANTIGRAVITY_LAUNCH_SPEC } from '../../antigravity/antigravity-acp-launch-spec'
 import type { AcpLaunchSpec } from '../launch/acp-launch-contract'
 import { acpRunFolder } from '../launch/acp-private-temp'
 import { createAcpModelCatalogProbe } from './acp-model-catalog-probe'
@@ -28,7 +28,7 @@ function makeSessionSpec(options?: {
   ) => Promise<{ path: string; remove(): Promise<void> }>
 }): AcpLaunchSpec {
   return {
-    ...COPILOT_LAUNCH_SPEC,
+    ...ANTIGRAVITY_LAUNCH_SPEC,
     modelDiscovery: {
       kind: 'session',
       listingNamesConfiguredModel: false,
@@ -194,7 +194,7 @@ describe('createAcpModelCatalogProbe private folder cleanup', () => {
     let folderExistedDuringDiscard = false
 
     const spec: AcpLaunchSpec = {
-      ...COPILOT_LAUNCH_SPEC,
+      ...ANTIGRAVITY_LAUNCH_SPEC,
       modelDiscovery: {
         kind: 'session',
         listingNamesConfiguredModel: false,

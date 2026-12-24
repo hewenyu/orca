@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
 import { timedSqliteStatement } from '../../../native-chat/agent-session-journal/journal-read-snapshot-span'
 import type SyncDatabase from '../../../sqlite/sync-database'
-import { tableExists } from '../../../opencode-usage/schema-helpers'
+import { tableExists } from '../../../sqlite/sqlite-schema-helpers'
 import { asRecord } from '../../parsing/session-record-fields'
 import { finalizeSession } from '../../parsing/session-scanner-accumulator'
 import {

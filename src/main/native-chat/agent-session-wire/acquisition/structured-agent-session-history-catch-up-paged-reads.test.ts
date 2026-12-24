@@ -39,11 +39,6 @@ import {
 import { catchUpClaudeTranscript } from '../../../claude/transcripts/claude-transcript-catch-up'
 import { createCodexHistoryImportPlan } from '../../../codex/history/journal-views/codex-history-import-plan'
 import {
-  createPiHistoryImportPlan,
-  piHistoryEntryIdentity,
-  type PiSessionEntry
-} from '../../../pi/rpc/history/rpc-history-import'
-import {
   runHistoryCatchUp,
   type HistoryCatchUpContext,
   type HistoryCatchUpJournalView,
@@ -161,20 +156,6 @@ async function seed(sink: StructuredAgentSessionEventSink, rows: readonly Row[])
   expect(outcome).toBe('committed')
 }
 
-function piEntries(count: number): PiSessionEntry[] {
-  return Array.from({ length: count }, (_, index) => ({
-    id: `e${index}`,
-    parentId: index === 0 ? null : `e${index - 1}`,
-    type: 'message',
-    timestamp: '2026-12-01T00:00:00.000Z',
-    message: {
-      role: index % 2 === 0 ? 'user' : 'assistant',
-      content: [{ type: 'text', text: `entry ${index}` }]
-    }
-  }))
-}
-
-const PI_FILE = '/sessions/pi.jsonl'
 const CODEX_THREAD = 'thread-1'
 const codexMessage = (ordinal: number): AgentJournalItemIdentity => ({
   provider: 'codex',
@@ -250,8 +231,8 @@ async function catchUpClaude(
  * Each agent's own catch-up, which reads its view before history. `read` is a seeded row the
  * catch-up reads on its first page: two 1.5 MiB rows (Claude, Codex) or 1,024 keys (Pi) per page.
  */
-type Agent = 'claude' | 'codex' | 'pi'
-const AGENTS: readonly Agent[] = ['claude', 'codex', 'pi']
+type Agent = 'claude' | 'codex'
+const AGENTS: readonly Agent[] = ['claude', 'codex']
 const agents: Record<
   Agent,
   {
@@ -297,27 +278,6 @@ const agents: Record<
           ]
         })
         return staging.finish()
-      }
-      return (await catchUp(sink, plan, logger)) === 'committed'
-    }
-  },
-  pi: {
-    seeded: () =>
-      piEntries(1_000).map((entry) => [piHistoryEntryIdentity(PI_FILE, entry.id), text(entry.id)]),
-    read: () => piHistoryEntryIdentity(PI_FILE, 'e0'),
-    run: async (sink, logger) => {
-      const plan: Prepare = async ({ view, history, check, yieldTurn }) => {
-        await view()
-        return createPiHistoryImportPlan({
-          sessionFile: PI_FILE,
-          epoch: history.cursor().epoch,
-          reads: history.reads,
-          path: piEntries(1_100),
-          rewound: false,
-          divider: false,
-          check,
-          yieldTurn
-        })
       }
       return (await catchUp(sink, plan, logger)) === 'committed'
     }
@@ -488,77 +448,12 @@ async function subagentRows(journal: AgentSessionJournal): Promise<string[]> {
     .filter((itemId) => itemId.startsWith(prefix))
 }
 
-describe('Pi import presence', () => {
-  it(
-    'finds 5,000 imported entries in bounded batches and plans nothing',
-    async () => {
-      const { journal, sink } = await openJournal()
-      const path = piEntries(5_000)
-      await seed(
-        sink,
-        path.map((entry) => [piHistoryEntryIdentity(PI_FILE, entry.id), text(entry.id)])
-      )
-      const { requests } = observePages(async () => {})
-
-      const plan = await createPiHistoryImportPlan({
-        sessionFile: PI_FILE,
-        epoch: 'unused',
-        reads: journal.reads,
-        path,
-        rewound: false,
-        divider: true,
-        check: () => {},
-        yieldTurn: async () => {}
-      })
-
-      expect(plan).toBeNull()
-      const sizes = requests.map((operation) =>
-        operation.kind === 'saved-item-ids' ? operation.itemIds.length : -1
-      )
-      expect(sizes).toEqual([1_024, 1_024, 1_024, 1_024, 904])
-      for (const operation of requests) {
-        if (operation.kind === 'saved-item-ids') {
-          const bytes = operation.itemIds.reduce((sum, key) => sum + Buffer.byteLength(key), 0)
-          expect(bytes).toBeLessThanOrEqual(2 ** 20)
-        }
-      }
-    },
-    /* 5k real SQLite row writes through reader workers can pass the default timeout on a slow CI runner. */ 60_000
-  )
-
-  it('imports rows whose keys are their own canonical ids', async () => {
-    const { journal, sink } = await openJournal()
-    const path = piEntries(4)
-
-    expect(
-      await catchUp(sink, ({ history, check, yieldTurn }) =>
-        createPiHistoryImportPlan({
-          sessionFile: PI_FILE,
-          epoch: history.cursor().epoch,
-          reads: history.reads,
-          path,
-          rewound: false,
-          divider: false,
-          check,
-          yieldTurn
-        })
-      )
-    ).toBe('committed')
-
-    const keys = path.map((entry) => agentJournalItemKey(piHistoryEntryIdentity(PI_FILE, entry.id)))
-    expect(await journal.reads.savedItemIds(keys)).toEqual(keys)
-    expect(await journal.reads.canonicalItemIds(keys)).toEqual(
-      keys.map((itemId) => ({ itemId, canonicalItemId: itemId }))
-    )
-  })
-})
-
 describe('history catch-up publication', () => {
   it('publishes imported messages without their text, which the journal keeps whole', async () => {
     const { journal, sink } = await openJournal()
     const published: unknown[] = []
     journal.observeCommits((commit) => published.push(...(commit.publication?.items ?? [])))
-    const identity = piHistoryEntryIdentity(PI_FILE, 'e0')
+    const identity = { provider: 'claude', sessionId: 's1', uuid: 'e0' } as const
 
     await seed(sink, [[identity, text('imported reply')]])
 

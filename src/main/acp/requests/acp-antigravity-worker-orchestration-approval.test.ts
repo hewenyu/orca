@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ANTIGRAVITY_LAUNCH_SPEC } from '../../antigravity/antigravity-acp-launch-spec'
-import { COPILOT_LAUNCH_SPEC } from '../../copilot/copilot-acp-launch-spec'
 import { OrchestrationDb } from '../../runtime/orchestration/db/orchestration-db'
 import { structuredChatHasActiveDispatch } from '../../runtime/orchestration/terminal-authority/structured-sessions/structured-worker-custody'
 import { structuredWorkerProcessIncarnation } from '../../runtime/orchestration/terminal-authority/structured-sessions/structured-worker-identity'
@@ -255,7 +254,7 @@ describe('acpStructuredPermissionHandler Antigravity worker orchestration bounda
       permission: 'auto' | 'ask' | 'accept-edits' | 'own',
       modeValue: string,
       activeDispatch: boolean,
-      spec: typeof ANTIGRAVITY_LAUNCH_SPEC | typeof COPILOT_LAUNCH_SPEC = ANTIGRAVITY_LAUNCH_SPEC
+      spec = ANTIGRAVITY_LAUNCH_SPEC
     ) => {
       const options = new AcpStructuredOptions(spec.dialect)
       options.adoptConfigOptions(modeConfig(modeValue))
@@ -314,15 +313,14 @@ describe('acpStructuredPermissionHandler Antigravity worker orchestration bounda
     nextAcpPermissionPickVersion(worker.child as never, 'ask')
     expect(await worker.handler(req, context)).toEqual(PROMPTED)
 
-    for (const [p, m, d, s] of [
+    for (const [p, m, d] of [
       ['auto', 'auto', false],
       ['ask', 'default', true],
       ['accept-edits', 'accept-edits', true],
       ['own', 'default', true],
-      ['auto', 'plan', true],
-      ['auto', 'auto', true, COPILOT_LAUNCH_SPEC]
+      ['auto', 'plan', true]
     ] as const) {
-      expect(await makeHandler(p, m, d, s).handler(req, context)).toEqual(PROMPTED)
+      expect(await makeHandler(p, m, d).handler(req, context)).toEqual(PROMPTED)
     }
   })
 })

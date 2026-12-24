@@ -24,7 +24,6 @@ import { runLocalPlanForAgent } from './execution/source-control-local-generatio
 import { SOURCE_CONTROL_GENERATION_TIMEOUT_MS } from './execution/source-control-generation-limits'
 import { managedGenerationBinary } from './execution/managed-generation-binary'
 import { runCancelableLocalGeneration } from './execution/source-control-generation-lanes'
-import { runOpenCodeTextTask } from '../opencode/text-tasks/opencode-text-task'
 import { cleanAgentAnswer, emptyResultFailure } from './failures/source-control-agent-failure'
 import { runRemoteSourceControlPlan } from './execution/source-control-remote-generation'
 import type {
@@ -111,26 +110,15 @@ export async function runGenerationRequest(input: {
           target: input.target,
           operation: input.operation
         })
-      : plan.openCodeTask
-        ? runOpenCodeTextTask({
-            plan: plainPlan(plan),
-            target: input.target,
-            operation: input.operation,
-            spawnAgent: input.spawnAgent,
-            shouldExecute: input.shouldExecute,
-            ...(remainingTimeoutMs !== undefined ? { timeoutMs: remainingTimeoutMs } : {}),
-            legacyVariantFlag:
-              input.params.agentId === 'opencode' && input.operation !== 'jira-issue-summary'
-          })
-        : runLocalPlanForAgent({
-            agentId: input.params.agentId,
-            plan,
-            target: input.target,
-            operation: input.operation,
-            spawnAgent: input.spawnAgent,
-            shouldExecute: input.shouldExecute,
-            ...(remainingTimeoutMs !== undefined ? { timeoutMs: remainingTimeoutMs } : {})
-          })
+      : runLocalPlanForAgent({
+          agentId: input.params.agentId,
+          plan,
+          target: input.target,
+          operation: input.operation,
+          spawnAgent: input.spawnAgent,
+          shouldExecute: input.shouldExecute,
+          ...(remainingTimeoutMs !== undefined ? { timeoutMs: remainingTimeoutMs } : {})
+        })
   const execute = (
     plan: CommitMessagePlan<GenerationArgument>
   ): Promise<InternalTextGenerationResult> =>

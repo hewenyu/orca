@@ -8,25 +8,10 @@ import {
 } from '../../../claude/hooks/hook-settings'
 import { getClaudeManagedHookPlan } from '../../../claude/hooks/claude-managed-hook-events'
 import {
-  hasStaleManagedCursorCommand,
-  isCursorManagedCommand,
-  stripManagedCursorHookEntries
-} from '../../../cursor/hook-script'
-import {
   bundleHasStaleManagedCommand,
   createAntigravityManagedCommandMatcher,
   removeInstalledConfig
 } from '../../../antigravity/hooks-json-bundle'
-import {
-  definitionHasCurrentCommand,
-  definitionHasStaleManagedCommand
-} from '../../../copilot/copilot-managed-hook-definitions'
-import { applyJcodeManagedHooks, removeJcodeManagedHooks } from '../../../jcode/hook-config'
-import {
-  applyManagedKiroHooks,
-  getKiroManagedCommandMatcher,
-  removeManagedKiroHooks
-} from '../../../kiro/hook-settings'
 import { WINDOWS_POWERSHELL_HOOK_ENVIRONMENT_GUARD } from '../scripts/hook-stdin-contract'
 import { createManagedCommandMatcher, removeManagedCommands } from './managed-hook-command-matching'
 import { buildWindowsGuardedCmdHookCommand } from './windows-guarded-cmd-hook-command'
@@ -77,10 +62,6 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
       [
         'antigravity-tui-state.cmd',
         `C:\\Windows\\System32\\cmd.exe /d /v:off /c "(${PANE_CMD} exit 0) & if exist ${devHooks}\\antigravity-tui-state.cmd (call ${devHooks}\\antigravity-tui-state.cmd 2>nul || exit /b 0)"`
-      ],
-      [
-        'copilot-hook.cmd',
-        `C:\\Windows\\System32\\cmd.exe /d /v:off /c "(${PANE_CMD} (echo {}& exit 0)) & if exist ${devHooks}\\copilot-hook.cmd (call ${devHooks}\\copilot-hook.cmd SessionStart 2>nul || exit /b 0) else (echo {})"`
       ],
       [
         'gemini-hook.cmd',
@@ -177,15 +158,6 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
       ['kimi-hook.cmd', encodePs(psBody(`${spHooks}\\kimi-hook.cmd`), `(${PANE_CMD} exit 0) & `)],
       ['droid-hook.cmd', encodePs(psBody(`${spHooks}\\droid-hook.cmd`), `(${PANE_CMD} exit 0) & `)],
       [
-        'copilot-hook.cmd',
-        encodePs(
-          psBody(`${spHooks}\\copilot-hook.cmd`, {
-            env: "$env:ORCA_COPILOT_HOOK_EVENT = 'SessionStart'; ",
-            fallback: '{}'
-          })
-        )
-      ],
-      [
         'antigravity-stop.cmd',
         encodePs(psBody(`${spHooks}\\antigravity-stop.cmd`, { fallback: '{"decision":""}' }))
       ],
@@ -256,9 +228,9 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
         Stop: [
           { hooks: [vNextNative('C:\\Windows', `${spHooks}\\orca-agent-hook.exe`), userHook] }
         ],
-        UserPromptSubmit: [{ hooks: [{ type: 'command' as const, command: cmdCases[8][1] }] }]
+        UserPromptSubmit: [{ hooks: [{ type: 'command' as const, command: cmdCases[7][1] }] }]
       },
-      statusLine: { type: 'command' as const, command: cmdCases[10][1] }
+      statusLine: { type: 'command' as const, command: cmdCases[9][1] }
     }
     const replacedClaude = applyManagedHooks(
       vNextClaudeCfg,
@@ -285,63 +257,6 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
     expect(removeManagedHooks(vNextClaudeCfg, 'claude-hook.cmd').config.hooks).toEqual({
       Stop: [{ hooks: [userHook] }]
     })
-
-    // Cursor replace/remove (both plain cmd-inline and spaced encoded).
-    const cursorHooks = {
-      beforeSubmitPrompt: [{ command: cmdCases[13][1] }, { command: cursorSpPrompt }, userHook],
-      stop: [{ command: cmdCases[14][1] }, { command: cursorSpStop }]
-    }
-    expect(isCursorManagedCommand(cmdCases[13][1]) && isCursorManagedCommand(cursorSpPrompt)).toBe(
-      true
-    )
-    expect(
-      hasStaleManagedCursorCommand(cursorHooks, new Map([['beforeSubmitPrompt', 'main-cmd']]))
-    ).toBe(true)
-    expect(stripManagedCursorHookEntries(cursorHooks)).toBe(true)
-    expect(cursorHooks).toEqual({ beforeSubmitPrompt: [userHook] })
-
-    // Copilot stale check + Kiro V2/V3 replace & remove + JCode replace & remove.
-    expect(
-      definitionHasStaleManagedCommand(
-        { powershell: cmdCases[4][1] },
-        'main-copilot',
-        createManagedCommandMatcher('copilot-hook.cmd')
-      )
-    ).toBe(true)
-    const kiroV3 = {
-      hooks: [
-        {
-          name: 'orca-agent-status-agentSpawn',
-          trigger: 'agentSpawn',
-          action: { type: 'command', command: cmdCases[15][1] }
-        },
-        { name: 'user', trigger: 'agentSpawn', action: { type: 'command', command: 'echo user' } }
-      ]
-    }
-    const kiroReplaced = applyManagedKiroHooks(kiroV3, 'main-kiro', getKiroManagedCommandMatcher())
-    expect(
-      Array.isArray(kiroReplaced.hooks) &&
-        kiroReplaced.hooks.filter(
-          (e) => typeof e === 'object' && e !== null && 'trigger' in e && e.trigger === 'agentSpawn'
-        ).length
-    ).toBe(2)
-    expect(removeManagedKiroHooks(kiroV3, getKiroManagedCommandMatcher()).hooks).toEqual([
-      kiroV3.hooks[1]
-    ])
-
-    const jcodeSrc = `[hooks]\npre_tool = ["echo user", "${cmdCases[11][1].replaceAll('\\', '\\\\')}"]\n`
-    const jcodeReplaced = applyJcodeManagedHooks(
-      jcodeSrc,
-      ['pre_tool'],
-      'main-jcode',
-      'jcode-hook.cmd'
-    )
-    expect(jcodeReplaced.content).toContain('"main-jcode"')
-    expect(jcodeReplaced.content).not.toContain('ORCA_PANE_KEY')
-    expect(removeJcodeManagedHooks(jcodeSrc, 'jcode-hook.cmd').content).toContain('"echo user"')
-    expect(removeJcodeManagedHooks(jcodeSrc, 'jcode-hook.cmd').content).not.toContain(
-      'ORCA_PANE_KEY'
-    )
 
     // 6. Runtime-home v-next Windows pane guard (and main emitters remain unchanged).
     const mainRt = wrapRuntimeHomeHookCommand('claude-hook', { neutralJsonWhenMissing: true })
@@ -380,9 +295,6 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
       applyManagedHooks(driveRootCfg, () => mainClaudeHook, 'claude-hook.cmd', claudePlan, false)
         .hooks?.Stop
     ).toEqual([{ hooks: [userHook] }, { hooks: [mainClaudeHook] }])
-    expect(
-      isCursorManagedCommand(cursorSpPrompt.replace('C:/Windows/System32/', 'D:/System32/'))
-    ).toBe(true)
 
     expect(
       buildWindowsNativeHookGuard(`${devHooks}\\orca-agent-hook.exe`, 'claude', {
@@ -401,35 +313,9 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
     const devHooks = 'C:\\Users\\dev\\.orca\\agent-hooks'
     const spHooks = 'C:\\Users\\Alice Smith\\.orca\\agent-hooks'
     const mClaude = createManagedCommandMatcher('claude-hook.cmd')
-    const mCursor = isCursorManagedCommand
     const mGrok = createManagedCommandMatcher('grok-hook.cmd')
     const mAgyStop = createManagedCommandMatcher('antigravity-stop.cmd')
     const mCopilot = createManagedCommandMatcher('copilot-hook.cmd')
-
-    const cursorSpPrompt = encodePs(
-      `${psPane('{"continue":true}')}try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction SilentlyContinue } catch {}; [Console]::InputEncoding = New-Object System.Text.UTF8Encoding; $OutputEncoding = [Console]::InputEncoding; $env:ORCA_CURSOR_HOOK_RESPONSE = '{"continue":true}'; if (Test-Path -LiteralPath '${spHooks}\\cursor-hook.cmd' -PathType Leaf) { & '${spHooks}\\cursor-hook.cmd'; exit $LASTEXITCODE }; Write-Output '{"continue":true}'; exit 0`,
-      `(${PANE_CMD} (echo {"continue":true}& exit 0)) & `
-    )
-    const editEnc = (cmd: string, a: string, b: string) =>
-      cmd.replace(/([A-Za-z0-9+/=]+)$/, (x) =>
-        Buffer.from(Buffer.from(x, 'base64').toString('utf16le').replace(a, b), 'utf16le').toString(
-          'base64'
-        )
-      )
-    expect(
-      [
-        cursorSpPrompt.replace('echo {"continue":true}', 'echo {}'),
-        cursorSpPrompt.slice(cursorSpPrompt.indexOf(PS_EXE)),
-        editEnc(cursorSpPrompt, psPane('{"continue":true}'), ''),
-        editEnc(cursorSpPrompt, 'RESPONSE = \'{"continue":true}\'', "RESPONSE = '{}'"),
-        editEnc(cursorSpPrompt, '$env:ORCA_CURSOR_HOOK_RESPONSE = \'{"continue":true}\'; ', ''),
-        editEnc(
-          cursorSpPrompt,
-          'LASTEXITCODE }; Write-Output \'{"continue":true}\'',
-          "LASTEXITCODE }; Write-Output '{}'"
-        )
-      ].some(mCursor)
-    ).toBe(false)
 
     // Guarded Antigravity rejects injected ORCA_ANTIGRAVITY_EVENT; unguarded pwsh native exe stays user-owned.
     const agyEdited = encodePs(
@@ -455,13 +341,12 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
       )
     ).toBe(false)
 
-    // Sibling args on direct keys, nested Claude hooks, Copilot/Cursor status checks, statusLine, and Kiro V3 stay preserved.
+    // Sibling args on direct keys, nested Claude hooks, and statusLine stay preserved.
     const driveRootPs = (script: string) =>
       encodePs(script).replace(PS_EXE, 'D:/System32/WindowsPowerShell/v1.0/powershell.exe')
     const copilotDriveStop = driveRootPs(
       psBody(`${spHooks}\\copilot-hook.cmd`, { arg: 'Stop', fallback: '{}' })
     )
-    const copilotCurrentStop = `C:\\Windows\\System32\\cmd.exe /d /c ${devHooks}\\copilot-hook.cmd Stop`
     const rawNonArrayArgs: { command: string; args?: string[] } = JSON.parse(
       JSON.stringify({ command: copilotDriveStop, args: 'mine' })
     )
@@ -475,42 +360,6 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
         mCopilot
       )
     ).toHaveLength(3)
-    expect(
-      definitionHasStaleManagedCommand(
-        { powershell: copilotDriveStop, args: ['mine'] },
-        copilotCurrentStop,
-        mCopilot
-      )
-    ).toBe(false)
-    expect(
-      definitionHasStaleManagedCommand(
-        { bash: copilotDriveStop, args: ['mine'] },
-        copilotCurrentStop,
-        mCopilot
-      )
-    ).toBe(false)
-    expect(
-      definitionHasStaleManagedCommand(
-        { powershell: copilotDriveStop },
-        copilotCurrentStop,
-        mCopilot
-      )
-    ).toBe(true)
-    expect(
-      definitionHasCurrentCommand(
-        { powershell: copilotCurrentStop, args: ['mine'] },
-        copilotCurrentStop
-      )
-    ).toBe(false)
-    expect(
-      definitionHasCurrentCommand({ powershell: copilotCurrentStop }, copilotCurrentStop)
-    ).toBe(true)
-    expect(
-      hasStaleManagedCursorCommand(
-        { stop: [{ command: cursorSpPrompt, args: ['mine'] }] },
-        new Map([['stop', 'C:\\current']])
-      )
-    ).toBe(false)
     const agyAltCmd = driveRootPs(
       psBody(`${spHooks}\\antigravity-stop.cmd`, { fallback: '{"decision":""}' })
     )
@@ -577,54 +426,22 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
     }
     expect(getStatusLineSlotState(statusWithArgs, 'claude-statusline.cmd')).toBe('user')
     expect(removeManagedStatusLine(statusWithArgs, 'claude-statusline.cmd').changed).toBe(false)
-    const kiroWithArgs = {
-      hooks: [
-        {
-          name: 'orca-agent-status-agentSpawn',
-          trigger: 'agentSpawn',
-          action: {
-            type: 'command',
-            command: `(${PANE_CMD} exit 0) & if exist ${devHooks}\\kiro-hook.cmd (call ${devHooks}\\kiro-hook.cmd 2>nul || exit /b 0)`,
-            args: ['mine']
-          }
-        }
-      ]
-    }
-    expect(removeManagedKiroHooks(kiroWithArgs, getKiroManagedCommandMatcher())).toEqual(
-      kiroWithArgs
-    )
     const extExe = [{ command: 'C:\\Tools\\agent-hooks\\orca-agent-hook.exe', args: ['claude'] }]
     expect(removeManagedCommands(extExe, mClaude)).toHaveLength(1)
     const badNat = `/d /v:off /c 2>nul ${devHooks}\\orca-agent-hook.exe claude || (echo {}& exit 0)`
     expect(parseWindowsNativeHookGuard('X:\\Tools\\cmd.exe', badNat.split(' '))).toBeNull()
 
     // Cmd-wrapped encoded PowerShell forms (shell-neutral, quoted, argv, unquoted) and Copilot event/arg parity.
-    const copEnv = "$env:ORCA_COPILOT_HOOK_EVENT = 'Stop'; "
-    const copB = (env: string, arg?: string) =>
-      psBody(`${spHooks}\\copilot-hook.cmd`, { env, arg, fallback: '{}' })
     const psSn = psBody(`${spHooks}\\claude-hook.cmd`, { fallback: '{}' })
-    const psCop = copB(copEnv, 'Stop')
-    const psCopMis = copB(copEnv, 'SessionStart')
-    const psCopLeg = copB(copEnv)
-    const psCopDup = copB(`${copEnv}${copEnv}`, 'Stop')
     const psJc = psBody('C:\\Users\\B %B\\.orca\\agent-hooks\\jcode-hook.cmd')
     const psAgy = psBody(`${spHooks}\\antigravity-pre-tool-use.cmd`)
     const snWrap = `C:/Windows/System32/cmd.exe /d/v:off/c "(${PANE_CMD} (echo {}& exit 0)) & ${encodePs(psSn)}"`
-    const qWrap = `C:\\Windows\\System32\\cmd.exe /d /v:off /c "(${PANE_CMD} (echo {}& exit 0)) & ${encodePs(psCop)}"`
-    const qWrapMis = `C:\\Windows\\System32\\cmd.exe /d /v:off /c "(${PANE_CMD} (echo {}& exit 0)) & ${encodePs(psCopMis)}"`
     const aWrap = `'C:\\Windows\\System32\\cmd.exe' /d /v:off /c (${PANE_CMD} exit 0) & ${encodePs(psJc)}`
     const uWrap = `C:\\Windows\\System32\\cmd.exe /d /v:off /c (${PANE_CMD} exit 0) ^& ${encodePs(psAgy)}`
     const mJc = createManagedCommandMatcher('jcode-hook.cmd')
     const mAgy = createManagedCommandMatcher('antigravity-pre-tool-use.cmd')
-    const okWraps = [
-      mClaude(snWrap),
-      mCopilot(qWrap),
-      mCopilot(encodePs(psCopLeg)),
-      mJc(aWrap),
-      mAgy(uWrap)
-    ]
+    const okWraps = [mClaude(snWrap), mJc(aWrap), mAgy(uWrap)]
     expect(okWraps.every(Boolean)).toBe(true)
-    expect([qWrapMis, encodePs(psCopMis), encodePs(psCopDup)].some(mCopilot)).toBe(false)
     const snDr = `D:/System32/cmd.exe /d/v:off/c "(${PANE_CMD} (echo {}& exit 0)) & ${driveRootPs(psSn)}"`
     expect(mClaude(snDr)).toBe(true)
     const legacyPs = encodePs(
@@ -636,10 +453,6 @@ describe('v-next Windows pane-guarded hook command reader compatibility', () => 
       `C:/Windows/System32/cmd.exe /d/v:off/c "(${PANE_CMD} (echo {}& exit 0)) & ${legacyPs}"`
     ]
     expect(badCmdPs.some(mClaude)).toBe(false)
-    const curEnv = "$env:ORCA_CURSOR_HOOK_RESPONSE = '{}'; "
-    const curPs = encodePs(psBody(`${spHooks}\\cursor-hook.cmd`, { env: curEnv, fallback: '{}' }))
-    const badCurCmd = `C:\\Windows\\System32\\cmd.exe /d /v:off /c "(${PANE_CMD} (echo {}& exit 0)) & ${curPs}"`
-    expect(mCursor(badCurCmd)).toBe(false)
 
     // Edited runtime-home case arms, POSIX operands, empty PS fallback, and malformed elif chains stay preserved.
     const rt = wrapRuntimeHomeHookCommand('claude-hook', { neutralJsonWhenMissing: true })

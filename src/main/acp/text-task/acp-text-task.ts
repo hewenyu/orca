@@ -1,6 +1,6 @@
 import { conversationNameTaskPrompt } from '../../../shared/source-control/ai/generation/conversation-name-generation'
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, realpath, rm } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
@@ -16,7 +16,6 @@ import {
   acpTextTaskArgs,
   acpTextTaskEnv,
   cleanupAcpTextTaskProtocol,
-  cleanupGrokTextTaskSession,
   denyAcpTextTaskPermission,
   rejectAcpTextTaskWork,
   TASK_ENV_TO_DELETE
@@ -24,7 +23,6 @@ import {
 import type { AcpStructuredConnection } from '../process/acp-structured-connection'
 import { isAcpToolWork } from '../session/acp-tool-free-run'
 import type { AcpStructuredSessionAdapterDeps } from '../session/acp-structured-session-adapter-deps'
-import { grokTextTaskPreservesAccount, runGrokTextTask } from '../../grok/grok-text-task'
 
 type TextInput = Parameters<NonNullable<StructuredAgentSessionAdapter['generateText']>>[0]
 
@@ -74,7 +72,6 @@ export class AcpTextTasks {
     const taskPrompt = conversationNameTaskPrompt(input.prompt)
     // The naming turn runs no command, including one quoted in the first request.
     const namingPrompt = spec.dialect.escapeContextCommands?.(taskPrompt) ?? taskPrompt
-    const deadlineAt = Date.now() + SOURCE_CONTROL_GENERATION_TIMEOUT_MS
     const deadline = new AbortController()
     const timer = setTimeout(
       () => deadline.abort(new Error('Chat naming timed out')),
@@ -93,7 +90,6 @@ export class AcpTextTasks {
     let release = (): void => {}
     let sessionId = ''
     let completed = false
-    let headless = false
     let starting = false
     let done = false
     let disposed = false
@@ -135,9 +131,6 @@ export class AcpTextTasks {
         return null
       }
       cwd = await mkdtemp(join(tmpdir(), 'orca-chat-name-'))
-      if (spec.agent === 'grok') {
-        cwd = await realpath(cwd)
-      }
       checkCurrent()
       const failed = new AbortController()
       const taskSignal = AbortSignal.any([signal, failed.signal])
@@ -216,27 +209,6 @@ export class AcpTextTasks {
         env: launch.env,
         antigravityChatAuth: launch.antigravityChatAuth
       })
-      if (spec.agent === 'grok' && grokTextTaskPreservesAccount(initialized, authMethodId)) {
-        headless = true
-        sessionId = promptId
-        if (authMethodId) {
-          await waitForPromiseWithSignal(server.authenticate(authMethodId), taskSignal)
-        }
-        checkCurrent()
-        return await runGrokTextTask({
-          launch: {
-            ...launch,
-            args: [],
-            env: acpTextTaskEnv(spec.agent, launch.env),
-            envToDelete: [...launch.envToDelete, ...TASK_ENV_TO_DELETE]
-          },
-          cwd,
-          prompt: namingPrompt,
-          sessionId,
-          signal: taskSignal,
-          timeoutMs: Math.max(1, deadlineAt - Date.now())
-        })
-      }
       starting = true
       const askPermissionWrite = await waitForPromiseWithSignal(
         server
@@ -244,8 +216,7 @@ export class AcpTextTasks {
             cwd,
             mcpServers: [],
             authMethodId,
-            authMethodUnavailableMessage: spec.authMethodUnavailableMessage,
-            ...(spec.agent === 'grok' ? { _meta: { yoloMode: false, autoMode: false } } : {})
+            authMethodUnavailableMessage: spec.authMethodUnavailableMessage
           })
           .then((started) => {
             sessionId = started.sessionId
@@ -288,11 +259,8 @@ export class AcpTextTasks {
       deadline.abort()
       if (connection && sessionId) {
         const server = connection
-        if (!completed && !headless) {
+        if (!completed) {
           await cleanupAcpTextTaskProtocol(() => server.cancel(), this.deps.logger)
-        }
-        if (spec.agent === 'grok') {
-          await cleanupGrokTextTaskSession(server, sessionId, cwd, this.deps.logger)
         }
       }
       if (connection && !(await connection.close().catch(() => false))) {

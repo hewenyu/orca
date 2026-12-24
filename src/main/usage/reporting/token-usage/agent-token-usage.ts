@@ -1,7 +1,6 @@
 import type { AgentTokenCounts } from '../../../../shared/telemetry/schemas/telemetry-agent-token-usage-schema'
 import type { ClaudeUsageDailyAggregate } from '../../../claude-usage/types'
 import type { CodexUsageDailyAggregate } from '../../../codex-usage/types'
-import type { OpenCodeUsageDailyAggregate } from '../../../opencode-usage/types'
 
 /** Tokens Orca worktrees used on one local calendar day. */
 export type AgentTokenDay = AgentTokenCounts & { day: string }
@@ -41,17 +40,11 @@ export function claudeTokenDays(rows: ClaudeUsageDailyAggregate[]): AgentTokenDa
   }))
 }
 
-export function codexOpenCodeTokenDays(
-  rows: (CodexUsageDailyAggregate | OpenCodeUsageDailyAggregate)[]
-): AgentTokenDay[] {
-  return sumByDay(rows, (row) => {
-    const cacheWrite = 'cacheWriteInputTokens' in row ? (row.cacheWriteInputTokens ?? 0) : 0
-    // Codex/OpenCode include cache hits in input; Claude records them separately.
-    return {
-      input_tokens: row.inputTokens - row.cachedInputTokens,
-      output_tokens: row.outputTokens,
-      cached_input_tokens: row.cachedInputTokens - cacheWrite,
-      cache_write_input_tokens: cacheWrite
-    }
-  })
+export function codexOpenCodeTokenDays(rows: CodexUsageDailyAggregate[]): AgentTokenDay[] {
+  return sumByDay(rows, (row) => ({
+    input_tokens: row.inputTokens - row.cachedInputTokens,
+    output_tokens: row.outputTokens,
+    cached_input_tokens: row.cachedInputTokens,
+    cache_write_input_tokens: 0
+  }))
 }

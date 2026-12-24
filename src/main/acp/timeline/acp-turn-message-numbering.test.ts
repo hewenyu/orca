@@ -1,15 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { ANTIGRAVITY_ACP_DIALECT } from '../acp-dialects/antigravity-dialect'
 import { GENERIC_ACP_DIALECT, type AcpDialect } from '../acp-dialects/acp-dialect'
-import { GROK_ACP_DIALECT } from '../acp-dialects/grok-dialect'
 import { AcpTimelineTranslator } from './acp-timeline-translator'
 
 // A relayed chat's messages without ids are numbered within their prompt's turn, so a relaunch that
 // replays the turn whole (its earlier app's prompt adopted) rewrites the rows the live run wrote.
-const PROMPT_TURN = 'prompt:send-1'
-
 type Tag = Record<string, unknown> | undefined
-const TAG: Tag = { promptId: PROMPT_TURN }
 
 /** `tags`: each line's prompt tag, in order. */
 function lines(tags: readonly Tag[]): unknown[] {
@@ -42,18 +38,7 @@ function textRows(translator: AcpTimelineTranslator, replay: unknown[]): unknown
 }
 
 describe('relayed ACP messages without ids', () => {
-  it.each<[string, AcpDialect, Tag[]]>([
-    ['an agent without turn ids', GENERIC_ACP_DIALECT, []],
-    [
-      'Grok, which tags each update with the prompt it runs',
-      GROK_ACP_DIALECT,
-      [TAG, TAG, TAG, TAG]
-    ],
-    // A background report, or a Grok build that leaves the tag off.
-    ['Grok updates without the prompt tag', GROK_ACP_DIALECT, []],
-    // Untagged text, then the prompt's tagged text: live, the turn opens only at the tag.
-    ['Grok text untagged, then tagged', GROK_ACP_DIALECT, [undefined, TAG, TAG, TAG]]
-  ])(
+  it.each<[string, AcpDialect, Tag[]]>([['an agent without turn ids', GENERIC_ACP_DIALECT, []]])(
     'replay onto the live run rows when the adopted prompt is replayed whole: %s',
     (_, dialect, tags) => {
       const replay = lines(tags)

@@ -1,8 +1,4 @@
 import type { BrowserWindow } from 'electron'
-import { hasMiniMaxSessionCookie } from '../../minimax/minimax-cookie-store'
-import { hasMiniMaxApiKey } from '../../minimax/minimax-api-key-store'
-import { hasZcodePlanApiKey } from '../../zcode/zcode-plan-api-key-store'
-import { hasDeepSeekApiKey } from '../../deepseek/deepseek-api-key-store'
 import { MIN_REFETCH_MS, type ActiveProviderState } from './service-types'
 import type { ProviderRateLimits } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { NormalizedCodexAccountSelectionTarget } from '../../../shared/agent-accounts/codex/codex-selection-lane'
@@ -66,22 +62,11 @@ export async function readPersistedCredentialFlags(): Promise<{
   zcodePlanApiKeyConfigured: boolean
   deepseekApiKeyConfigured: boolean
 }> {
-  const [
-    minimaxCookieConfigured,
-    minimaxApiKeyConfigured,
-    zcodePlanApiKeyConfigured,
-    deepseekApiKeyConfigured
-  ] = await Promise.all([
-    hasMiniMaxSessionCookie(),
-    hasMiniMaxApiKey(),
-    hasZcodePlanApiKey(),
-    hasDeepSeekApiKey()
-  ])
   return {
-    minimaxCookieConfigured,
-    minimaxApiKeyConfigured,
-    zcodePlanApiKeyConfigured,
-    deepseekApiKeyConfigured
+    minimaxCookieConfigured: false,
+    minimaxApiKeyConfigured: false,
+    zcodePlanApiKeyConfigured: false,
+    deepseekApiKeyConfigured: false
   }
 }
 

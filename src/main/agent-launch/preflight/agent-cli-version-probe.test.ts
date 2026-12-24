@@ -4,8 +4,10 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { checkAgentCliVersion, readAgentCliVersion } from './agent-cli-version-probe'
 import { parseCliVersion } from '../../../shared/app-lifecycle/identity/app-version'
-import { OPENCODE_MINIMUM_VERSIONS } from '../../acp/launch/acp-minimum-versions'
-import { CURSOR_LAUNCH_SPEC } from '../../cursor/cursor-acp-launch-spec'
+import {
+  cursorMinimumVersion,
+  OPENCODE_MINIMUM_VERSIONS
+} from '../../acp/launch/acp-minimum-versions'
 
 // Root and Windows ignore POSIX mode bits.
 const modeBitsEnforced = process.platform !== 'win32' && process.getuid?.() !== 0
@@ -112,7 +114,7 @@ describe('checkAgentCliVersion release-line policies', () => {
     try {
       const probe = (
         rawOutput: string,
-        minimumVersions = CURSOR_LAUNCH_SPEC.minimumVersions ?? []
+        minimumVersions: readonly string[] | ((version: string) => string) = cursorMinimumVersion
       ) =>
         checkAgentCliVersion({ program: 'cursor-agent' }, minimumVersions, async () => ({
           version: parseCliVersion(rawOutput)

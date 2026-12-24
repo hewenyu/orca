@@ -4,7 +4,6 @@ import {
   normalizeRuntimePathForComparison,
   relativePathInsideRoot
 } from '../../../../shared/file-access/cross-platform-path'
-import { samePiDirectory } from '../../../pi/rpc/launch/rpc-launch-resolution'
 import { adoptedDirectoryProbes } from './adopted-directory-probe'
 
 /** The folder a conversation recorded in `cwd` resumes in under this workspace: the workspace
@@ -29,10 +28,6 @@ export async function adoptedSourceFolder(
   const inside = nested ? relativePathInsideRoot(workspaceCwd.trim(), cwd) : null
   if (inside) {
     return join(workspaceCwd, inside)
-  }
-  // Pi's launch compares real paths, so its adoption must agree with that compare.
-  if (agent === 'pi' && (await samePiDirectory(cwd, workspaceCwd))) {
-    return workspaceCwd
   }
   const relative = await adoptedDirectoryProbes.relate(workspaceCwd, cwd, signal)
   if (relative && nested) {

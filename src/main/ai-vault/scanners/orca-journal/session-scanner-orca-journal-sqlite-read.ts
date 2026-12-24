@@ -7,7 +7,7 @@ import { buildOrcaJournalSessionPath } from '../../../../shared/ai-vault/session
 import { extractString } from '../../../../shared/text/trimmed-string'
 import { timedSqliteStatement } from '../../../native-chat/agent-session-journal/journal-read-snapshot-span'
 import type SyncDatabase from '../../../sqlite/sync-database'
-import { tableExists } from '../../../opencode-usage/schema-helpers'
+import { tableExists } from '../../../sqlite/sqlite-schema-helpers'
 import { asRecord } from '../../parsing/session-record-fields'
 import {
   createAccumulator,

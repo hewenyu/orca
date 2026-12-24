@@ -16,7 +16,7 @@ import { claudeChatConnectionOpener } from '../../../../claude/relay/claude-kept
 import { resolveClaudeAcquisitionError } from '../../../../claude/structured/lifecycle/claude-structured-session-close'
 import { codexConnectionOpener } from '../../../../codex/structured/acquisition/codex-structured-connection-opener'
 import { closeFailedCodexAcquisition } from '../../../../codex/structured/acquisition/codex-structured-acquisition-lifecycle'
-import { KILO_LAUNCH_SPEC } from '../../../../kilo/kilo-acp-launch-spec'
+import { ANTIGRAVITY_LAUNCH_SPEC as KILO_LAUNCH_SPEC } from '../../../../antigravity/antigravity-acp-launch-spec'
 import { FakeAcpChild } from '../../../../acp/process/testing/acp-scripted-connection.test-fixture'
 import { acquireAcpStructuredSession } from '../../../../acp/session/acp-structured-acquire'
 import { failedAcquisitionSettlement } from '../../acquisition/structured-agent-session-failed-create-refusal'

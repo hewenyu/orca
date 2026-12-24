@@ -16,7 +16,6 @@ import { yieldToEventLoop } from '../../../shared/concurrency/event-loop-yield'
 import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import { antigravityOrcaHomeFolder } from '../../antigravity/antigravity-agy-orca-home'
-import { inSessionFileTurn } from '../../hermes/hermes-session-file-queue'
 import { isRemovableOrcaSessionFile, normalizeHomePath } from './agent-home-session-file-ownership'
 import type {
   ChatFileCleanupCandidate,
@@ -27,7 +26,6 @@ import type {
 const SESSION_FILE_NAME_RE = new RegExp(
   `^${SHARED_TOOL_PROCESS_SESSION_ID_PATTERN}\\.json(?:\\.[0-9a-f]{12}\\.tmp)?$`
 )
-const STAGED_TMP_SUFFIX_RE = /\.[0-9a-f]{12}\.tmp$/
 const MAX_CANDIDATES_PER_SWEEP = 200
 const MAX_FILES_INSPECTED_PER_SWEEP = 1000
 const YIELD_EVERY = 32
@@ -168,15 +166,7 @@ export function createAgentHomeSessionFileEntry(
       }
       return removed
     }
-    return provider !== 'hermes'
-      ? removeFile
-      : async () => {
-          let removed = false
-          await inSessionFileTurn(filePath.replace(STAGED_TMP_SUFFIX_RE, ''), async () => {
-            removed = await removeFile()
-          })
-          return removed
-        }
+    return removeFile
   }
 
   let homeOffset = 0

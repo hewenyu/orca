@@ -8,24 +8,11 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 import { applyAutomaticAccountSwitchSettingsUpdate } from '../../../../persistence/applying-settings/automatic-account-switch-settings-update'
 import type { RuntimeAccountsStreamSnapshot } from '../../../agent-session/environment/runtime-account-snapshot'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import { hasMiniMaxSessionCookie } from '../../../../minimax/minimax-cookie-store'
 import { RuntimeAccountController } from '../../../agent-session/environment/runtime-account-controller'
 import { RateLimitService } from '../../../../rate-limits/service/rate-limit-service'
 import type { RpcContext } from '../../core'
 import { ACCOUNT_SUBSCRIPTION_METHOD } from './account-subscription-method'
 
-vi.mock('../../../../minimax/minimax-cookie-store', () => ({
-  hasMiniMaxSessionCookie: vi.fn(async () => false)
-}))
-vi.mock('../../../../minimax/minimax-api-key-store', () => ({
-  hasMiniMaxApiKey: async () => false
-}))
-vi.mock('../../../../zcode/zcode-plan-api-key-store', () => ({
-  hasZcodePlanApiKey: async () => false
-}))
-vi.mock('../../../../deepseek/deepseek-api-key-store', () => ({
-  hasDeepSeekApiKey: async () => false
-}))
 vi.mock('../../../../rate-limits/providers/claude/claude-active-usage-fetch', () => ({
   fetchActiveClaudeRateLimits: async () => reading('claude')
 }))
@@ -191,7 +178,6 @@ it('sends one usage row for one change with 1,000 cached accounts per provider',
     codexRoster.mockClear()
     listClaude.mockClear()
     listCodex.mockClear()
-    vi.mocked(hasMiniMaxSessionCookie).mockClear()
     const timers = vi.getTimerCount()
 
     service.ingestLiveClaudeRateLimits({
@@ -216,7 +202,6 @@ it('sends one usage row for one change with 1,000 cached accounts per provider',
     expect(codexRoster).not.toHaveBeenCalled()
     expect(listClaude).not.toHaveBeenCalled()
     expect(listCodex).not.toHaveBeenCalled()
-    expect(hasMiniMaxSessionCookie).not.toHaveBeenCalled()
     expect(vi.getTimerCount()).toBe(timers)
 
     const legacy = subscribe()

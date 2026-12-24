@@ -106,7 +106,6 @@ export const DESKTOP_DEFERRED_STARTUP_ROOT_SUFFIXES = [
   // Boot agentSession RPCs and on-demand workspace cleanup share it; in either lazy chunk the other would load both.
   '/src/main/native-chat/chat-files/chat-file-cleanup.ts',
   '/src/main/claude/theme-sync/claude-code-theme-sync-schedule.ts',
-  '/src/main/opencode/status-hooks/opencode-status-plugin-startup-refresh.ts',
   '/src/main/orcad/artifact-slots/orcad-artifact-cache-retention.ts',
   '/src/main/codex/history/index/codex-state-db-backfill-recovery.ts',
   '/src/main/codex/configuration/homes/codex-home-paths.ts',

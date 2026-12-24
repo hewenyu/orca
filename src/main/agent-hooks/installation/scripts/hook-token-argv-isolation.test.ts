@@ -33,11 +33,6 @@ import { getManagedScript as getAntigravityScript } from '../../../antigravity/h
 import { getManagedScript as getClaudeScript } from '../../../claude/hooks/hook-script'
 import { getManagedStatusLineScript } from '../../../claude/hooks/statusline-script'
 import { getManagedScript as getCodexScript } from '../../../codex/hooks/definitions/codex-hook-script'
-import { buildCommandCodeManagedScript } from '../../../command-code/command-code-managed-script'
-import { getManagedScript as getCopilotScript } from '../../../copilot/copilot-managed-script'
-import { getManagedScript as getCursorScript } from '../../../cursor/hook-script'
-import { getManagedScript as getGeminiScript } from '../../../gemini/hook-service'
-import { getGrokManagedScript } from '../../../grok/grok-hook-script'
 import { buildPosixAgentHookPostCommand, buildPosixFormHookPostCommand } from './hook-post-command'
 
 const SECRET_TOKEN = 'hook-tok-a1b2c3d4-e5f6-7890-abcd'
@@ -216,42 +211,6 @@ describe('agent hook token auth and argv isolation', () => {
           payload: '{"step":"1"}',
           expectLaunch: true,
           extraEnv: { ORCA_ANTIGRAVITY_EVENT: 'Stop' }
-        },
-        {
-          name: 'cursor',
-          script: getCursorScript('posix'),
-          pathname: '/hook/cursor',
-          payload: '{"event":"afterAgentResponse"}',
-          expectLaunch: true
-        },
-        {
-          name: 'gemini',
-          script: getGeminiScript('posix'),
-          pathname: '/hook/gemini',
-          payload: '{"hook_event_name":"AfterAgent"}',
-          expectLaunch: true
-        },
-        {
-          name: 'copilot',
-          script: getCopilotScript('posix'),
-          pathname: '/hook/copilot',
-          payload: '{"tool":"bash"}',
-          expectLaunch: true,
-          extraEnv: { ORCA_COPILOT_HOOK_EVENT: 'postToolUse' }
-        },
-        {
-          name: 'command-code',
-          script: buildCommandCodeManagedScript('posix'),
-          pathname: '/hook/command-code',
-          payload: '{"event":"Stop"}',
-          expectLaunch: true
-        },
-        {
-          name: 'grok',
-          script: getGrokManagedScript('posix'),
-          pathname: '/hook/grok',
-          payload: '{"event":"Stop"}',
-          expectLaunch: true
         },
         {
           name: 'droid-form',

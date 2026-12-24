@@ -5,7 +5,6 @@ import {
 import { parseQoderSessionFile } from '../scanners/qoder/session-scanner-qoder-parser'
 import { parseCodebuddySessionFile } from '../scanners/codebuddy/session-scanner-codebuddy-parser'
 import type { AiVaultSession } from '../../../shared/ai-vault/contracts/ai-vault-types'
-import { parseDevinSessionFile } from '../scanners/devin/session-scanner-devin-parser'
 import { parseAntigravitySessionFile } from '../scanners/antigravity/session-scanner-antigravity-parser'
 import { parseDroidSessionFile } from '../scanners/droid/session-scanner-droid-parser'
 import { parseClineSessionFile } from '../scanners/cline/session-scanner-cline-parser'
@@ -21,7 +20,6 @@ import { parseMuseSessionFile } from '../scanners/muse/session-scanner-muse-pars
 import { splitOpenCodeSqliteCandidate } from '../../../shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path'
 import { parseJcodeSessionFile } from '../scanners/jcode/session-scanner-jcode-parser'
 import { parseKiroSessionFile } from '../scanners/kiro/session-scanner-kiro-parser'
-import { parseDshSessionFile } from '../scanners/dsh/session-scanner-dsh-parser'
 import {
   isKiroV3SessionManifestPath,
   parseKiroV3SessionFile
@@ -166,12 +164,8 @@ export async function parseAgentSessionFile(
       return parseDroidSessionFile(candidate.file, platform, messages)
     case 'cline':
       return parseClineSessionFile(candidate.file, platform, messages, signal)
-    case 'devin': {
-      const sqliteCandidate = splitOpenCodeSqliteCandidate(candidate.file.path, 'devin')
-      return sqliteCandidate
-        ? readOpenCodeSqliteCandidate(sqliteCandidate, platform, messages, signal, 'devin')
-        : parseDevinSessionFile(candidate.file, platform, messages, signal)
-    }
+    case 'devin':
+      return null
     case 'kimi':
       return parseKimiSessionFile(candidate.file, platform, messages, signal)
     case 'muse':
@@ -183,6 +177,6 @@ export async function parseAgentSessionFile(
         ? parseKiroV3SessionFile(candidate.file, platform, messages, onSkippedRecords, signal)
         : parseKiroSessionFile(candidate.file, platform, messages, onSkippedRecords, signal)
     case 'dsh':
-      return parseDshSessionFile(candidate.file, platform, messages, signal, onSkippedRecords)
+      return null
   }
 }

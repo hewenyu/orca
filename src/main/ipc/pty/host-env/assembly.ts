@@ -10,12 +10,9 @@ import {
   isPiCompatibleAgentType
 } from '../../../../shared/agent-launch/catalog/pi-agent-kind'
 import { applyTerminalGitCredentialPromptGuard } from '../../../../shared/shell/launch/terminal-git-credential-guard'
-import { ensureOpenCodeStartupPromptForLaunch } from '../../../opencode/startup-prompts/opencode-startup-prompt-installer'
-import { mimoCodeHookService } from '../../../mimo/hook-service'
 import { agentHookServer } from '../../../agent-hooks/server/agent-hook-server'
 import { getLoadedWslHookRelayManager } from '../../../agent-hooks/wsl-relay/lazy-wsl-hook-relay'
 import { wslInteropHealthMonitor } from '../../../wsl/execution/wsl-interop-health'
-import { piTitlebarExtensionService } from '../../../pi/managed-extensions/titlebar-extension-service'
 import {
   prependOrcaCliDirToChildPath,
   recordWindowsPtyCliPathPrefix
@@ -32,14 +29,7 @@ import { isSupportedPersonalTuiAgent } from '../../../../shared/personal/phase1-
 import { isTuiAgentEnabled } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { BuildPtyHostEnvOptions } from './types'
 import { stripInheritedOrcaCodexHomeOverride } from './codex-home'
-import {
-  clearPiAgentShadowEnv,
-  exposePiManagedExtensionEnv,
-  isMimoLaunchCommand,
-  resolveMimocodeSourceConfigDir,
-  resolvePiAgentSourceDir,
-  resolveScopedPiAgentSourceDir
-} from './pi-agent'
+import { clearPiAgentShadowEnv } from './pi-agent'
 import { restoreOrStripOverlayEnv } from '../../../../shared/agent-launch/startup/agent-overlay-env'
 import { AGENT_HOOK_RUNTIME_ENV_KEYS } from './spawn-env-keys'
 import { CLAUDE_HOOK_PLUGIN_DIR_ENV } from '../../../../shared/agent-hook-listener/providers/claude/claude-hook-plugin'
@@ -65,9 +55,6 @@ export function buildPtyHostEnv(
     : opts.launchAgent === undefined
       ? detectExplicitPiAgentKindFromCommand(launchCommandHint)
       : null
-  const piAgentKind = explicitPiAgentKind ?? 'pi'
-  const hasLaunchCommand =
-    typeof launchCommandHint === 'string' && launchCommandHint.trim().length > 0
 
   // Unattended agents must fail instead of waiting on OS credential prompts.
   applyTerminalGitCredentialPromptGuard(baseEnv, {
@@ -80,16 +67,6 @@ export function buildPtyHostEnv(
     isSupportedPersonalTuiAgent(agent) &&
     opts.agentStatusHooksEnabled &&
     isTuiAgentEnabled(agent, opts.disabledTuiAgents)
-  const shouldPrepareOmpShadow =
-    isSupportedPersonalTuiAgent('omp') && (piAgentKind === 'omp' || !hasLaunchCommand)
-  // Pi/OMP source shadows are agent-scoped to avoid cross-agent extension state.
-  const resolvePiSource = (agent: 'omp' | 'prime-agent') =>
-    piAgentKind === agent
-      ? resolvePiAgentSourceDir(baseEnv, agent)
-      : resolveScopedPiAgentSourceDir(baseEnv, agent)
-  const preexistingPiAgentDir = resolvePiAgentSourceDir(baseEnv, 'pi')
-  const preexistingOmpAgentDir = resolvePiSource('omp')
-  const preexistingPrimeAgentDir = resolvePiSource('prime-agent')
 
   const openCodeAgent = applyOpenCodeStatusPluginEnv(
     id,
@@ -110,22 +87,6 @@ export function buildPtyHostEnv(
     source: 'ORCA_MIMOCODE_SOURCE_CONFIG_DIR',
     preserveExplicitPrimary: true
   })
-  const mimoSourceConfigDir = resolveMimocodeSourceConfigDir(baseEnv)
-  if (
-    isSupportedPersonalTuiAgent('mimo-code') &&
-    opts.agentStatusHooksEnabled &&
-    isMimoLaunchCommand(launchCommandHint)
-  ) {
-    mimoCodeHookService.carryOverLegacyAuth({ ...process.env, ...baseEnv })
-    const overlay = mimoCodeHookService.buildPtyEnv(id, mimoSourceConfigDir).MIMOCODE_CONFIG_DIR
-    if (overlay && overlay !== mimoSourceConfigDir) {
-      baseEnv.MIMOCODE_CONFIG_DIR = overlay
-      baseEnv.ORCA_MIMOCODE_CONFIG_DIR = overlay
-      if (mimoSourceConfigDir) {
-        baseEnv.ORCA_MIMOCODE_SOURCE_CONFIG_DIR = mimoSourceConfigDir
-      }
-    }
-  }
 
   // Remove inherited hook coordinates before injecting the owning pane's receiver.
   stripInheritedClaudePluginDir(baseEnv, CLAUDE_HOOK_PLUGIN_DIR_ENV)
@@ -167,52 +128,11 @@ export function buildPtyHostEnv(
     }
   }
 
-  // Preserve the user's Pi config/session root; install only Orca-owned extension files.
   if (opts.agentStatusHooksEnabled) {
     clearPiAgentShadowEnv(baseEnv, 'pi')
     clearPiAgentShadowEnv(baseEnv, 'omp')
     clearPiAgentShadowEnv(baseEnv, 'prime-agent')
-    // Bare shells must not create agent homes; use existing Pi/OMP directories or userData for OMP status (#10196).
-    if (hooksEnabledFor('pi') && piAgentKind === 'pi') {
-      const piEnv = piTitlebarExtensionService.buildPtyEnv(id, preexistingPiAgentDir, 'pi', {
-        materializeDefaultHome: explicitPiAgentKind === 'pi',
-        cliOnPath: opts.agentsOnPath?.has('pi') === true
-      })
-      Object.assign(baseEnv, piEnv)
-      exposePiManagedExtensionEnv(baseEnv, 'pi', piEnv)
-    }
-
-    if (hooksEnabledFor('omp') && shouldPrepareOmpShadow) {
-      const ompEnv = piTitlebarExtensionService.buildPtyEnv(id, preexistingOmpAgentDir, 'omp', {
-        materializeDefaultHome: explicitPiAgentKind === 'omp',
-        cliOnPath: opts.agentsOnPath?.has('omp') === true,
-        // WSL loads the host-rooted managed extension through drvfs; guest storage stays separate.
-        ...(opts.isWsl
-          ? { configDirName: '.omp' }
-          : baseEnv.PI_CONFIG_DIR !== undefined
-            ? { configDirName: baseEnv.PI_CONFIG_DIR }
-            : {})
-      })
-      Object.assign(baseEnv, ompEnv)
-      exposePiManagedExtensionEnv(baseEnv, 'omp', ompEnv)
-    } else if (shouldPrepareOmpShadow) {
-      // Keep guarded OMP launches supplied with a fresh config even when its
-      // managed status extension is disabled.
-      Object.assign(baseEnv, piTitlebarExtensionService.buildFreshOmpEnv())
-    }
-
-    if (hooksEnabledFor('prime-agent') && piAgentKind === 'prime-agent' && !opts.isWsl) {
-      const primeEnv = piTitlebarExtensionService.buildPtyEnv(
-        id,
-        preexistingPrimeAgentDir,
-        'prime-agent',
-        { materializeDefaultHome: explicitPiAgentKind === 'prime-agent' }
-      )
-      Object.assign(baseEnv, primeEnv)
-      exposePiManagedExtensionEnv(baseEnv, 'prime-agent', primeEnv)
-    }
   } else {
-    // Nested PTYs must not inherit another agent's source/overlay state.
     restoreOrStripOverlayEnv(baseEnv, {
       primary: 'PI_CODING_AGENT_DIR',
       overlay: 'ORCA_PI_CODING_AGENT_DIR',
@@ -223,9 +143,6 @@ export function buildPtyHostEnv(
       overlay: 'ORCA_OMP_CODING_AGENT_DIR',
       source: 'ORCA_OMP_SOURCE_AGENT_DIR'
     })
-    if (shouldPrepareOmpShadow) {
-      Object.assign(baseEnv, piTitlebarExtensionService.buildFreshOmpEnv())
-    }
     delete baseEnv.ORCA_OMP_STATUS_EXTENSION
     delete baseEnv.ORCA_PRIME_AGENT_SOURCE_AGENT_DIR
     delete baseEnv.ORCA_PRIME_AGENT_STATUS_EXTENSION
@@ -326,9 +243,5 @@ export function buildPtyHostEnv(
 
   // Scrub after prepends: sparse daemon env may make them reread unsanitized ambient PATH.
   stripLegacyTerminalShimEnv(baseEnv, process.platform)
-
-  if (!opts.isWsl && isSupportedPersonalTuiAgent('opencode')) {
-    ensureOpenCodeStartupPromptForLaunch(baseEnv)
-  }
   return baseEnv
 }

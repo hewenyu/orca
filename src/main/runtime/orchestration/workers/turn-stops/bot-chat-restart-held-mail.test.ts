@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { testOrcaSessionId } from '../../../../../shared/agent-session/identity/orca-session-address-test-fixture'
-import { OPENCODE_ACP_DIALECT } from '../../../../acp/acp-dialects/opencode-dialect'
+import { GENERIC_ACP_DIALECT as OPENCODE_ACP_DIALECT } from '../../../../acp/acp-dialects/acp-dialect'
 import { AcpStructuredLane } from '../../../../acp/journal/acp-structured-lane'
 import { providerTimelineSink } from '../../../../native-chat/agent-session-timeline/provider-timeline-plan'
 import { setStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'

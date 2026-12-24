@@ -1,18 +1,4 @@
-import {
-  OPENCODE_CONFIG_DIR_ENV_KEYS,
-  isOpenCodeLegacySharedConfigDir
-} from '../../../opencode/status-hooks/legacy-shared-config-dir'
-import {
-  openCode2HookService,
-  openCodeHookService
-} from '../../../opencode/status-hooks/hook-service'
-import { resolveOpenCodeSourceConfigDir } from './pi-agent'
 import { restoreOrStripOverlayEnv } from '../../../../shared/agent-launch/startup/agent-overlay-env'
-import { selectOpenCodeHookAgent } from '../../../../shared/agent-launch/startup/opencode-launch-command'
-import { isTuiAgentEnabled } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
-import { resolveOpenCodeConfigDirectory } from '../../../../shared/agent-launch/plugins/opencode/opencode-config-directory'
-import { isSupportedPersonalTuiAgent } from '../../../../shared/personal/phase1-surface-policy'
-import { readSessionShellStartupEnvVar } from '../../../pty/shell-startup/shell-startup-env'
 import type { BuildPtyHostEnvOptions } from './types'
 
 type OpenCodeSourceConfig = {
@@ -21,36 +7,17 @@ type OpenCodeSourceConfig = {
 }
 
 export function captureOpenCodeSourceConfig(
-  env: Record<string, string>,
-  userDataPath: string
+  _env: Record<string, string>,
+  _userDataPath: string
 ): OpenCodeSourceConfig {
-  const isLegacyDirectory = (dir: string | undefined): boolean =>
-    isOpenCodeLegacySharedConfigDir(dir, userDataPath)
-  const inheritedEnv: NodeJS.ProcessEnv = {}
-  for (const key of OPENCODE_CONFIG_DIR_ENV_KEYS) {
-    if (isLegacyDirectory(env[key])) {
-      delete env[key]
-    }
-    if (!isLegacyDirectory(process.env[key])) {
-      inheritedEnv[key] = process.env[key]
-    }
-  }
-  // A daemon or sibling shell can retain a retired path that main no longer sees.
-  if (isSupportedPersonalTuiAgent('opencode')) {
-    openCodeHookService.refreshLegacySharedPlugin()
-  }
-  if (isSupportedPersonalTuiAgent('opencode2')) {
-    openCode2HookService.refreshLegacySharedPlugin()
-  }
-  const directory = resolveOpenCodeSourceConfigDir(env, inheritedEnv)
-  return { inheritedEnv, directory: isLegacyDirectory(directory) ? undefined : directory }
+  return { inheritedEnv: {}, directory: undefined }
 }
 
 export function applyOpenCodeStatusPluginEnv(
-  id: string,
+  _id: string,
   env: Record<string, string>,
   config: OpenCodeSourceConfig,
-  options: Pick<
+  _options: Pick<
     BuildPtyHostEnvOptions,
     | 'launchAgent'
     | 'agentStatusHooksEnabled'
@@ -59,17 +26,8 @@ export function applyOpenCodeStatusPluginEnv(
     | 'shellPath'
     | 'agentsOnPath'
   >,
-  command: string | undefined
+  _command: string | undefined
 ): 'opencode' | 'opencode2' | null {
-  const agent = selectOpenCodeHookAgent(
-    options.launchAgent,
-    command,
-    (candidate) =>
-      isSupportedPersonalTuiAgent(candidate) &&
-      options.agentStatusHooksEnabled &&
-      isTuiAgentEnabled(candidate, options.disabledTuiAgents),
-    (candidate) => options.agentsOnPath?.has(candidate) === true
-  )
   restoreOrStripOverlayEnv(
     env,
     {
@@ -81,29 +39,5 @@ export function applyOpenCodeStatusPluginEnv(
     config.inheritedEnv
   )
   delete env.ORCA_OPENCODE_AGENT
-  if (!agent) {
-    return null
-  }
-  const service = agent === 'opencode2' ? openCode2HookService : openCodeHookService
-  env.ORCA_OPENCODE_AGENT = agent
-  // WSL owns its config writes; only the guest overlay may enter a WSL pane.
-  if (!options.isWsl) {
-    const executionEnv = { ...process.env, ...env }
-    const shellConfigHome = readSessionShellStartupEnvVar('XDG_CONFIG_HOME', env, options.shellPath)
-    const defaultConfigDir = resolveOpenCodeConfigDirectory({
-      ...executionEnv,
-      XDG_CONFIG_HOME: shellConfigHome ?? executionEnv.XDG_CONFIG_HOME
-    })
-    Object.assign(env, service.buildPtyEnv(id, config.directory, defaultConfigDir))
-  }
-  if (env.OPENCODE_CONFIG_DIR) {
-    // Shell startup can re-export the default; preserve this pane's overlay and original source.
-    env.ORCA_OPENCODE_CONFIG_DIR = env.OPENCODE_CONFIG_DIR
-    if (config.directory) {
-      env.ORCA_OPENCODE_SOURCE_CONFIG_DIR = config.directory
-    } else {
-      delete env.ORCA_OPENCODE_SOURCE_CONFIG_DIR
-    }
-  }
-  return agent
+  return null
 }

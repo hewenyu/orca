@@ -15,17 +15,6 @@ vi.mock('node:os', async () => {
 
 import { antigravityHookService } from '../../../antigravity/hook-service'
 import { claudeHookService } from '../../../claude/hook-service'
-import { commandCodeHookService } from '../../../command-code/hook-service'
-import { copilotHookService } from '../../../copilot/hook-service'
-import { devinHookService } from '../../../devin/hook-service'
-import { droidHookService } from '../../../droid/hook-service'
-import { geminiHookService } from '../../../gemini/hook-service'
-import { grokHookService } from '../../../grok/hook-service'
-import { museHookService } from '../../../muse/hook-service'
-import { zcodeHookService } from '../../../zcode/hook-service'
-import { readDevinHooksSource } from '../../../devin/hook-config-json'
-import { readMuseSettingsSource } from '../../../muse/hook-config-json'
-import { readZCodeConfigSource } from '../../../zcode/hook-config-json'
 import { parseHooksJsonText, readHooksJsonWithRaw } from './hooks-json-read'
 
 type Installer = {
@@ -36,23 +25,7 @@ type Installer = {
 
 const INSTALLERS: [string, Installer][] = [
   ['Antigravity', antigravityHookService],
-  ['Claude', claudeHookService],
-  ['Command Code', commandCodeHookService],
-  ['Copilot', copilotHookService],
-  ['Devin', devinHookService],
-  ['Droid', droidHookService],
-  ['Gemini', geminiHookService],
-  // Grok skips an existing hook-less config on automatic installs, so this is the user's Install click.
-  [
-    'Grok',
-    {
-      getStatus: () => grokHookService.getStatus(),
-      install: () => grokHookService.install({ userInitiated: true }),
-      remove: () => grokHookService.remove()
-    }
-  ],
-  ['Muse', museHookService],
-  ['ZCode', zcodeHookService]
+  ['Claude', claudeHookService]
 ]
 const NUL_FILLED = Buffer.alloc(1_866)
 const USER_SETTINGS = '{\n  "userSetting": "kept"\n}\n'
@@ -157,29 +130,5 @@ describe('readHooksJsonWithRaw', () => {
     writeFileSync(`${configPath()}.bak`, USER_SETTINGS)
 
     expect(readHooksJsonWithRaw(configPath())).toEqual({ raw: halfWritten, config: null })
-  })
-})
-
-describe('JSONC hook config readers', () => {
-  const JSONC_BACKUP = '{\n  // kept\n  "userSetting": "kept"\n}\n'
-  const READERS: [string, (path: string) => { text: string | null; config: object } | null][] = [
-    ['Devin', readDevinHooksSource],
-    ['Muse', readMuseSettingsSource],
-    ['ZCode', readZCodeConfigSource]
-  ]
-
-  it.each(READERS)('%s edits a NUL-filled file from its .bak text', (_name, read) => {
-    const configPath = join(home, 'config.json')
-    writeFileSync(configPath, NUL_FILLED)
-    writeFileSync(`${configPath}.bak`, JSONC_BACKUP)
-
-    expect(read(configPath)).toEqual({ text: JSONC_BACKUP, config: { userSetting: 'kept' } })
-  })
-
-  it.each(READERS)('%s still refuses a NUL-filled file with no .bak', (_name, read) => {
-    const configPath = join(home, 'config.json')
-    writeFileSync(configPath, NUL_FILLED)
-
-    expect(read(configPath)).toBeNull()
   })
 })

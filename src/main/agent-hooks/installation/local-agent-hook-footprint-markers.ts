@@ -2,16 +2,6 @@ import { ORCA_SCRUB_SAFE_PANE_ENV } from '../../../shared/agent-hook-listener/tr
 import { openCodeTuiPluginDirName } from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
 import { ANTIGRAVITY_MANAGED_SCRIPT_FILE_NAMES } from '../../antigravity/hook-events'
 import { ANTIGRAVITY_TUI_STATE_SCRIPT_NAMES } from '../../antigravity/tui-state-settings'
-import {
-  CURSOR_HOOK_RESPONSE_ENV,
-  CURSOR_WINDOWS_PROMPT_WRAPPER_FILE_NAME
-} from '../../cursor/hook-script'
-import { DSH_HOOK_MARKERS } from '../../dsh/dsh-home-patch'
-import { DSH_MANAGED_HOOKS_FILE_NAME } from '../../dsh/hook-settings'
-import { HERMES_PLUGIN_NAME } from '../../hermes/hermes-managed-plugin-source'
-import { KIMI_MANAGED_HOOK_MARKERS } from '../../kimi/kimi-hook-config-toml'
-import { MUSE_MANAGED_HOOK_ENV_VARS } from '../../muse/hook-config-json'
-import { MUSE_MANAGED_HOOKS_FILE_NAME } from '../../muse/hook-settings'
 import { POSIX_HOOK_ASYNC_FLAG } from './commands/posix-hook-command'
 import { WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME } from './commands/windows-native-hook-executable'
 import {
@@ -40,21 +30,13 @@ export const OPENCODE_PLUGIN_ENTRIES = OPENCODE_PLUGIN_FILES.flatMap((file) => [
 ])
 const WHOLE_NAME_MARKERS = [
   WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME,
-  CURSOR_WINDOWS_PROMPT_WRAPPER_FILE_NAME,
   ...ANTIGRAVITY_MANAGED_SCRIPT_FILE_NAMES,
   ...ANTIGRAVITY_TUI_STATE_SCRIPT_NAMES,
-  MUSE_MANAGED_HOOKS_FILE_NAME,
-  DSH_MANAGED_HOOKS_FILE_NAME,
-  HERMES_PLUGIN_NAME,
   ...OPENCODE_PLUGIN_ENTRIES,
   ...PI_EXTENSION_FILES,
   ORCA_SCRUB_SAFE_PANE_ENV,
-  CURSOR_HOOK_RESPONSE_ENV,
   HOOK_PARENT_CAPTURE.split('=')[0],
-  ...MUSE_MANAGED_HOOK_ENV_VARS.filter((name) => name.startsWith('ORCA_')),
-  ...DSH_HOOK_MARKERS.filter((marker) => !marker.startsWith('#')),
-  'ORCA_ANTIGRAVITY_EVENT',
-  'ORCA_COPILOT_HOOK_EVENT'
+  'ORCA_ANTIGRAVITY_EVENT'
 ]
 const PREFIX_MARKERS = [OPENCODE_MARKER, 'orca-agent-status', 'orca-agent-hook-form=']
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -66,8 +48,6 @@ const NAME_MARKER_RE = new RegExp(
 )
 const BLOCK_MARKERS = [
   POSIX_HOOK_ASYNC_FLAG.trim(),
-  ...Object.values(KIMI_MANAGED_HOOK_MARKERS),
-  ...DSH_HOOK_MARKERS.filter((marker) => marker.startsWith('#')),
   '# BEGIN ORCA AGENT STATUS HOOKS',
   '# END ORCA AGENT STATUS HOOKS'
 ].map((marker) => marker.toLowerCase())

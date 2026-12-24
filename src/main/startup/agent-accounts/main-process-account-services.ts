@@ -5,11 +5,6 @@ import { createDesktopCodexSessionMigration } from '../../codex/history/backfill
 import { KeybindingService } from '../../keybindings/keybinding-service'
 import { getUnavailableKeybindingActionIds } from '../../../shared/keybindings/keybinding-feature-gates'
 import { createProviderAccountServices } from '../../providers/accounts/provider-account-services'
-import {
-  hasOpenCodeGoApiKey,
-  readOpenCodeGoApiKey,
-  saveOpenCodeGoApiKey
-} from '../../opencode/accounts/opencode-go-api-key-store'
 import { agentHookServer } from '../../agent-hooks/server/agent-hook-server'
 import { setGiteaApiBaseUrlResolver } from '../../gitea/auth-config'
 import type { DesktopCore } from '../../core-desktop/desktop-core'
@@ -18,10 +13,7 @@ import { areFloatingWorkspaceShortcutsActive } from '../../../shared/settings/fl
 import { createDesktopOrcaAccountService } from '../desktop-orca-account-service'
 import { installOrcaServerSignIn } from '../../orca-profiles/orca-server-sign-in-slot'
 import { createDesktopStatusBarVisibilitySource } from '../../window/window-list/window-status-bar-visibility'
-import {
-  isSupportedPersonalTuiAgent,
-  PERSONAL_PHASE1_SURFACES
-} from '../../../shared/personal/phase1-surface-policy'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 export type DesktopAccountServiceDeps = {
   store: Store
@@ -82,13 +74,6 @@ export async function initializeMainProcessAccountServices(
     // Defer shared-home migration; compatibility launches re-arm non-destructive scans for new rollouts (#4444, #8612, #12480).
     core.codexSessionMigration.scheduleInitialRun()
     installProviderAccountCatalogWarmup(store)
-  }
-  if (isSupportedPersonalTuiAgent('opencode')) {
-    await store.migrateLegacyOpenCodeGoApiKey({
-      has: hasOpenCodeGoApiKey,
-      read: readOpenCodeGoApiKey,
-      save: saveOpenCodeGoApiKey
-    })
   }
   core.keybindings = new KeybindingService({
     homePath,

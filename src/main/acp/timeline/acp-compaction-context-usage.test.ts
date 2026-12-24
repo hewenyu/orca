@@ -1,12 +1,9 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { GENERIC_ACP_DIALECT } from '../acp-dialects/acp-dialect'
 import {
   ANTIGRAVITY_ACP_DIALECT,
   ANTIGRAVITY_AGY_ORCA_HOME_DIALECT
 } from '../acp-dialects/antigravity-dialect'
-import { OMP_ACP_DIALECT } from '../acp-dialects/omp-dialect'
 import { AcpTimelineTranslator } from './acp-timeline-translator'
 
 const SESSION = 'session-1'
@@ -14,15 +11,6 @@ const update = (value: unknown) => ({ sessionId: SESSION, update: value })
 const usage = (used: number) => update({ sessionUpdate: 'usage_update', size: 200000, used })
 const reply = (text: string) =>
   update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } })
-
-/** The session/update params an agent sent in a captured exchange. */
-function capturedUpdates(name: string): unknown[] {
-  const lines = readFileSync(join(import.meta.dirname, '../fixtures', name), 'utf8').trim()
-  return lines.split('\n').flatMap((line) => {
-    const { message } = JSON.parse(line)
-    return message.method === 'session/update' ? [message.params] : []
-  })
-}
 
 function compact(lane: AcpTimelineTranslator, frames: unknown[]) {
   lane.openPrompt('prompt-1', 1)
@@ -36,24 +24,7 @@ function compact(lane: AcpTimelineTranslator, frames: unknown[]) {
   )
 }
 
-const ompLane = () => new AcpTimelineTranslator({ sessionId: SESSION, dialect: OMP_ACP_DIALECT })
-
 describe('ACP compaction context usage', () => {
-  it("restates OMP's post-compaction count, which OMP sends without a usage_update", () => {
-    expect(compact(ompLane(), capturedUpdates('omp-v18-compact-success.jsonl'))).toEqual([
-      { kind: 'estimate', capturedAt: 6, usage: expect.objectContaining({ inputTokens: 17109 }) },
-      'end'
-    ])
-    expect(compact(ompLane(), capturedUpdates('omp-v18-compact-skip.jsonl'))).toEqual(['end'])
-  })
-
-  it("marks the count unknown when OMP's reply states no tokens", () => {
-    expect(compact(ompLane(), [reply('Compaction complete.')])).toEqual([
-      { kind: 'unknown', capturedAt: 6 },
-      'end'
-    ])
-  })
-
   it('marks the count unknown when the agent reports no usage after compacting', () => {
     const lane = new AcpTimelineTranslator({ sessionId: SESSION, dialect: GENERIC_ACP_DIALECT })
     expect(compact(lane, [reply('Compacted.')])).toEqual([

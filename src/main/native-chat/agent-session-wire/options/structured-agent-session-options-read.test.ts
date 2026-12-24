@@ -1,6 +1,5 @@
 import { expect, it } from 'vitest'
 import { ANTIGRAVITY_LAUNCH_SPEC } from '../../../antigravity/antigravity-acp-launch-spec'
-import { OMP_ACP_DIALECT } from '../../../acp/acp-dialects/omp-dialect'
 import { acpStructuredAgentDefinition } from '../../../acp/session/acp-structured-agent-definitions'
 import { CLAUDE_STRUCTURED_AGENT } from '../../../claude/structured/claude-structured-agent-definition'
 import { CODEX_STRUCTURED_AGENT } from '../../../codex/structured/launch/codex-structured-agent-definition'
@@ -143,20 +142,6 @@ it('narrows live steering from declared capability and never widens it', async (
   expect((await agy.read()).steering).toBe('inject')
   agy.live = { models: [], current: {}, steering: 'queue' }
   expect((await agy.read()).steering).toBe('queue')
-
-  const omp = optionRefreshHost({
-    provider: 'omp',
-    options: {},
-    definition: acpStructuredAgentDefinition({
-      ...ANTIGRAVITY_LAUNCH_SPEC,
-      agent: 'omp',
-      dialect: OMP_ACP_DIALECT
-    })
-  })
-  omp.live = { models: [], current: {}, steering: 'inject' }
-  expect((await omp.read()).steering).toBe('inject')
-  omp.live = { models: [], current: {}, steering: 'queue' }
-  expect((await omp.read()).steering).toBe('queue')
 })
 
 const AGY_FAMILY_CATALOG = parseAgyModelListing(

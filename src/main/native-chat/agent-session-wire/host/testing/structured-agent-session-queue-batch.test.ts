@@ -1,7 +1,3 @@
-import { PiRpcTurns } from '../../../../pi/rpc/rpc-turns'
-import { dispatchPiRpcMessage } from '../../../../pi/rpc/rpc-message-dispatch'
-import type { PiRpcSession } from '../../../../pi/rpc/rpc-session'
-import { recordingStructuredAgentSessionLogger } from './structured-agent-session-logger.test-fixture'
 import { dispatchCodexTurn } from '../../../../codex/structured/turns/codex-structured-turn-start'
 import { createCodexDispatchEchoes } from '../../../../codex/structured/turns/codex-structured-dispatch-echo'
 import { createCodexTurnOpenWaits } from '../../../../codex/structured/turns/codex-structured-turn-open-wait'
@@ -473,7 +469,7 @@ it.each('command,model,other,mixed,edit,approval,stop,detached,opening,bound car
   }
 )
 
-it.each('ended,changed,provider changed,replacement,refused,lost,Pi settling,Pi retry'.split(','))(
+it.each('ended,changed,provider changed,replacement,refused,lost'.split(','))(
   'keeps an admitted batch bound through enqueue when the turn or reply is %s',
   async (scenario) => {
     const finish = await seedQueue(['one', 'two'].map(hostTestMessage))
@@ -494,51 +490,6 @@ it.each('ended,changed,provider changed,replacement,refused,lost,Pi settling,Pi 
           undefined,
           'steer'
         )
-      }
-      const retry = scenario === 'Pi retry'
-      if (scenario === 'Pi settling' || retry) {
-        const settled = Promise.withResolvers<Awaited<ReturnType<typeof dispatchPiRpcMessage>>>()
-        const lane = { openTurnId: batch.liveTurnId }
-        const noop = () => {}
-        const turns = new PiRpcTurns({
-          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: adopted turn remains open while the idle observation is held.
-          lane: lane as PiRpcSession['lane'],
-          generation: 'g',
-          request: () => new Promise(() => {}),
-          send: async () => {
-            writes.push('prompt')
-            turns.receive({
-              type: 'response',
-              command: 'prompt',
-              success: false,
-              error: 'No API key found for Pi'
-            })
-            turns.receive({ type: 'agent_settled' })
-          },
-          settled: (_, outcome) => settled.resolve(outcome),
-          idle: noop,
-          showsIdleRow: () => false,
-          failed: noop
-        })
-        turns.markAdopted(batch.liveTurnId)
-        const session = {
-          lane,
-          turns,
-          connection: { closed: false },
-          optionProof: { current: new Map() },
-          submit: turns.submit.bind(turns)
-        }
-        const piInput = retry
-          ? input
-          : { ...input, beforeDispatch: async () => turns.receive({ type: 'agent_settled' }) }
-        const outcome = await dispatchPiRpcMessage(
-          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: text-only dispatch uses the real turn and prompt queues without a child.
-          session as unknown as PiRpcSession,
-          piInput,
-          recordingStructuredAgentSessionLogger().logger,
-          () => true
-        )
-        return outcome.state === 'admitted' ? settled.promise : outcome
       }
       const activeTurnIds = new Set([scenario === 'provider changed' ? 'B' : batch.liveTurnId])
       const request = async (method: string, params?: { expectedTurnId?: string }) => {
@@ -567,7 +518,7 @@ it.each('ended,changed,provider changed,replacement,refused,lost,Pi settling,Pi 
       : { dispatchState: 'rejected', rejection: { neverReachedAgent: true } }
     await eventually(async () => expect(await rig!.submission(id)).toMatchObject(outcome))
     const expected = lost || scenario === 'refused' ? [['turn/steer', batch.liveTurnId]] : []
-    expect(writes).toEqual(scenario === 'Pi retry' ? ['prompt'] : expected)
+    expect(writes).toEqual(expected)
     const drafts = lost
       ? []
       : batch.messageIds.map((messageId) => ({ messageId, state: 'returned' }))

@@ -3,7 +3,8 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AcpDialect } from '../acp-dialects/acp-dialect'
 import { ANTIGRAVITY_ACP_DIALECT } from '../acp-dialects/antigravity-dialect'
-import { CURSOR_LAUNCH_SPEC } from '../../cursor/cursor-acp-launch-spec'
+import { ACP_EXTENSION_SESSION_STEERING } from '../acp-dialects/acp-steering-dialect'
+import { ANTIGRAVITY_LAUNCH_SPEC } from '../../antigravity/antigravity-acp-launch-spec'
 import { createQueuedMessageTestRig } from '../../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig.test-fixture'
 import { eventually } from '../../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig-provider.test-fixture'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
@@ -13,7 +14,6 @@ import { StructuredAgentRegistry } from '../../native-chat/agent-session-wire/pr
 import type { AgentMessageSource } from '../../../shared/agent-session/journal/agent-session-message-source'
 import { connectorReplyTurnOutcome } from '../../../shared/agent-session/journal/journal-connector-reply-turn'
 import { agentJournalSubmissionKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
-import { acpLaunchSpecFor } from '../launch/acp-launch-registry'
 import { FakeAcpChild } from '../process/testing/acp-scripted-connection.test-fixture'
 import { AcpScriptedAgent, tick } from '../process/testing/acp-scripted-agent.test-support'
 import { acpStructuredAgentDefinition } from './acp-structured-agent-definitions'
@@ -40,7 +40,7 @@ afterEach(async () => {
 
 async function openChat(
   meta: unknown,
-  provider: 'omp' | 'cursor' = 'omp',
+  steeringEnabled: boolean = true,
   options: {
     dialect?: AcpDialect
     stopGraceMs?: number
@@ -48,8 +48,23 @@ async function openChat(
   } = {}
 ) {
   const spec = {
-    ...(provider === 'omp' ? acpLaunchSpecFor('omp')! : CURSOR_LAUNCH_SPEC),
-    ...(options.dialect ? { dialect: options.dialect } : {}),
+    ...ANTIGRAVITY_LAUNCH_SPEC,
+    dialect: {
+      ...(options.dialect ?? ANTIGRAVITY_ACP_DIALECT),
+      promptSteers: undefined,
+      sessionSteering: steeringEnabled
+        ? { ...ACP_EXTENSION_SESSION_STEERING, live: true as const }
+        : undefined
+    },
+    permissionModeConfig: undefined,
+    authMethod: undefined,
+    authMethodBeforeSession: undefined,
+    resolveSessionMeta: undefined,
+    reconcileAtRestHistory: undefined,
+    transcriptImport: null,
+    observeChildSessions: undefined,
+    conversationBackend: undefined,
+    keepsEverySession: undefined,
     resumePreference: 'resume' as const
   }
   const agentsList: AcpScriptedAgent[] = []
@@ -58,9 +73,7 @@ async function openChat(
     next.on('initialize', (request) =>
       next.reply(request, {
         protocolVersion: 1,
-        ...(provider === 'omp'
-          ? { agentInfo: { name: 'omp', title: 'omp', version: '19.1.0' } }
-          : {}),
+        agentInfo: { name: 'antigravity', title: 'antigravity', version: '1.0.0' },
         agentCapabilities: { sessionCapabilities: { resume: {} } },
         ...(meta === undefined ? {} : { _meta: meta })
       })
@@ -116,13 +129,10 @@ async function openChat(
   const router = new StructuredAgentSessionAdapterRouter(agents, () => adapter.closeAll())
   const rig = await createQueuedMessageTestRig({
     attach: {
-      provider,
-      agent: provider,
+      provider: 'antigravity',
+      agent: 'antigravity',
       providerHandle: undefined,
-      accountHome: {
-        variable: provider === 'omp' ? 'PI_CODING_AGENT_DIR' : 'CURSOR_CONFIG_DIR',
-        path: join(tmpdir(), 'agent-account')
-      }
+      accountHome: { variable: 'GEMINI_HOME', path: join(tmpdir(), 'agent-account') }
     },
     hostDeps: { agents, adapter: router }
   })
@@ -316,7 +326,7 @@ describe('ACP orchestration mail steering', () => {
   )
 
   it('refuses to switch permissions while the old child still holds steering mail', async () => {
-    const chat = await openChat(STEERING, 'omp', { stopGraceMs: 1 })
+    const chat = await openChat(STEERING, true, { stopGraceMs: 1 })
     const draft = await chat.mail()
     const steer = await chat.request(EXTENSION)
     await chat.finish()
@@ -393,7 +403,7 @@ describe('ACP orchestration mail steering', () => {
     expect(turn).not.toHaveProperty('steered')
   })
 
-  it('admits mail mid-turn only for OMP with initialize support', async () => {
+  it('admits mail mid-turn only when dialect and initialize both support steering', async () => {
     const supported = await openChat(STEERING)
     await supported.mail()
     supported.agent.reply(await supported.request(EXTENSION), {
@@ -401,11 +411,11 @@ describe('ACP orchestration mail steering', () => {
       queue: 'steering'
     })
     await supported.finish()
-    for (const [provider, meta] of [
-      ['omp', undefined],
-      ['cursor', STEERING]
+    for (const [steeringEnabled, meta] of [
+      [true, undefined],
+      [false, STEERING]
     ] as const) {
-      const chat = await openChat(meta, provider)
+      const chat = await openChat(meta, steeringEnabled)
       const draft = await chat.mail()
       expect(await chat.submissions(draft)).toEqual([])
       expect(chat.methods()).toEqual([PROMPT])
@@ -451,7 +461,7 @@ describe('ACP orchestration mail steering', () => {
       const closeGate = new Promise<void>((resolve) => {
         releaseClose = resolve
       })
-      const chat = await openChat(undefined, 'cursor', {
+      const chat = await openChat(undefined, false, {
         stopGraceMs: 25,
         onClose: async (child) => {
           notifyCloseStarted()
@@ -518,7 +528,7 @@ describe('ACP orchestration mail steering', () => {
 
   it('settles held steers as failed instead of wedging when recycle close rejects', async () => {
     let failed = false
-    const chat = await openChat(undefined, 'cursor', {
+    const chat = await openChat(undefined, false, {
       stopGraceMs: 20,
       onClose: async (child) => {
         if (!failed) {
@@ -543,10 +553,26 @@ describe('ACP orchestration mail steering', () => {
 })
 
 describe('ACP idle confirmation', () => {
+  const startCall = (
+    chat: Awaited<ReturnType<typeof openChat>>,
+    toolCallId: string,
+    title: string
+  ) =>
+    chat.agent.notify('session/update', {
+      sessionId: SESSION,
+      update: {
+        sessionUpdate: 'tool_call',
+        toolCallId,
+        title,
+        kind: 'execute',
+        status: 'in_progress'
+      }
+    })
+
   it.each(['completed', 'failed'] as const)(
     'keeps the agent while a call that outran its turn runs and releases it when %s',
     async (finalStatus) => {
-      const chat = await openChat(undefined, 'cursor', { dialect: ANTIGRAVITY_ACP_DIALECT })
+      const chat = await openChat(undefined, false, { dialect: ANTIGRAVITY_ACP_DIALECT })
       const update = (fields: Record<string, unknown>) =>
         chat.agent.notify('session/update', {
           sessionId: SESSION,
@@ -567,31 +593,13 @@ describe('ACP idle confirmation', () => {
   )
 
   it('does not pin an idle agent for a cancelled call or a closed child', async () => {
-    const cancelled = await openChat(undefined, 'cursor', { dialect: ANTIGRAVITY_ACP_DIALECT })
-    cancelled.agent.notify('session/update', {
-      sessionId: SESSION,
-      update: {
-        sessionUpdate: 'tool_call',
-        toolCallId: 'cancelled-call',
-        title: 'sleep 60',
-        kind: 'execute',
-        status: 'in_progress'
-      }
-    })
+    const cancelled = await openChat(undefined, false, { dialect: ANTIGRAVITY_ACP_DIALECT })
+    startCall(cancelled, 'cancelled-call', 'sleep 60')
     await cancelled.finish('cancelled')
     expect(cancelled.adapter.confirmIdle(HOST_TEST_SESSION)).toBeUndefined()
 
-    const dead = await openChat(undefined, 'cursor', { dialect: ANTIGRAVITY_ACP_DIALECT })
-    dead.agent.notify('session/update', {
-      sessionId: SESSION,
-      update: {
-        sessionUpdate: 'tool_call',
-        toolCallId: 'orphaned-call',
-        title: 'node server.js',
-        kind: 'execute',
-        status: 'in_progress'
-      }
-    })
+    const dead = await openChat(undefined, false, { dialect: ANTIGRAVITY_ACP_DIALECT })
+    startCall(dead, 'orphaned-call', 'node server.js')
     await dead.finish()
     expect(await dead.adapter.confirmIdle(HOST_TEST_SESSION)).toBe('busy')
     dead.agent.close()
@@ -599,19 +607,10 @@ describe('ACP idle confirmation', () => {
   })
 
   it('keeps an agent while a call runs inside an unprompted wakeup turn', async () => {
-    const chat = await openChat(undefined, 'cursor', { dialect: ANTIGRAVITY_ACP_DIALECT })
+    const chat = await openChat(undefined, false, { dialect: ANTIGRAVITY_ACP_DIALECT })
     await chat.finish()
     expect(chat.adapter.confirmIdle(HOST_TEST_SESSION)).toBeUndefined()
-    chat.agent.notify('session/update', {
-      sessionId: SESSION,
-      update: {
-        sessionUpdate: 'tool_call',
-        toolCallId: 'wakeup-call',
-        title: 'pnpm test',
-        kind: 'execute',
-        status: 'in_progress'
-      }
-    })
+    startCall(chat, 'wakeup-call', 'pnpm test')
     await vi.waitFor(async () =>
       expect(await chat.adapter.confirmIdle(HOST_TEST_SESSION)).toBe('busy')
     )

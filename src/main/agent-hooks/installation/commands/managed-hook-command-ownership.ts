@@ -1,4 +1,3 @@
-import { COPILOT_EVENTS } from '../../../copilot/copilot-managed-hook-definitions'
 import { WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME } from './windows-native-hook-executable'
 import { isOrcaPosixCondition, unquoteSinglePosixToken } from './posix-condition-clauses'
 import { POSIX_HOOK_ASYNC_FLAG } from './posix-hook-command'
@@ -27,7 +26,6 @@ const POSIX_WRAPPER_LEADING_PREFIXES = [
   new RegExp(`^${escapeRegExp(HOOK_PARENT_CAPTURE)}`),
   /^\[ -n "\$\{ORCA_PANE_KEY-[^"\r\n]*" \]\s*\|\|\s*exit 0;\s*/
 ]
-const COPILOT_EVENT_SET: ReadonlySet<string> = new Set(COPILOT_EVENTS)
 const WINDOWS_CMD_CODEX_LAUNCHER =
   /^(?:[^\s;&|<>\r\n"']*[\\/])?cmd(?:\.exe)?\s+--%\s+\/d\s+\/v:off\s+\/c\s+@"([^"\r\n]+)"$/i
 const WINDOWS_CMD_DIRECT_LAUNCHER =
@@ -45,8 +43,7 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-const isAllowedBatchArg = (agent: string, arg: string | undefined): boolean =>
-  arg === undefined || (agent === 'copilot' && COPILOT_EVENT_SET.has(arg))
+const isAllowedBatchArg = (_agent: string, arg: string | undefined): boolean => arg === undefined
 
 export function isManagedScriptPathValue(
   pathValue: string,

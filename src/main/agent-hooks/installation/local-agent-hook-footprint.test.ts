@@ -103,8 +103,6 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 })
 
 import { reconcileRealHomeCodexHookEntries } from '../../codex/hooks/reconciliation/codex-real-home-hook-install'
-import { openCode2HookService, openCodeHookService } from '../../opencode/status-hooks/hook-service'
-import { piTitlebarExtensionService } from '../../pi/managed-extensions/titlebar-extension-service'
 import { collectFootprintCandidates } from './local-agent-hook-footprint-candidates'
 import {
   readLocalAgentHookFootprint,
@@ -184,18 +182,7 @@ function snapshotTree(root: string): Record<string, string> {
   return out
 }
 
-const PLUGIN_INSTALLERS: [string, (home: string) => unknown][] = [
-  ['opencode', () => openCodeHookService.buildPtyEnv('test-pty')],
-  ['opencode2', () => openCode2HookService.buildPtyEnv('test-pty')],
-  ...(['pi', 'omp', 'prime-agent'] as const).map((agent): [string, (home: string) => unknown] => [
-    agent,
-    (h) =>
-      piTitlebarExtensionService.installManagedExtensions(
-        join(h, agent === 'prime-agent' ? '.prime' : `.${agent}`, 'agent'),
-        agent
-      )
-  ])
-]
+const PLUGIN_INSTALLERS: [string, (home: string) => unknown][] = []
 
 const CODEX_TRUST_LINE_RE =
   /^\[hooks\.state(?:\.(?:"[^"]+"|'[^']+'))?\]$|^"[^"]+" = \{ trusted_hash = "sha256:[0-9a-f]+", enabled = (?:true|false) \}$|^trusted_hash = "sha256:[0-9a-f]+"$|^enabled = (?:true|false)$/

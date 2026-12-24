@@ -7,7 +7,6 @@ import type { JournalSqlReaderOperation } from './journal-sql-reader-protocol'
 import { serialize } from 'node:v8'
 import { expect, it, vi } from 'vitest'
 import { readCodexHistoryJournalView } from '../../codex/history/journal-views/codex-history-journal-view'
-import { readPiHistoryJournalView } from '../../pi/rpc/history/rpc-history-journal-view'
 import { readJournalDomainClaudeIdentities } from './journal-sql-claude-identities'
 import {
   PREVIEW_PREFIX,
@@ -37,7 +36,6 @@ it('keeps attach replies proportional to identities across 50,000 rows', async (
     const journal = previewHistoryJournal(reads)
     const signal = new AbortController().signal
     const codex = await readCodexHistoryJournalView(journal, 'thread', signal, false, true)
-    const pi = await readPiHistoryJournalView(journal, new Set(['pi']))
     const prepare = vi.spyOn(db, 'prepare')
     const { newest, turns } = await reads.claudeHistoryHead('claude', signal)
     const queries = prepare.mock.calls
@@ -53,7 +51,6 @@ it('keeps attach replies proportional to identities across 50,000 rows', async (
     bytes += serialize(identities).byteLength
     expect(calls).toBeLessThan(12)
     expect(codex.known.size).toBe(500)
-    expect(pi.ownWorkSequence).toBe(0)
     expect(newest).toBeUndefined()
     expect(turns).toBe(0)
     expect(identities.parents).toHaveLength(1)

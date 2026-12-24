@@ -2,8 +2,6 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { ClaudeUsageStore } from '../claude-usage/store'
 import { CodexUsageStore } from '../codex-usage/store'
-import { OpenCodeUsageStore } from '../opencode-usage/store'
-import { MuseUsageStore } from '../muse-usage/store'
 import {
   getUsageRangeCutoff,
   type UsageCalendarRange
@@ -12,7 +10,6 @@ import type { UsageStoreHost } from '../usage/usage-store-host'
 import { stopUsageScanWorker } from '../usage/scan-worker/usage-scan-worker-spawn'
 import type { UsageProviderKey } from '../../shared/backend/backend-service-contract'
 import type { ProviderApiSpend } from '../../shared/agent-usage/rate-limits/rate-limit-types'
-import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
 
 const rangeSchema = lazyZodSchema(() =>
   z.object({
@@ -112,13 +109,7 @@ function registerUsageQueries<
 export function createUsageService(host: UsageStoreHost) {
   const claudeUsage = new ClaudeUsageStore(host)
   const codexUsage = new CodexUsageStore(host)
-  const openCodeUsage = isSupportedPersonalTuiAgent('opencode')
-    ? new OpenCodeUsageStore(host)
-    : null
-  const museUsage = isSupportedPersonalTuiAgent('muse') ? new MuseUsageStore(host) : null
-  const all = [claudeUsage, codexUsage, openCodeUsage, museUsage].filter(
-    (store): store is NonNullable<typeof store> => store !== null
-  )
+  const all = [claudeUsage, codexUsage]
   const handlers = new Map<string, Handler>()
   registerUsageQueries(handlers, 'claudeUsage', claudeUsage, async () => {
     const t = await claudeUsage.getTodayTotals()
@@ -144,24 +135,6 @@ export function createUsageService(host: UsageStoreHost) {
       }
     )
   })
-  if (openCodeUsage) {
-    registerUsageQueries(handlers, 'openCodeUsage', openCodeUsage, async () => {
-      const t = await openCodeUsage.getTodayTotals()
-      // OpenCode records each message's cost; a model it can't price counts as $0, not unpriced.
-      return (
-        t && {
-          day: t.day,
-          costUsd: t.estimatedCostUsd,
-          partlyUnpriced: false,
-          tokens: t.tokens,
-          pricesKnown: true
-        }
-      )
-    })
-  }
-  if (museUsage) {
-    registerUsageQueries(handlers, 'museUsage', museUsage)
-  }
   let accepting = true
   const active = new Set<Promise<unknown>>()
   const stop = async (): Promise<void> => {

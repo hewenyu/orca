@@ -1,5 +1,3 @@
-import { homedir } from 'node:os'
-import { join } from 'node:path'
 import type { AgentSessionAccountHome } from '../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type {
   AgentSessionMcpOrcaServer,
@@ -7,11 +5,6 @@ import type {
   AgentSessionMcpServer,
   AgentSessionMcpServerStatus
 } from '../../shared/agent-session/options/protocol/agent-session-mcp'
-import {
-  overlayEnvironmentVariables,
-  readEnvironmentVariable
-} from '../../shared/shell/launch/environment-overlay'
-import { ompDefaultAgentDir, readOmpMcpServers } from '../omp/omp-mcp-servers'
 import { agentAccountHomeEnv } from './agent-account-home-env'
 import { agentOwnMcpConfig } from './agent-own-mcp-server-names'
 import type { AgentMcpConfigName } from './agent-configs/agent-mcp-config-read'
@@ -49,25 +42,6 @@ export async function withKnownSessionMcpServers(
   return answer
 }
 
-async function readOmpOwnMcpNames(env: NodeJS.ProcessEnv, cwd: string | null): Promise<string[]> {
-  const defined: Record<string, string> = {}
-  for (const [key, value] of Object.entries(env)) {
-    if (value !== undefined) {
-      defined[key] = value
-    }
-  }
-  const agentDir =
-    readEnvironmentVariable(defined, 'PI_CODING_AGENT_DIR') ||
-    ompDefaultAgentDir(homedir(), defined)
-  const projectDir = cwd ?? join(agentDir, '__orca_no_project__')
-  const servers = await readOmpMcpServers({
-    cwd: projectDir,
-    env: overlayEnvironmentVariables(defined, { PI_CODING_AGENT_DIR: agentDir }, process.platform),
-    version: '18.12.6'
-  })
-  return servers.map((server) => server.name)
-}
-
 async function knownRows(
   launch: KnownMcpLaunch,
   status: RowStatus
@@ -75,7 +49,6 @@ async function knownRows(
   const env = agentAccountHomeEnv(launch.agent, launch.accountHome)
   const cwd = await launch.cwd()
   const config = await agentOwnMcpConfig(launch.agent, env, cwd)
-  const ompNames = launch.agent === 'omp' ? await readOmpOwnMcpNames(env, cwd) : []
   const own = new Map<string, AgentSessionMcpServer>()
   for (const entry of config.entries) {
     if (!config.orcaOwned.has(entry.name)) {
@@ -85,9 +58,6 @@ async function knownRows(
         ownRow(launch.agent, entry, disabled ? 'disabled' : status)
       )
     }
-  }
-  for (const name of ompNames) {
-    own.set(`omp\0${name}`, row(name, null, status))
   }
   return [...own.values()]
 }

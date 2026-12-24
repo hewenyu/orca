@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { KILO_LAUNCH_SPEC } from '../../../kilo/kilo-acp-launch-spec'
+import { ANTIGRAVITY_LAUNCH_SPEC } from '../../../antigravity/antigravity-acp-launch-spec'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 import { ACP_PROTOCOL_VERSION } from '../../generated/acp-protocol.generated'
 import type { AcpLaunchSpec } from '../../launch/acp-launch-contract'
@@ -25,7 +25,7 @@ export async function acquireScriptedAcpRun(input: {
   permissionMode?: 'full-access'
   initializeMeta?: Record<string, unknown>
 }) {
-  const spec = input.spec ?? KILO_LAUNCH_SPEC
+  const spec = input.spec ?? ANTIGRAVITY_LAUNCH_SPEC
   const dataDirectory = await mkdtemp(join(tmpdir(), 'orca-acp-scripted-data-'))
   const botFolder = await mkdtemp(join(tmpdir(), 'orca-acp-scripted-bot-'))
   const runFolder = await mkdtemp(join(dataDirectory, 'run-'))

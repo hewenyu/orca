@@ -13,7 +13,6 @@ import type { PreflightStatus } from '../../preflight/agent-detection'
 import type { PreflightRuntimeContext } from './preflight-runtime-target'
 import type { RemoteWindowsTerminalCapabilities } from './preflight-remote-windows-terminal-capabilities'
 
-import { readZCodeInteractiveCapability } from '../../zcode/interactive-capability'
 import { getPreflightWslTarget } from './preflight-runtime-target'
 import { runAsWslExecUserAct } from '../../wsl/discovery/wsl-background-exec-gate'
 import { deferRefusedPreflight } from './preflight-wsl-refusal-retry'
@@ -73,9 +72,7 @@ export function registerPreflightHandlers(
       })
   )
 
-  ipc.handle('preflight:zcodeInteractiveCapability', async () =>
-    readZCodeInteractiveCapability(store?.getSettings())
-  )
+  ipc.handle('preflight:zcodeInteractiveCapability', async () => 'unknown')
 
   ipc.handle(
     'preflight:refreshAgents',

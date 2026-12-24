@@ -19,7 +19,6 @@ import {
 } from '../../native-chat/agent-session-timeline/provider-timeline-rows'
 import type { AcpDialect } from '../acp-dialects/acp-dialect'
 import { ANTIGRAVITY_ACP_DIALECT } from '../acp-dialects/antigravity-dialect'
-import { COPILOT_ACP_DIALECT } from '../acp-dialects/copilot-dialect'
 import { AcpTimelineTranslator } from './acp-timeline-translator'
 
 // An ACP edit's completion can repeat each file as a diff item, a Diff row beside the call's row.
@@ -97,39 +96,6 @@ it('counts each agy edit once though its completion repeats the file as a diff',
       files: [
         ['/r/SOUL.md', 1, 1],
         [deep, 1, 1]
-      ]
-    })
-  }
-})
-
-it("counts an apply_patch file once beside its kept diffs, keeping a bare delete's lines", () => {
-  const updates = [
-    {
-      sessionUpdate: 'tool_call',
-      toolCallId: 'c1',
-      title: 'apply_patch',
-      kind: 'other',
-      status: 'pending',
-      rawInput:
-        '*** Begin Patch\n*** Delete File: /r/gone.md\n*** Add File: /r/new.md\n+n\n*** End Patch\n'
-    },
-    {
-      sessionUpdate: 'tool_call_update',
-      toolCallId: 'c1',
-      status: 'completed',
-      content: [
-        { type: 'diff', path: '/r/gone.md', oldText: 'a\nb', newText: '' },
-        { type: 'diff', path: '/r/new.md', oldText: '', newText: 'n' }
-      ],
-      rawOutput: { content: 'Done' }
-    }
-  ]
-  for (const wire of [desktop, mobile]) {
-    expect(turn(COPILOT_ACP_DIALECT, updates, wire)).toEqual({
-      sentence: 'Edited 1 file',
-      files: [
-        ['/r/gone.md', 0, 2],
-        ['/r/new.md', 1, 0]
       ]
     })
   }

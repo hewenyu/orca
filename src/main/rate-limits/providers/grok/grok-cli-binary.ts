@@ -5,10 +5,7 @@ import {
   resolveHiddenProbeCwdAsync,
   withHiddenProbeCwdRecovery
 } from '../../../lib/hidden-probe-cwd'
-import {
-  installedManagedAgentCommand,
-  launchReleasesPending
-} from '../../../managed-agent-cli/managed-agent-cli-registry'
+import { launchReleasesPending } from '../../../managed-agent-cli/managed-agent-cli-registry'
 import { hostShellEnvironment } from '../../../runtime/agent-session/environment/structured-agent-shell-environment'
 import { inheritWindowsDiscoveryPath } from '../../../pty/environment/windows-app-path'
 import { getGrokHome } from './grok-auth'
@@ -138,11 +135,10 @@ export async function resolveGrokBinary(
   }
   const env: NodeJS.ProcessEnv = { ...baseEnv, GROK_HOME: getGrokHome() }
   inheritWindowsDiscoveryPath(baseEnv, env, options.platform ?? process.platform)
-  const program =
-    (await (options.resolveCommand ?? resolveCommandOnLocalPath)('grok', {
-      platform: options.platform ?? process.platform,
-      env
-    })) ?? (custom ? null : installedManagedAgentCommand('grok'))
+  const program = await (options.resolveCommand ?? resolveCommandOnLocalPath)('grok', {
+    platform: options.platform ?? process.platform,
+    env
+  })
   if (signal.aborted) {
     return { kind: 'probe-failed' }
   }

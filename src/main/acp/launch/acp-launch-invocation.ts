@@ -20,16 +20,6 @@ import type { SavedProviderTurnReads } from '../../native-chat/agent-session-jou
 import type { AcpLaunchVisualsDeps } from './acp-structured-launch-skill-roots'
 import type { AcpVisualsLaunchFields } from './acp-visuals-instructions'
 import type * as contract from './acp-launch-contract'
-import {
-  OPENCODE_BACKGROUND_COMPACTION_MIN_VERSION,
-  withOpenCodeBackgroundCompactionDisabled
-} from '../../opencode/opencode-inline-config'
-import { hasReachedAppVersion } from '../../../shared/app-lifecycle/identity/app-version'
-import {
-  overlayLaunchEnvironment,
-  readEnvironmentVariable
-} from '../../../shared/shell/launch/environment-overlay'
-import { childEnvironmentView } from './acp-structured-launch-skill-roots'
 import type { AcpKeptLaunch, AcpLaunchSpec } from './acp-launch-contract'
 
 export type AcpStructuredLaunch = StructuredAgentCommand &
@@ -243,36 +233,12 @@ export function acpProcessEnvironment(launch: {
 
 export function withOpenCodeBackgroundCompactionEnv(
   launched: { env: Record<string, string>; envToDelete: string[] },
-  input: {
+  _input: {
     agent: string
     version: string | null
     backgroundCompaction?: () => boolean
     inherited: NodeJS.ProcessEnv
   }
 ): { env: Record<string, string>; envToDelete: string[]; backgroundCompactionApplied?: boolean } {
-  if (
-    (input.agent !== 'opencode' && input.agent !== 'opencode2') ||
-    !input.backgroundCompaction ||
-    input.version === null ||
-    !hasReachedAppVersion(input.version, OPENCODE_BACKGROUND_COMPACTION_MIN_VERSION)
-  ) {
-    return launched
-  }
-  if (input.backgroundCompaction()) {
-    return { ...launched, backgroundCompactionApplied: true }
-  }
-  const existingContent = readEnvironmentVariable(
-    childEnvironmentView(launched.env, input.inherited, launched.envToDelete),
-    'OPENCODE_CONFIG_CONTENT',
-    process.platform
-  )
-  const config = withOpenCodeBackgroundCompactionDisabled(existingContent)
-  return config
-    ? {
-        ...overlayLaunchEnvironment(launched, process.platform, {
-          OPENCODE_CONFIG_CONTENT: config
-        }),
-        backgroundCompactionApplied: false
-      }
-    : launched
+  return launched
 }

@@ -2,8 +2,6 @@ import { realpath } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { readEnvironmentVariable } from '../../../shared/shell/launch/environment-overlay'
-import { markQoderWorkspaceTrusted } from '../../qoder/workspace-trust'
-import { markQwenWorkspaceTrusted } from '../../qwen-code/workspace-trust'
 import {
   type AgentTrustPreset,
   markAntigravityWorkspaceTrusted,
@@ -131,11 +129,9 @@ async function writePreset(
     case 'copilot':
       return markCopilotFolderTrusted(storedPath, host.agentHome, host.agentEnv)
     case 'qoder-cn':
-      return markQoderWorkspaceTrusted(storedPath, host.agentEnv ?? {}, host.agentHome, '.qoder-cn')
     case 'qoder':
-      return markQoderWorkspaceTrusted(storedPath, host.agentEnv ?? {}, host.agentHome, '.qoder')
     case 'qwen-code':
-      return markQwenWorkspaceTrusted(storedPath, host.agentEnv ?? {}, host.agentHome)
+      return
     case 'antigravity':
       return markAntigravityWorkspaceTrusted(storedPath, host.agentHome, host.guestWorkspacePath)
     case 'kimi':

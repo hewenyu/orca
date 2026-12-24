@@ -3,7 +3,6 @@ import type { RequestPermissionRequest } from '../acp/generated/acp-protocol.gen
 import { acpLaunchPermission } from '../acp/launch/acp-launch-permission-modes'
 import { AcpStructuredOptions } from '../acp/options/acp-structured-options'
 import { acpStructuredPermissionHandler } from '../acp/requests/acp-structured-permission-handler'
-import { HERMES_LAUNCH_SPEC } from '../hermes/hermes-acp-launch-spec'
 import { ANTIGRAVITY_LAUNCH_SPEC } from './antigravity-acp-launch-spec'
 import { antigravityAgyOrcaAccountHome } from './antigravity-agy-orca-home'
 
@@ -121,22 +120,4 @@ it('auto-approves only unclaimed agy permissions while running in full-access', 
     )
     expect(await onAuto(baseRequest, context)).toEqual(PROMPTED)
   }
-
-  // An agent reporting its full-access mode cannot escalate an Ask chat into auto-approval.
-  const hermesOptions = new AcpStructuredOptions(HERMES_LAUNCH_SPEC.dialect)
-  hermesOptions.adoptConfigOptions(modeConfig('session'))
-  const askHermes = {
-    lane: {},
-    spec: HERMES_LAUNCH_SPEC,
-    options: hermesOptions,
-    ...acpLaunchPermission(HERMES_LAUNCH_SPEC, false, 'ask'),
-    turns: { acceptsRequests: true }
-  }
-  const onHermes = acpStructuredPermissionHandler(
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: handler reads only these fields.
-    () => askHermes as never,
-    HERMES_LAUNCH_SPEC,
-    prompts
-  )
-  expect(await onHermes(baseRequest, context)).toEqual(PROMPTED)
 })

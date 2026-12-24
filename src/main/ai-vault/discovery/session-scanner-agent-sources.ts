@@ -16,17 +16,12 @@ import { isClineSessionMetadataPath } from '../scanners/cline/session-scanner-cl
 import { resolveClineSessionsDir } from '../scanners/cline/session-scanner-cline-paths'
 import { cursorChatMetaPath } from '../scanners/cursor/session-scanner-cursor-chat-meta'
 import { DEFAULT_CURSOR_PROJECTS_DIR } from '../scanners/cursor/session-scanner-cursor-desktop-projects'
-import { defaultDevinCliDirectory } from '../scanners/devin/session-scanner-devin-sources'
-import { devinSessionsDbDependencyPath } from '../scanners/devin/session-scanner-devin-db'
 import { droidSettingsPathForTranscript } from '../scanners/droid/session-scanner-droid-settings'
-import { droidFactoryDir } from '../../droid/droid-factory-dir'
-import { qoderUserConfigDir } from '../../qoder/qoder-config-dir'
 import { resolveKimiSessionsDir } from '../scanners/kimi/session-scanner-kimi-paths'
 import { resolveMuseSessionsDir } from '../../../shared/agent-hook-listener/providers/muse/muse-session-log'
 import { KIRO_AGENT_SOURCE } from '../scanners/kiro/session-scanner-kiro-sources'
 
 import { OPENCLAW_AGENT_SOURCE } from '../scanners/openclaw/openclaw-session-layout'
-import { DSH_AGENT_SOURCE } from '../scanners/dsh/session-scanner-dsh-source'
 import { isOmpConversationDirectory } from '../scanners/omp/session-scanner-omp-subagent-transcripts'
 import {
   claudeProjectsRootDirs,
@@ -98,13 +93,7 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
     dedupeRealRootDirs: true
   },
   qoder: {
-    rootDirs: (options, wslHomeDirs) =>
-      sessionRootDirs(
-        options.qoderProjectsDir ??
-          join(qoderUserConfigDir(process.env, homedir(), '.qoder'), 'projects'),
-        wslHomeDirs,
-        ['.qoder', 'projects']
-      ),
+    rootDirs: () => [],
     extensions: ['.jsonl'],
     directoryPredicate: (name) => name !== SUBAGENT_DIR_NAME
   },
@@ -176,22 +165,9 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
   },
   grok: GROK_AGENT_SOURCE,
   devin: {
-    rootDirs: (options, wslHomeDirs) => [
-      ...(options.devinTranscriptsDir
-        ? [options.devinTranscriptsDir]
-        : [
-            join(defaultDevinCliDirectory(), 'transcripts'),
-            join(defaultDevinCliDirectory(), 'agent_logs')
-          ]),
-      ...[
-        ...(options.devinAccountCliDirs ?? []),
-        ...wslHomeDirs.map((home) => join(home, '.local', 'share', 'devin', 'cli'))
-      ].flatMap((cliDir) => ['transcripts', 'agent_logs'].map((dir) => join(cliDir, dir)))
-    ],
+    rootDirs: () => [],
     mergeRootDiscoveries: true,
-    extensions: ['.json'],
-    // Database-only title or visibility changes must refresh sessions without rereading transcripts.
-    contentDependencyPath: devinSessionsDbDependencyPath
+    extensions: ['.json']
   },
   jcode: {
     rootDirs: (options, wslHomeDirs) =>
@@ -243,21 +219,8 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
   },
   openclaw: OPENCLAW_AGENT_SOURCE,
   droid: {
-    rootDirs: (options, wslHomeDirs) => {
-      const factoryDir = droidFactoryDir()
-      return [
-        ...sessionRootDirs(options.droidSessionsDir ?? join(factoryDir, 'sessions'), wslHomeDirs, [
-          '.factory',
-          'sessions'
-        ]),
-        ...sessionRootDirs(options.droidProjectsDir ?? join(factoryDir, 'projects'), wslHomeDirs, [
-          '.factory',
-          'projects'
-        ])
-      ]
-    },
+    rootDirs: () => [],
     extensions: ['.jsonl'],
-    // Settings-only model/token updates must refresh sessions without reparsing the transcript.
     contentDependencyPath: droidSettingsPathForTranscript
   },
   cline: {
@@ -296,7 +259,7 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
     // Exclude log, SQLite and materialized-projection sidecars.
     filePredicate: (filePath) => basename(filePath) === 'session.jsonl'
   },
-  dsh: DSH_AGENT_SOURCE
+  dsh: { rootDirs: () => [], extensions: ['.jsonl'] }
 }
 
 export function listSupportedAiVaultAgentSources(): [AiVaultAgent, AiVaultAgentSource][] {

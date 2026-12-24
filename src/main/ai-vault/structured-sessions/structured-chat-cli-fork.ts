@@ -19,7 +19,6 @@ import { isWslUncPath } from '../../../shared/file-access/wsl-paths'
 import { agentSessionPinnedLaunchDirectory } from '../../runtime/agent-session/records/agent-session-record-launch-directory'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { structuredAgentRuntimeMetadata } from '../../runtime/agent-session/installation/structured-agent-runtime-metadata'
-import { readPiSessionHeader } from '../../pi/rpc/launch/rpc-launch-resolution'
 import { copyStructuredChatRecordConversation } from './structured-chat-conversation-copy'
 import { isAiVaultAgent } from '../listing/session-list-result-validation'
 import type { JournalSavedContent } from '../../native-chat/agent-session-journal/journal-domain-fork-reads'
@@ -134,14 +133,7 @@ export async function prepareStructuredChatCliFork(
   const launchEnv = { ...process.env, ...(await host.deps.resolveLaunchEnv?.(agent)) }
   let filePath: string | null
   if (importer.handleNamesTranscript) {
-    filePath = head.handle.nativeId
-    if (head.handle.transport !== 'jsonl-rpc' || !isAbsolute(filePath) || isWslUncPath(filePath)) {
-      throw new Error('The chat has no valid saved session file.')
-    }
-    const header = await readPiSessionHeader(filePath)
-    if (!header || header.id !== providerSessionId) {
-      throw new Error('The saved conversation does not match this chat.')
-    }
+    throw new Error('This chat cannot be opened in the CLI.')
   } else {
     const store = importer.conversationStore({ accountHome: record.accountHome, launchEnv })
     filePath = store

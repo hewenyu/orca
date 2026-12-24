@@ -48,7 +48,6 @@ describe('managed agent copies in text tasks', () => {
   afterEach(() => {
     vi.useRealTimers()
     rememberManagedAgentRelease('claude', null)
-    rememberManagedAgentRelease('opencode2', null)
     lookup.mockReset()
     discoverySpawn.mockClear()
   })

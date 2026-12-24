@@ -3,11 +3,13 @@ import { createStructuredAgentSessionLogger } from '../../native-chat/agent-sess
 import type { ProviderTimelineEvent } from '../../native-chat/agent-session-timeline/provider-timeline-event'
 import { ANTIGRAVITY_ACP_DIALECT } from '../acp-dialects/antigravity-dialect'
 import { ACP_EXTENSION_SESSION_STEERING } from '../acp-dialects/acp-steering-dialect'
-import { OMP_ACP_DIALECT } from '../acp-dialects/omp-dialect'
+import type { AcpDialect } from '../acp-dialects/acp-dialect'
 import { AcpStructuredLane } from '../journal/acp-structured-lane'
 import { ACP_PROMPT_REQUIRED_GRACE_MS } from './acp-pending-steers'
 import { AcpStructuredTurns } from './acp-structured-turns'
 import type { AcpDispatchSettlement } from './acp-turn-dispatch-contract'
+
+const OMP_ACP_DIALECT: AcpDialect = { sessionSteering: ACP_EXTENSION_SESSION_STEERING }
 
 it('injects mail when journal backpressure releases the already running prompt turn', async () => {
   let blocked = true

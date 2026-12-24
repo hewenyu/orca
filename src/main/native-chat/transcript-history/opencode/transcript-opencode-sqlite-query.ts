@@ -1,13 +1,11 @@
 import { openOpenCodeDatabaseReadonly } from '../../../ai-vault/scanners/opencode/sqlite/session-scanner-opencode-sqlite-open'
-import { zcodeVisibleMessageFilter } from '../../../ai-vault/scanners/zcode/session-scanner-zcode-visibility'
-import { zcodeTranscriptOrder } from '../../../ai-vault/scanners/zcode/session-scanner-zcode-order'
 import {
   readOpenCode2TranscriptPage,
   readOpenCode2TranscriptSignal
 } from './transcript-opencode2-sqlite'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import { openCodeTranscriptPageLimit } from '../../../../shared/agent-session/lifecycle/provider-handles/opencode-transcript-page-limit'
-import { columnExists, tableExists } from '../../../opencode-usage/schema-helpers'
+import { columnExists, tableExists } from '../../../sqlite/sqlite-schema-helpers'
 import { asRecord } from '../../../ai-vault/parsing/session-record-fields'
 import { extractString } from '../../../../shared/text/trimmed-string'
 import { parseJsonObject } from '../../../ai-vault/parsing/session-json-object'
@@ -65,7 +63,7 @@ export function readOpenCodeTranscriptSignal(
     if (!sessionExists(db, sessionId)) {
       return null
     }
-    const visibility = zcodeVisibleMessageFilter(agent ?? 'opencode', 'data')
+    const visibility = ''
     const [messageRow] = rowsOf<{
       message_count: number
       max_message_rowid: number
@@ -144,7 +142,7 @@ export function readOpenCodeTranscriptPage(args: {
     const ordered = ranked
       ? `WITH ordered AS (
       SELECT m.rowid AS storage_rowid, ROW_NUMBER() OVER (
-        ORDER BY ${zcodeTranscriptOrder(db, 'zcode', 'message', 'm', 'ASC')}
+        ORDER BY rowid ASC
       ) AS transcript_order FROM message m WHERE session_id = ?
     )`
       : ''
@@ -152,7 +150,7 @@ export function readOpenCodeTranscriptPage(args: {
     const select = db.prepare(
       `${ordered} SELECT m.rowid AS message_rowid, ${orderColumn} AS transcript_order, m.id, m.time_created, m.time_updated, CASE WHEN length(CAST(m.data AS BLOB)) <= ${OPENCODE_TRANSCRIPT_MAX_ROW_BYTES} THEN m.data ELSE NULL END AS data
          FROM message m ${ranked ? 'JOIN ordered ON ordered.storage_rowid = m.rowid' : ''}
-         WHERE m.session_id = ? AND ${orderColumn} < ${ranked ? 'COALESCE((SELECT transcript_order FROM ordered WHERE storage_rowid = ?), 9007199254740991)' : '?'} ${zcodeVisibleMessageFilter(args.agent ?? 'opencode')}
+         WHERE m.session_id = ? AND ${orderColumn} < ${ranked ? 'COALESCE((SELECT transcript_order FROM ordered WHERE storage_rowid = ?), 9007199254740991)' : '?'}
          ORDER BY ${orderColumn} DESC
          LIMIT ?`
     )
@@ -249,7 +247,7 @@ function mapMessageRows(
       db.prepare(
         `SELECT message_id, time_updated, CASE WHEN length(CAST(data AS BLOB)) <= ${OPENCODE_TRANSCRIPT_MAX_ROW_BYTES} THEN data ELSE NULL END AS data FROM part p
          WHERE session_id = ? AND message_id IN (${placeholders})
-         ORDER BY ${agent === 'zcode' ? zcodeTranscriptOrder(db, agent, 'part', 'p', 'ASC') : 'rowid'} LIMIT 10001`
+         ORDER BY rowid LIMIT 10001`
       ),
       rawBudget,
       sessionId,

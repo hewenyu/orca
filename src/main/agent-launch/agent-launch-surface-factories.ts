@@ -15,13 +15,11 @@ import type { StructuredAgentSessionFirstMessage } from '../../shared/agent-sess
 import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 import type { SetupTrustMismatch } from '../../shared/worktree/create-types'
 import type { AgentLaunchParams } from '../../shared/rpc-contract/agent-launch/agent-launch-params'
-import { toAgentLaunchPreferences } from '../../shared/agent-launch/choices/agent-launch-preferences'
 import {
   isStructuredOnlyWorkerLaunchPreferences,
   structuredOnlyModelLaunchRefusal
 } from '../../shared/agent-launch/choices/agent-launch-model-preferences'
 import { OrchestrationError } from '../runtime/orchestration/orchestration-error'
-import { assertOpenCodeModelLaunchPreferencesAbsent } from '../opencode/model-launch/opencode-model-startup-plan'
 
 /** Inject creation so orchestration can add subscriptions without duplicating launch sequencing. */
 export type AgentLaunchSurfaceFactory = {
@@ -168,11 +166,6 @@ export function assertTerminalLaunchAdmissible(
       'capability_unsupported',
       structuredOnlyModelLaunchRefusal(intent.agent)
     )
-  }
-  if (intent.reuseTerminal || intent.target.kind === 'create-worktree') {
-    const options = mode === 'terminal' ? terminalLaunchOptions(intent) : intent.sessionOptions
-    const preferences = toAgentLaunchPreferences(options, intent.agent)
-    assertOpenCodeModelLaunchPreferencesAbsent(intent.agent, preferences)
   }
 }
 

@@ -8,11 +8,9 @@ import {
 import { splitOpenCodeSqliteCandidate } from '../../../shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path'
 import { isCursorAcpSessionStorePath } from '../../../shared/ai-vault/session-display/cursor-acp-session-path'
 import { isOrcaJournalSessionPath } from '../../../shared/ai-vault/session-display/orca-journal-session-path'
-import { devinSessionsIndexForSidecar } from '../scanners/devin/session-scanner-devin-db'
 import { enrichDroidSessionFromSettings } from '../scanners/droid/session-scanner-droid-settings'
 import { enrichGrokAgentHostSession } from '../scanners/grok/session-scanner-grok-agent-host-metadata'
 import { grokAgentHostMetadataPath } from '../scanners/grok/session-scanner-grok-agent-host-paths'
-import type { SessionSidecarObservation } from './session-sidecar-stat'
 import type { SessionFileCandidate } from '../session-scanner-types'
 
 /** Reapply sibling metadata to the transcript fold so rewritten sidecars replace earlier enrichment. */
@@ -77,10 +75,7 @@ export async function enrichSessionFromSidecar(
     return { session: foldSession, refused: false }
   }
   if (candidate.agent === 'devin') {
-    if (splitOpenCodeSqliteCandidate(candidate.file.path, 'devin') !== null) {
-      return { session: foldSession, refused: false }
-    }
-    return enrichDevinSessionFromDb(candidate.file.sidecar, foldSession, platform)
+    return { session: foldSession, refused: false }
   }
   if (candidate.agent === 'droid') {
     return enrichDroidSessionFromSettings(foldSession, candidate.file.path, signal)
@@ -140,43 +135,5 @@ export function mergeCursorChatMeta(
       cwd,
       platform
     })
-  }
-}
-
-/** Devin’s shared index also determines membership: hidden rows suppress their sessions. */
-function enrichDevinSessionFromDb(
-  sidecar: SessionSidecarObservation | undefined,
-  foldSession: AiVaultSession | null,
-  platform: NodeJS.Platform
-): SidecarEnrichment {
-  if (!foldSession) {
-    return { session: foldSession, refused: false }
-  }
-  const { index, unreadable } = devinSessionsIndexForSidecar(sidecar)
-  if (!index) {
-    // Keep unreadable sidecars unknown so the next scan retries enrichment.
-    return { session: foldSession, refused: unreadable }
-  }
-  const row = index.get(foldSession.sessionId)
-  if (!row) {
-    return { session: foldSession, refused: false }
-  }
-  if (row.hidden) {
-    return { session: null, refused: false }
-  }
-  const merged = mergeCursorChatMeta(
-    foldSession,
-    {
-      title: row.title,
-      cwd: row.workingDirectory,
-      createdAt: row.createdAt,
-      updatedAt: row.lastActivityAt
-    },
-    platform
-  )
-  return {
-    session:
-      foldSession.model === null && row.model !== null ? { ...merged, model: row.model } : merged,
-    refused: false
   }
 }

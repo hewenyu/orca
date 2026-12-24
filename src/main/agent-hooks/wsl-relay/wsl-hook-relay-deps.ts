@@ -14,11 +14,6 @@ import { getPtyIdForPaneKey } from '../../ipc/pty/pane/key-state'
 import { getLocalPtyProvider } from '../../ipc/pty/provider/registry'
 import type { ManagedHookDetectionSettings } from '../installation/managed-hook-detection-commands'
 import type { installRemoteManagedAgentHooks } from '../installation/remote-managed-hook-installers'
-import {
-  getOpenCode2PluginSource,
-  getOpenCodePluginSource
-} from '../../opencode/status-hooks/plugin-source/status-plugin-module-source'
-import { getPiAgentStatusExtensionSource } from '../../pi/managed-extensions/agent-status/agent-status-extension-source'
 import type { AgentHookInstallStatus } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import type { PluginSources } from '../../../wsl-guest/plugins/installation/plugin-sources'
 import {
@@ -164,10 +159,10 @@ export const defaultWslHookRelayDeps: WslHookRelayManagerDeps = {
   managedHookSettings: () => null,
   pluginSources: () => ({
     claudeAgentViewSource: CLAUDE_AGENT_VIEW_MOD_SOURCE,
-    opencodePluginSource: getOpenCodePluginSource(),
-    opencode2PluginSource: getOpenCode2PluginSource(),
-    piExtensionSource: getPiAgentStatusExtensionSource('pi'),
-    ompExtensionSource: getPiAgentStatusExtensionSource('omp')
+    opencodePluginSource: '',
+    opencode2PluginSource: '',
+    piExtensionSource: '',
+    ompExtensionSource: ''
   }),
   warn: (message) => console.warn(message),
   transientRetryDelayMs: WSL_RELAY_TRANSIENT_RETRY_DELAY_MS

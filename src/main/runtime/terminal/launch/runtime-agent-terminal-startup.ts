@@ -13,10 +13,11 @@ import type { TerminalWorkspaceLaunchScope } from '../../orchestration/terminal-
 import type { TerminalCreateOptions } from './terminal-create-options'
 import { resolveBareAgentLaunchCommand } from './runtime-agent-launch-resolution'
 import {
-  buildExecutionHostAgentStartupPlan,
-  planExecutionHostStartupWithPromptCandidate
-} from '../../../opencode/model-launch/opencode-model-startup-plan'
-import { agentPromptRidesLaunchCommand } from '../../../../shared/agent-launch/startup/tui-agent-startup'
+  agentPromptRidesLaunchCommand,
+  buildAgentDraftLaunchPlan,
+  buildAgentStartupPlan
+} from '../../../../shared/agent-launch/startup/tui-agent-startup'
+import { planStartupWithPromptCandidate } from '../../../../shared/agent-launch/startup/startup-line-prompt-carry'
 import {
   launchHostProvesAgentInFront,
   nameLocalTypedLineShell
@@ -182,50 +183,42 @@ async function buildRuntimeAgentTerminalStartupOptions(
   if (opts.startupPrompt && !forceLine && !agentPromptRidesLaunchCommand(agent)) {
     throw new Error(`Agent ${agent} does not take a startup prompt on its launch command.`)
   }
-  const scope = {
-    inputs: resolveWslHostAgentLaunchInputs(
-      await withAntigravityAgentViewOnStart(
-        resolveAgentStartupPlanInputs({
-          agent,
-          settings,
-          platform: runtime.platform,
-          isRemote,
-          ...(opts.agentArgs !== undefined ? { agentArgs: opts.agentArgs } : {}),
-          ...(opts.extraAgentArgs !== undefined ? { extraAgentArgs: opts.extraAgentArgs } : {}),
-          shell: agentLaunchQuotingShell(runtime),
-          sessionOptions: sessionOptions ?? host.toSessionOptions(opts.launchPreferences),
-          ...(opts.suppressStartupUpdatePrompt ? { suppressStartupUpdatePrompt: true } : {})
-        })
-      ),
-      opts.env?.PATH
+  const inputs = resolveWslHostAgentLaunchInputs(
+    await withAntigravityAgentViewOnStart(
+      resolveAgentStartupPlanInputs({
+        agent,
+        settings,
+        platform: runtime.platform,
+        isRemote,
+        ...(opts.agentArgs !== undefined ? { agentArgs: opts.agentArgs } : {}),
+        ...(opts.extraAgentArgs !== undefined ? { extraAgentArgs: opts.extraAgentArgs } : {}),
+        shell: agentLaunchQuotingShell(runtime),
+        sessionOptions: sessionOptions ?? host.toSessionOptions(opts.launchPreferences),
+        ...(opts.suppressStartupUpdatePrompt ? { suppressStartupUpdatePrompt: true } : {})
+      })
     ),
-    prompt: opts.startupPrompt ?? '',
-    cwd: resolveTerminalStartupCwd(workspace.path, opts.cwd) ?? workspace.path,
-    hostIdentity: host.hostIdentity,
-    signal: opts.signal
-  }
+    opts.env?.PATH
+  )
+  const prompt = opts.startupPrompt ?? ''
   // TEMPORARY (createAgentSession parity, removed with force-line): a draft skips the carry rule.
   const { plan: startupPlan, promptCarried } =
     opts.startupPromptDelivery === 'draft' || forceLine
       ? {
-          plan: await buildExecutionHostAgentStartupPlan({
-            ...scope,
-            promptDelivery: opts.startupPromptDelivery
-          }),
+          plan:
+            opts.startupPromptDelivery === 'draft'
+              ? buildAgentDraftLaunchPlan({ ...inputs, draft: prompt })
+              : buildAgentStartupPlan({ ...inputs, prompt, allowEmptyPromptLaunch: true }),
           promptCarried: agentPromptRidesLaunchCommand(agent)
         }
-      : await planExecutionHostStartupWithPromptCandidate({
-          ...scope,
-          host: {
-            shellName: nameLocalTypedLineShell({
-              isRemote,
-              ...(runtime.pty.shellOverride ? { shellOverride: runtime.pty.shellOverride } : {})
-            }),
-            provesAgentInFront: launchHostProvesAgentInFront({
-              isRemote,
-              launchPlatform: runtime.platform
-            })
-          }
+      : planStartupWithPromptCandidate(inputs, prompt, {
+          shellName: nameLocalTypedLineShell({
+            isRemote,
+            ...(runtime.pty.shellOverride ? { shellOverride: runtime.pty.shellOverride } : {})
+          }),
+          provesAgentInFront: launchHostProvesAgentInFront({
+            isRemote,
+            launchPlatform: runtime.platform
+          })
         })
   if (!startupPlan) {
     // Explicit agents without plans must not become bare shells that never reach readiness.

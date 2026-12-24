@@ -3,11 +3,6 @@ import path, { isAbsolute, join, posix, resolve } from 'node:path'
 import { SKILL_INSTALL_PROVIDERS } from '../../../shared/skills/installation/skill-install-providers'
 import { buildWslCapturedLoginShellCommand } from '../../../shared/shell/wsl/wsl-login-shell-command'
 import { toWindowsWslPath } from '../../../shared/file-access/wsl-paths'
-import {
-  type DefaultHermesHomeInput,
-  resolveDefaultHermesHome
-} from '../../hermes/hermes-default-home'
-import { qwenTrustConfigDir } from '../../qwen-code/qwen-config-dir'
 import { runWslProcess } from '../../wsl/execution/wsl-runner'
 import type { SkillProviderRootOverrides } from './skill-provider-destinations'
 
@@ -75,20 +70,20 @@ export function resolveEnvironmentHomeSkillsRoot(
   return agentHome ? join(agentHome, 'skills') : null
 }
 
-export function resolveDefaultHermesSkillsRoot(input: DefaultHermesHomeInput): string {
-  return join(resolveDefaultHermesHome(input), 'skills')
+export function resolveDefaultHermesSkillsRoot(input: {
+  homeDir?: string
+  env?: NodeJS.ProcessEnv
+  platform?: NodeJS.Platform
+}): string {
+  const home = input.homeDir ?? homedir()
+  return join(home, '.hermes', 'skills')
 }
 
 export function resolveQwenCodeSkillsRoot(
   homeDir: string = homedir(),
-  env: NodeJS.ProcessEnv = process.env
+  _env: NodeJS.ProcessEnv = process.env
 ): string {
-  const candidate = normalizedRoot(qwenTrustConfigDir(env, homeDir))
-  const configDir =
-    candidate && isUsableProviderHome(candidate, resolve(homeDir), path)
-      ? candidate
-      : join(homeDir, '.qwen')
-  return join(configDir, 'skills')
+  return join(homeDir, '.qwen', 'skills')
 }
 
 export function withClaudeSkillProviderRoot(

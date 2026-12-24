@@ -1,30 +1,11 @@
-import { codebuddyHookService } from '../../codebuddy/hook-service'
-import { qwenCodeHookService } from '../../qwen-code/hook-service'
-import { qoderCnHookService, qoderHookService } from '../../qoder/hook-service'
 import type { SFTPWrapper } from 'ssh2'
 import type {
   AgentHookInstallStatus,
   AgentHookTarget
 } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
-import { ampHookService } from '../../amp/hook-service'
+import { antigravityHookService } from '../../antigravity/hook-service'
 import { claudeHookService } from '../../claude/hook-service'
 import { codexHookService } from '../../codex/hooks/installation/hook-service'
-import { geminiHookService } from '../../gemini/hook-service'
-import { antigravityHookService } from '../../antigravity/hook-service'
-import { cursorHookService } from '../../cursor/hook-service'
-import { commandCodeHookService } from '../../command-code/hook-service'
-import { copilotHookService } from '../../copilot/hook-service'
-import { devinHookService } from '../../devin/hook-service'
-import { droidHookService } from '../../droid/hook-service'
-import { grokHookService } from '../../grok/hook-service'
-import { hermesHookService } from '../../hermes/hook-service'
-import { jcodeHookService } from '../../jcode/hook-service'
-import { kimiHookService } from '../../kimi/hook-service'
-import { kiroHookService } from '../../kiro/hook-service'
-import { dshHookService } from '../../dsh/hook-service'
-import { museHookService } from '../../muse/hook-service'
-import { zcodeHookService } from '../../zcode/hook-service'
-import { openClaudeHookService } from '../../openclaude/hook-service'
 
 export type RemoteManagedHookInstallOptions = {
   /** Redirected runtime CODEX_HOME, including managed WSL homes. */
@@ -61,7 +42,6 @@ const REMOTE_MANAGED_HOOK_INSTALLERS: readonly RemoteManagedHookInstaller[] = [
         spoolClaudeToolEvents: options?.spoolClaudeToolEvents
       })
   ],
-  ['openclaude', (sftp, remoteHome) => openClaudeHookService.installRemote(sftp, remoteHome)],
   [
     'codex',
     (sftp, remoteHome, options) =>
@@ -70,34 +50,7 @@ const REMOTE_MANAGED_HOOK_INSTALLERS: readonly RemoteManagedHookInstaller[] = [
         deferTrustUntilConfigToml: options?.deferTrustUntilConfigToml
       })
   ],
-  ['gemini', (sftp, remoteHome) => geminiHookService.installRemote(sftp, remoteHome)],
-  ['qoder', (sftp, remoteHome) => qoderHookService.installRemote(sftp, remoteHome)],
-  ['qoder-cn', (sftp, remoteHome) => qoderCnHookService.installRemote(sftp, remoteHome)],
-  ['qwen-code', (sftp, remoteHome) => qwenCodeHookService.installRemote(sftp, remoteHome)],
-  ['codebuddy', (sftp, remoteHome) => codebuddyHookService.installRemote(sftp, remoteHome)],
-  ['antigravity', (sftp, remoteHome) => antigravityHookService.installRemote(sftp, remoteHome)],
-  ['amp', (sftp, remoteHome) => ampHookService.installRemote(sftp, remoteHome)],
-  ['cursor', (sftp, remoteHome) => cursorHookService.installRemote(sftp, remoteHome)],
-  ['command-code', (sftp, remoteHome) => commandCodeHookService.installRemote(sftp, remoteHome)],
-  ['copilot', (sftp, remoteHome) => copilotHookService.installRemote(sftp, remoteHome)],
-  [
-    'grok',
-    (sftp, remoteHome, options) =>
-      grokHookService.installRemote(sftp, remoteHome, options?.grokHomeDir)
-  ],
-  ['droid', (sftp, remoteHome) => droidHookService.installRemote(sftp, remoteHome)],
-  ['hermes', (sftp, remoteHome) => hermesHookService.installRemote(sftp, remoteHome)],
-  ['devin', (sftp, remoteHome) => devinHookService.installRemote(sftp, remoteHome)],
-  ['kimi', (sftp, remoteHome) => kimiHookService.installRemote(sftp, remoteHome)],
-  ['muse', (sftp, remoteHome) => museHookService.installRemote(sftp, remoteHome)],
-  ['zcode', (sftp, remoteHome) => zcodeHookService.installRemote(sftp, remoteHome)],
-  ['dsh', (sftp, remoteHome) => dshHookService.installRemote(sftp, remoteHome)],
-  ['jcode', (sftp, remoteHome) => jcodeHookService.installRemote(sftp, remoteHome)],
-  [
-    'kiro',
-    (sftp, remoteHome, options) =>
-      kiroHookService.installRemote(sftp, remoteHome, options?.kiroHomeDir)
-  ]
+  ['antigravity', (sftp, remoteHome) => antigravityHookService.installRemote(sftp, remoteHome)]
 ]
 
 export const REMOTE_MANAGED_HOOK_INSTALLER_AGENTS: readonly AgentHookInstallStatus['agent'][] =

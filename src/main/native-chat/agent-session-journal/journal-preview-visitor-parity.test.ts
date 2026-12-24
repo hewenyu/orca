@@ -16,7 +16,6 @@ import { agentJournalItemSubagentId } from '../../../shared/agent-session/journa
 import { structuredAgentSessionStopNoteIdentity } from '../../../shared/agent-session/view/structured-agent-session-stop-note-identity'
 import { structuredAgentSessionCommandTurn } from '../../../shared/agent-session/view/structured-agent-session-command-turn-identity'
 import { readCodexHistoryJournalView } from '../../codex/history/journal-views/codex-history-journal-view'
-import { readPiHistoryJournalView } from '../../pi/rpc/history/rpc-history-journal-view'
 import { structuredAgentSessionCommandWasStopped } from '../agent-session-wire/operations/structured-agent-session-command-turn'
 import { savedRunningCodexRows } from '../../codex/structured/threads/codex-kept-turn-ordinals'
 import { readAntigravityJournalView } from '../../antigravity/antigravity-transcript-journal-view'
@@ -234,7 +233,6 @@ async function visitorViews(reads: JournalSqlReads) {
   return {
     codex: await readCodexHistoryJournalView(journal, THREAD, signal, false, true),
     codexHelper: await readCodexHistoryJournalView(journal, HELPER, signal, true),
-    pi: await readPiHistoryJournalView(journal, new Set(['pi-session'])),
     claudeTurns: head.turns,
     claudeNewest: head.newest,
     commandStopped: await structuredAgentSessionCommandWasStopped({ reads }, 'compact:cmd-1')
@@ -276,7 +274,6 @@ it('gives every preview visitor the same answer from previews as from whole item
   expect(previews.codex.workingHelpers).toEqual(new Map([[HELPER, null]]))
   expect(previews.codex.settledHelpers).toEqual(new Set(['child-2']))
   expect([...previews.codexHelper.known]).toEqual(['h-turn-1'])
-  expect([...previews.pi.accounted]).toEqual(['rec-1'])
   expect(previews.claudeTurns).toBe(2)
   expect(previews.claudeNewest).toBeUndefined()
   db.prepare('UPDATE journal_items SET hidden=1 WHERE item_id=?').run(orcaKey('turn:b'))
@@ -477,16 +474,6 @@ it('retains receipt progress, queued prompts, nested cards and first-agent/last-
   expect(codex.workingHelpers).toEqual(new Map([['nested', 'a']]))
   expect(codex.nativePromptKeys).toEqual(new Set(['orca:accepted', 'orca:queued', 'orca:missing']))
   expect([...(codex.unresolvedIds ?? [])]).toEqual(['queued', 'missing'])
-  row(
-    db,
-    key({ provider: 'legacy', agent: 'pi', sessionId: 'other', recordId: 'rec:1' }),
-    message,
-    { sequence: 13, sequenceIndex: 2 }
-  )
-  const lineage = new Set(['pi:id', 'other'])
-  const pi = await readPiHistoryJournalView(journal, lineage)
-  expect(pi.ownWorkSequence).toBe(8)
-  expect([...pi.accounted]).toEqual(['rec:1'])
   const { parents } = readJournalDomainClaudeIdentities(db, PREVIEW_PREFIX)
   expect(
     parents.map(([agent, runs]) => [agent, runs.map(([parent, link]) => [parent, link.attempt])])
@@ -508,8 +495,6 @@ it('retains receipt progress, queued prompts, nested cards and first-agent/last-
     })
   }
   expect(await reads.claudeHistoryHead('s:id', signal)).toEqual({ turns: 1, newest: 'first' })
-  row(db, orcaKey('own'), message, { sequence: 14 })
-  expect((await readPiHistoryJournalView(journal, lineage)).ownWorkSequence).toBe(14)
 })
 
 it('re-selects settled turns with pre-upgrade dynamicToolCall status diagnostics on ordinary reopen', async () => {
