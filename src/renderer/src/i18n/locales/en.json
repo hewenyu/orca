@@ -23168,10 +23168,10 @@
         "startTimedOut": "{{agent}} took too long to start (no response to {{method}} after {{seconds}}s).",
         "startTimedOutKeepsHappening": "If this keeps happening, the computer running this chat may be overloaded.",
         "notSignedIn": "{{agent}} is not signed in.",
-        "claudeSystemNotSignedIn": "Claude isn't signed in. Run `{{loginCommand}}`, or choose an account in Claude Accounts settings.",
-        "claudeManagedNotSignedIn": "This Claude account isn't signed in. Sign in again in Claude Accounts settings.",
+        "claudeSystemNotSignedIn": "Claude isn't signed in. Run `{{loginCommand}}`.",
+        "claudeManagedNotSignedIn": "Claude isn't signed in. Run `claude auth login` on the computer running this chat.",
         "codexSystemNotSignedIn": "Codex isn't signed in. Run `{{loginCommand}}`.",
-        "codexManagedNotSignedIn": "This Codex account isn't signed in. Sign in again in Codex Accounts settings.",
+        "codexManagedNotSignedIn": "Codex isn't signed in. Run `codex login` on the computer running this chat.",
         "antigravityNotSignedIn": "Antigravity isn't signed in. Sign in under Settings → Accounts → Antigravity. Then send your message again.",
         "antigravitySystemNotSignedIn": "Antigravity isn't signed in. Sign in by running `agy` on the computer running this chat, then send your message again.",
         "antigravityAuthUnreachable": "Antigravity couldn't reach Google to verify your sign-in.",
@@ -25219,7 +25219,8 @@
         "signsInCodexAccount": "Signs in this Codex account",
         "runsCommand": "Runs {{command}} in a terminal",
         "thenSlashCommand": "Sign in, then type {{slashCommand}}.",
-        "signsInAgy": "Signs agy in with Google in your browser"
+        "signsInAgy": "Signs agy in with Google in your browser",
+        "antigravityLocalSteps": "Antigravity isn't signed in. Click Sign in or run `agy` in a terminal to sign in."
       },
       "antigravityAuth": {
         "chipLabel": "Antigravity signs in with {{method}}. Change",

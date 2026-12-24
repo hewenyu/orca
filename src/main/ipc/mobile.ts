@@ -97,12 +97,22 @@ export function registerMobileHandlers(
         rotate?: boolean
       }
     ) => {
+      if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount && args?.connectionMode === 'automatic') {
+        return {
+          available: false as const,
+          reason: 'phase1_surface_disabled',
+          guidance:
+            'Sunshine Relay requires Orca Cloud sign-in, which is disabled in Sunshine. Use LAN or Tailscale pairing instead.'
+        }
+      }
+      const effectiveConnectionMode: MobilePairingConnectionMode | undefined =
+        PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? args?.connectionMode : 'local-only'
       const offer = await requestMobilePairingOffer(
         rpcServer,
         {
           address: args?.address,
-          connectionMode: args?.connectionMode,
-          localPath: args?.localPath,
+          connectionMode: effectiveConnectionMode,
+          localPath: PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? args?.localPath : undefined,
           rotate: args?.rotate,
           offerTtlMs: MOBILE_PAIRING_OFFER_TTL_MS
         },

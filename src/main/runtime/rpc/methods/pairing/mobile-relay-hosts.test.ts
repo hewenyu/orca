@@ -7,6 +7,7 @@ import {
 } from '../../../../../shared/remote-runtime/relay/mobile-relay-hosts-contract'
 import type { RpcContext } from '../../core'
 import type { RelayPhoneReader } from '../../../mobile-desktop-relay/mobile-relay-host-rows-announcer'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { MOBILE_RELAY_HOSTS_METHODS } from './mobile-relay-hosts'
 
 const worktreesMethod = MOBILE_RELAY_HOSTS_METHODS.find(
@@ -40,6 +41,18 @@ function phone(clientCapabilities: readonly string[], signal?: AbortSignal) {
 const CAPABLE = [MOBILE_RELAY_HOST_ROWS_CHANGED_EVENT_RUNTIME_CAPABILITY]
 
 describe('mobileRelay.hosts holds', () => {
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    it('returns local-only empty results without opening remote host watches when remote hosts are disabled', async () => {
+      const { worktrees, list, registerSubscriptionCleanup, readRows, readList } = phone(CAPABLE)
+      expect(await readList()).toEqual({ hosts: [] })
+      expect(await readRows()).toEqual({ worktrees: null })
+      expect(list).not.toHaveBeenCalled()
+      expect(worktrees).not.toHaveBeenCalled()
+      expect(registerSubscriptionCleanup).not.toHaveBeenCalled()
+    })
+    return
+  }
+
   it('watches the server for a phone that reads relayHostRowsChanged', async () => {
     const { worktrees, readRows } = phone(CAPABLE)
     await readRows()

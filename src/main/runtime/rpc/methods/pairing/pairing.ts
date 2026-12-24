@@ -71,6 +71,14 @@ function assertRemotePairingEnabled(): void {
   }
 }
 
+function assertCloudRelayEnabled(): void {
+  if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    throwPhase1SurfaceDisabled(
+      'Sunshine Relay requires Orca Cloud sign-in, which is disabled in Sunshine. Use LAN or Tailscale pairing instead.'
+    )
+  }
+}
+
 export const PAIRING_METHODS = [
   defineMethod({
     name: PAIRING_CREATE_OFFER_METHOD,
@@ -81,6 +89,9 @@ export const PAIRING_METHODS = [
     handler: async (params, ctx) => {
       if (params.scope === 'mobile') {
         assertMobilePairingEnabled()
+        if (params.relay === true) {
+          assertCloudRelayEnabled()
+        }
       } else {
         assertRemotePairingEnabled()
       }
@@ -154,6 +165,7 @@ export const PAIRING_METHODS = [
     params: PairingProvisionRelayParamsSchema,
     handler: async (params, ctx) => {
       assertMobilePairingEnabled()
+      assertCloudRelayEnabled()
       if (!ctx.pairing) {
         throw new Error('pairing_context_unavailable')
       }

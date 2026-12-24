@@ -13,6 +13,7 @@ import type {
 } from '../../../mobile-desktop-relay/mobile-desktop-relay-hosts'
 import { MobileRelayHostCatalog } from '../../../mobile-desktop-relay/mobile-relay-host-catalog'
 import { OnDemandServerWorktreeRows } from '../../../mobile-desktop-relay/on-demand-server-worktree-rows'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { MOBILE_RELAY_HOSTS_METHODS } from './mobile-relay-hosts'
 
 const listMethod = MOBILE_RELAY_HOSTS_METHODS.find(
@@ -71,6 +72,10 @@ it('lists each WSL host with its distro, flags one too old for relayed clients, 
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler reads only these context fields.
   const ctx = { clientCapabilities: [], mobileRelayHosts: catalog } as unknown as RpcContext
   const listed = Hosts.parse(await listMethod.handler(undefined, ctx)).hosts
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    expect(listed).toEqual([])
+    return
+  }
   expect(listed.map(({ hostId, wsl }) => ({ hostId, wsl }))).toEqual([
     { hostId: 'runtime:wsl-ubuntu', wsl: { distro: 'Ubuntu' } },
     { hostId: 'runtime:wsl-old', wsl: { distro: 'Debian', clientsNeedUpdate: true } },

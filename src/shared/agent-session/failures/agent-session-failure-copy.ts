@@ -56,13 +56,12 @@ export const AGENT_SESSION_FAILURE_COPY = {
   quitTerminalAgent: QUIT_TERMINAL_AGENT,
   startNewChat: START_NEW_CHAT,
   notSignedIn: '{{agent}} is not signed in.',
-  claudeSystemNotSignedIn:
-    "Claude isn't signed in. Run `{{loginCommand}}`, or choose an account in Claude Accounts settings.",
+  claudeSystemNotSignedIn: "Claude isn't signed in. Run `{{loginCommand}}`.",
   claudeManagedNotSignedIn:
-    "This Claude account isn't signed in. Sign in again in Claude Accounts settings.",
+    "Claude isn't signed in. Run `claude auth login` on the computer running this chat.",
   codexSystemNotSignedIn: "Codex isn't signed in. Run `{{loginCommand}}`.",
   codexManagedNotSignedIn:
-    "This Codex account isn't signed in. Sign in again in Codex Accounts settings.",
+    "Codex isn't signed in. Run `codex login` on the computer running this chat.",
   antigravityNotSignedIn:
     "Antigravity isn't signed in. Sign in under Settings → Accounts → Antigravity. Then send your message again.",
   antigravitySystemNotSignedIn:

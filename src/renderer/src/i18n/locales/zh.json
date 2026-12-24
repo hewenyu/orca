@@ -21930,10 +21930,10 @@
         "startTimedOut": "{{agent}} 启动时间过长（{{seconds}} 秒后 {{method}} 仍无响应）",
         "startTimedOutKeepsHappening": "如果此问题持续出现，运行此聊天的计算机可能负载过重",
         "notSignedIn": "{{agent}} 尚未登录",
-        "claudeSystemNotSignedIn": "Claude 尚未登录，请运行 `{{loginCommand}}`，或在 Claude 账户设置中选择账户",
-        "claudeManagedNotSignedIn": "此 Claude 账户尚未登录，请在 Claude 账户设置中重新登录",
+        "claudeSystemNotSignedIn": "Claude 尚未登录，请运行 `{{loginCommand}}`",
+        "claudeManagedNotSignedIn": "Claude 尚未登录，请在运行此聊天的计算机上运行 `claude auth login`",
         "codexSystemNotSignedIn": "Codex 尚未登录，请运行 `{{loginCommand}}`",
-        "codexManagedNotSignedIn": "此 Codex 账户尚未登录，请在 Codex 账户设置中重新登录",
+        "codexManagedNotSignedIn": "Codex 尚未登录，请在运行此聊天的计算机上运行 `codex login`",
         "antigravityNotSignedIn": "尚未登录 Antigravity，请在设置 → 账户 → Antigravity 中登录，然后重新发送消息",
         "antigravityAccountTypeUnsupported": "Antigravity 不支持所选的账户类型。请更新 Antigravity，或在设置中更改账户类型。",
         "antigravityCloudProjectMissing": "Google Agent Platform 需要一个 Google Cloud 项目。请运行 `gcloud config set project <id>`，或在设置中输入项目。",
@@ -24035,7 +24035,8 @@
         "signsInCodexAccount": "登录此 Codex 账户",
         "runsCommand": "在终端中运行 {{command}}",
         "thenSlashCommand": "请先登录，然后输入 {{slashCommand}}",
-        "signsInAgy": "在浏览器中使用 Google 登录 agy"
+        "signsInAgy": "在浏览器中使用 Google 登录 agy",
+        "antigravityLocalSteps": "Antigravity 尚未登录。点击登录，或在终端运行 `agy` 完成本地登录。"
       },
       "antigravityAuth": {
         "chipLabel": "更改 Antigravity 登录方式（当前：{{method}}）",

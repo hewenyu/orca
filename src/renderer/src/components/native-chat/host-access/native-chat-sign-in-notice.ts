@@ -164,6 +164,13 @@ export function nativeChatSignInNoticeView(
   // Pi and OMP open their CLI; the user still types its login command there.
   const slashCommand =
     signIn.loginCommand && entry && 'slashCommand' in entry ? entry.slashCommand : null
+  const antigravityLocalSteps =
+    entry?.agent === 'antigravity' && !PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+      ? t(
+          'components.native-chat.signInNotice.antigravityLocalSteps',
+          "Antigravity isn't signed in. Click Sign in or run `agy` in a terminal to sign in."
+        )
+      : undefined
   return {
     signedIn: false,
     button: {
@@ -183,7 +190,9 @@ export function nativeChatSignInNoticeView(
             { slashCommand }
           )
         }
-      : {})
+      : antigravityLocalSteps
+        ? { steps: antigravityLocalSteps }
+        : {})
   }
 }
 

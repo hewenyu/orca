@@ -62,9 +62,11 @@ export function MobilePairingConnectionOptions({
   const reconnectRequired = authStatus?.state === 'reconnect-required'
   // Unconfigured builds have no Relay sign-in endpoint; mark unavailable instead of offering a dead CTA.
   const configured = PERSONAL_PHASE1_SURFACES.orcaCloudAccount && authStatus?.configured !== false
-  const needsSignIn = value === 'automatic' && !signedIn && configured
+  const needsSignIn =
+    PERSONAL_PHASE1_SURFACES.orcaCloudAccount && value === 'automatic' && !signedIn && configured
   // Availability is a property of the build, not of the current selection.
-  const relayUnavailable = relayBlocked || (!signedIn && !configured)
+  const relayUnavailable =
+    !PERSONAL_PHASE1_SURFACES.orcaCloudAccount || relayBlocked || (!signedIn && !configured)
   const relayDisabled = relayMintRetrying || relayUnavailable
   const optionRefs = useRef<Record<MobilePairingConnectionMode, HTMLDivElement | null>>({
     automatic: null,
