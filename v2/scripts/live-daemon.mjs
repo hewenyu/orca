@@ -13,7 +13,7 @@ import {
 } from '../../src/main/daemon/launch/daemon-spawner.ts'
 import { DaemonClient } from '../../src/main/daemon/transport/client/daemon-client.ts'
 
-export async function temporaryRuntime(lan = false) {
+export async function temporaryRuntime(lan = false, environment = process.env) {
   const home = await mkdtemp(join(tmpdir(), 'sunshine-live-'))
   const profile = join(home, '.sunshine-v2')
 
@@ -28,7 +28,7 @@ export async function temporaryRuntime(lan = false) {
       [join(import.meta.dirname, 'sunshine-headless-daemon.mjs'), ...(lan ? ['--lan'] : [])],
       {
         env: {
-          ...process.env,
+          ...environment,
           CODEX_HOME: undefined,
           CLAUDE_CONFIG_DIR: undefined,
           AGY_HOME: undefined,
@@ -36,6 +36,7 @@ export async function temporaryRuntime(lan = false) {
           HOME: home,
           USERPROFILE: home,
           ORCA_USER_DATA: profile,
+          XDG_CACHE_HOME: home,
           XDG_DATA_HOME: home,
           XDG_CONFIG_HOME: home
         },

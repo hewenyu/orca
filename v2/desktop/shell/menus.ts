@@ -1,6 +1,6 @@
 import { cleanup, keymap, effect, platform, signal } from 'nsh'
 import { Menu, type MenuItem } from 'nsh/desktop'
-import { requestCloseTab } from '../editor/buffers'
+import { requestCloseTab } from '../panes/close'
 import type { Desktop } from './desktop'
 import { railItems, railNames } from './rail-menu'
 export { railItems, railNames, railMenu } from './rail-menu'

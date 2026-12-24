@@ -52,8 +52,8 @@ function Connected(props: {
 function App() {
   currentWindow().set({ title: 'Sunshine', minSize: { width: 820, height: 540 } })
   const notes = reviews()
-  const documents = createDocuments(notes.pending)
   const drafts = draftStore()
+  const documents = createDocuments(() => [...notes.pending(), ...drafts.unsaved()], drafts.writing)
   const session = signal<Session | null>(null)
   const status = signal('Connecting…')
   const failure = signal('')

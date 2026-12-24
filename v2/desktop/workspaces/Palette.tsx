@@ -1,5 +1,7 @@
 /* oxlint-disable react/jsx-no-undef -- NSH provides If and Each. */
 import { Scroll, View, computed, signal, effect, token, windowSize, keymap, cleanup } from 'nsh'
+import { openChat, providers } from '../chat/open'
+import { Menu } from 'nsh/desktop'
 import { Input } from 'nsh/base'
 import { Geist, Label, Row, Tool, Divider, Icon } from '../ui/controls'
 import { Popup } from '../ui/dialog'
@@ -60,6 +62,10 @@ export function Palette(
     app.surface.set(null)
     app.run(app.dock.newTerminal(group, undefined, false, agent))
   }
+  const launch = (agent: Agent) => {
+    app.surface.set(null)
+    app.run(openChat(app, agent, '', group))
+  }
   if (compact) {
     app.run(installedAgents(app, app.catalog.project()?.id).then(agents.set))
   }
@@ -67,11 +73,19 @@ export function Palette(
     const local = localChoices(app, mode, query())
     if (compact) {
       for (const agent of agents()) {
-        if (matches(agentNames[agent], query())) {
+        if (matches(`${agentNames[agent]} chat`, query())) {
           local.push({
             title: agentNames[agent],
             icon: 'Sparkles',
-            description: '›',
+            description: 'Chat',
+            select: () => launch(agent)
+          })
+        }
+        if (query() && matches(`${agentNames[agent]} terminal`, query())) {
+          local.push({
+            title: agentNames[agent],
+            icon: 'SquareTerminal',
+            description: 'Terminal',
             select: () => terminal(agent)
           })
         }
@@ -180,6 +194,21 @@ export function Palette(
             testID="add-terminal"
             onPress={() => terminal()}
           />
+          <Tool
+            label="New chat"
+            name="MessageSquare"
+            testID="add-chat"
+            onPress={() =>
+              app.run(
+                Menu.popup(
+                  providers.map((agent) => ({
+                    label: `${agentNames[agent]} Chat`,
+                    onSelect: () => launch(agent)
+                  }))
+                )
+              )
+            }
+          />
           <Tool label="New file" name="FilePlus" testID="add-file" onPress={() => newEntry(app)} />
           <View class="flex-1" />
           <Tool
@@ -219,15 +248,41 @@ export function Palette(
         <Scroll style={{ maxHeight: 348, flexShrink: 1 }}>
           <Each of={choices().slice(start())}>
             {(choice, index) => (
-              <Row
-                style={{ height: compact ? 34 : 28 }}
-                icon={choice().icon}
-                label={choice().title}
-                testID={`result-${index() + start()}`}
-                shortcut={choice().description}
-                active={(!compact || !!query()) && index() + start() === cursor()}
-                onPress={() => choice().select()}
-              />
+              <View class="flex-row items-center">
+                <View class="flex-1 min-w-0">
+                  <Row
+                    style={{ height: compact ? 34 : 28 }}
+                    icon={choice().icon}
+                    label={choice().title}
+                    testID={`result-${index() + start()}`}
+                    shortcut={choice().description}
+                    active={(!compact || !!query()) && index() + start() === cursor()}
+                    onPress={() => choice().select()}
+                  />
+                </View>
+                <If
+                  when={
+                    choice().description === 'Chat'
+                      ? agents().find((agent) => agentNames[agent] === choice().title)
+                      : undefined
+                  }
+                >
+                  {(agent) => (
+                    <Tool
+                      name="ChevronRight"
+                      label={`Configure ${choice().title}`}
+                      onPress={() =>
+                        app.run(
+                          Menu.popup([
+                            { label: 'Launch chat', onSelect: () => launch(agent()) },
+                            { label: 'Launch terminal', onSelect: () => terminal(agent()) }
+                          ])
+                        )
+                      }
+                    />
+                  )}
+                </If>
+              </View>
             )}
           </Each>
         </Scroll>

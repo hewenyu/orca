@@ -1,0 +1,85 @@
+// oxlint-disable-next-line unicorn/prefer-node-protocol -- NSH exposes this native module under its bare name.
+import { homedir } from 'os'
+import { expect, test } from 'nsh/test'
+import { startChat } from './chat'
+
+test('protect the draft, retain attachments, edit and discard a returned Claude request', async () => {
+  const { app, wait, press, shot, input } = await startChat('Claude')
+  const value = () => app.value('id:chat-input')
+  const clear = async () => {
+    await app.keyboard.press('Control+a')
+    await app.keyboard.press('Backspace')
+  }
+  const cancel = async () => {
+    await wait('confirm')
+    await app.keyboard.press('Escape')
+    await app.waitUntil(() => !app.shows('id:confirm'))
+  }
+  const reopen = async () => {
+    await press('tab-0-0')
+    await wait('terminal')
+    await press('tab-0-1')
+    await wait('chat-input')
+  }
+  await input('Check @REA')
+  await wait('chat-suggestion-0')
+  await shot('mention')
+  await press('chat-suggestion-0')
+  await app.waitUntil(() => value()?.includes('@README.md') === true)
+  await app.keyboard.press('Shift+Enter')
+  await input('Second line')
+  expect(value()?.includes('\nSecond line')).toBe(true)
+  await clear()
+  await input('/com')
+  await wait('chat-suggestion-0')
+  await app.keyboard.press('Enter')
+  await app.waitUntil(() => value()?.startsWith('/compact') === true)
+  await clear()
+  await input('/clear')
+  await press('chat-send')
+  await cancel()
+  await app.keyboard.press('Control+w')
+  await cancel()
+  await reopen()
+  expect(value()).toBe('/clear')
+  await press('chat-send')
+  await press('confirm')
+  await app.waitUntil(() => !value(), { timeout: 10000 })
+  await press('chat-mode')
+  await app.chooseMenuItem('Accept edits')
+  await cancel()
+  await input('Reply only with SUN_READY. Do not read files or call tools.')
+  const home = homedir()
+  await app.paste('id:chat-input', { files: [`${home}/review note.bin`, `${home}/empty.txt`] })
+  await wait('chat-attachment-1')
+  await app.paste('id:chat-input', { files: [`${home}/Sunshine/sun.png`] })
+  await wait('chat-attachment-2')
+  await press('chat-remove-1')
+  await reopen()
+  await wait('chat-attachment-1')
+  await shot('attached')
+  await press('chat-send')
+  await wait('chat-access')
+  await wait('queue-row-0')
+  expect(app.shows('id:chat-user')).toBe(false)
+  await shot('returned')
+  await press('queue-edit-0')
+  await wait('queue-input')
+  await app.keyboard.press('Control+a')
+  const edit = 'Reply with SUN_READY only.'
+  await app.type('id:queue-input', edit)
+  await reopen()
+  await wait('queue-input')
+  await app.waitUntil(() => app.value('id:queue-input') === edit)
+  await press('queue-save')
+  await app.waitUntil(
+    () => !app.shows('id:queue-input') && app.texts().some((line) => line.includes(edit)),
+    { timeout: 7000 }
+  )
+  await reopen()
+  await wait('queue-row-0')
+  expect(app.texts().some((line) => line.includes(edit))).toBe(true)
+  await press('queue-remove-0')
+  await press('confirm')
+  await app.waitUntil(() => !app.shows('id:queue-row-0'))
+}, 65000)

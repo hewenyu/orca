@@ -10,6 +10,8 @@ import { Find } from '../console/Find'
 import { WorkerBanner } from '../console/WorkerBanner'
 import { openCommands } from '../console/commands'
 import { terminalShortcut } from '../shell/menus'
+import { agentNames } from '../workspaces/agents'
+import { isSupportedPersonalTuiAgent } from '../../../src/shared/personal/phase1-surface-policy'
 import type { Tab } from './layout'
 
 export function tabName(app: Desktop, tab: Tab) {
@@ -36,7 +38,9 @@ export function tabName(app: Desktop, tab: Tab) {
     return file.relativePath.split('/').pop() || tab.kind
   }
   if (tab.kind === 'agent-session') {
-    return tab.agentSessionAgent || 'Chat'
+    return isSupportedPersonalTuiAgent(tab.agentSessionAgent)
+      ? `${agentNames[tab.agentSessionAgent]} Chat`
+      : 'Chat'
   }
   return (
     app.dock

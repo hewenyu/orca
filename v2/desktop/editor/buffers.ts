@@ -9,12 +9,14 @@ import type { Desktop } from '../shell/desktop'
 import { errorText, record } from '../shell/catalog'
 
 export type Source = { workspace: string; fileId: string; relativePath: string; readOnly?: boolean }
-export function createDocuments(unsavedComments: () => string[]) {
+export function createDocuments(otherEdits: () => string[], chatBusy: () => boolean) {
   const buffers = new Map<string, ReturnType<typeof createBuffer>>()
   const dirty = signal(new Set<string>())
   const exiting = signal(false)
-  const hasEdits = computed(() => dirty().size > 0 || unsavedComments().length > 0)
-  const pendingWrites = computed(() => [...dirty()].some((id) => buffers.get(id)?.saving()))
+  const hasEdits = computed(() => dirty().size > 0 || otherEdits().length > 0)
+  const pendingWrites = computed(
+    () => chatBusy() || [...dirty()].some((id) => buffers.get(id)?.saving())
+  )
   const window = currentWindow()
   const requestClose = () => {
     if (hasEdits()) {
@@ -67,7 +69,7 @@ export function createDocuments(unsavedComments: () => string[]) {
     dirty,
     discard,
     exiting,
-    unsavedComments,
+    otherEdits,
     pendingWrites,
     find: (fileId: string) => buffers.get(fileId)
   }
@@ -240,42 +242,4 @@ function createBuffer(source: Source, mark: (id: string, dirty: boolean) => void
     keep,
     ready
   }
-}
-
-export function requestCloseTab(app: Desktop, tabId: string) {
-  const id = app.workspace()
-  const file = app.dock.layoutFor(id)?.tabs.find((tab) => tab.id === tabId)
-  if (file?.kind === 'diff' && app.reviews.list(tabId).some((row) => row.text.trim())) {
-    app.open({
-      kind: 'confirm',
-      title: 'Discard review comments?',
-      description:
-        'Closing this diff will remove the comments from this tab. Copies already added to chat drafts are kept.',
-      action: 'Discard comments',
-      async run() {
-        await app.dock.command('closeTabs', { tabIds: [tabId], recordClose: 'user' }, id)
-        app.reviews.clear(tabId)
-      }
-    })
-    return
-  }
-  if (file?.kind !== 'editor' || !app.documents.dirty().has(file.entityId)) {
-    app.run(app.dock.closeTab(tabId))
-    return
-  }
-  const buffer = app.documents.find(file.entityId)
-  if (buffer?.saving()) {
-    app.toast('A save is still in progress.')
-    return
-  }
-  app.open({
-    kind: 'confirm',
-    title: 'Discard unsaved edits?',
-    description: `Your changes to ${buffer?.source.relativePath ?? file.entityId} will be lost.`,
-    action: 'Discard edits',
-    async run() {
-      await app.dock.command('closeTabs', { tabIds: [tabId], recordClose: 'user', force: true }, id)
-      app.documents.discard(file.entityId)
-    }
-  })
 }

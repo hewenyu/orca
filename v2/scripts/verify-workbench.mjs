@@ -7,6 +7,7 @@ import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { temporaryRuntime } from './live-daemon.mjs'
 import { serveWorkspacePage } from './live-ports.mjs'
+import { chatEnvironment, chatFixture } from './live-chat.mjs'
 import { vaultFixture } from './live-vault.mjs'
 import { folderFixture } from './live-folders.mjs'
 import { sourceFixture } from './live-source.mjs'
@@ -50,11 +51,18 @@ async function fixture(home, client, file) {
   if (file.endsWith('/folders.test.tsx')) {
     return folderFixture(home, client, git)
   }
+  if (file.endsWith('/chat.test.tsx')) {
+    return chatFixture(home, client, 'claude')
+  }
+  if (file.endsWith('/chat-stop.test.tsx')) {
+    return chatFixture(home, client, 'codex')
+  }
   return source
 }
 
 async function verify(file, withProject = false) {
-  const host = await temporaryRuntime()
+  const environment = process.argv.includes('--chat') ? chatEnvironment() : process.env
+  const host = await temporaryRuntime(false, environment)
   const { home } = host
   let client
   let source
@@ -74,7 +82,7 @@ async function verify(file, withProject = false) {
       {
         cwd: home,
         env: {
-          ...process.env,
+          ...environment,
           HOME: home,
           USERPROFILE: home,
           XDG_CONFIG_HOME: home,
@@ -141,7 +149,10 @@ async function verify(file, withProject = false) {
     await host.cleanup()
   }
 }
-if (process.argv.includes('--vault')) {
+if (process.argv.includes('--chat')) {
+  await verify('v2/tests/chat.test.tsx', true)
+  await verify('v2/tests/chat-stop.test.tsx', true)
+} else if (process.argv.includes('--vault')) {
   await verify('v2/tests/vault.test.tsx', true)
 } else {
   await verify('v2/desktop/App.test.tsx')

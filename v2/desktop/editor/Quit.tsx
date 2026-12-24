@@ -27,10 +27,10 @@ export function Quit(props: { documents: Documents }) {
             Quit with unsaved changes?
           </Label>
           <Label lines={3}>
-            Closing Sunshine will discard these unsaved edits and review comments.
+            Closing Sunshine will discard unsaved edits, review comments and chat drafts.
           </Label>
           <Scroll style={{ maxHeight: 144 }}>
-            <Each of={[...docs.dirty(), ...docs.unsavedComments()]}>
+            <Each of={[...docs.dirty(), ...docs.otherEdits()]}>
               {(path) => (
                 <Label size={12} lines={2} ink="muted-foreground">
                   {path()}
@@ -50,7 +50,7 @@ export function Quit(props: { documents: Documents }) {
             <Action
               danger
               disabled={docs.pendingWrites()}
-              label={docs.pendingWrites() ? 'Saving…' : 'Discard and quit'}
+              label={docs.pendingWrites() ? 'Finishing…' : 'Discard and quit'}
               onPress={() => {
                 if (!docs.pendingWrites()) {
                   Application.quit()

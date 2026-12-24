@@ -2,6 +2,8 @@
 import { View, computed } from 'nsh'
 import type { ShellProps } from '../shell/desktop'
 import { Label } from '../ui/controls'
+import { NativeChat } from '../chat/NativeChat'
+import { isSupportedPersonalTuiAgent } from '../../../src/shared/personal/phase1-surface-policy'
 import { CheckDetails } from '../review/CheckDetails'
 import { Conflict } from '../git/Conflict'
 import { Graph } from '../git/Graph'
@@ -11,6 +13,12 @@ import type { Tab } from './layout'
 
 export function FilePreview(props: ShellProps & { tab: Tab; group: string }) {
   const { app } = props
+  const chats = computed(() => {
+    const tab = props.tab
+    return tab.kind === 'agent-session' && isSupportedPersonalTuiAgent(tab.agentSessionAgent)
+      ? [{ id: tab.entityId, agent: tab.agentSessionAgent }]
+      : []
+  })
   const files = computed(() => {
     const file = app.dock.layout()?.editorFiles.find((item) => item.filePath === props.tab.entityId)
     if (!file || props.tab.kind !== 'editor') {
@@ -47,6 +55,11 @@ export function FilePreview(props: ShellProps & { tab: Tab; group: string }) {
   )
   return (
     <View class="flex-1 min-h-0">
+      <Each of={chats()} key={(item) => `${item.id}/${item.agent}`}>
+        {(item) => (
+          <NativeChat app={app} sessionId={item().id} agent={item().agent} group={props.group} />
+        )}
+      </Each>
       <Each of={checks()} key={(item) => item.id}>
         {(item) => <CheckDetails app={app} state={item().state} />}
       </Each>
@@ -74,6 +87,7 @@ export function FilePreview(props: ShellProps & { tab: Tab; group: string }) {
       </If>
       <If
         when={
+          !chats().length &&
           !checks().length &&
           !conflicts().length &&
           !files().length &&

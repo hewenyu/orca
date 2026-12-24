@@ -8,7 +8,7 @@ import { PaneCard, tabName } from './PaneCard'
 import { Action, Icon, Label, Tool } from '../ui/controls'
 import type { Desktop, ShellProps } from '../shell/desktop'
 import type { Tab } from './layout'
-import { requestCloseTab } from '../editor/buffers'
+import { requestCloseTab } from './close'
 import { openCommands } from '../console/commands'
 import { FilePreview } from './FilePreview'
 
@@ -156,7 +156,12 @@ function DockGroup(props: ShellProps & { group: string }) {
                     />
                     <Label size={12}>{tabName(app, item())}</Label>
                   </View>
-                  <If when={app.documents.dirty().has(item().entityId)}>
+                  <If
+                    when={
+                      app.documents.dirty().has(item().entityId) ||
+                      (item().kind === 'agent-session' && app.drafts.dirty(item().entityId))
+                    }
+                  >
                     <View
                       testID="unsaved"
                       style={{

@@ -6,10 +6,11 @@ import {
 } from '../../../src/shared/ai-vault/resume/ai-vault-resume-command'
 import { isAiVaultSessionResumableContent } from '../../../src/shared/ai-vault/contracts/ai-vault-types'
 import { isAiVaultDeletableAgent } from '../../../src/shared/ai-vault/contracts/ai-vault-session-deletion'
-import { draftMenu } from '../chat/open'
+import { isSupportedPersonalTuiAgent } from '../../../src/shared/personal/phase1-surface-policy'
+import { draftMenu, placeChat } from '../chat/open'
 import type { Desktop } from '../shell/desktop'
 import { record } from '../shell/catalog'
-import { agentNames, localCommand } from '../workspaces/agents'
+import { agentNames, localCommand, launchLocalTerminal } from '../workspaces/agents'
 import type { History } from './history'
 import { sessions, type Session, type Row } from './records'
 
@@ -116,6 +117,7 @@ async function reveal(app: Desktop, target: NonNullable<Row['structured']>) {
     !record(result) ||
     result.ok !== true ||
     result.sessionId !== target.sessionId ||
+    !isSupportedPersonalTuiAgent(result.agent) ||
     result.workspaceId !== target.workspaceId
   ) {
     throw new Error('This host could not reopen the original chat.')
@@ -135,6 +137,8 @@ async function reveal(app: Desktop, target: NonNullable<Row['structured']>) {
   const group = tab && layout?.groups.find((g) => g.tabIds.includes(tab.id))
   if (tab && group) {
     app.dock.focus(group.id, tab.id, id)
+  } else {
+    await placeChat(app, id, target.sessionId, result.agent, app.dock.group())
   }
 }
 async function command(app: Desktop, item: Session, launch = false) {
@@ -176,34 +180,7 @@ async function terminal(app: Desktop, row: Session) {
   const groupId = app.dock.group()
   const item = await verify(app, row)
   const line = await command(app, item, true)
-  if (
-    !workspace ||
-    app.workspace() !== workspace ||
-    !app.dock.layoutFor(workspace)?.groups.some((g) => g.id === groupId)
-  ) {
-    throw new Error('Return to the original workspace to continue.')
-  }
-  const tabId = crypto.randomUUID()
-  const leafId = crypto.randomUUID()
-  const reply = await app.client.call(
-    'terminal.create',
-    {
-      worktree: `id:${workspace}`,
-      tabId,
-      leafId,
-      command: line,
-      startupCommandDelivery: 'shell-ready',
-      windowTab: true,
-      windowTabCreate: { type: 'createTerminalTab', workspace, groupId, tabId, leafId }
-    },
-    60000
-  )
-  if (!record(reply) || !record(reply.terminal)) {
-    throw new Error('Could not start the terminal.')
-  }
-  if (app.workspace() === workspace) {
-    app.dock.focus(groupId, tabId, workspace, leafId)
-  }
+  await launchLocalTerminal(app, workspace, groupId, line)
 }
 export function resume(app: Desktop, row: Row) {
   if (row.structured) {

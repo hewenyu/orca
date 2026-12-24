@@ -18,7 +18,8 @@ import {
 import { applyMarkdownEdit, normalizedMarkdown } from './markdown-source'
 import type { ShellProps } from '../shell/desktop'
 import { Action, Label, Tool, Geist, type Glyph } from '../ui/controls'
-import { requestCloseTab, type BufferModel } from './buffers'
+import { requestCloseTab } from '../panes/close'
+import type { BufferModel } from './buffers'
 
 export function Markdown(
   props: ShellProps & {

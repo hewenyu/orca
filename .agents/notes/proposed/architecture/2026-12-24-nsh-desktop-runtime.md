@@ -22,6 +22,8 @@ Use the existing Git service for repository operations. Review the current index
 
 Diff comments and chat drafts live above the reconnecting connection. Keep a comment with its original line text if the file changes. Hand the chosen comments to a chat draft for review before the user sends them.
 
+Use the shared live reader to join the journal, current requests and incremental output. Preserve the operation ID and payload fingerprint if a send loses its reply. Let the journal decide when a rejected message belongs back in the queue. A queued edit acquires a host lease and rechecks the body fingerprint when the tab returns. Require confirmation before relaxing a permission policy. Keep signing in inside the local CLI.
+
 ## Alternatives considered
 
 A second daemon would duplicate the runtime, worktree and PTY ownership rules. Using the mobile pairing protocol for the desktop would require exposing desktop operations to a different caller class. Closing the multiplex on every cancellation would interrupt unrelated terminals. A second layout store in NSH would require bidirectional synchronization for every pane change and introduce a second writer. Saving on every keystroke would change project files without an explicit save and could overwrite a concurrent edit.

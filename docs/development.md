@@ -34,7 +34,7 @@ Install `mobile/` dependencies (`pnpm -C mobile install --frozen-lockfile`) befo
 
 ### NSH desktop integration (Linux)
 
-Use Node 24, Rust, GTK 4, WebKitGTK 6 and NSH 0.6.1. After both frozen installs, build from the repository root and launch the desktop.
+Use Node 24, Rust, GTK 4, WebKitGTK 6 and NSH 0.6.1. After both installs, run from the repository root.
 
 ```sh
 pnpm build:mobile-web && pnpm build:orcad
@@ -42,9 +42,9 @@ nsh check v2/desktop && nsh build v2/desktop
 v2/bin/sunshine
 ```
 
-The TSX client discovers its daemon via `~/.sunshine-v2/orca-runtime.json`, starts it on demand and reconnects automatically. For mobile pairing, start `v2/bin/sunshine-headless-daemon --lan` first. Desktop access stays on IPv4 loopback.
+The desktop starts and reconnects to its daemon on IPv4 loopback via `~/.sunshine-v2/orca-runtime.json`. For mobile pairing, start `v2/bin/sunshine-headless-daemon --lan` first.
 
-Linux checks use Xvfb and isolated profiles. Add `--lan` to `verify-local.mjs` for encrypted pairing. Screenshots go to `out/nsh-linux/`. F10 toggles the GTK menu bar.
+F10 toggles menus. Isolated Xvfb checks save screenshots in `out/nsh-linux/`. Use `verify-local.mjs --lan` for encrypted pairing.
 
 ```sh
 export ORCA_BACKGROUND_LAUNCH=1 PATH="$PWD/v2/bin:$PATH"
@@ -52,6 +52,8 @@ node --import tsx v2/scripts/verify-workbench.mjs
 node --import tsx v2/scripts/verify-local.mjs --gtk
 node --import tsx v2/scripts/verify-reconnect.mjs
 ```
+
+With `claude` and `codex` on `PATH`, add `--chat` to `verify-workbench.mjs` for signed-out chats or `--vault` for Claude history.
 
 ## Dev Profiles and Parallel Instances
 

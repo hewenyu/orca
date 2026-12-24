@@ -7,6 +7,7 @@
     "homeDir": true,
     "statusBar": true,
     "clipboard": true,
+    "picker": true,
     "openUrl": {
       "schemes": ["http", "https"]
     },

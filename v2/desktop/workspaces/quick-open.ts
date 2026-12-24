@@ -67,6 +67,20 @@ export async function quickOpen(
     return symbolChoices(app, source, query)
   }
   const { pathQuery: query, line, column } = parseQuickOpenQueryTarget(input)
+  const paths = await matchingPaths(app, id, query, signal)
+  return paths.map((path) => {
+    const parts = path.split('/')
+    return {
+      title: parts.pop() || path,
+      description: parts.join('/'),
+      icon: path.endsWith('.md') ? 'FileText' : 'FileCode',
+      select: () => app.run(openFile(app, path, line, column))
+    }
+  })
+}
+
+export async function matchingPaths(app: Desktop, id: string, query: string, signal: AbortSignal) {
+  const worktree = `id:${id}`
   const result = query
     ? await app.client.call(
         'files.searchPaths',
@@ -78,15 +92,5 @@ export async function quickOpen(
   const paths = Array.isArray(result)
     ? result
     : records(record(result) ? result.files : undefined).map((f) => f.relativePath)
-  return paths
-    .filter((path): path is string => typeof path === 'string')
-    .map((path) => {
-      const parts = path.split('/')
-      return {
-        title: parts.pop() || path,
-        description: parts.join('/'),
-        icon: path.endsWith('.md') ? 'FileText' : 'FileCode',
-        select: () => app.run(openFile(app, path, line, column))
-      }
-    })
+  return paths.filter((path): path is string => typeof path === 'string')
 }
