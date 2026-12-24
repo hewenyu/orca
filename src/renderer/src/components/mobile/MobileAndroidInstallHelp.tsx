@@ -1,6 +1,7 @@
 import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 type MobileAndroidInstallHelpProps = {
   onOpenGuide: () => void
@@ -8,8 +9,11 @@ type MobileAndroidInstallHelpProps = {
 
 export function MobileAndroidInstallHelp({
   onOpenGuide
-}: MobileAndroidInstallHelpProps): React.JSX.Element {
+}: MobileAndroidInstallHelpProps): React.JSX.Element | null {
   const t = useTranslate()
+  if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    return null
+  }
   return (
     <Button
       type="button"

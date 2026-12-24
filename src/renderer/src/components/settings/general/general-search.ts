@@ -1,5 +1,8 @@
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { PERSONAL_BRAND } from '../../../../../shared/app-lifecycle/identity/personal-brand'
 import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+
+const { orcaCloudAccount, remotePairingAndDispatch, automations } = PERSONAL_PHASE1_SURFACES
 import { getGeneralConfirmationSearchEntries } from './general-confirmations-search'
 import { getGeneralSubPageTitle } from './general-sub-pages'
 import { GENERAL_SETTING_ANCHORS, generalSetting } from './general-setting-anchors'
@@ -160,7 +163,7 @@ export const getGeneralNavigationSearchEntries = createLocalizedCatalog(() => [
 export const getGeneralCliSearchEntries = createLocalizedCatalog(() => [
   {
     title: translate('settings.general.cli.otherTerminals', '{{command}} in other terminals', {
-      command: 'orca'
+      command: PERSONAL_BRAND.cliCommandName
     }),
     description: translate(
       'auto.components.settings.general.search.ca529079bf',
@@ -210,15 +213,15 @@ type GeneralUpdateSearchOptions = {
 export function getGeneralUpdateSearchEntries(
   options: GeneralUpdateSearchOptions = {}
 ): SettingsSearchEntry[] {
-  const includeAutomaticUpdates = options.includeAutomaticUpdates ?? !isWebClientLocation()
-  const includeUpdateDelay = options.includeUpdateDelay ?? true
-  const includeRemoteServerUpdates =
-    PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && options.includeRemoteServerUpdates === true
   return [
-    ...(includeAutomaticUpdates ? [getAutomaticUpdatesSearchEntry()] : []),
+    ...((options.includeAutomaticUpdates ?? !isWebClientLocation())
+      ? [getAutomaticUpdatesSearchEntry()]
+      : []),
     getCheckForUpdatesSearchEntry(),
-    ...(includeUpdateDelay ? [getUpdateDelaySearchEntry()] : []),
-    ...(includeRemoteServerUpdates ? [getRemoteServerUpdatesSearchEntry()] : [])
+    ...((options.includeUpdateDelay ?? true) ? [getUpdateDelaySearchEntry()] : []),
+    ...(remotePairingAndDispatch && options.includeRemoteServerUpdates === true
+      ? [getRemoteServerUpdatesSearchEntry()]
+      : [])
   ]
 }
 
@@ -231,26 +234,26 @@ export function getGeneralPaneSearchEntries(
   options: GeneralPaneSearchOptions = {}
 ): SettingsSearchEntry[] {
   const c = getGeneralConfirmationSearchEntries()
-  const includeDefaultHost =
-    PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
-    !isWebClientLocation() &&
-    options.includeDefaultWorktreeHost !== false
   return [
     ...getGeneralWorkspaceSearchEntries(),
-    ...(includeDefaultHost ? [getDefaultWorktreeHostSearchEntry()] : []),
+    ...(remotePairingAndDispatch &&
+    !isWebClientLocation() &&
+    options.includeDefaultWorktreeHost !== false
+      ? [getDefaultWorktreeHostSearchEntry()]
+      : []),
     ...getGeneralNavigationSearchEntries(),
     c.pinned,
     c.running,
     c.workspace,
-    ...(PERSONAL_PHASE1_SURFACES.automations ? [c.automation] : []),
+    ...(automations ? [c.automation] : []),
     c.chat,
-    ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? [c.artifact] : []),
+    ...(orcaCloudAccount ? [c.artifact] : []),
     ...getGeneralDestinationSearchEntries(),
     ...(options.includeProjectRuntime === false ? [] : getGeneralProjectRuntimeSearchEntries()),
     ...getGeneralEditorSearchEntries(),
     ...getGeneralCliSearchEntries(),
     ...getGeneralUpdateSearchEntries(options),
-    ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? getGeneralSupportSearchEntries() : [])
+    ...(orcaCloudAccount ? getGeneralSupportSearchEntries() : [])
   ]
 }
 
@@ -258,18 +261,9 @@ export const getGeneralWorkspaceSearchEntries = createLocalizedCatalog(() =>
   getGeneralWorkspaceSearchDescriptors().map(({ entry }) => entry)
 )
 
-const getGeneralWorkspaceSearchKeywordsByAnchor = createLocalizedCatalog(
-  () =>
-    new Map(
-      getGeneralWorkspaceSearchDescriptors().map(({ sectionId, entry }) => [
-        sectionId,
-        entry.keywords
-      ])
-    )
-)
-
 export function getGeneralWorkspaceSettingKeywords(sectionId: string): string[] | undefined {
-  return getGeneralWorkspaceSearchKeywordsByAnchor().get(sectionId)
+  return getGeneralWorkspaceSearchDescriptors().find((d) => d.sectionId === sectionId)?.entry
+    .keywords
 }
 
 export const getGeneralDestinationSearchEntries = createLocalizedCatalog(() => [
@@ -296,12 +290,12 @@ export const getGeneralUpdatesTitleSearchEntries = createLocalizedCatalog(() => 
 export const getGeneralUpdatesHeadingSearchEntries = createLocalizedCatalog(() =>
   getGeneralUpdatesTitleSearchEntries().map((entry) => ({
     ...entry,
-    keywords: PERSONAL_PHASE1_SURFACES.orcaCloudAccount
-      ? [
-          ...(entry.keywords ?? []),
-          ...translateSearchKeyword('settings.general.search.keywords.star', 'star')
-        ]
-      : (entry.keywords ?? [])
+    keywords: [
+      ...(entry.keywords ?? []),
+      ...(orcaCloudAccount
+        ? translateSearchKeyword('settings.general.search.keywords.star', 'star')
+        : [])
+    ]
   }))
 )
 
@@ -311,6 +305,6 @@ export function getGeneralUpdatesCardSearchEntries(
   return [
     ...getGeneralUpdatesHeadingSearchEntries(),
     ...getGeneralUpdateSearchEntries(options),
-    ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? getGeneralSupportSearchEntries() : [])
+    ...(orcaCloudAccount ? getGeneralSupportSearchEntries() : [])
   ]
 }

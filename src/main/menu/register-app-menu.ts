@@ -275,7 +275,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
       ...(PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics
         ? [crashReportItem, { type: 'separator' as const }]
         : []),
-      featureTourItem,
+      ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? [featureTourItem] : []),
       setupGuideItem,
       ...(isMac
         ? []

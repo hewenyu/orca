@@ -1,4 +1,5 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export type LandingStarState = 'loading' | 'starred' | 'not-starred' | 'web-fallback' | 'hidden'
 
@@ -7,9 +8,14 @@ export function useLandingOrcaStarState(): [
   LandingStarState,
   Dispatch<SetStateAction<LandingStarState>>
 ] {
-  const [state, setState] = useState<LandingStarState>('loading')
+  const [state, setState] = useState<LandingStarState>(
+    PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? 'loading' : 'hidden'
+  )
 
   useEffect(() => {
+    if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+      return
+    }
     let cancelled = false
     void window.api.gh.checkOrcaStarred().then((result) => {
       if (cancelled) {

@@ -27,12 +27,12 @@ it('offers Connect and no issue link while the host waits on the user', async ()
   expect(onConnectHost).toHaveBeenCalledOnce()
 })
 
-it('keeps the issue link and no Connect for an ordinary error', () => {
+it('omits the GitHub issue link and Connect for an ordinary error', () => {
   render(
     <TooltipProvider>
       <TerminalErrorToast error="Something broke" paneOnClient={false} onDismiss={() => {}} />
     </TooltipProvider>
   )
-  expect(screen.getByText('file an issue')).toBeTruthy()
+  expect(screen.queryByText('file an issue')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull()
 })

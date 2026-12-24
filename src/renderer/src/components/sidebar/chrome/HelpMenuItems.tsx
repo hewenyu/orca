@@ -181,26 +181,24 @@ export function HelpMenuItems({
         <School className="size-3.5" />
         {t('auto.components.sidebar.SidebarSettingsHelpMenu.b7e4d2a19c', 'Onboarding')}
       </DropdownMenuItem>
-      <ExternalMenuItem
-        label={t('auto.components.sidebar.SidebarSettingsHelpMenu.cdc87f897e', 'Docs')}
-        url={DOCS_URL}
-        icon={<BookOpen className="size-3.5" />}
-      />
-      {PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? (
-        <ExternalMenuItem
-          label={t('auto.components.sidebar.SidebarSettingsHelpMenu.5f83d86d92', 'Changelog')}
-          url={CHANGELOG_URL}
-          icon={<ScrollText className="size-3.5" />}
-        />
-      ) : null}
-      {innerSeparator}
-      <ExternalMenuItem
-        label={t('auto.components.sidebar.SidebarSettingsHelpMenu.5687ab246a', 'GitHub')}
-        url={GITHUB_URL}
-        icon={<Github className="size-3.5" />}
-      />
       {PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? (
         <>
+          <ExternalMenuItem
+            label={t('auto.components.sidebar.SidebarSettingsHelpMenu.cdc87f897e', 'Docs')}
+            url={DOCS_URL}
+            icon={<BookOpen className="size-3.5" />}
+          />
+          <ExternalMenuItem
+            label={t('auto.components.sidebar.SidebarSettingsHelpMenu.5f83d86d92', 'Changelog')}
+            url={CHANGELOG_URL}
+            icon={<ScrollText className="size-3.5" />}
+          />
+          {innerSeparator}
+          <ExternalMenuItem
+            label={t('auto.components.sidebar.SidebarSettingsHelpMenu.5687ab246a', 'GitHub')}
+            url={GITHUB_URL}
+            icon={<Github className="size-3.5" />}
+          />
           <DropdownMenuItem onSelect={() => openHelpLink(DISCORD_URL)}>
             <DiscordIcon className="size-3.5" />
             {t('auto.components.sidebar.SidebarSettingsHelpMenu.eb9884e55b', 'Discord')}

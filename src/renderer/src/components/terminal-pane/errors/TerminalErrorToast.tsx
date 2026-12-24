@@ -26,6 +26,7 @@ import { runWithFinally } from '@/lib/run-with-finally'
 import type { PaneOwnerRetryOutcome } from '../pty-transport/pty-transport-types'
 import { withReleasedPaneOwnerCode } from '../../../../../shared/terminal/pty/lifecycle/pane-owner-unasked-daemon'
 import { PERSONAL_BRAND } from '../../../../../shared/app-lifecycle/identity/personal-brand'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 const ORCA_ISSUES_URL = `https://github.com/${PERSONAL_BRAND.releaseRepo}/issues`
 
@@ -75,6 +76,7 @@ export function TerminalErrorToast({
   const showDaemonRestart = !hostState && onRestartDaemon && shouldOfferDaemonRestart(error)
   // Restart cannot recover a session after its owning daemon exits.
   const showIssueLink =
+    PERSONAL_PHASE1_SURFACES.orcaCloudAccount &&
     !hostState &&
     !paneOwnerUnverified &&
     !showDaemonRestart &&

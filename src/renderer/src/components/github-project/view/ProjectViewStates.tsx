@@ -14,6 +14,7 @@ import {
 import type { GitHubProjectViewError } from '../../../../../shared/github/projects/project-result-types'
 import type { VisibleProjectTable } from './project-row-filtering'
 import { PERSONAL_BRAND } from '../../../../../shared/app-lifecycle/identity/personal-brand'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 
 const ORCA_FEATURE_REQUEST_URL = `https://github.com/${PERSONAL_BRAND.releaseRepo}/issues/new`
@@ -74,11 +75,17 @@ function ProjectViewTab({
       title={
         supported
           ? view.name
-          : t(
-              'auto.components.github.project.ProjectViewWrapper.2edf5e7e77',
-              "{{value0}} — Sunshine doesn't support {{value1}} project views yet. File a feature request at {{value2}}.",
-              { value0: view.name, value1: layoutLabel, value2: ORCA_FEATURE_REQUEST_URL }
-            )
+          : PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+            ? t(
+                'auto.components.github.project.ProjectViewWrapper.2edf5e7e77',
+                "{{value0}} — Sunshine doesn't support {{value1}} project views yet. File a feature request at {{value2}}.",
+                { value0: view.name, value1: layoutLabel, value2: ORCA_FEATURE_REQUEST_URL }
+              )
+            : `${view.name} — ${t(
+                'projectViews.unsupported.layoutNotSupported',
+                "Sunshine doesn't support {{layout}} project views yet.",
+                { layout: layoutLabel }
+              )}`
       }
       className={cn(
         'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-md border-x border-t px-3 py-1.5 text-xs',
@@ -106,11 +113,15 @@ function ProjectViewTab({
       <HoverCardTrigger asChild>
         <span
           tabIndex={0}
-          aria-label={t(
-            'auto.components.github.project.ProjectViewWrapper.55de4fb57a',
-            '{{value0}}. {{value1}} File a feature request at {{value2}}.',
-            { value0: view.name, value1: message, value2: ORCA_FEATURE_REQUEST_URL }
-          )}
+          aria-label={
+            PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+              ? t(
+                  'auto.components.github.project.ProjectViewWrapper.55de4fb57a',
+                  '{{value0}}. {{value1}} File a feature request at {{value2}}.',
+                  { value0: view.name, value1: message, value2: ORCA_FEATURE_REQUEST_URL }
+                )
+              : `${view.name}. ${message}`
+          }
           className="inline-flex shrink-0 cursor-not-allowed rounded-t-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           {tab}
@@ -125,18 +136,20 @@ function ProjectViewTab({
               'Switch to a Table, Board, or Roadmap view to work with this project in Sunshine.'
             )}
           </p>
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            onClick={(event) => openAppHttpLink(ORCA_FEATURE_REQUEST_URL, { event })}
-          >
-            {t(
-              'auto.components.github.project.ProjectViewWrapper.4d2a77a119',
-              'File feature request'
-            )}
-            <ExternalLink className="size-3" />
-          </Button>
+          {PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? (
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={(event) => openAppHttpLink(ORCA_FEATURE_REQUEST_URL, { event })}
+            >
+              {t(
+                'auto.components.github.project.ProjectViewWrapper.4d2a77a119',
+                'File feature request'
+              )}
+              <ExternalLink className="size-3" />
+            </Button>
+          ) : null}
         </div>
       </HoverCardContent>
     </HoverCard>

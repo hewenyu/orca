@@ -16,6 +16,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export type EnvBlockedReason = 'do_not_track' | 'orca_disabled' | 'ci'
 export type BlockedReason = { kind: 'env'; reason: EnvBlockedReason }
@@ -110,14 +111,19 @@ export function PrivacyPane({ settings }: PrivacyPaneProps): React.JSX.Element {
             {t(
               'auto.components.settings.PrivacyPane.8bfdd23a88',
               'Send anonymous feature usage and error counts to help improve Sunshine.'
-            )}{' '}
-            <button
-              type="button"
-              className="underline underline-offset-2 hover:text-foreground"
-              onClick={(event) => openAppHttpLink(PRIVACY_URL, { event })}
-            >
-              {t('auto.components.settings.PrivacyPane.77410e0566', 'Privacy policy')}
-            </button>
+            )}
+            {PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics ? (
+              <>
+                {' '}
+                <button
+                  type="button"
+                  className="underline underline-offset-2 hover:text-foreground"
+                  onClick={(event) => openAppHttpLink(PRIVACY_URL, { event })}
+                >
+                  {t('auto.components.settings.PrivacyPane.77410e0566', 'Privacy policy')}
+                </button>
+              </>
+            ) : null}
           </p>
         </div>
         <Switch

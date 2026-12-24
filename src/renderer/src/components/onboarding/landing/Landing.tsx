@@ -27,6 +27,7 @@ import {
 } from './landing-layout'
 import { appStoreActions } from '@/store/actions'
 import { PERSONAL_BRAND } from '../../../../../shared/app-lifecycle/identity/personal-brand'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 // Do not deep-link to /stargazers: GitHub 404s that page for users without repo write access.
 const ORCA_GITHUB_URL = `https://github.com/${PERSONAL_BRAND.releaseRepo}`
@@ -231,7 +232,8 @@ export default function Landing(): React.JSX.Element {
   const moveDownLabel = t('auto.components.Landing.moveDownWorkspace', 'Move down workspace')
   const hasProjects = repos.length > 0
   const hasGitHubProject = useMemo(() => hasGitHubBackedProject(repos), [repos])
-  const showGitHubSupportFooter = repos.length === 0 || hasGitHubProject
+  const showGitHubSupportFooter =
+    PERSONAL_PHASE1_SURFACES.orcaCloudAccount && (repos.length === 0 || hasGitHubProject)
 
   // Probe the active execution host, including remote runtimes.
   const { preflightIssues } = useLandingPreflightRuntime()

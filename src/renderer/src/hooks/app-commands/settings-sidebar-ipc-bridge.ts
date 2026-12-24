@@ -168,6 +168,9 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
 
   unsubs.push(
     window.api.ui.onOpenFeatureTour(() => {
+      if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+        return
+      }
       useAppStore.getState().openModal('feature-wall', { source: 'help_menu' })
     })
   )

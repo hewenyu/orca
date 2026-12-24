@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { PERSONAL_BRAND } from '../../../../shared/app-lifecycle/identity/personal-brand'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 const MACOS_UPDATE_GUIDE_URL = 'https://support.apple.com/en-us/108382'
 const VENTURA_COMPATIBILITY_URL = 'https://support.apple.com/en-us/102861'
@@ -42,6 +43,7 @@ export function MacosUpdateRequirementDialog({
   const checking = support === undefined
   const canUpgrade = support === 'supported'
   const cannotUpgrade = support === 'unsupported'
+  const showPrimaryAction = !cannotUpgrade || PERSONAL_PHASE1_SURFACES.orcaCloudAccount
   const primaryUrl = canUpgrade
     ? MACOS_UPDATE_GUIDE_URL
     : cannotUpgrade
@@ -149,20 +151,22 @@ export function MacosUpdateRequirementDialog({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t('macosUpdateRequirement.dismiss', 'Got it')}
           </Button>
-          <Button
-            ref={primaryButtonRef}
-            disabled={checking}
-            onClick={(event) => onOpenUrl(primaryUrl, event)}
-          >
-            {checking
-              ? t('macosUpdateRequirement.checkingAction', 'Checking your Mac…')
-              : canUpgrade
-                ? t('macosUpdateRequirement.updateAction', 'How to update macOS')
-                : cannotUpgrade
-                  ? t('macosUpdateRequirement.discussionAction', 'Join the discussion')
-                  : t('macosUpdateRequirement.checkAction', 'Check compatibility')}
-            {!checking ? <ArrowUpRight className="size-4" aria-hidden /> : null}
-          </Button>
+          {showPrimaryAction ? (
+            <Button
+              ref={primaryButtonRef}
+              disabled={checking}
+              onClick={(event) => onOpenUrl(primaryUrl, event)}
+            >
+              {checking
+                ? t('macosUpdateRequirement.checkingAction', 'Checking your Mac…')
+                : canUpgrade
+                  ? t('macosUpdateRequirement.updateAction', 'How to update macOS')
+                  : cannotUpgrade
+                    ? t('macosUpdateRequirement.discussionAction', 'Join the discussion')
+                    : t('macosUpdateRequirement.checkAction', 'Check compatibility')}
+              {!checking ? <ArrowUpRight className="size-4" aria-hidden /> : null}
+            </Button>
+          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>

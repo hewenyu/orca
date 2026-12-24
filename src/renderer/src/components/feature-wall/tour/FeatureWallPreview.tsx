@@ -10,6 +10,7 @@ import { track } from '@/diagnostics/telemetry/telemetry'
 import { useTranslate } from '@/i18n/use-translate'
 import { getLocalizedFeatureWallTileTitle } from './feature-wall-tour-localized-copy'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function PreviewMedia(props: {
   posterUrl: string | null
@@ -61,6 +62,9 @@ export function RelatedFeatures(props: {
 }): JSX.Element | null {
   const t = useTranslate()
   const { workflow, source } = props
+  if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    return null
+  }
   const items = workflow.relatedTileIds
     .map((id) => getFeatureWallMediaTile(id))
     .filter((tile): tile is NonNullable<typeof tile> => tile !== null)

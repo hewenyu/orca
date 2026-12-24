@@ -31,7 +31,7 @@ function refusal(source: 'project-override' | 'global-default'): string {
 const NOT_INSTALLED =
   'Ubuntu is not installed in WSL. Choose an installed distro or switch this project to Windows.'
 const FOLLOWS_DEFAULT = 'This project follows the default in Settings > Project Runtime.'
-const SHARE_STEPS = 'reinstall or import it, or remove the project from Orca'
+const SHARE_STEPS = 'reinstall or import it, or remove the project from Sunshine'
 
 it('gives a project override the setting copy, without share steps or an issue link', () => {
   const text = renderToast(refusal('project-override'))
@@ -64,12 +64,12 @@ it('explains the bare code from an older host', () => {
   expect(screen.queryByText('file an issue')).toBeNull()
 })
 
-it('keeps the issue link when another error shares the pane', () => {
+it('omits the GitHub issue link even when another error shares the pane', () => {
   renderToast(`${refusal('project-override')}\nFailed to spawn shell "pwsh.exe": spawn ENOENT`)
-  expect(screen.getByText('file an issue')).toBeTruthy()
+  expect(screen.queryByText('file an issue')).toBeNull()
 })
 
-it('keeps the issue link for an unrelated spawn error', () => {
+it('omits the GitHub issue link for an unrelated spawn error', () => {
   renderToast('Failed to spawn shell "wsl.exe": spawn wsl.exe ENOENT')
-  expect(screen.getByText('file an issue')).toBeTruthy()
+  expect(screen.queryByText('file an issue')).toBeNull()
 })
