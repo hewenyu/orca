@@ -1,3 +1,5 @@
+import { folderWorkspaceKey } from '../../../src/shared/workspace/identity/workspace-scope'
+import type { Project } from '../shell/catalog'
 import { parseGitHubIssueOrPRLink } from '../../../src/shared/github/repositories/links'
 import { parseGitLabIssueOrMRLink } from '../../../src/shared/new-workspace/gitlab-links'
 import { MARINE_CREATURES } from '../../../src/shared/worktree/naming/marine-creatures'
@@ -121,4 +123,51 @@ export function createArgs(
     }
   }
   return { name: value, baseBranch }
+}
+
+export async function createWorkspace(
+  app: Desktop,
+  project: Project,
+  text: string,
+  request: Record<string, unknown>,
+  mutationId: string
+) {
+  const result = project.groupId
+    ? await app.client.call(
+        'folderWorkspace.create',
+        {
+          projectGroupId: project.groupId,
+          name: text,
+          runHooks: request.runHooks,
+          startupAgent: request.startupAgent,
+          createdWithAgent: request.createdWithAgent
+        },
+        180000
+      )
+    : await app.client.call('worktree.create', { ...request, clientMutationId: mutationId }, 180000)
+  const created = record(result)
+    ? project.groupId
+      ? result.folderWorkspace
+      : result.worktree
+    : null
+  if (!record(result) || !record(created) || typeof created.id !== 'string') {
+    throw new Error('Workspace creation was not confirmed.')
+  }
+  const id = project.groupId ? folderWorkspaceKey(created.id) : created.id
+  app.prefs.collapsed.update((ids) => ids.filter((key) => key !== project.id))
+  await app.catalog.refresh((w) => w.id === id)
+  app.floating.set(false)
+  app.show('workspaces')
+  if (typeof result.warning === 'string' && result.warning) {
+    app.toast(result.warning)
+  }
+  if (Array.isArray(result.warnings)) {
+    for (const warning of result.warnings) {
+      if (typeof warning === 'string') {
+        app.toast(warning)
+      } else if (record(warning) && typeof warning.message === 'string') {
+        app.toast(warning.message)
+      }
+    }
+  }
 }

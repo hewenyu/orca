@@ -1,14 +1,23 @@
+import { projectChoices } from '../folders/projects'
 /* oxlint-disable react/jsx-no-undef -- NSH compiles If and Each. */
 import { View, signal, computed, effect, keymap, cleanup, token } from 'nsh'
 import { Button, Input, Switch } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
 import { Geist, Icon, Label, Row, Tool } from '../ui/controls'
 import { Field, Frame, operation } from '../ui/dialog'
-import { record, type Project } from '../shell/catalog'
+import { record, type Project, type Workspace } from '../shell/catalog'
 import type { ShellProps } from '../shell/desktop'
 import { Badge } from './Sidebar'
 import { installedAgents, agentNames, type Agent } from './agents'
-import { randomName, sources, createArgs, shortRef, references, type Source } from './create-source'
+import {
+  createWorkspace,
+  randomName,
+  sources,
+  createArgs,
+  shortRef,
+  references,
+  type Source
+} from './create-source'
 
 const selection = {
   height: 36,
@@ -19,7 +28,7 @@ const selection = {
   paddingHorizontal: 10,
   gap: 8
 } as const
-export function CreateWorkspace(props: ShellProps & { project: Project }) {
+export function CreateWorkspace(props: ShellProps & { project: Project; parent?: Workspace }) {
   const { app } = props
   const project = signal(props.project)
   const git = computed(() => project().kind === 'git')
@@ -49,7 +58,7 @@ export function CreateWorkspace(props: ShellProps & { project: Project }) {
     defaultRef.set('')
     manual.set(false)
     app.run(
-      installedAgents(app, id).then((list) => {
+      installedAgents(app, project().groupId ? undefined : id).then((list) => {
         if (!controller.signal.aborted) {
           agents.set(list)
         }
@@ -89,6 +98,9 @@ export function CreateWorkspace(props: ShellProps & { project: Project }) {
         ...(chosen.kind === 'git'
           ? createArgs(mode, text, base(), bases, candidate)
           : { name: text, displayName: text }),
+        ...(props.parent
+          ? { parentWorktree: `id:${props.parent.id}`, matchFolderWorkspaces: true }
+          : {}),
         runHooks: hooks(),
         comment: comment().trim() || undefined,
         startupAgent: agent(),
@@ -99,30 +111,9 @@ export function CreateWorkspace(props: ShellProps & { project: Project }) {
         previous = signature
         mutationId = crypto.randomUUID()
       }
-      const result = await app.client.call(
-        'worktree.create',
-        { ...request, clientMutationId: mutationId },
-        180000
-      )
-      if (!record(result) || !record(result.worktree) || typeof result.worktree.id !== 'string') {
-        throw new Error('Workspace creation was not confirmed.')
-      }
-      const id = result.worktree.id
-      app.prefs.collapsed.update((ids) => ids.filter((key) => key !== chosen.id))
-      await app.catalog.refresh((w) => w.id === id)
-      app.floating.set(false)
-      app.show('workspaces')
+      await createWorkspace(app, chosen, text, request, mutationId)
       if (more()) {
-        app.open({ kind: 'tree', project: chosen })
-      }
-      if (Array.isArray(result.warnings)) {
-        for (const warning of result.warnings) {
-          if (typeof warning === 'string') {
-            app.toast(warning)
-          } else if (record(warning) && typeof warning.message === 'string') {
-            app.toast(warning.message)
-          }
-        }
+        app.open({ kind: 'tree', project: chosen, parent: props.parent })
       }
     })
   }
@@ -130,7 +121,7 @@ export function CreateWorkspace(props: ShellProps & { project: Project }) {
   function chooseProject() {
     app.run(
       Menu.popup(
-        app.catalog.projects().map((p) => ({
+        projectChoices(app.catalog.projects(), props.parent?.repoId).map((p) => ({
           label: p.displayName,
           checked: p.id === project().id,
           onSelect: () => project.set(p)
@@ -195,6 +186,11 @@ export function CreateWorkspace(props: ShellProps & { project: Project }) {
   })
   return (
     <Frame app={app} title={git() ? 'Create worktree' : 'Create workspace'} error={op.error()}>
+      <If when={props.parent}>
+        <Label ink="muted-foreground" size={12}>
+          Attach to {props.parent?.displayName}
+        </Label>
+      </If>
       <View style={{ gap: 4, marginTop: 5 }}>
         <View class="flex-row items-center">
           <Label grow ink="muted-foreground" size={12} weight={500}>
@@ -351,7 +347,9 @@ export function CreateWorkspace(props: ShellProps & { project: Project }) {
         <Icon name={advanced() ? 'ChevronUp' : 'ChevronDown'} size={13} />
       </Button>
       <If when={advanced()}>
-        <Field label="Comment" value={comment} testID="comment" />
+        <If when={!project().groupId}>
+          <Field label="Comment" value={comment} testID="comment" />
+        </If>
         <Row
           label="Run project setup hooks"
           icon={hooks() ? 'SquareCheck' : 'Square'}

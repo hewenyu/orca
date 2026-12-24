@@ -1,3 +1,4 @@
+import { editWorkspace } from '../folders/catalog'
 import { cleanup, computed, signal, effect } from 'nsh'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../src/shared/workspace/identity/floating-workspace-id'
 import type { RuntimeRpcClient } from '../runtime'
@@ -32,7 +33,8 @@ export type Surface =
     }
   | ({ kind: 'review' } & NewReview)
   | { kind: 'commands'; target: Target }
-  | { kind: 'tree'; project: Project }
+  | { kind: 'tree'; project: Project; parent?: Workspace }
+  | { kind: 'group'; path: string }
   | { kind: 'rename'; tree: Workspace }
   | { kind: 'omnibox'; group: string; point?: { x: number; y: number } }
   | {
@@ -205,7 +207,7 @@ export function createDesktop(
   }
   const ports = createPorts(client, catalog.activeId)
   async function editTree(tree: Workspace, patch: Record<string, unknown>) {
-    await client.call('worktree.set', { worktree: `id:${tree.id}`, ...patch })
+    await editWorkspace(client, tree, patch)
     await catalog.refresh()
   }
   run(catalog.refresh())

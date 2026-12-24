@@ -2,48 +2,18 @@ import { cleanup, keymap, effect, platform, signal } from 'nsh'
 import { Menu, type MenuItem } from 'nsh/desktop'
 import { requestCloseTab } from '../editor/buffers'
 import type { Desktop } from './desktop'
-import type { Panel, RailItem } from './preferences'
+import { railItems, railNames } from './rail-menu'
+export { railItems, railNames, railMenu } from './rail-menu'
+import type { Panel } from './preferences'
 
 export function switchPanel(app: Desktop, item: Panel) {
   app.prefs.right.set(true)
   app.prefs.panel.set(item)
 }
 export function newWorkspace(app: Desktop) {
-  const project = app.catalog.project() ?? app.catalog.projects()[0]
+  const project = app.catalog.project() ?? app.catalog.projects().find((p) => p.path)
   app.open(project ? { kind: 'tree', project } : { kind: 'add' })
 }
-export const railNames: Record<RailItem, string> = {
-  workspaces: 'Workspaces',
-  activity: 'Activity',
-  skills: 'Skills',
-  mobile: 'Mobile',
-  settings: 'Settings'
-}
-export const railItems: RailItem[] = ['workspaces', 'activity', 'skills', 'mobile', 'settings']
-
-export function railMenu(app: Desktop): MenuItem[] {
-  const prefs = app.prefs
-  return [
-    ...railItems.map((item) => ({ label: railNames[item], onSelect: () => app.show(item) })),
-    { type: 'separator' },
-    {
-      label: 'Customize rail',
-      submenu: railItems.map((item) => ({
-        label: railNames[item],
-        checked: prefs.pins().includes(item),
-        onSelect: () =>
-          prefs.pins.update((ids) =>
-            ids.includes(item) ? ids.filter((id) => id !== item) : [...ids, item]
-          )
-      }))
-    },
-    {
-      label: prefs.rail() ? 'Hide rail' : 'Keep rail open',
-      onSelect: () => prefs.rail.update((v) => !v)
-    }
-  ]
-}
-
 export function applicationMenu(app: Desktop): MenuItem[] {
   const { dock, prefs } = app
   const open = app.open
@@ -110,8 +80,18 @@ export function applicationMenu(app: Desktop): MenuItem[] {
         {
           label: 'Source Control',
           shortcut: 'mod+shift+g',
-          disabled: !app.git(),
+          disabled: !app.git() && !app.catalog.folder(),
           onSelect: () => switchPanel(app, 'source')
+        },
+        {
+          label: 'Checks',
+          disabled: !app.git() && !app.catalog.folder(),
+          onSelect: () => switchPanel(app, 'checks')
+        },
+        {
+          label: 'Folder Worktrees',
+          disabled: !app.catalog.folder(),
+          onSelect: () => switchPanel(app, 'folders')
         },
         { label: 'App rail', checked: prefs.rail(), onSelect: () => prefs.rail.update((v) => !v) },
         { type: 'separator' },

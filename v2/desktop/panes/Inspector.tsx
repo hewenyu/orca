@@ -4,11 +4,12 @@ import { Menu } from 'nsh/desktop'
 import type { Panel } from '../shell/preferences'
 import type { ShellProps } from '../shell/desktop'
 import { switchPanel } from '../shell/menus'
-import { Label, Row, Tool, type Glyph } from '../ui/controls'
+import { Label, Tool, type Glyph } from '../ui/controls'
 import { RightTitle } from '../shell/Rail'
 import { Ports } from '../inspector/Ports'
 import { Checks } from '../review/Checks'
 import { Source } from '../git/Source'
+import { FolderPanel } from '../folders/FolderPanel'
 import { Files } from '../explorer/Files'
 
 const names: Record<Panel, string> = {
@@ -26,18 +27,25 @@ const icons: Record<Panel, Glyph> = {
   source: 'GitBranch',
   checks: 'ListChecks',
   vault: 'History',
-  folders: 'FolderGit2',
+  folders: 'Workflow',
   ports: 'Plug'
 }
 export function Inspector(props: ShellProps) {
   const app = props.app
   const list = computed<Panel[]>(() =>
-    app.git() ? ['files', 'agents', 'source', 'checks'] : ['files', 'agents']
+    app.catalog.folder()
+      ? ['files', 'agents', 'folders', 'checks', 'source']
+      : app.git()
+        ? ['files', 'agents', 'source', 'checks']
+        : ['files', 'agents']
   )
   const current = computed(() =>
-    !app.git() && ['source', 'checks'].includes(app.prefs.panel()) ? 'files' : app.prefs.panel()
+    (!app.git() && !app.catalog.folder() && ['source', 'checks'].includes(app.prefs.panel())) ||
+    (!app.catalog.folder() && app.prefs.panel() === 'folders')
+      ? 'files'
+      : app.prefs.panel()
   )
-  const others: Panel[] = ['vault', 'folders', 'ports']
+  const others: Panel[] = ['vault', 'ports']
   return (
     <View class="flex-1 bg-panel" testID="inspector">
       <View class="bg-chrome">
@@ -84,16 +92,19 @@ export function Inspector(props: ShellProps) {
           />
         </If>
       </View>
-      <If when={current() === 'source'}>
+      <If when={app.catalog.folder() && ['folders', 'checks', 'source'].includes(current())}>
+        <FolderPanel app={app} />
+      </If>
+      <If when={app.git() && current() === 'source'}>
         <Source app={app} />
       </If>
       <If when={current() === 'ports'}>
         <Ports app={app} />
       </If>
-      <If when={current() === 'checks'}>
+      <If when={app.git() && current() === 'checks'}>
         <Checks app={app} />
       </If>
-      <If when={current() !== 'source' && current() !== 'ports' && current() !== 'checks'}>
+      <If when={['files', 'agents', 'vault'].includes(current())}>
         <If
           when={current() === 'files'}
           else={
@@ -108,17 +119,6 @@ export function Inspector(props: ShellProps) {
                 <Each of={app.sessions()}>
                   {(value) => (
                     <Label>{String(value().agentType ?? value().state ?? 'Agent')}</Label>
-                  )}
-                </Each>
-              </If>
-              <If when={current() === 'folders'}>
-                <Each of={app.catalog.worktrees()} key={(w) => w.id}>
-                  {(tree) => (
-                    <Row
-                      label={tree().displayName}
-                      icon="Folder"
-                      onPress={() => app.select(tree().id)}
-                    />
                   )}
                 </Each>
               </If>

@@ -1,3 +1,10 @@
+import {
+  workspaceKeyOfRow,
+  folderIdOfSelector
+} from '../../../src/shared/workspace/identity/workspace-scope'
+import { attachedTrees, folderCatalog } from '../folders/catalog'
+import { record } from './records'
+export { record, records } from './records'
 import { signal, batch, computed, cleanup } from 'nsh'
 import type { RuntimeRpcClient } from '../runtime'
 
@@ -6,6 +13,8 @@ export type Project = {
   displayName: string
   path: string
   kind: 'git' | 'folder'
+  groupId?: string
+  projectGroupId?: string
   repoIcon?: { name?: string }
   addedAt?: number
   badgeColor?: string
@@ -16,6 +25,8 @@ export type Workspace = {
   path: string
   displayName: string
   branch: string
+  hostId?: string
+  instanceId?: string
   linkedPR?: number | null
   linkedGitLabMR?: number | null
   linkedBitbucketPR?: number | null
@@ -31,12 +42,6 @@ export type Workspace = {
   lastActivityAt: number
   comment: string
   workspaceStatus?: string
-}
-export function record(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-export function records(value: unknown): Record<string, unknown>[] {
-  return Array.isArray(value) ? value.filter(record) : []
 }
 function isProject(item: unknown): item is Project {
   return (
@@ -85,10 +90,13 @@ export function label(item: Workspace) {
 export function createCatalog(client: RuntimeRpcClient, fail: (error: unknown) => void) {
   const projects = signal<Project[]>([])
   const worktrees = signal<Workspace[]>([])
+  const lineage = signal<Record<string, unknown>>({})
   const ready = signal(false)
   const activeId = signal('')
   const active = computed(() => worktrees().find((w) => w.id === activeId()))
   const project = computed(() => projects().find((p) => p.id === active()?.repoId))
+  const folder = computed(() => !!folderIdOfSelector(activeId()))
+  const attached = computed(() => attachedTrees(active(), worktrees(), lineage()))
   const history = signal<string[]>([])
   const position = signal(-1)
   const visited = signal<Record<string, number>>({})
@@ -138,7 +146,7 @@ export function createCatalog(client: RuntimeRpcClient, fail: (error: unknown) =
               fields: {
                 activeRepoId: current.repoId,
                 activeWorktreeId: id,
-                activeWorkspaceKey: `worktree:${id}`,
+                activeWorkspaceKey: workspaceKeyOfRow(id),
                 activeWorkspaceExecutionHostId: 'local'
               },
               entries: { lastVisitedAtByWorktreeId: { set: { [id]: stamp }, remove: [] } }
@@ -176,10 +184,11 @@ export function createCatalog(client: RuntimeRpcClient, fail: (error: unknown) =
   }
   async function fetchCatalog(): Promise<void> {
     dirty = false
-    const [repos, trees, session] = await Promise.all([
+    const [repos, trees, session, folders] = await Promise.all([
       client.call('repo.list'),
       client.call('worktree.list'),
-      ready() ? undefined : client.call('session.get')
+      ready() ? undefined : client.call('session.get'),
+      folderCatalog(client)
     ])
     if (dead) {
       return
@@ -197,10 +206,17 @@ export function createCatalog(client: RuntimeRpcClient, fail: (error: unknown) =
     }
     const nextProjects: Project[] = repos.repos.filter(isProject)
     const nextTrees: Workspace[] = trees.worktrees.filter(isWorkspace)
+    nextProjects.push(...folders.projects)
+    nextTrees.push(...folders.trees.filter(isWorkspace))
     const visible = nextTrees.filter(
       (w) => !w.isArchived && nextProjects.some((p) => p.id === w.repoId)
     )
-    const previous = record(session) ? session.activeWorktreeId : activeId()
+    const previous = record(session)
+      ? typeof session.activeWorkspaceKey === 'string' &&
+        folderIdOfSelector(session.activeWorkspaceKey)
+        ? session.activeWorkspaceKey
+        : session.activeWorktreeId
+      : activeId()
     const prefer = preferred
     preferred = undefined
     const next =
@@ -215,6 +231,7 @@ export function createCatalog(client: RuntimeRpcClient, fail: (error: unknown) =
           )
         )
       }
+      lineage.set(folders.lineage)
       projects.set(nextProjects)
       worktrees.set(nextTrees)
       if (!next) {
@@ -263,6 +280,8 @@ export function createCatalog(client: RuntimeRpcClient, fail: (error: unknown) =
     worktrees,
     active,
     activeId,
+    folder,
+    attached,
     project,
     ready,
     select,

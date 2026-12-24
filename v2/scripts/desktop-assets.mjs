@@ -8,7 +8,8 @@ import { icons } from 'lucide-react'
 const ui = new URL('../desktop/ui/', import.meta.url)
 const assets = new URL('../../src/renderer/src/assets/', import.meta.url)
 await copyFile(new URL('fonts/Geist-Variable.woff2', assets), new URL('Geist-Variable.woff2', ui))
-const names = `Activity Archive ArrowDown ArrowLeft ArrowRight ArrowUp Bell BookOpen Box Braces Bug
+const names =
+  `Activity Archive ArrowUpRight ArrowDown ArrowLeft ArrowRight ArrowUp Bell BookOpen Box Braces Bug
  Check CheckCheck ChevronDown ChevronLeft ChevronRight ChevronUp Circle CircleCheck CircleDashed
  CaseSensitive Funnel ListFilter Regex WholeWord CirclePlus CircleX Clipboard Clock Cloud Coffee Columns2 Command Copy Crosshair Ellipsis EllipsisVertical
  Eye EyeOff File FileCode FileDiff FilePlus FileText Files Folder FolderGit2 FolderOpen FolderPlus
@@ -19,9 +20,9 @@ const names = `Activity Archive ArrowDown ArrowLeft ArrowRight ArrowUp Bell Book
  SlidersHorizontal Smartphone Sparkles Square SquareCheck SquareTerminal Star Sun Terminal Trash2
  Save Replace ReplaceAll FilePenLine Table List ListOrdered Bold Code FileImage Italic Strikethrough Link
  Quote Undo2 Redo2 ListTree Image Heading1 Heading2 Heading3 Pilcrow ListTodo ArrowDownToLine GitMerge
- TriangleAlert User Users Wifi X Zap`
-  .trim()
-  .split(/\s+/)
+ TriangleAlert User Users Wifi Workflow X Zap`
+    .trim()
+    .split(/\s+/)
 const byName = new Map(Object.entries(icons))
 const glyphs = Object.fromEntries(
   names.map((name) => {

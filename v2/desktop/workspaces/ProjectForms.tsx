@@ -129,6 +129,7 @@ export function BrowseProject(props: ShellProps) {
           {(entry) => (
             <Row
               icon={entry().git ? 'FolderGit2' : 'Folder'}
+              testID={`browse-${entry().name}`}
               label={entry().name}
               shortcut={entry().git ? 'Git' : '›'}
               onPress={() => void browse(`${current().replace(/\/$/, '')}/${entry().name}`)}
@@ -142,9 +143,20 @@ export function BrowseProject(props: ShellProps) {
         submit={submit}
         disabled={!path().trim()}
       >
-        <Label ink="muted-foreground" size={12}>
-          {folder() ? 'Folder workspace' : 'Git repository'}
-        </Label>
+        <If
+          when={folder() && path() === current()}
+          else={
+            <Label ink="muted-foreground" size={12}>
+              {folder() ? 'Folder' : 'Git repository'}
+            </Label>
+          }
+        >
+          <Action
+            testID="group-folder"
+            label="Group repositories…"
+            onPress={() => app.open({ kind: 'group', path: current() })}
+          />
+        </If>
       </Footer>
     </Frame>
   )

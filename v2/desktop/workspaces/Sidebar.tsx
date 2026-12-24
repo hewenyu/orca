@@ -1,104 +1,14 @@
 /* oxlint-disable react/jsx-no-undef -- If and Each are provided by NSH. */
 import { Scroll, Text, View, computed, keymap, signal, token } from 'nsh'
 import { DEFAULT_WORKSPACE_STATUSES } from '../../../src/shared/workspace/status/workspace-status-defaults'
-import { Menu, type MenuItem } from 'nsh/desktop'
+import { projectMenu, treeMenu, sidebarMenu } from './project-menus'
+import { Menu } from 'nsh/desktop'
 import { Button } from 'nsh/base'
 import { Geist, Icon, Label, Row, Tool } from '../ui/controls'
 import { age, label, type Project, type Workspace } from '../shell/catalog'
 import type { Desktop, ShellProps } from '../shell/desktop'
+import { sidebarProjects } from '../folders/projects'
 import { newWorkspace } from '../shell/menus'
-
-function treeMenu(app: Desktop, tree: Workspace): MenuItem[] {
-  const edit = (patch: Record<string, unknown>) => app.run(app.editTree(tree, patch))
-  return [
-    { label: 'Open workspace', onSelect: () => app.select(tree.id) },
-    { label: 'Rename…', onSelect: () => app.open({ kind: 'rename', tree }) },
-    {
-      label: tree.isPinned ? 'Unpin workspace' : 'Pin workspace',
-      onSelect: () => edit({ isPinned: !tree.isPinned })
-    },
-    {
-      label: tree.isUnread ? 'Mark as read' : 'Mark as unread',
-      onSelect: () => edit({ isUnread: !tree.isUnread, acknowledgeAttention: !!tree.isUnread })
-    },
-    {
-      label: 'Set status',
-      submenu: DEFAULT_WORKSPACE_STATUSES.map((status) => ({
-        label: status.label,
-        checked: tree.workspaceStatus === status.id,
-        onSelect: () => edit({ workspaceStatus: status.id })
-      }))
-    },
-    { type: 'separator' },
-    {
-      label: 'Show in file manager',
-      onSelect: () => app.run(app.client.call('shell.openInFileManager', { path: tree.path }))
-    },
-    {
-      label: 'Open in external editor',
-      onSelect: () => app.run(app.client.call('shell.openInExternalEditor', { path: tree.path }))
-    }
-  ]
-}
-function projectMenu(app: Desktop, project: Project): MenuItem[] {
-  return [
-    {
-      label: project.kind === 'git' ? 'New worktree…' : 'New workspace…',
-      onSelect: () => app.open({ kind: 'tree', project })
-    },
-    {
-      label: 'Show in file manager',
-      onSelect: () => app.run(app.client.call('shell.openInFileManager', { path: project.path }))
-    },
-    { label: 'Refresh', onSelect: () => app.run(app.catalog.refresh()) },
-    { type: 'separator' },
-    {
-      label: 'Remove from sidebar…',
-      onSelect: () =>
-        app.open({
-          kind: 'confirm',
-          title: 'Remove project?',
-          description: `Remove ${project.displayName} and its workspaces from Sunshine? The project folder stays on disk.`,
-          action: 'Remove',
-          async run() {
-            await app.client.call('repo.rm', { repo: `id:${project.id}` })
-            await app.catalog.refresh()
-          }
-        })
-    }
-  ]
-}
-function sidebarMenu(app: Desktop): MenuItem[] {
-  const { prefs, catalog } = app
-  return [
-    {
-      label: 'Group by project',
-      checked: prefs.order() === 'project',
-      onSelect: () => prefs.order.set('project')
-    },
-    {
-      label: 'Group by status',
-      checked: prefs.order() === 'status',
-      onSelect: () => prefs.order.set('status')
-    },
-    {
-      label: 'All workspaces',
-      checked: prefs.order() === 'flat',
-      onSelect: () => prefs.order.set('flat')
-    },
-    { type: 'separator' },
-    {
-      label: 'Collapse all projects',
-      onSelect: () => prefs.collapsed.set(catalog.projects().map((p) => p.id))
-    },
-    { label: 'Expand all projects', onSelect: () => prefs.collapsed.set([]) },
-    {
-      label: 'Onboarding checklist',
-      checked: prefs.onboarding(),
-      onSelect: () => prefs.onboarding.update((v) => !v)
-    }
-  ]
-}
 
 export function Badge(props: { project: Project }) {
   return (
@@ -187,7 +97,7 @@ function WorkspaceRow(props: ShellProps & { tree: Workspace }) {
     </Button>
   )
 }
-type Bucket = { id: string; title: string; project?: Project; items: Workspace[] }
+type Bucket = { id: string; depth?: number; title: string; project?: Project; items: Workspace[] }
 function buckets(app: Desktop): Bucket[] {
   const trees = app.catalog
     .worktrees()
@@ -206,12 +116,15 @@ function buckets(app: Desktop): Bucket[] {
       items: trees.filter((t) => (t.workspaceStatus || 'Unassigned') === id)
     }))
   }
-  return app.catalog.projects().map((project) => ({
-    id: project.id,
-    project,
-    title: project.displayName,
-    items: trees.filter((w) => w.repoId === project.id)
-  }))
+  return sidebarProjects(app.catalog.projects(), app.prefs.collapsed()).map(
+    ({ project, depth }) => ({
+      depth,
+      id: project.id,
+      project,
+      title: project.displayName,
+      items: trees.filter((w) => w.repoId === project.id)
+    })
+  )
 }
 function ProjectGroup(props: ShellProps & { bucket: Bucket }) {
   const { app } = props
@@ -227,7 +140,10 @@ function ProjectGroup(props: ShellProps & { bucket: Bucket }) {
     }
   }
   return (
-    <View style={{ marginBottom: 8 }}>
+    <View
+      testID={`project-${props.bucket.title}`}
+      style={{ marginBottom: 8, paddingLeft: Math.min(4, props.bucket.depth ?? 0) * 12 }}
+    >
       <If when={props.bucket.title}>
         <View
           class="flex-row items-center"
@@ -256,11 +172,13 @@ function ProjectGroup(props: ShellProps & { bucket: Bucket }) {
             {(project) => (
               <View class="flex-row">
                 <Tool name="Ellipsis" label="Project actions" onPress={() => menu()} />
-                <Tool
-                  name="Plus"
-                  label="Create workspace"
-                  onPress={() => app.open({ kind: 'tree', project: project() })}
-                />
+                <If when={project().path}>
+                  <Tool
+                    name="Plus"
+                    label="Create workspace"
+                    onPress={() => app.open({ kind: 'tree', project: project() })}
+                  />
+                </If>
               </View>
             )}
           </If>
@@ -270,7 +188,13 @@ function ProjectGroup(props: ShellProps & { bucket: Bucket }) {
         <Each of={props.bucket.items} key={(tree) => tree.id}>
           {(tree) => <WorkspaceRow app={app} tree={tree()} />}
         </Each>
-        <If when={!props.bucket.items.length ? props.bucket.project : undefined}>
+        <If
+          when={
+            !props.bucket.items.length && props.bucket.project?.path
+              ? props.bucket.project
+              : undefined
+          }
+        >
           {(project) => (
             <Row
               label="New workspace"

@@ -1,3 +1,4 @@
+import { GroupForm } from '../folders/GroupForm'
 /* oxlint-disable react/jsx-no-undef -- NSH supplies Each. */
 import { View, computed } from 'nsh'
 import type { ShellProps, Surface } from './desktop'
@@ -39,8 +40,10 @@ function Body(props: ShellProps & { value: Surface }) {
     case 'clone':
     case 'create':
       return <CreateProject app={app} clone={value.kind === 'clone'} />
+    case 'group':
+      return <GroupForm app={app} path={value.path} />
     case 'tree':
-      return <CreateWorkspace app={app} project={value.project} />
+      return <CreateWorkspace app={app} project={value.project} parent={value.parent} />
     case 'title':
     case 'rename':
       return <EditName app={app} value={value} />

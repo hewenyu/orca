@@ -11,7 +11,7 @@ import { canCreate, create, type Target, type Eligibility } from './service'
 
 export type NewReview = { target: Target; eligibility: Eligibility; refresh: () => void }
 
-const blocks: Record<NonNullable<Eligibility['blockedReason']>, [string, string]> = {
+export const blocks: Record<NonNullable<Eligibility['blockedReason']>, [string, string]> = {
   dirty: ['Uncommitted changes', 'Commit your changes before creating a pull request.'],
   detached_head: ['No branch checked out', 'Switch to a local branch to continue.'],
   default_branch: ['On the default branch', 'Create a branch to open a pull request.'],

@@ -7,6 +7,7 @@ import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { temporaryRuntime } from './live-daemon.mjs'
 import { serveWorkspacePage } from './live-ports.mjs'
+import { folderFixture } from './live-folders.mjs'
 import { sourceFixture } from './live-source.mjs'
 import { connectDesktop } from './live-session.mjs'
 
@@ -42,6 +43,9 @@ async function fixture(home, client, file) {
   git('branch', 'maintenance')
   const source = await sourceFixture(home, file, git)
   await client.call('repo.add', { path })
+  if (file.endsWith('/folders.test.tsx')) {
+    return folderFixture(home, client, git)
+  }
   return source
 }
 
@@ -139,6 +143,7 @@ await verify('v2/tests/console.test.tsx', true)
 await verify('v2/tests/ports.test.tsx', true)
 await verify('v2/tests/checks.test.tsx')
 await verify('v2/tests/projects.test.tsx', true)
+await verify('v2/tests/folders.test.tsx', true)
 await verify('v2/tests/documents.test.tsx', true)
 await verify('v2/tests/explorer.test.tsx', true)
 await verify('v2/tests/source.test.tsx', true)
