@@ -30,6 +30,13 @@ export function setSessionSearchService(next: SessionSearchService | null): void
   service = next
 }
 
+export async function clearSessionSearchIndex(signal?: AbortSignal): Promise<void> {
+  if (!service?.clear) {
+    throw new Error('Local search index unavailable')
+  }
+  await service.clear(signal)
+}
+
 export async function searchSessionService(
   raw: unknown,
   transport: SessionSearchTransport,

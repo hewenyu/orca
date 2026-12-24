@@ -7,6 +7,13 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import WebSocket from 'ws'
+import { existsSync } from 'node:fs'
+import {
+  getDaemonPidPath,
+  getDaemonSocketPath,
+  getDaemonTokenPath
+} from '../../src/main/daemon/launch/daemon-spawner.ts'
+import { DaemonClient } from '../../src/main/daemon/transport/client/daemon-client.ts'
 import { RuntimeRpcClient } from '../desktop/runtime.ts'
 import { terminalMultiplex } from '../desktop/terminal.ts'
 import { TerminalStreamOpcode as Op } from '../../src/shared/terminal/stream/terminal-stream-protocol.ts'
@@ -122,6 +129,27 @@ async function run() {
   const bindings = await client.call('keybindings.ensureFile')
   assert.equal((await client.call('keybindings.reload')).path, bindings.path)
   await client.call('session.get')
+  assert.ok(Array.isArray(await client.call('session.listHostIds')))
+  assert.equal((await client.call('session.flush')).ok, true)
+  assert.equal(await client.call('aiVault.getScanProgress', { scanKey: randomUUID() }), null)
+  assert.deepEqual(
+    await client.call('aiVault.listSubagentSessions', {
+      agent: 'claude',
+      parentFilePath: join(home, 'missing.jsonl')
+    }),
+    { sessions: [], issues: [] }
+  )
+  assert.equal(
+    (
+      await client.call('aiVault.getFirstUserPrompt', {
+        agent: 'claude',
+        filePath: join(home, 'missing.jsonl')
+      })
+    ).prompt,
+    null
+  )
+  assert.equal((await client.call('aiVault.clearSearchIndex')).ok, true)
+  console.log('PASS AI Vault scan state, transcript lookup and isolated search index cleanup')
   await assert.rejects(
     client.call('shell.openInExternalEditor', { path: home, ownerHostId: 'other' })
   )
@@ -232,5 +260,25 @@ try {
   client?.close()
   daemon.kill('SIGTERM')
   await exit
+  // orcad normally leaves the persistent terminal host alive across restarts.
+  const dir = join(profile, 'daemon')
+  const pidPath = getDaemonPidPath(dir)
+  if (existsSync(pidPath)) {
+    const pty = new DaemonClient({
+      socketPath: getDaemonSocketPath(dir),
+      tokenPath: getDaemonTokenPath(dir)
+    })
+    try {
+      await pty.ensureConnectedWithin(5000)
+      await pty.request('shutdown', { killSessions: true }, 5000)
+    } finally {
+      pty.disconnect()
+    }
+    for (let i = 0; i < 100 && existsSync(pidPath); i++) {
+      await delay(50)
+    }
+    assert(!existsSync(pidPath), 'Temporary PTY host still running')
+    console.log('PASS temporary PTY host shutdown')
+  }
   await rm(home, { force: true, recursive: true, maxRetries: 3 })
 }

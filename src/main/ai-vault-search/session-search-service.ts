@@ -18,6 +18,7 @@ export type SessionSearchService = {
     hostScope?: SessionSearchHostScope
   ): Promise<AiVaultSearchResponse>
   status(): Promise<AiVaultSearchStatus>
+  clear?(signal?: AbortSignal): Promise<void>
   reconcile(): Promise<void>
 }
 

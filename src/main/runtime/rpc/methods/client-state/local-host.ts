@@ -1,3 +1,4 @@
+import { DESKTOP_SESSION_METHODS } from './desktop-session'
 import { runProcess } from '@orca/process-host'
 import { homedir } from 'node:os'
 import { dirname } from 'node:path'
@@ -28,7 +29,6 @@ import { testLocalNetworkConnection } from '../../../../ipc/developer-permission
 import { registerLocalhostLabel } from '../../../../ipc/ports/register-localhost-label'
 import { resolveOwnedPathTarget } from '../../../../ipc/shell/shell-owned-path-target'
 import { KeybindingService } from '../../../../keybindings/keybinding-service'
-import { savedWorkspaceRoutingCatalog } from '../../../../persistence/profile-save-domains'
 import {
   defineMethod,
   defineStreamingMethod,
@@ -252,31 +252,5 @@ export const LOCAL_HOST_METHODS = [
       await listen(ctx, () => observe(update))
     }
   }),
-  defineMethod({
-    name: 'session.get',
-    ...read,
-    params: null,
-    handler: (_, ctx) => desktop(ctx).getWorkspaceSessionForHost('local')
-  }),
-  defineStreamingMethod({
-    name: 'catalog.subscribe',
-    ...read,
-    params: null,
-    handler: async (_, ctx, emit) => {
-      const store = desktop(ctx).requireStore()
-      const subscribe = store.onStateWritten?.bind(store)
-      if (!subscribe) {
-        throw new Error('Catalog unavailable')
-      }
-      const update = () => emit({ type: 'changed' })
-      emit({ type: 'ready' })
-      await listen(ctx, () =>
-        subscribe((domains, options) => {
-          if (savedWorkspaceRoutingCatalog(domains, options)) {
-            update()
-          }
-        })
-      )
-    }
-  })
+  ...DESKTOP_SESSION_METHODS
 ]
