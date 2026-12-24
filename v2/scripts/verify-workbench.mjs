@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { temporaryRuntime } from './live-daemon.mjs'
+import { serveWorkspacePage } from './live-ports.mjs'
 import { sourceFixture } from './live-source.mjs'
 import { connectDesktop } from './live-session.mjs'
 
@@ -49,11 +50,15 @@ async function verify(file, withProject = false) {
   const { home } = host
   let client
   let source
+  let listener
   try {
     if (withProject) {
       const { url, headers } = await host.start()
       client = await connectDesktop(url, headers)
       source = await fixture(home, client, file)
+      if (file.endsWith('/ports.test.tsx')) {
+        listener = await serveWorkspacePage(home, client)
+      }
     }
     const child = spawn(
       'xvfb-run',
@@ -110,6 +115,7 @@ async function verify(file, withProject = false) {
       console.log('PASS GTK saved the expected content and preserved external edits')
     }
     await source?.verify()
+    await listener?.verify()
     if (file.endsWith('/console.test.tsx')) {
       assert.deepEqual(
         (await client.call('settings.getTerminalQuickCommands')).terminalQuickCommands,
@@ -122,6 +128,7 @@ async function verify(file, withProject = false) {
       console.log('PASS the desktop leaves the shared daemon running')
     }
   } finally {
+    await listener?.cleanup()
     client?.close()
     await host.cleanup()
   }
@@ -129,6 +136,8 @@ async function verify(file, withProject = false) {
 await verify('v2/desktop/App.test.tsx')
 await verify('v2/tests/workbench.test.tsx', true)
 await verify('v2/tests/console.test.tsx', true)
+await verify('v2/tests/ports.test.tsx', true)
+await verify('v2/tests/checks.test.tsx')
 await verify('v2/tests/projects.test.tsx', true)
 await verify('v2/tests/documents.test.tsx', true)
 await verify('v2/tests/explorer.test.tsx', true)

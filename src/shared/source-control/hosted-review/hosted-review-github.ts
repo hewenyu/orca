@@ -19,6 +19,14 @@ export function hostedReviewInfoFromGitHubPRInfo(pr: PRInfo): HostedReviewInfo {
     ...(pr.mergeQueueRequired !== undefined ? { mergeQueueRequired: pr.mergeQueueRequired } : {}),
     ...(pr.mergeStateStatus !== undefined ? { mergeStateStatus: pr.mergeStateStatus } : {}),
     ...(pr.headSha ? { headSha: pr.headSha } : {}),
+    ...(pr.baseRefName ? { baseRefName: pr.baseRefName } : {}),
+    ...(pr.baseRefName &&
+    pr.baseSha &&
+    !pr.stack &&
+    pr.viewerCanMerge !== false &&
+    pr.checksReadComplete === true
+      ? { githubSingleBase: { ref: pr.baseRefName, sha: pr.baseSha } }
+      : {}),
     ...(pr.prRepo ? { githubRepository: pr.prRepo } : {}),
     ...(pr.confirmedContainedHeadOid
       ? { confirmedContainedHeadOid: pr.confirmedContainedHeadOid }

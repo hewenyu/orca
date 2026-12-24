@@ -18,6 +18,10 @@ test('conflict choices retain line endings, unchanged text, and missing final ne
 
 test('resolve a paused merge and stage only the chosen change', async () => {
   const { app, wait, press, text } = await sourceWindow()
+  await press('panel-checks')
+  await text('Merge in progress')
+  await app.screenshot('checks-conflict.png')
+  await press('panel-source')
   await wait('change-unstaged-README.md')
   await press('change-unstaged-README.md')
   await wait('incoming-0')

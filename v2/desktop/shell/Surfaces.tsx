@@ -3,6 +3,8 @@ import { View, computed } from 'nsh'
 import type { ShellProps, Surface } from './desktop'
 import { AddProject, CreateProject, BrowseProject } from '../workspaces/ProjectForms'
 import { CreateWorkspace } from '../workspaces/CreateWorkspace'
+import { CreateReview } from '../review/Blocker'
+import { PortsPopover } from '../inspector/Ports'
 import { QuickCommands } from '../console/QuickCommands'
 import { Jump } from '../workspaces/Jump'
 import { Palette } from '../workspaces/Palette'
@@ -19,6 +21,17 @@ import {
 function Body(props: ShellProps & { value: Surface }) {
   const { app, value } = props
   switch (value.kind) {
+    case 'review':
+      return (
+        <CreateReview
+          app={app}
+          eligibility={value.eligibility}
+          target={value.target}
+          refresh={value.refresh}
+        />
+      )
+    case 'ports':
+      return <PortsPopover app={app} />
     case 'add':
       return <AddProject app={app} />
     case 'browse':
@@ -59,7 +72,7 @@ export function Surfaces(props: ShellProps) {
     const value = app.surface()
     return value ? [value] : []
   })
-  const shade = () => !['add', 'omnibox'].includes(app.surface()?.kind ?? '')
+  const shade = () => !['add', 'omnibox', 'ports'].includes(app.surface()?.kind ?? '')
   return (
     <Each of={layers()}>
       {(layer) => (

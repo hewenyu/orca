@@ -6,6 +6,8 @@
   "capabilities": {
     "homeDir": true,
     "statusBar": true,
+    "clipboard": true,
+    "openUrl": { "schemes": ["http", "https"] },
     "network": {
       "http": [
         {

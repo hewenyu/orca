@@ -16,6 +16,14 @@ export type Workspace = {
   path: string
   displayName: string
   branch: string
+  linkedPR?: number | null
+  linkedGitLabMR?: number | null
+  linkedBitbucketPR?: number | null
+  linkedAzureDevOpsPR?: number | null
+  linkedGiteaPR?: number | null
+  parentWorktreeId?: string | null
+  childWorktreeIds?: string[]
+  head?: string
   isMainWorktree: boolean
   isPinned: boolean
   isUnread: boolean

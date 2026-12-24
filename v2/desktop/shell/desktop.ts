@@ -1,10 +1,12 @@
 import { cleanup, computed, signal, effect } from 'nsh'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../src/shared/workspace/identity/floating-workspace-id'
 import type { RuntimeRpcClient } from '../runtime'
+import type { NewReview } from '../review/Blocker'
 import type { Target } from '../console/commands'
 import type { draftStore } from '../chat/open'
 import type { Documents } from '../editor/buffers'
 import type { reviews } from '../git/review'
+import { createPorts } from '../inspector/listeners'
 import { createGit } from '../git/service'
 import { fileHistory } from '../explorer/history'
 import { watchFiles } from '../editor/watch'
@@ -15,6 +17,7 @@ import { preferences, type RailItem } from './preferences'
 export type Surface =
   | {
       kind:
+        | 'ports'
         | 'add'
         | 'browse'
         | 'create'
@@ -27,6 +30,7 @@ export type Surface =
         | 'security'
         | 'floating'
     }
+  | ({ kind: 'review' } & NewReview)
   | { kind: 'commands'; target: Target }
   | { kind: 'tree'; project: Project }
   | { kind: 'rename'; tree: Workspace }
@@ -53,7 +57,6 @@ export function createDesktop(
   const sessions = signal<Record<string, unknown>[]>([])
   const notifications = signal<Record<string, unknown>[]>([])
   const readAt = signal(0)
-  const ports = signal<Record<string, unknown>[]>([])
   const filesVersion = signal(0)
   const file = signal('')
   const line = signal<number>()
@@ -200,27 +203,11 @@ export function createDesktop(
   function command(type: string, params: Record<string, unknown>) {
     run(dock.command(type, params))
   }
-  async function loadPorts() {
-    const id = catalog.activeId()
-    if (!id) {
-      return
-    }
-    const result = await client.call('workspacePorts.scan', { worktree: `id:${id}` })
-    if (record(result) && catalog.activeId() === id) {
-      ports.set(records(result.ports).filter((port) => port.kind !== 'external'))
-    }
-  }
+  const ports = createPorts(client, catalog.activeId)
   async function editTree(tree: Workspace, patch: Record<string, unknown>) {
     await client.call('worktree.set', { worktree: `id:${tree.id}`, ...patch })
     await catalog.refresh()
   }
-  effect(() => {
-    const id = catalog.activeId()
-    ports.set([])
-    if (id) {
-      run(loadPorts())
-    }
-  })
   run(catalog.refresh())
   cleanup(() => {
     closed = true
@@ -265,7 +252,6 @@ export function createDesktop(
     source,
     reviews: notes,
     command,
-    loadPorts,
     ports,
     file,
     line,

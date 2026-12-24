@@ -2,6 +2,7 @@
 import { View, computed } from 'nsh'
 import type { ShellProps } from '../shell/desktop'
 import { Label } from '../ui/controls'
+import { CheckDetails } from '../review/CheckDetails'
 import { Conflict } from '../git/Conflict'
 import { Graph } from '../git/Graph'
 import { Difference } from '../git/Difference'
@@ -32,6 +33,13 @@ export function FilePreview(props: ShellProps & { tab: Tab; group: string }) {
       ? [{ id: tab.id, path: data.file.relativePath, spec: data.view }]
       : []
   })
+  const checks = computed(() => {
+    const { editorView, id } = props.tab
+    const data = editorView?.view
+    return data?.mode === 'check-details' && data.checkRunDetails
+      ? [{ id, state: data.checkRunDetails }]
+      : []
+  })
   const conflicts = computed(() =>
     props.tab.editorView?.view.mode === 'conflict-review'
       ? [{ tabId: props.tab.id, path: props.tab.editorView.file.relativePath }]
@@ -39,6 +47,9 @@ export function FilePreview(props: ShellProps & { tab: Tab; group: string }) {
   )
   return (
     <View class="flex-1 min-h-0">
+      <Each of={checks()} key={(item) => item.id}>
+        {(item) => <CheckDetails app={app} state={item().state} />}
+      </Each>
       <Each of={conflicts()} key={(tab) => tab.tabId}>
         {(data) => (
           <Conflict app={app} group={props.group} tabId={data().tabId} path={data().path} />
@@ -63,6 +74,7 @@ export function FilePreview(props: ShellProps & { tab: Tab; group: string }) {
       </If>
       <If
         when={
+          !checks().length &&
           !conflicts().length &&
           !files().length &&
           !diffs().length &&

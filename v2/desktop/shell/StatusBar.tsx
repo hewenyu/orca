@@ -5,7 +5,6 @@ import { Menu } from 'nsh/desktop'
 import { preventSleep } from '../connection'
 import { Icon, Label, Tool } from '../ui/controls'
 import { record, records } from './catalog'
-import { switchPanel } from './menus'
 import type { ShellProps } from './desktop'
 function Blame(props: ShellProps) {
   const app = props.app
@@ -151,11 +150,11 @@ export function StatusBar(props: ShellProps) {
         testID="ports"
         class="flex-row items-center gap-1"
         style={{ height: 24 }}
-        onPress={() => switchPanel(app, 'ports')}
+        onPress={() => app.open({ kind: 'ports' })}
       >
         <Icon name="Plug" size={12} />
         <Label ink="muted-foreground" size={11}>
-          {app.ports().length}
+          {app.ports.owned().length}
         </Label>
       </Button>
     </View>

@@ -1,3 +1,5 @@
+import type { SinglePullRequestBase } from '../../../../shared/source-control/hosted-review/hosted-review-contracts'
+import { matchesSingleReview } from './single-review'
 import { invalidateReviewLookupsAfterPRMutation } from '../../pull-requests/refresh/pr-mutation-review-invalidation'
 import type { PRConflictSummary } from '../../../../shared/github/pull-requests/pull-request-types'
 import { getPRConflictSummary } from '../../pull-requests/conflicts/conflict-summary'
@@ -25,7 +27,8 @@ export async function mergePR(
   connectionId?: string | null,
   prRepo?: GitHubApiRepository | null,
   expectedHeadSha?: string | null,
-  localGitOptions: LocalGitExecOptions = {}
+  localGitOptions: LocalGitExecOptions = {},
+  expectedSingleBase?: SinglePullRequestBase
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const { ownerRepo, ghOptions } = await resolveGitHubRepoExecution(
     repoPath,
@@ -60,6 +63,13 @@ export async function mergePR(
     if (expectedHeadSha && restData.headRefOid && restData.headRefOid !== expectedHeadSha) {
       return { ok: false, error: PR_HEAD_MOVED_MERGE_ERROR }
     }
+    if (
+      expectedSingleBase &&
+      (!restData.stackMetadataChecked ||
+        !matchesSingleReview(restData, expectedHeadSha, expectedSingleBase, prNumber))
+    ) {
+      return { ok: false, error: PR_HEAD_MOVED_MERGE_ERROR }
+    }
     if (restData.stack) {
       const mergeMetadata = await detectRepositoryMergeMetadata(
         ownerRepo,
@@ -85,7 +95,8 @@ export async function mergePR(
       ownerRepo,
       ghOptions,
       connectionId,
-      localGitOptions
+      localGitOptions,
+      expectedSingleBase ? { head: expectedHeadSha, base: expectedSingleBase } : undefined
     )
     if (mergeBlocker) {
       return { ok: false, error: mergeBlocker }
@@ -119,7 +130,8 @@ export async function getPRMergeBlocker(
   ownerRepo: GitHubApiRepository | null,
   ghOptions: GhExecOptions,
   connectionId?: string | null,
-  localGitOptions: LocalGitExecOptions = {}
+  localGitOptions: LocalGitExecOptions = {},
+  single?: { head: string | null | undefined; base: SinglePullRequestBase }
 ): Promise<string | null> {
   if (!ownerRepo) {
     return null
@@ -132,6 +144,16 @@ export async function getPRMergeBlocker(
       ghOptions,
       githubPRStackExecutionScope(connectionId, localGitOptions)
     )
+    if (
+      single &&
+      (!pr ||
+        !matchesSingleReview(pr, single.head, single.base, prNumber) ||
+        pr.mergeStateStatus !== 'CLEAN' ||
+        pr.mergeable !== 'MERGEABLE' ||
+        pr.viewerCanMerge === false)
+    ) {
+      return PR_HEAD_MOVED_MERGE_ERROR
+    }
     if (!pr) {
       return null
     }
@@ -164,6 +186,9 @@ export async function getPRMergeBlocker(
     )
     return formatMergeConflictBlocker(pr.baseRefName, summary)
   } catch {
+    if (single) {
+      return PR_HEAD_MOVED_MERGE_ERROR
+    }
     // Advisory conflict diagnostics must not block merging on transient failures.
     return null
   }

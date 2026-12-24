@@ -6,6 +6,8 @@ import type { ShellProps } from '../shell/desktop'
 import { switchPanel } from '../shell/menus'
 import { Label, Row, Tool, type Glyph } from '../ui/controls'
 import { RightTitle } from '../shell/Rail'
+import { Ports } from '../inspector/Ports'
+import { Checks } from '../review/Checks'
 import { Source } from '../git/Source'
 import { Files } from '../explorer/Files'
 
@@ -85,29 +87,18 @@ export function Inspector(props: ShellProps) {
       <If when={current() === 'source'}>
         <Source app={app} />
       </If>
-      <If when={current() !== 'source'}>
+      <If when={current() === 'ports'}>
+        <Ports app={app} />
+      </If>
+      <If when={current() === 'checks'}>
+        <Checks app={app} />
+      </If>
+      <If when={current() !== 'source' && current() !== 'ports' && current() !== 'checks'}>
         <If
           when={current() === 'files'}
           else={
             <Scroll class="flex-1" style={{ padding: 10 }}>
               <Label weight={600}>{names[current()]}</Label>
-              <If when={current() === 'ports'}>
-                <Row
-                  label="Refresh ports"
-                  icon="RefreshCw"
-                  onPress={() => app.run(app.loadPorts())}
-                />
-                <If when={!app.ports().length}>
-                  <Label size={12} ink="muted-foreground">
-                    No workspace ports
-                  </Label>
-                </If>
-                <Each of={app.ports()}>
-                  {(port) => (
-                    <Label>{`${String(port().processName ?? 'Process')} · ${String(port().port)}`}</Label>
-                  )}
-                </Each>
-              </If>
               <If when={current() === 'agents'}>
                 <If when={!app.sessions().length}>
                   <Label size={12} ink="muted-foreground">

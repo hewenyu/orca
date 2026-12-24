@@ -7,9 +7,6 @@ import type { Panel, RailItem } from './preferences'
 export function switchPanel(app: Desktop, item: Panel) {
   app.prefs.right.set(true)
   app.prefs.panel.set(item)
-  if (item === 'ports') {
-    app.run(app.loadPorts())
-  }
 }
 export function newWorkspace(app: Desktop) {
   const project = app.catalog.project() ?? app.catalog.projects()[0]
