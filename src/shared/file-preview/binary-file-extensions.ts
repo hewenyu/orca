@@ -36,6 +36,9 @@ const NON_IMAGE_BINARY_EXTENSIONS = [
   '.pptx',
   '.xls',
   '.xlsx',
+  // Unconverted image containers
+  '.heic',
+  '.heif',
   // Fonts
   '.eot',
   '.otf',

@@ -22,19 +22,11 @@ const TAILWIND_ENTRY = 'src/renderer/src/assets/main.css'
 // Plain pathspec `*` also matches `/`; files main.css imports are rescanned harmlessly.
 const PLAIN_CSS = ['src/renderer/*.css', 'src/shared/*.css']
 // Package stylesheets imported from renderer JS (xterm is also compiled in through main.css).
-const VENDOR_CSS = [
-  '@xterm/xterm/css/xterm.css',
-  'katex/dist/katex.min.css',
-  'pdfjs-dist/web/pdf_viewer.css'
-]
-// Accepted baseline findings. pdf.js's sheet stays loaded once the lazy ImageViewer first opens,
-// and these anchor on viewer-only widgets (#34312). Existing `[attr] *` rules in main.css
+const VENDOR_CSS = ['@xterm/xterm/css/xterm.css', 'katex/dist/katex.min.css']
+// Accepted baseline findings. Existing `[attr] *` rules in main.css
 // are grandfathered so no new universal-subject `[attr] *` rules can be added; removing
 // any entry here fails the stale-baseline check.
 const BASELINE = new Set([
-  'pdfjs-dist/web/pdf_viewer.css: .annotationLayer .buttonWidgetAnnotation:is(.checkBox, .radioButton):has([data-canvas-name="checked"]) input:checked',
-  'pdfjs-dist/web/pdf_viewer.css: .annotationLayer .buttonWidgetAnnotation:is(.checkBox, .radioButton):has([data-canvas-name="unchecked"]) input:not(:checked)',
-  'pdfjs-dist/web/pdf_viewer.css: #addSignatureDialog .mainContainer #addSignatureActionContainer #addSignatureControls #horizontalContainer #addSignatureDescriptionContainer:has(input:disabled) > label',
   'src/renderer/src/assets/main.css (compiled): :root[data-reduce-effects] *',
   'src/renderer/src/assets/main.css (compiled): :root[data-reduce-effects] :before',
   'src/renderer/src/assets/main.css (compiled): :root[data-reduce-effects] :after',

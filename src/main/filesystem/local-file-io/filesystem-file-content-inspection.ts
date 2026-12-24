@@ -4,6 +4,7 @@ import {
 } from '../../../shared/file-preview/file-preview-kind'
 import { localLogFileIdentity } from '../../ai-vault/transcripts/local-log-tail-reader'
 import { BINARY_PROBE_BYTES, isBinaryBuffer } from '../../../shared/file-preview/binary-buffer'
+import { hasBinaryFileExtension } from '../../../shared/file-preview/binary-file-extensions'
 import { MAX_NOTEBOOK_FILE_BYTES } from '../../../shared/editor/notebooks/notebook-size-limits'
 import {
   fileTooLargeError,
@@ -41,6 +42,10 @@ export async function readLocalFileContent(
       (options.imageBySignature && extension === ''
         ? (await readImageFileSignature(handle))?.mimeType
         : undefined)
+    // Unpreviewable binary extensions (e.g. uncompressed ASCII-only .pdf) must not open as text.
+    if (!mimeType && hasBinaryFileExtension(filePath)) {
+      return { content: '', isBinary: true }
+    }
     const sizeLimit = mimeType
       ? MAX_PREVIEWABLE_BINARY_SIZE
       : options.notebookLimit && extension === '.ipynb'
@@ -62,7 +67,6 @@ export async function readLocalFileContent(
       return {
         content: buffer.toString('base64'),
         isBinary: true,
-        // Existing renderer preview selection uses isImage for PDFs as well.
         isImage: true,
         mimeType
       }

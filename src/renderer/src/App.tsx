@@ -213,8 +213,12 @@ function App(): React.JSX.Element {
               </LinkRoutingPreferenceDialogProvider>
             </ConfirmationDialogProvider>
             {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? <PlainSshTerminalPanels /> : null}
-            <PluginShotReplayMount />
-            <PluginUpdateReviewHost />
+            {PERSONAL_PHASE1_SURFACES.plugins ? (
+              <>
+                <PluginShotReplayMount />
+                <PluginUpdateReviewHost />
+              </>
+            ) : null}
           </>
         )}
         {createPortal(

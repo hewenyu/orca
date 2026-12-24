@@ -26,7 +26,10 @@ export function renderServersSettingsSection(
         title={t('auto.components.settings.Settings.022effa46f', 'Remote Sunshine servers')}
         description={
           model.isWebClient
-            ? t('auto.components.settings.Settings.7686cb5c36', 'Connect to a saved Sunshine server.')
+            ? t(
+                'auto.components.settings.Settings.7686cb5c36',
+                'Connect to a saved Sunshine server.'
+              )
             : t(
                 'auto.components.settings.Settings.remoteServersDescription',
                 'Work on another machine from here.'
@@ -99,7 +102,10 @@ export function renderDeveloperPermissionsSettingsSection(
 export function renderPrivacySettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
+  if (isSettingsSectionStrippedInPhase1('privacy')) {
+    return null
+  }
   const { model, navigation, view } = context
   return (
     <SettingsSection

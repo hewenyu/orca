@@ -144,7 +144,10 @@ export function renderGeneralSettingsSection(
 export function renderIntegrationsSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
+  if (isSettingsSectionStrippedInPhase1('integrations')) {
+    return null
+  }
   const { model, navigation, view } = context
   return (
     <SettingsSection

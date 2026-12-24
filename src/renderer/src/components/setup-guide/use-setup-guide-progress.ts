@@ -118,11 +118,13 @@ export function useSetupGuideProgress(
     if (!preflightStatusCurrent || !preflightStatusChecked) {
       void refreshPreflightStatus()
     }
-    if (!linearStatusCurrent || !linearStatusChecked) {
-      void checkLinearConnection()
-    }
-    if (!jiraStatusCurrent || !jiraStatusChecked) {
-      void checkJiraConnection()
+    if (PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+      if (!linearStatusCurrent || !linearStatusChecked) {
+        void checkLinearConnection()
+      }
+      if (!jiraStatusCurrent || !jiraStatusChecked) {
+        void checkJiraConnection()
+      }
     }
   }, [
     checkJiraConnection,
@@ -178,12 +180,22 @@ export function useSetupGuideProgress(
     preflightStatusError,
     preflightStatusLoading,
     expectedPreflightContextKey,
-    linearStatus,
-    linearStatusChecked,
-    linearStatusContextKey,
-    jiraStatus,
-    jiraStatusChecked,
-    jiraStatusContextKey,
+    linearStatus: PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+      ? linearStatus
+      : { connected: false },
+    linearStatusChecked: PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+      ? linearStatusChecked
+      : true,
+    linearStatusContextKey: PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+      ? linearStatusContextKey
+      : providerRuntimeContextKey,
+    jiraStatus: PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+      ? jiraStatus
+      : { connected: false },
+    jiraStatusChecked: PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? jiraStatusChecked : true,
+    jiraStatusContextKey: PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+      ? jiraStatusContextKey
+      : providerRuntimeContextKey,
     providerRuntimeContextKey
   })
   const hasConnectedTaskSource = taskSourceStatus.trackerConnected

@@ -34,6 +34,7 @@ import {
   MIN_AGENT_HIBERNATION_IDLE_MS,
   getEffectiveAgentHibernationIdleMs
 } from '@/lib/agent-session/hibernation/agent-hibernation-planner'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 const MS_PER_MINUTE = 60 * 1000
 
@@ -73,13 +74,13 @@ export function ExperimentalPane({
   const showActivityCenter = matchesSettingsSearch(searchQuery, [
     getExperimentalSearchEntry().activityCenter
   ])
-  const showSlackQuestionCards = matchesSettingsSearch(searchQuery, [
-    getExperimentalSearchEntry().slackQuestionCards
-  ])
+  const showSlackQuestionCards =
+    PERSONAL_PHASE1_SURFACES.bots &&
+    matchesSettingsSearch(searchQuery, [getExperimentalSearchEntry().slackQuestionCards])
   const hostLabel = useSettingsHostLabel(hostScope.target)
   const slackQuestionCards = useHostSetting({
     owner: hostScope.target,
-    available: hostScope.available,
+    available: PERSONAL_PHASE1_SURFACES.bots && hostScope.available,
     settingKey: 'experimentalSlackQuestionCards',
     localSettings: settings,
     updateLocalSettings: updateSettings,

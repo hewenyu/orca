@@ -283,8 +283,10 @@ function TaskSourcesAction({ hostScope }: { hostScope?: SettingsHostScope }): Re
 
   useEffect(() => {
     void refreshPreflightStatus()
-    void checkJiraConnection()
-    void checkLinearConnection()
+    if (PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+      void checkJiraConnection()
+      void checkLinearConnection()
+    }
   }, [
     refreshPreflightStatus,
     checkJiraConnection,

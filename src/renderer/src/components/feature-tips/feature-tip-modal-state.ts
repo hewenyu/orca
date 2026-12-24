@@ -6,6 +6,7 @@ import {
   type FeatureTipSeenId
 } from '../../../../shared/feature-education/feature-tips'
 import type { ChatUiLaunchTipVariant } from '../../../../shared/feature-education/chat-ui-launch-tip-audience'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 import {
   botsTipAudience,
   getPendingFeatureTips,
@@ -33,6 +34,9 @@ export function getFeatureTipForModal(args: {
       modalTipId === 'bots-teammate' &&
       !botsTipAudience(args.settings, args.webClient, args.botsEnabled)
     ) {
+      return null
+    }
+    if (modalTipId === 'voice-dictation' && !PERSONAL_PHASE1_SURFACES.voiceDictation) {
       return null
     }
     return FEATURE_TIPS.find((tip) => tip.id === modalTipId) ?? null

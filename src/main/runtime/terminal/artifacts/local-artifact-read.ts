@@ -16,6 +16,7 @@ import {
   terminalArtifactContentDigest
 } from './artifact-integrity'
 import { BINARY_PROBE_BYTES, isBinaryBuffer } from '../../../../shared/file-preview/binary-buffer'
+import { hasBinaryFileExtension } from '../../../../shared/file-preview/binary-file-extensions'
 import type {
   RuntimeFilePreviewResult,
   RuntimeFileReadChunkResult
@@ -83,6 +84,9 @@ export async function readLocalTerminalArtifactPreviewFromHandle(
       isImage: !fontMimeType,
       mimeType
     }
+  }
+  if (hasBinaryFileExtension(grant.absolutePath)) {
+    return { content: '', isBinary: true }
   }
 
   const content = await readLocalTerminalArtifactFileFromHandle(handle, grant)

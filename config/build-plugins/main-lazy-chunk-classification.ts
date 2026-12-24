@@ -12,7 +12,6 @@ const TERMINAL_RPC =
 const CHAT_STARTUP = /\/src\/main\/runtime\/agent-session\/installation\//
 
 export const MAIN_LAZY_DOMAIN_RULES: readonly { chunk: string; pattern: RegExp }[] = [
-  { chunk: `${PACKED_LAZY_CHUNK_PREFIX}pdf`, pattern: /\/node_modules\/pdfjs-dist\// },
   // SSH replay and the terminal RPCs both use this scanner. Neither should load the other.
   { chunk: `${PACKED_LAZY_CHUNK_PREFIX}terminal-queries`, pattern: REPLY_SCAN },
   // Keep both roots together so terminal.list never loads misc through the second import.

@@ -219,7 +219,6 @@ async function main() {
   console.log('[finalize-mac-release] Verifying app bundle and nested helper signatures...')
   assertSignedWithTeam(appPath, expectedTeamId, { deep: true })
   const requiredNestedApps = [
-    join(appPath, 'Contents', 'Resources', 'Sunshine Computer Use.app'),
     join(appPath, 'Contents', 'Resources', 'Sunshine Menu Bar.app'),
     macTerminalHostPaths(appPath).bundle
   ]
@@ -234,8 +233,7 @@ async function main() {
     join(appPath, 'Contents', 'MacOS', 'orca-keyboard-layout'),
     join(appPath, 'Contents', 'MacOS', 'orca-process-footprint'),
     join(appPath, 'Contents', 'MacOS', 'orca-socket-owner'),
-    join(appPath, 'Contents', 'MacOS', 'orca-provider-exec'),
-    join(appPath, 'Contents', 'Resources', `agent-browser-darwin-${arch}`)
+    join(appPath, 'Contents', 'MacOS', 'orca-provider-exec')
   ]
   for (const helper of requiredStandaloneHelpers) {
     if (!existsSync(helper)) {

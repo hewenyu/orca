@@ -35,7 +35,6 @@ import { PluginEditorSourceFallbackNotice } from '../plugin-editors/PluginEditor
 import PluginCustomEditorFrame from '../plugin-editors/PluginCustomEditorFrame'
 import PluginBytesCustomEditorSurface from '../plugin-editors/PluginBytesCustomEditorSurface'
 import { ExternalFileChangeBanner } from '../external-changes/ExternalFileChangeBanner'
-import { isEditorWritableView } from '../save/queue/editor-save-writer-view'
 
 // Retry is a user act: it may start a stopped WSL distro.
 
@@ -195,12 +194,9 @@ export function EditorEditFileSurface({
               byteSize={fileContent.size}
               filePath={activeFile.filePath}
               mimeType={fileContent.mimeType}
-              preferenceKey={pdfPreferenceKey}
               scrollCacheKey={pdfViewStateKey}
               panZoomCacheKey={pdfViewStateKey}
               viewStateOwner={viewStateOwner}
-              focusPane={{ file: activeFile, viewStateId: viewStateScopeId }}
-              editFileId={isEditorWritableView(activeFile) ? activeFile.id : null}
             />
           </div>
         </div>

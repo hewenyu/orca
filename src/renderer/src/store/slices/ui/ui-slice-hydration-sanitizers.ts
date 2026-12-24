@@ -20,6 +20,7 @@ import '../../../../../shared/orca-profiles/constants'
 import type { UISlice } from './ui-slice-contract'
 import { isSafePersistedRecordKey } from '../../../../../shared/agent-session/view/pane-key-timestamp-record'
 import { clampSidebarWidth } from '../../../../../shared/ui-chrome/window-chrome-ui-state'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export {
   sanitizeActivityBarArrangement,
@@ -137,8 +138,11 @@ export function sanitizeHydratedActiveView(
   if (!isTopLevelView(value)) {
     return 'terminal'
   }
+  if (value === 'tasks' && !PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+    return 'terminal'
+  }
   // Why: a paired web client reads the desktop's last view, but plugins run only in the desktop app.
-  if (value === 'plugins' && webClient) {
+  if (value === 'plugins' && (webClient || !PERSONAL_PHASE1_SURFACES.plugins)) {
     return 'terminal'
   }
   return value

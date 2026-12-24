@@ -30,6 +30,11 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { registerLazyBackendIpcGroup } from './backend-core-ipc-host'
 import type { BackendExposedCoreServices } from './core-runtime'
 import type { BackendServiceCleanup } from './service-composition'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE,
+  statsPageDisabledMessage
+} from '../../shared/personal/phase1-surface-policy'
 
 const channelsByPrefix = (prefix: string) =>
   BACKEND_CORE_IPC_INVOKE_CHANNELS.filter((c) => c.startsWith(prefix))
@@ -163,7 +168,14 @@ export function registerBackendCoreIpcHandlers(opts: RegisterBackendCoreIpcOptio
     hostTrash,
     onSenderCleanupRegistered
   } = opts
-  registrar.handle('stats:summary', () => services.stats.getSummary())
+  registrar.handle('stats:summary', () => {
+    if (!PERSONAL_PHASE1_SURFACES.statsPage) {
+      throw Object.assign(new Error(statsPageDisabledMessage()), {
+        code: PHASE1_STRIPPED_SURFACE_CODE
+      })
+    }
+    return services.stats.getSummary()
+  })
   registerAgentHookHandlers(registrar, runtime, { getPtyIdForPaneKey })
   let listVerdictsSenderId: number | null = null
   registrar.removeAllListeners?.('agentStatus:listVerdicts')

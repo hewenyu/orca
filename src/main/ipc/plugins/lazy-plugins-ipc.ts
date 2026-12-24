@@ -10,6 +10,10 @@ import {
   hasActiveTeamPluginPolicy,
   listIdlePluginsWhileDisabled
 } from '../../startup/plugin-startup/idle-plugin-inventory'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  pluginsDisabledMessage
+} from '../../../shared/personal/phase1-surface-policy'
 
 const CORE_PLUGIN_IPC_CHANNELS = [
   'plugins:list',
@@ -139,6 +143,32 @@ export function registerLazyPluginHandlers(options: LazyPluginHandlersOptions): 
   const channels: readonly string[] = marketplaceServices
     ? [...CORE_PLUGIN_IPC_CHANNELS, ...PLUGIN_MARKETPLACE_IPC_CHANNELS]
     : CORE_PLUGIN_IPC_CHANNELS
+
+  if (!PERSONAL_PHASE1_SURFACES.plugins) {
+    for (const channel of channels) {
+      ipcMain.handle(channel, () => {
+        if (
+          channel === 'plugins:list' ||
+          channel === 'plugins:listMarketplaces' ||
+          channel === 'plugins:listMarketplacePlugins'
+        ) {
+          return []
+        }
+        if (
+          channel === 'plugins:getInstalledManifest' ||
+          channel === 'plugins:suggestForFileType'
+        ) {
+          return null
+        }
+        const fast = fastPathResultWhenPluginRuntimeUnloaded(channel)
+        if (fast.hit) {
+          return fast.value
+        }
+        throw new Error(pluginsDisabledMessage())
+      })
+    }
+    return
+  }
 
   const isPluginRuntimeIdle = (): boolean => {
     if (

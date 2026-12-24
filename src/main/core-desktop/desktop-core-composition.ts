@@ -277,7 +277,7 @@ export async function composeDesktopCore(
   })
   installFirstWorkRenameHookSubscription(firstWorkRenameDeps(store, runtime))
   installAgentTurnWorktreeActivity()
-  await setupMainProcessPlugins(core, store)
+  await (PERSONAL_PHASE1_SURFACES.plugins ? setupMainProcessPlugins(core, store) : null)
   if (PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
     startBrowserAutomation(core, runtime, native, paths.userData)
   }

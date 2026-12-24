@@ -44,6 +44,7 @@ import type { Store } from '../persistence/loading-store/store'
 import type { RuntimeDesktopWindowStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { windowHearsPty } from '../runtime/client/events/window-relay-guard'
 import { getWslHostService } from '../wsl/host-lifecycle/wsl-host-service-instance'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 function getDesktopWindowStatus(): RuntimeDesktopWindowStatus {
   const activation = state.desktopActivationGate
@@ -96,34 +97,36 @@ function startProcessCrashObservers(): void {
 }
 
 function startThemeAndSpeech(store: Store, fallbackMs: number): void {
-  // Load the dictation model after first paint only when voice dictation is enabled.
-  runAfterFirstWindowShown(() => {
-    let warmupStarted = false
-    const startWarmupOnce = (): void => {
-      if (warmupStarted) {
-        return
+  if (PERSONAL_PHASE1_SURFACES.voiceDictation) {
+    // Load the dictation model after first paint only when voice dictation is enabled.
+    runAfterFirstWindowShown(() => {
+      let warmupStarted = false
+      const startWarmupOnce = (): void => {
+        if (warmupStarted) {
+          return
+        }
+        const voice = store.getSettings().voice
+        if (!voice?.enabled || !voice.sttModel) {
+          return
+        }
+        warmupStarted = true
+        void import('../speech/speech-model-warmup')
+          .then(({ startSpeechModelWarmup }) => {
+            app.on('browser-window-focus', startSpeechModelWarmup(store))
+          })
+          .catch((error: unknown) => {
+            warmupStarted = false
+            console.warn('[speech] Could not load speech model warmup:', error)
+          })
       }
-      const voice = store.getSettings().voice
-      if (!voice?.enabled || !voice.sttModel) {
-        return
-      }
-      warmupStarted = true
-      void import('../speech/speech-model-warmup')
-        .then(({ startSpeechModelWarmup }) => {
-          app.on('browser-window-focus', startSpeechModelWarmup(store))
-        })
-        .catch((error: unknown) => {
-          warmupStarted = false
-          console.warn('[speech] Could not load speech model warmup:', error)
-        })
-    }
-    store.onSettingsChanged((updates) => {
-      if ('voice' in updates) {
-        startWarmupOnce()
-      }
-    })
-    startWarmupOnce()
-  }, fallbackMs)
+      store.onSettingsChanged((updates) => {
+        if ('voice' in updates) {
+          startWarmupOnce()
+        }
+      })
+      startWarmupOnce()
+    }, fallbackMs)
+  }
   runAfterFirstWindowShown(() => {
     void import('../claude/theme-sync/claude-code-theme-sync-schedule')
       .then(({ startClaudeCodeThemeSync }) => {

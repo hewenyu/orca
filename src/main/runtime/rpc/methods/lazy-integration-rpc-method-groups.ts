@@ -3,8 +3,10 @@ import { loadBotSubsystems } from '../../construction/bot-subsystems-slot'
 import { loadOrchestrationDbClass } from '../../orchestration/db/orchestration-db-class'
 import {
   botsDisabledMessage,
+  externalTaskIntegrationsDisabledMessage,
   mcpManagementDisabledMessage,
-  PERSONAL_PHASE1_SURFACES
+  PERSONAL_PHASE1_SURFACES,
+  voiceDictationDisabledMessage
 } from '../../../../shared/personal/phase1-surface-policy'
 import { disableRpcMethods } from './phase1-disabled-rpc-methods'
 
@@ -105,7 +107,12 @@ export const LAZY_INTEGRATION_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] =
     ['emulator.'],
     async () => (await import('./emulator/emulator')).EMULATOR_METHODS
   ),
-  prefixRpcMethodGroup(['speech.'], async () => (await import('./speech/speech')).SPEECH_METHODS),
+  prefixRpcMethodGroup(['speech.'], async () => {
+    const { SPEECH_METHODS } = await import('./speech/speech')
+    return PERSONAL_PHASE1_SURFACES.voiceDictation
+      ? SPEECH_METHODS
+      : disableRpcMethods(SPEECH_METHODS, voiceDictationDisabledMessage())
+  }),
   prefixRpcMethodGroup(
     ['gitlab.'],
     async () => (await import('./source-control/gitlab/gitlab')).GITLAB_METHODS
@@ -123,11 +130,19 @@ export const LAZY_INTEGRATION_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] =
       import('./integrations/linear/linear'),
       import('./integrations/linear/linear-agent-access')
     ])
-    return [...LINEAR_METHODS, ...LINEAR_AGENT_ACCESS_METHODS]
+    const methods = [...LINEAR_METHODS, ...LINEAR_AGENT_ACCESS_METHODS]
+    return PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+      ? methods
+      : disableRpcMethods(methods, externalTaskIntegrationsDisabledMessage())
   }),
   prefixRpcMethodGroup(
     ['jira.'],
-    async () => (await import('./integrations/jira/jira')).JIRA_METHODS,
+    async () => {
+      const { JIRA_METHODS } = await import('./integrations/jira/jira')
+      return PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+        ? JIRA_METHODS
+        : disableRpcMethods(JIRA_METHODS, externalTaskIntegrationsDisabledMessage())
+    },
     { streamingNames: ['jira.attachmentImage', 'jira.getIssueStream', 'jira.issueCommentsStream'] }
   ),
   prefixRpcMethodGroup(

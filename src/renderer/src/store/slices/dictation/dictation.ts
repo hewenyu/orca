@@ -2,6 +2,7 @@ import type { StateCreator } from 'zustand'
 import type { AppState } from '../../types'
 import type { DictationState, SpeechModelState } from '../../../../../shared/speech/speech-types'
 import type { DictationTranscriptSnapshot } from '../../../../../shared/speech/dictation/dictation-transcript'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export type DictationLiveText = Pick<DictationTranscriptSnapshot, 'committed' | 'tentative'> & {
   /** The engine heard speech it hasn't committed yet (pause-cut on-device models only). */
@@ -70,6 +71,9 @@ export const createDictationSlice: StateCreator<AppState, [], [], DictationSlice
     setModelStates,
 
     refreshModelStates: async () => {
+      if (!PERSONAL_PHASE1_SURFACES.voiceDictation) {
+        return
+      }
       try {
         setModelStates(await window.api.speech.getModelStates())
       } catch (err) {

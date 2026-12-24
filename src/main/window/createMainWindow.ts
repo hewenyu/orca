@@ -48,6 +48,7 @@ import { recordAgentSessionRuntimeEnd } from '../runtime/agent-session/records/a
 import { installNativeUnloadCoordinator } from './renderer-relays/native-unload-coordinator'
 import { ELECTRON_EMITTER_MAX_LISTENERS_PER_EVENT } from './electron-emitter-listener-budget'
 import { setUnreadDockBadgeCount } from '../dock/unread-badge'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 export function loadMainWindow(mainWindow: BrowserWindow, observer?: MainWindowLoadObserver): void {
   installRendererHangStackPolicy(
@@ -110,13 +111,15 @@ export function createMainWindow(
   const settings = nativeSettings?.getSettings()
   // Frame style is fixed at creation; toggling tiling mode takes effect on the next window.
   const linuxTilingWindowMode = settings?.linuxTilingWindowMode === true
-  const cancelDictationForwarding = whenBrowserHubLoaded(({ browserManager }) =>
-    browserManager.setDictationShortcutForwardingPredicate(() => {
-      const voice = nativeSettings?.getSettings().voice
-      // Chromium drops a page's key releases after a press cancelled here, so Hold can't see its release; the page keeps the key then.
-      return voice?.enabled === true && voice.dictationMode !== 'hold'
-    })
-  )
+  const cancelDictationForwarding = PERSONAL_PHASE1_SURFACES.voiceDictation
+    ? whenBrowserHubLoaded(({ browserManager }) =>
+        browserManager.setDictationShortcutForwardingPredicate(() => {
+          const voice = nativeSettings?.getSettings().voice
+          // Chromium drops a page's key releases after a press cancelled here, so Hold can't see its release; the page keeps the key then.
+          return voice?.enabled === true && voice.dictationMode !== 'hold'
+        })
+      )
+    : () => {}
   const windowMaterial = resolveWindowMaterial(
     settings,
     { platform: process.platform, osRelease: release() },
@@ -259,7 +262,9 @@ export function createMainWindow(
     if (!hasFullTrustWindow()) {
       setUnreadDockBadgeCount(0)
       cancelDictationForwarding()
-      getLoadedBrowserHub()?.browserManager.setDictationShortcutForwardingPredicate(null)
+      if (PERSONAL_PHASE1_SURFACES.voiceDictation) {
+        getLoadedBrowserHub()?.browserManager.setDictationShortcutForwardingPredicate(null)
+      }
     }
     closeDashboardPopout()
     closeWorkspaceSpaceWindow()

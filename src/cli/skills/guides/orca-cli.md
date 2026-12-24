@@ -308,14 +308,6 @@ Terminal rules:
 - For long output, use cursor reads. After a limited tail preview, page from `oldestCursor`; after a cursor read, continue with `nextCursor` while `limited` is true and `nextCursor !== latestCursor`.
 - `--direction vertical` splits left/right. `--direction horizontal` splits top/bottom.
 
-## Plugins
-
-Make, validate, load, install, update and manage Sunshine plugins with `ORCA plugin ...`. Themes,
-icons, syntaxes and translations install without approval; anything that runs code returns
-`approval_required` with exactly what it would get and an `--approve <fingerprint>` re-run
-command. Load `references/plugins.md` before creating, loading, installing, enabling or publishing
-a plugin. To design, write and debug a plugin end to end, invoke the `orca-plugin-authoring` skill.
-
 ## Agent Session Search
 
 `ORCA search` runs a full-text search over the agent sessions indexed locally on this machine.
@@ -360,4 +352,3 @@ This guide covers worktrees, terminals, and handoffs on its own. At a gate below
 | Running as a bot that uses or sets up an app through Composio, or starts on its events | `references/composio.md` |
 | Running as a bot that is setting up Google for its owner: paths, step checks, misses, recovery | `references/google-setup.md` |
 | Running as a bot made to take over a bot from another app (OpenClaw, Hermes, OpenBot, an export): what to read, the plan | `references/bot-import.md` |
-| Creating, loading, installing, updating, approving, or publishing a Sunshine plugin, or adding a plugin catalog | `references/plugins.md` |

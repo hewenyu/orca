@@ -9,6 +9,7 @@ import {
 import { canUseGitLabSmartSource } from './smart-workspace-provider-availability'
 import type { useWorkItemSourceState } from './use-work-item-source-state'
 import { useTranslate } from '../../../i18n/use-translate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type FieldState = ReturnType<typeof useWorkItemSourceState>
 
@@ -91,11 +92,13 @@ export function useSmartWorkspaceFieldAvailability({
     () =>
       filterAvailableTaskProviders(['github', 'gitlab', 'linear'], {
         gitlabInstalled: gitlabSourceAvailable,
-        linearConnected: linearStatus.connected === true
+        linearConnected:
+          PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && linearStatus.connected === true
       }),
     [gitlabSourceAvailable, linearStatus.connected]
   )
-  const linearAvailable = availableTaskProviders.includes('linear')
+  const linearAvailable =
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && availableTaskProviders.includes('linear')
   const availableModes = getSmartWorkspaceNameModes(t).filter((item) => {
     if (textOnly) {
       return item.id === 'text'
@@ -110,7 +113,7 @@ export function useSmartWorkspaceFieldAvailability({
       return linearAvailable
     }
     if (item.id === 'jira') {
-      return jiraSourceConnected
+      return PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && jiraSourceConnected
     }
     if (item.id === 'branches') {
       return branchesEnabled && !repoBackedSourcesDisabled
@@ -120,7 +123,10 @@ export function useSmartWorkspaceFieldAvailability({
   // Why: an unknown status is not a disconnect; keep a chosen Linear tab until it settles.
   const mode =
     availableModes.some((item) => item.id === storedMode) ||
-    (storedMode === 'linear' && linearStatusPending && !textOnly) ||
+    (PERSONAL_PHASE1_SURFACES.externalTaskIntegrations &&
+      storedMode === 'linear' &&
+      linearStatusPending &&
+      !textOnly) ||
     (storedMode === 'gitlab' && !preflightStatusCurrent && !textOnly && !repoBackedSourcesDisabled)
       ? storedMode
       : (availableModes[0]?.id ?? 'text')
@@ -138,7 +144,7 @@ export function useSmartWorkspaceFieldAvailability({
     if (!preflightStatusChecked || !preflightStatusCurrent) {
       void refreshPreflightStatus()
     }
-    if (!linearStatusChecked) {
+    if (PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && !linearStatusChecked) {
       void checkLinearConnection()
     }
   }, [

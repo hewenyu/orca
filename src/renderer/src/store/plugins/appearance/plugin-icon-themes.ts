@@ -8,6 +8,7 @@ import {
 } from '../../../../../shared/plugins/artifacts/plugin-icon-theme-artifact'
 import { sanitizePluginIconSvg } from '../../../lib/plugin-icons/plugin-icon-svg'
 import { createPluginContentListStore } from '../catalog/plugin-content-list-store'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 const iconThemes = createPluginContentListStore<PluginIconThemeMetadata>({
   kind: 'icon themes',
@@ -77,8 +78,7 @@ function registerIcons(theme: PluginIconThemeRegistration): ActivePluginIconThem
   }
 }
 
-/** Loads the selected icon theme whenever the selection or its content changes. */
-export function usePluginIconThemeActivation(selectedId: string | null | undefined): void {
+function useActivePluginIconThemeActivation(selectedId: string | null | undefined): void {
   const available = usePluginIconThemes()
   const selectedTheme = available.find((theme) => theme.id === selectedId)
   const selected = selectedTheme?.id ?? null
@@ -105,3 +105,11 @@ export function usePluginIconThemeActivation(selectedId: string | null | undefin
       })
   }, [selected, revision])
 }
+
+function useDisabledPluginIconThemeActivation(): void {}
+
+/** Loads the selected icon theme whenever the selection or its content changes. */
+export const usePluginIconThemeActivation: (selectedId: string | null | undefined) => void =
+  PERSONAL_PHASE1_SURFACES.plugins
+    ? useActivePluginIconThemeActivation
+    : useDisabledPluginIconThemeActivation

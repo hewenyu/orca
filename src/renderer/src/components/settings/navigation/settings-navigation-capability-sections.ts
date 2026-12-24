@@ -112,7 +112,7 @@ export function buildCapabilitySettingsSections(
       group: 'capabilities'
     },
     // Expose only with connected Linear; its skill needs linked provider capability.
-    ...(isLinearConnected
+    ...(isLinearConnected && !isSettingsSectionStrippedInPhase1('linear')
       ? [
           {
             id: 'linear',
@@ -123,7 +123,7 @@ export function buildCapabilitySettingsSections(
             ),
             icon: LinearIcon,
             searchEntries: getLinearAgentSkillPaneSearchEntries(),
-            group: 'capabilities'
+            group: 'capabilities' as const
           }
         ]
       : []),
@@ -142,7 +142,7 @@ export function buildCapabilitySettingsSections(
           }
         ]
       : []),
-    ...(showDesktopOnlySettings
+    ...(showDesktopOnlySettings && !isSettingsSectionStrippedInPhase1('voice')
       ? [
           {
             id: 'voice',
@@ -243,17 +243,21 @@ export function buildSetupSettingsSections(
           }
         ]
       : []),
-    {
-      id: 'integrations',
-      title: t('auto.hooks.useSettingsNavigationMetadata.2b043783ef', 'Integrations'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.33a5e1d597',
-        'Connect GitHub, GitLab, Linear, and source-hosting services.'
-      ),
-      icon: Blocks,
-      searchEntries: getIntegrationsPaneSearchEntries(),
-      group: 'setup'
-    },
+    ...(!isSettingsSectionStrippedInPhase1('integrations')
+      ? [
+          {
+            id: 'integrations',
+            title: t('auto.hooks.useSettingsNavigationMetadata.2b043783ef', 'Integrations'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.33a5e1d597',
+              'Connect GitHub, GitLab, Linear, and source-hosting services.'
+            ),
+            icon: Blocks,
+            searchEntries: getIntegrationsPaneSearchEntries(),
+            group: 'setup' as const
+          }
+        ]
+      : []),
     ...(showDesktopOnlySettings
       ? [
           {

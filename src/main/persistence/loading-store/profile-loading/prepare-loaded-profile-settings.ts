@@ -5,6 +5,7 @@ import { deriveGlobalWindowsRuntimeDefaultFromLegacySettings } from '../../../..
 import { normalizeTaskProviderSettings } from '../../../../shared/work-items/task-providers'
 import { normalizeAutoRenameBranchFromWorkDefaultOn } from '../../../../shared/source-control/ai/settings/auto-rename-branch-from-work-settings'
 import { normalizePluginSystemEnabledDefaultOn } from '../../../../shared/plugins/plugin-system-settings'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 import { migrateNestedWorkerMaxDepthDefault } from '../../../../shared/orchestration/workers/nested-worker-depth'
 import {
   addMobilePairingCustomAddress,
@@ -91,20 +92,18 @@ export function prepareLoadedProfileSettings(
   const migratedAutoRenameBranchFromWork = normalizeAutoRenameBranchFromWorkDefaultOn(
     parsed.settings
   )
-  const migratedPluginSystemEnabled = normalizePluginSystemEnabledDefaultOn(parsed.settings)
-  if (parsed.settings?.pluginSystemDefaultedOn !== true) {
-    markNeedsSave()
-  }
-  // normalizeLoadedGlobalSettings applies the WSL hosts default-on rollout; persist its guard.
-  if (parsed.settings?.experimentalWslHostsDefaultedOn !== true) {
-    markNeedsSave()
-  }
-  // normalizeLoadedGlobalSettings applies the usage-limit continue flip; this saves its stamp.
-  if (parsed.settings?.nativeChatAutoContinueAfterUsageLimitDefaultedOn !== true) {
-    markNeedsSave()
-  }
+  const migratedPluginSystemEnabled = PERSONAL_PHASE1_SURFACES.plugins
+    ? normalizePluginSystemEnabledDefaultOn(parsed.settings)
+    : { pluginSystemEnabled: false, pluginSystemDefaultedOn: true }
   const migratedNestedWorkerMaxDepth = migrateNestedWorkerMaxDepthDefault(parsed.settings)
-  if (parsed.settings?.nestedWorkerMaxDepthDefaultedToFour !== true) {
+  // Persist one-shot rollout stamps applied here and in normalizeLoadedGlobalSettings.
+  if (
+    parsed.settings?.pluginSystemDefaultedOn !== true ||
+    (!PERSONAL_PHASE1_SURFACES.plugins && parsed.settings?.pluginSystemEnabled !== false) ||
+    parsed.settings?.experimentalWslHostsDefaultedOn !== true ||
+    parsed.settings?.nativeChatAutoContinueAfterUsageLimitDefaultedOn !== true ||
+    parsed.settings?.nestedWorkerMaxDepthDefaultedToFour !== true
+  ) {
     markNeedsSave()
   }
   const migratedTerminalCursorStyle = normalizeTerminalCursorStyleDefault(parsed.settings)

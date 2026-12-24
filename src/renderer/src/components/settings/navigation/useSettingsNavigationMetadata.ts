@@ -78,7 +78,8 @@ export function useSettingsNavigationMetadata(
       ] as const
     }, shallow)
   const showWorkspaceCardLayout = !useAppStore(selectDrawsNewWorktreeCards)
-  const showPluginIconTheme = usePluginIconThemeStore((state) => state.entries.length > 0)
+  const hasPluginIconThemes = usePluginIconThemeStore((state) => state.entries.length > 0)
+  const showPluginIconTheme = PERSONAL_PHASE1_SURFACES.plugins && hasPluginIconThemes
   const worktreeCardStyleInSettings = isWorktreeCardStyleInSettings(settings)
   const floatingWorkspaceInSettings = isFloatingWorkspaceInSettings(settings)
   const groupingSettings = getProjectGroupingSettings(settings)
@@ -90,7 +91,9 @@ export function useSettingsNavigationMetadata(
   const isMac = isMacUserAgent()
   const isWindows = isWindowsUserAgent()
   const isWebClient = isWebClientLocation()
-  const isLinearConnected = useLinearProviderConnected()
+  const linearProviderConnected = useLinearProviderConnected()
+  const isLinearConnected =
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && linearProviderConnected
   const accountSelfDeleteAvailable = useAppStoreKey(
     'orcaProfileAuthStatus',
     (orcaProfileAuthStatus) =>

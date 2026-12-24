@@ -16,6 +16,7 @@ import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import { BarChart3, Bell, Keyboard, MessageSquare, Palette, TextCursorInput } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
+import { isSettingsSectionStrippedInPhase1 } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function buildInterfaceSettingsSections(
   {
@@ -122,16 +123,20 @@ export function buildInterfaceSettingsSections(
       }),
       group: 'interface'
     },
-    {
-      id: 'stats',
-      title: t('auto.hooks.useSettingsNavigationMetadata.d72a58b5b9', 'Stats & Usage'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.b351014180',
-        'Sunshine stats plus Claude and Codex token analytics.'
-      ),
-      icon: BarChart3,
-      searchEntries: getStatsPaneSearchEntries(),
-      group: 'interface'
-    }
+    ...(!isSettingsSectionStrippedInPhase1('stats')
+      ? [
+          {
+            id: 'stats',
+            title: t('auto.hooks.useSettingsNavigationMetadata.d72a58b5b9', 'Stats & Usage'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.b351014180',
+              'Sunshine stats plus Claude and Codex token analytics.'
+            ),
+            icon: BarChart3,
+            searchEntries: getStatsPaneSearchEntries(),
+            group: 'interface' as const
+          }
+        ]
+      : [])
   ]
 }

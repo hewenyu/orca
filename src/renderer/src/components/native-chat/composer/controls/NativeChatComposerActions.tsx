@@ -28,6 +28,7 @@ import { NativeChatContextUsageRing } from '../../usage/NativeChatContextUsageRi
 import type { NativeChatContextUsageSummary } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
 import type { NativeChatOptionPickerRequest } from '../../session/options/controls/native-chat-option-picker-request'
 import type { NativeChatSteerChordPreview } from '../../../../../../shared/native-chat/input/composer/use-native-chat-steer-chord-preview'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 export type NativeChatComposerActionsProps = {
   editSession?: { cancel: () => void; saveBlockedReason?: string }
@@ -111,7 +112,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   focusComposer,
   agent,
   launchPrompt = false
-}: NativeChatComposerActionsProps): React.JSX.Element {
+}: NativeChatComposerActionsProps): React.JSX.Element | null {
   const t = useTranslate()
   useUiLanguageRevision()
   const saveReason =
@@ -210,7 +211,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   )
 
   const attach = <NativeChatAttachButton disabled={attachDisabled} onAttach={onAttach} />
-  const dictation = (
+  const dictation = PERSONAL_PHASE1_SURFACES.voiceDictation ? (
     <NativeChatDictationButton
       disabled={dictationDisabled}
       isDictating={isDictating}
@@ -219,9 +220,11 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       onHoldStart={onDictationHoldStart}
       onHoldEnd={onDictationHoldEnd}
     />
-  )
+  ) : null
   if (launchPrompt) {
-    return <div className="flex items-center text-muted-foreground">{dictation}</div>
+    return dictation ? (
+      <div className="flex items-center text-muted-foreground">{dictation}</div>
+    ) : null
   }
 
   const left: NativeChatComposerControl[] = [
@@ -302,7 +305,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
           }
         ]
       : []),
-    { id: 'dictation', priority: 2, content: dictation },
+    ...(dictation ? [{ id: 'dictation', priority: 2, content: dictation }] : []),
     ...(draftNotSaved
       ? [{ id: 'draft', priority: 1, content: <NativeChatComposerDraftNotSavedIcon shown /> }]
       : []),

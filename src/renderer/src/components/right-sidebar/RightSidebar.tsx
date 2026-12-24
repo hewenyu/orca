@@ -211,7 +211,8 @@ function RightSidebarInner(): React.JSX.Element {
   // A shown plugin panel takes the panel space from RetainedPluginPanels, which sits outside the
   // open/closed switch so a kept panel survives closing the sidebar. A pending shared-agent open
   // takes the panel space instead, so the plugin panel is hidden (and kept if it opted in).
-  const showsPanels = rightSidebarOpen && !creatingWorktree && !pendingBot
+  const showsPanels =
+    PERSONAL_PHASE1_SURFACES.plugins && rightSidebarOpen && !creatingWorktree && !pendingBot
   const shownPluginPanel = shownPluginPanelTab(showsPanels, effectiveTab)
   const panelContent = rightSidebarOpen ? (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden scrollbar-sleek-parent">
@@ -365,7 +366,9 @@ function RightSidebarInner(): React.JSX.Element {
               <RightSidebarTopActivityBar {...topActivityBarProps} placement="card" />
             ) : null}
             {shownPluginPanel ? null : panelContent}
-            <RetainedPluginPanels shownTabKey={shownPluginPanel} />
+            {PERSONAL_PHASE1_SURFACES.plugins && (
+              <RetainedPluginPanels shownTabKey={shownPluginPanel} />
+            )}
           </RightSidebarPanelCard>
         </div>
 

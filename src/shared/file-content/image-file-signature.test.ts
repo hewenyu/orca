@@ -20,7 +20,7 @@ describe('ISO media image brands', () => {
   it('keeps other HEIF, and brands outside the ftyp box, unsupported', () => {
     for (const bytes of [
       isoMediaImage('mif1', ['mif1', 'heic']),
-      // A listed HEVC brand may mean HEVC data, which heic-to rather than the browser must decode.
+      // A listed HEVC brand may mean HEVC data, which the browser cannot decode.
       isoMediaImage('mif1', ['mif1', 'avif', 'heic']),
       // The `avif` bytes past this ftyp box are not one of its brands.
       isoMediaImage('mif1', ['mif1'])

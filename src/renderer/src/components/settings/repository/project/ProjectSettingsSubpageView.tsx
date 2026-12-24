@@ -109,12 +109,14 @@ export function ProjectSettingsSubpageView(
             >
               <RepositoryIconPicker repo={repo} updateRepo={updateSelectedRepo} />
             </div>
-            <RepositoryJiraProjectSection
-              key={`${selectedHostId}:${repo.id}`}
-              repo={repo}
-              updateRepo={updateSelectedRepo}
-              forceVisible
-            />
+            {PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? (
+              <RepositoryJiraProjectSection
+                key={`${selectedHostId}:${repo.id}`}
+                repo={repo}
+                updateRepo={updateSelectedRepo}
+                forceVisible
+              />
+            ) : null}
           </SettingsGroup>
           <RepositorySidebarVisibilitySection
             repo={repo}

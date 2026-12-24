@@ -269,22 +269,27 @@ export function AppearanceWindowSidebarSection({
                 </SearchableSetting>
               ) : null}
 
-              <SearchableSetting
-                title={t('auto.components.settings.AppearancePane.e0f9902e18', 'Show Tasks button')}
-                description={showTasksButtonEntry.description}
-                keywords={showTasksButtonEntry.keywords}
-              >
-                <SettingsSwitchRow
-                  label={t(
+              {PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? (
+                <SearchableSetting
+                  title={t(
                     'auto.components.settings.AppearancePane.e0f9902e18',
                     'Show Tasks button'
                   )}
-                  checked={settings.showTasksButton !== false}
-                  onChange={() =>
-                    updateSettings({ showTasksButton: !(settings.showTasksButton !== false) })
-                  }
-                />
-              </SearchableSetting>
+                  description={showTasksButtonEntry.description}
+                  keywords={showTasksButtonEntry.keywords}
+                >
+                  <SettingsSwitchRow
+                    label={t(
+                      'auto.components.settings.AppearancePane.e0f9902e18',
+                      'Show Tasks button'
+                    )}
+                    checked={settings.showTasksButton !== false}
+                    onChange={() =>
+                      updateSettings({ showTasksButton: !(settings.showTasksButton !== false) })
+                    }
+                  />
+                </SearchableSetting>
+              ) : null}
 
               {PERSONAL_PHASE1_SURFACES.automations ? (
                 <SearchableSetting

@@ -102,7 +102,9 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
   const activeModal = useAppStoreKey('activeModal')
   // Subscribe only to consumed settings so unrelated preferences cannot rerender every overlay.
   const shouldMountDictation = useAppStore(
-    (s) => surfaceSettings.selectAppRootSurfaceVoiceEnabled(s) || s.dictationState !== 'idle'
+    (s) =>
+      PERSONAL_PHASE1_SURFACES.voiceDictation &&
+      (surfaceSettings.selectAppRootSurfaceVoiceEnabled(s) || s.dictationState !== 'idle')
   )
   const petEnabled = useAppStore(surfaceSettings.selectAppRootSurfacePetEnabled)
   const telemetryOptedIn = useAppStore(surfaceSettings.selectAppRootSurfaceTelemetryOptedIn)
@@ -110,14 +112,9 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
   const persistedUIReady = useAppStoreKey('persistedUIReady')
   useWorkspaceDialogPreloads(persistedUIReady)
   const petVisible = useAppStoreKey('petVisible')
-  const shouldMountUpdateCard = useAppStoreKey('updateStatus', (updateStatus) =>
-    shouldMountUpdateCardForStatus(updateStatus)
-  )
+  const shouldMountUpdateCard = useAppStoreKey('updateStatus', shouldMountUpdateCardForStatus)
   const activeContextualTourId = useAppStoreKey('activeContextualTourId')
-  const hasSshCredentialRequest = useAppStoreKey(
-    'sshCredentialQueue',
-    (sshCredentialQueue) => sshCredentialQueue.length > 0
-  )
+  const hasSshCredentialRequest = useAppStoreKey('sshCredentialQueue', (q) => q.length > 0)
   const remoteServerUpdateDialogOpen = useAppStoreKey('remoteServerUpdateDialogOpen')
 
   return (
@@ -167,21 +164,21 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
           </ModalBoundary>
         ) : null}
         {/* Settings can add projects without Sidebar; host its handoff dialogs here too. */}
-        {activeModal === 'confirm-non-git-folder' ? (
+        {activeModal === 'confirm-non-git-folder' && (
           <ModalBoundary boundaryId="modal.confirm-non-git-folder" resetKey>
             <NonGitFolderDialog />
           </ModalBoundary>
-        ) : null}
-        {activeModal === 'confirm-add-project-from-folder' ? (
+        )}
+        {activeModal === 'confirm-add-project-from-folder' && (
           <ModalBoundary boundaryId="modal.confirm-add-project-from-folder" resetKey>
             <AddProjectFromFolderDialog />
           </ModalBoundary>
-        ) : null}
-        {activeModal === 'project-added' ? (
+        )}
+        {activeModal === 'project-added' && (
           <ModalBoundary boundaryId="modal.project-added" resetKey>
             <ProjectAddedDialog />
           </ModalBoundary>
-        ) : null}
+        )}
         {/* Root hosting prevents chat capture handlers receiving /resume and /usage dialog events. */}
         {activeModal === 'agent-session-history' ? (
           <ModalBoundary boundaryId="modal.agent-session-history" resetKey>
@@ -301,11 +298,13 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
         onboardingKnown={onboardingGate.onboarding !== null}
         onboardingVisible={onboardingGate.shouldRender}
       />
-      <PluginInstallTrustDialogHost />
+      {PERSONAL_PHASE1_SURFACES.plugins && <PluginInstallTrustDialogHost />}
       {/* Mount once per session; the internal gate selects pre-telemetry users (telemetry-plan.md §First-launch experience). */}
-      <OverlayBoundary boundaryId="overlay.telemetry-first-launch" resetKey={telemetryOptedIn}>
-        <TelemetryFirstLaunchSurface />
-      </OverlayBoundary>
+      {PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics && (
+        <OverlayBoundary boundaryId="overlay.telemetry-first-launch" resetKey={telemetryOptedIn}>
+          <TelemetryFirstLaunchSurface />
+        </OverlayBoundary>
+      )}
       <OverlayBoundary boundaryId="overlay.zoom" resetKey={activeView}>
         <ZoomOverlay />
       </OverlayBoundary>
@@ -340,18 +339,20 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
       <ModalBoundary boundaryId="modal.markdown-template-picker" resetKey={activeModal}>
         <MarkdownTemplatePicker />
       </ModalBoundary>
-      <ModalBoundary
-        boundaryId="modal.crash-report"
-        reportAsCrash={false}
-        resetKey={activeModal}
-        title={t('auto.App.722d03aa62', 'The crash report dialog hit an error.')}
-        description={t(
-          'auto.App.acd66311dc',
-          'Use the Help menu after retrying if you still need diagnostics.'
-        )}
-      >
-        <CrashReportDialog />
-      </ModalBoundary>
+      {PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics && (
+        <ModalBoundary
+          boundaryId="modal.crash-report"
+          reportAsCrash={false}
+          resetKey={activeModal}
+          title={t('auto.App.722d03aa62', 'The crash report dialog hit an error.')}
+          description={t(
+            'auto.App.acd66311dc',
+            'Use the Help menu after retrying if you still need diagnostics.'
+          )}
+        >
+          <CrashReportDialog />
+        </ModalBoundary>
+      )}
       {onboardingGate.onboarding && onboardingGate.shouldRender
         ? createPortal(
             <Suspense fallback={null}>
@@ -378,7 +379,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
             document.body
           )
         : null}
-      {shouldMountDictation && (
+      {PERSONAL_PHASE1_SURFACES.voiceDictation && shouldMountDictation && (
         <Suspense fallback={null}>
           <OverlayBoundary boundaryId="overlay.dictation" resetKey={activeView}>
             <DictationController />

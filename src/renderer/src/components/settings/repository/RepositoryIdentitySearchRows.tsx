@@ -20,6 +20,7 @@ import { RepositoryForkSyncSection } from './source-control/RepositoryForkSyncSe
 import { RepositoryGitHubAccountSection } from './source-control/RepositoryGitHubAccountSection'
 import { RepositoryWorktreeDefaultsSection } from './worktrees/RepositoryWorktreeDefaultsSection'
 import type { ProjectRuntimeSessionSummary } from './runtime/repository-runtime-session-summary'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type RepositoryIdentitySearchRowsProps = {
   repo: Repo
@@ -119,12 +120,14 @@ export function RepositoryIdentitySearchRows(
         <RepositoryIconPicker repo={repo} updateRepo={updateSelectedRepo} />
       </SearchableSetting>
 
-      <RepositoryJiraProjectSection
-        key={`${selectedHostId}:${repo.id}`}
-        repo={repo}
-        updateRepo={updateSelectedRepo}
-        forceVisible={forceVisible}
-      />
+      {PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? (
+        <RepositoryJiraProjectSection
+          key={`${selectedHostId}:${repo.id}`}
+          repo={repo}
+          updateRepo={updateSelectedRepo}
+          forceVisible={forceVisible}
+        />
+      ) : null}
       <RepositoryAgentTrustSection
         repo={repo}
         updateRepo={updateSelectedRepo}

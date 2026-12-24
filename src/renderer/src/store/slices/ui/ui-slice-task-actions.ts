@@ -18,6 +18,7 @@ import { stripRepoQualifiers } from '../../../../../shared/work-items/task-query
 import { getTaskPageRepoSourceContext } from '@/lib/work-items/task-repo-source-context'
 import { getGitHubLandingQuery } from '../../../../../shared/work-items/task-github-search'
 import { resolveVisibleTaskProvider } from '../../../../../shared/work-items/task-providers'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 const LINEAR_TASK_PREFETCH_LIMIT = 36
 
@@ -85,6 +86,9 @@ export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<U
     },
     newWorkspaceDraft: null,
     openTaskPage: (requested = {}, options = {}) => {
+      if (!PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+        return
+      }
       if (!isMainWindow()) {
         routeAppViewToMainWindow({ view: 'tasks' })
         return

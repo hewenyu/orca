@@ -14,6 +14,7 @@ import { createOrcadSecretStore, type OrcadSecretStore } from '../credentials/or
 import { setSpeechServiceFactories } from '../../speech/speech-runtime-service'
 import { orcadSpeechServiceFactories } from './orcad-speech-services'
 import { enableOsTrustForOrcaRequests } from '../../network/node-system-ca'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 let quitRegisteredHandlers = (): void => {}
 
@@ -66,5 +67,7 @@ export function installOrcadHostAdapters(): void {
   setAppEnvironment(createNodeAppEnvironment())
   orcadSecretStore = createOrcadSecretStore()
   setSecretStore(orcadSecretStore)
-  setSpeechServiceFactories(orcadSpeechServiceFactories)
+  if (PERSONAL_PHASE1_SURFACES.voiceDictation) {
+    setSpeechServiceFactories(orcadSpeechServiceFactories)
+  }
 }

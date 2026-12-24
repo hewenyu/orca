@@ -44,7 +44,6 @@ jobs:
           pnpm run verify:macos-entitlements
           pnpm run verify:bundled-skill-guides
           pnpm run verify:skill-bundle-manifest
-          pnpm run verify:plugin-authoring-skill-references
           pnpm run verify:localization-catalog
       - name: 全项目类型检查
         run: |

@@ -7,8 +7,40 @@ import type { IpcHandleRegistrar } from '../ipc/lazy-ipc-handle-group'
 import { registerGitHubPRRefreshHandlers } from '../ipc/source-control/github-pr-refresh-handlers'
 import type { Store } from '../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import type { JiraConnectionStatus } from '../../shared/jira/jira-types'
+import type { LinearConnectionStatus } from '../../shared/linear/workspace-types'
+import {
+  externalTaskIntegrationsDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../shared/personal/phase1-surface-policy'
 import { registerLazyBackendIpcGroup } from './backend-core-ipc-host'
 import type { BackendExposedCoreServices } from './core-runtime'
+
+const DISABLED_JIRA_STATUS: JiraConnectionStatus = {
+  connected: false,
+  viewer: null,
+  sites: [],
+  activeSiteId: null,
+  selectedSiteId: null,
+  credentialProtection: null,
+  supportsScopedTokens: true
+}
+
+const DISABLED_LINEAR_STATUS: LinearConnectionStatus = {
+  connected: false,
+  viewer: null,
+  workspaces: [],
+  activeWorkspaceId: null,
+  selectedWorkspaceId: null,
+  credentialProtection: null
+}
+
+function disabledExternalTaskError(): Error {
+  return Object.assign(new Error(externalTaskIntegrationsDisabledMessage()), {
+    code: PHASE1_STRIPPED_SURFACE_CODE
+  })
+}
 
 const channelsByPrefix = (prefix: string) =>
   BACKEND_CORE_IPC_INVOKE_CHANNELS.filter((c) => c.startsWith(prefix))
@@ -181,23 +213,42 @@ export function registerBackendIntegrationIpcHandlers(
     const { registerGitLabHandlers } = await import('../ipc/source-control/gitlab')
     registerGitLabHandlers(store, ipc)
   })
-  registerLazyBackendIpcGroup(registrar, channelsByPrefix('jira:'), async (ipc) => {
-    const [{ registerJiraHandlers }, { registerJiraIssueSummaryGenerationHandlers }] =
-      await Promise.all([
-        import('../ipc/jira/register-handlers'),
-        import('../ipc/jira/issue-summary-generation')
-      ])
-    registerJiraHandlers(ipc)
-    registerJiraIssueSummaryGenerationHandlers(
-      store,
-      runtime.getCommitMessageAgentEnvironmentResolvers(),
-      ipc
-    )
-  })
-  registerLazyBackendIpcGroup(registrar, channelsByPrefix('linear:'), async (ipc) => {
-    const { registerLinearHandlers } = await import('../ipc/linear/register-handlers')
-    registerLinearHandlers(ipc)
-  })
+  if (PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+    registerLazyBackendIpcGroup(registrar, channelsByPrefix('jira:'), async (ipc) => {
+      const [{ registerJiraHandlers }, { registerJiraIssueSummaryGenerationHandlers }] =
+        await Promise.all([
+          import('../ipc/jira/register-handlers'),
+          import('../ipc/jira/issue-summary-generation')
+        ])
+      registerJiraHandlers(ipc)
+      registerJiraIssueSummaryGenerationHandlers(
+        store,
+        runtime.getCommitMessageAgentEnvironmentResolvers(),
+        ipc
+      )
+    })
+    registerLazyBackendIpcGroup(registrar, channelsByPrefix('linear:'), async (ipc) => {
+      const { registerLinearHandlers } = await import('../ipc/linear/register-handlers')
+      registerLinearHandlers(ipc)
+    })
+  } else {
+    for (const channel of channelsByPrefix('jira:')) {
+      registrar.handle(channel, () => {
+        if (channel === 'jira:status' || channel === 'jira:readStatus') {
+          return DISABLED_JIRA_STATUS
+        }
+        throw disabledExternalTaskError()
+      })
+    }
+    for (const channel of channelsByPrefix('linear:')) {
+      registrar.handle(channel, () => {
+        if (channel === 'linear:status') {
+          return DISABLED_LINEAR_STATUS
+        }
+        throw disabledExternalTaskError()
+      })
+    }
+  }
   registerLazyBackendIpcGroup(registrar, channelsByPrefix('bitbucket:'), async (ipc) => {
     const { registerBitbucketHandlers } = await import('../ipc/source-control/bitbucket')
     registerBitbucketHandlers(ipc)

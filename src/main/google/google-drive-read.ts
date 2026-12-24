@@ -1,5 +1,5 @@
 // `orca drive read`: any Drive file as text where Orca can make it (Docs as Markdown, Sheets tab by
-// tab, Slides as text, PDFs read off the main thread), paged, or the file itself to save.
+// tab, Slides as text), paged, or the file itself to save.
 import type { DriveDownload, DriveReadView } from '../../shared/google/google-files-types'
 import { sheetTable, splitA1 } from '../../shared/google/sheets-a1'
 import { decodeTextWithByteOrderMark } from '../../shared/text/byte-order-mark'
@@ -22,7 +22,6 @@ import {
   summarize
 } from './google-drive-files'
 import { cachedFileText } from './google-drive-text-cache'
-import { pdfTextViaWorker } from './google-pdf-text-client'
 import { readAllTabs } from './google-sheets'
 
 // Google's own cap on an export; read here, only the text's pages go back.
@@ -94,15 +93,6 @@ async function fileText(
   if (file.mimeType === SLIDES_TYPE) {
     const { data } = await bytes(exportUrl(file.id, 'text/plain'))
     return { text: data.toString('utf8'), source: 'slides as text' }
-  }
-  if (file.mimeType === 'application/pdf') {
-    const { data } = await bytes(mediaUrl(file.id))
-    const pdf = await pdfTextViaWorker(new Uint8Array(data)).catch(() => {
-      throw new GoogleToolError(
-        "Orca couldn't read text from this PDF. Save it with --download instead."
-      )
-    })
-    return { text: pdf.text, source: `PDF text, ${pdf.pages} page${pdf.pages === 1 ? '' : 's'}` }
   }
   if (TEXT_TYPES.test(file.mimeType)) {
     const { data } = await bytes(mediaUrl(file.id))

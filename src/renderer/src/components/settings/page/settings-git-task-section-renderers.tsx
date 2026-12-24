@@ -6,6 +6,7 @@ import { SettingsSection } from '../section-layout/SettingsSection'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsRenderContext } from './settings-render-context'
+import { isSettingsSectionStrippedInPhase1 } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function renderGitSettingsSection(
   context: SettingsRenderContext,
@@ -59,7 +60,10 @@ export function renderGitSettingsSection(
 export function renderTasksSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
+  if (isSettingsSectionStrippedInPhase1('tasks')) {
+    return null
+  }
   const { model, navigation, view } = context
   return (
     <SettingsSection

@@ -9,13 +9,18 @@ import {
   claudeAgentTeamsDisabledMessage,
   computerUseDisabledMessage,
   embeddedBrowserDisabledMessage,
+  externalTaskIntegrationsDisabledMessage,
   isSettingsSectionStrippedInPhase1,
   isSupportedPersonalTuiAgent,
   mcpManagementDisabledMessage,
   orcaCloudAccountDisabledMessage,
+  pluginsDisabledMessage,
   remoteDispatchDisabledMessage,
   remotePairingDisabledMessage,
-  unsupportedPersonalAgentMessage
+  statsPageDisabledMessage,
+  telemetryAndCloudDiagnosticsDisabledMessage,
+  unsupportedPersonalAgentMessage,
+  voiceDictationDisabledMessage
 } from './phase1-surface-policy'
 
 describe('Phase 1 stripped surface policy', () => {
@@ -32,7 +37,12 @@ describe('Phase 1 stripped surface policy', () => {
       computerUse: false,
       automations: false,
       bots: false,
-      claudeAgentTeams: false
+      claudeAgentTeams: false,
+      externalTaskIntegrations: false,
+      plugins: false,
+      voiceDictation: false,
+      statsPage: false,
+      telemetryAndCloudDiagnostics: false
     })
     expect(PHASE1_STRIPPED_SURFACE_CODE).toBe('phase1_surface_disabled')
   })
@@ -63,11 +73,18 @@ describe('Phase 1 stripped surface policy', () => {
       'orca-account',
       'artifacts',
       'shared-links',
-      'share-skills'
+      'share-skills',
+      'integrations',
+      'tasks',
+      'linear',
+      'plugins',
+      'voice',
+      'stats',
+      'privacy'
     ]) {
       expect(isSettingsSectionStrippedInPhase1(stripped)).toBe(true)
     }
-    for (const kept of ['general', 'agents', 'orchestration', 'stats']) {
+    for (const kept of ['general', 'agents', 'orchestration', 'git', 'terminal']) {
       expect(isSettingsSectionStrippedInPhase1(kept)).toBe(false)
     }
   })
@@ -83,5 +100,10 @@ describe('Phase 1 stripped surface policy', () => {
     expect(automationsDisabledMessage()).toContain('Automations')
     expect(botsDisabledMessage()).toContain('Bots')
     expect(claudeAgentTeamsDisabledMessage()).toContain('Claude Agent Teams')
+    expect(externalTaskIntegrationsDisabledMessage()).toContain('External task integrations')
+    expect(pluginsDisabledMessage()).toContain('plugin system')
+    expect(voiceDictationDisabledMessage()).toContain('voice dictation')
+    expect(statsPageDisabledMessage()).toContain('Stats')
+    expect(telemetryAndCloudDiagnosticsDisabledMessage()).toContain('Cloud telemetry')
   })
 })

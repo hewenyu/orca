@@ -3454,6 +3454,7 @@
       "general": "General",
       "plugins": "Plugins",
       "agents": "Agents",
+      "chat": "Chat",
       "chatVoice": "Chat & voice",
       "bots": "Bots",
       "orchestration": "Orchestration",

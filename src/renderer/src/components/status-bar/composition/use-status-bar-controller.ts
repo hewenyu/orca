@@ -162,7 +162,7 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
     )
   }
   const handleUsageDetails = (): void => {
-    if (!hostScope) {
+    if (!PERSONAL_PHASE1_SURFACES.statsPage || !hostScope) {
       return
     }
     setUsageMenuOpen(false)

@@ -23,7 +23,7 @@ export function isAgentInlineImageMimeType(mimeType: string): boolean {
 }
 
 // Neither Chromium nor agents read these; intake converts them to JPEG on this computer first.
-const AGENT_CONVERTIBLE_IMAGE_EXTENSIONS = new Set(['.heic', '.heif', '.tif', '.tiff'])
+const AGENT_CONVERTIBLE_IMAGE_EXTENSIONS = new Set(['.tif', '.tiff'])
 
 export function isAgentConvertibleImagePath(path: string): boolean {
   return AGENT_CONVERTIBLE_IMAGE_EXTENSIONS.has(filePreviewExtension(path))

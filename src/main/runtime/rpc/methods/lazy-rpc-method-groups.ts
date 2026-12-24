@@ -9,15 +9,27 @@ import { loadOrchestrationDbClass } from '../../orchestration/db/orchestration-d
 import { LAZY_BROWSER_RPC_METHOD_GROUPS } from './lazy-browser-rpc-method-groups'
 import { LAZY_HOST_RPC_METHOD_GROUPS } from './lazy-host-rpc-method-groups'
 import { LAZY_INTEGRATION_RPC_METHOD_GROUPS } from './lazy-integration-rpc-method-groups'
-import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  pluginsDisabledMessage,
+  statsPageDisabledMessage
+} from '../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from './phase1-disabled-rpc-methods'
 
 export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   ...LAZY_INTEGRATION_RPC_METHOD_GROUPS,
   ...LAZY_HOST_RPC_METHOD_GROUPS,
   group(['ssh.'], async () => (await import('./ssh/ssh')).SSH_METHODS),
-  group([], async () => (await import('./plugins/plugin-list-rpc')).PLUGIN_LIST_METHODS, {
-    exactNames: ['plugins.list']
-  }),
+  group(
+    [],
+    async () => {
+      const methods = (await import('./plugins/plugin-list-rpc')).PLUGIN_LIST_METHODS
+      return PERSONAL_PHASE1_SURFACES.plugins
+        ? methods
+        : disableRpcMethods(methods, pluginsDisabledMessage())
+    },
+    { exactNames: ['plugins.list'] }
+  ),
   group(['plugins.'], async () => {
     const [a, b, c, d, e] = await Promise.all([
       import('./plugins/plugins'),
@@ -26,13 +38,16 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
       import('./plugins/plugin-dev-request'),
       import('./plugins/plugin-install-methods')
     ])
-    return [
+    const methods = [
       ...a.PLUGIN_METHODS,
       ...b.PLUGIN_VIEW_METHODS,
       ...c.PLUGIN_DEV_EMIT_METHODS,
       ...d.PLUGIN_DEV_REQUEST_METHODS,
       ...e.PLUGIN_INSTALL_METHODS
     ]
+    return PERSONAL_PHASE1_SURFACES.plugins
+      ? methods
+      : disableRpcMethods(methods, pluginsDisabledMessage())
   }),
   group(['updater.'], async () => (await import('./updater/updater')).UPDATER_METHODS),
   group(['aiVault.'], async () => (await import('./history/ai-vault')).AI_VAULT_METHODS),
@@ -119,7 +134,12 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     streamingNames: ['orcaAccount.subscribe']
   }),
   group(['github.'], async () => (await import('./source-control/github/github')).GITHUB_METHODS),
-  group(['stats.'], async () => (await import('./host-management/stats')).STATS_METHODS),
+  group(['stats.'], async () => {
+    const methods = (await import('./host-management/stats')).STATS_METHODS
+    return PERSONAL_PHASE1_SURFACES.statsPage
+      ? methods
+      : disableRpcMethods(methods, statsPageDisabledMessage())
+  }),
   group(
     ['usage.'],
     async () => (await import('./host-management/usage-analytics')).USAGE_ANALYTICS_METHODS

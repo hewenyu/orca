@@ -177,7 +177,7 @@ export function buildDefaultSettings(args: {
     orchestrationCoordinatorApprovalsEnabled: false,
     showArtifactsButton: false,
     showSkillsButton: false,
-    showPluginsButton: true,
+    showPluginsButton: PERSONAL_PHASE1_SURFACES.plugins,
     // New profiles only; saved profiles without a choice keep it shown (keepMobileButtonForExistingProfiles).
     showMobileButton: false,
     showPinnedWorktreesInGroups: false,
@@ -224,7 +224,7 @@ export function buildDefaultSettings(args: {
     terminalHiddenOutputTailReplay: true,
     defaultTuiAgent: null,
     disabledTuiAgents: [...DEFAULT_DISABLED_TUI_AGENTS],
-    pluginSystemEnabled: true,
+    pluginSystemEnabled: PERSONAL_PHASE1_SURFACES.plugins,
     pluginSystemDefaultedOn: true,
     disabledPlugins: [],
     pluginConsents: {},

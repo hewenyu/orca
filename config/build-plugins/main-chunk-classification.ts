@@ -222,9 +222,6 @@ export function classifyMainBuildModule(
     return 'packed-worker-zodfree'
   }
   if (sets.packedWorkerIds.has(id)) {
-    if (normalizedId.includes('/node_modules/pdfjs-dist/')) {
-      return 'packed-workers-pdf'
-    }
     if (isMainStatic) {
       return 'packed-workers-startup'
     }

@@ -35,6 +35,7 @@ import {
   withWorkspaceActivityStamps
 } from '@/store/slices/worktrees/session/workspace-activity-stamps'
 import type { Worktree } from '../../../../../shared/worktree/types'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { appStoreActions } from '@/store/actions'
 
 const NO_WORKTREES_BY_REPO: AppState['worktreesByRepo'] = {}
@@ -43,6 +44,14 @@ const NO_UNIFIED_TABS: AppState['unifiedTabsByWorktree'] = {}
 const NO_BROWSER_PAGES: AppState['browserPagesByWorkspace'] = {}
 const NO_SETTINGS_SECTIONS: SettingsNavSection[] = []
 const NO_OPEN_FILES: AppState['openFiles'] = []
+const NO_PLUGIN_COMMANDS: ReturnType<typeof useRunnablePluginCommands> = []
+const NO_PLUGIN_NEW_FILES: ReturnType<typeof usePluginNewFiles> = []
+const usePalettePluginCommands = PERSONAL_PHASE1_SURFACES.plugins
+  ? useRunnablePluginCommands
+  : () => NO_PLUGIN_COMMANDS
+const usePalettePluginNewFiles = PERSONAL_PHASE1_SURFACES.plugins
+  ? usePluginNewFiles
+  : () => NO_PLUGIN_NEW_FILES
 
 export function useWorktreeJumpPaletteStoreState({
   visible,
@@ -130,8 +139,8 @@ export function useWorktreeJumpPaletteStoreState({
   const projectHostSetups = useAppStoreKey('projectHostSetups')
   const detectedWorktreesByRepo = useAppStore((state) => selectDetectedWorktreesByRepo(state))
   const pendingWorktreeCreations = useAppStoreKey('pendingWorktreeCreations')
-  const pluginCommands = useRunnablePluginCommands()
-  const pluginNewFiles = usePluginNewFiles()
+  const pluginCommands = usePalettePluginCommands()
+  const pluginNewFiles = usePalettePluginNewFiles()
   const paletteStatusInputsActive = (visible || lingering) && resultsReady
   const { ptyIdsByTabId, terminalLayoutsByTabId, tabsByWorktree } = useAppStore(
     useShallow((state) => selectPaletteStatusInputs(state, paletteStatusInputsActive))

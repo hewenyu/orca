@@ -42,13 +42,11 @@ const STORE_REWRITES: Record<
     copyQuickOpenHistoryScopes((key) => hostQuickOpenHistoryScope(key, scope))
   },
   'file-view-preferences': async (scope) => {
-    const [{ copyFileViewPreferences }, { PDF_SCALE_PREFERENCES_STORAGE_KEY }, csv] =
-      await Promise.all([
-        import('../../../components/editor/view-mode/file-view-preference-storage'),
-        import('../../../components/editor/pdf/pdf-scale-preference-storage'),
-        import('../../../components/editor/csv/grid/columns/csv-column-width-preferences')
-      ])
-    copyFileViewPreferences(PDF_SCALE_PREFERENCES_STORAGE_KEY, (key) =>
+    const [{ copyFileViewPreferences }, csv] = await Promise.all([
+      import('../../../components/editor/view-mode/file-view-preference-storage'),
+      import('../../../components/editor/csv/grid/columns/csv-column-width-preferences')
+    ])
+    copyFileViewPreferences('orca.pdf.scale-preferences.v1', (key) =>
       hostFileViewPreferenceKey(key, scope)
     )
     copyFileViewPreferences(csv.CSV_COLUMN_WIDTHS_STORAGE_KEY, (key) =>

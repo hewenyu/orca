@@ -44,4 +44,10 @@ describe('readLocalFileContent size limits', () => {
     await truncate(binary, MAX_TEXT_FILE_SIZE + 1)
     expect((await readLocalFileContent(binary)).isBinary).toBe(true)
   })
+
+  it('classifies an uncompressed ASCII-only PDF as binary instead of text', async () => {
+    const pdf = path.join(dir, 'minimal.pdf')
+    await writeFile(pdf, '%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n', 'utf8')
+    expect(await readLocalFileContent(pdf)).toEqual({ content: '', isBinary: true })
+  })
 })

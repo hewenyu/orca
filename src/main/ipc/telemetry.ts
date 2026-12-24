@@ -16,6 +16,7 @@ import {
 } from '../../shared/telemetry/telemetry-event-classification'
 import type { EventName, EventProps } from '../../shared/telemetry/telemetry-event-classification'
 import type { OptInVia } from '../../shared/telemetry/schemas/telemetry-property-schemas'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 // Derive consent provenance synchronously from pre-mutation settings.
 let storeRef: Store | null = null
@@ -85,7 +86,11 @@ export function registerTelemetryHandlers(store: Store): void {
   ipcMain.handle(
     'telemetry:assignBrowserExtensionsBanner',
     async (event): Promise<BrowserExtensionsBannerAssignmentReply> => {
-      if (!isTrustedBrowserRenderer(event.sender) || !storeRef) {
+      if (
+        !PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics ||
+        !isTrustedBrowserRenderer(event.sender) ||
+        !storeRef
+      ) {
         return { status: 'not_ready' }
       }
       const { assignBrowserExtensionsBanner, initBrowserExtensionsBanner } =
@@ -99,6 +104,9 @@ export function registerTelemetryHandlers(store: Store): void {
   )
 
   ipcMain.handle('telemetry:track', (event, name: unknown, props: unknown): boolean => {
+    if (!PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics) {
+      return false
+    }
     if (typeof name !== 'string') {
       return false
     }
@@ -132,6 +140,9 @@ export function registerTelemetryHandlers(store: Store): void {
   })
 
   ipcMain.handle('telemetry:setOptIn', (_event, optedIn: unknown): Promise<void> | void => {
+    if (!PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics) {
+      return
+    }
     if (typeof optedIn !== 'boolean') {
       return
     }
@@ -154,6 +165,9 @@ export function registerTelemetryHandlers(store: Store): void {
 
   // Privacy UI cannot directly read main's environment-based telemetry blocks.
   ipcMain.handle('telemetry:getConsentState', (): ConsentState => {
+    if (!PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics) {
+      return { effective: 'disabled', reason: 'orca_disabled' }
+    }
     if (!storeRef) {
       // Missing settings cannot establish enabled consent.
       return { effective: 'pending_banner' }
@@ -162,6 +176,9 @@ export function registerTelemetryHandlers(store: Store): void {
   })
 
   ipcMain.handle('telemetry:acknowledgeBanner', (_event): Promise<void> | void => {
+    if (!PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics) {
+      return
+    }
     // Silent banner acknowledgement must not emit telemetry_opted_in.
     if (!storeRef) {
       return

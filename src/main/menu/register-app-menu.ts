@@ -218,7 +218,9 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
       },
       appearanceToggle('statusBarVisible', 'menu.showStatusBar', 'Show Status Bar'),
       { type: 'separator' },
-      appearanceToggle('showTasksButton', 'menu.showTasksButton', 'Show Tasks Button'),
+      ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+        ? [appearanceToggle('showTasksButton', 'menu.showTasksButton', 'Show Tasks Button')]
+        : []),
       appearanceToggle(
         'showAutomationsButton',
         'menu.showAutomationsButton',
@@ -283,8 +285,9 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
   const helpMenu: Electron.MenuItemConstructorOptions = {
     label: translateMain('menu.help', 'Help'),
     submenu: [
-      crashReportItem,
-      { type: 'separator' },
+      ...(PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics
+        ? [crashReportItem, { type: 'separator' as const }]
+        : []),
       featureTourItem,
       setupGuideItem,
       ...(isMac

@@ -6,11 +6,7 @@ import {
   encodeClipboardImageWithinLimit
 } from '../../../../../../../shared/clipboard/clipboard-image'
 import { detectImageFileExtension } from '../../../../../../../shared/file-content/image-file-signature'
-import {
-  heicImageProperties,
-  isoMediaBoxesComplete,
-  tiffFirstPage
-} from '../../../../../../../shared/file-content/agent-image-container-structure'
+import { tiffFirstPage } from '../../../../../../../shared/file-content/agent-image-container-structure'
 
 // A 48-megapixel phone photo decodes; past this a full-size canvas would not fit in memory.
 const DECODE_MAX_PIXELS = 64_000_000
@@ -55,7 +51,6 @@ const ORIENTATION_TRANSFORMS: Record<number, (w: number, h: number) => DOMMatrix
   8: (w) => ({ a: 0, b: -1, c: 1, d: 0, e: 0, f: w })
 }
 
-// HEIC needs none of this: libheif already applies the container's rotation and mirroring.
 function upright(stored: OffscreenCanvas, orientation: number): OffscreenCanvas {
   const transform = ORIENTATION_TRANSFORMS[orientation]
   if (!transform) {
@@ -74,29 +69,6 @@ function upright(stored: OffscreenCanvas, orientation: number): OffscreenCanvas 
 async function decode(bytes: ArrayBuffer): Promise<OffscreenCanvas> {
   const view = new DataView(bytes)
   const kind = detectImageFileExtension(new Uint8Array(bytes, 0, Math.min(16, bytes.byteLength)))
-  if (kind === 'heic' || kind === 'heif') {
-    const properties = isoMediaBoxesComplete(view) ? heicImageProperties(view) : null
-    if (!properties || properties.pixels > DECODE_MAX_PIXELS) {
-      throw new Error('HEIC file is truncated or too large')
-    }
-    // The CSP build: it needs no eval. Loaded only when a HEIC arrives (about 3 MB of libheif).
-    const { heicTo } = await import('heic-to/csp')
-    const bitmap = await heicTo({ blob: new Blob([bytes]), type: 'bitmap' })
-    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-    const surface = context(canvas)
-    surface.drawImage(bitmap, 0, 0)
-    bitmap.close()
-    // heic-to hands back Display P3 values as if sRGB; relabel them so the canvas converts them.
-    if (properties.displayP3) {
-      const raw = surface.getImageData(0, 0, canvas.width, canvas.height)
-      surface.putImageData(
-        new ImageData(raw.data, canvas.width, canvas.height, { colorSpace: 'display-p3' }),
-        0,
-        0
-      )
-    }
-    return canvas
-  }
   if (kind === 'tiff') {
     const first = tiffFirstPage(view)
     if (!first || !UTIF_COMPRESSIONS.has(first.compression)) {
@@ -127,7 +99,7 @@ async function decode(bytes: ArrayBuffer): Promise<OffscreenCanvas> {
     )
     return upright(canvas, Number(page?.t274?.[0]))
   }
-  throw new Error('Not a HEIC, HEIF or TIFF image')
+  throw new Error('Not a TIFF image')
 }
 
 async function convert(bytes: ArrayBuffer): Promise<ArrayBuffer> {

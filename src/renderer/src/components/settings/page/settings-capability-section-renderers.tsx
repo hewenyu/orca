@@ -201,6 +201,9 @@ export function renderLinearSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element | null {
+  if (isSettingsSectionStrippedInPhase1('linear')) {
+    return null
+  }
   const { model, navigation, view } = context
   return model.linearConnected ? (
     <SettingsSection
@@ -239,28 +242,35 @@ export function renderDesktopCapabilitySettingsSections(
         </SettingsSection>
       ) : null}
 
-      <SettingsSection
-        id="voice"
-        title={t('auto.components.settings.Settings.5063bb47a5', 'Voice')}
-        description={
-          serverName === null
-            ? t('components.settings.voice.pageDescription', 'Talk instead of typing in any pane.')
-            : t(
-                'components.settings.voice.localOnlyNotice',
-                'Dictate in any pane on this computer. {{host}} keeps its own settings.',
-                { host: serverName }
-              )
-        }
-        searchEntries={navigation.getSectionSearchEntries('voice')}
-      >
-        {view.isSectionMounted('voice') ? (
-          <VoicePane
-            settings={model.settings}
-            updateSettings={model.updateSettings}
-            writeSourceControlAiSettings={context.interactions.writeSourceControlAiSettingsOrThrow}
-          />
-        ) : null}
-      </SettingsSection>
+      {!isSettingsSectionStrippedInPhase1('voice') ? (
+        <SettingsSection
+          id="voice"
+          title={t('auto.components.settings.Settings.5063bb47a5', 'Voice')}
+          description={
+            serverName === null
+              ? t(
+                  'components.settings.voice.pageDescription',
+                  'Talk instead of typing in any pane.'
+                )
+              : t(
+                  'components.settings.voice.localOnlyNotice',
+                  'Dictate in any pane on this computer. {{host}} keeps its own settings.',
+                  { host: serverName }
+                )
+          }
+          searchEntries={navigation.getSectionSearchEntries('voice')}
+        >
+          {view.isSectionMounted('voice') ? (
+            <VoicePane
+              settings={model.settings}
+              updateSettings={model.updateSettings}
+              writeSourceControlAiSettings={
+                context.interactions.writeSourceControlAiSettingsOrThrow
+              }
+            />
+          ) : null}
+        </SettingsSection>
+      ) : null}
     </>
   ) : null
 }

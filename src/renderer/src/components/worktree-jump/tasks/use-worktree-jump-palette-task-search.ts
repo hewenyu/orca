@@ -25,6 +25,7 @@ import {
 import { isRuntimeHostKnownUnreachable } from '../../../runtime/hosts/connections/runtime-host-connection-state'
 import { translateHostDisplayLabel } from '../../../runtime/hosts/display/execution-host-label'
 import { taskSearchWslRefusal } from './worktree-jump-palette-task-search-status'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 const TASK_SEARCH_DEBOUNCE_MS = 600
 
 type Input = Pick<
@@ -87,10 +88,8 @@ export function useWorktreeJumpPaletteTaskSearch({
   const unreachableHostIds = useMemo(
     () =>
       new Set<string>(
-        [...runtimeStatusByEnvironmentId].flatMap(([environmentId, status]) =>
-          isRuntimeHostKnownUnreachable(status.snapshot)
-            ? [toRuntimeExecutionHostId(environmentId)]
-            : []
+        [...runtimeStatusByEnvironmentId].flatMap(([id, status]) =>
+          isRuntimeHostKnownUnreachable(status.snapshot) ? [toRuntimeExecutionHostId(id)] : []
         )
       ),
     [runtimeStatusByEnvironmentId]
@@ -104,7 +103,8 @@ export function useWorktreeJumpPaletteTaskSearch({
       )
     ]
   }
-  const searchEnabled = visible && isCmdJTaskSearchQuery(query)
+  const searchEnabled =
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && visible && isCmdJTaskSearchQuery(query)
   const searchKey = JSON.stringify([
     query.trim(),
     effectiveFilter,

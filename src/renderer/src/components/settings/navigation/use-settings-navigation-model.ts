@@ -92,7 +92,7 @@ export function useSettingsNavigationModel(
         })
       ]
     ])
-    if (model.linearConnected) {
+    if (PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && model.linearConnected) {
       next.set(
         'linear',
         getLinearAgentSkillNavInstallStatus({
@@ -115,7 +115,7 @@ export function useSettingsNavigationModel(
           })
         )
       }
-      if (model.settings) {
+      if (PERSONAL_PHASE1_SURFACES.voiceDictation && model.settings) {
         next.set(
           'voice',
           model.voiceModelStatesLoading

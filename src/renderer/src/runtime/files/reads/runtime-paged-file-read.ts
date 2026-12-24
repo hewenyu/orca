@@ -1,4 +1,5 @@
 import { BINARY_PROBE_BYTES } from '../../../../../shared/file-preview/binary-buffer'
+import { hasBinaryFileExtension } from '../../../../../shared/file-preview/binary-file-extensions'
 import {
   IMAGE_AND_PDF_PREVIEW_MIME_TYPES,
   filePreviewExtension
@@ -135,7 +136,7 @@ export async function readFileInChunks(
   return { kind: 'ok', bytes }
 }
 
-/** A binary the host refused as text: only images and PDFs preview, so no other is fetched. */
+/** A binary the host refused as text: only images preview, so no other is fetched. */
 export async function readRemoteBinaryFile(
   address: RuntimeRemoteFileAddress,
   options: { pageOversized: boolean }
@@ -256,6 +257,9 @@ export function pagedFilePreviewResult(
     }
     return { content: bytesToBase64(bytes), isBinary: true, isImage: true, mimeType }
   }
+  if (hasBinaryFileExtension(relativePath)) {
+    return { content: '', isBinary: true }
+  }
   return pagedTextFileResult(bytes)
 }
 
@@ -268,7 +272,7 @@ export function pagedTextFileResult(bytes: Uint8Array): RuntimeFilePreviewResult
   return { content: new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes), isBinary: false }
 }
 
-/** The image/PDF previews the host's `files.readPreview` sends whole; one table for both sides. */
+/** The image previews the host's `files.readPreview` sends whole; one table for both sides. */
 export function previewableBinaryMimeType(relativePath: string): string | undefined {
   return IMAGE_AND_PDF_PREVIEW_MIME_TYPES[filePreviewExtension(relativePath)]
 }

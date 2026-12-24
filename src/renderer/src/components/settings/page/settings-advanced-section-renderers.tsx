@@ -12,6 +12,7 @@ import { SettingsSection } from '../section-layout/SettingsSection'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { getSettingsHostServerName, type SettingsRenderContext } from './settings-render-context'
+import { isSettingsSectionStrippedInPhase1 } from '../../../../../shared/personal/phase1-surface-policy'
 
 const DevToolsPane = import.meta.env.DEV
   ? lazyWithRetry(
@@ -154,6 +155,9 @@ export function renderExperimentalSettingsSection(
 export function renderPluginsSettingsSection(
   context: SettingsRenderContext
 ): React.JSX.Element | null {
+  if (isSettingsSectionStrippedInPhase1('plugins')) {
+    return null
+  }
   const { model, view } = context
   return model.showDesktopOnlySettings ? (
     <PluginsSettingsSection

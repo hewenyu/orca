@@ -91,7 +91,7 @@ export function useSettingsPageEffects(
   }, [fetchKeybindings, fetchSettings])
 
   useEffect(() => {
-    if (!showDesktopOnlySettings) {
+    if (!PERSONAL_PHASE1_SURFACES.voiceDictation || !showDesktopOnlySettings) {
       setVoiceModelStatesLoading(false)
       return
     }

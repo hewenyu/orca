@@ -6,6 +6,7 @@ import { observeJiraImageHostStatus } from '@/runtime/jira/runtime-jira-image-ca
 import { observeRuntimeHostStatusForPendingRemovals } from '@/store/repos/pending-runtime-repo-removal-replay'
 import type { RuntimeHostStatusSnapshot } from '../../../../shared/remote-runtime/host-status/runtime-host-status'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 import { parseWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
 import { showBrowserOpenFailure } from '@/lib/browser/workspace/workspace-browser-open-failure-toast'
@@ -108,12 +109,10 @@ export function installAppLifetimeIpcEvents(): () => void {
     window.api.ui.requestSleepingMailSnapshot?.()
   }
   const backgroundWakeDispatcher = createBackgroundSleepingAgentWakeDispatcher()
-  unsubs.push(backgroundWakeDispatcher.dispose)
-  unsubs.push(
-    window.api.automations.onChanged((payload) => emitAutomationsChangedWindowEvent(payload))
-  )
   // This app's own runtime's bots; a paired server's arrive on its client-event stream.
   unsubs.push(
+    backgroundWakeDispatcher.dispose,
+    window.api.automations.onChanged((payload) => emitAutomationsChangedWindowEvent(payload)),
     window.api.botChanges.onChanged((scope) =>
       emitBotsChangedWindowEvent(LOCAL_EXECUTION_HOST_ID, scope)
     )
@@ -126,21 +125,19 @@ export function installAppLifetimeIpcEvents(): () => void {
     )
   }
   unsubs.push(installBotHostListing(useAppStore, isPairedWebClientWindow()))
-  for (const stop of [
-    window.api.runtime.onOrchestrationSessionWorkersChanged?.(({ sessionId }) =>
-      noteOrchestrationSessionWorkersChanged(null, sessionId)
-    ),
-    window.api.runtime.onPeerMailReturned?.(() =>
-      emitPeerMailReturnedWindowEvent(LOCAL_EXECUTION_HOST_ID)
-    ),
-    window.api.runtime.onMcpServersChanged?.(() =>
-      emitMcpServersChangedWindowEvent(LOCAL_EXECUTION_HOST_ID)
-    )
-  ]) {
-    if (stop) {
-      unsubs.push(stop)
-    }
-  }
+  unsubs.push(
+    ...[
+      window.api.runtime.onOrchestrationSessionWorkersChanged?.(({ sessionId }) =>
+        noteOrchestrationSessionWorkersChanged(null, sessionId)
+      ),
+      window.api.runtime.onPeerMailReturned?.(() =>
+        emitPeerMailReturnedWindowEvent(LOCAL_EXECUTION_HOST_ID)
+      ),
+      window.api.runtime.onMcpServersChanged?.(() =>
+        emitMcpServersChangedWindowEvent(LOCAL_EXECUTION_HOST_ID)
+      )
+    ].filter((stop): stop is () => void => Boolean(stop))
+  )
   unsubs.push(
     window.api.workspaceCleanup.onRunFinished((run) =>
       emitWorkspaceCleanupRunFinishedWindowEvent({ environmentId: null, run })
@@ -284,8 +281,10 @@ export function installAppLifetimeIpcEvents(): () => void {
   signalBrowserTabRequestsReadyAfterRestore(unsubs)
   registerTabLifecycleIpcBridge(unsubs)
   registerRateLimitIpcBridge(unsubs)
-  registerPluginViewIpcBridge(unsubs)
-  registerPluginLinkIpcBridge(unsubs)
+  if (PERSONAL_PHASE1_SURFACES.plugins) {
+    registerPluginViewIpcBridge(unsubs)
+    registerPluginLinkIpcBridge(unsubs)
+  }
   registerClaudeAccountSwitchIpcBridge(unsubs)
   registerAntigravityAccountSwitchIpcBridge(unsubs)
   const stopDirectSshStateBridge = registerDirectSshStateIpcBridge(unsubs)

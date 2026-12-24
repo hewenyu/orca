@@ -77,14 +77,16 @@ function serveRemoteFile(relativePath: string, file: RemoteFile): void {
         file.bytes.length > cap
           ? fail('runtime_error', 'file_too_large')
           : ok(
-              binary
+              relativePath.endsWith('.png')
                 ? {
                     content: file.bytes.toString('base64'),
                     isBinary: true,
                     isImage: true,
-                    mimeType: 'application/pdf'
+                    mimeType: 'image/png'
                   }
-                : { content: file.bytes.toString('utf8'), isBinary: false }
+                : binary
+                  ? { content: '', isBinary: true }
+                  : { content: file.bytes.toString('utf8'), isBinary: false }
             )
       )
     }
@@ -133,17 +135,28 @@ describe('remote reads larger than one RPC reply', () => {
     expect(Buffer.from(result.content, 'utf8').equals(bytes)).toBe(true)
   })
 
-  it.each([2, 5])('opens a %i MB PDF in the editor', async (sizeMb) => {
+  it.each([2, 5])('opens a %i MB PNG image in the editor', async (sizeMb) => {
     const bytes = patternedBytes(sizeMb * MB)
-    serveRemoteFile('paper.pdf', { bytes })
+    serveRemoteFile('diagram.png', { bytes })
+
+    const result = await readRuntimeFileContent({
+      ...remote('diagram.png'),
+      pageOversizedBinary: true
+    })
+
+    expect(result).toMatchObject({ isBinary: true, isImage: true, mimeType: 'image/png' })
+    expect(Buffer.from(result.content, 'base64').equals(bytes)).toBe(true)
+  })
+
+  it('classifies a remote PDF as a non-previewable binary file', async () => {
+    serveRemoteFile('paper.pdf', { bytes: Buffer.from('%PDF-1.7\n%%EOF\n', 'utf8') })
 
     const result = await readRuntimeFileContent({
       ...remote('paper.pdf'),
       pageOversizedBinary: true
     })
 
-    expect(result).toMatchObject({ isBinary: true, isImage: true, mimeType: 'application/pdf' })
-    expect(Buffer.from(result.content, 'base64').equals(bytes)).toBe(true)
+    expect(result).toEqual({ content: '', isBinary: true })
   })
 
   it('rejects a chunk whose payload does not match its byte count', async () => {

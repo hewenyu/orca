@@ -108,7 +108,9 @@ export function StatusBarSurface({
         setMenuOpen(true)
       }}
     >
-      {!isPairedWebClientWindow() ? <PluginStatusBarItems alignment="left" /> : null}
+      {PERSONAL_PHASE1_SURFACES.plugins && !isPairedWebClientWindow() ? (
+        <PluginStatusBarItems alignment="left" />
+      ) : null}
       {PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? (
         <StatusBarUsageArea controller={controller} />
       ) : (
@@ -124,7 +126,7 @@ export function StatusBarSurface({
         <div className="flex w-max items-center gap-3 px-1">
           {!isPairedWebClientWindow() ? (
             <>
-              <PluginStatusBarItems alignment="right" />
+              {PERSONAL_PHASE1_SURFACES.plugins ? <PluginStatusBarItems alignment="right" /> : null}
               <CaffeinateStatusSegment />
             </>
           ) : null}

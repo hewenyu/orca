@@ -145,11 +145,13 @@ export function initializeMainProcessObservers(store: Store): void {
     stopWslHostAgentAwake?.()
     stopWslHostAgentAwake = null
   }
-  // Initialize before IPC/renderers can track; the telemetry client gates dev/disabled cases itself.
-  // Load the SDK after first paint (#35752); headless serve and GPU failures never show a window.
-  initTelemetry(store, (start) =>
-    runAfterFirstWindowShown(start, TELEMETRY_CLIENT_START_FALLBACK_MS)
-  )
+  if (PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics) {
+    // Initialize before IPC/renderers can track; the telemetry client gates dev/disabled cases itself.
+    // Load the SDK after first paint (#35752); headless serve and GPU failures never show a window.
+    initTelemetry(store, (start) =>
+      runAfterFirstWindowShown(start, TELEMETRY_CLIENT_START_FALLBACK_MS)
+    )
+  }
   setBunAotRuntimeHealthSink({
     isEnabled: isTelemetryEnabled,
     track: (payload) => track('bun_aot_runtime_health', payload)

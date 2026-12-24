@@ -1,5 +1,6 @@
 import type { BrowserWindow } from 'electron'
 import type { WindowShortcutAction } from '../../../shared/keybindings/window-shortcut-policy'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 import { reloadWithRendererCheckpoint } from '../renderer-relays/native-unload-coordinator'
 
 export function sendResolvedWindowShortcutAction(
@@ -11,6 +12,9 @@ export function sendResolvedWindowShortcutAction(
   switch (action.type) {
     // The renderer's DictationController re-checks enabled and ignores hold mode, so this path needs no voice guards.
     case 'dictationKeyDown':
+      if (!PERSONAL_PHASE1_SURFACES.voiceDictation) {
+        return
+      }
       mainWindow.webContents.send('ui:dictationKeyDown')
       return
     case 'zoom':
@@ -53,6 +57,9 @@ export function sendResolvedWindowShortcutAction(
       mainWindow.webContents.send('ui:openWorkspaceBoard')
       return
     case 'openTasks':
+      if (!PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+        return
+      }
       mainWindow.webContents.send('ui:openTasks')
       return
     case 'toggleAgentDashboard':

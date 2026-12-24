@@ -18,6 +18,7 @@ import { canNavigateWorktreeHistory } from '../../app-shell/chrome/titlebar-work
 import { registerUnmountedWorkspaceCycleShortcutListener } from './unmounted-workspace-cycle-shortcut'
 import { moveActiveTabToNewWindow } from '@/lib/workspace/ownership/move-active-tab-to-new-window'
 import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 export function toggleQuickCommandsMenuFromShortcut(): void {
   window.dispatchEvent(new CustomEvent(TOGGLE_QUICK_COMMANDS_MENU_EVENT))
@@ -47,6 +48,9 @@ export function toggleAgentDashboardFromWindowShortcut(): void {
 }
 
 export function openTasksFromShortcut(): void {
+  if (!PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+    return
+  }
   const store = useAppStore.getState()
   if (store.activeView === 'settings' || !store.repos.some((repo) => isGitRepoKind(repo))) {
     return
@@ -120,7 +124,9 @@ export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void
   if (window.api.ui.onToggleAgentDashboard) {
     unsubs.push(window.api.ui.onToggleAgentDashboard(toggleAgentDashboardFromWindowShortcut))
   }
-  unsubs.push(window.api.ui.onOpenTasks(openTasksFromShortcut))
+  if (PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+    unsubs.push(window.api.ui.onOpenTasks(openTasksFromShortcut))
+  }
   unsubs.push(window.api.ui.onJumpToWorktreeIndex(jumpToWorktreeIndexFromShortcut))
   unsubs.push(window.api.ui.onJumpToTabIndex(jumpToTabIndexFromShortcut))
   unsubs.push(window.api.ui.onWorktreeHistoryNavigate(navigateWorktreeHistoryFromShortcut))

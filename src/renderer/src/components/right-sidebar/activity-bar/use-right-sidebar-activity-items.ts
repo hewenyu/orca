@@ -56,6 +56,11 @@ export type RightSidebarActivityItems = {
 export type RightSidebarBotBadges = { needsYou: number; connectorsNeedingOwner: number }
 
 const NO_BOT_BADGES: RightSidebarBotBadges = { needsYou: 0, connectorsNeedingOwner: 0 }
+const NO_PLUGIN_PANELS: ReturnType<typeof usePluginPanels> = []
+const NO_INSTALLED_PLUGIN_TAB_KEYS = new Set<string>()
+const useActivePluginPanels = PERSONAL_PHASE1_SURFACES.plugins
+  ? usePluginPanels
+  : () => NO_PLUGIN_PANELS
 
 const OWNER_FIELDS = [
   'activeView',
@@ -137,18 +142,21 @@ export function useRightSidebarActivityItems({
   )
   const pluginSystemEnabled = useAppStoreKey(
     'settings',
-    (settings) => settings?.pluginSystemEnabled === true
+    (settings) => PERSONAL_PHASE1_SURFACES.plugins && settings?.pluginSystemEnabled === true
   )
-  const pluginPanels = usePluginPanels()
+  const pluginPanels = useActivePluginPanels()
   const visiblePluginPanels = useMemo(
-    () => (pluginSystemEnabled ? pluginPanels : []),
+    () => (pluginSystemEnabled ? pluginPanels : NO_PLUGIN_PANELS),
     [pluginPanels, pluginSystemEnabled]
   )
   const installedPlugins = usePluginPanelsStore((s) => s.plugins)
   const pluginFetchStatus = usePluginPanelsStore((s) => s.fetchStatus)
   const pluginPanelErrors = usePluginPanelsStore((s) => s.panelErrors)
   const installedPluginTabKeys = useMemo(
-    () => collectInstalledPluginTabKeys(installedPlugins),
+    () =>
+      PERSONAL_PHASE1_SURFACES.plugins
+        ? collectInstalledPluginTabKeys(installedPlugins)
+        : NO_INSTALLED_PLUGIN_TAB_KEYS,
     [installedPlugins]
   )
   // Why here: the checks tab announces this status, so a plugin tab's name is judged against it.

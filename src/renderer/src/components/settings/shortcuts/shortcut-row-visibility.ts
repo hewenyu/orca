@@ -42,6 +42,8 @@ export function buildShortcutRowVisibility(
   visibleShortcutGroups: ShortcutRowsByGroup[]
 } {
   const embeddedBrowserEnabled = PERSONAL_PHASE1_SURFACES.embeddedBrowser
+  const externalTaskIntegrationsEnabled = PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+  const voiceDictationEnabled = PERSONAL_PHASE1_SURFACES.voiceDictation
   const managedBrowserCreationEnabled =
     embeddedBrowserEnabled && options.managedBrowserCreationEnabled
   const mobileEmulatorCreationEnabled =
@@ -52,6 +54,8 @@ export function buildShortcutRowVisibility(
       .filter(
         (item) =>
           (embeddedBrowserEnabled || !item.id.startsWith('browser.')) &&
+          (externalTaskIntegrationsEnabled || item.id !== 'view.tasks') &&
+          (voiceDictationEnabled || item.id !== 'voice.dictation') &&
           (managedBrowserCreationEnabled ||
             (item.id !== 'tab.newBrowser' && item.id !== 'tab.newBrowserSplitRight')) &&
           (mobileEmulatorCreationEnabled || item.id !== 'tab.newSimulator') &&

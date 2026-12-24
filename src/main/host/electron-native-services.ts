@@ -15,6 +15,7 @@ import {
   installElectronHeavyWorkerHost,
   installElectronJournalReaderHost
 } from './electron-utility-worker-hosts'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 export function installElectronNativeServices(): void {
   installScreencastFitScaleReporting()
@@ -36,10 +37,12 @@ export function installElectronNativeServices(): void {
   setDefaultProxySessionResolver(() => session.defaultSession)
   // Desktop integrations use Chromium networking; Node differs in proxy environment and user agent.
   setMainHttpClient(electronHttpClient)
-  // Only Electron supplies streaming speech services; other hosts reject speech calls.
-  setSpeechServiceFactoriesLoader(() =>
-    import('./electron-speech-services').then((module) => module.electronSpeechServiceFactories)
-  )
+  if (PERSONAL_PHASE1_SURFACES.voiceDictation) {
+    // Only Electron supplies streaming speech services; other hosts reject speech calls.
+    setSpeechServiceFactoriesLoader(() =>
+      import('./electron-speech-services').then((module) => module.electronSpeechServiceFactories)
+    )
+  }
   setWorktreeWatcherRemoval(desktopWorktreeWatcherRemoval)
   installElectronJournalReaderHost()
   installElectronHeavyWorkerHost()

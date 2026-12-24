@@ -53,12 +53,13 @@ import {
 import { switchRecentTabFromShortcut } from '../ipc-events/session-tabs/tab-lifecycle-ipc-bridge'
 import { openNewWorkspaceFromShortcut } from './new-workspace-command'
 import { toggleQuickOpenFromShortcut } from './quick-open-command'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 type RoutedWindowShortcutAction = Exclude<WindowShortcutAction, { type: 'forceReload' | 'zoom' }>
 
 const WINDOW_SHORTCUT_ACTION_IDS: readonly KeybindingActionId[] = [
   ...KEYBINDING_DEFINITIONS.filter(isKeybindingInterceptedByMainProcess).map(({ id }) => id),
-  'voice.dictation'
+  ...(PERSONAL_PHASE1_SURFACES.voiceDictation ? (['voice.dictation'] as const) : [])
 ]
 const NO_PLUGIN_COMMANDS: readonly ActivePluginCommand[] = []
 
@@ -89,7 +90,7 @@ function runWindowShortcutAction(
     case 'openWorkspaceBoard':
       return openWorkspaceBoardFromShortcut()
     case 'openTasks':
-      return openTasksFromShortcut()
+      return PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? openTasksFromShortcut() : undefined
     case 'toggleAgentDashboard':
       return toggleAgentDashboardFromWindowShortcut()
     case 'switchRecentTab':
@@ -101,7 +102,9 @@ function runWindowShortcutAction(
     case 'worktreeHistoryNavigate':
       return navigateWorktreeHistoryFromShortcut(action.direction)
     case 'dictationKeyDown':
-      return dispatchDictationControl('toggle')
+      return PERSONAL_PHASE1_SURFACES.voiceDictation
+        ? dispatchDictationControl('toggle')
+        : undefined
   }
 }
 
@@ -152,7 +155,12 @@ export function createSecondaryWindowShortcutRouter(
     state: ShortcutState
   ): boolean => {
     // Reload stays with the page or browser pane; zoom-ipc-bridge owns keyboard zoom here.
-    if (action.type === 'forceReload' || action.type === 'zoom') {
+    if (
+      action.type === 'forceReload' ||
+      action.type === 'zoom' ||
+      (action.type === 'openTasks' && !PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) ||
+      (action.type === 'dictationKeyDown' && !PERSONAL_PHASE1_SURFACES.voiceDictation)
+    ) {
       return false
     }
     const decision = resolveWindowShortcutDispatch(action, {

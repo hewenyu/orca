@@ -40,11 +40,9 @@ const {
   normalizeElectronArchitecture,
   prunePackagedRuntimeNodeModules,
   prunePackagedUnusedSharedFiles,
-  readPackage,
   verifyPackagedMainRuntimeDeps
 } = require('./packaged-runtime-node-modules.cjs')
 const { minifyPackagedRuntimeNodeModules } = require('./minify-packaged-runtime-node-modules.cjs')
-const { copyPackagedTranscribeCpp } = require('./packaged-transcribe-cpp.cjs')
 const {
   assertNoWindowsExecutablesInRuntimeNodeModules
 } = require('./packaged-windows-only-runtime-files.cjs')
@@ -83,10 +81,6 @@ const {
 const {
   verifyPackagedWindowsNodePty
 } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-node-pty-job-ownership.cjs')
-const {
-  verifyPackagedPluginResources,
-  verifyPackagedPluginTypings
-} = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-plugin-resources.cjs')
 const {
   assertPackagedServeSelectionEntry,
   assertPackagedWebClient
@@ -213,17 +207,6 @@ const nativeChatVisualsResource = {
   from: 'resources/native-chat-visuals',
   to: 'native-chat-visuals'
 }
-// Bootstrap verifies/publishes immutable plugin bytes from ordinary directories.
-const bundledPluginResources = {
-  from: 'resources/plugins/launch',
-  to: 'plugins/launch'
-}
-// electron-builder always drops `*.d.ts` from app files, so `orca plugin types` reads these copies.
-const pluginAuthorTypingsResources = {
-  from: 'resources/plugins',
-  to: 'plugins',
-  filter: ['declarative/*.d.ts', 'types/*.d.ts']
-}
 // Packaged main/CLI/SSH/speech paths lack pnpm links; copy runtime closure so bare requires cannot fall through to checkout dependencies.
 // Ship the vendored 166KB emoji dataset used by worktree naming at the same runtime require path.
 const emojiShortcodeDatasetResource = {
@@ -261,8 +244,6 @@ const commonExtraResources = [
     to: 'bin',
     filter: ['journal-file-lock', 'journal-file-lock.exe']
   },
-  bundledPluginResources,
-  pluginAuthorTypingsResources,
   skillFreshnessResources,
   nativeChatVisualsResource,
   emojiShortcodeDatasetResource
@@ -662,13 +643,6 @@ module.exports = {
       writeMacBuildCompatibility(resourcesDir, { version, commit, architecture })
     }
     stampPackagedCliVersion(resourcesDir, context.packager.appInfo.version)
-    // Before the prune, which drops the copied packages' type declarations too.
-    copyPackagedTranscribeCpp(
-      readPackage,
-      resourcesDir,
-      context.electronPlatformName,
-      normalizeElectronArchitecture(context.arch)
-    )
     prunePackagedRuntimeNodeModules(resourcesDir, context.electronPlatformName, context.arch)
     minifyPackagedRuntimeNodeModules(resourcesDir)
     prunePackagedUnusedSharedFiles(resourcesDir)
@@ -756,8 +730,6 @@ module.exports = {
       )
     }
     // Validate real electron-builder output so broken extraResources mappings fail before shipping.
-    verifyPackagedPluginResources(resourcesDir)
-    verifyPackagedPluginTypings(resourcesDir)
     assertPackagedWebClient(resourcesDir)
     assertPackagedServeSelectionEntry(resourcesDir)
     finalizePackagedRipgrep(resourcesDir, context.electronPlatformName, packagedArch)

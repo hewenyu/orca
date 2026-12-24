@@ -11,6 +11,7 @@ import type { Translate } from '@/i18n/use-translate'
 import { getSettingsHostServerName, type SettingsRenderContext } from './settings-render-context'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
+import { isSettingsSectionStrippedInPhase1 } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function renderAppearanceSettingsSection(
   context: SettingsRenderContext,
@@ -167,7 +168,10 @@ export function renderShortcutsSettingsSection(
 export function renderStatsSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
+  if (isSettingsSectionStrippedInPhase1('stats')) {
+    return null
+  }
   const { model, navigation, view } = context
   const hostTarget = model.settingsHostScope.target
   const hostName =

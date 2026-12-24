@@ -31,13 +31,11 @@ const STORE_REWRITES: Record<StoreId, (keys: WslDriveUncRendererKeys) => Promise
     copyQuickOpenHistoryScopes((scope) => convertedQuickOpenHistoryScope(scope, keys))
   },
   'file-view-preferences': async (keys) => {
-    const [{ copyFileViewPreferences }, { PDF_SCALE_PREFERENCES_STORAGE_KEY }, csv] =
-      await Promise.all([
-        import('../../../components/editor/view-mode/file-view-preference-storage'),
-        import('../../../components/editor/pdf/pdf-scale-preference-storage'),
-        import('../../../components/editor/csv/grid/columns/csv-column-width-preferences')
-      ])
-    copyFileViewPreferences(PDF_SCALE_PREFERENCES_STORAGE_KEY, (key) =>
+    const [{ copyFileViewPreferences }, csv] = await Promise.all([
+      import('../../../components/editor/view-mode/file-view-preference-storage'),
+      import('../../../components/editor/csv/grid/columns/csv-column-width-preferences')
+    ])
+    copyFileViewPreferences('orca.pdf.scale-preferences.v1', (key) =>
       convertedFileViewPreferenceKey(key, keys)
     )
     copyFileViewPreferences(csv.CSV_COLUMN_WIDTHS_STORAGE_KEY, (key) =>

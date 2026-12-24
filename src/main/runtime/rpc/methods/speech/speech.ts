@@ -1,4 +1,9 @@
+import {
+  PERSONAL_PHASE1_SURFACES,
+  voiceDictationDisabledMessage
+} from '../../../../../shared/personal/phase1-surface-policy'
 import { defineMethod } from '../../core'
+import { disableRpcMethods } from '../phase1-disabled-rpc-methods'
 import {
   DictationChunk,
   DictationHandle,
@@ -10,7 +15,7 @@ import {
   SpeechSetupRead
 } from '../../../../../shared/rpc-contract/speech/speech-params'
 
-export const SPEECH_METHODS = [
+const RAW_SPEECH_METHODS = [
   defineMethod({
     name: 'speech.models.list',
     permission: 'workspace',
@@ -102,3 +107,7 @@ export const SPEECH_METHODS = [
     handler: async (_params, { runtime }) => runtime.clearOpenAiSpeechKey()
   })
 ]
+
+export const SPEECH_METHODS = PERSONAL_PHASE1_SURFACES.voiceDictation
+  ? RAW_SPEECH_METHODS
+  : disableRpcMethods(RAW_SPEECH_METHODS, voiceDictationDisabledMessage())

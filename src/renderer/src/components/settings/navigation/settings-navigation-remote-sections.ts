@@ -18,6 +18,7 @@ import {
   type SettingsNavSection
 } from '@/components/settings/navigation/settings-navigation-types'
 import { getRepoKindLabel } from '../../../../../shared/repository/repo-kind'
+import { isSettingsSectionStrippedInPhase1 } from '../../../../../shared/personal/phase1-surface-policy'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import {
   Blocks,
@@ -89,17 +90,21 @@ export function buildRemoteSettingsSections(
           }
         ]
       : []),
-    {
-      id: 'privacy',
-      title: t('auto.hooks.useSettingsNavigationMetadata.3618579df6', 'Privacy & Telemetry'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.8400cfe1c1',
-        'Anonymous usage data and telemetry controls.'
-      ),
-      icon: Lock,
-      searchEntries: getPrivacyPaneSearchEntries(),
-      group: 'security'
-    },
+    ...(!isSettingsSectionStrippedInPhase1('privacy')
+      ? [
+          {
+            id: 'privacy',
+            title: t('auto.hooks.useSettingsNavigationMetadata.3618579df6', 'Privacy & Telemetry'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.8400cfe1c1',
+              'Anonymous usage data and telemetry controls.'
+            ),
+            icon: Lock,
+            searchEntries: getPrivacyPaneSearchEntries(),
+            group: 'security'
+          }
+        ]
+      : []),
     ...(showDesktopOnlySettings
       ? [
           {
@@ -146,7 +151,7 @@ export function buildRemoteSettingsSections(
       searchEntries: getExperimentalPaneSearchEntries(optInOnlyExperiments),
       group: 'experimental'
     },
-    ...(showDesktopOnlySettings
+    ...(showDesktopOnlySettings && !isSettingsSectionStrippedInPhase1('plugins')
       ? [
           {
             id: 'plugins',

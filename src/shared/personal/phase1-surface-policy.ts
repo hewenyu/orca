@@ -27,7 +27,12 @@ export const PERSONAL_PHASE1_SURFACES = {
   computerUse: false,
   automations: false,
   bots: false,
-  claudeAgentTeams: false
+  claudeAgentTeams: false,
+  externalTaskIntegrations: false,
+  plugins: false,
+  voiceDictation: false,
+  statsPage: false,
+  telemetryAndCloudDiagnostics: false
 } as const
 
 export const STRIPPED_SETTINGS_SECTION_IDS: ReadonlySet<string> = new Set([
@@ -44,7 +49,14 @@ export const STRIPPED_SETTINGS_SECTION_IDS: ReadonlySet<string> = new Set([
   'orca-account',
   'artifacts',
   'shared-links',
-  'share-skills'
+  'share-skills',
+  'integrations',
+  'tasks',
+  'linear',
+  'plugins',
+  'voice',
+  'stats',
+  'privacy'
 ])
 
 export function isSettingsSectionStrippedInPhase1(sectionId: string): boolean {
@@ -90,4 +102,24 @@ export function botsDisabledMessage(): string {
 
 export function claudeAgentTeamsDisabledMessage(): string {
   return 'Claude Agent Teams tmux spawning is disabled in Sunshine to preserve strict two-layer orchestration.'
+}
+
+export function externalTaskIntegrationsDisabledMessage(): string {
+  return 'External task integrations (Tasks, Linear, and Jira) are disabled in Sunshine.'
+}
+
+export function pluginsDisabledMessage(): string {
+  return 'The plugin system is disabled in Sunshine.'
+}
+
+export function voiceDictationDisabledMessage(): string {
+  return 'Built-in voice dictation is disabled in Sunshine.'
+}
+
+export function statsPageDisabledMessage(): string {
+  return 'The Stats usage page is disabled in Sunshine.'
+}
+
+export function telemetryAndCloudDiagnosticsDisabledMessage(): string {
+  return 'Cloud telemetry and support diagnostic uploads are disabled in Sunshine.'
 }

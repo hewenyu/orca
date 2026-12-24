@@ -31,6 +31,7 @@ import type {
   PhysicalModifierToken
 } from '../../../../shared/keybindings/types'
 import { shortcutPlatform } from '../../app-shell/chrome/app-window-chrome'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 import '../../hooks/app-commands/use-app-shortcut-actions'
 import type { useAppShortcutActions } from '../../hooks/app-commands/use-app-shortcut-actions'
 
@@ -119,37 +120,38 @@ export function createAppCommandHandlers(
     }
     return true
   }
+  const claimRightSidebar = (actionId: KeybindingActionId, run: () => void): boolean =>
+    rightSidebarRevealable ? claim(actionId, run) : false
   const revealRightSidebarTab = (
     actionId: KeybindingActionId,
     tab: Parameters<AppShortcutActions['setRightSidebarTab']>[0]
   ): boolean =>
-    rightSidebarRevealable
-      ? claim(actionId, () => {
-          actions.setRightSidebarTab(tab)
-          actions.setRightSidebarOpen(true)
-        })
-      : false
+    claimRightSidebar(actionId, () => {
+      actions.setRightSidebarTab(tab)
+      actions.setRightSidebarOpen(true)
+    })
+
+  const navigateWorktreeHistory =
+    (actionId: 'worktree.history.back' | 'worktree.history.forward', run: () => void) => () => {
+      const { activeModal } = useAppStore.getState()
+      if (creationLayoutActive || !canNavigateWorktreeHistory({ activeView, activeModal })) {
+        return false
+      }
+      return claim(actionId, run)
+    }
 
   return new Map<KeybindingActionId, () => boolean>([
     [
       'worktree.history.back',
-      () => {
-        const { activeModal } = useAppStore.getState()
-        if (creationLayoutActive || !canNavigateWorktreeHistory({ activeView, activeModal })) {
-          return false
-        }
-        return claim('worktree.history.back', () => useAppStore.getState().goBackWorktree())
-      }
+      navigateWorktreeHistory('worktree.history.back', () =>
+        useAppStore.getState().goBackWorktree()
+      )
     ],
     [
       'worktree.history.forward',
-      () => {
-        const { activeModal } = useAppStore.getState()
-        if (creationLayoutActive || !canNavigateWorktreeHistory({ activeView, activeModal })) {
-          return false
-        }
-        return claim('worktree.history.forward', () => useAppStore.getState().goForwardWorktree())
-      }
+      navigateWorktreeHistory('worktree.history.forward', () =>
+        useAppStore.getState().goForwardWorktree()
+      )
     ],
     [
       'sidebar.left.toggle',
@@ -270,7 +272,11 @@ export function createAppCommandHandlers(
       'view.tasks',
       () => {
         const store = useAppStore.getState()
-        if (activeView === 'settings' || !store.repos.some((repo) => isGitRepoKind(repo))) {
+        if (
+          !PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ||
+          activeView === 'settings' ||
+          !store.repos.some((repo) => isGitRepoKind(repo))
+        ) {
           return false
         }
         return claim('view.tasks', () => store.openTaskPage())
@@ -278,9 +284,11 @@ export function createAppCommandHandlers(
     ],
     [
       'view.plugins',
-      createPluginsSettingsShortcutHandler(input?.target, () =>
-        claim('view.plugins', openPluginsFromShortcut)
-      )
+      PERSONAL_PHASE1_SURFACES.plugins
+        ? createPluginsSettingsShortcutHandler(input?.target, () =>
+            claim('view.plugins', openPluginsFromShortcut)
+          )
+        : () => false
     ],
     [
       'sidebar.right.toggle',
@@ -291,17 +299,11 @@ export function createAppCommandHandlers(
     ],
     [
       'sidebar.explorer.toggle',
-      () =>
-        rightSidebarRevealable
-          ? claim('sidebar.explorer.toggle', () => actions.showRightSidebarFiles())
-          : false
+      () => claimRightSidebar('sidebar.explorer.toggle', () => actions.showRightSidebarFiles())
     ],
     [
       'sidebar.search.toggle',
-      () =>
-        rightSidebarRevealable
-          ? claim('sidebar.search.toggle', () => actions.showRightSidebarSearch())
-          : false
+      () => claimRightSidebar('sidebar.search.toggle', () => actions.showRightSidebarSearch())
     ],
     [
       'sidebar.sourceControl.toggle',

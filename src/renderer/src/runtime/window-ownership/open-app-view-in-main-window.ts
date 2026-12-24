@@ -5,6 +5,7 @@ import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { openSkillsAfterSettings } from './open-skills-after-settings'
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store/index'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 function applyMainWindowViewRequest(
   request: OpenInMainWindowRequest,
@@ -22,7 +23,9 @@ function applyMainWindowViewRequest(
       store.openSettingsPage()
       return
     case 'tasks':
-      store.openTaskPage()
+      if (PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+        store.openTaskPage()
+      }
       return
     case 'automations':
       if (request.automationRunNavigation) {
@@ -47,7 +50,9 @@ function applyMainWindowViewRequest(
       store.openMobilePage()
       return
     case 'plugins':
-      store.openPluginsPage()
+      if (PERSONAL_PHASE1_SURFACES.plugins) {
+        store.openPluginsPage()
+      }
       return
     case 'activity':
       store.openActivityPage()

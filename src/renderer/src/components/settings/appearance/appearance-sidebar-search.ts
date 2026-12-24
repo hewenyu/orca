@@ -184,7 +184,7 @@ export const getShowMobileButtonEntry = createLocalizedCatalog((): SettingsSearc
 }))
 
 export const getSidebarEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
-  getShowTasksButtonEntry(),
+  ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? [getShowTasksButtonEntry()] : []),
   ...(PERSONAL_PHASE1_SURFACES.automations ? [getShowAutomationsButtonEntry()] : []),
   ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? [getShowMobileButtonEntry()] : []),
   getLeftSidebarAppearanceEntry(),

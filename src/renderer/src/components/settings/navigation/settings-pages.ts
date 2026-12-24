@@ -70,8 +70,10 @@ const RAW_SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
   {
     id: 'chat-voice',
     group: 'agents',
-    titleKey: 'settings.pages.chatVoice',
-    titleDefault: 'Chat & voice',
+    titleKey: PERSONAL_PHASE1_SURFACES.voiceDictation
+      ? 'settings.pages.chatVoice'
+      : 'settings.pages.chat',
+    titleDefault: PERSONAL_PHASE1_SURFACES.voiceDictation ? 'Chat & voice' : 'Chat',
     members: ['chat', 'voice']
   },
   {

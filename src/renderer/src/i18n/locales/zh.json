@@ -50,6 +50,7 @@
       "general": "通用",
       "plugins": "插件",
       "agents": "智能体",
+      "chat": "聊天",
       "chatVoice": "聊天与语音",
       "bots": "机器人",
       "orchestration": "编排",

@@ -127,14 +127,15 @@ export function useSettingsStoreModel() {
   const isWebClient = isWebClientLocation()
   const showDesktopOnlySettings = !isWebClient
   // Match navigation’s gate so the Linear entry and pane appear together.
-  const linearConnected = useLinearProviderConnected()
+  const rawLinearConnected = useLinearProviderConnected()
+  const linearConnected = PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && rawLinearConnected
   const activeSkillRuntime = useActiveProjectSkillRuntime()
   const orchestrationSkill = useInstalledAgentSkill(ORCHESTRATION_SKILL_NAME, {
     discoveryTarget: activeSkillRuntime.discoveryTarget,
     sourceKinds: GLOBAL_AGENT_SKILL_SOURCE_KINDS
   })
   const linearSkill = useInstalledAgentSkillNames(LINEAR_AGENT_SKILL_NAMES, {
-    enabled: linearConnected,
+    enabled: PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && linearConnected,
     discoveryTarget: activeSkillRuntime.discoveryTarget,
     sourceKinds: GLOBAL_AGENT_SKILL_SOURCE_KINDS
   })
@@ -145,7 +146,9 @@ export function useSettingsStoreModel() {
   })
   const skillFreshnessApplies = activeSkillRuntime.bundledSkillTarget !== null
   const { plan: skillPlan } = useSkillFreshness(activeSkillRuntime.bundledSkillTarget)
-  const [voiceModelStatesLoading, setVoiceModelStatesLoading] = useState(showDesktopOnlySettings)
+  const [voiceModelStatesLoading, setVoiceModelStatesLoading] = useState<boolean>(
+    PERSONAL_PHASE1_SURFACES.voiceDictation && showDesktopOnlySettings
+  )
   const [scrollbackMode, setScrollbackMode] = useState<'preset' | 'custom'>('preset')
   const [prevScrollbackRows, setPrevScrollbackRows] = useState(settings?.terminalScrollbackRows)
   // Keep import state above sections so remounts cannot close the modal.

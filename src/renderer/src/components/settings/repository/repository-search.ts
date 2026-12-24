@@ -35,25 +35,27 @@ function getRepositorySearchParts(
     options.isLocalWindowsProject ??
     showsProjectRuntimeSetting(repo, Boolean(options.windowsRuntimeSupported))
 
-  const jira = {
-    title: t('components.RepositoryJiraProjectSection.title', 'Default Jira project'),
-    description: t(
-      'components.RepositoryJiraProjectSection.description',
-      'Default Jira project for Tasks and issue selection. Override per worktree.'
-    ),
-    keywords: [
-      repo.displayName,
-      ...translateSearchKeyword('components.RepositoryJiraProjectSection.keywordJira', 'jira'),
-      ...translateSearchKeyword(
-        'components.RepositoryJiraProjectSection.keywordDefaultProject',
-        'default project'
-      ),
-      ...translateSearchKeyword(
-        'components.RepositoryJiraProjectSection.keywordIssuePicker',
-        'issue picker'
-      )
-    ]
-  }
+  const jira = PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+    ? {
+        title: t('components.RepositoryJiraProjectSection.title', 'Default Jira project'),
+        description: t(
+          'components.RepositoryJiraProjectSection.description',
+          'Default Jira project for Tasks and issue selection. Override per worktree.'
+        ),
+        keywords: [
+          repo.displayName,
+          ...translateSearchKeyword('components.RepositoryJiraProjectSection.keywordJira', 'jira'),
+          ...translateSearchKeyword(
+            'components.RepositoryJiraProjectSection.keywordDefaultProject',
+            'default project'
+          ),
+          ...translateSearchKeyword(
+            'components.RepositoryJiraProjectSection.keywordIssuePicker',
+            'issue picker'
+          )
+        ]
+      }
+    : undefined
   const displayName = {
     title: t('auto.components.settings.repository.search.7f380f89ea', 'Display name'),
     description: t(
@@ -262,7 +264,7 @@ export function getRepositoryPaneSearchMetadata(
   const identity = [
     parts.agentTrust,
     ...(parts.browserProfile ? [parts.browserProfile] : []),
-    parts.jira,
+    ...(parts.jira ? [parts.jira] : []),
     parts.displayName,
     parts.icon
   ]

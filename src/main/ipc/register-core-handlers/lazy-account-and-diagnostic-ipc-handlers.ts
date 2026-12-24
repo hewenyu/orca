@@ -5,7 +5,8 @@ import {
   aiProviderAccountsDisabledMessage,
   computerUseDisabledMessage,
   PERSONAL_PHASE1_SURFACES,
-  PHASE1_STRIPPED_SURFACE_CODE
+  PHASE1_STRIPPED_SURFACE_CODE,
+  telemetryAndCloudDiagnosticsDisabledMessage
 } from '../../../shared/personal/phase1-surface-policy'
 
 function disabledSurfaceError(message: string): Error {
@@ -67,10 +68,27 @@ const CURSOR_ACCOUNT_CHANNELS = ['cursorAccounts:getStatus'] as const
 const COPILOT_ACCOUNT_CHANNELS = ['copilotAccounts:getStatus'] as const
 
 export function registerLazyAccountAndDiagnosticIpcHandlers(rateLimits: RateLimitService): void {
-  registerLazyIpcHandleGroup(DIAGNOSTICS_CHANNELS, async (ipc) => {
-    const { registerDiagnosticsHandlers } = await import('../diagnostics')
-    registerDiagnosticsHandlers(ipc)
-  })
+  if (PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics) {
+    registerLazyIpcHandleGroup(DIAGNOSTICS_CHANNELS, async (ipc) => {
+      const { registerDiagnosticsHandlers } = await import('../diagnostics')
+      registerDiagnosticsHandlers(ipc)
+    })
+  } else {
+    for (const channel of DIAGNOSTICS_CHANNELS) {
+      ipcMain.handle(channel, () => {
+        if (channel === 'diagnostics:getStatus') {
+          return {
+            localFileEnabled: false,
+            bundleEnabled: false,
+            traceFilePath: '',
+            traceFamilySize: 0,
+            disabledReason: 'orca_diagnostics_disabled'
+          }
+        }
+        throw disabledSurfaceError(telemetryAndCloudDiagnosticsDisabledMessage())
+      })
+    }
+  }
 
   registerLazyIpcHandleGroup(['diagnostics:readFrameWindowState'], async (ipc) => {
     const { registerFrameWindowStateHandler } = await import('../frame-window-state')

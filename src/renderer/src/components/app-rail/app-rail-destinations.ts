@@ -17,6 +17,7 @@ export { APP_RAIL_DESTINATION_IDS, type AppRailDestinationId } from './app-rail-
 export const AVAILABLE_APP_RAIL_DESTINATION_IDS: readonly AppRailDestinationId[] =
   APP_RAIL_DESTINATION_IDS.filter(
     (id) =>
+      (id !== 'tasks' || PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) &&
       (id !== 'automations' || PERSONAL_PHASE1_SURFACES.automations) &&
       (id !== 'mobile' || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) &&
       (id !== 'artifacts' || PERSONAL_PHASE1_SURFACES.orcaCloudAccount)
@@ -27,7 +28,8 @@ const DESTINATION_VISIBLE: Record<
   AppRailDestinationId,
   (settings: AppState['settings']) => boolean
 > = {
-  tasks: (settings) => settings?.showTasksButton !== false,
+  tasks: (settings) =>
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && settings?.showTasksButton !== false,
   automations: shouldShowAutomationsButton,
   artifacts: shouldShowArtifactsButton,
   skills: shouldShowSkillsButton,
@@ -75,6 +77,9 @@ export function isRailDestinationShown(
   s: Pick<AppState, 'settings'> & Partial<Pick<AppState, 'appRailPreview'>>,
   id: AppRailDestinationId
 ): boolean {
+  if (id === 'tasks' && !PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+    return false
+  }
   if (id === 'automations' && !PERSONAL_PHASE1_SURFACES.automations) {
     return false
   }
@@ -104,6 +109,7 @@ export function shownRailDestinationsFromKey(key: string): AppRailDestinationId[
   return APP_RAIL_DESTINATION_IDS.filter(
     (id) =>
       shown.includes(id) &&
+      (id !== 'tasks' || PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) &&
       (id !== 'automations' || PERSONAL_PHASE1_SURFACES.automations) &&
       (id !== 'mobile' || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) &&
       (id !== 'artifacts' || PERSONAL_PHASE1_SURFACES.orcaCloudAccount)
@@ -112,6 +118,9 @@ export function shownRailDestinationsFromKey(key: string): AppRailDestinationId[
 
 export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId | null => {
   if (!isRailDestinationId(s.activeView)) {
+    return null
+  }
+  if (s.activeView === 'tasks' && !PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
     return null
   }
   if (s.activeView === 'automations' && !PERSONAL_PHASE1_SURFACES.automations) {
@@ -132,6 +141,9 @@ export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId 
  * destination is left as it is: re-opening would reset its page state.
  */
 export function activateRailDestination(id: AppRailDestinationId): void {
+  if (id === 'tasks' && !PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+    return
+  }
   if (id === 'automations' && !PERSONAL_PHASE1_SURFACES.automations) {
     return
   }

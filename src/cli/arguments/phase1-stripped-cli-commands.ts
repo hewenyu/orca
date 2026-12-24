@@ -6,11 +6,14 @@ import {
   claudeAgentTeamsDisabledMessage,
   computerUseDisabledMessage,
   embeddedBrowserDisabledMessage,
+  externalTaskIntegrationsDisabledMessage,
   mcpManagementDisabledMessage,
   orcaCloudAccountDisabledMessage,
   PERSONAL_PHASE1_SURFACES,
   PHASE1_STRIPPED_SURFACE_CODE,
-  remotePairingDisabledMessage
+  pluginsDisabledMessage,
+  remotePairingDisabledMessage,
+  voiceDictationDisabledMessage
 } from '../../shared/personal/phase1-surface-policy'
 
 const BOT_CLI_ROOT_COMMANDS: ReadonlySet<string> = new Set([
@@ -74,5 +77,20 @@ export function refuseStrippedCliCommand(commandPath: readonly string[]): void {
     (root === 'auth' || root === 'artifacts' || (root === 'skills' && commandPath[1] === 'share'))
   ) {
     throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, orcaCloudAccountDisabledMessage())
+  }
+  if (
+    !PERSONAL_PHASE1_SURFACES.externalTaskIntegrations &&
+    (root === 'linear' || root === 'jira')
+  ) {
+    throw new RuntimeClientError(
+      PHASE1_STRIPPED_SURFACE_CODE,
+      externalTaskIntegrationsDisabledMessage()
+    )
+  }
+  if (!PERSONAL_PHASE1_SURFACES.plugins && root === 'plugin') {
+    throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, pluginsDisabledMessage())
+  }
+  if (!PERSONAL_PHASE1_SURFACES.voiceDictation && root === 'speech') {
+    throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, voiceDictationDisabledMessage())
   }
 }

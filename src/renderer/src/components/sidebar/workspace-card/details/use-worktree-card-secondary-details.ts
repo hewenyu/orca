@@ -24,6 +24,7 @@ import { useWorktreeAgentRows } from '../activity/useWorktreeAgentRows'
 import type { WorktreeCardSecondaryDetailsInputs } from './worktree-card-secondary-details-inputs'
 import { useWorktreeBot } from '@/components/bots/use-worktree-bot'
 import { selectBotsEnabled } from '@/lib/bots-enabled'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 export function useWorktreeCardSecondaryDetails({
   worktree,
@@ -112,6 +113,12 @@ export function useWorktreeCardSecondaryDetails({
     (e: React.MouseEvent) => {
       e.stopPropagation()
       const issueUrl = hoverIssue && 'url' in hoverIssue ? hoverIssue.url : undefined
+      if (!PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+        if (issueUrl) {
+          void window.api.shell.openUrl(issueUrl)
+        }
+        return
+      }
       if (!repo || !hoverIssue || !issueUrl) {
         return
       }
@@ -134,6 +141,12 @@ export function useWorktreeCardSecondaryDetails({
   const handleOpenReviewInOrca = useCallback(
     (e: React.MouseEvent, review: WorktreeCardPrDisplay | null = hoverReview) => {
       e.stopPropagation()
+      if (!PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+        if (review?.url) {
+          void window.api.shell.openUrl(review.url)
+        }
+        return
+      }
       if (!repo || !review?.url || review.provider !== 'github') {
         return
       }
@@ -224,6 +237,12 @@ export function useWorktreeCardSecondaryDetails({
     (e: React.MouseEvent) => {
       e.stopPropagation()
       if (!linearIssue) {
+        return
+      }
+      if (!PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+        if (linearIssue.url) {
+          void window.api.shell.openUrl(linearIssue.url)
+        }
         return
       }
       openTaskPage({ taskSource: 'linear', openLinearIssue: linearIssue })

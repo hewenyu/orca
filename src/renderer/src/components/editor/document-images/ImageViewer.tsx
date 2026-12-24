@@ -1,9 +1,7 @@
 import { Image as ImageIcon, Maximize2, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
-import { type JSX, Suspense, type SyntheticEvent, useMemo, useState } from 'react'
-import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
+import { type JSX, type SyntheticEvent, useMemo, useState } from 'react'
 import { cn } from '@/lib/class-names'
 import type { EditorTabViewStateOwner } from '../model-lifetime/retention/editor-view-state-cache'
-import type { ViewerFocusPane } from '../commands/use-viewer-pending-focus'
 import { IMAGE_VIEWER_ZOOM_STEP } from '../viewer-viewport/image-viewer-zoom'
 import type { PanZoomSize } from '../../../../../shared/document-preview/pan-zoom-view'
 import {
@@ -25,7 +23,6 @@ import {
   readSvgIntrinsicSize
 } from '../../../../../shared/file-preview/svg-document'
 
-const LazyPdfViewer = lazyWithRetry(() => import('../pdf/PdfViewer'))
 const FALLBACK_IMAGE_MIME_TYPE = 'image/png'
 const SVG_MIME_TYPE = 'image/svg+xml'
 
@@ -34,23 +31,17 @@ type ImageViewerProps = {
   content?: string
   /** SVG markup, for an SVG opened as text; wins over `content` and `src`. */
   svgSource?: string
-  /** An orca-media URL the image or PDF is read from by range; wins over `content`. */
+  /** An orca-media URL the image is read from by range; wins over `content`. */
   src?: string
   /** The file's size when `src` hides the bytes. */
   byteSize?: number
   filePath: string
   mimeType?: string
   layout?: 'fill' | 'intrinsic'
-  // Persist zoom only with owner-qualified identity; diff/conflict callers must not use a path-only key.
-  preferenceKey?: string | null
-  // Omission disables PDF scroll memory because diff/conflict surfaces can share a path.
-  scrollCacheKey?: string | null
   /** Optional per-pane cache key for preserving image pan/zoom transforms across remounts. */
+  scrollCacheKey?: string | null
   panZoomCacheKey?: string | null
   viewStateOwner?: EditorTabViewStateOwner
-  /** A writable tab's id; only then can a PDF's form fields be filled in and saved. */
-  editFileId?: string | null
-  focusPane?: ViewerFocusPane | null
 }
 
 export default function ImageViewer({
@@ -61,12 +52,9 @@ export default function ImageViewer({
   filePath,
   mimeType = FALLBACK_IMAGE_MIME_TYPE,
   layout = 'fill',
-  preferenceKey,
   scrollCacheKey = null,
   panZoomCacheKey = null,
-  viewStateOwner,
-  editFileId = null,
-  focusPane = null
+  viewStateOwner
 }: ImageViewerProps): JSX.Element {
   const t = useTranslate()
   const [loaded, setLoaded] = useState<{ key: string | null; size: PanZoomSize } | null>(null)
@@ -74,7 +62,6 @@ export default function ImageViewer({
 
   const filename = useMemo(() => filePath.split(/[/\\]/).pop() || filePath, [filePath])
   const cleanedContent = useMemo(() => content.replace(/\s/g, ''), [content])
-  const isPdf = mimeType === 'application/pdf'
   const svgMarkup = useMemo(
     () =>
       svgSource ??
@@ -106,35 +93,6 @@ export default function ImageViewer({
     }
     return formatBytesOneDecimal(byteSize ?? Math.floor((cleanedContent.length * 3) / 4))
   }, [byteSize, cleanedContent, src, svgMarkup])
-
-  if (isPdf) {
-    return (
-      <Suspense
-        fallback={
-          <div
-            className={cn(
-              'flex items-center justify-center text-sm text-muted-foreground',
-              layout === 'intrinsic' ? 'min-h-64' : 'h-full'
-            )}
-          >
-            {t('auto.components.editor.ImageViewer.3ef9551ba2', 'Loading preview...')}
-          </div>
-        }
-      >
-        <LazyPdfViewer
-          content={cleanedContent}
-          src={src}
-          byteSize={byteSize}
-          filePath={filePath}
-          preferenceKey={preferenceKey}
-          scrollCacheKey={scrollCacheKey}
-          viewStateOwner={viewStateOwner}
-          editFileId={editFileId}
-          focusPane={focusPane}
-        />
-      </Suspense>
-    )
-  }
 
   const isIntrinsicLayout = layout === 'intrinsic'
   if (imageError) {

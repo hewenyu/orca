@@ -88,8 +88,6 @@ const UPSTREAM_REPO_ALLOWLIST = flattenAllowlist({
     'src/cli/specs/automations.ts',
     'src/cli/specs/project.ts',
     'src/cli/specs/worktree-create.ts',
-    'src/cli/skills/guides/orca-plugin-authoring.md',
-    'src/cli/skills/guides/orca-plugin-authoring/references/manifest.md',
     'src/cli/skills/bundled-skill-guides.ts',
     'src/shared/github/projects/project-types.ts'
   ],

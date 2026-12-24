@@ -3,6 +3,17 @@ import type { Store } from '../persistence/loading-store/store'
 import type { CommitMessageAgentEnvironmentResolvers } from '../text-generation/execution/commit-message-agent-environment'
 import { ensureSpeechServiceFactories } from '../speech/speech-runtime-service'
 import { registerLazyIpcHandleGroup } from './lazy-ipc-handle-group'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE,
+  voiceDictationDisabledMessage
+} from '../../shared/personal/phase1-surface-policy'
+
+function disabledVoiceDictationError(): Error {
+  return Object.assign(new Error(voiceDictationDisabledMessage()), {
+    code: PHASE1_STRIPPED_SURFACE_CODE
+  })
+}
 
 export const SPEECH_IPC_CHANNELS = [
   'speech:cleanUpDictation',
@@ -28,6 +39,25 @@ export function registerLazySpeechHandlers(
   store: Store,
   agentEnvResolvers?: CommitMessageAgentEnvironmentResolvers
 ): void {
+  if (!PERSONAL_PHASE1_SURFACES.voiceDictation) {
+    for (const channel of SPEECH_IPC_CHANNELS) {
+      ipcMain.handle(channel, () => {
+        switch (channel) {
+          case 'speech:getCatalog':
+          case 'speech:getModelStates':
+            return []
+          case 'speech:getOpenAiApiKeyStatus':
+            return { configured: false, protection: null }
+          case 'speech:getOpenAiCompatibleProvider':
+            return null
+          default:
+            throw disabledVoiceDictationError()
+        }
+      })
+    }
+    return
+  }
+
   let audioPortHandler: ((event: IpcMainEvent, sessionId: string) => void) | null = null
   const pendingAudioPortEvents: { event: IpcMainEvent; sessionId: string }[] = []
 

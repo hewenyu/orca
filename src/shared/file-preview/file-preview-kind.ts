@@ -2,14 +2,13 @@ import { IMAGE_FILE_MIME_TYPES } from './image-mime-types'
 import { MEDIA_FILE_MIME_TYPES } from './media-mime-types'
 import { isKnownRasterImageMimeType } from './raster-image-preview-limits'
 
-export type FilePreviewKind = 'image' | 'pdf' | 'audio' | 'video'
+export type FilePreviewKind = 'image' | 'audio' | 'video'
 export type FilePreview = { kind: FilePreviewKind; mimeType: string }
 
-/** Images and PDFs, which local reads, `files.readPreview` and git blobs send whole. */
+/** Images, which local reads, `files.readPreview` and git blobs send whole. */
 export const IMAGE_AND_PDF_PREVIEW_MIME_TYPES: Readonly<Record<string, string>> = Object.freeze({
   ...IMAGE_FILE_MIME_TYPES,
-  '.avif': 'image/avif',
-  '.pdf': 'application/pdf'
+  '.avif': 'image/avif'
 })
 
 /** The extension as `.ext`, lower-cased; a bare dotfile such as `.mp4` has none. */
@@ -22,9 +21,9 @@ export function filePreviewExtension(filePath: string): string {
 /** Which viewer opens a file; null means it has no preview and opens as text or as "binary". */
 export function filePreviewForPath(filePath: string): FilePreview | null {
   const extension = filePreviewExtension(filePath)
-  const document = IMAGE_AND_PDF_PREVIEW_MIME_TYPES[extension]
-  if (document) {
-    return { kind: document === 'application/pdf' ? 'pdf' : 'image', mimeType: document }
+  const image = IMAGE_AND_PDF_PREVIEW_MIME_TYPES[extension]
+  if (image) {
+    return { kind: 'image', mimeType: image }
   }
   const media = MEDIA_FILE_MIME_TYPES[extension]
   if (media) {
@@ -44,7 +43,7 @@ export function streamsPreviewByRange(preview: FilePreview | null): boolean {
   return preview?.kind === 'audio' || preview?.kind === 'video'
 }
 
-/** Images and PDFs read a URL when their viewer asks, and base64 elsewhere (diffs, the web client). */
+/** Images read a URL when their viewer asks, and base64 elsewhere (diffs, the web client). */
 export function isDocumentPreview(preview: FilePreview | null): boolean {
-  return preview?.kind === 'image' || preview?.kind === 'pdf'
+  return preview?.kind === 'image'
 }

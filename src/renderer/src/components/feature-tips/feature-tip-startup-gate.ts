@@ -12,6 +12,7 @@ import type { FeatureInteractionState } from '../../../../shared/feature-educati
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { ChatUiLaunchTipVariant } from '../../../../shared/feature-education/chat-ui-launch-tip-audience'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 import { shouldShowOnboarding } from '../onboarding/should-show-onboarding'
 
 export type FeatureTipsAppOpenDecision =
@@ -68,7 +69,8 @@ export function getPendingFeatureTips(args: {
     telemetry: args.settings?.telemetry,
     completedTipIds: getCompletedFeatureTipIds({
       cliInstalled: args.cliInstalled,
-      voiceDictationEnabled: args.settings?.voice?.enabled === true,
+      voiceDictationEnabled:
+        !PERSONAL_PHASE1_SURFACES.voiceDictation || args.settings?.voice?.enabled === true,
       sessionSearchTipCompleted: isSessionSearchFeatureTipCompleted(args.settings, args.webClient),
       chatUiLaunchTipCompleted:
         args.webClient ||

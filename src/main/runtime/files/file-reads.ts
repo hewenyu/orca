@@ -43,6 +43,7 @@ import {
   readNodeFileWithinLimit
 } from '../../../shared/file-content/node-bounded-file-reader'
 import { isBinaryBuffer } from '../../../shared/file-preview/binary-buffer'
+import { hasBinaryFileExtension } from '../../../shared/file-preview/binary-file-extensions'
 import type {
   DocPreviewFileAccessResult,
   DocPreviewFileChunk,
@@ -97,24 +98,21 @@ export class RuntimeFileReads {
     requireLocalRuntimeFileRoute(target)
     const filePath = await authorizeRuntimeReadPath(target.path, this.host.requireStore(), options)
     const mimeType = RUNTIME_PREVIEWABLE_BINARY_MIME_TYPES[extname(filePath).toLowerCase()]
+    if (!mimeType && hasBinaryFileExtension(filePath)) {
+      const { handle } = await openLocalRegularFile(filePath)
+      await handle.close()
+      return assertPreviewWithinTransportBudget({ content: '', isBinary: true }, maxContentBytes)
+    }
     const buffer = await readPreviewBytes(
       filePath,
       mimeType ? binaryPreviewMaxBytes(maxContentBytes) : MOBILE_FILE_READ_MAX_BYTES
     )
-    if (mimeType) {
-      return assertPreviewWithinTransportBudget(
-        { content: buffer.toString('base64'), isBinary: true, isImage: true, mimeType },
-        maxContentBytes
-      )
-    }
-
-    if (isBinaryBuffer(buffer)) {
-      return assertPreviewWithinTransportBudget({ content: '', isBinary: true }, maxContentBytes)
-    }
-    return assertPreviewWithinTransportBudget(
-      { content: buffer.toString('utf-8'), isBinary: false },
-      maxContentBytes
-    )
+    const preview: RuntimeFilePreviewResult = mimeType
+      ? { content: buffer.toString('base64'), isBinary: true, isImage: true, mimeType }
+      : isBinaryBuffer(buffer)
+        ? { content: '', isBinary: true }
+        : { content: buffer.toString('utf-8'), isBinary: false }
+    return assertPreviewWithinTransportBudget(preview, maxContentBytes)
   }
 
   async readDocPreviewFile(

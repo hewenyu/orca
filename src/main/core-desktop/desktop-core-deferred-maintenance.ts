@@ -73,8 +73,10 @@ export function registerDeferredDesktopCoreServices(
     if (isQuitting()) {
       return
     }
-    const [{ scheduleStalePluginGitTempSweep }] = await Promise.all([
-      import('../plugins/installation/plugin-git-temp-sweep'),
+    const [pluginSweep] = await Promise.all([
+      PERSONAL_PHASE1_SURFACES.plugins
+        ? import('../plugins/installation/plugin-git-temp-sweep')
+        : Promise.resolve(null),
       cleanupRunner
         .startAtLaunch()
         .catch((error: unknown) =>
@@ -86,8 +88,8 @@ export function registerDeferredDesktopCoreServices(
           )
         : Promise.resolve(null)
     ])
-    if (!isQuitting()) {
-      scheduleStalePluginGitTempSweep()
+    if (pluginSweep && !isQuitting()) {
+      pluginSweep.scheduleStalePluginGitTempSweep()
     }
   })
 }

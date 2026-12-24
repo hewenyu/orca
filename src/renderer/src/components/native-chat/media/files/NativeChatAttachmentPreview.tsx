@@ -105,7 +105,7 @@ type Loaded = {
   size: number
   mediaUrl: string | null
   csv: string | null
-  /** Whole base64, for the image and PDF viewers. */
+  /** Whole base64, for the image viewer. */
   content: string
 }
 
@@ -122,7 +122,7 @@ async function loadStoredAttachment(
   const ranges: string[] = []
   let size = 0
   const maxBytes = kind === 'csv' ? CSV_GRID_MAX_BYTES : AGENT_SESSION_ATTACHMENT_MAX_BYTES
-  const whole = kind === 'image' || kind === 'pdf'
+  const whole = kind === 'image'
   for await (const range of storedRanges(
     path,
     target,
@@ -143,7 +143,7 @@ async function loadStoredAttachment(
   const csv = kind === 'csv' ? await blob.text() : null
   signal.throwIfAborted()
   return {
-    // Image and PDF viewers take one string; Save splits it back at range boundaries.
+    // Image viewer takes one string; Save splits it back at range boundaries.
     ranges: whole ? [] : ranges,
     size,
     mediaUrl: kind === 'audio' || kind === 'video' ? URL.createObjectURL(blob) : null,
