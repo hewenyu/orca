@@ -33,6 +33,21 @@ export function isLocalDesktop(ctx: RpcContext): boolean {
   )
 }
 
+export function assertLocalSettingsAccess(
+  params: { floatingTerminalEnabled?: boolean; personalAgentSlots?: unknown },
+  ctx: RpcContext
+) {
+  if (
+    params.floatingTerminalEnabled !== undefined &&
+    !(ctx.localDesktopConnection && isLocalDesktop(ctx))
+  ) {
+    throw new InvalidArgumentError('Floating workspace changes require a local desktop.')
+  }
+  if (params.personalAgentSlots !== undefined && !isLocalDesktop(ctx)) {
+    throw new InvalidArgumentError('Personal agent slots require a local desktop.')
+  }
+}
+
 export function desktop(ctx: RpcContext) {
   if (!isLocalDesktop(ctx)) {
     throw new InvalidArgumentError('Local desktop required')
@@ -204,10 +219,7 @@ export const PERSONAL_METHODS = [
       const runtime = desktop(c)
       const update = () =>
         emit({
-          settings: {
-            ...runtime.getClientSettings(),
-            personalAgentSlots: runtime.getPersonalAgentSlots()
-          }
+          settings: projectSettingsForCaller(runtime.getClientSettings(), c)
         })
       update()
       await listen(c, () => runtime.onClientSettingsChanged(update))
@@ -226,7 +238,16 @@ export const projectSettingsForCaller = <T extends { chatNaming?: unknown }>(
   ctx: RpcContext
 ) =>
   isLocalDesktop(ctx)
-    ? { ...settings, personalAgentSlots: ctx.runtime.getPersonalAgentSlots() }
+    ? {
+        ...settings,
+        personalAgentSlots: ctx.runtime.getPersonalAgentSlots(),
+        ...(ctx.localDesktopConnection
+          ? {
+              floatingTerminalEnabled: ctx.runtime.requireStore().getSettings()
+                .floatingTerminalEnabled
+            }
+          : {})
+      }
     : isPairedDesktopPerson(ctx)
       ? settings
       : omitChatNamingForNonDesktopCaller(settings)

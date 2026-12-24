@@ -9,7 +9,7 @@ import WebSocket from 'ws'
 import { verifyHost, verifyProject } from './live-host.mjs'
 import { pairMobile } from './live-mobile.mjs'
 import { temporaryRuntime } from './live-daemon.mjs'
-import { connectDesktop, verifySession } from './live-session.mjs'
+import { connectDesktop, verifySession, verifyBackpressure } from './live-session.mjs'
 import { terminalMultiplex } from '../desktop/terminal.ts'
 import { TerminalStreamOpcode as Op } from '../../src/shared/terminal/stream/terminal-stream-protocol.ts'
 
@@ -81,6 +81,7 @@ async function run() {
     console.log('PASS LAN mobile QR creation, events and revocation')
   }
   await verifyHost(client, home, until, failure)
+  await verifyBackpressure(url, headers, until)
   await mkdir(repoPath)
   const git = (...args) =>
     execFileSync('git', args, {
@@ -106,20 +107,25 @@ async function run() {
   await stopCatalog()
   await verifyProject(client, home, repoPath, until, failure)
   const { worktrees } = await client.call('worktree.list')
+  const worktree = worktrees.find((entry) => entry.repoId === repo.id)
+  assert.ok(worktree)
+  assert.ok(
+    worktrees.some((entry) => entry.repoId !== repo.id && entry.displayName === 'My Workspace')
+  )
   await assert.rejects(
     client.call('session.readTerminalScrollback', {
-      worktree: `id:${worktrees[0].id}`,
+      worktree: `id:${worktree.id}`,
       ref: `v1-${'0'.repeat(32)}`
     }),
     /terminal_scrollback_not_found/
   )
   const second = await connectDesktop(url, headers)
   try {
-    await verifySession(client, second, repo.id, worktrees[0].id)
+    await verifySession(client, second, repo.id, worktree.id)
   } finally {
     second.close()
   }
-  const { terminal } = await client.call('terminal.create', { worktree: `id:${worktrees[0].id}` })
+  const { terminal } = await client.call('terminal.create', { worktree: `id:${worktree.id}` })
   const events = []
   let output = ''
   const mux = terminalMultiplex(
@@ -143,7 +149,7 @@ async function run() {
   await assert.rejects(mux.input(0, 'ignored'))
   await assert.rejects(mux.resize(0, 80, 24))
   await assert.rejects(mux.detach(0))
-  const other = await client.call('terminal.create', { worktree: `id:${worktrees[0].id}` })
+  const other = await client.call('terminal.create', { worktree: `id:${worktree.id}` })
   const interrupted = mux.attach(2, other.terminal.handle)
   const dropped = assert.rejects(interrupted, /detached/)
   await mux.detach(2)
@@ -196,9 +202,9 @@ async function run() {
     assert.notEqual((await client.call('status.get')).pid, meta.pid)
     const saved = await client.call('session.get')
     assert.equal(saved.activeRepoId, repo.id)
-    assert.ok(saved.lastVisitedAtByWorktreeId[worktrees[0].id] > 0)
+    assert.ok(saved.lastVisitedAtByWorktreeId[worktree.id] > 0)
     const { terminals } = await client.call('terminal.list', {
-      worktree: `id:${worktrees[0].id}`,
+      worktree: `id:${worktree.id}`,
       includePreview: false,
       placeUnshownLiveTerminals: true,
       requireFreshPtyLiveness: true

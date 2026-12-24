@@ -68,6 +68,7 @@ export async function createOrcadProfileStateStartup(
     profileId: profile.profile.id,
     runtime: 'orcad',
     storageAuthority: 'runtime',
+    initializeHomeWorkspace: process.env.SUNSHINE_LOCAL_DESKTOP === '1',
     writerIdleStopMs: orcadProfileWriterIdleStopMs()
   })
   const authority = {

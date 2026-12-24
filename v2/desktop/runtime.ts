@@ -26,6 +26,8 @@ export class RuntimeRpcClient {
   private sequence = 0
   private pending = new Map<string, Pending>()
   private stopped = false
+  private writing = Promise.resolve()
+  private queued = 0
   onBinary?: (data: Uint8Array) => void
   onDisconnect?: (error: Error) => void
 
@@ -68,18 +70,48 @@ export class RuntimeRpcClient {
           pending.accept(response.result)
         } catch (error) {
           if (this.pending.delete(response.id)) {
-            this.cancel(response.id)
+            void this.cancel(response.id)
           }
           notify(pending, failure(error))
         }
       }
     } catch (error) {
-      if (!this.stopped) {
-        const reason = failure(error)
-        this.close(reason)
-        this.onDisconnect?.(reason)
-      }
+      this.disconnect(failure(error))
     }
+  }
+
+  private disconnect(reason: Error) {
+    if (!this.stopped) {
+      this.close(reason)
+      this.onDisconnect?.(reason)
+    }
+  }
+
+  private write(data: string | Uint8Array, id?: string) {
+    if (this.queued >= 1024) {
+      const error = new Error('Runtime write backlog exceeded.')
+      this.disconnect(error)
+      throw error
+    }
+    this.queued++
+    const job = this.writing
+      .then(async () => {
+        if (this.stopped) {
+          throw new Error('Connection closed')
+        }
+        if (!id || this.pending.has(id)) {
+          await this.socket.write(data)
+        }
+      })
+      .catch((error) => {
+        this.disconnect(failure(error))
+        throw error
+      })
+      .finally(() => {
+        this.queued--
+      })
+    this.writing = job.catch(() => {})
+    return job
   }
 
   private send(method: string, params: unknown, pending: Pending) {
@@ -88,22 +120,17 @@ export class RuntimeRpcClient {
     }
     const id = String(++this.sequence)
     const data = JSON.stringify({ id, method, params })
+    void this.write(data, id)
     this.pending.set(id, pending)
-    try {
-      this.socket.write(data).catch((error) => {
-        if (this.pending.delete(id)) {
-          notify(pending, failure(error))
-        }
-      })
-    } catch (error) {
-      this.pending.delete(id)
-      throw error
-    }
     return id
   }
 
-  private cancel(id: string) {
-    void this.call('rpc.cancel', { id }).catch(() => {})
+  private async cancel(id: string) {
+    try {
+      await this.call('rpc.cancel', { id })
+    } catch (error) {
+      this.disconnect(failure(error))
+    }
   }
 
   call(
@@ -125,7 +152,7 @@ export class RuntimeRpcClient {
         finish()
         reject(signal?.reason ?? new Error(`${method} timed out`))
         if (method !== 'rpc.cancel') {
-          this.cancel(id)
+          void this.cancel(id)
         }
       }
       const id = this.send(method, params, {
@@ -152,7 +179,7 @@ export class RuntimeRpcClient {
     })
     return async () => {
       if (this.pending.delete(id)) {
-        await this.call('rpc.cancel', { id })
+        await this.cancel(id)
       }
     }
   }
@@ -161,7 +188,7 @@ export class RuntimeRpcClient {
     if (this.stopped) {
       throw new Error('Connection closed')
     }
-    await this.socket.write(data)
+    await this.write(data)
   }
 
   close(reason = new Error('Connection closed')) {

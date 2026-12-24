@@ -5,8 +5,31 @@ import { realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 
 export async function verifyHost(client, home, until, failure) {
+  for (let index = 0; index < 3; index++) {
+    let subscribed = false
+    const stop = client.subscribe(
+      'notifications.subscribe',
+      {},
+      (event) => {
+        if (event.type === 'ready') {
+          subscribed = true
+        }
+      },
+      failure
+    )
+    await until(() => subscribed, 'desktop notification stream')
+    await stop()
+  }
+  assert.ok((await client.call('status.get')).pid)
+  console.log('PASS repeated desktop notification cancellation')
+
   assert.ok(Array.isArray((await client.call('pairing.listDevices')).devices))
   assert.equal((await client.call('developerPermissions.getStatus')).length, 2)
+  const previous = (await client.call('settings.get')).settings.floatingTerminalEnabled
+  assert.equal(typeof previous, 'boolean')
+  await client.call('settings.update', { floatingTerminalEnabled: !previous })
+  assert.equal((await client.call('status.get')).floatingWorkspaceEnabled, !previous)
+  await client.call('settings.update', { floatingTerminalEnabled: previous })
   const cli = await client.call('cli.getInstallStatus')
   assert.equal(cli.platform, process.platform)
   if (process.platform === 'linux') {

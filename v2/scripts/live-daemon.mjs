@@ -17,6 +17,7 @@ export async function temporaryRuntime(lan = false) {
   const home = await mkdtemp(join(tmpdir(), 'sunshine-live-'))
   const profile = join(home, '.sunshine-v2')
 
+  let runtimeFault = false
   let server
   async function start() {
     if (server) {
@@ -34,10 +35,24 @@ export async function temporaryRuntime(lan = false) {
           XDG_DATA_HOME: home,
           XDG_CONFIG_HOME: home
         },
-        stdio: ['ignore', 'pipe', 'inherit']
+        stdio: ['ignore', 'pipe', 'pipe']
       }
     )
-    const exit = once(daemon, 'exit')
+    let previous = ''
+    daemon.stderr.setEncoding('utf8')
+    daemon.stderr.on('data', (chunk) => {
+      const recent = previous + chunk
+      if (
+        /Maximum call stack size exceeded|subscription cleanup failed|UnhandledPromiseRejection/.test(
+          recent
+        )
+      ) {
+        runtimeFault = true
+      }
+      previous = recent.slice(-100)
+      process.stderr.write(chunk)
+    })
+    const exit = once(daemon, 'close')
 
     server = { daemon, exit }
     const deadline = Date.now() + 30000
@@ -99,6 +114,7 @@ export async function temporaryRuntime(lan = false) {
       console.log('PASS temporary PTY host shutdown')
     }
     await rm(home, { force: true, recursive: true, maxRetries: 3 })
+    assert.equal(runtimeFault, false, 'Background failure in the isolated runtime')
   }
 
   return { home, profile, start, stop, cleanup }

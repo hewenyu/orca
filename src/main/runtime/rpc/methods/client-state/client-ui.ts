@@ -1,5 +1,6 @@
 import {
   PERSONAL_METHODS,
+  assertLocalSettingsAccess,
   isLocalDesktop,
   projectSettingsForCaller,
   isPairedDesktopPerson
@@ -134,9 +135,7 @@ export const CLIENT_UI_METHODS = [
     params: SettingsUpdate,
     handler: async (params, context) => {
       const { runtime, clientKind, caller, plugin } = context
-      if (params.personalAgentSlots !== undefined && !isLocalDesktop(context)) {
-        throw new InvalidArgumentError('Personal agent slots require a local desktop.')
-      }
+      assertLocalSettingsAccess(params, context)
       if (
         (PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS.some((key) => params[key] !== undefined) ||
           params.chatNaming !== undefined) &&

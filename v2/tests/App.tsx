@@ -18,18 +18,19 @@ async function run() {
       typeof list !== 'object' ||
       !('repos' in list) ||
       !Array.isArray(list.repos) ||
-      list.repos.length !== 1 ||
-      list.repos[0].path !== `${homedir()}/repo` ||
       !tree ||
       typeof tree !== 'object' ||
       !('worktrees' in tree) ||
-      !Array.isArray(tree.worktrees) ||
-      tree.worktrees.length !== 1 ||
-      tree.worktrees[0].repoId !== list.repos[0].id
+      !Array.isArray(tree.worktrees)
     ) {
       throw new Error('Expected isolated Git repository')
     }
-    const result = await client.call('terminal.create', { worktree: `id:${tree.worktrees[0].id}` })
+    const repo = list.repos.find((item) => item.path === `${homedir()}/repo`)
+    const worktree = tree.worktrees.find((item) => item.repoId === repo?.id)
+    if (!repo || !worktree || worktree.path !== repo.path) {
+      throw new Error('Expected test worktree')
+    }
+    const result = await client.call('terminal.create', { worktree: `id:${worktree.id}` })
     if (
       !result ||
       typeof result !== 'object' ||

@@ -87,3 +87,53 @@ export async function verifySession(client, other, repoId, worktreeId) {
   assert.equal((await client.call('session.flush')).ok, true)
   console.log('PASS session write, patch, entry update, flush and stale writer refusal')
 }
+
+export async function verifyBackpressure(url, headers, until) {
+  const client = await connectDesktop(url, headers)
+  try {
+    let disconnected
+    client.onDisconnect = (error) => {
+      disconnected = error
+    }
+    let ready = false
+    const stop = client.subscribe(
+      'terminal.multiplex',
+      {},
+      (event) => {
+        ready = event.type === 'ready'
+      },
+      (error) => {
+        throw error
+      }
+    )
+    await until(() => ready, 'multiplex before queue overflow')
+    const flushed = Promise.allSettled(
+      Array.from({ length: 1024 }, () => client.call('status.get'))
+    )
+    await stop()
+    assert.match(disconnected?.message ?? '', /backlog exceeded/)
+    assert.ok((await flushed).every((r) => r.status === 'rejected'))
+  } finally {
+    client.close()
+  }
+  const next = await connectDesktop(url, headers)
+  try {
+    let ready = false
+    const stop = next.subscribe(
+      'terminal.multiplex',
+      {},
+      (event) => {
+        ready = event.type === 'ready'
+      },
+      (error) => {
+        throw error
+      }
+    )
+    await until(() => ready, 'multiplex after queue overflow')
+    await stop()
+    assert.ok((await next.call('status.get')).pid)
+  } finally {
+    next.close()
+  }
+  console.log('PASS full write queue releases the multiplex connection and permits resubscription')
+}

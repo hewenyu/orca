@@ -122,6 +122,7 @@ export const SettingsUpdate = lazyZodSchema(() =>
   z
     .object({
       ...HOST_OWNED_SETTING_UPDATE_SHAPE,
+      floatingTerminalEnabled: z.boolean().optional(),
       personalAgentSlots: z
         .array(AgentSlotSchema)
         .min(1)

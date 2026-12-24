@@ -102,8 +102,9 @@ export class RuntimeRpcDesktopDispatch extends RuntimeRpcWebSocketDispatch {
         let subscriptionId: string | null = null
         const cleanupStream = () => {
           if (subscriptionId) {
-            this.runtime.cleanupSubscriptionIfOwnedByConnection(subscriptionId, socketId)
+            const owned = subscriptionId
             subscriptionId = null
+            this.runtime.cleanupSubscriptionIfOwnedByConnection(owned, socketId)
           }
         }
         const release = (): void => {
@@ -133,6 +134,7 @@ export class RuntimeRpcDesktopDispatch extends RuntimeRpcWebSocketDispatch {
               if (
                 answer.ok &&
                 answer.streaming &&
+                !isEndResult(answer.result) &&
                 (method === 'notifications.subscribe' ||
                   method === 'runtime.clientEvents.subscribe' ||
                   method === 'accounts.subscribe')
