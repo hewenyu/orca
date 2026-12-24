@@ -25,6 +25,7 @@ const cancelParams = lazyZodSchema(() => z.object({ id: z.string().min(1) }))
 export class RuntimeRpcDesktopDispatch extends RuntimeRpcWebSocketDispatch {
   protected connectDesktop(ws: WebSocket): LocalDesktopConnection {
     const socketId = randomUUID()
+    const localDesktopConnection = {}
     const requests = new Map<string, AbortController>()
     let multiplexId: string | undefined
 
@@ -156,6 +157,7 @@ export class RuntimeRpcDesktopDispatch extends RuntimeRpcWebSocketDispatch {
             },
             {
               ...desktopRuntimeDispatchOptions(socketId, signal, method),
+              localDesktopConnection,
               callerScope: OWNER_RPC_CALLER_SCOPE,
               pairingAdmin: admin
                 ? {

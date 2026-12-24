@@ -137,11 +137,11 @@ export const CLIENT_UI_METHODS = [
       if (params.personalAgentSlots !== undefined && !isLocalDesktop(context)) {
         throw new InvalidArgumentError('Personal agent slots require a local desktop.')
       }
-      // A person at a paired desktop app: never the orca CLI (this host's or a pairing's), a phone or a browser.
       if (
         (PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS.some((key) => params[key] !== undefined) ||
           params.chatNaming !== undefined) &&
-        !isPairedDesktopPerson(context)
+        !isPairedDesktopPerson(context) &&
+        !(context.localDesktopConnection && isLocalDesktop(context))
       ) {
         throw new InvalidArgumentError('Change this setting from the Orca desktop app.')
       }

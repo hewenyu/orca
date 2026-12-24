@@ -42,7 +42,7 @@ const before = {
   terminalScopeHistoryByWorktree: true,
   artifactSharingEnabled: false,
   agentSkillSharingEnabled: false,
-  nestedWorkerMaxDepth: 4,
+  nestedWorkerMaxDepth: 1,
   orchestrationWorkerAutoReleaseEnabled: true,
   orchestrationCoordinatorApprovalsEnabled: false
 }
@@ -81,7 +81,7 @@ const refused: Record<string, RpcDispatchStreamingOptions> = {
   'a phone': { callerScope: { kind: 'mobile' }, pairedDeviceId: 'phone-1', clientKind: 'mobile' }
 }
 
-it('lets only a person at a paired desktop app change the settings that limit agents', async () => {
+it('refuses non-desktop callers and keeps the two-layer depth limit for a paired desktop', async () => {
   const dataFile = join(directory, 'state.json')
   const store = createSqliteTestStore(Store, { dataFile })
   store.updateSettings({ artifactSharingEnabled: false })
@@ -120,13 +120,15 @@ it('lets only a person at a paired desktop app change the settings that limit ag
     pairedDeviceId: 'desktop-1',
     clientCapabilities: person
   }
+  const effective = { ...after, nestedWorkerMaxDepth: 1 }
   for (const [key, value] of Object.entries(after)) {
+    const applied = key === 'nestedWorkerMaxDepth' ? effective.nestedWorkerMaxDepth : value
     await expect(update(desktopPerson, { [key]: value })).resolves.toMatchObject({
       ok: true,
-      result: { settings: { [key]: value, hostSettingWrites: expect.arrayContaining([key]) } }
+      result: { settings: { [key]: applied, hostSettingWrites: expect.arrayContaining([key]) } }
     })
   }
-  expect(persisted()).toEqual(after)
+  expect(persisted()).toEqual(effective)
 })
 
 it('lets an agent approve worker prompts only after a person at a paired desktop app allows it', async () => {

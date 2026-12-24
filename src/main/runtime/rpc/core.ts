@@ -153,6 +153,8 @@ export type RpcContext = {
   signal?: AbortSignal
   // Cleanup is socket-scoped so sibling sockets sharing a device token survive.
   connectionId?: string
+  // Identity allocated once per authenticated native socket. Never read from request data.
+  localDesktopConnection?: object
   // Local Electron full-window key ('main' or UUID); absent for phones, paired desktops, agents, and CLI.
   windowKey?: string
   // An unsubscribe cannot retire a registration created after its dispatch began.

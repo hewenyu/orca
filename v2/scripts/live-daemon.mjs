@@ -1,0 +1,100 @@
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { existsSync } from 'node:fs'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import assert from 'node:assert/strict'
+import {
+  getDaemonPidPath,
+  getDaemonSocketPath,
+  getDaemonTokenPath
+} from '../../src/main/daemon/launch/daemon-spawner.ts'
+import { DaemonClient } from '../../src/main/daemon/transport/client/daemon-client.ts'
+
+export async function temporaryRuntime(lan = false) {
+  const home = await mkdtemp(join(tmpdir(), 'sunshine-live-'))
+  const profile = join(home, 'profile')
+
+  let server
+  async function start() {
+    if (server) {
+      throw new Error('Test host already running')
+    }
+    const daemon = spawn(
+      process.execPath,
+      [join(import.meta.dirname, 'sunshine-headless-daemon.mjs'), ...(lan ? ['--lan'] : [])],
+      {
+        env: {
+          ...process.env,
+          HOME: home,
+          USERPROFILE: home,
+          ORCA_USER_DATA: profile,
+          XDG_DATA_HOME: home,
+          XDG_CONFIG_HOME: home
+        },
+        stdio: ['ignore', 'pipe', 'inherit']
+      }
+    )
+    const exit = once(daemon, 'exit')
+
+    server = { daemon, exit }
+    const deadline = Date.now() + 30000
+    while (
+      daemon.exitCode === null &&
+      daemon.signalCode === null &&
+      daemon.stdout.readableLength === 0
+    ) {
+      if (Date.now() > deadline) {
+        throw new Error('Timed out waiting for test host startup')
+      }
+      await delay(50)
+    }
+    assert.equal(daemon.exitCode, null)
+    assert.equal(daemon.signalCode, null)
+    daemon.stdout.resume()
+    const meta = JSON.parse(await readFile(join(profile, 'orca-runtime.json'), 'utf8'))
+    const published = meta.transports.find((t) => t.kind === 'websocket').endpoint
+    const endpoint = lan ? published.replace('ws://0.0.0.0:', 'ws://127.0.0.1:') : published
+    assert.match(endpoint, /^ws:\/\/127\.0\.0\.1:\d+$/)
+    const url = `${endpoint}/local-ws`
+    const headers = { Authorization: `Bearer ${meta.authToken}` }
+
+    return { meta, endpoint, url, headers }
+  }
+  async function stop() {
+    if (server) {
+      const { daemon, exit } = server
+      daemon.kill('SIGTERM')
+      await exit
+      server = undefined
+    }
+  }
+  async function cleanup() {
+    await stop()
+    // orcad normally leaves the persistent terminal host alive across restarts.
+    const dir = join(profile, 'daemon')
+    const pidPath = getDaemonPidPath(dir)
+    if (existsSync(pidPath)) {
+      const pty = new DaemonClient({
+        socketPath: getDaemonSocketPath(dir),
+        tokenPath: getDaemonTokenPath(dir)
+      })
+      try {
+        await pty.ensureConnectedWithin(5000)
+        await pty.request('shutdown', { killSessions: true }, 5000)
+      } finally {
+        pty.disconnect()
+      }
+      for (let i = 0; i < 100 && existsSync(pidPath); i++) {
+        await delay(50)
+      }
+      assert(!existsSync(pidPath), 'Temporary PTY host still running')
+      console.log('PASS temporary PTY host shutdown')
+    }
+    await rm(home, { force: true, recursive: true, maxRetries: 3 })
+  }
+
+  return { home, profile, start, stop, cleanup }
+}

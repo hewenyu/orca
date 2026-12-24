@@ -1,43 +1,21 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawn } from 'node:child_process'
-import { once, on } from 'node:events'
-import { mkdtemp, mkdir, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { execFileSync } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import WebSocket from 'ws'
-import { existsSync } from 'node:fs'
-import {
-  getDaemonPidPath,
-  getDaemonSocketPath,
-  getDaemonTokenPath
-} from '../../src/main/daemon/launch/daemon-spawner.ts'
-import { DaemonClient } from '../../src/main/daemon/transport/client/daemon-client.ts'
-import { RuntimeRpcClient } from '../desktop/runtime.ts'
+import { pairMobile } from './live-mobile.mjs'
+import { temporaryRuntime } from './live-daemon.mjs'
+import { connectDesktop, verifySession } from './live-session.mjs'
 import { terminalMultiplex } from '../desktop/terminal.ts'
 import { TerminalStreamOpcode as Op } from '../../src/shared/terminal/stream/terminal-stream-protocol.ts'
 
-const home = await mkdtemp(join(tmpdir(), 'sunshine-live-'))
-const profile = join(home, 'profile')
-const repoPath = join(home, 'repo')
 const lan = process.argv.includes('--lan')
-const daemon = spawn(
-  process.execPath,
-  [join(import.meta.dirname, 'sunshine-headless-daemon.mjs'), ...(lan ? ['--lan'] : [])],
-  {
-    env: {
-      ...process.env,
-      HOME: home,
-      USERPROFILE: home,
-      ORCA_USER_DATA: profile,
-      XDG_DATA_HOME: home,
-      XDG_CONFIG_HOME: home
-    },
-    stdio: ['ignore', 'pipe', 'inherit']
-  }
-)
-const exit = once(daemon, 'exit')
+const host = await temporaryRuntime(lan)
+const { home } = host
+const repoPath = join(home, 'repo')
 let client
 let failureReason
 function failure(error) {
@@ -58,14 +36,7 @@ async function until(condition, description) {
 }
 
 async function run() {
-  await until(() => daemon.exitCode !== null || daemon.stdout.readableLength > 0, 'startup')
-  assert.equal(daemon.exitCode, null)
-  const meta = JSON.parse(await readFile(join(profile, 'orca-runtime.json'), 'utf8'))
-  const published = meta.transports.find((t) => t.kind === 'websocket').endpoint
-  const endpoint = lan ? published.replace('ws://0.0.0.0:', 'ws://127.0.0.1:') : published
-  assert.match(endpoint, /^ws:\/\/127\.0\.0\.1:\d+$/)
-  const url = `${endpoint}/local-ws`
-  const headers = { Authorization: `Bearer ${meta.authToken}` }
+  const { meta, endpoint, url, headers } = await host.start()
   const health = `${endpoint.replace('ws:', 'http:')}/local-health`
   assert.equal((await fetch(health)).status, 401)
   assert.equal((await (await fetch(health, { headers })).json()).pid, meta.pid)
@@ -82,25 +53,7 @@ async function run() {
     response.resume()
     assert.equal(response.statusCode, expected)
   }
-  const socket = new WebSocket(url, { headers })
-  await once(socket, 'open', { signal: AbortSignal.timeout(5000) })
-  const messages = on(socket, 'message', { close: ['close'] })
-  client = new RuntimeRpcClient({
-    async read() {
-      const next = await messages.next()
-      if (next.done) {
-        return null
-      }
-      const [bytes, binary] = next.value
-      return binary ? bytes : bytes.toString()
-    },
-    async write(data) {
-      socket.send(data)
-    },
-    async close() {
-      socket.close()
-    }
-  })
+  client = await connectDesktop(url, headers)
   assert.equal((await client.call('status.get')).pid, meta.pid)
   console.log('PASS health, handshake, origin, status')
   const { interfaces } = await client.call('pairing.listNetworkInterfaces')
@@ -116,10 +69,13 @@ async function run() {
     })
     assert.ok(offer.available && offer.qr && offer.pairingUrl, 'mobile QR required')
     await until(() => roster.length > 1, 'offer event')
+    const verifyRevoked = await pairMobile(offer)
     const beforeRevoke = roster.length
     const revoked = await client.call('pairing.revokeDevice', { deviceId: offer.deviceId })
     assert.equal(revoked.status, 'revoked')
     await until(() => roster.length > beforeRevoke, 'revocation event')
+    await verifyRevoked()
+    assert.equal((await client.call('status.get')).pid, meta.pid)
     await stopDevices()
     console.log('PASS LAN mobile QR creation, events and revocation')
   }
@@ -176,7 +132,7 @@ async function run() {
   const catalog = []
   const stopCatalog = client.subscribe('catalog.subscribe', {}, (v) => catalog.push(v), failure)
   await until(() => catalog.some((v) => v.type === 'ready'), 'catalog registration')
-  await client.call('repo.add', { path: repoPath })
+  const { repo } = await client.call('repo.add', { path: repoPath })
   await until(() => catalog.some((v) => v.type === 'changed'), 'catalog change')
   await stopCatalog()
   await assert.rejects(client.call('personal.getRepoSnapshot', { repoPath: home }), /Unregistered/)
@@ -189,7 +145,13 @@ async function run() {
   )
   await until(() => updates.length, 'settings snapshot')
   const slots = [{ id: 'lead', role: 'leader', name: 'Test Lead', harness: 'codex' }]
-  await client.call('settings.update', { personalAgentSlots: slots })
+  const { settings } = await client.call('settings.update', {
+    personalAgentSlots: slots,
+    nestedWorkerMaxDepth: 9,
+    terminalScopeHistoryByWorktree: false
+  })
+  assert.equal(settings.nestedWorkerMaxDepth, 1)
+  assert.equal(settings.terminalScopeHistoryByWorktree, false)
   await until(
     () => updates.some((u) => u.settings.personalAgentSlots?.[0]?.id === 'lead'),
     'slot update'
@@ -208,6 +170,12 @@ async function run() {
   await stop()
   console.log('PASS project isolation, agent slots, subscriptions')
   const { worktrees } = await client.call('worktree.list')
+  const second = await connectDesktop(url, headers)
+  try {
+    await verifySession(client, second, repo.id, worktrees[0].id)
+  } finally {
+    second.close()
+  }
   const { terminal } = await client.call('terminal.create', { worktree: `id:${worktrees[0].id}` })
   const events = []
   let output = ''
@@ -236,6 +204,13 @@ async function run() {
   const nonce = randomUUID()
   await mux.input(1, `printf 'SUN_%s\\n' '${nonce}'\r`)
   await until(() => output.includes(`SUN_${nonce}`), 'binary PTY round trip')
+  if (process.platform === 'linux') {
+    await mux.input(
+      1,
+      `export SUNSHINE_TEST_ID='${nonce}'; printf 'before:%s\n' "$SUNSHINE_TEST_ID"\r`
+    )
+    await until(() => output.includes(`before:${nonce}`), 'shell state')
+  }
   await mux.detach(1)
   await mux.close()
   const ready = []
@@ -252,33 +227,55 @@ async function run() {
   await reopened.close()
   assert.equal((await client.call('status.get')).pid, meta.pid)
   console.log('PASS binary PTY input/output, stream cancellation, connection reuse')
+  if (process.platform === 'linux') {
+    const oldPty = (await client.call('terminal.list', { includePreview: false })).terminals[0]
+      .ptyId
+    assert.ok(oldPty)
+    client.close()
+    await host.stop()
+    const next = await host.start()
+    client = await connectDesktop(next.url, next.headers)
+    assert.notEqual((await client.call('status.get')).pid, meta.pid)
+    const saved = await client.call('session.get')
+    assert.equal(saved.activeRepoId, repo.id)
+    assert.ok(saved.lastVisitedAtByWorktreeId[worktrees[0].id] > 0)
+    const { terminals } = await client.call('terminal.list', {
+      worktree: `id:${worktrees[0].id}`,
+      includePreview: false,
+      placeUnshownLiveTerminals: true,
+      requireFreshPtyLiveness: true
+    })
+    const surviving = terminals.find((t) => t.ptyId === oldPty)
+    assert.ok(surviving, 'missing persistent terminal')
+    const post = []
+    output = ''
+    const restored = terminalMultiplex(
+      client,
+      (e) => post.push(e),
+      (frame) => {
+        if (frame.opcode === Op.Output) {
+          output += new TextDecoder().decode(frame.payload)
+        }
+        if (frame.opcode === Op.Error) {
+          failure(new Error('restored terminal error'))
+        }
+      },
+      failure,
+      randomUUID()
+    )
+    await until(() => post.some((e) => e.type === 'ready'), 'post-restart multiplex')
+    await restored.attach(1, surviving.handle)
+    await until(() => post.some((e) => e.type === 'subscribed'), 'post-restart subscribe')
+    await restored.input(1, `printf 'after:%s\n' "$SUNSHINE_TEST_ID"\r`)
+    await until(() => output.includes(`after:${nonce}`), 'shell continuity')
+    await restored.close()
+    console.log('PASS session persistence and live PTY after daemon restart')
+  }
 }
 
 try {
   await run()
 } finally {
   client?.close()
-  daemon.kill('SIGTERM')
-  await exit
-  // orcad normally leaves the persistent terminal host alive across restarts.
-  const dir = join(profile, 'daemon')
-  const pidPath = getDaemonPidPath(dir)
-  if (existsSync(pidPath)) {
-    const pty = new DaemonClient({
-      socketPath: getDaemonSocketPath(dir),
-      tokenPath: getDaemonTokenPath(dir)
-    })
-    try {
-      await pty.ensureConnectedWithin(5000)
-      await pty.request('shutdown', { killSessions: true }, 5000)
-    } finally {
-      pty.disconnect()
-    }
-    for (let i = 0; i < 100 && existsSync(pidPath); i++) {
-      await delay(50)
-    }
-    assert(!existsSync(pidPath), 'Temporary PTY host still running')
-    console.log('PASS temporary PTY host shutdown')
-  }
-  await rm(home, { force: true, recursive: true, maxRetries: 3 })
+  await host.cleanup()
 }

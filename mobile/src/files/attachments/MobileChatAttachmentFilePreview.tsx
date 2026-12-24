@@ -19,7 +19,11 @@ import type { MobileFilePreviewRouteParams } from '../preview/mobile-file-previe
 import { MobileMediaPlayback } from '../media/MobileMediaPlayback'
 import { MobileDocumentPreview } from '../media/MobileDocumentPreview'
 import { MobilePanZoomImage } from '../media/presentation/MobilePanZoomImage'
-import { isOfficeDocumentMime, mobileFileMediaMime } from '../media/mobile-file-media'
+import {
+  isOfficeDocumentMime,
+  mobileFileMediaMime,
+  PDF_MIME_TYPE
+} from '../media/mobile-file-media'
 import {
   assertMobileImagePreviewWithinLimits,
   createMobileMediaSink
@@ -287,8 +291,13 @@ export function MobileChatAttachmentFilePreview({
   const size = state.status === 'ready' ? state.size : state.status === 'loading' ? state.total : 0
   const type = (/\.([a-z0-9]{1,8})$/i.exec(name)?.[1] ?? 'file').toUpperCase()
   // PDFs and Office files open in the phone's own viewer, which the shell downloads them for.
+  const documentMime = mobileFileMediaMime(path)
   const documentKind =
-    kind === 'pdf' ? 'pdf' : isOfficeDocumentMime(mobileFileMediaMime(path) ?? '') ? 'office' : null
+    documentMime === PDF_MIME_TYPE
+      ? 'pdf'
+      : isOfficeDocumentMime(documentMime ?? '')
+        ? 'office'
+        : null
   let body: React.ReactNode
   if (documentKind) {
     body = <MobileDocumentPreview media={{ attachmentPath: path }} kind={documentKind} />

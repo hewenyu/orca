@@ -13,7 +13,13 @@ export const LAZY_HOST_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     async () => (await import('./client-state/local-host')).LOCAL_HOST_METHODS,
     {
       exactNames: [
+        'session.closeTerminalSurface',
+        'session.confirmRehydration',
         'session.get',
+        'session.patch',
+        'session.patchEntries',
+        'session.releaseRehydrationBarrier',
+        'session.set',
         'session.flush',
         'session.listHostIds',
         'pairing.listNetworkInterfaces',
