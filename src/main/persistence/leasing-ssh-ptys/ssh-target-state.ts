@@ -6,11 +6,6 @@ import type {
 } from '../../../shared/remote-runtime/ssh/ssh-types'
 import type { ProtectedSecretPersistence } from '../../credentials/protected-secret-persistence'
 import { sshPtyOwnerLeaseSecretSlot } from '../../credentials/protected-secret-persistence'
-import {
-  MAX_REMOVED_SSH_TARGET_TOMBSTONES,
-  capRemovedSshTargetTombstones,
-  collectSshTargetRemovalEvidenceDependencies
-} from '../../ssh/targets/removed-ssh-target-tombstone-retention'
 import { normalizeSshTarget } from './ssh-normalization'
 import { isRuntimeOwnedSshTargetId } from '../../../shared/execution-host/execution-host'
 import {
@@ -142,33 +137,15 @@ export function addRemovedSshTargetTombstone(
 ): void {
   const existing = operations.state.removedSshTargetTombstones ?? []
   const filtered = existing.filter((entry) => entry.oldTargetId !== tombstone.oldTargetId)
-  operations.state.removedSshTargetTombstones = capRemovedSshTargetTombstones(
-    [...filtered, tombstone],
-    sshTargetRemovalEvidenceDependencies(operations.state),
-    MAX_REMOVED_SSH_TARGET_TOMBSTONES
-  )
+  operations.state.removedSshTargetTombstones = [...filtered, tombstone].slice(-50)
   operations.scheduleSave(['removedSshTargetTombstones'])
-}
-
-function sshTargetRemovalEvidenceDependencies(state: PersistedState): Set<string> {
-  return collectSshTargetRemovalEvidenceDependencies({
-    automations: state.automations ?? [],
-    automationHostFilter: state.ui?.automationHostFilter,
-    workspaceState: {
-      folderWorkspaces: state.folderWorkspaces ?? [],
-      projectGroups: state.projectGroups ?? [],
-      repos: state.repos ?? []
-    }
-  })
 }
 
 export function releaseRemovedSshTargetTombstone(
   operations: SshTargetStateOperations,
   oldTargetId: string
 ): void {
-  if (!sshTargetRemovalEvidenceDependencies(operations.state).has(oldTargetId)) {
-    removeRemovedSshTargetTombstone(operations, oldTargetId)
-  }
+  removeRemovedSshTargetTombstone(operations, oldTargetId)
 }
 
 export function removeRemovedSshTargetTombstone(

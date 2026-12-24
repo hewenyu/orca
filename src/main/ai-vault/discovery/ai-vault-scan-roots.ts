@@ -7,8 +7,8 @@ import { getCachedWslDistros, hasCachedWslDistros } from '../../wsl/discovery/di
 import {
   listLastKnownRunningWslHomeDirs,
   readRunningWslHomeDirsUnlessStopped
-} from '../../wsl/discovery/wsl-home-unless-stopped'
-import { filterPathsToRunningWslDistrosAsync } from '../../wsl/filesystem/wsl-running-path-filter'
+} from '../../wsl/discovery/distro-catalog'
+import { filterPathsToRunningWslDistrosAsync } from '../../wsl/filesystem/wsl-stop-tripwire-scope'
 import type { AiVaultScanOptions } from '../session-scanner-types'
 import { antigravityChatBrainDir } from '../../antigravity/antigravity-chat-home'
 import { antigravitySessionSlotRoots } from '../../antigravity/antigravity-session-slot-lookup'

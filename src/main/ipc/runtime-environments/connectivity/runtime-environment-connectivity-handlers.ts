@@ -49,13 +49,13 @@ import {
 import { getRuntimeEnvironmentStatus } from '../status/runtime-environment-status-probe'
 import { noteRuntimeEnvironmentConnectRequested } from '../pairing/runtime-environment-pairing-refusal-registry'
 import { publicRuntimeEnvironmentWithHostKey } from '../catalog/runtime-environment-host-key'
-import { clearSshCredentialDeclinedForEnvironment } from '../../../ssh/authentication/ssh-credential-decline'
+import { clearSshCredentialDeclinedForEnvironment } from '../disabled-ssh-stub'
 import {
   disconnectManagedHostOfEnvironmentForUser,
   disconnectRuntimeEnvironmentForUser,
   liftSshUserDisconnectForEnvironment
-} from '../../ssh/ssh-host-user-disconnect'
-import { observeWslOrcadHostResponse } from '../../../wsl/orcad/wsl-orcad-host-environments'
+} from '../disabled-ssh-stub'
+import { observeWslOrcadHostResponse } from '../../../wsl/host-lifecycle/wsl-host-gate'
 import {
   assertWslHostReachable,
   isGatedOffWslHost

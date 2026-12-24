@@ -38,7 +38,7 @@ import type { PreparedLoadedTerminalSettings } from './prepare-loaded-terminal-s
 import type { PreparedLoadedProfileSettings } from './prepare-loaded-profile-settings'
 import { normalizeLoadedGlobalSettings } from './normalize-loaded-global-settings'
 import { normalizeLoadedUiState } from './normalize-loaded-ui-state'
-import { recordWslDriveLegacyGitProjects } from '../../../wsl/filesystem/wsl-drive-legacy-git-projects'
+import { recordWslDriveLegacyGitProjects } from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
 import {
   normalizeLoadedAutomationRuns,
   normalizeLoadedHostSessions,

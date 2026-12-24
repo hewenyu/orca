@@ -10,8 +10,8 @@ import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecy
 import { join } from 'node:path'
 import { getManagedWslCliDir, getWslCliCommandName } from '../../cli/wsl/wsl-managed-cli'
 import type { McpLaunchEntry } from '../mcp-host-list-launch'
-import { resolveWslDefaultDistro } from '../../wsl/discovery/wsl-default-distro'
-import { settleWslAutomountRoot } from '../../wsl/filesystem/wsl-automount-root'
+import { resolveWslDefaultDistro } from '../../wsl/discovery/distro-catalog'
+import { settleWslAutomountRoot } from '../../wsl/filesystem/wsl-stop-tripwire-scope'
 import { wslGuestDrivePath } from './terminal-mcp-launch-files'
 
 /** Each data folder's managed WSL launcher (a Windows path), resolved once per run: its files are

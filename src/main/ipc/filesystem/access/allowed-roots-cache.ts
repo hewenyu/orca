@@ -1,6 +1,6 @@
 import type { RuntimeStore } from '../../../runtime/construction/runtime-store-contract'
-import { getWslDiscoveryRevision } from '../../../wsl/discovery/wsl-discovery-change'
-import { getCachedWslHome } from '../../../wsl/discovery/wsl-home-cache'
+import { getWslDiscoveryRevision } from '../../../wsl/discovery/distro-catalog'
+import { getCachedWslHome } from '../../../wsl/discovery/distro-catalog'
 
 const ALLOWED_ROOT_DOMAINS = new Set([
   'repos',

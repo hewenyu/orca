@@ -1,5 +1,5 @@
 import type { CommitMessagePlan } from '../../../shared/source-control/ai/generation/commit-message-plan'
-import { isSshRequestOutcomeUnverifiable } from '../../ssh/protocol/ssh-channel-multiplexer'
+import { isSshRequestOutcomeUnverifiable } from '../../ipc/runtime-environments/disabled-ssh-stub'
 import { WINDOWS_BATCH_UNSAFE_ARGUMENTS_ERROR } from '../../../shared/shell/launch/windows-batch-spawn'
 import {
   finalizeFromAgentOutput,

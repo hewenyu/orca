@@ -28,7 +28,7 @@ import {
 } from '../../../../shared/git/worktrees/git-worktree-admin'
 import { parseWorktreeList } from '../../../../shared/git/worktrees/git-worktree-porcelain-parser'
 import { translateWslOutputPath } from '../../command-runner/host-routing/wsl-path-translation'
-import { settleWslAutomountRoot } from '../../../wsl/filesystem/wsl-automount-root'
+import { settleWslAutomountRoot } from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
 import { listWorktreesStrict } from '../catalog/worktree-listing'
 import { forceDeleteLocalBranch } from './worktree-branch-removal'
 import {

@@ -222,7 +222,7 @@ import {
   openWorktreeCreatePathClaim,
   type WorktreeCreatePathClaim
 } from '../../workspaces/creation/worktree-create-in-flight'
-import { isWslMoveWorktreeBlocked } from '../../persistence/moving-wsl-projects/orchestration/wsl-move-background-backoff'
+import { isWslMoveWorktreeBlocked } from '../../wsl/macos-wsl-move-stubs'
 import {
   hostWorktreeTarget,
   type HostWorktreeTarget

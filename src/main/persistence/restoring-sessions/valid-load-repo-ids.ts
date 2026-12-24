@@ -7,7 +7,7 @@ import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
 import {
   addRecordedWslMovedRepoIds,
   canProveRepoIdsNotWslMoved
-} from '../moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
+} from '../../wsl/macos-wsl-move-stubs'
 
 const ownedByPairedHost = (hostId: string | null | undefined): boolean =>
   parseExecutionHostId(hostId)?.kind === 'runtime'

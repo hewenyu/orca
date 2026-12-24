@@ -7,8 +7,8 @@ import {
   RUNTIME_IDLE_STOPPED_ERROR_CODE,
   RUNTIME_IDLE_STOPPED_MESSAGE
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-idle-stop-signal'
-import { isWslOrcadEnvironmentId } from '../../wsl/orcad/wsl-orcad-environment-id'
-import { isWslHostIdleStopped } from '../../wsl/host-lifecycle/wsl-host-idle-stop'
+import { isWslOrcadEnvironmentId } from '../../wsl/host-lifecycle/wsl-host-gate'
+import { isWslHostIdleStopped } from '../../wsl/host-lifecycle/wsl-host-gate'
 
 /** Open alone, the lease doesn't keep a WSL host awake; its command results and file requests
  *  still count as use, and its attach stream does not. */

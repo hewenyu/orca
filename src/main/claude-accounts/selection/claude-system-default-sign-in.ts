@@ -9,12 +9,12 @@ import { claudeManagedSettingsFile } from '../../claude/configuration/claude-man
 import { CLAUDE_NON_SUBSCRIPTION_ENV } from '../../claude/structured/lifecycle/claude-structured-acquisition-message'
 import { fileStatSignature } from '../../filesystem/file-stat-signature'
 import { agentModelCatalogStore } from '../../native-chat/agent-model-catalog/agent-model-catalog-store'
-import { claudeUsesNonSubscriptionAuth } from '../../rate-limits/providers/claude/claude-non-subscription-auth'
-import { readClaudeSettingsFile } from '../../rate-limits/providers/claude/claude-settings-proxy'
+import { claudeUsesNonSubscriptionAuth } from '../../claude/configuration/claude-non-subscription-auth'
+import { readClaudeSettingsFile } from '../../claude/configuration/claude-non-subscription-auth'
 import {
   parseClaudeOAuthCredentialsJson,
   type ClaudeOAuthCredentialReadResult
-} from '../../rate-limits/providers/claude/claude-oauth-credentials'
+} from '../../claude/structured/mcp-skills/claude-oauth-credentials'
 import { resolveLoginShellEnvironment } from '../../startup/shell-environment/login-shell-environment'
 import { readUserClaudeConfigDir } from '../profiles/claude-profile-paths'
 import { getClaudeProfileRouter } from '../profiles/routing/claude-profile-installed-router'

@@ -12,7 +12,7 @@ import { findProjectAtSameRealPath } from '../../workspaces/catalog/project-real
 import { matchLinkedWorktreeMainCheckout } from '../../workspaces/catalog/linked-worktree-main-checkout'
 import { detectRepoLocalMetadata } from '../../repository-icons/repo-icon-autodetect'
 import { prepareLocalWorktreeRootForRepo } from '../../workspaces/creation/worktree-root-preparation'
-import { describeWslUncAccessDenied } from '../../wsl/filesystem/wsl-unc-access-denied'
+import { describeWslUncAccessDenied } from '../../wsl/filesystem/wsl-stop-tripwire-scope'
 import { createLocalProjectRecord } from '../../workspaces/catalog/local-project-record'
 import { reopenProjectAsFolder } from '../../workspaces/catalog/reopen-project-as-folder'
 import { withoutWin32Namespace } from '../../runtime/repositories/win32-namespaced-project-path'

@@ -5,7 +5,7 @@ import {
   wslMappedDriveLetterForCheck,
   isWslShare,
   type WslMappedDriveAnswer
-} from '../../../wsl/filesystem/wsl-mapped-drive-last-known-read'
+} from '../../../wsl/filesystem/wsl-mapped-drive-last-known'
 
 export function isSafeCleanupPath(
   path: string,

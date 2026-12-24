@@ -20,7 +20,7 @@ import { isNamingOnlyTextAgent } from '../../../shared/source-control/ai/generat
 import { wslDistroForCommand } from '../../../shared/file-access/wsl-paths'
 import { CODEX_DISABLE_PLUGINS_ARGS } from '../../codex-cli/codex-read-only-app-server-args'
 import { runWslProcess } from '../../wsl/execution/wsl-runner'
-import { guestUncPath, wslGuestShellPaths } from '../../wsl/filesystem/wsl-guest-drive-path'
+import { guestUncPath, wslGuestShellPaths } from '../../wsl/filesystem/wsl-stop-tripwire-scope'
 import { TEXT_TASK_DIRECTORY } from '../prompts/source-control-prompt-files'
 import { runSourceControlPolicyProbe } from './source-control-policy-probe'
 import type {

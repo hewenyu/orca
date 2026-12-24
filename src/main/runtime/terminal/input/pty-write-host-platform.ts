@@ -1,4 +1,4 @@
-import { getRegisteredSshState } from '../../../ssh/targets/ssh-target-registry'
+import { getRegisteredSshState } from '../../../ipc/runtime-environments/disabled-ssh-stub'
 import { splitWorktreeIdForFilesystem } from '../../../../shared/worktree/id'
 import { isWindowsAbsolutePathLike } from '../../../../shared/file-access/cross-platform-path'
 import type { RuntimePtyWorktreeRecord } from '../records/runtime-terminal-state-records'

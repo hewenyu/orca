@@ -2,7 +2,7 @@
  * Reads a drain step's output: an inspect's auth payload, and a failed step without letting its
  * stdout, which can hold the auth files, escape.
  */
-import { isWslHostFailureExitCode } from '../../wsl/execution/wsl-process-failure'
+import { isWslHostFailureExitCode } from '../../wsl/execution/wsl-runner'
 import { INSPECT_STARTED_MARKER } from './legacy-wsl-runtime-auth-drain-scripts'
 import { decodeWslBase64Payload } from '../runtime-home/wsl/wsl-codex-auth-batch-reader'
 

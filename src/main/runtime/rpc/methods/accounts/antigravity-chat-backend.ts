@@ -32,7 +32,7 @@ import { retireAgySharedServers } from '../../../../antigravity/agy-direct-login
 import {
   resolveWslDefaultDistro,
   UNRESOLVED_WSL_DEFAULT
-} from '../../../../wsl/discovery/wsl-default-distro'
+} from '../../../../wsl/discovery/distro-catalog'
 
 const CHAT_BACKEND_WAIT_MS = 1_500
 const LAUNCH_HOME_WAIT_MS = 1_000

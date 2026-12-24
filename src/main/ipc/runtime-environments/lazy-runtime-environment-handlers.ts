@@ -6,7 +6,8 @@ import {
 } from '../../runtime/hosts/management/managed-server-actions-registry'
 import { registerManagedHostAgentHookStatusReader } from '../../runtime/hosts/management/managed-host-agent-hook-status-registry'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
-import { clearPublishedManagedServer } from '../ssh/ssh-renderer-broadcast'
+
+const clearPublishedManagedServer = (_sshTargetId: string): void => {}
 
 export type LazyRuntimeEnvironmentHandlersOptions = {
   store: Store

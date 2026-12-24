@@ -29,7 +29,7 @@ import {
   LazyRuntimeGitHubReviewMutationCommands,
   LazyRuntimeGitHubReviewQueryCommands
 } from '../integrations/github/lazy-runtime-github-review-commands'
-import { isWslMoveWorktreeBlocked } from '../../persistence/moving-wsl-projects/orchestration/wsl-move-background-backoff'
+import { isWslMoveWorktreeBlocked } from '../../wsl/macos-wsl-move-stubs'
 import {
   readWorktreeMetaForHost,
   worktreeRowTarget

@@ -15,7 +15,7 @@ import {
   keepPartitionHeldLayout,
   partitionHeldLayoutOf
 } from '../../loading-store/workspace-sessions/held-layouts'
-import { keepWslMoveFrozenSessionsForStore } from '../../moving-wsl-projects/terminal-state/wsl-move-session-freeze'
+import { keepWslMoveFrozenSessionsForStore } from '../../../wsl/macos-wsl-move-stubs'
 import {
   applyCommandToSession,
   type LayoutLiveContext,

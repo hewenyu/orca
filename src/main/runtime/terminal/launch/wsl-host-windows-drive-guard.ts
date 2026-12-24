@@ -5,7 +5,7 @@ import { isWslHostOrcadProcess } from '../../../wsl/filesystem/wsl-guest-windows
 import {
   parseWindowsDriveMountInfo,
   type WindowsDriveMount
-} from '../../../wsl/filesystem/wsl-guest-drive-mountinfo'
+} from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
 
 export type WslHostWindowsDriveGuardDeps = {
   isWslHost: () => boolean

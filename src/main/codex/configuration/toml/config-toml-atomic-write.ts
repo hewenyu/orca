@@ -10,7 +10,7 @@ import {
 } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { publishFileWithoutOverwrite } from '../../../filesystem/atomic-file-publication'
-import { resolvesIntoWslShare } from '../../../wsl/filesystem/wsl-share-path-resolution'
+import { resolvesIntoWslShare } from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
 import { renameFileWithWindowsRetry } from '../../../../shared/file-write/windows-retry-file-operations'
 import { stageRollingFileBackup } from '../../../filesystem/rolling-file-backup'
 import { assertGuardedFileCurrent } from '../../../filesystem/concurrent-file-edit-guard'

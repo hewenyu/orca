@@ -7,8 +7,8 @@ import * as codec from '../../../../shared/agent-accounts/account-cooldown-codec
 import { getObservedAccountUsage } from '../../../../shared/agent-usage/rate-limits/account-usage-observations'
 import { effectiveProviderCooldowns } from '../../../../shared/settings/account-fallback-cooldowns'
 import type { AccountSwitchSettings } from '../../../providers/accounts/automatic-account-switch'
-import type { RateLimitService } from '../../../rate-limits/service/rate-limit-service'
-import { STALE_THRESHOLD_MS } from '../../../rate-limits/service/service-types'
+import type { RateLimitService } from '../../../providers/accounts/disabled-rate-limit-service'
+import { STALE_THRESHOLD_MS } from '../../../providers/accounts/disabled-rate-limit-service'
 
 export function switchTargetHold(
   provider: 'claude' | 'codex' | 'antigravity',

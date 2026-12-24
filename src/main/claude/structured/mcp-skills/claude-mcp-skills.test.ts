@@ -4,7 +4,7 @@ import { MCP_SKILL_NOTICES } from '../../../../shared/native-chat/input/composer
 import * as E from '../../../mcp-skills/mcp-skill-entries'
 import type { McpSkillsServer } from '../../../mcp-skills/mcp-skills-client'
 import type { McpSkillsListing } from '../../../mcp-skills/mcp-skills-listing'
-import type { ClaudeMcpOAuthEntry } from '../../../rate-limits/providers/claude/claude-oauth-credentials'
+import type { ClaudeMcpOAuthEntry } from './claude-oauth-credentials'
 import type { ClaudeSession } from '../claude-structured-session-state'
 import { ClaudeDispatchContentError } from '../dispatch/claude-structured-dispatch-content'
 import * as S from './claude-mcp-skills'

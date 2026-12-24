@@ -4,7 +4,7 @@ import { MCP_SKILL_NOTICES } from '../../../../shared/native-chat/input/composer
 import { record, stringRecord, type McpSkillEntry } from '../../../mcp-skills/mcp-skill-entries'
 import type { McpSkillsServer } from '../../../mcp-skills/mcp-skills-client'
 import type { McpSkillsListing } from '../../../mcp-skills/mcp-skills-listing'
-import type { ClaudeOAuthCredentialReadResult } from '../../../rate-limits/providers/claude/claude-oauth-credentials'
+import type { ClaudeOAuthCredentialReadResult } from './claude-oauth-credentials'
 
 export type McpSkillOffer = { server: McpSkillsServer; entry: McpSkillEntry }
 export type ClaudeOAuthMetadata = Pick<

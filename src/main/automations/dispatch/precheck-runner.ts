@@ -3,12 +3,9 @@ import { windowsSystem32Binary } from '@orca/process-host/windows-system-binary'
 import { childProcessHasExited } from '@orca/process-host/process-tree-termination'
 import { createPosixGroupTermination } from '@orca/process-host/posix-group-termination'
 import { createOutputSink } from '@orca/process-host/bounded-output-sink'
-import type { ClientChannel } from 'ssh2'
 import type { AutomationPrecheck } from '../../../shared/automations/automation-definition'
 import type { AutomationPrecheckResult } from '../../../shared/automations/history/automation-run'
 import { MAX_AUTOMATION_PRECHECK_OUTPUT_CHARS } from '../../../shared/automations/launch/automation-precheck'
-import { getSshConnectionManager } from '../../ssh/targets/ssh-target-registry'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { admitSelfInitiatedTreeKill } from '../../pty/process-retirement/own-chromium-tree-kill-guard'
 import { errorMessage } from '../../../shared/errors/error-message'
 import { sliceTailAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
@@ -226,102 +223,13 @@ function spawnLocalPrecheck(
   })
 }
 
-const decodeUtf8 = (bytes: Buffer): string => bytes.toString('utf8')
-
-function runSshChannelPrecheck(args: {
-  precheck: AutomationPrecheck
-  channel: ClientChannel
-  startedAt: number
-  signal?: AbortSignal
-}): Promise<AutomationPrecheckResult> {
-  const { precheck, channel, startedAt, signal } = args
-  const timeoutMs = precheck.timeoutSeconds * 1000
-  return new Promise((resolve) => {
-    const stdout = createOutputSink(MAX_PRECHECK_OUTPUT_BYTES, 'tail')
-    const stderr = createOutputSink(MAX_PRECHECK_OUTPUT_BYTES, 'tail')
-    let exitCode: number | null = null
-    let timedOut = false
-    let settled = false
-
-    const settle = (exitCode: number | null, error: string | null): void => {
-      if (settled) {
-        return
-      }
-      settled = true
-      clearTimeout(timeout)
-      signal?.removeEventListener('abort', onAbort)
-      resolve(
-        createPrecheckResult({
-          precheck,
-          startedAt,
-          stdout: decodeByteTail(stdout, decodeUtf8),
-          stderr: decodeByteTail(stderr, decodeUtf8),
-          exitCode,
-          timedOut,
-          error
-        })
-      )
-    }
-
-    const onAbort = (): void => {
-      settle(null, errorMessage(signal?.reason))
-      channel.close()
-    }
-    const timeout = setTimeout(() => {
-      timedOut = true
-      channel.close()
-    }, timeoutMs)
-
-    const fail = (error: Error): void => settle(null, error.message)
-    channel.on('error', fail)
-    channel.stderr.on('error', fail)
-    channel.on('data', stdout.write)
-    channel.stderr.on('data', stderr.write)
-    channel.on('exit', (code: number | null) => {
-      exitCode = typeof code === 'number' ? code : null
-    })
-    channel.on('close', (code?: number | null) => {
-      if (typeof code === 'number') {
-        exitCode = code
-      }
-      settle(exitCode, timedOut ? `Precheck timed out after ${precheck.timeoutSeconds}s.` : null)
-    })
-    if (signal?.aborted) {
-      onAbort()
-    } else {
-      signal?.addEventListener('abort', onAbort, { once: true })
-    }
-  })
-}
-
-async function runSshPrecheck(
-  precheck: AutomationPrecheck,
-  target: Extract<AutomationPrecheckExecutionTarget, { type: 'ssh' }>,
-  signal?: AbortSignal
-): Promise<AutomationPrecheckResult> {
-  const startedAt = Date.now()
-  const manager = getSshConnectionManager()
-  const connection = manager?.getConnection(target.connectionId)
-  if (!connection || connection.getState().status !== 'connected') {
-    return failedPrecheckResult(precheck, startedAt, 'SSH target is not connected.')
-  }
-  try {
-    // Why: `cd && cmd` would still run `||`, `;` and later lines in $HOME when cd fails.
-    const remoteCommand = `cd ${quotePosixShell(target.cwd)} || exit\n${precheck.command}`
-    const channel = await connection.execWithClosedStdin(remoteCommand, { signal })
-    return await runSshChannelPrecheck({ precheck, channel, startedAt, signal })
-  } catch (error) {
-    return failedPrecheckResult(precheck, startedAt, errorMessage(error))
-  }
-}
-
 export async function runAutomationPrecheck(args: {
   precheck: AutomationPrecheck
   target: AutomationPrecheckExecutionTarget
   signal?: AbortSignal
 }): Promise<AutomationPrecheckResult> {
   if (args.target.type === 'ssh') {
-    return await runSshPrecheck(args.precheck, args.target, args.signal)
+    return failedPrecheckResult(args.precheck, Date.now(), 'SSH target is not connected.')
   }
   return await runLocalPrecheck(args.precheck, args.target)
 }

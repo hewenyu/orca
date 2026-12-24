@@ -8,7 +8,7 @@ import {
 import type { TerminalLayoutSnapshot } from '../../../../shared/workspace-layout/terminal-tab-types'
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
 import type { DurableProfileStateMutation } from '../../loading-store/store-runtime-state'
-import { isWslMoveWorkspaceSessionFrozen } from '../../moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { isWslMoveWorkspaceSessionFrozen } from '../../../wsl/macos-wsl-move-stubs'
 import { findWorktreeIdForTab } from '../../restoring-sessions/pane-identity-migration'
 import { writeRestorable } from '../command-application/restorable-write'
 import {

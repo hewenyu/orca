@@ -211,23 +211,9 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
     }
   })
 
-  // Async probes avoid blocking PTY traffic and IPC for up to 5s per capability read.
-  ipcMain.handle('wsl:isAvailable', async (): Promise<boolean> => {
-    const { isWslAvailableAsync } = await import('../wsl/discovery/wsl-availability')
-    return isWslAvailableAsync()
-  })
-  ipcMain.handle('wsl:listDistros', async (): Promise<string[]> => {
-    const { listWslDistrosAsync } = await import('../wsl/discovery/distro-catalog')
-    return listWslDistrosAsync()
-  })
-  ipcMain.handle(
-    'wsl:resolveMappedDrivePath',
-    async (_event, mappedPath: unknown): Promise<string | null> => {
-      const { resolveWslMappedDrivePath } = await import('../wsl/filesystem/wsl-mapped-drive-share')
-      // Only a user's add, drop or move asks here; the background menu reads saved answers instead.
-      return resolveWslMappedDrivePath(mappedPath, undefined, { userAct: true })
-    }
-  )
+  ipcMain.handle('wsl:isAvailable', (): boolean => false)
+  ipcMain.handle('wsl:listDistros', (): string[] => [])
+  ipcMain.handle('wsl:resolveMappedDrivePath', (): null => null)
   ipcMain.handle('pwsh:isAvailable', async (): Promise<boolean> => {
     const { isWindowsPwshInstalledAsync } =
       await import('../providers/shell-launch/windows/powershell-launch-async')

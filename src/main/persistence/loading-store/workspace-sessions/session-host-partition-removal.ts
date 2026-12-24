@@ -14,7 +14,7 @@ import { pruneLocalTerminalScrollbackBuffers } from '../../../../shared/workspac
 import type { HostWorktreeTarget } from '../../../../shared/worktree/host-qualified-identity'
 import { sanitizeWorkspaceSessionTerminalRetirements } from '../../../runtime/terminal/surface/mobile-session-terminal-persistence-retirement'
 import { dropClosedTerminalTabs } from '../../closed-terminal-tab-write-fence'
-import { isWslMoveWorkspaceSessionFrozen } from '../../moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { isWslMoveWorkspaceSessionFrozen } from '../../../wsl/macos-wsl-move-stubs'
 import { workspaceSessionPartitionIdsFor } from '../../restoring-sessions/session-owner-removal'
 import { preserveRuntimeAuthoredWorkspaceSessionFields } from '../../runtime-authored-workspace-session-fields'
 import type { StoreRuntimeState } from '../store-runtime-state'

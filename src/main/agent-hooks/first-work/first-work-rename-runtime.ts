@@ -9,7 +9,7 @@ import { rememberBranchRenameFailureOutput } from './branch-rename-failure-outpu
 import { renameWorktreeFolderOnFirstWork } from './first-work-folder-rename'
 import { firstWorkGenerationRuntime } from './first-work-generation-runtime'
 import { moveWorktree } from '../../git/worktrees/movement/worktree-move'
-import { isWslMoveFolderWorkspaceBlocked } from '../../persistence/moving-wsl-projects/orchestration/wsl-move-background-backoff'
+import { isWslMoveFolderWorkspaceBlocked } from '../../wsl/macos-wsl-move-stubs'
 import type { Store } from '../../persistence/loading-store/store'
 import type { RuntimeStore } from '../../runtime/construction/runtime-store-contract'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'

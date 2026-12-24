@@ -1,5 +1,5 @@
 import { WSL_CODEX_CONFIG_SYNC_HELPER_FILENAME } from '../../../../shared/remote-runtime/orcad-distribution/remote-bundle-artifacts'
-import { runWslGuestNodeHelper } from '../../../wsl/execution/wsl-guest-node-helper'
+import { runWslGuestNodeHelper } from '../../../wsl/execution/wsl-runner'
 import {
   assertWslUncPathRunning,
   WslDistroStoppedError,

@@ -18,7 +18,7 @@ import {
 import {
   isLegacyRelayBridgedPty,
   loadLegacyRelayBridge
-} from '../../../ssh/legacy-relay/bridge/legacy-relay-bridge-loaded'
+} from '../../runtime-environments/disabled-ssh-stub'
 
 // Bounds the wait for an observed exit to reach the runtime record when the caller set no deadline.
 export const OBSERVED_EXIT_RECORD_WAIT_MS = 10_000

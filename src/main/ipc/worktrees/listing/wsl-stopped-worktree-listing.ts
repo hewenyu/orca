@@ -11,7 +11,7 @@ import {
   holdWslStoppedWorktreeRescan,
   releaseAllWslStoppedWorktreeRescans,
   releaseWslStoppedWorktreeRescan
-} from '../../../wsl/discovery/wsl-stopped-worktree-rescan-registry'
+} from '../../../wsl/discovery/distro-catalog'
 
 export type WslDistroNotRunning = NonNullable<DetectedWorktreeListResult['wslDistroStopped']>
 

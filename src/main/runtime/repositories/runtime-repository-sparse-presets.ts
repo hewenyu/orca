@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
-import { assertWslMoveRepoWritable } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { assertWslMoveRepoWritable } from '../../wsl/macos-wsl-move-stubs'
 
 type RuntimeRepositorySparsePresetDependencies = {
   getStore: () => RuntimeStore | null

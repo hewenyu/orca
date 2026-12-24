@@ -7,8 +7,8 @@ import {
 import {
   armWslDeferredRunningRecheck,
   forgetWslDeferredRecheckDistro
-} from '../../wsl/discovery/wsl-deferred-running-recheck'
-import { isWslDistroKnownUnregistered } from '../../wsl/discovery/wsl-distro-registration-check'
+} from '../../wsl/discovery/distro-catalog'
+import { isWslDistroKnownUnregistered } from '../../wsl/discovery/distro-catalog'
 
 export const PREFLIGHT_WSL_DISTRO_RUNNING_CHANNEL = 'preflight:wslDistroRunning'
 /** Prefix of every deferral that tells renderers a distro runs, so they re-ask what it refused. */

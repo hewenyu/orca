@@ -23,8 +23,8 @@ import { orderMigrationJournalChain } from '../../cutover-journals/migration-jou
 import {
   withoutWslMovedFolderWorkspaces,
   withoutWslMovedRepos
-} from '../../../moving-wsl-projects/quiescence/wsl-move-scope-guard'
-import { withoutWslEmptiedProjectGroups } from '../../../moving-wsl-projects/quiescence/wsl-move-emptied-project-groups'
+} from '../../../../wsl/macos-wsl-move-stubs'
+import { withoutWslEmptiedProjectGroups } from '../../../../wsl/macos-wsl-move-stubs'
 
 export const appUserDataPath = (): string => getAppEnvironment().getPath('userData')
 

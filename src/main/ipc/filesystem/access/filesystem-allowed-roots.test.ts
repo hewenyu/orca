@@ -1,6 +1,6 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve, win32 } from 'node:path'
+import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { hostWorktreeTarget } from '../../../../shared/worktree/host-qualified-identity'
@@ -11,54 +11,7 @@ import {
   testState
 } from '../../../persistence/persistence-test-harness'
 import type { RuntimeStore } from '../../../runtime/construction/runtime-store-contract'
-import { notifyWslDiscoveryChanged } from '../../../wsl/discovery/wsl-discovery-change'
-import {
-  clearWslHomeCache,
-  getCachedWslHome,
-  rememberWslHome
-} from '../../../wsl/discovery/wsl-home-cache'
-import type * as WslHomeUnlessStopped from '../../../wsl/discovery/wsl-home-unless-stopped'
-import type * as LocalProjectRuntimeResolution from '../../../workspaces/execution-host/local-project-runtime-resolution'
-import type { ProjectExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
 import { getAllowedRoots } from './filesystem-allowed-roots'
-
-const wslHomeMocks = vi.hoisted(
-  (): {
-    wslHomeUnlessStopped: ((distro: string) => Promise<string | null>) | null
-  } => ({
-    wslHomeUnlessStopped: null
-  })
-)
-
-vi.mock('../../../wsl/discovery/wsl-home-unless-stopped', async (importOriginal) => {
-  const actual = await importOriginal<typeof WslHomeUnlessStopped>()
-  return {
-    ...actual,
-    wslHomeUnlessStopped: (distro: string) =>
-      wslHomeMocks.wslHomeUnlessStopped
-        ? wslHomeMocks.wslHomeUnlessStopped(distro)
-        : actual.wslHomeUnlessStopped(distro)
-  }
-})
-
-const runtimeMocks = vi.hoisted(
-  (): { runtimes: ReadonlyMap<string, ProjectExecutionRuntimeResolution> | null } => ({
-    runtimes: null
-  })
-)
-
-vi.mock(
-  '../../../workspaces/execution-host/local-project-runtime-resolution',
-  async (importOriginal) => {
-    const actual = await importOriginal<typeof LocalProjectRuntimeResolution>()
-    return {
-      ...actual,
-      resolveLocalProjectRuntimesForRepos: (
-        ...args: Parameters<typeof actual.resolveLocalProjectRuntimesForRepos>
-      ) => runtimeMocks.runtimes ?? actual.resolveLocalProjectRuntimesForRepos(...args)
-    }
-  }
-)
 
 const NOW = 1_700_000_000_000
 
@@ -69,9 +22,6 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
-  wslHomeMocks.wslHomeUnlessStopped = null
-  runtimeMocks.runtimes = null
-  clearWslHomeCache()
   await closeTestStores()
   rmSync(testState.dir, { recursive: true, force: true })
   vi.restoreAllMocks()
@@ -175,24 +125,6 @@ describe('getAllowedRoots cache invalidation', () => {
     expect(await getAllowedRoots(store)).not.toContain(taskFolderDir)
   })
 
-  it('invalidates when WSL discovery revision changes', async () => {
-    const store = createStore()
-    store.addRepo({
-      id: 'repo-a',
-      path: resolve('/repos/a'),
-      displayName: 'Repo A',
-      badgeColor: '#000000',
-      addedAt: NOW
-    })
-    const before = await getAllowedRoots(store)
-    expect(await getAllowedRoots(store)).toBe(before)
-
-    notifyWslDiscoveryChanged()
-    const after = await getAllowedRoots(store)
-    expect(after).not.toBe(before)
-    expect(after).toEqual(before)
-  })
-
   it('does not cache stale roots for test doubles without onStateWritten', async () => {
     const repos: Repo[] = [
       {
@@ -228,124 +160,5 @@ describe('getAllowedRoots cache invalidation', () => {
       resolve('/mock/repo-1'),
       resolve('/mock/repo-2')
     ])
-  })
-
-  it('does not cache fallback roots when a WSL deadline fires before its probe settles during the same call', async () => {
-    const platformDescriptor = Object.getOwnPropertyDescriptor(process, 'platform')!
-    Object.defineProperty(process, 'platform', { value: 'win32', configurable: true })
-    vi.useFakeTimers()
-
-    try {
-      const store = createStore()
-      const fallbackWorkspaceDir = 'C:\\workspaces'
-      const ubuntuHome = '\\\\wsl.localhost\\Ubuntu\\home\\dev'
-      const debianHome = '\\\\wsl.localhost\\Debian\\home\\dev'
-      const ubuntuMirroredRoot = resolve(win32.join(ubuntuHome, 'orca', 'workspaces'))
-      const debianMirroredRoot = resolve(win32.join(debianHome, 'orca', 'workspaces'))
-      const resolvedFallbackRoot = resolve(fallbackWorkspaceDir)
-
-      store.updateSettings({ workspaceDir: fallbackWorkspaceDir })
-      store.addRepo({
-        id: 'repo-ubuntu',
-        path: '\\\\wsl.localhost\\Ubuntu\\home\\dev\\repo-a',
-        displayName: 'Repo Ubuntu',
-        badgeColor: '#000000',
-        addedAt: NOW
-      })
-      store.addRepo({
-        id: 'repo-debian',
-        path: '\\\\wsl.localhost\\Debian\\home\\dev\\repo-b',
-        displayName: 'Repo Debian',
-        badgeColor: '#000000',
-        addedAt: NOW + 1
-      })
-
-      let resolveUbuntuProbe!: (home: string | null) => void
-      let resolveDebianProbe!: (home: string | null) => void
-
-      wslHomeMocks.wslHomeUnlessStopped = (distro) => {
-        const cached = getCachedWslHome(distro)
-        if (cached) {
-          return Promise.resolve(cached)
-        }
-        if (distro === 'Ubuntu') {
-          return new Promise<string | null>((resolvePromise) => {
-            resolveUbuntuProbe = resolvePromise
-          })
-        }
-        if (distro === 'Debian') {
-          return new Promise<string | null>((resolvePromise) => {
-            resolveDebianProbe = resolvePromise
-          })
-        }
-        return Promise.resolve(null)
-      }
-
-      const firstCall = getAllowedRoots(store)
-      // Repo B resolves before its deadline; Repo A is still pending.
-      rememberWslHome('Debian', debianHome)
-      resolveDebianProbe(debianHome)
-      await Promise.resolve()
-      await Promise.resolve()
-
-      // Repo A hits its 5s deadline, then its background probe completes and caches before firstCall settles.
-      vi.advanceTimersByTime(5_000)
-      rememberWslHome('Ubuntu', ubuntuHome)
-      resolveUbuntuProbe(ubuntuHome)
-
-      const firstRoots = await firstCall
-      expect(firstRoots).toContain(resolvedFallbackRoot)
-      expect(firstRoots).toContain(debianMirroredRoot)
-      expect(firstRoots).not.toContain(ubuntuMirroredRoot)
-
-      // The fallback snapshot must not have been cached; the next call resolves Ubuntu's mirrored root.
-      const secondRoots = await getAllowedRoots(store)
-      expect(secondRoots).not.toBe(firstRoots)
-      expect(secondRoots).toContain(ubuntuMirroredRoot)
-      expect(secondRoots).toContain(debianMirroredRoot)
-      expect(secondRoots).not.toContain(resolvedFallbackRoot)
-
-      // Once all probes resolve without hitting a deadline, the complete snapshot is cached.
-      expect(await getAllowedRoots(store)).toBe(secondRoots)
-    } finally {
-      Object.defineProperty(process, 'platform', platformDescriptor)
-    }
-  })
-
-  it("keeps a WSL-runtime drive project's Windows workspace root, where offline creation places it", async () => {
-    const platformDescriptor = Object.getOwnPropertyDescriptor(process, 'platform')!
-    Object.defineProperty(process, 'platform', { value: 'win32', configurable: true })
-    try {
-      const store = createStore()
-      const ubuntuHome = '\\\\wsl.localhost\\Ubuntu\\home\\dev'
-      store.updateSettings({ workspaceDir: 'C:\\Users\\dev\\orca\\workspaces' })
-      store.addRepo({
-        id: 'repo-web',
-        path: 'C:\\src\\web',
-        displayName: 'Web',
-        badgeColor: '#000000',
-        addedAt: NOW
-      })
-      rememberWslHome('Ubuntu', ubuntuHome)
-      wslHomeMocks.wslHomeUnlessStopped = async () => ubuntuHome
-      const wsl: ProjectExecutionRuntimeResolution = {
-        status: 'resolved',
-        runtime: {
-          kind: 'wsl',
-          hostPlatform: 'wsl',
-          projectId: 'repo-web',
-          distro: 'Ubuntu',
-          reason: 'project-override',
-          cacheKey: 'repo-web'
-        }
-      }
-      runtimeMocks.runtimes = new Map([['repo-web', wsl]])
-
-      const roots = await getAllowedRoots(store)
-      expect(roots).toContain(resolve(win32.join(ubuntuHome, 'orca', 'workspaces')))
-      expect(roots).toContain(resolve('C:\\Users\\dev\\orca\\workspaces'))
-    } finally {
-      Object.defineProperty(process, 'platform', platformDescriptor)
-    }
   })
 })

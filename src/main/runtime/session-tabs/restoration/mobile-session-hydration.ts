@@ -1,4 +1,4 @@
-import { liveRepoIdsWithRowlessWslMoved } from '../../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
+import { liveRepoIdsWithRowlessWslMoved } from '../../../wsl/macos-wsl-move-stubs'
 import {
   normalizeMobileSessionTabSelection,
   restoreLegacyMobileSessionNavigation

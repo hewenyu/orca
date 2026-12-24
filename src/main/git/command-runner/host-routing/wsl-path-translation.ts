@@ -7,7 +7,7 @@ import { parseWslPath } from '../../../wsl/filesystem/unc-path-access'
 import {
   wslAutomountRootFor,
   wslDrivePathUnderRoots
-} from '../../../wsl/filesystem/wsl-automount-roots'
+} from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
 
 /** UNC paths become native Linux paths; drive paths stay for the guest to resolve (wsl-guest-drive-path.ts). */
 export function translateUncArgForWsl(arg: string): string {

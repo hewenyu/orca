@@ -12,8 +12,8 @@ import {
   wslBlockedDistroError,
   wslDistrosForPath
 } from '../../../wsl/filesystem/wsl-unc-access-gate'
-import { refreshWslMappedDriveForUserAct } from '../../../wsl/filesystem/wsl-mapped-drive-share'
-import { blockedWslDistroForPath } from '../../../wsl/filesystem/wsl-path-blocked-distro'
+import { refreshWslMappedDriveForUserAct } from '../../../wsl/filesystem/wsl-mapped-drive-last-known'
+import { blockedWslDistroForPath } from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
 import { noteWslDistrosRunning } from '../../../wsl/discovery/wsl-background-distro-gate'
 import { wslBridgeOfflineSubjectOfPath } from '../../../wsl/host-lifecycle/wsl-bridge-offline'
 import { collectMultiRepoWorkspaceStatus } from './multi-repo-status-aggregator'

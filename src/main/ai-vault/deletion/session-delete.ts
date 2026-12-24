@@ -20,7 +20,10 @@ import {
   validateAiVaultSessionDeleteTarget,
   type ValidateAiVaultSessionDeleteTargetArgs
 } from './session-delete-target'
-import { tryDeleteWslUncPaths, WslDeleteValidationError } from '../../wsl/filesystem/wsl-unc-delete'
+import {
+  tryDeleteWslUncPaths,
+  WslDeleteValidationError
+} from '../../wsl/filesystem/wsl-stop-tripwire-scope'
 import { isENOENT } from '../../filesystem/local-file-io/filesystem-path-containment'
 
 /** Desktop moves to Trash; a plain-Node host has none, so it removes permanently after the user confirmed. */

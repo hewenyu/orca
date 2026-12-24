@@ -29,7 +29,7 @@ import { getAppEnvironment } from '../../../../../shared/app-lifecycle/app-envir
 import {
   assertWslMoveAutomationRunsHere,
   withoutWslMoveHostHeldAutomations
-} from '../../../../persistence/moving-wsl-projects/quiescence/wsl-move-host-held-automations'
+} from '../../../../wsl/macos-wsl-move-stubs'
 import { OrchestrationError } from '../../../orchestration/orchestration-error'
 import { resolveLayer2WorkerCallerDispatch } from '../orchestration/two-layer-caller-guard'
 import {

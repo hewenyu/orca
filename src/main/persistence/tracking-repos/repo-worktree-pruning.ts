@@ -17,8 +17,8 @@ import {
   getWorktreeIdFromHostIdentity,
   isWorktreeHostIdentity
 } from '../../../shared/worktree/host-qualified-identity'
-import { mayBeWslMovedRepo } from '../moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
-import { isWslMoveProjectSessionFrozen } from '../moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { mayBeWslMovedRepo } from '../../wsl/macos-wsl-move-stubs'
+import { isWslMoveProjectSessionFrozen } from '../../wsl/macos-wsl-move-stubs'
 import { pruneUnreferencedWorktreeIdentityMeta } from '../loading-store/worktree-metadata/worktree-identity-metadata'
 
 export function pruneWorktreeStateForRepo(

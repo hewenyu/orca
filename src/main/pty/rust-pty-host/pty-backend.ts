@@ -1,6 +1,6 @@
 import type * as pty from 'node-pty'
 import { isBunStandaloneRuntime } from '../../../shared/runtime/bun-compiled-executable'
-import { registerWslConsolePtyBackend } from '../../wsl/discovery/wsl-console-running-distros'
+import { registerWslConsolePtyBackend } from '../../wsl/discovery/distro-catalog'
 import {
   adoptDetachedRustPtyHost,
   connectCandidateRustPtyHost,

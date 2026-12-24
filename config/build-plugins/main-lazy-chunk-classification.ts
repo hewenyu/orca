@@ -51,21 +51,16 @@ export const MAIN_LAZY_DOMAIN_RULES: readonly { chunk: string; pattern: RegExp }
   },
   {
     chunk: `${PACKED_LAZY_CHUNK_PREFIX}vault-usage`,
-    pattern: /\/src\/(?:main|shared)\/(?:ai-vault|ai-vault-search|usage|speech|rate-limits)\//
+    pattern: /\/src\/(?:main|shared)\/(?:ai-vault|ai-vault-search|usage|speech)\//
   },
   {
     chunk: `${PACKED_LAZY_CHUNK_PREFIX}remote`,
-    pattern:
-      /\/src\/(?:main|shared)\/(?:ssh|wsl|orcad|managed-server|remote-runtime|mobile|ports|serve)\//
+    pattern: /\/src\/(?:main|shared)\/(?:wsl|orcad|remote-runtime|mobile|ports|serve)\//
   },
   {
     chunk: `${PACKED_LAZY_CHUNK_PREFIX}workspace`,
     pattern:
-      /\/src\/(?:main|shared)\/(?:ipc(?!\/wsl\/)|git|filesystem|workspaces|worktree|worktrees|source-control|repos|projects)\//
-  },
-  {
-    chunk: `${PACKED_LAZY_CHUNK_PREFIX}wsl-ipc`,
-    pattern: /\/src\/main\/ipc\/wsl\//
+      /\/src\/(?:main|shared)\/(?:ipc|git|filesystem|workspaces|worktree|worktrees|source-control|repos|projects)\//
   },
   // Opening the saved chat journal should leave unrelated methods in misc.
   { chunk: `${PACKED_LAZY_CHUNK_PREFIX}chat-startup`, pattern: CHAT_STARTUP }
@@ -89,11 +84,7 @@ export function classifyMainLazyChunk(id: string): string {
   if (normalized.includes('/src/main/emulator/')) {
     return `${PACKED_LAZY_CHUNK_PREFIX}workspace`
   }
-  // Windows host and automatic move recovery run independently of drive conversion requests.
-  if (
-    /\/src\/main\/ipc\/wsl\/(?!wsl-drive-)/.test(normalized) ||
-    WSL_STARTUP_ROOT_SUFFIXES.some((suffix) => normalized.endsWith(suffix))
-  ) {
+  if (WSL_STARTUP_ROOT_SUFFIXES.some((suffix) => normalized.endsWith(suffix))) {
     return `${PACKED_LAZY_CHUNK_PREFIX}wsl-startup`
   }
   // The scheduled history migration would otherwise share main-lazy-agents and load every lazy domain.
@@ -110,10 +101,6 @@ export function classifyMainLazyChunk(id: string): string {
 
 export function classifyPackedBackendLazyChunk(id: string): string {
   const normalized = normalizeModulePath(id)
-  // Move recovery already needs the remote migration coordinators.
-  if (normalized.includes('/src/main/persistence/moving-wsl-projects/')) {
-    return `${PACKED_BACKEND_LAZY_CHUNK_PREFIX}remote`
-  }
   // MCP hosting shares its SDK transport with agent MCP skills; in integrations it makes GitHub PR refresh load agents.
   if (/\/src\/(?:main|shared)\/mcp-servers\//.test(normalized)) {
     return `${PACKED_BACKEND_LAZY_CHUNK_PREFIX}agents`

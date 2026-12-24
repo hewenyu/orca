@@ -4,7 +4,7 @@ import {
   throwIfSignalAborted,
   waitForPromiseWithSignal
 } from '../../../shared/concurrency/abort-signal-reason'
-import { readClaudeOAuthCredentials } from '../../rate-limits/providers/claude/claude-oauth-credentials'
+import { readClaudeOAuthCredentials } from '../../claude/structured/mcp-skills/claude-oauth-credentials'
 
 // Claude renews at 5 minutes left; the extra margin covers the helper run itself.
 export const CLAUDE_HELPER_RENEWAL_MARGIN_MS = 10 * 60_000

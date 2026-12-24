@@ -20,7 +20,7 @@ import {
 import { pruneWorktreeStateForRepo as pruneWorktreeStateForRepoOperation } from '../../tracking-repos/repo-worktree-pruning'
 import { collectDeregisteredRepoIds } from '../../tracking-repos/deregistered-repo-residue'
 import { retireLocalWorktreeMetadataPruneStateForRepo } from '../../../workspaces/catalog/local-worktree-metadata-prune-gate'
-import { releaseWslStoppedWorktreeRescan } from '../../../wsl/discovery/wsl-stopped-worktree-rescan-registry'
+import { releaseWslStoppedWorktreeRescan } from '../../../wsl/discovery/distro-catalog'
 import type { RepoUpdatePersistenceOperations } from '../../tracking-repos/repo-update-operations'
 import {
   bumpLocalWorktreeScanGeneration,
@@ -28,18 +28,15 @@ import {
 } from '../../../workspaces/catalog/local-worktree-scan-generation'
 import { type WriteSchedulingOperations, scheduleSave } from '../profile-writing/write-scheduling'
 import { pruneDeregisteredRepoUiResidue } from './repo-lifecycle-ui-residue'
-import {
-  canProveRepoIdsNotWslMoved,
-  mayBeWslMovedRepo
-} from '../../moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
-import { isWslMoveProjectSessionFrozen } from '../../moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { canProveRepoIdsNotWslMoved, mayBeWslMovedRepo } from '../../../wsl/macos-wsl-move-stubs'
+import { isWslMoveProjectSessionFrozen } from '../../../wsl/macos-wsl-move-stubs'
 import { dropOrcadTerminalRestoreHintsForWorktrees } from '../../migrating-orcad-catalog/terminal-history/orcad-terminal-restore-hint-store'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
 import {
   applyNewWindowsDriveProjectDefault,
   withoutWslRuntimeRetiredNotices
-} from '../../../wsl/filesystem/wsl-drive-project-new-default'
-import { trackNewDriveProjectPin } from '../../../wsl/filesystem/wsl-drive-project-pending-pin'
+} from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
+import { trackNewDriveProjectPin } from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
 import {
   getRepoOrderOperations,
   getRepoUpdateOperations,

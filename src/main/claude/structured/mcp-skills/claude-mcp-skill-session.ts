@@ -11,7 +11,7 @@ import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-s
 import * as E from '../../../mcp-skills/mcp-skill-entries'
 import type { McpSkillsServer } from '../../../mcp-skills/mcp-skills-client'
 import * as L from '../../../mcp-skills/mcp-skills-listing'
-import { readClaudeOAuthCredentials } from '../../../rate-limits/providers/claude/claude-oauth-credentials'
+import { readClaudeOAuthCredentials } from './claude-oauth-credentials'
 import { claudeVersionReaches } from '../../cli-capabilities/claude-hook-event-versions'
 import { ClaudeDispatchContentError } from '../dispatch/claude-structured-dispatch-content'
 import { manageClaudeMcp } from '../lifecycle/claude-structured-mcp'

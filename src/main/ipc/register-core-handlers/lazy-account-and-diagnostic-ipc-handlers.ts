@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
-import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
+import type { RateLimitService } from '../../providers/accounts/disabled-rate-limit-service'
 import {
   aiProviderAccountsDisabledMessage,
   computerUseDisabledMessage,

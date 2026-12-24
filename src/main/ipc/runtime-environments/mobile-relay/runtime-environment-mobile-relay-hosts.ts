@@ -16,8 +16,8 @@ import {
   prepareManagedRuntimeRequest,
   type ManagedRuntimeCallPreparation
 } from '../managed-orcad/runtime-environment-managed-tunnel'
-import type { WslHostPhoneReach } from '../../../wsl/host-lifecycle/wsl-host-phone-reach'
-import { isWslHostIdleStopped } from '../../../wsl/host-lifecycle/wsl-host-idle-stop'
+import type { WslHostPhoneReach } from '../../../wsl/host-lifecycle/wsl-host-gate'
+import { isWslHostIdleStopped } from '../../../wsl/host-lifecycle/wsl-host-gate'
 import {
   getWslHostService,
   onWslHostStatusesChanged
@@ -27,10 +27,7 @@ import {
   listRelayableEnvironments
 } from './relayable-runtime-environments'
 import type { SshConnectionState } from '../../../../shared/remote-runtime/ssh/ssh-types'
-import {
-  getRegisteredSshState,
-  listRegisteredSshTargets
-} from '../../../ssh/targets/ssh-target-registry'
+import { getRegisteredSshState, listRegisteredSshTargets } from '../disabled-ssh-stub'
 import { getRuntimeEnvironmentStatusSnapshots } from '../connections/runtime-environment-request-connections'
 import { callRuntimeEnvironment } from '../requests/runtime-environment-transport-routing'
 import { runtimeEnvironmentManualDisconnectCount } from '../connectivity/runtime-environment-manual-disconnect'

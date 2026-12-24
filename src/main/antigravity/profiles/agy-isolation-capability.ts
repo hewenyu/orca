@@ -10,7 +10,7 @@ import {
   ANTIGRAVITY_MIN_UNIFIED_SESSION_VERSION,
   ANTIGRAVITY_PROBE_ENV,
   ANTIGRAVITY_VERSION_TIMEOUT_MS
-} from '../../rate-limits/providers/antigravity/antigravity-usage-command'
+} from './antigravity-version-constants'
 import { PromiseSettlementWaiters } from '../../../shared/concurrency/promise-settlement-waiters'
 import { isNativeExecutable, resolveAgyBinary } from './agy-isolation-binary'
 import { assertOutsideGemini } from './antigravity-profile-paths'

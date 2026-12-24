@@ -11,16 +11,10 @@ import { ensureActiveOrcaProfile } from '../orca-profiles/profile-index-store'
 import { initializeTeamCapabilities } from '../orca-profiles/cloud-auth/initialize-team-capabilities'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { prepareFirstRunEducationState } from './profile-startup/onboarding-settlement'
-import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
-import { loadWslMoveFenceAndMovedChats } from '../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-startup'
-import { mayHaveWslDriveUncConversions } from '../wsl/filesystem/wsl-drive-unc-conversion-journal'
-import { wslHostsGateOpen, wslHostsServing } from '../wsl/host-lifecycle/wsl-host-gate'
 import { createProfileStateStoreForStartup } from '../persistence/profile-state/startup/profile-state-startup-authority'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { scheduleSecretProtectionGapReport } from '../host/deferred-secret-protection-report'
 import { scheduleWindowsToastActivatorRegistration } from '../ipc/notifications/windows-toast-activator-registration'
-import { initSshHostKeyStoreFile } from '../ssh/host-keys/ssh-host-key-store'
-import { initOrcadHeldFenceTokenFile } from '../managed-server/activation/orcad-held-fence-tokens'
 import { neutralizeLegacyTerminalShimDir } from '../pty/shell-startup/legacy-terminal-shim-dir'
 import { configureWindowsHostGitEnvironmentReadiness } from '../git/command-runner/host-routing/windows-host-git-environment'
 import { setDefaultWslDistroOverride } from '../git/command-runner/host-routing/wsl-command-resolution'
@@ -38,10 +32,7 @@ import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
 import { isAgentStatusHooksEnabled } from '../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import { reportProfileStateWriteFailure } from './profile-startup/profile-state-write-failure'
 import { reportProfileStateSaveDelay } from './profile-startup/profile-state-save-delay'
-import { loadWslMappedDriveStartup } from '../wsl/filesystem/wsl-mapped-drive-startup'
-import { startWslMoveStartupIfNeeded } from './wsl-move-startup-probe'
 import { getWindowsNotificationAppUserModelId } from '../notifications/windows-notification-app-user-model-id'
-import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 export async function initializeReadyFoundation(): Promise<void> {
   logStartupMilestone('app-ready')
@@ -124,22 +115,6 @@ export async function initializeReadyFoundation(): Promise<void> {
   const profile = ensureActiveOrcaProfile()
   state.activeOrcaProfile = profile
   await initializeTeamCapabilities(getProfileUserDataPath(), profile.profile)
-  // Recover journaled conversions before the profile opens, on every platform.
-  const userDataPath = getAppEnvironment().getPath('userData')
-  if (wslHostsGateOpen() && mayHaveWslDriveUncConversions(userDataPath, profile.profile.id)) {
-    const { runPendingWslDriveUncConversions } =
-      await import('../wsl/filesystem/wsl-drive-unc-conversion-startup')
-    await runPendingWslDriveUncConversions({
-      userDataPath,
-      profileUserDataPath: getProfileUserDataPath(),
-      profileId: profile.profile.id
-    })
-  }
-  // Why before the store loads: its pane normalization tells a moved project's retained rows from
-  // a rival host's, and no handler or runtime may give a moving project a new terminal.
-  // Saved drive answers first: the fence and the move prune read them and never a drive.
-  const classifyProjectDrives = await loadWslMappedDriveStartup(userDataPath, state.isServeMode)
-  await loadWslMoveFenceAndMovedChats(userDataPath)
   const profileState = await createProfileStateStoreForStartup({
     userDataPath: getProfileUserDataPath(),
     dataFile: profile.dataFile,
@@ -162,19 +137,9 @@ export async function initializeReadyFoundation(): Promise<void> {
   state.store = store
   const nativeSettings = createStoreNativeSettingsProjection(store)
   state.nativeSettings = nativeSettings
-  // Before any scan reads a project's drive: only a known WSL-mapped letter can be gated.
-  await classifyProjectDrives(store)
   hangWatchdog?.setMenuBarIconSetting(nativeSettings.getSettings().showMenuBarIcon !== false)
-  // SSH users keep ssh2 loaded before interactive use, as before #35731; others load it on first connect.
-  if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && store.getSshTargets().length > 0) {
-    void import('../ssh/authentication/ssh2-module-load').then(({ preloadSsh2 }) => preloadSsh2())
-  }
   setNodeDistMirrorSettingReader(() => store.getSettings().nodeDistMirrorUrl)
-  // Main-process-ready waits on interrupted moves being reset or finished, bounded.
-  // Skip importing the move startup graph when no cutover journal, spool, or retained mark exists.
-  state.wslMoveStartupRewriteReady = wslHostsServing()
-    ? startWslMoveStartupIfNeeded(userDataPath, store)
-    : Promise.resolve()
+  state.wslMoveStartupRewriteReady = Promise.resolve()
   // Publish proxy readiness before guarding default-session requests; network awaits it, while window creation can proceed.
   state.initialProxyApplicationReady = applyElectronProxySettings(
     nativeSettings.getSettings()
@@ -201,11 +166,6 @@ export async function initializeReadyFoundation(): Promise<void> {
         onWillQuit: (cleanup) => app.once('will-quit', cleanup)
       })
     }
-    if (!state.isServeMode && process.platform === 'win32') {
-      const { startWslHostsPolicyLiveUpdates } =
-        await import('../wsl/host-lifecycle/wsl-hosts-policy-live-update')
-      startWslHostsPolicyLiveUpdates()
-    }
   })
   // Wait for profile-sidecar location, then defer potentially blocking OS-keyring probes past first paint (STA-5765).
   scheduleSecretProtectionGapReport({
@@ -214,9 +174,6 @@ export async function initializeReadyFoundation(): Promise<void> {
     deferUntilFirstWindow: !state.isServeMode,
     skipInDevelopment: !app.isPackaged
   })
-  // Bind the profile host-key sidecar before connects or accepted trust records silently vanish each launch.
-  initSshHostKeyStoreFile(profile.dataFile)
-  initOrcadHeldFenceTokenFile(profile.dataFile)
   // Neutralize legacy shims before PTY handlers, including headless serve which never opens a main window.
   neutralizeLegacyTerminalShimDir(app.getPath('userData'))
   const applyWindowsShellPath = (settings: ReturnType<typeof store.getSettings>): void => {

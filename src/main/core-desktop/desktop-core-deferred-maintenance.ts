@@ -6,8 +6,6 @@ import { memoizeSuccessfulLoad } from '../../shared/concurrency/memoize-successf
 import { registerWorkspaceCleanupRunnerLoader } from '../workspaces/cleanup/workspace-cleanup-runner-registry'
 import { createWorkspaceCleanupRunnerGate } from '../workspaces/cleanup/workspace-cleanup-runner-gate'
 import { worktreeRemovalLifetime } from '../workspaces/removal/worktree-removal-lifetime'
-import { wslHostsServing } from '../wsl/host-lifecycle/wsl-host-gate'
-import { hasWslMoveJournalFiles } from '../startup/wsl-move-startup-probe'
 import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 const STAR_NAG_IPC_CHANNELS = [
@@ -125,13 +123,6 @@ export function scheduleDeferredMaintenance(
       console.warn('[worktrees] Failed to collect stale worktree metadata:', error)
     })
   })
-  if (process.platform === 'win32') {
-    afterFirstWindow(() => {
-      void import('../telemetry/wsl-usage-reporter')
-        .then(({ WslUsageReporter }) => new WslUsageReporter(store, paths.userData).start())
-        .catch((error) => console.warn('[telemetry] Failed to start WSL usage reporter:', error))
-    })
-  }
   // Suspended permission probes left by older builds hold LaunchServices slots until every app launch hangs.
   if (process.platform === 'darwin' && PERSONAL_PHASE1_SURFACES.computerUse) {
     afterFirstWindow(() => {
@@ -149,21 +140,6 @@ export function scheduleDeferredMaintenance(
         console.warn('[orcad-artifacts] Failed to bound the slot cache:', error)
       })
   })
-  // The startup pass ran before browser sessions and any window existed, so `browser-cookies` paused.
-  if (wslHostsServing()) {
-    afterFirstWindow(() => {
-      void hasWslMoveJournalFiles(paths.userData)
-        .then((hasFiles) =>
-          hasFiles
-            ? import('../persistence/moving-wsl-projects/desktop-state/wsl-move-desktop-rewrite').then(
-                ({ runGatedWslMoveDesktopRewritePass }) =>
-                  runGatedWslMoveDesktopRewritePass({ userDataPath: paths.userData })
-              )
-            : undefined
-        )
-        .catch((error) => console.warn('[wsl-move] Failed to run deferred desktop rewrite:', error))
-    })
-  }
 }
 
 export function startDeferredProviderSync(

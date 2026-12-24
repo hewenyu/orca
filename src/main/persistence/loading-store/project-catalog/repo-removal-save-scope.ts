@@ -10,7 +10,7 @@ import type { WorkspaceSessionState } from '../../../../shared/workspace-session
 import { cachedSessionRefsForSession } from '../../../../shared/workspace-layout/persistence/workspace-layout-load-ties'
 import { noteSlicedSessionPatch } from '../../../../shared/workspace-layout/persistence/workspace-layout-session-refs-cache'
 import { ownerKeyBelongsToRepo } from '../../../orca-profiles/project-transfer/profile-project-worktree-identity'
-import { isWslMoveProjectSessionFrozen } from '../../moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { isWslMoveProjectSessionFrozen } from '../../../wsl/macos-wsl-move-stubs'
 import { REMOVE_PROJECT_NON_SESSION_DOMAINS } from '../../profile-save-domains'
 import { WORKSPACE_SESSION_DOMAINS } from '../../workspace-session-domains'
 import type { StoreRuntimeState } from '../store-runtime-state'

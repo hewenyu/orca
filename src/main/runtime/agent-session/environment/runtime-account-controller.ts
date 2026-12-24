@@ -14,7 +14,7 @@ import type {
 } from '../../../../shared/agent-accounts/managed-account-types'
 import type { CodexResetCreditRejectedBeforeProviderReason } from '../../../codex-accounts/account-management/codex-account-service-types'
 import type { CodexAccountSelectionTarget } from '../../../../shared/agent-accounts/codex/codex-selection-lane'
-import type { RateLimitService } from '../../../rate-limits/service/rate-limit-service'
+import type { RateLimitService } from '../../../providers/accounts/disabled-rate-limit-service'
 import type {
   HostAccountSignInChannel,
   HostAccountSignInProvider,
@@ -47,7 +47,7 @@ import {
 } from './runtime-account-snapshot'
 import type { ManagedAccountNameProvider } from '../../../../shared/agent-accounts/managed-account-display-names'
 import type { AccountsSnapshot, RuntimeAccountServices } from './runtime-account-services'
-import { withCodexUsageRetry } from '../../../rate-limits/providers/codex/codex-usage-refresh-retry'
+import { withCodexUsageRetry } from '../../../providers/accounts/disabled-rate-limit-service'
 
 export type CodexRateLimitResetRpcResult = {
   scope: CodexResetCreditExpectedScope

@@ -13,7 +13,7 @@ import {
   windowsPtyForOwnerMachine,
   type XtermConptyOptions
 } from '../../../../shared/terminal/pty/native-process/xterm-conpty-options'
-import { getRegisteredSshState } from '../../../ssh/targets/ssh-target-registry'
+import { getRegisteredSshState } from '../../../ipc/runtime-environments/disabled-ssh-stub'
 
 export abstract class OrcaRuntimeWithCreatePtyHeadlessTerminalState extends OrcaRuntimeWithMaybeHydrateHeadlessFromRenderer {
   /** SSH and paired-runtime panes run on their host's PTY, so the ConPTY model follows that machine. */

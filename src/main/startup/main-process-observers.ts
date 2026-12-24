@@ -122,28 +122,9 @@ export function initializeMainProcessObservers(store: Store): void {
     ORCA_CLOUD_TEAM_POLICY_FLAGS.keepAwake,
     (blocked) => state.agentAwakeService?.setBlockedByTeam(blocked)
   )
-  // WSL-host agents never reach the hook server; their host's own stream reports them on Windows.
-  let stopWslHostAgentAwake: (() => void) | null = null
-  let wslAwakeDisposed = false
-  if (process.platform === 'win32') {
-    const awakeService = state.agentAwakeService
-    void import('../ipc/wsl/wsl-host-agent-awake-wiring')
-      .then(({ startWslHostAgentAwake }) => {
-        if (wslAwakeDisposed) {
-          return
-        }
-        stopWslHostAgentAwake = startWslHostAgentAwake(awakeService)
-      })
-      .catch((error: unknown) =>
-        console.warn('[power] Could not load WSL host agent-awake wiring:', error)
-      )
-  }
   state.unsubscribeAgentAwakeStatusChanges = () => {
-    wslAwakeDisposed = true
     unsubscribeHookStatus()
     unsubscribeKeepAwakePolicy()
-    stopWslHostAgentAwake?.()
-    stopWslHostAgentAwake = null
   }
   if (PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics) {
     // Initialize before IPC/renderers can track; the telemetry client gates dev/disabled cases itself.

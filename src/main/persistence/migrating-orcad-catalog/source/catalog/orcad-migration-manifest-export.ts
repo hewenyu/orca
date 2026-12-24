@@ -31,11 +31,6 @@ import {
   type OrcadMigrationPathRewriter
 } from '../../path-rewrite/orcad-migration-path-rewrite'
 
-import {
-  ORCAD_MIGRATION_MANIFEST_TOO_LARGE,
-  describeOversizedOrcadMigrationPayload
-} from '../../../../managed-server/migration/catalog/orcad-migration-payload-capacity'
-
 import { formatFileSize } from '../../../../../shared/text/format-bytes'
 
 import { hasDormantState } from '../dormancy/orcad-migration-dormant-state'
@@ -126,26 +121,19 @@ export function exportOrcadMigrationManifest(
       ? { destinationEnvironmentId: options.destinationEnvironmentId }
       : {})
   }
-  try {
-    // Sign what the journal and the host read back: the parsed form (the parser keeps only the fields
-    // it knows) of the JSON (a value with toJSON serializes differently), never the live objects.
-    const { manifestSha256: _unsigned, ...normalized } = parseOrcadMigrationManifest({
-      ...JSON.parse(JSON.stringify(unsigned)),
-      manifestSha256: UNSIGNED_DIGEST
-    })
-    if (runHistory) {
-      // Refuse here what the destination's commit would refuse, while nothing is fenced.
-      withOrcadMigrationAutomationRunHistory(normalized, runHistory.bytes.toString('utf8'))
-    }
-    return {
-      manifest: { ...normalized, manifestSha256: computeOrcadMigrationManifestSha256(normalized) },
-      blobs: runHistory ? [runHistory] : []
-    }
-  } catch (error) {
-    if (error instanceof Error && error.message === ORCAD_MIGRATION_MANIFEST_TOO_LARGE) {
-      throw new Error(describeOversizedOrcadMigrationPayload(payload))
-    }
-    throw error
+  // Sign what the journal and the host read back: the parsed form (the parser keeps only the fields
+  // it knows) of the JSON (a value with toJSON serializes differently), never the live objects.
+  const { manifestSha256: _unsigned, ...normalized } = parseOrcadMigrationManifest({
+    ...JSON.parse(JSON.stringify(unsigned)),
+    manifestSha256: UNSIGNED_DIGEST
+  })
+  if (runHistory) {
+    // Refuse here what the destination's commit would refuse, while nothing is fenced.
+    withOrcadMigrationAutomationRunHistory(normalized, runHistory.bytes.toString('utf8'))
+  }
+  return {
+    manifest: { ...normalized, manifestSha256: computeOrcadMigrationManifestSha256(normalized) },
+    blobs: runHistory ? [runHistory] : []
   }
 }
 

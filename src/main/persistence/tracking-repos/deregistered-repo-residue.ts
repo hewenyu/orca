@@ -11,7 +11,7 @@ import { SESSION_FIELDS_PRUNED_BY_OWNER_KEY } from '../../orca-profiles/project-
 import {
   addRecordedWslMovedRepoIds,
   canProveRepoIdsNotWslMoved
-} from '../moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
+} from '../../wsl/macos-wsl-move-stubs'
 import { ownerKeyWorktreeIds } from '../../orca-profiles/project-transfer/profile-project-worktree-identity'
 
 /** Paired-host catalogs live on the remote host. */

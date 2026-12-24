@@ -28,7 +28,7 @@ import {
   createProviderRecoveryCheck,
   DEFAULT_ACCOUNT_COOLDOWN_MS
 } from '../../../shared/settings/account-fallback-cooldowns'
-import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
+import type { RateLimitService } from './disabled-rate-limit-service'
 import * as chain from '../../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-chain'
 export const isEligibleSwitchChain = chain.isEligibleSwitchChain
 import type { AccountSwitchStatePatch } from './automatic-account-switch'

@@ -10,7 +10,7 @@ import type {
   HostQualifiedDetectedWorktreeResult,
   DirectSshDetectedWorktreeRequest
 } from '../../../../shared/worktree/catalog/detected-worktree-provider-contract'
-import { isCurrentSshProviderAuthority } from '../../../ssh/connection/authority/ssh-provider-authority'
+import { isCurrentSshProviderAuthority } from '../../runtime-environments/disabled-ssh-stub'
 import {
   hasValidDirectSshAuthority,
   listDetectedWorktreesForCapturedRepo

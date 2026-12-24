@@ -20,8 +20,8 @@ import {
 } from '../../../shared/repository/repo-host-identity'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { removeWorkspaceSessionOwnersEverywhere } from '../restoring-sessions/session-owner-removal'
-import { keepsWslMovedFolderSessions } from '../moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
-import { assertWslMoveProjectGroupsDeletable } from '../moving-wsl-projects/quiescence/wsl-move-project-group-fence'
+import { keepsWslMovedFolderSessions } from '../../wsl/macos-wsl-move-stubs'
+import { assertWslMoveProjectGroupsDeletable } from '../../wsl/macos-wsl-move-stubs'
 import { migrateFolderWorkspaceToWorktreeMeta } from '../loading-store/profile-loading/folder-workspace-to-worktree-migration'
 
 export type ProjectGroupMutationOperations = {

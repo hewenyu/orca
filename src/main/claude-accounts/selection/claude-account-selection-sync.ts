@@ -1,4 +1,4 @@
-import { readClaudeOAuthCredentials } from '../../rate-limits/providers/claude/claude-oauth-credentials'
+import { readClaudeOAuthCredentials } from '../../claude/structured/mcp-skills/claude-oauth-credentials'
 import { resolveLoginShellEnvironment } from '../../startup/shell-environment/login-shell-environment'
 import type { ClaudeAccountRuntime, ClaudeAccountSettings } from './claude-account-selection'
 import type { ClaudeAccountSelectionTarget } from './runtime-selection'

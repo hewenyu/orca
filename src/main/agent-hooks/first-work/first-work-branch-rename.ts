@@ -28,7 +28,7 @@ import {
 } from '../../git/worktrees/checkout/branch-rename'
 import { prepareGenerationTarget, stoppedGenerationDistro } from './first-work-generation-target'
 import { runFolderWorkspaceTitleAutoRename } from './first-work-workspace-title-rename'
-import { isWslMoveRepoBlocked } from '../../persistence/moving-wsl-projects/orchestration/wsl-move-background-backoff'
+import { isWslMoveRepoBlocked } from '../../wsl/macos-wsl-move-stubs'
 import { isFirstWorkGenerationBackingOff } from './first-work-generation-backoff'
 import {
   isFirstWorkRenameSettled,

@@ -12,7 +12,7 @@ import type {
   GatedUsageProvider,
   ProviderUsagePolicy,
   ProviderUsagePolicyContext
-} from '../rate-limits/service/service-types'
+} from '../providers/accounts/disabled-rate-limit-service'
 
 type FakeDisplay = Pick<Display, 'id' | 'bounds' | 'workArea' | 'scaleFactor'>
 type IpcHandler = (event: { sender: FakeWebContents }, ...args: unknown[]) => unknown

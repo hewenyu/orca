@@ -3,9 +3,7 @@ import { registerAgentCliAutoUpdate } from '../settings/agent-cli-auto-update'
 import { app, ipcMain } from 'electron'
 import { registerAppHandlers } from '../app'
 import { registerBunAotRuntimeHandlers } from '../bun-aot-runtime'
-import { registerWslDistroUnregisteredHandler } from '../wsl/wsl-distro-unregistered-handler'
-import { canCreateWslHostService } from '../wsl/wsl-host-service-availability'
-import { registerNonWindowsWslIpcStubs } from '../wsl/non-windows-wsl-ipc-stubs'
+import { registerNonWindowsWslIpcStubs } from './non-windows-wsl-ipc-stubs'
 import { installProjectRuntimeGitRouter } from '../../workspaces/execution-host/project-runtime-git-router'
 import type { Store } from '../../persistence/loading-store/store'
 import { resolveDesktopAuthorizedPath } from '../filesystem/access/local-file-access-resolution'
@@ -55,7 +53,7 @@ import { getPtyIdForPaneKey } from '../pty/pane/key-state'
 import { registerLazyClaudeAccountHandlers } from '../accounts/lazy-claude-accounts-handlers'
 import { registerUpdaterHandlers } from '../../updater/lifecycle/updater-ipc-handlers'
 import { registerLazyClipboardHandlers } from '../../window/clipboard/lazy-clipboard-ipc-handlers'
-import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
+import type { RateLimitService } from '../../providers/accounts/disabled-rate-limit-service'
 import type { CodexAccountService } from '../../codex-accounts/service'
 import type { ClaudeAccountService } from '../../claude-accounts/service'
 import type { AutomationService } from '../../automations/automation-service'
@@ -107,7 +105,6 @@ export async function registerCoreHandlers(
       }
     })
     registerBunAotRuntimeHandlers(store)
-    registerWslDistroUnregisteredHandler()
     registerLazyRareIpcHandlers(store)
     registerLazySetupIpcHandlers(store, codexAccounts, keybindings)
     registerLazyCodexAccountHandlers(codexAccounts, () => store.getSettings())
@@ -193,17 +190,7 @@ export async function registerCoreHandlers(
       lifecycleOptions.hostInitialization,
       (environmentId) => Boolean(runtime.remoteServerLayouts?.isPureClientOrFrozen(environmentId))
     )
-    if (process.platform === 'win32' || canCreateWslHostService()) {
-      const [{ registerWslMoveWiring }, { registerLazyWslDriveProjectHandlers }] =
-        await Promise.all([
-          import('../wsl/wsl-move-driver-wiring'),
-          import('../wsl/lazy-wsl-drive-project-handlers')
-        ])
-      registerWslMoveWiring(store, runtime)
-      registerLazyWslDriveProjectHandlers(store, runtime)
-    } else {
-      registerNonWindowsWslIpcStubs()
-    }
+    registerNonWindowsWslIpcStubs()
     installProjectRuntimeGitRouter(store)
     registerLazyEphemeralVmHandlers(store, async () => {
       const existing = resolvePluginService()

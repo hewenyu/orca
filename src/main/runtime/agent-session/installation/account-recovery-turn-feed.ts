@@ -15,7 +15,7 @@ import {
 } from '../../../../shared/settings/account-fallback-cooldowns'
 import type { AutomaticAccountSwitchProvider } from '../../../../shared/settings/host-owned-settings'
 import { CLAUDE_NON_SUBSCRIPTION_ENV } from '../../../claude/structured/lifecycle/claude-structured-acquisition-message'
-import type { RateLimitService } from '../../../rate-limits/service/rate-limit-service'
+import type { RateLimitService } from '../../../providers/accounts/disabled-rate-limit-service'
 import type { StructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 type Cooldowns = Partial<Pick<GlobalSettings, 'accountCooldowns' | 'accountFallbackCooldowns'>>
 type UsageReader = Pick<RateLimitService, 'cachedAccountUsage'> &

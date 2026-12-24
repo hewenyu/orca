@@ -8,10 +8,6 @@ import { ORCAD_MANAGED_ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtim
 import { ORCAD_REMOTE_DIRNAME } from '../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
 import { ORCAD_NODE_RUNTIME_IDENTITY } from '../../../shared/remote-runtime/orcad-distribution/orcad-node-runtime-identity'
 import { mapWithConcurrency } from '../../../shared/concurrency/map-with-concurrency'
-import {
-  ORCAD_INSTALL_MODEL,
-  remoteInstallVersionDirRegex
-} from '../../managed-server/install/remote-install-model'
 import { listOrcadArtifactFilenames } from '../artifact-slots/orcad-artifact-identity'
 import { fileStatSignature } from '../../filesystem/file-stat-signature'
 import { canonicalPath } from '../../filesystem/nearest-existing-realpath'
@@ -44,7 +40,7 @@ export async function isQualifiableOrcadSlot(
   // The slot is seen with links resolved while the data root keeps its configured spelling.
   const profileOwned = async (): Promise<boolean> =>
     !!userData &&
-    remoteInstallVersionDirRegex(ORCAD_INSTALL_MODEL).test(basename(directory)) &&
+    /^orcad-\d/.test(basename(directory)) &&
     (await canonicalPath(dirname(directory))) ===
       (await canonicalPath(join(userData, ORCAD_REMOTE_DIRNAME)))
   if (!env[ORCAD_MANAGED_ACTIVATION_ROOT_ENV] && !(await profileOwned())) {

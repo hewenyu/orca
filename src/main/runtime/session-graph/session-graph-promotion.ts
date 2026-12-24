@@ -20,7 +20,7 @@ import type {
   ScopedSessionTitleAuthority,
   SessionTitleAuthority
 } from '../session-tabs/publication/session-title-publisher'
-import { isDirectSshReconnectTarget } from '../../ssh/host-server/ssh-host-server-status'
+import { isDirectSshReconnectTarget } from '../../ipc/runtime-environments/disabled-ssh-stub'
 import {
   changedRelayKeys,
   forgetDesktopRelayKeys

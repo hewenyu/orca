@@ -10,7 +10,7 @@ import type { PersistedUIState } from '../../shared/orca-profiles/persisted-ui-s
 import type { WorkspaceSessionState } from '../../shared/workspace-session/workspace-session-state-types'
 import type { Store } from '../persistence/loading-store/store'
 import { isFrozenOrcadSourceSessionPartition } from '../persistence/migrating-orcad-catalog/source/catalog/orcad-source-visibility'
-import { isWslMoveWindowWriteHeld } from '../persistence/moving-wsl-projects/quiescence/wsl-move-window-write-hold'
+import { isWslMoveWindowWriteHeld } from '../wsl/macos-wsl-move-stubs'
 import type { ReconnectFactsFor } from '../persistence/window-save-view'
 import type { WrittenWorkspaceScope } from '../persistence/loading-store/workspace-sessions/workspace-session-write-listeners'
 import { parseWindowViewRecord } from '../../shared/workspace-layout/persistence/window-view-record'

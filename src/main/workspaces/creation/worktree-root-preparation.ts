@@ -13,7 +13,7 @@ import {
 import { getWorktreeCreationMirrorDistro } from '../execution-host/project-runtime-git-options'
 import type { ProjectRuntimeResolutionStore } from '../execution-host/local-project-runtime-resolution'
 import { blockedWslDistroForPath } from '../../wsl/filesystem/wsl-unc-access-gate'
-import { newDriveProjectPinSettled } from '../../wsl/filesystem/wsl-drive-project-pending-pin'
+import { newDriveProjectPinSettled } from '../../wsl/filesystem/wsl-stop-tripwire-scope'
 
 // Match create's mirror-distro resolution so root preparation cannot target a different directory.
 type WorktreeRootPreparationSettings = Pick<GlobalSettings, 'workspaceDir' | 'nestWorkspaces'> &

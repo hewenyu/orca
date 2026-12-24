@@ -9,7 +9,7 @@ import {
   type WorktreeCatalogRoute
 } from '../../../workspaces/catalog/repo-worktree-catalog-route'
 import { getWorktreeRouteInputsRevision } from '../../../workspaces/catalog/local-worktree-scan-generation'
-import { getWslDiscoveryRevision } from '../../../wsl/discovery/wsl-discovery-change'
+import { getWslDiscoveryRevision } from '../../../wsl/discovery/distro-catalog'
 import { resolveLocalProjectRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import { resolveWorktreeScanRuntime } from './runtime-worktree-scan-cache'

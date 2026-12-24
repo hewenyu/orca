@@ -1,6 +1,6 @@
 import { stripAnsiEscapeSequences } from '../../../shared/terminal/protocol/escape/ansi-escape-sequences'
 import type { HostAccountSignInChannel } from '../../../shared/agent-accounts/host-account-sign-in-types'
-import { runAsWslUserAct } from '../../wsl/discovery/wsl-user-act-scope'
+import { runAsWslUserAct } from '../../wsl/discovery/wsl-background-distro-gate'
 import type { ClaudeCommandConfig, ClaudeCommandOptions } from './claude-command-process'
 import { isClaudeLocalSignInLink, prepareClaudeSignInBrowser } from './claude-sign-in-browser'
 

@@ -36,12 +36,12 @@ import {
 import { bumpLocalWorktreeScanGeneration } from '../../../workspaces/catalog/local-worktree-scan-generation'
 import { dropOrcadTerminalRestoreHintsForWorktrees } from '../../migrating-orcad-catalog/terminal-history/orcad-terminal-restore-hint-store'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import { keepsWslMovedFolderSessions } from '../../moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
-import { removeWslMovedRows } from '../../moving-wsl-projects/cutover-recovery/wsl-move-moved-row-purge'
+import { keepsWslMovedFolderSessions } from '../../../wsl/macos-wsl-move-stubs'
+import { removeWslMovedRows } from '../../../wsl/macos-wsl-move-stubs'
 import {
   applyWslMoveRetainedMarks,
   type WslMoveRetainedMark
-} from '../../moving-wsl-projects/cutover-recovery/wsl-move-retained-marks'
+} from '../../../wsl/macos-wsl-move-stubs'
 import {
   FOLDER_SCAN_UPGRADE_SAVE_DOMAINS,
   upgradeFolderScanGroupToMultiRepoProject,

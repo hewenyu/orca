@@ -2,7 +2,7 @@ import type { RuntimeStore } from '../../../runtime/construction/runtime-store-c
 import {
   explainUnregisteredWslDistroRead,
   WslDistroNotInstalledError
-} from '../../../wsl/discovery/wsl-distro-unregistered-read'
+} from '../../../wsl/discovery/distro-catalog'
 import { broadcastWhenRefusedWslDistroRuns } from '../../preflight/preflight-wsl-refusal-retry'
 import { wslDistrosInUseBy } from '../wsl-distro-still-used'
 

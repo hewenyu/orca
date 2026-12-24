@@ -3,7 +3,7 @@ import { getRepoDialableSshTargetId } from '../../../../shared/execution-host/ex
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { runAsWslUserAct, wslDistrosForPath } from '../../../wsl/filesystem/wsl-unc-access-gate'
-import { refreshWslMappedDriveForUserAct } from '../../../wsl/filesystem/wsl-mapped-drive-share'
+import { refreshWslMappedDriveForUserAct } from '../../../wsl/filesystem/wsl-mapped-drive-last-known'
 import { listDetectedWorktreesForCapturedRepo } from './detected-provider-listing'
 import { findExactRepoOwner, isCapturedRepoCurrent } from './worktree-host-ownership'
 

@@ -31,7 +31,7 @@ import {
   waitForWorktreeRemovalAcceptance
 } from '../../../workspaces/removal/worktree-background-removal'
 import { runSerializedWorktreeRemovalAcceptance } from '../../../workspaces/removal/worktree-removal-acceptance-queue'
-import { assertWslMoveRepoWritable } from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { assertWslMoveRepoWritable } from '../../../wsl/macos-wsl-move-stubs'
 import {
   deleteLostContact,
   observeTerminals,

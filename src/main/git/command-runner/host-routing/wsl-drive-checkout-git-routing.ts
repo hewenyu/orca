@@ -5,7 +5,7 @@ import {
   usesHostGitForWslLinkedWorktree
 } from './wsl-linked-worktree-git-routing'
 import { pendingWslWindowsCheckoutGitConfig } from './wsl-windows-checkout-git-probe'
-import { settleWslAutomountRoot } from '../../../wsl/filesystem/wsl-automount-root'
+import { settleWslAutomountRoot } from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
 import { admitWslGit } from './local-git-runtime-route'
 import { assertWslBridgePathOnline } from '../../../wsl/host-lifecycle/wsl-bridge-offline'
 

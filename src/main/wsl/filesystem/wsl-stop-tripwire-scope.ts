@@ -1,48 +1,164 @@
-import { AsyncLocalStorage } from 'node:async_hooks'
+export { blockedWslDistroForPath } from './wsl-unc-access-gate'
 
-/**
- * The stop tripwire of the WSL read a call runs inside, so a Git exec deep in the runner checks it
- * right before it spawns: options are filtered on the way down, async context is not. A read begun
- * before `wsl --terminate` must not start wsl.exe after it, or the exec boots the distro again.
- */
-type TripwireScope = {
-  unlessStopped: () => void
-  active: boolean
-  outer: TripwireScope | undefined
+export const SH_WSL_ENV_FILE = ''
+
+export type WindowsDriveMount = {
+  mountPoint: string
+  windowsRoot: string | null
 }
 
-const tripwireScope = new AsyncLocalStorage<TripwireScope>()
+export type WslDeleteRejectionReason =
+  | 'host-update-required'
+  | 'invalid-path'
+  | 'no-session-directory'
+  | 'non-local-host'
+  | 'path-outside-known-roots'
+  | 'session-in-use'
+  | 'synthetic-path'
+  | 'undiscoverable-path'
+  | 'unexpected-target-kind'
+  | 'unsupported-agent'
 
-/**
- * Runs `work` with `unlessStopped` checked before each WSL exec it starts; nested scopes all count.
- * The scope ends when `work` settles: a timer or listener it left behind inherits the context but
- * is no longer part of the read, so it is not refused for the read's distro.
- */
-export function withWslStopTripwire<T>(unlessStopped: () => void, work: () => T): T {
-  const scope: TripwireScope = { unlessStopped, active: true, outer: tripwireScope.getStore() }
-  const end = (): void => {
-    scope.active = false
+export class WslDeleteValidationError extends Error {
+  constructor(
+    readonly reason: WslDeleteRejectionReason,
+    message: string
+  ) {
+    super(message)
+    this.name = 'WslDeleteValidationError'
   }
-  let result: T
-  try {
-    result = tripwireScope.run(scope, work)
-  } catch (error) {
-    end()
-    throw error
-  }
-  if (result instanceof Promise) {
-    result.then(end, end)
-  } else {
-    end()
-  }
-  return result
 }
 
-/** Throws the enclosing reads' stop refusal, if a distro may have stopped since one began. */
-export function throwIfWslStopTripped(): void {
-  for (let scope = tripwireScope.getStore(); scope; scope = scope.outer) {
-    if (scope.active) {
-      scope.unlessStopped()
-    }
-  }
+export function withWslStopTripwire<T>(_unlessStopped: () => void, work: () => T): T {
+  return work()
+}
+
+export function throwIfWslStopTripped(): void {}
+
+export function filterPathsToWslDistros(
+  paths: readonly string[],
+  _distros: readonly string[]
+): string[] {
+  return [...paths]
+}
+
+export function filterPathsToRunningWslDistrosAsync(
+  paths: readonly string[],
+  _options?: { requireConfirmed?: boolean }
+): Promise<string[]> {
+  return Promise.resolve([...paths])
+}
+
+export function guestUncPath(..._args: unknown[]): string {
+  return typeof _args[0] === 'string' ? _args[0] : ''
+}
+
+export function resolveWslGuestPath(
+  _distro: string,
+  windowsPath: string,
+  _options?: unknown
+): string {
+  return windowsPath
+}
+
+export function resolveWslGuestPaths(
+  _distro: string,
+  windowsPaths: readonly string[],
+  _options?: unknown
+): Promise<string[]> {
+  return Promise.resolve([...windowsPaths])
+}
+
+export function wslGuestShellPaths(
+  paths: readonly string[],
+  ..._rest: unknown[]
+): {
+  prelude: string
+  words: string[]
+} {
+  return { prelude: '', words: [...paths] }
+}
+
+export function wslAutomountRootFor(_distro: string): string {
+  return '/mnt'
+}
+
+export function settleWslAutomountRoot(_distro: string, _options?: unknown): Promise<string> {
+  return Promise.resolve('/mnt')
+}
+
+export function knownWslAutomountRoots(): readonly string[] {
+  return ['/mnt']
+}
+
+export function followWslAutomountRoots(_distros: unknown): void {}
+
+export function onWslAutomountRootsChanged(_listener: () => void): () => void {
+  return () => {}
+}
+
+export function wslDrivePathUnderRoots(_path: string, _roots?: readonly string[]): string | null {
+  return null
+}
+
+export function resolvesIntoWslShare(_path: string): boolean {
+  return false
+}
+
+export function resolvesIntoWslShareAsync(_path: string): Promise<boolean> {
+  return Promise.resolve(false)
+}
+
+export function describeWslUncAccessDenied(
+  _path: string,
+  _settings?: unknown
+): Promise<string | null> {
+  return Promise.resolve(null)
+}
+
+export function tryDeleteWslUncPath(
+  _targetPath: string,
+  _options?: { recursive?: boolean; approvedRoots?: readonly string[] }
+): Promise<boolean> {
+  return Promise.resolve(false)
+}
+
+export function tryDeleteWslUncPaths(
+  _items: readonly { path: string; recursive: boolean }[],
+  _options?: unknown
+): Promise<boolean> {
+  return Promise.resolve(false)
+}
+
+export function tryLinkInsideWslDistro(_existingPath: string, _newPath: string): Promise<boolean> {
+  return Promise.resolve(false)
+}
+
+export function parseWindowsDriveMountInfo(_mountInfo: string): WindowsDriveMount[] {
+  return []
+}
+
+export function rekeyWslDriveUncChats(..._args: unknown[]): boolean {
+  return false
+}
+
+export function recordWslDriveLegacyGitProjects(..._args: unknown[]): boolean {
+  return false
+}
+
+export function applyNewWindowsDriveProjectDefault(..._args: unknown[]): {
+  now: null
+  settled: Promise<void>
+} {
+  return { now: null, settled: Promise.resolve() }
+}
+
+export function withoutWslRuntimeRetiredNotices<T>(notices: T, ..._rest: unknown[]): T {
+  return notices
+}
+
+export function trackNewDriveProjectPin(_repoId: string, _settled?: Promise<void>): void {}
+
+export function newDriveProjectPinSettled(_repoId: string): Promise<void> {
+  return Promise.resolve()
 }

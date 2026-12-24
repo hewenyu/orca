@@ -5,7 +5,7 @@ import {
   type PairedServerCatalog
 } from '../../../../shared/sidebar-list/catalog/sidebar-project-catalog'
 import { savedWorkspaceCatalog } from '../../../persistence/profile-save-domains'
-import { wslMoveFenceVersion } from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { wslMoveFenceVersion } from '../../../wsl/macos-wsl-move-stubs'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import {
   runtimeHiddenRetainedSourceTargetIds,

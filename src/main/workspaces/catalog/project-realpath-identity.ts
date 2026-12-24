@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
-import { wslMappedDriveDistroForPath } from '../../wsl/filesystem/wsl-mapped-drive-last-known-read'
+import { wslMappedDriveDistroForPath } from '../../wsl/filesystem/wsl-mapped-drive-last-known'
 
 async function realpathOrNull(path: string): Promise<string | null> {
   try {

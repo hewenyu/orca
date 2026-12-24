@@ -1,6 +1,6 @@
 import { isCommandAvailable } from '../ipc/preflight/preflight-command-exec'
 import type { WslPreflightTarget } from '../ipc/preflight/preflight-wsl-agent-detection'
-import { prunePreflightWslCache } from '../wsl/discovery/preflight-wsl-cache'
+import { prunePreflightWslCache } from '../wsl/discovery/distro-catalog'
 import { assertWslDistroRunningForExec } from '../wsl/discovery/wsl-background-exec-gate'
 import type { PreflightStatus, ProviderCliStatus } from './preflight-status'
 import { probeGhAuthentication, isGlabAuthenticated } from './hosted-cli-auth-probe'

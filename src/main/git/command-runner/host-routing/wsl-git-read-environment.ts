@@ -5,7 +5,7 @@ import {
   buildWslCapturedLoginShellCommand,
   buildWslExecArgs
 } from '../../../../shared/shell/wsl/wsl-login-shell-command'
-import { resolveWslInteropSpawnCwd } from '../../../wsl/execution/wsl-interop-spawn-directory'
+import { resolveWslInteropSpawnCwd } from '../../../wsl/execution/wsl-runner'
 
 export type WslGitReadEnvironment = { gitPath: string; home: string; path: string }
 

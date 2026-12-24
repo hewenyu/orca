@@ -11,7 +11,7 @@ import {
   SparsePresetValidationError,
   type SparsePresetFailure
 } from '../../../shared/worktree/creation/sparse-preset-failure'
-import { assertWslMoveProjectWritable } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { assertWslMoveProjectWritable } from '../../wsl/macos-wsl-move-stubs'
 import { broadcastToFullWindowsOrFallback } from '../../host/full-window-broadcast-port'
 
 export function registerSparsePresetHandlers(

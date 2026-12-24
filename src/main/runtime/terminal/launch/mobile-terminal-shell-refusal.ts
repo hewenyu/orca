@@ -6,7 +6,7 @@ import { terminalShellOverrideRefusal } from './terminal-shell-override-host-sup
 import { listWindowsTerminalShellChoices } from '../../../../shared/shell/launch/windows-terminal-shell-choices'
 import type { BuiltInWindowsTerminalShell } from '../../../../shared/shell/launch/windows-terminal-shell'
 import { isGitBashAvailableAsync } from '../../../pty/shell-startup/git-bash'
-import { isWslAvailableAsync } from '../../../wsl/discovery/wsl-availability'
+import { isWslAvailableAsync } from '../../../wsl/discovery/distro-catalog'
 import { homedir } from 'node:os'
 import { isFloatingWorkspaceSelector } from '../../../../shared/workspace/identity/floating-workspace-worktree'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'

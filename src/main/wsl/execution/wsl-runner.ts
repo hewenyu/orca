@@ -1,266 +1,123 @@
-import { addWslEnvKeys } from '../../../shared/shell/wsl/wsl-env'
-import {
-  commandLineLength,
-  MAX_COMMAND_LINE_CHARS
-} from '../../../shared/shell/launch/windows-command-line-budget'
-import { runProcess } from '@orca/process-host'
-import { resolveWslInteropSpawnCwd } from './wsl-interop-spawn-directory'
-import { buildWslExecArgs } from '../../../shared/shell/wsl/wsl-login-shell-command'
-import { getWslGuestEnvironment, type WslGuestEnvironment } from './wsl-guest-environment'
-import { resolveWslExecutablePath } from './wsl-executable-path'
-import { signalWslDistroLaunched } from '../discovery/wsl-distro-launch-signal'
+import type { ProcessSpec } from '@orca/process-host/process-spec'
 
-/** Shared WSL argv/environment/payload rules; see docs/reference/wsl-command-execution.md. */
+export const WSL_CHANNEL_CLOSE_GRACE_MS = 2_000
+export const WSL_MANAGED_CLI_PATH_RESTORE = ''
 
-/** Choose login PATH needs explicitly; separating this from failure handling avoids contradictory lane/opt-out flags. */
-export type WslLoginPath =
-  /** The command reads $HOME or absolute paths only. No probe. */
-  | 'none'
-  /** Use the cached login PATH when there is one; run anyway when there is not. */
-  | 'preferred'
-
-/** A script requires runner-selected shell handling; binary programs pass directly as argv. */
-export type WslCommand =
-  | {
-      program: string
-      args?: readonly string[]
-      script?: never
-      shell?: never
-    }
-  | {
-      script: string
-      args?: readonly string[]
-      program?: never
-      /** Defaults to sh (often dash); callers using [[ ]] or process substitution must explicitly request bash (#14292). */
-      shell?: 'sh' | 'bash'
-    }
-
-export type WslSpec = WslCommand & {
-  /** Undefined selects the distro's default. */
+export type WslSpec = {
+  program?: string
+  args?: readonly string[]
+  script?: string
+  shell?: string
+  shellCommand?: string
   distro?: string
-  /** Guest user; undefined runs as the distro's default user. */
-  user?: 'root'
-  /** Callers must explicitly choose PATH policy to avoid hidden lookup assumptions. */
-  loginPath: WslLoginPath
-  /** Guest (POSIX) path. */
+  user?: string
   cwd?: string
-  /** Host variables to propagate into the guest; sets WSLENV automatically. */
-  env?: Readonly<Record<string, string>>
+  env?: Record<string, string | undefined>
   timeoutMs?: number
-  maxOutputBytes?: number
+  stdin?: string | Buffer
+  input?: string | Buffer
   signal?: AbortSignal
-  /** Guest stdin, so secrets stay off the command line; the command must fit argv delivery. */
-  input?: string
+  loginPath?: 'none' | 'preferred' | 'required'
+  maxOutputBytes?: number
 }
 
 export type WslResult = {
-  /** False means preferred PATH was unavailable: tool lookup is unverifiable, never absent (#9725). none always reports true and must only serve callers independent of login PATH. */
-  environmentResolved: boolean
   code: number | null
+  signal?: NodeJS.Signals | null
   stdout: string
   stderr: string
   timedOut: boolean
-  /** True when stdout or stderr hit `maxOutputBytes` and was clipped. */
+  pathResolved?: boolean
+  environmentResolved?: boolean
   outputTruncated?: boolean
 }
 
-export const DEFAULT_WSL_TIMEOUT_MS = 30_000
-
-function assertGuestPath(cwd: string): void {
-  // Reject mistaken Windows cwd rather than silently mask the upstream error.
-  if (!cwd.startsWith('/')) {
-    throw new Error(`WSL cwd must be a guest path, received ${cwd}`)
-  }
-}
-
-/** Use `script` to run a script; a command line here is the thing being prevented. */
-function assertNotShellString(program: string): void {
-  // --exec preserves spaced paths; reject shell metacharacters, not whitespace alone.
-  if (/[;&|<>$`\n\r]/.test(program) || /^\S+\s+-/.test(program)) {
-    throw new Error(`WSL program must be a single binary, received ${program}`)
-  }
-  // name=value after env is another assignment; no program means environment disclosure and exit 0.
-  if (program.includes('=')) {
-    throw new Error(`WSL program must not look like an assignment, received ${program}`)
-  }
-}
-
-/** Always request UTF-8 for wsl.exe's own error messages; default UTF-16 would corrupt stderr even when guest output is ASCII (#9010). */
-function buildHostEnv(env: WslSpec['env']): NodeJS.ProcessEnv {
-  const merged: NodeJS.ProcessEnv = { ...process.env }
-  if (process.platform === 'win32') {
-    const overridden = new Set([...Object.keys(env ?? {}), 'WSL_UTF8'].map((k) => k.toUpperCase()))
-    for (const key of Object.keys(merged)) {
-      const upper = key.toUpperCase()
-      if (overridden.has(upper)) {
-        delete merged[key]
-      } else if (key !== 'WSLENV' && upper === 'WSLENV') {
-        merged.WSLENV ??= merged[key]
-        delete merged[key]
-      }
-    }
-    const seenUpper = new Set<string>(['WSL_UTF8'])
-    for (const [key, value] of Object.entries(env ?? {})) {
-      const upper = key.toUpperCase()
-      if (!seenUpper.has(upper)) {
-        merged[key] = value
-        seenUpper.add(upper)
-      }
-    }
-    merged.WSL_UTF8 = '1'
-  } else {
-    Object.assign(merged, env, { WSL_UTF8: '1' })
-  }
-  // Exclude path-shaped and interop control variables from WSLENV translation.
-  const crossable = Object.keys(env ?? {}).filter(
-    (key) => !['PATH', 'HOME', 'TMP', 'TEMP', 'WSLENV', 'WSL_UTF8'].includes(key.toUpperCase())
-  )
-  if (crossable.length > 0) {
-    addWslEnvKeys(merged, crossable)
-  }
-  return merged
-}
-
-/** cd inside the guest; runProcess cwd is Windows-side and must never receive guest/UNC paths. */
-function withGuestCwd(cwd: string | undefined, argv: readonly string[]): string[] {
-  if (!cwd) {
-    return [...argv]
-  }
-  assertGuestPath(cwd)
-  // exec without operands succeeds doing nothing; reject empty commands.
-  if (argv.length === 0) {
-    throw new Error('WSL invocation has no command to run')
-  }
-  return ['sh', '-c', 'cd "$1" || exit 1; shift; exec "$@"', 'orca-wsl', cwd, ...argv]
-}
-
-/** `<shell> -c`/`-s` for a script, otherwise the program itself. */
-function guestCommandArgv(spec: WslSpec, delivery: 'argv' | 'stdin'): string[] {
-  if (spec.script === undefined) {
-    return [spec.program, ...(spec.args ?? [])]
-  }
-  const shell = spec.shell ?? 'sh'
-  // `--` keeps positional args starting at $1 under both forms.
-  return delivery === 'stdin'
-    ? [shell, '-s', '--', ...(spec.args ?? [])]
-    : [shell, '-c', spec.script, '--', ...(spec.args ?? [])]
-}
-
-/** Shell-free argv, with the cached environment applied when one is available. */
-function buildGuestArgv(
-  environment: WslGuestEnvironment | null,
-  spec: WslSpec,
-  delivery: 'argv' | 'stdin'
-): string[] {
-  const command = guestCommandArgv(spec, delivery)
-  const argv = environment
-    ? [environment.envBinary, `PATH=${environment.path}`, `HOME=${environment.home}`, ...command]
-    : command
-  return withGuestCwd(spec.cwd, argv)
-}
-
-async function raceWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T | null> {
-  if (!signal) {
-    return promise
-  }
-  if (signal.aborted) {
-    return null
-  }
-  let onAbort: (() => void) | undefined
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<null>((resolve) => {
-        onAbort = () => resolve(null)
-        signal.addEventListener('abort', onAbort, { once: true })
-      })
-    ])
-  } finally {
-    if (onAbort) {
-      signal.removeEventListener('abort', onAbort)
-    }
-  }
-}
-
-/** Missing preferred login PATH is nonfatal: use distro defaults and return environmentResolved=false. */
-export async function runWslProcess(spec: WslSpec): Promise<WslResult> {
-  if (spec.program !== undefined) {
-    assertNotShellString(spec.program)
-  }
-  if (spec.cwd) {
-    assertGuestPath(spec.cwd)
-  }
-  const wantsEnvironment = spec.loginPath === 'preferred'
-  if (spec.signal?.aborted) {
-    return {
-      environmentResolved: !wantsEnvironment,
-      code: null,
-      stdout: '',
-      stderr: '',
-      timedOut: false,
-      outputTruncated: false
-    }
-  }
-  const deadline = Date.now() + (spec.timeoutMs ?? DEFAULT_WSL_TIMEOUT_MS)
-
-  // Reserve at least half the remaining budget for the actual command; cap probing at 4s.
-  const remainingForProbe = deadline - Date.now()
-  const probeBudgetMs = Math.max(1, Math.min(4_000, Math.floor(remainingForProbe / 2)))
-  const environment = wantsEnvironment
-    ? await raceWithAbort(getWslGuestEnvironment(spec.distro, probeBudgetMs), spec.signal)
-    : null
-  if (spec.signal?.aborted) {
-    return {
-      environmentResolved: !wantsEnvironment || environment !== null,
-      code: null,
-      stdout: '',
-      stderr: '',
-      timedOut: false,
-      outputTruncated: false
-    }
-  }
-
-  // Never fall back to a blocking login shell after probe failure (#14288); use default PATH. Measure the complete argv including env before choosing transport.
-  const argvForm = buildGuestArgv(environment, spec, 'argv')
-  // Windows counts executable, distro and --exec prefix in the same command-line budget.
-  const fullLine = [
-    resolveWslExecutablePath(),
-    ...buildWslExecArgs(spec.distro, argvForm, { user: spec.user })
-  ]
-  // Prefer argv to preserve stdin; oversized unbounded hooks must use stdin or fail to spawn.
-  const delivery: 'argv' | 'stdin' =
-    spec.script !== undefined && commandLineLength(fullLine) > MAX_COMMAND_LINE_CHARS
-      ? 'stdin'
-      : 'argv'
-  if (delivery === 'stdin' && spec.input !== undefined) {
-    throw new Error('WSL script is too long to run beside stdin input')
-  }
-  const argv = delivery === 'argv' ? argvForm : buildGuestArgv(environment, spec, 'stdin')
-
-  // Probe and command share one deadline; never add an independent probe timeout.
-  const remainingMs = Math.max(1, deadline - Date.now())
-  const result = await runProcess({
-    program: resolveWslExecutablePath(),
-    args: buildWslExecArgs(spec.distro, argv, { user: spec.user }),
-    // Use stable Windows cwd: inherited worktrees can disappear and break all later spawns (#16463). Guest cd stays inside.
-    cwd: resolveWslInteropSpawnCwd(),
-    env: buildHostEnv(spec.env),
-    input: delivery === 'stdin' ? spec.script : spec.input,
-    timeoutMs: remainingMs,
-    maxOutputBytes: spec.maxOutputBytes,
-    signal: spec.signal,
-    // Root-only kill leaves wsl.exe's Windows-side children (conhost) behind on a wedged distro.
-    terminationBarrier: true
-  })
-  // Any run starts its distro; a background gate must stop holding "stopped" for it.
-  signalWslDistroLaunched(spec.distro)
-
+export async function runWslProcess(_spec: WslSpec): Promise<WslResult> {
   return {
-    environmentResolved: !wantsEnvironment || environment !== null,
-    code: result.code,
-    stdout: result.stdout,
-    stderr: result.stderr,
-    timedOut: result.timedOut,
-    outputTruncated: result.outputTruncated ?? false
+    code: 1,
+    signal: null,
+    stdout: '',
+    stderr: 'WSL is unavailable on macOS',
+    timedOut: false,
+    pathResolved: false,
+    environmentResolved: false,
+    outputTruncated: false
   }
+}
+
+export function resolveWslInteropSpawnCwd(): string | undefined {
+  return undefined
+}
+
+export function resolveWslInteropSpawnCwdAsync(): Promise<string | undefined> {
+  return Promise.resolve(undefined)
+}
+
+export function resolveWslExecutablePath(): string {
+  return 'wsl.exe'
+}
+
+export function resolveWslExecutablePathAsync(): Promise<string> {
+  return Promise.resolve('wsl.exe')
+}
+
+export function describeWslProcessFailure(
+  _result: { code?: number | null; stderr?: string; timedOut?: boolean },
+  fallback = 'WSL command failed'
+): string {
+  return fallback
+}
+
+export function isWslHostFailureExitCode(_code: number | null | undefined): boolean {
+  return false
+}
+
+export function readWslHostDiagnostic(_stderr: string): string {
+  return ''
+}
+
+export function closeWslProcessAfterEofGrace(_child: unknown): void {}
+
+export function waitForWslProcessesInCloseGrace(): Promise<void> {
+  return Promise.resolve()
+}
+
+export async function runWslGuestNodeHelper(_options: unknown): Promise<string> {
+  return ''
+}
+
+export function wslExeProcessSpec(_args: readonly string[], _timeoutMs?: number): ProcessSpec {
+  return { program: 'wsl.exe', args: [..._args] }
+}
+
+export function wslExeStdout(result: { stdout: string }): string {
+  return result.stdout
+}
+
+export type WslGuestPaneProcess = {
+  pid: number
+  ppid: number
+  comm: string
+  cwd: string
+}
+
+export function readWslGuestPaneProcesses(..._args: unknown[]): Promise<WslGuestPaneProcess[]> {
+  return Promise.resolve([])
+}
+
+export function paneShells(..._args: unknown[]): WslGuestPaneProcess[] {
+  return []
+}
+
+export const wslInteropHealthMonitor = {
+  start(): void {},
+  stop(): void {},
+  noteActivity(..._args: unknown[]): void {},
+  noteShellLaunch(..._args: unknown[]): void {}
+}
+
+export function invalidateWslGuestEnvironment(..._args: unknown[]): void {}
+
+export function deleteWslFishHistoryFile(..._args: unknown[]): Promise<string | undefined> {
+  return Promise.resolve(undefined)
 }

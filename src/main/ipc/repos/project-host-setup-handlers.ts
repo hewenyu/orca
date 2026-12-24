@@ -39,11 +39,11 @@ import {
 import { addLocalRepoFromPath } from './local-repo-registration'
 import { restoreOrphanedChats } from '../../runtime/repositories/orphaned-chat-restore'
 import { sshHostWithoutServerMessage } from '../../../shared/project/host-setup/project-host-setup-target'
-import { getSshTargetRegistryStore } from '../../ssh/targets/ssh-target-registry'
+import { getSshTargetRegistryStore } from '../runtime-environments/disabled-ssh-stub'
 import {
   assertWslMoveHostSetupIdWritable,
   assertWslMoveHostSetupWritable
-} from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+} from '../../wsl/macos-wsl-move-stubs'
 
 function buildProjectHostSetupResult(store: Store, repo: Repo): ProjectHostSetupResult {
   const setup = getProjectHostSetupForRepo(store.getProjectHostSetups(), repo)

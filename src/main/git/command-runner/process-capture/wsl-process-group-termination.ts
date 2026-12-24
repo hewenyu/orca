@@ -7,7 +7,7 @@ import {
   WSL_UNC_RUNNING_LEASE_MS,
   wslDistroForPath
 } from '../../../wsl/filesystem/wsl-unc-access-gate'
-import { isWslUserActFor } from '../../../wsl/discovery/wsl-user-act-scope'
+import { isWslUserActFor } from '../../../wsl/discovery/wsl-background-distro-gate'
 import { readWslDistroRunningState } from '../../../wsl/discovery/wsl-background-distro-gate'
 
 const GUEST_TERMINATION_ATTEMPTS = 40

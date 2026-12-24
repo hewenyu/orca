@@ -7,7 +7,7 @@ import {
   type AutomationRunTargetResult
 } from '../ownership/run-target-resolution'
 import type { AutomationRunWriter } from '../run-history/run-writer'
-import { wslMoveRepoBackoff } from '../../persistence/moving-wsl-projects/orchestration/wsl-move-background-backoff'
+import { wslMoveRepoBackoff } from '../../wsl/macos-wsl-move-stubs'
 import { isOrcadFencedAutomation } from '../ownership/orcad-fenced-automation'
 import type { AutomationRunEvent } from '../../../shared/automation-event-triggers'
 import { blockedWslDistroForPath } from '../../wsl/filesystem/wsl-unc-access-gate'

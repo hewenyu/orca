@@ -16,11 +16,11 @@ import {
   guestUncPath,
   resolveWslGuestPaths,
   wslGuestShellPaths
-} from '../../wsl/filesystem/wsl-guest-drive-path'
-import { resolveWslInteropSpawnCwdAsync } from '../../wsl/execution/wsl-interop-spawn-directory'
-import { describeWslProcessFailure } from '../../wsl/execution/wsl-process-failure'
+} from '../../wsl/filesystem/wsl-stop-tripwire-scope'
+import { resolveWslInteropSpawnCwdAsync } from '../../wsl/execution/wsl-runner'
+import { describeWslProcessFailure } from '../../wsl/execution/wsl-runner'
 import type { WorktreeProofAccess } from './worktree-orphan-gitdir-proof'
-import { signalWslDistroLaunched } from '../../wsl/discovery/wsl-distro-launch-signal'
+import { signalWslDistroLaunched } from '../../wsl/discovery/distro-catalog'
 
 export type LocalWorktreeFilesystemOptions = { wslDistro?: string }
 

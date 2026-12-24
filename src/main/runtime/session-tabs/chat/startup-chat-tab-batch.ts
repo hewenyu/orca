@@ -11,8 +11,8 @@ import {
 } from '../../../../shared/workspace/identity/workspace-scope'
 import type { WorkspaceSessionPartitionId } from '../../../../shared/workspace-session/teammate-homes-session-partition'
 import { getRepoIdFromWorktreeId, splitWorktreeId } from '../../../../shared/worktree/id'
-import { isWslMoveWorkspaceSessionFrozen } from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
-import { isRecordedWslMovedFolder } from '../../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
+import { isWslMoveWorkspaceSessionFrozen } from '../../../wsl/macos-wsl-move-stubs'
+import { isRecordedWslMovedFolder } from '../../../wsl/macos-wsl-move-stubs'
 import type { LayoutClientVisibility } from '../../../../shared/workspace-layout/client-views/workspace-layout-client-visibility'
 import type {
   BatchedChatTabCommand,

@@ -1,11 +1,14 @@
 import type { AgentHookServer } from '../server/agent-hook-server'
-import type { SshChannelMultiplexer } from '../../ssh/protocol/ssh-channel-multiplexer'
 import { AGENT_HOOK_INFER_INTERRUPT_METHOD } from '../../../shared/agent-hook-listener/transport/agent-hook-interrupt-reconciliation'
 
-/** A host revision proves this relay supports the command; older relays keep the legacy path. */
+type RemoteInterruptMux = {
+  request: (method: string, params: unknown) => Promise<unknown>
+  isDisposed: () => boolean
+}
+
 export function bindRemoteClaudeInterruptReconciliation(
   server: Pick<AgentHookServer, 'subscribeRemoteInterruptRequests'>,
-  mux: Pick<SshChannelMultiplexer, 'request' | 'isDisposed'>,
+  mux: RemoteInterruptMux,
   connectionId: string,
   isCurrent: () => boolean
 ): () => void {

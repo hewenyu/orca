@@ -6,12 +6,12 @@ import {
   toWindowsWslDrivePath,
   toWindowsWslPath
 } from '../../../../shared/file-access/wsl-paths'
-import { reverifyWslMappedDriveFromGate } from '../../../wsl/filesystem/wsl-mapped-drive-gate-checks'
+import { reverifyWslMappedDriveFromGate } from '../../../wsl/filesystem/wsl-mapped-drive-last-known'
 import {
   wslMappedDriveLastKnownShare,
   wslMappedDriveLetterForCheck
-} from '../../../wsl/filesystem/wsl-mapped-drive-last-known-read'
-import { noWslForMappedDrives } from '../../../wsl/filesystem/wsl-mapped-drive-verification'
+} from '../../../wsl/filesystem/wsl-mapped-drive-last-known'
+import { noWslForMappedDrives } from '../../../wsl/filesystem/wsl-mapped-drive-last-known'
 import { isMissingPackIndexPath, readRepoPackDirectoryStamp } from './repo-pack-index-state'
 import {
   hasActiveGcPid,

@@ -15,7 +15,7 @@ import {
   isCodexMethodNotFoundError,
   isCodexAppServerUnsupportedError
 } from '../../../../../codex/app-server/codex-app-server-session'
-import { CodexUsageApiKeyAuthError } from '../../../../../rate-limits/providers/codex/codex-rpc-rate-limit-mapper'
+import { CodexUsageApiKeyAuthError } from '../../../../../codex/structured/session-lifecycle/codex-rpc-rate-limit-mapper'
 import { readClaudeAccountUsage } from './claude-session-account-usage'
 import { readAntigravityAccountUsage } from './antigravity-session-account-usage'
 import { defineMethod, type RpcContext } from '../../../core'

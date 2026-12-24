@@ -2,7 +2,7 @@ import type {
   ClaudeManagedAccount,
   CodexManagedAccount
 } from '../../../../shared/agent-accounts/managed-account-types'
-import type { RateLimitService } from '../../../rate-limits/service/rate-limit-service'
+import type { RateLimitService } from '../../../providers/accounts/disabled-rate-limit-service'
 import type { AccountSwitchSettings } from '../../../providers/accounts/automatic-account-switch'
 import type { AutomaticSwitchAdapter } from '../../../providers/accounts/automatic-switch-adapter'
 import { hostSelectionId } from '../../../providers/accounts/host-account-mutation-queue'
@@ -17,7 +17,7 @@ import { normalizeProviderAccountOrder } from '../../../../shared/agent-accounts
 import { switchDestinationBlock } from '../../../../shared/agent-accounts/switch-destination'
 import { readPausedAccountIds } from '../../../../shared/settings/paused-accounts'
 import { effectiveProviderCooldowns } from '../../../../shared/settings/account-fallback-cooldowns'
-import { STALE_THRESHOLD_MS as STALE } from '../../../rate-limits/service/service-types'
+import { STALE_THRESHOLD_MS as STALE } from '../../../providers/accounts/disabled-rate-limit-service'
 import * as demandEval from '../../../../shared/agent-accounts/next-account-in-order'
 import * as codec from '../../../../shared/agent-accounts/account-cooldown-codec'
 import type { AgyQuotaGroup } from '../../../antigravity/agy-quota-group'

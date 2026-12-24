@@ -8,7 +8,7 @@ import {
   runAsWslUserAct,
   wslDistrosForPath
 } from '../../../wsl/filesystem/wsl-unc-access-gate'
-import { refreshWslMappedDriveForUserAct } from '../../../wsl/filesystem/wsl-mapped-drive-share'
+import { refreshWslMappedDriveForUserAct } from '../../../wsl/filesystem/wsl-mapped-drive-last-known'
 import { findCompanionGitMember } from '../../../runtime/workspaces/task-folder/project-worktree-companion-actions'
 
 /**

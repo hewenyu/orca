@@ -9,11 +9,8 @@ import { UNSAVED_DRAFTS_REMOVAL_REFUSAL } from '../../../shared/worktree/removal
 import { hasEffectiveArchiveScriptAsync } from '../../workspace-hooks/archive-hook-config-lookup'
 import { gateFolderWorkspaceRemovalOnArchiveHook } from '../../workspaces/removal/folder-workspace-archive-hook'
 import { blockedWslDistroForPath } from '../../wsl/filesystem/wsl-unc-access-gate'
-import {
-  assertWslMoveProjectWritable,
-  isLocalWslMoveRow
-} from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
-import { keepsWslMovedFolderSessions } from '../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
+import { assertWslMoveProjectWritable, isLocalWslMoveRow } from '../../wsl/macos-wsl-move-stubs'
+import { keepsWslMovedFolderSessions } from '../../wsl/macos-wsl-move-stubs'
 import {
   assertUniqueIdWhenRequired,
   type FolderWorkspaceMutationOptions

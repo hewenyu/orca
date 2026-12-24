@@ -27,10 +27,7 @@ import { commitProvenRepoKindChange } from '../../workspaces/catalog/folder-repo
 import { normalizeDictationTerms } from '../../../shared/speech/dictation/dictation-dictionary'
 import { invalidateAuthorizedRootsCache } from '../worktrees/removal/registered-worktree-roots-cache'
 import { notifyReposChanged } from './repos-changed-notification'
-import {
-  assertWslMoveProjectWritable,
-  isWslMoveSourceHost
-} from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { assertWslMoveProjectWritable, isWslMoveSourceHost } from '../../wsl/macos-wsl-move-stubs'
 
 export function registerRepoUpdateHandler(
   mainWindow: BrowserWindow | null,

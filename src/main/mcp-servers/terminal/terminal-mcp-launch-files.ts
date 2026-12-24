@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { listRegisteredPtys } from '../../memory/pty-registry'
 import { writePluginFileAtomically } from '../../plugins/installation/plugin-atomic-file-write'
-import { wslAutomountRootFor } from '../../wsl/filesystem/wsl-automount-root'
+import { wslAutomountRootFor } from '../../wsl/filesystem/wsl-stop-tripwire-scope'
 import { terminalMcpPanes } from './terminal-mcp-panes'
 
 const DIR = 'mcp-terminal-launch'

@@ -2,13 +2,13 @@ import { readWslDistroRunningState } from '../../../wsl/discovery/wsl-background
 import { wslDistroHoldMessage } from '../../../../shared/remote-runtime/wsl-hosts/wsl-distro-stopped-hold'
 import type { PtySpawnOptions } from '../../../providers/pty/provider-contract'
 import { wslMappedDriveDistroForPath } from '../../../wsl/filesystem/wsl-mapped-drive-last-known'
-import { reverifyWslMappedDrive } from '../../../wsl/filesystem/wsl-mapped-drive-verification'
+import { reverifyWslMappedDrive } from '../../../wsl/filesystem/wsl-mapped-drive-last-known'
 import { parsePtySessionId } from '../../../../shared/terminal/pty/lifecycle/pty-session-id-format'
 import { splitWorktreeIdForFilesystem } from '../../../../shared/worktree/id'
 import {
   resolveWslDefaultDistro,
   UNRESOLVED_WSL_DEFAULT
-} from '../../../wsl/discovery/wsl-default-distro'
+} from '../../../wsl/discovery/distro-catalog'
 
 /** A probe started this close before a hold still counts as that spawn's own read. */
 const WSL_HOLD_READ_ANCHOR_SLACK_MS = 1

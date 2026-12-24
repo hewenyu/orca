@@ -7,8 +7,8 @@ import {
   isWslDistroRunningForBackgroundWork,
   noteWslDistroMayHaveStopped
 } from '../../../wsl/discovery/wsl-background-distro-gate'
-import { onRunningWslDistrosStopped } from '../../../wsl/discovery/wsl-running-distro-cache'
-import { readWslDistroBootId } from '../../../wsl/discovery/wsl-distro-boot-id'
+import { onRunningWslDistrosStopped } from '../../../wsl/discovery/distro-catalog'
+import { readWslDistroBootId } from '../../../wsl/discovery/distro-catalog'
 import type { TerminalExitCause } from '../../../../shared/terminal/pty/lifecycle/terminal-exit-cause'
 
 export type WslPaneBootIdentityDeps = {

@@ -12,11 +12,11 @@ import {
   callRuntimeEnvironment
 } from '../requests/runtime-environment-transport-routing'
 import { rendererOrchestrationEnvelope } from '../connections/runtime-environment-shared-control-envelope'
-import { withWslOrcadAccountEnv } from '../../../wsl/orcad/wsl-orcad-account-env'
+import { withWslOrcadAccountEnv } from '../../../wsl/host-lifecycle/wsl-host-gate'
 import {
   observeWslOrcadHostResponse,
   wslOrcadHostSupports
-} from '../../../wsl/orcad/wsl-orcad-host-environments'
+} from '../../../wsl/host-lifecycle/wsl-host-gate'
 import type { RemoteServerPolicySettingsReader } from '../../../updater/releases/remote-server-release-policy'
 import {
   BOT_SLACK_SET_UP_APP_FOR_ACCOUNT_METHOD,

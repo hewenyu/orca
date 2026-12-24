@@ -4,7 +4,7 @@ import { getAntigravityAccountService } from '../../../../antigravity/native-acc
 import {
   resolveWslDefaultDistro,
   UNRESOLVED_WSL_DEFAULT
-} from '../../../../wsl/discovery/wsl-default-distro'
+} from '../../../../wsl/discovery/distro-catalog'
 import { defineMethod } from '../../core'
 
 export const antigravityAccountRenameMethod = defineMethod({

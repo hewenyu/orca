@@ -3,7 +3,7 @@ import { resolveCodexCommand } from '../../../codex-cli/command'
 import { isMissingProviderExecutable } from '../../../provider-process/provider-executable-missing'
 import { CODEX_SHORT_LIVED_PROBE_APP_SERVER_ARGS } from '../../../codex-cli/codex-read-only-app-server-args'
 import { buildWslCodexAppServerArgs } from '../../../codex-cli/wsl-codex-command'
-import { resolveWslExecutablePath } from '../../../wsl/execution/wsl-executable-path'
+import { resolveWslExecutablePath } from '../../../wsl/execution/wsl-runner'
 import { getCodexSessionBackfillStateDirPath } from '../../configuration/homes/codex-home-paths'
 import { resolveBackgroundBackfillPaths } from '../backfill/codex-session-backfill-paths'
 import {

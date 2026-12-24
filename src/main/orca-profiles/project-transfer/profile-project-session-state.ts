@@ -1,4 +1,4 @@
-import { mayBeWslMovedRepo } from '../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
+import { mayBeWslMovedRepo } from '../../wsl/macos-wsl-move-stubs'
 import { getDefaultWorkspaceSession } from '../../../shared/orca-profiles/constants'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'

@@ -1,6 +1,6 @@
 import type { ClaudeAccountService } from '../../../claude-accounts/service'
 import type { CodexAccountService } from '../../../codex-accounts/service'
-import type { RateLimitService } from '../../../rate-limits/service/rate-limit-service'
+import type { RateLimitService } from '../../../providers/accounts/disabled-rate-limit-service'
 import type {
   ClaudeRateLimitAccountsState,
   CodexRateLimitAccountsState,

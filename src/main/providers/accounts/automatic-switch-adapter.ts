@@ -18,7 +18,7 @@ import {
   createProviderRecoveryCheck,
   DEFAULT_ACCOUNT_COOLDOWN_MS
 } from '../../../shared/settings/account-fallback-cooldowns'
-import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
+import type { RateLimitService } from './disabled-rate-limit-service'
 import type { RuntimePtyWorktreeRecord } from '../../runtime/terminal/records/runtime-terminal-state-records'
 
 export const MANAGED_ACCOUNT_LANES: Record<OrderedAccountProvider, ManagedAccountLane> = {

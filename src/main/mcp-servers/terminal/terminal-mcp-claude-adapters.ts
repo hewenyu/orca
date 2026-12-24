@@ -9,7 +9,7 @@ import {
   CLAUDE_USER_CONFIG_DIR_ENV
 } from '../../../shared/agent-accounts/claude/claude-profile-routing'
 import { toWindowsWslPath } from '../../../shared/file-access/wsl-paths'
-import { getCachedWslHome } from '../../wsl/discovery/wsl-home-cache'
+import { getCachedWslHome } from '../../wsl/discovery/distro-catalog'
 import { claudeServerConfig } from '../../bots/bot-tools-claude'
 import { forgetClaudeNeedsAuth } from '../../claude/configuration/claude-needs-auth-cache'
 import {

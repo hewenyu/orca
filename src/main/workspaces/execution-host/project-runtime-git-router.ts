@@ -30,7 +30,7 @@ import {
   knownWslAutomountRoots,
   onWslAutomountRootsChanged,
   wslDrivePathUnderRoots
-} from '../../wsl/filesystem/wsl-automount-root'
+} from '../../wsl/filesystem/wsl-stop-tripwire-scope'
 
 export type { ProjectRuntimeGitRouterStore }
 

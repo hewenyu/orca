@@ -14,7 +14,7 @@ import {
   createManagedAuth,
   encodeJwtPart
 } from '../../codex-accounts/runtime-home/runtime-home-service-test-harness'
-import { readClaudeOAuthCredentials } from '../../rate-limits/providers/claude/claude-oauth-credentials'
+import { readClaudeOAuthCredentials } from '../../claude/structured/mcp-skills/claude-oauth-credentials'
 import { claudeRecoveryLogin, hasCodexSubscription } from './next-account-sign-in'
 
 vi.mock('../../rate-limits/providers/claude/claude-oauth-credentials', () => ({

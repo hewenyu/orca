@@ -1,5 +1,5 @@
 import { wslMappedDriveAnswers } from '../../../wsl/filesystem/wsl-mapped-drive-last-known'
-import { wslMappedDriveLetterForCheck } from '../../../wsl/filesystem/wsl-mapped-drive-last-known-read'
+import { wslMappedDriveLetterForCheck } from '../../../wsl/filesystem/wsl-mapped-drive-last-known'
 import { areSafeCleanupPaths } from './folder-presence'
 import type {
   AiVaultAgent,

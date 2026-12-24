@@ -17,8 +17,8 @@ import { resolveCodexPaneLaunchAccount } from '../../configuration/homes/codex-p
 import { CODEX_RESUME_AUTH_UNAVAILABLE_MESSAGE } from '../../../ipc/pty/host-env/codex-home'
 import { hostSelectionId } from '../../../providers/accounts/host-account-mutation-queue'
 import type { AccountSwitchSettings } from '../../../providers/accounts/automatic-switch-reason'
-import type { RateLimitService } from '../../../rate-limits/service/rate-limit-service'
-import { STALE_THRESHOLD_MS } from '../../../rate-limits/service/service-types'
+import type { RateLimitService } from '../../../providers/accounts/disabled-rate-limit-service'
+import { STALE_THRESHOLD_MS } from '../../../providers/accounts/disabled-rate-limit-service'
 
 export type CodexResumeBlockedSelectionInput = {
   transcriptPath: string

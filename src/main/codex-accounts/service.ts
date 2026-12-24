@@ -7,7 +7,7 @@ import type { CodexRateLimitResetResult } from '../../shared/agent-usage/rate-li
 import type { CodexResetCreditExpectedScope } from '../../shared/agent-accounts/codex/codex-reset-credit-scope'
 import type { CodexRuntimeHomeService } from './runtime-home-service'
 import type { Store } from '../persistence/loading-store/store'
-import type { RateLimitService } from '../rate-limits/service/rate-limit-service'
+import type { RateLimitService } from '../providers/accounts/disabled-rate-limit-service'
 import { terminateWindowsProcessTree } from '../pty/process-retirement/windows-process-tree-kill'
 import type { CodexAccountSelectionTarget } from '../../shared/agent-accounts/codex/codex-selection-lane'
 import { CodexAccountIdentity } from './credentials/codex-account-identity'

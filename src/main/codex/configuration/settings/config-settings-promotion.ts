@@ -4,7 +4,7 @@ import { observeAgentStateFile } from '../codex-path-observation'
 import { resolvePromotionWriteTarget } from './config-settings-promotion-write-target'
 import { ConcurrentFileEditError } from '../../../filesystem/concurrent-file-edit-guard'
 import { writeTomlConfigAtomically } from '../toml/config-toml-atomic-write'
-import { resolvesIntoWslShare } from '../../../wsl/filesystem/wsl-share-path-resolution'
+import { resolvesIntoWslShare } from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
 import { getOrcaManagedCodexHomePath, getSystemCodexHomePath } from '../homes/codex-home-paths'
 import { upsertPromotedSettingsInContent } from './codex-config-settings-upsert'
 import {

@@ -6,7 +6,7 @@ import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle
 import { toLinuxPath } from '../../shared/file-access/wsl-paths'
 import { prependOrcaCliDirToChildPath } from '../cli/launchers/orca-cli-child-path'
 import { getManagedWslCliDir, getWslCliCommandName } from '../cli/wsl/wsl-managed-cli'
-import { WSL_MANAGED_CLI_PATH_RESTORE } from '../wsl/execution/wsl-managed-cli-path-restore'
+import { WSL_MANAGED_CLI_PATH_RESTORE } from '../wsl/execution/wsl-runner'
 
 // A hook isn't a pane: an Orca started from an Orca terminal must not lend that pane's identity.
 const INHERITED_PANE_IDENTITY_KEYS = [

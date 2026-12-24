@@ -10,7 +10,7 @@ import {
 import {
   getCachedWslAvailability,
   hasCachedWslAvailability
-} from '../../wsl/discovery/wsl-availability'
+} from '../../wsl/discovery/distro-catalog'
 import { getCachedWslDistros, hasCachedWslDistros } from '../../wsl/discovery/distro-catalog'
 
 type RuntimeSettings = Partial<Pick<GlobalSettings, 'localWindowsRuntimeDefault'>>

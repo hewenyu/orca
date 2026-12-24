@@ -9,7 +9,7 @@ import { createWslWatcherProcessExit, createWslWatcherStartup } from './wsl-watc
 import * as watcherChildRegistry from '../watcher-process/child-lifecycle/parcel-watcher-child-registry'
 import { createDebouncedBatch, type DebouncedBatch } from './filesystem-watcher-batch-control'
 import { buildSnapshotScript, spawnWslWatcherProcess } from './wsl-watcher-spawn'
-import { trackWslDistroSeenRunning } from '../../../wsl/discovery/wsl-distro-seen-running'
+import { trackWslDistroSeenRunning } from '../../../wsl/discovery/distro-catalog'
 
 export type WatcherSubscription = {
   unsubscribe(): Promise<void>

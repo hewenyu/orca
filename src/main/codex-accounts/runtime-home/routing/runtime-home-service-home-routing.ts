@@ -6,7 +6,7 @@ import {
 } from '../../../../shared/file-access/wsl-paths'
 import { normalizeRuntimePathForComparison } from '../../../../shared/file-access/cross-platform-path'
 import { getDefaultWslDistro, getWslHome } from '../../../wsl/discovery/distro-catalog'
-import { getCachedWslHome } from '../../../wsl/discovery/wsl-home-cache'
+import { getCachedWslHome } from '../../../wsl/discovery/distro-catalog'
 import { isWslDistroRunning } from '../../../wsl/discovery/wsl-background-distro-gate'
 import {
   getSystemCodexHomePath,

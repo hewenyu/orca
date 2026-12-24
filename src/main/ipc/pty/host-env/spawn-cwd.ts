@@ -29,7 +29,7 @@ import {
   wslMoveHostDistro,
   wslMoveProjectRefForWorkspace,
   WslMoveProjectFencedError
-} from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+} from '../../../wsl/macos-wsl-move-stubs'
 import { isDaemonSessionProvenLive } from '../../../runtime/terminal/stop/terminal-update-admission'
 import { wslDistroHoldMessage } from '../../../../shared/remote-runtime/wsl-hosts/wsl-distro-stopped-hold'
 import {

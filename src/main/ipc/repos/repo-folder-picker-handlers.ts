@@ -6,7 +6,7 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../shared/execution-host/execution-host'
-import { withoutWslMovedRepos } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { withoutWslMovedRepos } from '../../wsl/macos-wsl-move-stubs'
 import { resolveSenderWindow } from '../../window/app-window-routing'
 import { showSingleFlightOpenDialog } from '../dialogs/single-flight-open-dialog'
 

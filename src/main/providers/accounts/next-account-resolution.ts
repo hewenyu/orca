@@ -25,8 +25,8 @@ import {
   readRecoveryHistory,
   type RecoveryHistorySubject
 } from './account-recovery-history'
-import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
-import { STALE_THRESHOLD_MS } from '../../rate-limits/service/service-types'
+import type { RateLimitService } from './disabled-rate-limit-service'
+import { STALE_THRESHOLD_MS } from './disabled-rate-limit-service'
 import { claudeRecoveryLogin, hasCodexSubscription } from './next-account-sign-in'
 import { logNoAccountOnce, type SkippedAccountCandidate } from './next-account-skip-log'
 import {

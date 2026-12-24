@@ -31,7 +31,7 @@ import type { WriteSchedulingOperations } from '../profile-writing/write-schedul
 import type { RepoLifecycleOperations } from '../project-catalog/repo-lifecycle-operations'
 import { syncProjectHostSetupCompatibilityState } from '../project-catalog/repo-lifecycle-operations'
 import { scheduleSave } from '../profile-writing/write-scheduling'
-import { forgetSshConnectionGeneration } from '../../../ssh/connection/authority/ssh-connection-generation'
+import { forgetSshConnectionGeneration } from '../../../ipc/runtime-environments/disabled-ssh-stub'
 
 type SshProfileOperationsRuntime = Pick<StoreRuntimeState, 'protectedSecrets' | 'state'>
 

@@ -46,7 +46,7 @@ import {
   assertWslMoveRepoWritable,
   isLocalWslMoveRow,
   shouldDropWslMoveProjectUpdate
-} from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+} from '../../wsl/macos-wsl-move-stubs'
 
 export class RuntimeProjectGroupController {
   constructor(private readonly deps: RuntimeProjectGroupDependencies) {}

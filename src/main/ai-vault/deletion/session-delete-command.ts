@@ -11,9 +11,9 @@ import {
 } from '../../../shared/shell/wsl/wsl-login-shell-command'
 import { normalizeRuntimePathForLocalPlatform } from '../../../shared/file-access/cross-platform-path'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
-import { resolveWslExecutablePathAsync } from '../../wsl/execution/wsl-executable-path'
-import { resolveWslInteropSpawnCwdAsync } from '../../wsl/execution/wsl-interop-spawn-directory'
-import { signalWslDistroLaunched } from '../../wsl/discovery/wsl-distro-launch-signal'
+import { resolveWslExecutablePathAsync } from '../../wsl/execution/wsl-runner'
+import { resolveWslInteropSpawnCwdAsync } from '../../wsl/execution/wsl-runner'
+import { signalWslDistroLaunched } from '../../wsl/discovery/distro-catalog'
 
 const CLI_TIMEOUT_MS = 60_000
 const WSL_CLI_TIMEOUT_MS = 120_000

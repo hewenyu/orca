@@ -10,7 +10,7 @@ import {
   isRecipeVmSshTargetAsleep,
   setRecipeVmAsleepStoreRoot
 } from '../../ephemeral-vm/recipe-vm-asleep'
-import { setSshHostAsleepCheck } from '../../ssh/connection/ssh-host-sleep-hold'
+import { setSshHostAsleepCheck } from '../../ipc/runtime-environments/disabled-ssh-stub'
 
 export function desktopWorkspaceSleepPlatform(
   store: Store,

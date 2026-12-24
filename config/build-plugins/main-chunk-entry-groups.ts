@@ -28,7 +28,6 @@ export const UNPACKED_MAIN_WORKER_ENTRY_NAMES = [
   'daemon-entry',
   'daemon-relay-entry',
   'session-scanner-service-entry',
-  'wsl-transcript-fs-process-entry',
   'foreign-sqlite-reader-entry',
   'agent-identity-worker-entry',
   'orchestration-reader-entry',
@@ -91,7 +90,6 @@ export const ZOD_FREE_WORKER_ENTRY_NAMES = [
   'computer-sidecar',
   'github-cache-writer-worker-entry',
   'parcel-watcher-process-entry',
-  'wsl-transcript-fs-process-entry',
   'stt-worker',
   'warp-theme-parser-worker'
 ] as const

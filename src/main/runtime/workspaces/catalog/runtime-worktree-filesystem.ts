@@ -22,7 +22,7 @@ import {
   mergeRuntimeFolderWorkspace
 } from './runtime-folder-workspace'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
-import { isWslMoveRepoBlocked } from '../../../persistence/moving-wsl-projects/orchestration/wsl-move-background-backoff'
+import { isWslMoveRepoBlocked } from '../../../wsl/macos-wsl-move-stubs'
 import {
   hostWorktreeTargetForRepo,
   readWorktreeMetaForRepo

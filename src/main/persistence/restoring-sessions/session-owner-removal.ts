@@ -6,7 +6,7 @@ import {
 import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
 import { workspaceSessionPartitionIdsForHost } from '../../../shared/workspace-session/workspace-session-partition-owner'
 export { workspaceSessionPartitionIdsForHost }
-import { isWslMoveWorkspaceSessionFrozen } from '../moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { isWslMoveWorkspaceSessionFrozen } from '../../wsl/macos-wsl-move-stubs'
 import type { WorkspaceSessionOwnerRemovalOptions } from './session-owner-fields'
 export type { WorkspaceSessionOwnerRemovalOptions }
 import { noteSlicedSessionPatch } from '../../../shared/workspace-layout/persistence/workspace-layout-session-refs-cache'

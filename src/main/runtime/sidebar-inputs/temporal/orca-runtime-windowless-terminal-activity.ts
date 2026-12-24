@@ -20,7 +20,7 @@ import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-te
 import {
   isWslMoveProjectBlocked,
   wslMoveProjectRefForWorkspace
-} from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+} from '../../../wsl/macos-wsl-move-stubs'
 import { isOwnerPty } from '../../terminal/records/pty-audience'
 
 type Runtime = OrcaRuntimeWithWslMoveTerminalFacts

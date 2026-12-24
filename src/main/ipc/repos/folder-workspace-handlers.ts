@@ -21,10 +21,7 @@ import {
   visibleFolderWorkspace,
   visibleFolderWorkspaces
 } from '../../persistence/migrating-orcad-catalog/source/catalog/orcad-source-visibility'
-import {
-  isLocalWslMoveRow,
-  shouldDropWslMoveProjectUpdate
-} from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { isLocalWslMoveRow, shouldDropWslMoveProjectUpdate } from '../../wsl/macos-wsl-move-stubs'
 
 export function registerFolderWorkspaceHandlers(
   mainWindow: BrowserWindow | null,

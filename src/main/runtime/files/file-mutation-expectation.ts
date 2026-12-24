@@ -5,7 +5,7 @@ import {
 import {
   assertSshMutationExpectation,
   getSshConnectionGeneration
-} from '../../ssh/connection/authority/ssh-connection-generation'
+} from '../../ipc/runtime-environments/disabled-ssh-stub'
 
 export const RUNTIME_FILE_MUTATION_UPDATE_REQUIRED =
   'Remote file changes require a newer Orca client. Update the paired client and try again.'

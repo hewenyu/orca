@@ -25,7 +25,7 @@ import {
 } from '../../../ports/paired-forwards/paired-port-forwards'
 import { wslHostSharesLoopback } from '../../../ports/paired-forwards/wsl-host-shared-loopback'
 import { restorePairedPortForwardsWhenVerified } from '../../../ports/paired-forwards/wsl-mirrored-forward-migration'
-import { readWslMirroredNetworking } from '../../../wsl/networking/wsl-mirrored-networking'
+import { readWslMirroredNetworking } from '../../../wsl/host-lifecycle/wsl-host-gate'
 import {
   endPairedForwardSession,
   endPairedForwardSessionOnAbort

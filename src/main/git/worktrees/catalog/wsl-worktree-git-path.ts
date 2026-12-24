@@ -3,7 +3,7 @@ import { parseWslUncPath, toWindowsWslUncPath } from '../../../../shared/file-ac
 import {
   knownWslAutomountRoots,
   wslDrivePathUnderRoots
-} from '../../../wsl/filesystem/wsl-automount-roots'
+} from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
 import { gitExecFileAsync } from '../../command-runner/git-exec-file'
 import { readWorktreeGitPath } from './worktree-git-path'
 

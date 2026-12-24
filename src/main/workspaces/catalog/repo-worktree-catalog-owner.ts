@@ -33,7 +33,7 @@ import {
   trailingFlightCooldownMs,
   verify
 } from './repo-worktree-catalog-verification'
-import { onWslDiscoveryChanged } from '../../wsl/discovery/wsl-discovery-change'
+import { onWslDiscoveryChanged } from '../../wsl/discovery/distro-catalog'
 
 type Flight = {
   promise: Promise<WorktreeCatalogObservation | null>

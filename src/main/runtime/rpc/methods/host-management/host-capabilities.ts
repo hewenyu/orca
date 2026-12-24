@@ -1,6 +1,6 @@
 import { defineMethod } from '../../core'
 import { isWindowsPwshInstalledAsync } from '../../../../providers/shell-launch/windows/powershell-launch-async'
-import { isWslAvailableAsync } from '../../../../wsl/discovery/wsl-availability'
+import { isWslAvailableAsync } from '../../../../wsl/discovery/distro-catalog'
 import { listWslDistrosAsync } from '../../../../wsl/discovery/distro-catalog'
 import { refreshGitBashAvailabilityAsync } from '../../../../pty/shell-startup/git-bash'
 

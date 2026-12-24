@@ -39,7 +39,7 @@ import {
 import {
   isWslMoveProjectBlocked,
   wslMoveProjectRefForWorkspace
-} from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+} from '../../wsl/macos-wsl-move-stubs'
 import { ownsHostReadMarks } from '../../bots/team-share/teammate-rules'
 import type { RpcCallerScope } from '../rpc/callers/rpc-caller-scope'
 

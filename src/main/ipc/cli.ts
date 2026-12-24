@@ -26,7 +26,7 @@ import {
   blockedWslDistroForExec,
   runAsWslExecUserAct
 } from '../wsl/discovery/wsl-background-exec-gate'
-import { isWslDistroNotFoundFailure } from '../wsl/discovery/wsl-distro-unsupported'
+import { isWslDistroNotFoundFailure } from '../wsl/discovery/distro-catalog'
 import { openAppImageRuntimeIdentity } from '../updater/linux-package/appimage-runtime-identity'
 
 const APPIMAGE_REPAIR_RETRY_MS = 30_000

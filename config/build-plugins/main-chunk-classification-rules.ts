@@ -1,6 +1,5 @@
 // Tiny pre-whenReady leaf helpers stay isolated from the controller/menu backend-ready chunk.
 export const PRE_READY_LEAF_ROOT_SUFFIXES = [
-  '/src/main/wsl/host-lifecycle/wsl-host-early-wake.ts',
   '/src/main/startup/diagnostics/event-loop-stall-probe.ts'
 ] as const
 
@@ -10,7 +9,6 @@ export const BACKEND_READY_BOOT_ROOT_SUFFIXES = [
   '/src/main/startup/main-window/main-process-i18n-menu.ts',
   '/src/main/core-desktop/desktop-core-startup-failure.ts',
   '/src/main/system/system-boot.ts',
-  '/src/main/wsl/discovery/wsl-installation.ts',
   '/src/main/startup/shell-environment/hydrate-shell-path.ts',
   '/src/main/startup/linux-runtime/linux-realtime-scheduling-guard.ts',
   '/src/main/updater/lifecycle/serve-supervisor-install-park.ts'
@@ -54,8 +52,6 @@ export const DESKTOP_BROWSER_MODULE_PATHS = [
 
 export const WSL_STARTUP_ROOT_SUFFIXES = [
   '/src/main/cli/wsl/wsl-cli-registration-reconciliation.ts',
-  '/src/main/persistence/moving-wsl-projects/startup/wsl-move-main-startup.ts',
-  '/src/main/telemetry/wsl-usage-reporter.ts',
   // A restored WSL editor starts its watcher before any workspace command.
   '/src/main/ipc/filesystem/watchers/filesystem-watcher-wsl.ts',
   '/src/main/ipc/filesystem/watchers/filesystem-watcher-wsl-root-stat-retry.ts',
@@ -131,7 +127,6 @@ export const DESKTOP_DEFERRED_STARTUP_ROOT_SUFFIXES = [
   '/src/main/ipc/pty/ipc/pty-management.ts',
   '/src/main/ipc/ephemeral-vm/ephemeral-vm.ts',
   '/src/main/ipc/crash-reporting/crash-reporting.ts',
-  '/src/main/ipc/rate-limits.ts',
   '/src/main/ipc/keybindings.ts',
   '/src/main/ipc/onboarding.ts',
   '/src/main/ipc/cli.ts',

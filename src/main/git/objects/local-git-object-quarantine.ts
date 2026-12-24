@@ -9,7 +9,7 @@ import {
 } from '../../../shared/git/objects/git-object-quarantine'
 import { offlineGitEnv } from '../command-runner/git-environment/git-process-env'
 import { toWindowsWslPath } from '../../../shared/file-access/wsl-paths'
-import { resolveWslGuestPath } from '../../wsl/filesystem/wsl-guest-drive-path'
+import { resolveWslGuestPath } from '../../wsl/filesystem/wsl-stop-tripwire-scope'
 import { parseWslPath } from '../../wsl/filesystem/unc-path-access'
 import { usesHostGitForWslLinkedWorktree } from '../command-runner/host-routing/wsl-linked-worktree-git-routing'
 import { readRepoCommonDirFromGit } from '../worktrees/catalog/worktree-list-reader'

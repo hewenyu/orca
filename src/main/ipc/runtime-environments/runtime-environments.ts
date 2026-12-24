@@ -1,4 +1,4 @@
-import { holdLaunchReconnectOptOuts } from '../ssh/ssh-host-user-disconnect'
+import { holdLaunchReconnectOptOuts } from './disabled-ssh-stub'
 import { createAiVaultAssociationObserver } from '../ai-vault/ai-vault-projection-dependency'
 import { invalidateAiVaultHostLegCache } from '../ai-vault/ai-vault-host-leg-cache'
 import { registerRuntimeEnvironmentSubscriptionHandlers } from './subscriptions/runtime-environment-subscription-handlers'
@@ -24,8 +24,8 @@ import {
 } from './connections/runtime-environment-request-connections'
 import { createSavedRuntimeEnvironmentStatusActivator } from './status/runtime-environment-status-activation'
 import { setRefusedPairingHandlers } from './pairing/runtime-environment-pairing-refusal-registry'
-import { setManagedOrcadPairingRepairedListener } from '../../managed-server/lifecycle/orcad-managed-pairing-repaired-listener'
-import { forgetManagedOrcadAutomaticFailures } from '../../managed-server/lifecycle/orcad-managed-loaded-state'
+import { setManagedOrcadPairingRepairedListener } from './disabled-ssh-stub'
+import { forgetManagedOrcadAutomaticFailures } from './disabled-ssh-stub'
 import {
   advanceRuntimeEnvironmentTransportGeneration,
   onRuntimeEnvironmentTransportGenerationRetired

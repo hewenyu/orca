@@ -3,8 +3,9 @@ import { createConnection } from 'node:net'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { E2EE_KEYPAIR_FILENAME } from '../../../../src/shared/remote-runtime/host-store/runtime-e2ee-keypair-file'
-import { ORCAD_READINESS_MAX_BYTES } from '../../../../src/main/managed-server/install/orcad-remote-host-support'
-import { ORCAD_RUNTIME_METADATA_MAX_BYTES } from '../../../../src/main/managed-server/install/orcad-runtime-metadata-parse'
+
+const ORCAD_READINESS_MAX_BYTES = 256 * 1024
+const ORCAD_RUNTIME_METADATA_MAX_BYTES = 64 * 1024
 
 const HELLO_PAYLOAD = Buffer.from(
   '{"type":"e2ee_hello","v":2,"clientPublicKeyB64":"CQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=","clientNonceB64":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","capabilities":{"framing":[2],"payloadKinds":["text","binary"]},"context":{"protocol":"orca-mobile-e2ee","initiator":"mobile","responder":"desktop","transport":"direct"}}'

@@ -6,7 +6,7 @@
 import { readFile, realpath, stat } from 'node:fs/promises'
 import { join, resolve, win32 } from 'node:path'
 import { parseWslUncPath, toWindowsWslUncPath } from '../../../../shared/file-access/wsl-paths'
-import { wslDrivePathUnderRoots } from '../../../wsl/filesystem/wsl-automount-roots'
+import { wslDrivePathUnderRoots } from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
 
 // Git keeps these per worktree; everything else under the git dir (`hooks/`, `info/`, `objects/`,
 // `refs/`, `config`, `packed-refs`, …) lives in the common dir, which only real Git resolves.

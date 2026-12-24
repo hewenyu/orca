@@ -7,7 +7,7 @@ import type {
   GatedUsageProvider,
   ProviderUsagePolicy,
   ProviderUsagePolicyContext
-} from '../../rate-limits/service/service-types'
+} from './disabled-rate-limit-service'
 
 type UsagePolicySettings = {
   disabledTuiAgents: GlobalSettings['disabledTuiAgents']

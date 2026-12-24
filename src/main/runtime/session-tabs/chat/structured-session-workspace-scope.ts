@@ -21,7 +21,7 @@ import type { OrcaRuntimeWithTransitionGraphReloadToTerminalState } from '../../
 import type { RuntimeWorkspaceCatalog } from '../../workspaces/catalog/workspace-catalog'
 import type { RuntimeWorkspaceSelectors } from '../../workspaces/workspace-selectors'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { rowlessWslMovedProjectForWorkspace } from '../../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
+import { rowlessWslMovedProjectForWorkspace } from '../../../wsl/macos-wsl-move-stubs'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import {
   assertPersistedAgentSessionStoreWritable,

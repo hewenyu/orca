@@ -20,16 +20,30 @@ import {
   readEnvironmentVariable
 } from '../../../../../../shared/shell/launch/environment-overlay'
 import { claudeLaunchDestinationHome } from '../../../../../claude/structured/launch/claude-launch-destination-home'
-import { fetchActiveClaudeRateLimits } from '../../../../../rate-limits/providers/claude/claude-active-usage-fetch'
-import { claudeUsesNonSubscriptionAuth } from '../../../../../rate-limits/providers/claude/claude-non-subscription-auth'
-import {
-  CLAUDE_NON_SUBSCRIPTION_USAGE_MESSAGE,
-  claudeOAuthUsageDisabledResult,
-  makeClaudeUsageResult
-} from '../../../../../rate-limits/providers/claude/claude-usage-result'
+import type {
+  ProviderRateLimits,
+  UsageRateLimitMetadata
+} from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import { claudeUsesNonSubscriptionAuth } from '../../../../../claude/configuration/claude-non-subscription-auth'
 import { structuredAgentSettingsEnv } from '../../../../agent-session/environment/structured-agent-launch-env'
 import { createStructuredAgentEnvironmentResolvers } from '../../../../agent-session/environment/structured-agent-shell-environment'
 import type { SessionAccountUsageReader } from './structured-agent-session-account-usage'
+
+function makeClaudeUsageResult(
+  status: ProviderRateLimits['status'],
+  error: string | null,
+  usageMetadata?: UsageRateLimitMetadata
+): ProviderRateLimits {
+  return {
+    provider: 'claude',
+    session: null,
+    weekly: null,
+    updatedAt: Date.now(),
+    status,
+    error,
+    ...(usageMetadata ? { usageMetadata } : {})
+  }
+}
 
 async function folderLogin(dir: string | undefined) {
   return readClaudeFolderLoginAsync(await claudeStateFileAsync(dir))
@@ -86,11 +100,15 @@ export const readClaudeAccountUsage: SessionAccountUsageReader = async ({
     return {
       status: 'ok',
       account: { kind: 'billing', method: 'apiKey' },
-      rateLimits: makeClaudeUsageResult('unavailable', CLAUDE_NON_SUBSCRIPTION_USAGE_MESSAGE, {
-        apiKeyBilling: true,
-        failureKind: 'usage-unavailable',
-        attemptedSources: []
-      })
+      rateLimits: makeClaudeUsageResult(
+        'unavailable',
+        'Usage limits are only available for Claude subscription accounts.',
+        {
+          apiKeyBilling: true,
+          failureKind: 'usage-unavailable',
+          attemptedSources: []
+        }
+      )
     }
   }
   const readLogin = () => (custom ? folderLogin(configDir) : router.systemDefaultLoginAsync())
@@ -123,31 +141,10 @@ export const readClaudeAccountUsage: SessionAccountUsageReader = async ({
       known = null
     }
   }
-  if (settings.claudeOAuthUsageEnabled === false) {
-    return { status: 'ok', account, rateLimits: known ?? claudeOAuthUsageDisabledResult() }
+  void signal
+  return {
+    status: 'ok',
+    account,
+    rateLimits: known ?? makeClaudeUsageResult('unavailable', null)
   }
-  const limits = await fetchActiveClaudeRateLimits({
-    authPreparation,
-    includeResetGrants: false,
-    explicit: true,
-    networkProxySettings: settings,
-    signal
-  })
-  if (authPreparation.provenance === 'system' || custom) {
-    const current = await readLogin()
-    if (current?.email !== login?.email || current?.organizationUuid !== login?.organizationUuid) {
-      return { status: 'failed' }
-    }
-  }
-  const failure = limits.usageMetadata?.failureKind
-  if (
-    (account.kind === 'system' || account.kind === 'shared') &&
-    !account.email &&
-    failure === 'missing-credentials'
-  ) {
-    account = { kind: 'unknown', reason: 'signedOut' }
-  }
-  const fallback =
-    failure === 'rate-limited' || failure === 'stale-token' || failure === 'missing-scope'
-  return { status: 'ok', account, rateLimits: fallback && known ? known : limits }
 }

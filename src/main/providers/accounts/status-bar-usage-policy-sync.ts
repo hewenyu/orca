@@ -1,5 +1,5 @@
 import type { Store } from '../../persistence/loading-store/store'
-import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
+import type { RateLimitService } from './disabled-rate-limit-service'
 import { resolveProviderUsagePolicy } from './provider-usage-policy'
 
 export type ProviderAccountStatusBarVisibilitySource = {

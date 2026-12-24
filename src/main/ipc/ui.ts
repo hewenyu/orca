@@ -22,7 +22,7 @@ import { scheduleRebuildAppMenu } from '../menu/app-menu-rebuild-scheduler'
 import type { Store } from '../persistence/loading-store/store'
 import type { PersistedUIState } from '../../shared/orca-profiles/persisted-ui-state-types'
 import { isFeatureInteractionId } from '../../shared/feature-education/interactions/feature-interactions'
-import { isWslMoveWindowWriteHeld } from '../persistence/moving-wsl-projects/quiescence/wsl-move-window-write-hold'
+import { isWslMoveWindowWriteHeld } from '../wsl/macos-wsl-move-stubs'
 import {
   isFullTrustRendererSender,
   type FullTrustRendererSender

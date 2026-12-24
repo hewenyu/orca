@@ -9,11 +9,11 @@ import { AGY_HOST_SELECTION } from '../../../../../antigravity/agy-account-selec
 import { agySignsInWithPersonalGoogle } from '../../../../../antigravity/antigravity-host-acp'
 import { hostShellEnvironment } from '../../../../agent-session/environment/structured-agent-shell-environment'
 import { probeAntigravityUsageVault } from '../../../../../antigravity/native-account-vault-probe'
-import { antigravityCommandName } from '../../../../../rate-limits/providers/antigravity/antigravity-usage-command'
+import { antigravityCommandName } from '../../../../../antigravity/profiles/antigravity-version-constants'
 import {
   buildAntigravityHostProbeEnv,
   resolveAntigravityHostProgram
-} from '../../../../../rate-limits/providers/antigravity/antigravity-usage-host-program'
+} from '../../../../../antigravity/profiles/antigravity-version-constants'
 import {
   getAntigravityAccountService,
   getAntigravityAccountVaultPath

@@ -1,7 +1,7 @@
 import {
   getRegisteredSshState,
   listRegisteredSshTargets
-} from '../../../../ssh/targets/ssh-target-registry'
+} from '../../../../ipc/runtime-environments/disabled-ssh-stub'
 import { getPublicSshState } from '../../../hosts/platform-probe/public-ssh-state'
 import { defineMethod, defineStreamingMethod } from '../../core'
 import {

@@ -18,7 +18,7 @@ import {
 import { SshHostNotServedError } from '../../../providers/ssh-host-not-served-error'
 import { resolveLocalDroppedPathsForAgent } from './dropped-path-resolution'
 import type { SshMutationExpectation } from '../../../../shared/remote-runtime/ssh/ssh-types'
-import { assertSshMutationExpectation } from '../../../ssh/connection/authority/ssh-connection-generation'
+import { assertSshMutationExpectation } from '../../runtime-environments/disabled-ssh-stub'
 import { renameLocalPathSerializedByDestination } from '../../../filesystem/destination-serialized-local-rename'
 import {
   createLocalDir,

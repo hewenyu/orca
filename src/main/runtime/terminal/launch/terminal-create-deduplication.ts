@@ -15,7 +15,7 @@ import {
   type ResolvedWorktree,
   inferWorktreeIdFromPtyId
 } from '../../workspaces/catalog/runtime-worktree-path-identity'
-import { getRegisteredSshState } from '../../../ssh/targets/ssh-target-registry'
+import { getRegisteredSshState } from '../../../ipc/runtime-environments/disabled-ssh-stub'
 import {
   getConnectionExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,

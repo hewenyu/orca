@@ -1,4 +1,4 @@
-import { resolvesIntoWslShareAsync } from '../../../wsl/filesystem/wsl-share-path-resolution'
+import { resolvesIntoWslShareAsync } from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
 import { resolvePromotionWriteTargetAsync } from './config-settings-promotion-write-target'
 import { retireCodexNativeSourceMark } from './config-settings-baseline'
 

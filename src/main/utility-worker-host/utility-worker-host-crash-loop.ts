@@ -1,5 +1,5 @@
 import { recordDurableCrashBreadcrumb } from '../crash-reporting/breadcrumbs/durable-crash-breadcrumb'
-import { ManagedOrcadEventWindow } from '../managed-server/lifecycle/orcad-managed-event-window'
+import { ManagedOrcadEventWindow } from '../backend-desktop/managed-event-window'
 import { UtilityWorkerHostPausedError } from './utility-worker-host-protocol'
 
 /** After repeated crashes a capped host refuses work until a user retries; never moves it in-process. */

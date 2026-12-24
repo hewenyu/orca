@@ -12,7 +12,7 @@ import {
 import { applyTerminalGitCredentialPromptGuard } from '../../../../shared/shell/launch/terminal-git-credential-guard'
 import { agentHookServer } from '../../../agent-hooks/server/agent-hook-server'
 import { getLoadedWslHookRelayManager } from '../../../agent-hooks/wsl-relay/lazy-wsl-hook-relay'
-import { wslInteropHealthMonitor } from '../../../wsl/execution/wsl-interop-health'
+import { wslInteropHealthMonitor } from '../../../wsl/execution/wsl-runner'
 import {
   prependOrcaCliDirToChildPath,
   recordWindowsPtyCliPathPrefix

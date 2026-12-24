@@ -2,7 +2,7 @@ import { recordRelayedSpan } from '../../observability/tracer'
 import type { SessionSearchScanRoots } from '../../ai-vault-search/discovery/session-search-scan-roots'
 import type { ChildProcess } from 'node:child_process'
 import { createAiVaultScanCancelledError } from '../scan-lifecycle/ai-vault-scan-cancellation'
-import { WSL_CHANNEL_CLOSE_GRACE_MS } from '../../wsl/execution/wsl-command-channel'
+import { WSL_CHANNEL_CLOSE_GRACE_MS } from '../../wsl/execution/wsl-runner'
 import type { AiVaultServiceScanListener } from './session-scanner-service-request-deadline'
 import { trackAiVaultServiceStderr } from './session-scanner-service-exit'
 import {

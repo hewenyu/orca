@@ -1,7 +1,7 @@
 import { spawnProcess } from '@orca/process-host'
 import { windowsSystem32Binary } from '@orca/process-host/windows-system-binary'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
-import { resolveWslInteropSpawnCwd } from '../../../wsl/execution/wsl-interop-spawn-directory'
+import { resolveWslInteropSpawnCwd } from '../../../wsl/execution/wsl-runner'
 
 /** Start the in-distro poll script; process-host applies the internal distro allowlist. */
 export function spawnWslWatcherProcess(

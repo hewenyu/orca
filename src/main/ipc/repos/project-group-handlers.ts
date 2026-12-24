@@ -31,7 +31,7 @@ import {
 import {
   assertWslMoveProjectWritable,
   assertWslMoveRepoWritable
-} from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+} from '../../wsl/macos-wsl-move-stubs'
 import type { activeNestedRepoScans, runNestedRepoScanForIpc } from './nested-repo-scan-ipc'
 import { runtimeVisibleProjectGroups } from '../../runtime/workspaces/catalog/runtime-visible-catalog'
 import {

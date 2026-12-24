@@ -14,7 +14,7 @@ import {
 } from '../../../shared/shell/launch/environment-overlay'
 import { applyWorkspaceTrustOnThisHost, launchedAgentHome } from './execution-host-workspace-trust'
 import { getLocalCodexTrustConfigFiles } from '../../codex/configuration/homes/codex-home-paths'
-import { getCachedWslHome } from '../../wsl/discovery/wsl-home-cache'
+import { getCachedWslHome } from '../../wsl/discovery/distro-catalog'
 
 export type AgentTrustLaunchContext = {
   /** The final spawn env, either an overlay on `process.env` or complete when `envIsComplete` is true. */

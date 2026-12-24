@@ -7,8 +7,16 @@ import {
   type RetiredNameRegistry
 } from '../../../../shared/worktree/naming/retired-name-registry'
 import type { Repo } from '../../../../shared/repository/repo-types'
+import type { SshTarget } from '../../../../shared/remote-runtime/ssh/ssh-types'
 import { worktreePathComparisonKey } from '../../catalog/worktree-path-comparison-key'
-import { sshEndpointKey, type SshIdentityFields } from '../../../ssh/targets/ssh-target-identity'
+
+export type SshIdentityFields = Pick<SshTarget, 'configHost' | 'host' | 'port' | 'username'>
+
+function sshEndpointKey(fields: SshIdentityFields): string {
+  const host = fields.host?.trim().toLowerCase() ?? ''
+  const user = fields.username?.trim().toLowerCase() ?? ''
+  return `${host}|${fields.port}|${user}`
+}
 
 /** Repo-id storage survives settings changes; this path-derived copy survives project remove/re-add. */
 

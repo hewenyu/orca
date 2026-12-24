@@ -18,7 +18,7 @@ import {
   readCodexJwtExpiryMs
 } from '../../codex-accounts/credentials/codex-auth-identity'
 import { hasStoredCodexSubscription } from '../../codex-accounts/credentials/managed-codex-auth-readiness'
-import { readClaudeOAuthCredentials } from '../../rate-limits/providers/claude/claude-oauth-credentials'
+import { readClaudeOAuthCredentials } from '../../claude/structured/mcp-skills/claude-oauth-credentials'
 import { canonicalPath } from './account-recovery-history'
 
 const LOGIN_EVIDENCE_TTL_MS = 30_000

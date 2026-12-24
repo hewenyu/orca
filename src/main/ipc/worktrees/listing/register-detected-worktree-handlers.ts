@@ -13,7 +13,7 @@ import {
   registerSshProviderRequestAbort,
   getSshProviderAuthority,
   isCurrentSshProviderAuthority
-} from '../../../ssh/connection/authority/ssh-provider-authority'
+} from '../../runtime-environments/disabled-ssh-stub'
 import type { DetectedWorktreeRequestArgs } from '../ipc-context-schemas'
 import {
   hasValidDirectSshAuthority,

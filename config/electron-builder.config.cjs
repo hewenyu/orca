@@ -448,7 +448,6 @@ module.exports = {
     'out/main/daemon-entry.js',
     'out/main/daemon-relay-entry.js',
     'out/main/session-scanner-service-entry.js',
-    'out/main/wsl-transcript-fs-process-entry.js',
     'out/main/foreign-sqlite-reader-entry.js',
     'out/main/agent-identity-worker-entry.js',
     'out/main/orchestration-reader-entry.js',
@@ -460,7 +459,6 @@ module.exports = {
     'out/main/orcad/orcad-local-serve-selection-entry.js',
     'out/main/orcad/instance-lock/orcad-stale-lock-reclaim.js',
     'out/main/orcad/profile-state/orcad-host-identity-reset.js',
-    'out/main/managed-server/orcad-serve-update-runtime.js',
     // Unpack plain-Node/CLI/daemon shared chunks and non-JS ?asset&asarUnpack assets; desktop main JS chunks stay inside app.asar.
     'out/main/chunks/node-*.js',
     'out/main/chunks/!(*.js)',

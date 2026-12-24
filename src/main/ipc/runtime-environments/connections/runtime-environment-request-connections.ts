@@ -32,8 +32,8 @@ import {
   getRuntimeEnvironmentTransportGeneration
 } from './runtime-environment-transport-generation'
 import { noteRuntimeEnvironmentSharedControlContact } from '../status/runtime-environment-contact-loss'
-import { declareWslHostClient } from '../../../wsl/host-lifecycle/wsl-host-client-declaration'
-import { onWslHostIdleStopCleared } from '../../../wsl/host-lifecycle/wsl-host-idle-stop'
+import { declareWslHostClient } from '../../../wsl/host-lifecycle/wsl-host-gate'
+import { onWslHostIdleStopCleared } from '../../../wsl/host-lifecycle/wsl-host-gate'
 import { declarePairedDesktopAccount } from './paired-desktop-account-declaration'
 import * as relayLink from './runtime-environment-relay-link'
 import { noteOneLinkHostCapabilities } from './runtime-environment-one-link'

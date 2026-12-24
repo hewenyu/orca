@@ -17,8 +17,8 @@ import { resumeEphemeralVmRuntime } from './runtime-service'
 import { connectRuntimeOwnedSshTarget, refreshRuntimeOwnedSshTarget } from './runtime-ssh'
 import { noteRecipeVmWakePairing } from './recipe-vm-wake-pairings'
 import { applyResumedRuntimePairing } from './runtime-resume-pairing'
-import { getRuntimeOwnedSshTargetId } from '../ssh/targets/ssh-target-runtime-ownership'
-import { sshUserDisconnectCount } from '../ssh/connection/ssh-user-disconnect'
+import { getRuntimeOwnedSshTargetId } from '../ipc/runtime-environments/disabled-ssh-stub'
+import { sshUserDisconnectCount } from '../ipc/runtime-environments/disabled-ssh-stub'
 import type { VmWakeRequest } from '../runtime/workspaces/sleep/workspace-sleep-platform'
 import { getRuntimeRecipeContext } from '../ipc/ephemeral-vm/ephemeral-vm-recipe-context'
 import { invalidateRuntimeEnvironmentTransport } from '../ipc/runtime-environments/runtime-environments'
@@ -32,7 +32,7 @@ import {
   isRuntimeEnvironmentContactLost
 } from '../ipc/runtime-environments/status/runtime-environment-contact-loss'
 import { isRuntimeEnvironmentManuallyDisconnected } from '../ipc/runtime-environments/connectivity/runtime-environment-manual-disconnect'
-import { getRegisteredSshState } from '../ssh/targets/ssh-target-registry'
+import { getRegisteredSshState } from '../ipc/runtime-environments/disabled-ssh-stub'
 import { isRecipeVmLostContact } from './recipe-vm-lost-contact'
 
 /** Wakes a workspace's suspended (or lost) recipe VM on this host; callers go through WorkspaceSleepCoordinator.wakeVm. */

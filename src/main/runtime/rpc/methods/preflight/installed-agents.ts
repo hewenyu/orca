@@ -4,7 +4,7 @@ import { AGENT_MODEL_CATALOG_REQUEST_TIMEOUT_MS } from '../../../../../shared/ag
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { parseRoutableExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { PreflightAgentDetection } from '../../../../../shared/rpc-contract/preflight/preflight-params'
-import { getSshHostServerStatus } from '../../../../ssh/host-server/ssh-host-server-status'
+import { getSshHostServerStatus } from '../../../../ipc/runtime-environments/disabled-ssh-stub'
 import { SshHostNotServedError } from '../../../../providers/ssh-host-not-served-error'
 import {
   assertAgentDetectionHostRunning,

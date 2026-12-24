@@ -1,5 +1,5 @@
 import { isWslUncPath } from '../../../shared/file-access/wsl-paths'
-import { filterPathsToRunningWslDistrosAsync } from '../../wsl/filesystem/wsl-running-path-filter'
+import { filterPathsToRunningWslDistrosAsync } from '../../wsl/filesystem/wsl-stop-tripwire-scope'
 import {
   createTranscriptNativeWatcher,
   type TranscriptNativeWatcher

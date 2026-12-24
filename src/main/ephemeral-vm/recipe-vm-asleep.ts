@@ -16,7 +16,7 @@ import {
   getRecipeVmWaker,
   onRecipeVmWakeStateChanged
 } from '../runtime/workspaces/sleep/recipe-vm-waker-registry'
-import { getRuntimeOwnedSshTargetId } from '../ssh/targets/ssh-target-runtime-ownership'
+import { getRuntimeOwnedSshTargetId } from '../ipc/runtime-environments/disabled-ssh-stub'
 
 /**
  * The one answer to "may Orca dial this VM in the background?" (#36363). A VM is asleep while its

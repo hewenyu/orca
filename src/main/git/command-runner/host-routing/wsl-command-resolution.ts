@@ -24,8 +24,8 @@ import {
   type WslProcessGroupTermination
 } from '../process-capture/wsl-process-group-termination'
 import { translateUncArgForWsl } from './wsl-path-translation'
-import { wslGuestShellPaths } from '../../../wsl/filesystem/wsl-guest-drive-path'
-import { resolveWslInteropSpawnCwd } from '../../../wsl/execution/wsl-interop-spawn-directory'
+import { wslGuestShellPaths } from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
+import { resolveWslInteropSpawnCwd } from '../../../wsl/execution/wsl-runner'
 import { noteWslDistroLaunched } from '../../../wsl/discovery/wsl-background-distro-gate'
 import { OFFLINE_GIT_ENV, PATHSPEC_MODE_RESET_GIT_ENV } from '../git-environment/git-process-env'
 import { wslGitObjectStorePrefix } from './wsl-command-env-prefix'

@@ -1,8 +1,8 @@
-import { wslMappedDriveLetterForCheck } from '../../../wsl/filesystem/wsl-mapped-drive-last-known-read'
+import { wslMappedDriveLetterForCheck } from '../../../wsl/filesystem/wsl-mapped-drive-last-known'
 import {
   classifyDriveLetters,
   driveLetterClassifiedAt
-} from '../../../wsl/filesystem/drive-letter-kinds'
+} from '../../../wsl/filesystem/wsl-mapped-drive-last-known'
 
 // isSafeCleanupPath trusts a mapped-drive answer for 5 minutes; refresh anything older than 1.
 const FRESH_MS = 60_000

@@ -2,10 +2,9 @@ import { constants, closeSync, fstatSync, openSync, readFileSync, readSync } fro
 import { createConnection } from 'node:net'
 import process from 'node:process'
 import { ORCAD_STOP_REQUESTS_CAPABILITY } from '../../../../src/shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
-import {
-  ORCAD_STDIO_BRIDGE_READY,
-  ORCAD_STDIO_BRIDGE_REFUSED
-} from '../../../../src/main/managed-server/lifecycle/orcad-stdio-bridge-script'
+
+const ORCAD_STDIO_BRIDGE_READY = 'ORCAD_STDIO_BRIDGE_READY'
+const ORCAD_STDIO_BRIDGE_REFUSED = 'ORCAD_STDIO_BRIDGE_REFUSED'
 
 const OWNER_RECORD_MAX_BYTES = 64 * 1024
 const READINESS_MAX_BYTES = 256 * 1024

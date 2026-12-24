@@ -2,7 +2,7 @@ import {
   noteWslDistroWoken,
   noteWslDistrosRunning
 } from '../../../wsl/discovery/wsl-background-distro-gate'
-import { noteWslDefaultDistroWoken } from '../../../wsl/discovery/wsl-default-distro-woken'
+import { noteWslDefaultDistroWoken } from '../../../wsl/discovery/distro-catalog'
 import { wslLocalPtyPresence } from '../../../agent-hooks/wsl-relay/wsl-local-pty-presence'
 import { isWslTerminalSpawn } from '../host-env/wsl-terminal-spawn'
 

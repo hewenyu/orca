@@ -17,7 +17,7 @@ import {
   isWindowsOnlyAgentCommand,
   windowsOnlyCliMessage
 } from '../../codex-cli/windows-only-agent-cli'
-import { resolveWslExecutablePath } from '../../wsl/execution/wsl-executable-path'
+import { resolveWslExecutablePath } from '../../wsl/execution/wsl-runner'
 import { terminateClaudeProcess } from './claude-login-process-termination'
 import { stripInheritedAgentSessionEnv } from '../../../shared/agent-launch/startup/parent-agent-session-env'
 import {

@@ -20,7 +20,7 @@ import type { SshTarget } from '../../../shared/remote-runtime/ssh/ssh-types'
 import {
   isManagedOrcadSshTarget,
   isRuntimeOwnedSshTarget
-} from '../../ssh/targets/ssh-target-runtime-ownership'
+} from '../../ipc/runtime-environments/disabled-ssh-stub'
 
 /** Include hidden registrations so the guard can reject them before comparing generations. */
 export type DesktopSshTargetRegistry = {

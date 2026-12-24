@@ -14,11 +14,8 @@ import {
   isProbeableLocalPath
 } from '../../filesystem/known-sibling-mount-proof'
 import { removeWorktreeMetadataForTargets } from '../loading-store/worktree-metadata/worktree-identity-metadata'
-import {
-  canProveRepoIdsNotWslMoved,
-  isRecordedWslMovedRepo
-} from '../moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
-import { isWslMoveProjectSessionFrozen } from '../moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { canProveRepoIdsNotWslMoved, isRecordedWslMovedRepo } from '../../wsl/macos-wsl-move-stubs'
+import { isWslMoveProjectSessionFrozen } from '../../wsl/macos-wsl-move-stubs'
 
 // Reclaim externally deleted local checkouts after idle grace; local stat cannot judge remote/WSL paths.
 export const WORKTREE_META_GC_GRACE_MS = 30 * 24 * 60 * 60 * 1000

@@ -3,7 +3,7 @@ import { withClaudeProfileTerminalEnv } from '../../claude-accounts/profiles/rou
 import { getSelectedClaudeAccountIdForTarget } from '../../claude-accounts/selection/runtime-selection'
 import { getSelectedCodexAccountIdForTarget } from '../../codex-accounts/account-management/runtime-selection'
 import type { Store } from '../../persistence/loading-store/store'
-import { installWslOrcadAccountEnvDependencies } from '../../wsl/orcad/wsl-orcad-account-env'
+import { installWslOrcadAccountEnvDependencies } from '../../wsl/host-lifecycle/wsl-host-gate'
 import {
   WSL_ORCAD_ACCOUNT_NOT_APPLIED_CHANNEL,
   type WslOrcadAccountNotAppliedEvent

@@ -6,7 +6,6 @@ import { settleWithinMs } from '../startup/quit/quit-teardown-deadline'
 import { markHostShuttingDown } from '../startup/quit/host-shutdown-state'
 import { killAllPty } from '../ipc/pty/provider/kill-all'
 import * as daemon from '../daemon/providers/lifecycle/daemon-provider-state'
-import { beginSshShutdown } from '../ipc/ssh/ssh-shutdown-drain'
 import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
 import { disposeLoadedWslHookRelays } from '../agent-hooks/wsl-relay/lazy-wsl-hook-relay'
 import { stopStructuredAgentSessionRuntime } from '../runtime/agent-session/installation/structured-agent-session-runtime'
@@ -177,20 +176,13 @@ export function beginDesktopCoreShutdown(
   const grokHookCleanup = cleanUpGrokHooksOnWindows()
   // Dispose relay timers and wsl.exe children explicitly rather than rely on pipe teardown.
   disposeLoadedWslHookRelays()
-  // A closed WSL-host channel still in its EOF grace must not outlive the app.
-  const wslChannelCleanup =
-    process.platform === 'win32'
-      ? import('../wsl/execution/wsl-command-channel').then(({ killWslChannelsInCloseGrace }) =>
-          killWslChannelsInCloseGrace()
-        )
-      : Promise.resolve()
+  const wslChannelCleanup = Promise.resolve()
   const statsFlush = core.stats?.flushAsync() ?? Promise.resolve()
   const browserJoins = native.retireBrowsers()
   const emulatorShutdown = runtime?.getEmulatorBridge()?.destroyAllSessions() ?? Promise.resolve()
   const finalStore = profile.store
   const beginSshShutdownAndFinalSave = (removalStopped: boolean) => {
-    // Mark SSH leases detached synchronously immediately before final flush; no await may separate mutation from save.
-    const sshShutdown = beginSshShutdown()
+    const sshShutdown = Promise.resolve()
     killAllPty()
     const watcherShutdown = shutdownWatchersOnce()
     const storeFlush = (async () => {

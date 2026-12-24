@@ -11,7 +11,7 @@ import type {
   CodexRateLimitAccountsState
 } from '../../../shared/agent-accounts/managed-account-types'
 import type { Store } from '../../persistence/loading-store/store'
-import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
+import type { RateLimitService } from '../../providers/accounts/disabled-rate-limit-service'
 import type { CodexRuntimeHomeService } from '../runtime-home-service'
 import type { CodexAuthIdentity as ResolvedCodexIdentity } from '../credentials/codex-auth-identity'
 import type {

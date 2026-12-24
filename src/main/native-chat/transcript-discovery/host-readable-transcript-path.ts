@@ -15,12 +15,12 @@ import { resolveWslGuestRealDirAsync } from '../../wsl/filesystem/unc-path-acces
 import {
   listRunningWslHomeDirsUnlessStopped,
   wslHomeUnlessStopped
-} from '../../wsl/discovery/wsl-home-unless-stopped'
+} from '../../wsl/discovery/distro-catalog'
 import { admitWslTranscriptPath } from '../transcript-filesystem/wsl-transcript-running-admission'
 import {
   filterPathsToRunningWslDistrosAsync,
   filterPathsToWslDistros
-} from '../../wsl/filesystem/wsl-running-path-filter'
+} from '../../wsl/filesystem/wsl-stop-tripwire-scope'
 import { wslGatedAccess } from '../transcript-filesystem/wsl-transcript-fs-access'
 import {
   WslTranscriptFsError,

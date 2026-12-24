@@ -8,8 +8,7 @@ import {
   normalizeManagedAccountDisplayName,
   withManagedAccountDisplayName
 } from '../../../shared/agent-accounts/managed-account-display-names'
-import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
-import { clearUnsharedClaudeHomeHolds } from '../../rate-limits/providers/claude/claude-usage-holds'
+import type { RateLimitService } from '../../providers/accounts/disabled-rate-limit-service'
 import { claudeStateFile, readClaudeFolderLogin } from '../sign-in/claude-account-folder'
 import { invalidateClaudeLoginRenewalChecks } from '../runtime-auth/claude-login-renewal-due'
 import { savedWslClaudeAccountHome } from '../profiles/wsl/claude-profile-wsl-paths'
@@ -187,15 +186,6 @@ export class ClaudeAccountSelection {
       ...(names ? { managedAccountDisplayNames: names } : {})
     })
     this.rateLimits.evictInactiveClaudeCache(accountId)
-    const { router } = this.runtimeAuth
-    const toH = (a: ClaudeManagedAccount) => ({
-      configDir:
-        a.managedAuthRuntime === 'wsl' ? savedWslClaudeAccountHome(a) : router.accountHome(a.id),
-      runtime: a.managedAuthRuntime,
-      wslDistro: a.wslDistro
-    })
-    const sys = target.runtime === 'wsl' ? [] : [router.systemDefaultHome(), router.userConfigDir()]
-    clearUnsharedClaudeHomeHolds(account, accounts, toH, sys)
     await this.runtimeAuth.syncForCurrentSelection(target)
     this.refreshUsage(wasSelected ? accountId : undefined, target)
     this.rateLimits.deleteAccountReadings?.('claude', accountId)

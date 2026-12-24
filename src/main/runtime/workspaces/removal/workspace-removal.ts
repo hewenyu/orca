@@ -20,7 +20,7 @@ import { withWorktreeSpan } from '../../../observability/instrumentation'
 import {
   assertWslMoveWorkspaceWritable,
   isWslMoveSourceHost
-} from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+} from '../../../wsl/macos-wsl-move-stubs'
 import { worktreeHostIdentity } from '../../../persistence/worktree-meta-host-identity'
 import type { ResolveWorktreeRemovalTargetOptions } from './runtime-worktree-removal-target'
 

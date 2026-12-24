@@ -15,9 +15,8 @@ import type {
   AntigravityAccountStore,
   AntigravityAccountVault
 } from '../../antigravity/native-account-store'
-import type { projectAntigravityUsageLimits } from '../../rate-limits/providers/antigravity/antigravity-usage-response'
-import { createAntigravityAccountUsageRecorderForService } from '../../rate-limits/providers/antigravity/antigravity-account-usage'
-import { RateLimitService } from '../../rate-limits/service/rate-limit-service'
+import type { ProviderRateLimits } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
+import { RateLimitService } from './disabled-rate-limit-service'
 import { agentSessionRecordFixture } from '../../native-chat/testing/agent-session-record-test-fixture'
 import { HOST_TEST_NOW as NOW } from '../../native-chat/agent-session-wire/host/testing/structured-agent-session-host-test-data.test-fixture'
 import {
@@ -41,11 +40,7 @@ export function stopAgyHarnessRateLimits(): void {
   }
 }
 
-export function storedAccount(
-  id: string,
-  credentials: string,
-  usage?: ReturnType<typeof projectAntigravityUsageLimits>
-) {
+export function storedAccount(id: string, credentials: string, usage?: ProviderRateLimits) {
   return {
     id,
     email: `${id}@example.invalid`,
@@ -139,9 +134,6 @@ export async function createAgyHarness(
   const rateLimits = options.withRateLimits ? new RateLimitService() : null
   if (rateLimits) {
     harnessRateLimits.push(rateLimits)
-    rateLimits.setAntigravityAccountUsageRecorder(
-      createAntigravityAccountUsageRecorderForService(service)
-    )
     await rateLimits.syncAntigravityAccountsSnapshot()
   }
   const makeCut = async (

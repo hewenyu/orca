@@ -25,7 +25,7 @@ import type { PRRefreshQueue, PRRefreshQueueEntry } from './pr-refresh-queue'
 import type { PRWatchJobRunner } from './pr-refresh-watch-jobs'
 import type { PRRefreshRetryState } from './pr-refresh-retry-state'
 import type { PRRefreshVisibility } from './pr-refresh-visibility'
-import { outsideWslUserAct } from '../../../wsl/discovery/wsl-user-act-scope'
+import { outsideWslUserAct } from '../../../wsl/discovery/wsl-background-distro-gate'
 
 export class PRRefreshQueueScheduler {
   private timer: ReturnType<typeof setTimeout> | null = null

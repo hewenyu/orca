@@ -8,7 +8,7 @@ import {
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { GitWorktreeInfo } from '../../../../shared/worktree/types'
 import { translateWslOutputPath } from '../../../git/command-runner/host-routing/wsl-path-translation'
-import { settleWslAutomountRoot } from '../../../wsl/filesystem/wsl-automount-root'
+import { settleWslAutomountRoot } from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
 import * as Owners from '../../../workspaces/removal/worktree-removal-repo-owner'
 import { partialRuntimeStore } from '../../construction/test-context/runtime-store-partial-fixture'
 import { OrcaRuntimeService } from '../../orca-runtime'

@@ -4,8 +4,6 @@ import { ensureActiveOrcaProfile } from '../../orca-profiles/profile-index-store
 import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 import { initializeTeamCapabilities } from '../../orca-profiles/cloud-auth/initialize-team-capabilities'
 import { initOrcaProfilePaths } from '../../orca-profiles/profile-storage-paths'
-import { initSshHostKeyStoreFile } from '../../ssh/host-keys/ssh-host-key-store'
-import { initOrcadHeldFenceTokenFile } from '../../managed-server/activation/orcad-held-fence-tokens'
 import { emitOrcadProfileStateAuthoritySelected } from './orcad-profile-state-telemetry'
 import { isWslHostOrcadProcess } from '../../wsl/filesystem/wsl-guest-windows-drive-path'
 import { recordOrcadServedProfile } from '../orcad-served-profile'
@@ -59,18 +57,8 @@ export async function createOrcadProfileStateStartup(
     await initializeTeamCapabilities(userDataPath, profile.profile)
   }
   await wsl?.beforeDriveAnswers(profile.profile.id)
-  // As main does: install the access gate's mapped-drive checks, then seed saved drive answers,
-  // before the store loads, so a backend or orcad core gates a WSL-mapped project like main.
-  const { loadWslMappedDriveStartup } =
-    await import('../../wsl/filesystem/wsl-mapped-drive-startup')
-  const classifyProjectDrives = await loadWslMappedDriveStartup(userDataPath)
   if (wsl) {
     await wsl.beforeStore()
-  } else {
-    // File reads only: without them the store's load sweeps can't prove a repo id unmoved and skip.
-    const { loadWslMoveFenceAndMovedChats } =
-      await import('../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-startup')
-    await loadWslMoveFenceAndMovedChats(userDataPath)
   }
   // Real persistence avoids falsely empty RPCs; headless authority keeps automations owned by this host.
   const result = await createProfileStateStoreForStartup({
@@ -90,11 +78,7 @@ export async function createOrcadProfileStateStartup(
     migrated: result.migrated
   }
   try {
-    // Before any scan, sweep or restore reads a project's drive: only a known WSL letter is gated.
-    await classifyProjectDrives(result.store)
     await wsl?.afterDrives(result.store)
-    initSshHostKeyStoreFile(profile.dataFile)
-    initOrcadHeldFenceTokenFile(profile.dataFile)
     emitOrcadProfileStateAuthoritySelected(authority)
     recordOrcadServedProfile(profile.profile.id)
     // Restart recovery reads an existing orchestration database synchronously during construction.

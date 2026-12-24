@@ -3,9 +3,9 @@ import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import { lstat, writeFile } from 'node:fs/promises'
 import { rm } from '../../../filesystem/asar-transparent-fs'
 import type { SshMutationExpectation } from '../../../../shared/remote-runtime/ssh/ssh-types'
-import { assertSshMutationExpectation } from '../../../ssh/connection/authority/ssh-connection-generation'
+import { assertSshMutationExpectation } from '../../runtime-environments/disabled-ssh-stub'
 import { SshHostNotServedError } from '../../../providers/ssh-host-not-served-error'
-import { tryDeleteWslUncPath } from '../../../wsl/filesystem/wsl-unc-delete'
+import { tryDeleteWslUncPath } from '../../../wsl/filesystem/wsl-stop-tripwire-scope'
 import type { LocalFileAccess } from '../../../../shared/file-access/local-file-access'
 import {
   resolveDesktopAuthorizedPath,

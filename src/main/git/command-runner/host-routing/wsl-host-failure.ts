@@ -1,7 +1,4 @@
-import {
-  isWslHostFailureExitCode,
-  readWslHostDiagnostic
-} from '../../../wsl/execution/wsl-process-failure'
+import { isWslHostFailureExitCode, readWslHostDiagnostic } from '../../../wsl/execution/wsl-runner'
 import type { ResolvedCommand } from './wsl-command-resolution'
 
 function outputText(value: unknown): string {

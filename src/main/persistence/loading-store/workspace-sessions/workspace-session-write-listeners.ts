@@ -2,7 +2,7 @@ import type { WorkspaceSessionPartitionId } from '../../../../shared/workspace-s
 import type { StoreRuntimeState } from '../store-runtime-state'
 import { refileHeldLayouts } from './held-layouts'
 import { WORKSPACE_SESSION_DOMAINS } from '../../workspace-session-domains'
-import { hasWslMoveFrozenSessions } from '../../moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { hasWslMoveFrozenSessions } from '../../../wsl/macos-wsl-move-stubs'
 import type { MembershipRewrites } from '../../../runtime/terminal/surface/workspace-session-membership-rewrites'
 import { rowShareRef } from '../../../../shared/workspace-layout/persistence/workspace-layout-load-slice'
 

@@ -1,10 +1,5 @@
-import { app } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
-import {
-  registerRuntimeEnvironmentHandlers,
-  invalidateRuntimeEnvironmentTransport
-} from '../runtime-environments/runtime-environments'
-import { canCreateWslHostService } from '../wsl/wsl-host-service-availability'
+import { registerRuntimeEnvironmentHandlers } from '../runtime-environments/runtime-environments'
 
 export async function registerRuntimeHostHandlers(
   store: Store,
@@ -12,25 +7,10 @@ export async function registerRuntimeHostHandlers(
   hostInitialization?: Promise<void>,
   shouldSkipRemoteLayoutFrame?: (environmentId: string) => boolean
 ): Promise<void> {
-  const tasks: Promise<void>[] = [
-    registerRuntimeEnvironmentHandlers(
-      store,
-      readDesktopConnectorAccount,
-      hostInitialization,
-      shouldSkipRemoteLayoutFrame
-    )
-  ]
-  if (process.platform === 'win32' || canCreateWslHostService()) {
-    tasks.push(
-      import('../wsl/wsl-host-handlers').then(({ registerWslHostHandlers }) =>
-        registerWslHostHandlers({
-          store,
-          hostInitialization,
-          getUserDataPath: () => app.getPath('userData'),
-          invalidateTransport: invalidateRuntimeEnvironmentTransport
-        })
-      )
-    )
-  }
-  await Promise.all(tasks)
+  await registerRuntimeEnvironmentHandlers(
+    store,
+    readDesktopConnectorAccount,
+    hostInitialization,
+    shouldSkipRemoteLayoutFrame
+  )
 }
