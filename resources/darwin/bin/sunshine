@@ -21,10 +21,10 @@ if [[ $SESSION_CLI == /* ]] && [ "${SUNSHINE_CLI_HANDOFF:-}" != "$SESSION_CLI" ]
 fi
 unset SUNSHINE_CLI_HANDOFF
 
-# Guard against inherited upstream Orca.app profile env when invoking `sunshine` from an Orca terminal.
+# Guard against inherited upstream Orca.app profile env unless SUNSHINE_USER_DATA_PATH is explicit.
 if [ -n "${SUNSHINE_USER_DATA_PATH:-}" ]; then
 	export ORCA_USER_DATA_PATH="$SUNSHINE_USER_DATA_PATH"
-elif [ -z "${SUNSHINE_CLI_COMMAND:-}" ]; then
+else
 	_orca_user_data="${ORCA_USER_DATA_PATH:-}"
 	_orca_user_data="${_orca_user_data%/}"
 	if [[ ${ORCA_CLI_COMMAND:-} == */Orca.app/* ]] ||

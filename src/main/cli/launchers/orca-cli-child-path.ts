@@ -72,6 +72,9 @@ export function prependOrcaCliDirToChildPath(
       platform === 'win32' ? `${DEV_COMMAND_NAME}.cmd` : DEV_COMMAND_NAME
     )
     env[cliCommandEnv] = launcher
+    if (opts.userDataPath) {
+      env.ORCA_USER_DATA_PATH = opts.userDataPath
+    }
     return launcher
   } else if (platform === 'linux') {
     // Managed children need bare `orca` to reach the CLI instead of GNOME's screen reader.
@@ -102,6 +105,9 @@ export function prependOrcaCliDirToChildPath(
     const launcher = getBundledLauncherPath(platform, opts.resourcesPath)
     if (launcher) {
       env[cliCommandEnv] = launcher
+    }
+    if (opts.userDataPath) {
+      env.ORCA_USER_DATA_PATH = opts.userDataPath
     }
     return launcher
   }

@@ -10989,7 +10989,7 @@
         },
         "DeveloperPermissionsPane": {
           "4c17304beb": "Refresh",
-          "6326a4c5cc": "Grant macOS privacy permissions as needed for commands, apps or automations.",
+          "6326a4c5cc": "Grant macOS privacy permissions as needed for protected folders, LAN mobile remote pairing, and local dev servers.",
           "6f011b9bf6": "Terminal tools inherit Sunshine's macOS privacy envelope.",
           "bfa3402305": "Could not request permission",
           "66e94d6cf3": "Permission request sent",

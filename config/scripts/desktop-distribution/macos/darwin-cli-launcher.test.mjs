@@ -84,6 +84,19 @@ describe.skipIf(process.platform !== 'darwin')(
       expect(fromOrcaTerminal.status).toBe(0)
       expect(fromOrcaTerminal.stdout.trim()).toBe('agents:<unset>')
 
+      const pinnedSelfWithUpstreamProfile = spawnSync('/bin/bash', [launcher, 'status'], {
+        env: {
+          HOME: home,
+          PATH: process.env.PATH,
+          ORCA_DISABLE_BUN_AOT_RUNTIME: '1',
+          SUNSHINE_CLI_COMMAND: launcher,
+          ORCA_USER_DATA_PATH: join(home, 'Library', 'Application Support', 'orca')
+        },
+        encoding: 'utf8'
+      })
+      expect(pinnedSelfWithUpstreamProfile.status).toBe(0)
+      expect(pinnedSelfWithUpstreamProfile.stdout.trim()).toBe('agents:<unset>')
+
       const withExplicitSunshineData = spawnSync('/bin/bash', [launcher, 'status'], {
         env: {
           HOME: home,

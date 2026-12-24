@@ -184,7 +184,10 @@ export function DeveloperPermissionsPane(): React.JSX.Element {
             )}
           </span>
         }
-        description="Grant macOS privacy permissions as needed for protected folders, LAN mobile remote pairing, and local dev servers."
+        description={t(
+          'auto.components.settings.DeveloperPermissionsPane.6326a4c5cc',
+          'Grant macOS privacy permissions as needed for protected folders, LAN mobile remote pairing, and local dev servers.'
+        )}
         action={
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => void refresh()}>
             <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
