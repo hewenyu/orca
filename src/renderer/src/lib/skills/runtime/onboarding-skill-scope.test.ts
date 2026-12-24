@@ -82,4 +82,29 @@ describe('resolveOnboardingSkillScope', () => {
       kind: 'local'
     })
   })
+
+  it('keeps Chat skill install available when the default agent is blank', () => {
+    expect(
+      resolveOnboardingSkillScope({
+        selectedAgent: undefined,
+        chat: true,
+        waitingForChatCatalog: false,
+        projectTarget: { kind: 'local' }
+      })
+    ).toEqual({
+      agent: undefined,
+      target: { kind: 'local' }
+    })
+  })
+
+  it('still waits for the Chat catalog before scoping a Chat install', () => {
+    expect(
+      resolveOnboardingSkillScope({
+        selectedAgent: 'claude',
+        chat: true,
+        waitingForChatCatalog: true,
+        projectTarget: { kind: 'local' }
+      }).target
+    ).toBeNull()
+  })
 })

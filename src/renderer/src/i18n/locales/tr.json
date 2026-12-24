@@ -25304,7 +25304,7 @@
         "continueInTerminalButtonSearchCli": "CLI",
         "backgroundCompactionToggleLabel": "Arka planda bağlam sıkıştırmayı aç veya kapat",
         "backgroundCompactionTitle": "Arka planda bağlam sıkıştırma",
-        "backgroundCompactionCopy": "Ajan Codex, Claude, Pi veya OpenCode 2.3.1 ve üzeri sürümlerde çalışırken bağlam özetleri hazırlanır. Sohbet, bağlam sıkıştırılmadan sona erse bile önceden hazırlanan özetler kullanıma dâhil edilir.",
+        "backgroundCompactionCopy": "Ajan Codex veya Claude üzerinde çalışırken bağlam özetleri hazırlanır. Sohbet, bağlam sıkıştırılmadan sona erse bile önceden hazırlanan özetler kullanıma dâhil edilir.",
         "backgroundCompactionSearchCompact": "sıkıştır",
         "backgroundCompactionSearchBackground": "arka plan",
         "backgroundCompactionSearchContext": "bağlam"
@@ -34894,7 +34894,7 @@
     "accessRequest": "{{name}} erişim istedi",
     "accessContext": "Erişim isteği · {{source}}",
     "caughtUp": "Her şey güncel",
-    "caughtUpDetail": "Sizi bekleyen ajanlar, sizin için görevi olan botlar ve tamamlanan işler burada görünür. Çalışan ajanlar çalışma alanı kartlarında kalır.",
+    "caughtUpDetail": "Sizi bekleyen ajanlar ve tamamlanan işler burada görünür. Çalışan ajanlar çalışma alanı kartlarında kalır.",
     "itemNeedsYou": "Sizi bekliyor",
     "itemNoLongerNeedsYou": "Artık sizi beklemiyor",
     "accessContextExpires": "Erişim isteği · {{source}} · {{left}} içinde sona erer",

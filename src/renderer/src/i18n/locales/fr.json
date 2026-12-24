@@ -25296,7 +25296,7 @@
         "continueInTerminalButtonSearchCli": "CLI",
         "backgroundCompactionToggleLabel": "Activer ou désactiver la compaction en arrière-plan",
         "backgroundCompactionTitle": "Compaction en arrière-plan",
-        "backgroundCompactionCopy": "Prépare des résumés du contexte pendant que l’agent travaille dans Codex, Claude, Pi et OpenCode 2.3.1 ou version ultérieure. Ces résumés sont décomptés de votre quota même si le chat se termine avant la compaction du contexte.",
+        "backgroundCompactionCopy": "Prépare des résumés du contexte pendant que l’agent travaille dans Codex et Claude. Ces résumés sont décomptés de votre quota même si le chat se termine avant la compaction du contexte.",
         "backgroundCompactionSearchCompact": "compacter",
         "backgroundCompactionSearchBackground": "arrière-plan",
         "backgroundCompactionSearchContext": "contexte"
@@ -35519,7 +35519,7 @@
     "accessRequest": "{{name}} a demandé l’accès",
     "accessContext": "Demande d’accès · {{source}}",
     "caughtUp": "Vous êtes à jour",
-    "caughtUpDetail": "Les agents qui vous attendent, les bots avec des tâches pour vous et le travail terminé apparaissent ici. Les agents en cours restent sur leurs cartes d’espace de travail.",
+    "caughtUpDetail": "Les agents qui vous attendent et le travail terminé apparaissent ici. Les agents en cours restent sur leurs cartes d’espace de travail.",
     "itemNeedsYou": "À traiter",
     "itemNoLongerNeedsYou": "Plus à traiter",
     "accessContextExpires": "Demande d’accès · {{source}} · Expire dans {{left}}",

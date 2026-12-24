@@ -24637,7 +24637,7 @@
         "continueInTerminalButtonSearchCli": "CLI",
         "backgroundCompactionToggleLabel": "切换后台压缩",
         "backgroundCompactionTitle": "后台压缩",
-        "backgroundCompactionCopy": "在 Codex、Claude、Pi 和 OpenCode 2.3.1+ 中，智能体工作时会预先生成上下文摘要。即使聊天在压缩前结束，生成摘要也会计入用量。",
+        "backgroundCompactionCopy": "在 Codex 和 Claude 中，智能体工作时会预先生成上下文摘要。即使聊天在压缩前结束，生成摘要也会计入用量。",
         "backgroundCompactionSearchCompact": "压缩",
         "backgroundCompactionSearchBackground": "后台",
         "backgroundCompactionSearchContext": "上下文"
@@ -34894,7 +34894,7 @@
     "accessRequest": "{{name}} 请求访问权限",
     "accessContext": "访问请求 · {{source}}",
     "caughtUp": "已全部处理",
-    "caughtUpDetail": "等待你的智能体、有任务给你的 bots 以及已完成的工作会显示在这里。运行中的智能体留在工作区卡片上。",
+    "caughtUpDetail": "等待你的智能体以及已完成的工作会显示在这里。运行中的智能体留在工作区卡片上。",
     "itemNeedsYou": "需要你",
     "itemNoLongerNeedsYou": "不再需要你",
     "accessContextExpires": "访问请求 · {{source}} · {{left}} 后过期",

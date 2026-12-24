@@ -36,10 +36,10 @@ export const FEATURE_WALL_SETUP_STEPS: readonly FeatureWallSetupStep[] = [
     ? [
         {
           id: 'browser' as const,
-          name: "Use Orca's browser",
-          subtitle: "Use Orca's browser",
+          name: "Use Sunshine's browser",
+          subtitle: "Use Sunshine's browser",
           description:
-            'Browse your web app without leaving Orca. Grab any element and send its exact source and styles to an agent with one click.'
+            'Browse your web app without leaving Sunshine. Grab any element and send its exact source and styles to an agent with one click.'
         }
       ]
     : []),
@@ -57,11 +57,11 @@ export const FEATURE_WALL_SETUP_STEPS: readonly FeatureWallSetupStep[] = [
   },
   {
     id: 'agent-capabilities',
-    name: 'Give agents Orca skills',
-    subtitle: 'Give agents Orca skills',
+    name: 'Give agents Sunshine skills',
+    subtitle: 'Give agents Sunshine skills',
     description:
       PERSONAL_PHASE1_SURFACES.embeddedBrowser || PERSONAL_PHASE1_SURFACES.computerUse
-        ? "Install the skills agents use to drive Orca's browser, control your computer, and coordinate multi-step work."
+        ? "Install the skills agents use to drive Sunshine's browser, control your computer, and coordinate multi-step work."
         : 'Install the skills agents use to coordinate multi-step work.'
   },
   {
@@ -82,7 +82,7 @@ export const FEATURE_WALL_SETUP_STEPS: readonly FeatureWallSetupStep[] = [
     name: 'Start work in multiple repos',
     subtitle: 'Start work in multiple repos',
     description:
-      'Bring your key repos into Orca so you can start agent work without hunting for folders.'
+      'Bring your key repos into Sunshine so you can start agent work without hunting for folders.'
   }
 ] as const
 

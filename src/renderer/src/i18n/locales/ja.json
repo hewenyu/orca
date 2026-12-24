@@ -24635,7 +24635,7 @@
         "continueInTerminalButtonSearchCli": "CLI",
         "backgroundCompactionToggleLabel": "バックグラウンド圧縮のオンとオフを切り替える",
         "backgroundCompactionTitle": "バックグラウンド圧縮",
-        "backgroundCompactionCopy": "Codex、Claude、Pi、OpenCode 2.3.1+ で Agent が作業している間に、コンテキストの要約をあらかじめ作成します。圧縮前にチャットが終了しても、要約の作成分は使用量に含まれます。",
+        "backgroundCompactionCopy": "Codex と Claude で Agent が作業している間に、コンテキストの要約をあらかじめ作成します。圧縮前にチャットが終了しても、要約の作成分は使用量に含まれます。",
         "backgroundCompactionSearchCompact": "圧縮",
         "backgroundCompactionSearchBackground": "バックグラウンド",
         "backgroundCompactionSearchContext": "コンテキスト"
@@ -34891,7 +34891,7 @@
     "accessRequest": "{{name}} がアクセスをリクエストしました",
     "accessContext": "アクセスリクエスト · {{source}}",
     "caughtUp": "すべて確認済みです",
-    "caughtUpDetail": "返信待ちの Agent、対応が必要なボットのタスク、完了した作業がここに表示されます。実行中の Agent はワークスペースカードに表示されます。",
+    "caughtUpDetail": "返信待ちの Agent と完了した作業がここに表示されます。実行中の Agent はワークスペースカードに表示されます。",
     "itemNeedsYou": "要対応",
     "itemNoLongerNeedsYou": "対応不要になりました",
     "accessContextExpires": "アクセスリクエスト · {{source}} · 残り {{left}}",
