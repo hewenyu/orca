@@ -1,47 +1,79 @@
-import { cleanup, mount, signal, Text, View } from 'nsh'
-import { Button } from 'nsh/base'
+/* oxlint-disable react/jsx-no-undef -- NSH compiles If. */
+import { cleanup, mount, signal, View } from 'nsh'
+import { currentWindow } from 'nsh/desktop'
 import { maintainRuntime } from './connection'
+import type { RuntimeRpcClient } from './runtime'
+import { Action, Label } from './ui/controls'
+import { createDesktop } from './shell/desktop'
+import { Workbench } from './shell/Workbench'
 
+type Session = { client: RuntimeRpcClient; pid: number }
+function Connected(props: { session: Session; retry: () => void }) {
+  const app = createDesktop(props.session.client, props.session.pid)
+  return (
+    <View class="flex-1 bg-chrome" testID={`runtime-${app.pid}`}>
+      <If
+        when={app.available()}
+        else={
+          <View class="flex-1 justify-center items-center gap-3">
+            <Label size={20} weight={600}>
+              Sunshine
+            </Label>
+            <Label ink="muted-foreground">
+              {app.notices().at(-1)?.message || 'Opening workspace…'}
+            </Label>
+            <If when={app.notices().length > 0}>
+              <Action label="Retry" onPress={props.retry} />
+            </If>
+          </View>
+        }
+      >
+        <Workbench app={app} />
+      </If>
+    </View>
+  )
+}
 function App() {
+  currentWindow().set({ title: 'Sunshine', minSize: { width: 820, height: 540 } })
+  const session = signal<Session | null>(null)
   const status = signal('Connecting…')
-  const detail = signal('')
+  const failure = signal('')
   const connection = maintainRuntime({
     connecting: (reconnect) => {
+      session.set(null)
       status.set(reconnect ? 'Reconnecting…' : 'Connecting…')
-      detail.set('')
+      failure.set('')
     },
-    connected: (runtime, pid) => {
-      runtime.subscribe(
-        'agentStatus.subscribe',
-        {},
-        (value) => {
-          if (value && typeof value === 'object' && 'rows' in value && Array.isArray(value.rows)) {
-            status.set('Connected')
-            detail.set(`PID ${pid}   ·   Agent sessions ${value.rows.length}`)
-          }
-        },
-        () => {
-          status.set('Disconnected')
-          detail.set('Agent status unavailable')
-        }
-      )
-    },
+    connected: (client, pid) => session.set({ client, pid }),
     failed: (message) => {
+      session.set(null)
       status.set('Disconnected')
-      detail.set(message)
+      failure.set(message)
     }
   })
   cleanup(connection.close)
   return (
-    <View class="flex-1 bg-background justify-center items-center gap-3">
-      <Text class="text-3xl font-semibold text-foreground">Sunshine</Text>
-      <Text class="text-lg text-foreground">{status()}</Text>
-      <Text class="text-sm text-muted-foreground">{detail()}</Text>
-      {/* oxlint-disable-next-line react/jsx-no-undef -- If is built into the NSH compiler. */}
-      <If when={status() === 'Disconnected'}>
-        <Button class="rounded-lg bg-primary px-4 py-2" onPress={connection.retry}>
-          <Text class="text-primary-foreground">Retry</Text>
-        </Button>
+    <View class="flex-1 bg-background">
+      <If
+        when={session()}
+        else={
+          <View class="flex-1 items-center justify-center gap-3">
+            <Label size={26} weight={600}>
+              Sunshine
+            </Label>
+            <Label size={15} ink="muted-foreground">
+              {status()}
+            </Label>
+            <If when={failure()}>
+              <Label lines={3} ink="muted-foreground">
+                {failure()}
+              </Label>
+              <Action primary label="Retry" onPress={connection.retry} />
+            </If>
+          </View>
+        }
+      >
+        {(value) => <Connected session={value()} retry={connection.retry} />}
       </If>
     </View>
   )

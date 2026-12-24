@@ -44,11 +44,11 @@ v2/bin/sunshine
 
 The TSX client discovers its daemon via `~/.sunshine-v2/orca-runtime.json`, starts it on demand and reconnects automatically. For mobile pairing, start `v2/bin/sunshine-headless-daemon --lan` first. Desktop access stays on IPv4 loopback.
 
-Linux checks use Xvfb and isolated profiles. Add `--lan` to test encrypted pairing. Reconnection screenshots go to `out/nsh-linux/`.
+Linux checks use Xvfb and isolated profiles. Add `--lan` to `verify-local.mjs` for encrypted pairing. Screenshots go to `out/nsh-linux/`. F10 toggles the GTK menu bar.
 
 ```sh
 export ORCA_BACKGROUND_LAUNCH=1 PATH="$PWD/v2/bin:$PATH"
-HOME=$(mktemp -d) xvfb-run -a nsh test --target linux v2/desktop
+node --import tsx v2/scripts/verify-workbench.mjs
 node --import tsx v2/scripts/verify-local.mjs --gtk
 node --import tsx v2/scripts/verify-reconnect.mjs
 ```

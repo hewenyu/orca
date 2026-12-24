@@ -61,9 +61,16 @@ const NON_UNIT_TEST_RUNNERS = [
     sources: [
       'v2/scripts/verify-local.mjs',
       'v2/scripts/verify-reconnect.mjs',
+      'v2/scripts/verify-workbench.mjs',
       'docs/development.md'
     ],
-    mirrors: ['nsh test --target linux v2/desktop', 'terminal.test.tsx', 'reconnect.test.tsx']
+    mirrors: [
+      'v2/desktop/App.test.tsx',
+      'terminal.test.tsx',
+      'reconnect.test.tsx',
+      'workbench.test.tsx',
+      'projects.test.tsx'
+    ]
   },
   {
     name: 'mobile',

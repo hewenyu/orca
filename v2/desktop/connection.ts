@@ -1,11 +1,36 @@
 // oxlint-disable unicorn/prefer-node-protocol -- NSH provides these native modules only under their bare names.
 import { readFile } from 'fs/promises'
-import { spawn, type ChildProcess } from 'process'
+import * as nativeProcess from 'process'
 import { homedir } from 'os'
 // oxlint-enable unicorn/prefer-node-protocol
 import { connect } from 'websocket'
 import { RuntimeRpcClient } from './runtime'
 
+type ChildProcess = {
+  on(event: 'exit', callback: (status: { code?: number | null }) => void): void
+  on(event: 'stdout', callback: (text: string) => void): void
+  kill(): void
+}
+type Launcher = {
+  spawn(command: string, args: string[], options: { lines: true; stdin?: 'pipe' }): ChildProcess
+}
+function supportsLaunch(api: unknown): api is Launcher {
+  return !!api && typeof api === 'object' && 'spawn' in api && typeof api.spawn === 'function'
+}
+
+export function preventSleep(started: () => void, stopped: () => void) {
+  if (!supportsLaunch(nativeProcess)) {
+    throw new Error('Native process launch unavailable')
+  }
+  const child = nativeProcess.spawn('sunshine-keep-awake', [], { lines: true, stdin: 'pipe' })
+  child.on('stdout', (line) => {
+    if (line.trim() === 'ready') {
+      started()
+    }
+  })
+  child.on('exit', stopped)
+  return () => child.kill()
+}
 export async function openRuntime() {
   const file = `${homedir()}/.sunshine-v2/orca-runtime.json`
   const meta = JSON.parse(await readFile(file, 'utf8'))
@@ -44,7 +69,10 @@ export function maintainRuntime(handlers: RuntimeHandlers) {
   let hasConnected = false
   function launch() {
     exitCode = undefined
-    const proc = spawn('sunshine-headless-daemon', [], { lines: true })
+    if (!supportsLaunch(nativeProcess)) {
+      throw new Error('Native process launch is unavailable.')
+    }
+    const proc = nativeProcess.spawn('sunshine-headless-daemon', [], { lines: true })
     child = proc
     proc.on('exit', (exit) => {
       if (child === proc) {

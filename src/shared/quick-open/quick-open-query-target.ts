@@ -1,6 +1,6 @@
 import { isWindowsAbsolutePathLike } from '../file-access/cross-platform-path'
 import { parseLineColumn } from '../file-links/file-link-location'
-import { isQuickOpenQueryTooLarge } from './quick-open-path-search'
+import { isQuickOpenQueryTooLarge } from './quick-open-query-size'
 
 export type QuickOpenQueryTarget = { pathQuery: string; line?: number; column?: number }
 

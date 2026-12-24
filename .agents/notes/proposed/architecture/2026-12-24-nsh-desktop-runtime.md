@@ -12,13 +12,15 @@ Use the packaged Node host in an isolated profile. Enable a dedicated WebSocket 
 
 Keep one session writer and hydration baseline per local connection. Reject writes when another window has published a newer session. Allocate an independent wire ID for each terminal attachment so a late event from a cancelled subscription cannot reach a replacement pane.
 
+The workbench reads the same layout snapshot and incremental records as the existing clients. It sends durable changes through the layout service. NSH Storage holds local preferences and the last focused group, tab and terminal pane per workspace. Validate these IDs against the next layout before reporting the view. Files belong to the selected catalog workspace even while a floating terminal has focus. A lost layout sequence requires a fresh snapshot. If the desktop cannot deliver a cancellation, reconnect to release the old subscriptions.
+
 ## Alternatives considered
 
-A second daemon would duplicate the runtime, worktree and PTY ownership rules. Using the mobile pairing protocol for the desktop would require exposing desktop operations to a different caller class. Closing the multiplex on every cancellation would interrupt unrelated terminals.
+A second daemon would duplicate the runtime, worktree and PTY ownership rules. Using the mobile pairing protocol for the desktop would require exposing desktop operations to a different caller class. Closing the multiplex on every cancellation would interrupt unrelated terminals. A second layout store in NSH would require bidirectional synchronization for every pane change and introduce a second writer.
 
 ## Acceptance criteria
 
-Validate authenticated cold startup, refusal of unauthenticated and browser-origin requests, workspace isolation, subscriptions, terminal input, resize and reattachment. Review the complete M1 protocol and native UI before advancing to the workbench.
+Validate authenticated cold startup, refusal of unauthenticated and browser-origin requests, workspace isolation, subscriptions, terminal input, resize and reattachment. Compare isolated Linux GTK and Electron sessions with the same project, settings and viewport. Check sidebar resizing, splits, folder workspaces, metadata, navigation, file search and reconnection using real host processes. Restart the daemon with two groups and a non-final tab selected in the second group.
 
 ## Risks
 
