@@ -10886,10 +10886,10 @@
           "cbe55e4d48": "Im Explorer anzeigen",
           "71e5d9feae": "Im Dateimanager anzeigen",
           "installDescription": {
-            "darwin": "`orca` in /usr/local/bin registrieren.",
-            "linux": "`orca-ide` in ~/.local/bin registrieren.",
+            "darwin": "Registriere `sunshine` in /usr/local/bin.",
+            "linux": "Registriere `sunshine` in ~/.local/bin.",
             "unsupported": "Die CLI-Registrierung ist auf dieser Plattform noch nicht verfügbar.",
-            "win32": "`orca` in deinem Benutzer-PATH registrieren."
+            "win32": "Registriere `sunshine` in deinem Benutzer-PATH."
           }
         },
         "CliSkillRuntimeSetup": {
@@ -10952,7 +10952,7 @@
         },
         "DeveloperPermissionsPane": {
           "4c17304beb": "Aktualisieren",
-          "6326a4c5cc": "macOS-Datenschutzberechtigungen bei Bedarf für Befehle, Apps oder Automatisierungen erteilen.",
+          "6326a4c5cc": "Erteile macOS-Datenschutzberechtigungen nach Bedarf für geschützte Ordner, lokale LAN-Mobilkopplung und lokale Entwicklungsserver.",
           "6f011b9bf6": "Terminal-Tools übernehmen die macOS-Datenschutzberechtigungen von Sunshine.",
           "bfa3402305": "Berechtigung konnte nicht angefordert werden",
           "66e94d6cf3": "Berechtigungsanfrage gesendet",
@@ -10962,7 +10962,7 @@
           "4cfaa7e98a": "Tools für Bluetooth-Geräte und lokale Hardwareexperimente.",
           "b2210b1b4f": "Bluetooth",
           "dfbc12c8c8": "Hardware-Debugging und Tools zur Kommunikation mit USB-Geräten.",
-          "f903bf20b5": "Terminals und Tools Verbindungen zu Diensten in deinem lokalen Netzwerk erlauben. macOS meldet den Status dieser Berechtigung nicht.",
+          "f903bf20b5": "Ermöglicht lokale LAN-Mobilkopplung und lokale Entwicklungsserver im lokalen Netzwerk. macOS meldet den Status dieser Berechtigung nicht.",
           "4a73f5217a": "Apple Events für Skripte, die andere lokale Apps steuern.",
           "e119f0d66b": "Automatisierung",
           "7ca17b62c8": "macOS ordnet Zugriffe von Agenten und Terminals Sunshine zu. Erteile Zugriff und starte Sunshine neu, um Rückfragen beim Lesen von Daten anderer Apps zu reduzieren.",

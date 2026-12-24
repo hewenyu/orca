@@ -10016,10 +10016,10 @@
           "installFailureConflictRemedy": "Elimina {{value0}} y regístrate nuevamente si ya no es necesario.",
           "71e5d9feae": "Mostrar en el administrador de archivos",
           "installDescription": {
-            "darwin": "Registra `orca` en /usr/local/bin.",
-            "linux": "Registra `orca-ide` en ~/.local/bin.",
+            "darwin": "Registra `sunshine` en /usr/local/bin.",
+            "linux": "Registra `sunshine` en ~/.local/bin.",
             "unsupported": "El registro de la CLI aún no está disponible en esta plataforma.",
-            "win32": "Registra `orca` en el PATH de tu usuario."
+            "win32": "Registra `sunshine` en tu PATH de usuario."
           }
         },
         "CliSkillRuntimeSetup": {
@@ -10082,7 +10082,7 @@
         },
         "DeveloperPermissionsPane": {
           "4c17304beb": "Actualizar",
-          "6326a4c5cc": "Concede permisos de privacidad de macOS según los necesiten los comandos, apps o automatizaciones.",
+          "6326a4c5cc": "Concede permisos de privacidad de macOS según sea necesario para carpetas protegidas, emparejamiento móvil en red local y servidores de desarrollo locales.",
           "6f011b9bf6": "Las herramientas de terminal heredan el contexto de privacidad de macOS de Sunshine.",
           "bfa3402305": "No se pudo solicitar permiso",
           "66e94d6cf3": "Solicitud de permiso enviada",
@@ -10092,7 +10092,7 @@
           "4cfaa7e98a": "Herramientas de dispositivos Bluetooth y experimentos de hardware local.",
           "b2210b1b4f": "Bluetooth",
           "dfbc12c8c8": "Depuración de hardware y herramientas que se comunican con dispositivos USB.",
-          "f903bf20b5": "Permite que terminales y herramientas se conecten a servicios de tu red local. macOS no informa del estado de este permiso.",
+          "f903bf20b5": "Permite el emparejamiento móvil por LAN y servidores de desarrollo locales en tu red local. macOS no informa del estado de este permiso.",
           "4a73f5217a": "Apple Events para scripts que controlan otras apps locales.",
           "e119f0d66b": "Automatización",
           "7ca17b62c8": "macOS atribuye a Sunshine el acceso de agentes y terminales. Concede acceso y reinicia Sunshine para reducir los avisos al leer datos de otras apps.",

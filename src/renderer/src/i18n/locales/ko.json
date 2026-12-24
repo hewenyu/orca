@@ -9774,10 +9774,10 @@
           "installFailureConflictRemedy": "{{value0}}이(가) 더 이상 필요하지 않다면 제거한 뒤 다시 등록하세요.",
           "71e5d9feae": "파일 관리자에서 보기",
           "installDescription": {
-            "darwin": "/usr/local/bin에 `orca`를 등록합니다.",
-            "linux": "~/.local/bin에 `orca-ide`를 등록합니다.",
+            "darwin": "/usr/local/bin에 `sunshine`을 등록합니다.",
+            "linux": "~/.local/bin에 `sunshine`을 등록합니다.",
             "unsupported": "이 플랫폼에서는 아직 CLI 등록을 사용할 수 없습니다.",
-            "win32": "사용자 PATH에 `orca`를 등록합니다."
+            "win32": "사용자 PATH에 `sunshine`을 등록합니다."
           }
         },
         "CliSkillRuntimeSetup": {
@@ -9840,7 +9840,7 @@
         },
         "DeveloperPermissionsPane": {
           "4c17304beb": "새로고침",
-          "6326a4c5cc": "명령, 앱 또는 자동화에 필요한 macOS 개인정보 보호 권한을 부여하세요.",
+          "6326a4c5cc": "보호된 폴더, LAN 모바일 원격 페어링 및 로컬 개발 서버에 필요에 따라 macOS 개인정보 보호 권한을 부여하세요.",
           "6f011b9bf6": "터미널 도구는 Sunshine의 macOS 개인정보 보호 환경 안에서 실행됩니다.",
           "bfa3402305": "권한을 요청할 수 없습니다.",
           "66e94d6cf3": "권한 요청이 전송되었습니다.",
@@ -9850,7 +9850,7 @@
           "4cfaa7e98a": "블루투스 기기 도구 및 로컬 하드웨어 실험.",
           "b2210b1b4f": "블루투스",
           "dfbc12c8c8": "USB 기기와 통신하는 하드웨어 디버깅 및 기기 도구입니다.",
-          "f903bf20b5": "터미널과 도구가 로컬 네트워크의 서비스에 연결하도록 허용합니다. macOS는 이 권한의 상태를 보고하지 않습니다.",
+          "f903bf20b5": "로컬 네트워크에서 LAN 모바일 원격 페어링 및 로컬 개발 서버 연결을 허용합니다. macOS는 이 권한의 상태를 보고하지 않습니다.",
           "4a73f5217a": "다른 로컬 앱을 제어하는 스크립트에 필요한 Apple Events 권한입니다.",
           "e119f0d66b": "자동화",
           "7ca17b62c8": "macOS는 에이전트와 터미널의 접근을 Sunshine의 접근으로 처리합니다. 다른 앱의 데이터를 읽을 때 확인 요청을 줄이려면 접근 권한을 부여하고 Sunshine을 다시 시작하세요.",

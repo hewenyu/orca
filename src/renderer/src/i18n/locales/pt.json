@@ -8718,7 +8718,7 @@
         },
         "DeveloperPermissionsPane": {
           "4c17304beb": "Atualizar",
-          "6326a4c5cc": "Conceda permissões de privacidade do macOS conforme necessário para comandos, apps ou automações.",
+          "6326a4c5cc": "Conceda permissões de privacidade do macOS conforme necessário para pastas protegidas, pareamento móvel em rede local e servidores de desenvolvimento locais.",
           "6f011b9bf6": "As ferramentas de terminal herdam o envelope de privacidade do macOS do Sunshine.",
           "bfa3402305": "Não foi possível solicitar a permissão",
           "66e94d6cf3": "Solicitação de permissão enviada",
@@ -8728,7 +8728,7 @@
           "4cfaa7e98a": "Ferramentas de dispositivos Bluetooth e experimentos de hardware local.",
           "b2210b1b4f": "Bluetooth",
           "dfbc12c8c8": "Depuração de hardware e ferramentas de dispositivo que se comunicam com dispositivos USB.",
-          "f903bf20b5": "Permita que terminais e ferramentas se conectem a serviços na sua rede local. O macOS não informa o status desta permissão.",
+          "f903bf20b5": "Permite o pareamento móvel via LAN e servidores de desenvolvimento locais na sua rede local. O macOS não informa o status desta permissão.",
           "4a73f5217a": "Apple Events para scripts que controlam outros apps locais.",
           "e119f0d66b": "Automação",
           "7ca17b62c8": "O macOS atribui ao Sunshine o acesso de agentes e terminais. Conceda acesso e reinicie o Sunshine para reduzir os pedidos ao ler dados de outros apps.",
@@ -9410,10 +9410,10 @@
           "cbe55e4d48": "Mostrar no Explorer",
           "71e5d9feae": "Mostrar no Gerenciador de Arquivos",
           "installDescription": {
-            "darwin": "Registrar `orca` em /usr/local/bin.",
-            "linux": "Registrar `orca-ide` em ~/.local/bin.",
+            "darwin": "Registre `sunshine` em /usr/local/bin.",
+            "linux": "Registre `sunshine` em ~/.local/bin.",
             "unsupported": "O registro da CLI ainda não está disponível nesta plataforma.",
-            "win32": "Registrar `orca` no seu PATH de usuário."
+            "win32": "Registre `sunshine` no seu PATH de usuário."
           }
         },
         "GitPane": {

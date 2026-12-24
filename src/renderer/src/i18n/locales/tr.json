@@ -10892,10 +10892,10 @@
           "cbe55e4d48": "Explorer'da Göster",
           "71e5d9feae": "Dosya Yöneticisinde Göster",
           "installDescription": {
-            "darwin": "`orca` komutunu /usr/local/bin içine kaydedin.",
-            "linux": "`orca-ide` komutunu ~/.local/bin içine kaydedin.",
+            "darwin": "`sunshine` komutunu /usr/local/bin içine kaydedin.",
+            "linux": "`sunshine` komutunu ~/.local/bin içine kaydedin.",
             "unsupported": "CLI kaydı bu platformda henüz kullanılamıyor.",
-            "win32": "`orca` komutunu kullanıcı PATH’inize kaydedin."
+            "win32": "`sunshine` komutunu kullanıcı PATH değişkeninize kaydedin."
           }
         },
         "CliSkillRuntimeSetup": {
@@ -10958,7 +10958,7 @@
         },
         "DeveloperPermissionsPane": {
           "4c17304beb": "Yenile",
-          "6326a4c5cc": "Komutlar, uygulamalar veya otomasyonlar için gerektiğinde macOS gizlilik izinlerini verin.",
+          "6326a4c5cc": "Korunan klasörler, yerel ağ (LAN) mobil uzak eşleştirme ve yerel geliştirme sunucuları için gerektiğinde macOS gizlilik izinleri verin.",
           "6f011b9bf6": "Terminal araçları, Sunshine'ın macOS gizlilik izin zarfını devralır.",
           "bfa3402305": "İzin istenemedi",
           "66e94d6cf3": "İzin isteği gönderildi",
@@ -10968,7 +10968,7 @@
           "4cfaa7e98a": "Bluetooth cihaz araçları ve yerel donanım denemeleri.",
           "b2210b1b4f": "Bluetooth",
           "dfbc12c8c8": "USB cihazlarıyla iletişim kuran donanım hata ayıklama ve cihaz araçları.",
-          "f903bf20b5": "Terminallerin ve araçların yerel ağınızdaki hizmetlere bağlanmasına izin verin. macOS bu iznin durumunu bildirmez.",
+          "f903bf20b5": "Yerel ağınızda LAN mobil uzak eşleştirmeye ve yerel geliştirme sunucularına izin verin. macOS bu iznin durumunu bildirmez.",
           "4a73f5217a": "Diğer yerel uygulamaları kontrol eden betikler için Apple Events.",
           "e119f0d66b": "Otomasyon",
           "7ca17b62c8": "macOS, ajan ve terminal erişimini Sunshine'a atfeder. Diğer uygulamaların verilerini okurken istemleri azaltmak için erişim izni verip Sunshine'yı yeniden başlatın.",

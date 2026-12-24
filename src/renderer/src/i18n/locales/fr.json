@@ -10672,10 +10672,10 @@
           "installFailureConflictRemedy": "Supprimez {{value0}} s'il n'est plus nécessaire, puis réenregistrez la CLI.",
           "71e5d9feae": "Afficher dans le Gestionnaire de fichiers",
           "installDescription": {
-            "darwin": "Enregistrer `orca` dans /usr/local/bin.",
-            "linux": "Enregistrer `orca-ide` dans ~/.local/bin.",
+            "darwin": "Enregistrer `sunshine` dans /usr/local/bin.",
+            "linux": "Enregistrer `sunshine` dans ~/.local/bin.",
             "unsupported": "L'enregistrement du CLI n'est pas encore disponible sur cette plateforme.",
-            "win32": "Enregistrer `orca` dans votre PATH utilisateur."
+            "win32": "Enregistrer `sunshine` dans votre PATH utilisateur."
           }
         },
         "CliSkillRuntimeSetup": {
@@ -10738,7 +10738,7 @@
         },
         "DeveloperPermissionsPane": {
           "4c17304beb": "Actualiser",
-          "6326a4c5cc": "Accordez les autorisations de confidentialité macOS nécessaires aux commandes, applications ou automatisations.",
+          "6326a4c5cc": "Accordez les autorisations de confidentialité macOS selon vos besoins pour les dossiers protégés, le jumelage mobile sur réseau local et les serveurs de développement locaux.",
           "6f011b9bf6": "Les outils de terminal héritent du périmètre de confidentialité macOS de Sunshine.",
           "bfa3402305": "Impossible de demander l'autorisation",
           "66e94d6cf3": "Demande d'autorisation envoyée",
@@ -10748,7 +10748,7 @@
           "4cfaa7e98a": "Outils pour appareils Bluetooth et expérimentations matérielles locales.",
           "b2210b1b4f": "Bluetooth",
           "dfbc12c8c8": "Débogage matériel et outils d'appareils communiquant avec des périphériques USB.",
-          "f903bf20b5": "Autorisez les terminaux et outils à se connecter aux services de votre réseau local. macOS ne signale pas l’état de cette autorisation.",
+          "f903bf20b5": "Autorise le jumelage mobile sur réseau local et les serveurs de développement locaux sur votre réseau local. macOS ne signale pas l’état de cette autorisation.",
           "4a73f5217a": "Événements Apple pour les scripts qui contrôlent d'autres applications locales.",
           "e119f0d66b": "Automatisation",
           "7ca17b62c8": "macOS attribue à Sunshine les accès des agents et terminaux. Accordez l’accès et redémarrez Sunshine pour réduire les demandes lors de la lecture des données d’autres applications.",
