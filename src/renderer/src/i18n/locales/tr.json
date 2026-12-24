@@ -457,178 +457,46 @@
       "waitingForServer": "Sunucu başlatıldığında yeniden yüklenir"
     },
     "guestRecovery": {
-      "title": "Tarayıcı sayfası durdu",
-      "failed": "Tarayıcı sayfası beklenmedik şekilde durdu. Geri yüklemek için yeniden deneyin.",
-      "keyringUnavailable": "Anahtarlığınızın kilidini açın ve Sunshine'yı GNOME Keyring için --password-store=gnome-libsecret veya KWallet için --password-store=kwallet6 ile yeniden başlatın.",
-      "keychainUnavailable": "Sistem anahtar zincirini ayarlayıp kilidini açın, ardından Sunshine'yı oturum açılmış bir masaüstü oturumundan yeniden başlatın."
-    },
-    "claimedDownload": {
-      "saved": "{{place}} konumuna kaydedildi"
-    },
-    "serverPage": {
-      "download": {
-        "started": "{{host}} üzerinde {{path}} konumuna indiriliyor",
-        "saveHere": "Bu bilgisayara kaydet",
-        "copying": "{{filename}} bu bilgisayara indiriliyor…",
-        "copied": "{{path}} konumuna kaydedildi",
-        "copyFailed": "{{filename}} bu bilgisayara kaydedilemedi.",
-        "showInFolder": "Klasörde Göster"
-      },
-      "print": {
-        "failed": "Sayfa PDF olarak kaydedilemedi"
-      }
+      "title": "Tarayıcı sayfası durdu"
     },
     "clientHosted": {
       "preparationFailed": "Bu masaüstünde uzak tarayıcı başlatılamadı. Eşlenen bağlantıyı kontrol edip tekrar deneyin.",
-      "runsOnServerTitle": "Bu sekme sunucunuzda çalışıyor",
-      "runsOnServerBody": "Devam etmek için orada açın.",
-      "details": "Ayrıntılar",
-      "noBrowserTitle": "Bu sekme burada açılamıyor",
-      "noBrowserBody": "Bu sunucuda tarayıcı yok.",
-      "download": {
-        "started": "{{filename}} indiriliyor…",
-        "completed": "{{filename}} indirildi",
-        "canceled": "İndirme iptal edildi.",
-        "failed": "İndirme tamamlanamadı."
-      },
-      "hostPaneOfflineTitle": "Bu cihazın bağlantısı artık yok",
-      "hostPaneNamedTitle": "{{device}} üzerinde gösteriliyor",
-      "hostPaneTitle": "Başka bir cihazda gösteriliyor",
-      "hostPaneOfflineDescription": "Buradan kapatabilmeniz için bu sayfa listede kalır. Cihaz yeniden bağlandığında geri gelecektir.",
-      "hostPaneDescription": "Bu sayfa, onu açan eşlenen masaüstünde render ediliyor.",
       "hostRowClose": "Barındırılan sayfayı kapat",
       "hostRowCloseFailed": "Bu sayfa kapatılamadı. Sayfayı barındıran cihaz meşgul olabilir; tekrar deneyin.",
       "hostRowOfflineNamed": "Çevrimdışı - {{device}} üzerinde barındırılıyordu",
       "hostRowOffline": "Çevrimdışı - sayfayı barındıran cihaz kapandı",
       "hostRowNamed": "{{device}} üzerinde barındırılıyor",
-      "hostRow": "Başka bir cihazda barındırılıyor",
-      "teammatePaneTitle": "{{name}} bilgisayarında aç",
-      "teammatePaneDescription": "{{name}} adlı kişinin tarayıcı sekmeleri kendi bilgisayarında görünür."
+      "hostRow": "Başka bir cihazda barındırılıyor"
     },
     "navigation": {
-      "back": "Geri",
-      "forward": "İleri",
-      "reload": "Yenile"
-    },
-    "reopenOnServer": {
-      "action": "Sunucuda aç",
-      "pending": "Açılıyor…",
-      "caveat": "Bu sayfanın son adresinde sunucuda açılır. Oturum durumu farklı olabilir.",
-      "failed": "Bu sayfa uzak sunucuda açılamadı. Bağlantıyı kontrol edip tekrar deneyin."
-    },
-    "deviceMove": {
-      "toThisComputer": "Bu bilgisayarda aç",
-      "toHost": "{{host}} üzerinde aç",
-      "tooltip": "Bu adresi diğer tarafta yeni bir sekmede açar ve bunu kapatır. Yeniden oturum açmanız gerekebilir.",
-      "failedToThisComputer": "Bu sayfa bu bilgisayarda açılamadı."
-    },
-    "sshRoute": {
-      "preparingTitle": "SSH sunucusu üzerinden bağlanılıyor",
-      "errorTitle": "SSH tarayıcı yönlendirmesi kullanılamıyor",
-      "errorDescription": "Bu çalışma alanındaki sayfalar SSH sunucusu üzerinden açılır, ancak yönlendirme ayarlanamadı.",
-      "retry": "Yeniden dene",
-      "tryAnyway": "Yine de dene",
-      "browseLocally": "Yerelde gezin",
-      "forwardingBlockedTitle": "SSH sunucusu tarayıcı trafiğini engelliyor",
-      "sshUnavailableTitle": "SSH bağlantısı kullanılamıyor",
-      "forwardingBlockedDescription": "Bu sunucu, üzerinden gezinmenin gerektirdiği TCP yönlendirmeyi reddediyor (genellikle sshd yapılandırmasında “AllowTcpForwarding no”). Yönetici ile iletişime geçip yönlendirmeye izin vermesini isteyin veya bunun yerine bu cihazdan gezinin.",
-      "sshUnavailableDescription": "Bu çalışma alanındaki sayfalar SSH sunucusu üzerinden geziniyor ve bu bağlantı şu anda kullanılamıyor. Sunucuyu yeniden bağlayıp tekrar deneyin.",
-      "showDetails": "Ayrıntıları göster"
+      "back": "Geri"
     },
     "sshEgress": {
-      "routedTooltip": "{{value0}} üzerinden geziniliyor",
-      "localTooltip": "Bu cihazdan geziniliyor, {{value0}} üzerinden değil",
-      "routedDetail": "Trafik ve DNS, {{value0}} üzerinden yönlendirilir.",
-      "localDetail": "Sayfalar bu makineden ve onun ağından yüklenir.",
-      "localSshTitle": "Bu cihazdan geziniliyor",
-      "localSshDetail": "{{value0}} yerine bu cihazın ağı kullanılır.",
-      "localSshAgentControlPaused": "Ajan tarayıcı kontrolü duraklatıldı.",
-      "useHost": "{{value0}} kullan",
       "settingsLink": "Yönlendirme ayarları"
-    },
-    "remoteEgress": {
-      "clientHostedTooltip": "{{value0}} üzerinden geziniliyor",
-      "streamedTooltip": "{{value0}} üzerinde geziniliyor",
-      "clientHostedDetail": "Sayfa bu cihazda render edilir. Ağ trafiği ve DNS uzak sunucu üzerinden gider.",
-      "streamedDetail": "Sayfa uzak sunucuda çalışır ve bu cihaza akış olarak iletilir.",
-      "teammateTooltip": "Localhost {{value0}} üzerinden geziniliyor",
-      "teammateDetail": "Sayfa bu cihazda render edilir. Localhost sayfaları paylaşılan sunucu üzerinden geçer; diğer siteler kendi ağınızdan yüklenir."
-    },
-    "remote": {
-      "findUnavailable": "Bu sayfa uzak sunucudan akışla geldiğinde sayfada bulma kullanılamaz.",
-      "selectionTooLargeToCopy": "Seçim, uzak sunucudan akışla gelen bir sayfadan kopyalanamayacak kadar büyük."
     },
     "request": {
       "pairedServerWorkspace": "Bu çalışma alanı eşleştirilmiş bir sunucuda çalışıyor. O sunucunun tarayıcı sekmelerini kullanın.",
       "floatingWorkspaceDisabled": "Floating Workspace bu masaüstünde devre dışı."
     },
     "newTab": {
-      "emptyHint": "Yukarıda arama yapın veya bir adres girin. Ziyaret ettiğiniz siteler, bu çalışma alanında çalışan geliştirme sunucuları, çalışma alanının PR'ı ve sorunu burada görünür.",
-      "openServerFailed": "{{address}} açılamadı",
-      "removedFromHistory": "“{{title}}” geçmişten kaldırıldı",
-      "removeSuggestion": "Geçmişten kaldır",
       "state": {
         "closed": "Kapalı",
         "draft": "Taslak",
         "merged": "Merge edildi",
         "open": "Açık"
       },
-      "suggested": "Önerilenler",
-      "thisWorkspace": "Bu çalışma alanı",
-      "undo": "Geri al",
       "checks": {
         "failing": "Kontroller başarısız",
         "passing": "Kontroller başarılı",
         "pending": "Kontroller beklemede",
         "canceled": "Kontroller iptal edildi"
-      },
-      "runningElsewhere": "{{count}} tanesi diğer çalışma alanlarında çalışıyor"
-    },
-    "managedProfile": {
-      "createFailed": "Bu çalışma alanının tarayıcı profili oluşturulamadı. Yeniden denemek için bu sekmeyi kapatıp yeni bir sekme açın."
+      }
     },
     "extensions": {
-      "menu": "Eklentiler",
-      "open": "Aç",
       "pin": "Araç çubuğuna sabitle",
       "unpin": "Araç çubuğundaki sabitlemeyi kaldır",
       "remove": "Kaldır…",
-      "empty": "Bu profilde etkin eklenti yok",
-      "visitWebStore": "Chrome Web Store'u ziyaret et",
-      "manage": "Eklentileri yönet",
       "openWebStoreFailed": "Chrome Web Store açılamadı."
-    },
-    "history": {
-      "clear": "Geçmişi temizle",
-      "clearAllTime": "Tüm zamanlar",
-      "clearLastHour": "Son saat",
-      "clearRange": "Temizlenecek zaman aralığı",
-      "clearToday": "Bugün",
-      "cleared": "Tarama geçmişi temizlendi",
-      "close": "Kapat",
-      "description": "Tarama geçmişinde arama yapın ve geçmişi yönetin",
-      "empty": "Ziyaret ettiğiniz sayfalar burada görünür",
-      "enterKey": "Enter",
-      "escKey": "Esc",
-      "menuItem": "Geçmiş",
-      "noMatches": "Aramanızla eşleşen sayfa yok",
-      "open": "Aç",
-      "remove": "Geçmişten kaldır",
-      "removeShort": "Kaldır",
-      "search": "Geçmişte ara",
-      "title": "Geçmiş",
-      "today": "Bugün",
-      "yesterday": "Dün",
-      "showMore": "Daha fazla göster ({{count}} kaldı)"
-    },
-    "viewport": {
-      "desktop": "Masaüstü — 1920 × 1080",
-      "laptop": "Dizüstü — 1024 × 768",
-      "laptop-l": "Dizüstü L — 1440 × 900",
-      "mobile-l": "Mobil L — 425 × 812",
-      "mobile-m": "Mobil M — 375 × 667",
-      "mobile-s": "Mobil S — 320 × 568",
-      "tablet": "Tablet — 768 × 1024"
     },
     "cookieImport": {
       "errors": {
@@ -664,123 +532,10 @@
         "noRefreshSource": "Bu profil için yenilenecek bir tarayıcı içe aktarması yok.",
         "blockedByTeamPolicy": "Çerez içe aktarma ekibiniz tarafından kapatıldı."
       },
-      "notice": {
-        "failed": "Çerezler içe aktarılamadı: {{reason}}",
-        "importedCount_one": "{{countLabel}} çerez içe aktarıldı",
-        "importedCount_other": "{{countLabel}} çerez içe aktarıldı",
-        "reload": "Yeniden yükle"
-      },
       "sshPage": {
         "stored": "{{host}} için kaydedildi.",
         "googleCookiesSkipped": "Google çerezleri içe aktarılmadı. {{host}} üzerinden gezinen bir sayfa açın, ardından Google'da oturum açın."
-      },
-      "agentPrompt": {
-        "titleSingle": "Bir aracı {{site}} oturumunuzu istiyor",
-        "titleMany": "Bir aracı {{count}} site için oturum istiyor",
-        "importSingle": "{{source}} kaynağından {{site}} çerezlerini bu profile içe aktarın. Diğer sitelere dokunulmaz.",
-        "importMany": "{{source}} kaynağından {{sites}} çerezlerini bu profile içe aktarın. Diğer sitelere dokunulmaz.",
-        "refreshSingle": "{{source}} kaynağından bu profildeki {{site}} çerezlerini yenileyin. Diğer sitelere dokunulmaz.",
-        "refreshMany": "{{source}} kaynağından bu profildeki {{sites}} çerezlerini yenileyin. Diğer sitelere dokunulmaz.",
-        "deny": "İzin verme"
       }
-    },
-    "passwords": {
-      "savePrompt": {
-        "open": "Parola kaydetme önerisi",
-        "updateTitle": "Parola güncellensin mi?",
-        "saveTitle": "Parola kaydedilsin mi?",
-        "username": "Kullanıcı adı",
-        "password": "Parola",
-        "never": "Bu site için asla",
-        "notNow": "Şimdi değil",
-        "update": "Güncelle",
-        "save": "Kaydet",
-        "saveChip": "Parolayı kaydet",
-        "updateChip": "Parolayı güncelle"
-      },
-      "fill": {
-        "noUsername": "(kullanıcı adı yok)",
-        "title": "Kaydedilmiş girişler",
-        "otherLogins": "Bu sitedeki diğer girişler"
-      },
-      "import": {
-        "copyFailed": "{{browser}} kayıtlı parolaları kopyalanamadı. Önce {{browser}} uygulamasını kapatmayı deneyin.",
-        "invalidProfile": "Geçersiz {{browser}} profili.",
-        "notFound": "{{browser}} içinde kayıtlı parola bulunamadı.",
-        "readFailed": "{{browser}} kayıtlı parolaları okunamadı.",
-        "unsupportedBrowser": "Bu tarayıcı bu platformda desteklenmiyor."
-      },
-      "vault": {
-        "deleteFailed": "Kayıtlı parolalar silinemedi: {{detail}}",
-        "deleted": "Bu parola kasası silindi.",
-        "encryptionUnavailable": "İşletim sistemi destekli şifreleme kullanılamıyor.",
-        "saveFailed": "Parolalar kaydedilemedi: {{detail}}",
-        "storageNotReady": "Güvenli depolama hazır değil.",
-        "unreadable": "Kayıtlı parolalar mevcut ancak okunamadı.",
-        "unsealable": "Kayıtlı parolalar mevcut ancak bu cihazda şifresi çözülemedi."
-      }
-    },
-    "toolbar": {
-      "annotate": "Not ekle",
-      "grab": "Yakala",
-      "draw": "Çiz",
-      "copyAllNotes": "Tüm notları kopyala",
-      "clearNotes": "Notları temizle",
-      "resetZoom": "Yakınlaştırmayı sıfırla",
-      "resetViewport": "Görüntü alanı boyutunu sıfırla",
-      "stopFitWidth": "Genişliğe sığdırmayı durdur",
-      "findOnPage": "Sayfada bul",
-      "profile": "Profil",
-      "annotateModeWithShortcut": "Not ekle, öğeyi yakala veya çiz ({{value0}})",
-      "annotateMode": "Not ekle, öğeyi yakala veya çiz"
-    },
-    "loadStall": {
-      "waitingForHost": "{{host}} bekleniyor…"
-    },
-    "annotatePalette": {
-      "annotateTooltip": "Not ekle: Bir öğeye yorum yaz (A)",
-      "grabTooltip": "Yakala: Öğenin bağlamını kopyala (G)",
-      "drawTooltip": "Çiz: Ekran görüntüsünü işaretle (D)",
-      "positionLeft": "Sol",
-      "positionRight": "Sağ",
-      "positionTop": "Üst",
-      "positionMiddle": "Orta",
-      "positionBottom": "Alt",
-      "label": "Not ekleme araçları",
-      "tools": "Araç",
-      "copy": "Kopyala",
-      "copyTitle": "Seçili öğeyi kopyala",
-      "copied": "Kopyalandı",
-      "screenshot": "Ekran görüntüsü",
-      "screenshotTitle": "Seçili öğenin ekran görüntüsünü kopyala",
-      "done": "Bitti",
-      "doneTitle": "Bitti (Esc)",
-      "move": "Araç çubuğunu taşı",
-      "positionValueBothAxes": "{{side}} %{{percent}}, {{vertical}} %{{verticalPercent}}",
-      "annotateTooltipNoKey": "Not ekle: Bir öğeye yorum yaz",
-      "grabTooltipNoKey": "Yakala: Öğenin bağlamını kopyala",
-      "drawTooltipNoKey": "Çiz: Ekran görüntüsünü işaretle",
-      "moveAnywhereTooltip": "Taşımak için sürükleyin veya ok tuşlarını kullanın · sıfırlamak için çift tıklayın · altını görmek için {{key}} tuşunu basılı tutun",
-      "copyMarkup": "İşaretleme kodunu kopyala",
-      "pickFirst": "Önce bir öğe seçin",
-      "moreDrawTools": "Diğer çizim araçları",
-      "showNotes": "Notları göster",
-      "noteCountOne": "1 not",
-      "noteCount": "{{count}} not",
-      "drawingDiscarded": "Çizim atıldı",
-      "undo": "Geri al",
-      "collapseNotes": "Notları daralt",
-      "expandNotes": "Notları genişlet",
-      "clearNotes": "Notları temizle",
-      "waitingForPage": "Sayfa bekleniyor…",
-      "pageDidNotLoad": "Sayfa yüklenmedi",
-      "discardDrawing": "Çizimi at",
-      "discardDrawingTitle": "Çizimi at (Esc)",
-      "positionCenter": "Orta",
-      "annotateHint": "Bir öğeye tıklayın · Birden fazla öğe için Shift+tıklayın · DOM'da gezinmek için ↑↓",
-      "annotateHintNoNav": "Bir öğeye tıklayın · Birden fazla öğe için Shift+tıklayın",
-      "grabHint": "Tıklayın veya üzerine gelin · Birden fazla öğe için Shift+tıklayın · Gezinmek için ↑↓ · Kopyalamak için C · Ekran görüntüsü için S",
-      "grabHintNoNav": "Tıklayın veya üzerine gelin · Birden fazla öğe için Shift+tıklayın · Kopyalamak için C · Ekran görüntüsü için S"
     },
     "profileCookieClear": {
       "label": "Çerezler",
@@ -802,18 +557,7 @@
       "sshHostOption": "{{host}} (SSH)"
     },
     "grabToast": {
-      "noScreenshot": "Ekran görüntüsü yok",
-      "hoverReadFailed": "İşaretçinin üzerindeki öğe okunamadı",
-      "noHover": "İşaretçinin altında öğe yok",
-      "copyFailed": "Kopyalanamadı",
-      "copiedElements_one": "Kopyalandı",
-      "copiedElements_other": "{{count}} öğe kopyalandı",
-      "cutElements_one": "Kesildi",
-      "cutElements_other": "{{count}} öğe kesildi",
-      "selectedElements_one": "1 öğe seçildi",
-      "selectedElements_other": "{{count}} öğe seçildi",
-      "removedElement": "Seçimden kaldırıldı",
-      "selectionLimit": "Seçim başına en fazla {{max}} öğe"
+      "copyFailed": "Kopyalanamadı"
     },
     "notices": {
       "permission": {
@@ -848,173 +592,16 @@
       }
     },
     "import": {
-      "unavailableInWeb": "Web istemcisinde tarayıcı verileri içe aktarılamaz.",
-      "menuItem": "Tarayıcı verilerini içe aktar…",
-      "fileImported_one": "Dosyadan {{count}} çerez içe aktarıldı.",
-      "fileImported_other": "Dosyadan {{count}} çerez içe aktarıldı.",
-      "category": {
-        "passwords": "Kayıtlı parolalar",
-        "cookies": "Çerezler",
-        "history": "Tarama geçmişi",
-        "extensions": "Uzantılar"
-      },
-      "completeTitle": "İçe aktarma tamamlandı",
-      "retry": "Yeniden dene",
-      "done": "Bitti",
-      "title": "Tarayıcınızdan içe aktar",
-      "subtitle": "Yerleşik tarayıcıya aktarılacak verileri seçin",
-      "fromLabel": "Kaynak",
-      "noBrowsers": "Bu cihazda desteklenen tarayıcı bulunamadı.",
-      "detectingBrowsers": "Yüklü tarayıcılar aranıyor…",
-      "chromiumOnly": "Yalnızca Chromium tabanlı tarayıcılar",
-      "fromFile": "Çerez dosyası…",
-      "cancel": "İptal",
-      "importing": "İçe aktarılıyor…",
-      "submit": "İçe aktar",
-      "result": {
-        "passwordsCount_one": "{{count}} parola eklendi",
-        "passwordsCount_other": "{{count}} parola eklendi",
-        "cookiesCount_one": "{{count}} çerez içe aktarıldı",
-        "cookiesCount_other": "{{count}} çerez içe aktarıldı",
-        "historyCount_one": "{{count}} sayfa içe aktarıldı",
-        "historyCount_other": "{{count}} sayfa içe aktarıldı",
-        "extensionsCount": "{{count}} uzantı yüklendi",
-        "extensionsAlready": "{{count}} uzantı zaten yüklü"
-      },
-      "cookieWarning": {
-        "undecryptable": "{{count}} çerezin şifresi çözülemedi. Tarayıcıyı kapatmayı veya bir çerez dosyasını içe aktarmayı deneyin.",
-        "undecryptable_one": "{{count}} çerezin şifresi çözülemedi. Tarayıcıyı kapatmayı veya bir çerez dosyasını içe aktarmayı deneyin.",
-        "undecryptable_other": "{{count}} çerezin şifresi çözülemedi. Tarayıcıyı kapatmayı veya bir çerez dosyasını içe aktarmayı deneyin.",
-        "partitionSkipped": "{{count}} çerezin site bölümü okunamadı.",
-        "partitionSkipped_one": "{{count}} çerezin site bölümü okunamadı.",
-        "partitionSkipped_other": "{{count}} çerezin site bölümü okunamadı.",
-        "writeRejected": "{{count}} çerez oturuma yazılamadı.",
-        "writeRejected_one": "{{count}} çerez oturuma yazılamadı.",
-        "writeRejected_other": "{{count}} çerez oturuma yazılamadı."
-      },
-      "actionShort": "İçe aktar",
-      "completeSubtitle": "{{browser}} için özet",
-      "completeSubtitleGeneric": "İçe aktarma sonuçlarını aşağıda inceleyin",
-      "localProfilesOnly": "Yalnızca yerel profiller",
-      "status": {
-        "success": "İçe aktarıldı",
-        "warning": "Uyarılarla içe aktarıldı",
-        "error": "İçe aktarılamadı"
-      },
-      "cookiesHost": "{{host}} hedefine aktarılır",
-      "sites": {
-        "label": "Siteler",
-        "all": "Tüm siteler",
-        "chosen": "Seç…",
-        "search": "{{browser}} içinde site ara",
-        "searchLabel": "Site ara",
-        "loading": "Siteler okunuyor…",
-        "empty": "{{browser}} içinde çerezi olan site yok",
-        "noMatches": "Eşleşen site yok",
-        "ssoHint": "Google gibi başka bir site üzerinden oturum açan siteler o siteye de ihtiyaç duyar.",
-        "count_one": "{{count}} site seçildi.",
-        "count_other": "{{count}} site seçildi.",
-        "truncated": "{{total}} siteden {{shown}} tanesi gösteriliyor. Daha fazlası için arayın.",
-        "cap": "En fazla {{max}} site seçebilirsiniz.",
-        "cookieCount_one": "{{count}} çerez",
-        "cookieCount_other": "{{count}} çerez"
-      },
-      "canceled": "İçe aktarma iptal edildi.",
-      "closeBrowserFirst": "{{browser}} uygulamasının tamamen kapalı olduğundan emin olun",
-      "cookiesAppBound": "{{count}} çerez uygulamaya bağlı şifreleme kullanıyor ve şifresi çözülemedi.",
-      "cookiesAppBound_one": "{{count}} çerez uygulamaya bağlı şifreleme kullanıyor ve şifresi çözülemedi.",
-      "cookiesAppBound_other": "{{count}} çerez uygulamaya bağlı şifreleme kullanıyor ve şifresi çözülemedi.",
-      "cookiesKeyringUnavailable": "Sistem anahtar zinciri kullanılamadığı için {{count}} çerezin şifresi çözülemedi.",
-      "cookiesKeyringUnavailable_one": "Sistem anahtar zinciri kullanılamadığı için {{count}} çerezin şifresi çözülemedi.",
-      "cookiesKeyringUnavailable_other": "Sistem anahtar zinciri kullanılamadığı için {{count}} çerezin şifresi çözülemedi.",
-      "cookiesPartitionSkipped": "{{count}} çerezin site bölümleri okunamadı ve atlandı.",
-      "cookiesPartitionSkipped_one": "{{count}} çerez, site bölümü okunamadığı için atlandı.",
-      "cookiesPartitionSkipped_other": "{{count}} çerez, site bölümü okunamadığı için atlandı.",
-      "cookiesUndecryptable": "{{count}} çerezin şifresi çözülemedi. Tarayıcının tamamen kapalı olduğundan emin olun.",
-      "cookiesUndecryptable_one": "{{count}} çerezin şifresi çözülemedi. Tarayıcının tamamen kapalı olduğundan emin olun.",
-      "cookiesUndecryptable_other": "{{count}} çerezin şifresi çözülemedi. Tarayıcının tamamen kapalı olduğundan emin olun.",
-      "extensions": {
-        "cantImportFromBrowser": "{{browser}} tarayıcısından uzantılar içe aktarılamıyor.",
-        "couldNotReadList": "{{browser}} uzantı listesi okunamadı.",
-        "importCanceled": "İçe aktarma iptal edildi",
-        "importFailed": "{{browser}} tarayıcısından uzantılar içe aktarılamadı.",
-        "installCanceled": "Kurulum iptal edildi",
-        "manifestV2Unsupported": "Manifest V2 uzantıları artık desteklenmiyor",
-        "onlyChromeWebStore": "Yalnızca Chrome Web Store uzantıları içe aktarılabilir",
-        "turnedOff": "Tarayıcı uzantıları Ayarlar bölümünde kapalı."
-      },
-      "historyNotFound": "{{browser}} içinde tarama geçmişi bulunamadı.",
-      "historyPermissionDenied": "macOS, {{browser}} geçmişine erişimi reddetti. Sistem Ayarları bölümünden Sunshine’a Tam Disk Erişimi verin.",
-      "historyReadFailed": "{{browser}} tarama geçmişi okunamadı.",
-      "historyUnsupported": "{{browser}} için tarama geçmişi içe aktarma desteklenmiyor.",
-      "passwordsFailed": "Parolalar içe aktarılamadı.",
-      "passwordsFailedShort": "Parolalar içe aktarılamadı",
-      "passwordsUndecryptableCsvHint": "{{count}} kayıtlı parolanın şifresi çözülemedi. İçe aktarmak için {{browser}} üzerinden bir CSV dışa aktarın.",
-      "passwordsUndecryptableCsvHint_one": "{{count}} kayıtlı parolanın şifresi çözülemedi. İçe aktarmak için {{browser}} üzerinden bir CSV dışa aktarın.",
-      "passwordsUndecryptableCsvHint_other": "{{count}} kayıtlı parolanın şifresi çözülemedi. İçe aktarmak için {{browser}} üzerinden bir CSV dışa aktarın.",
-      "passwordsUnsupportedBrowser": "{{browser}} tarayıcısından doğrudan parola içe aktarılamıyor."
-    },
-    "passkey": {
-      "notice": {
-        "titleWithHost": "{{host}} bir geçiş anahtarı bekliyor",
-        "title": "Bu sayfa bir geçiş anahtarı bekliyor",
-        "macosDetail": "Touch ID ve iCloud Anahtar Zinciri, Sunshine tarayıcısında kullanılamıyor.",
-        "systemDetail": "Sistem geçiş anahtarları Sunshine tarayıcısında kullanılamıyor.",
-        "cancel": "Geçiş anahtarını iptal et",
-        "openInBrowser": "Tarayıcıda aç"
-      }
-    },
-    "annotateNav": {
-      "parent": "Üst öğeyi seç",
-      "child": "Alt öğeyi seç"
-    },
-    "annotateSelection": {
-      "label": "Seçili öğeler",
-      "remove": "{{index}}. öğeyi kaldır",
-      "addMore": "Başka bir öğe ekle",
-      "annotateCount": "Not ekle ({{count}})",
-      "copy": "Seçili öğeleri kopyala",
-      "copyTooltip": "Seçili öğeleri kopyala ({{mod}}C)",
-      "cut": "Seçili öğeleri kes",
-      "cutTooltip": "Seçili öğeleri kes ({{mod}}X)",
-      "clear": "Seçimi temizle",
-      "multiPlaceholder": "Ajanın bu {{count}} öğede neyi değiştirmesi gerektiğini açıklayın…"
-    },
-    "annotateTray": {
-      "elementCount": "{{count}} öğe"
+      "unavailableInWeb": "Web istemcisinde tarayıcı verileri içe aktarılamaz."
     },
     "signInImport": {
-      "title": "{{browser}} tarayıcısından {{site}} oturumu içe aktarılsın mı?",
-      "never": "Bu site için sorma",
-      "importing": "İçe aktarılıyor…",
-      "retry": "Tekrar dene",
-      "notNow": "Şimdi değil",
-      "imported_one": "{{browser}} üzerinden {{count}} {{site}} çerezi içe aktarıldı",
-      "imported_other": "{{browser}} üzerinden {{count}} {{site}} çerezi içe aktarıldı",
-      "importedCount_one": "{{browser}} üzerinden {{countLabel}} {{site}} çerezi içe aktarıldı",
-      "importedCount_other": "{{browser}} üzerinden {{countLabel}} {{site}} çerezi içe aktarıldı",
       "settingLabel": "Oturum açma sayfalarında oturum içe aktarmayı öner",
-      "settingDescription": "Oturum açma sayfalarında, siteye ait daha yeni çerezleri başka bir yerel tarayıcıdan içe aktarmayı önerin.",
-      "bannerLabel": "Tarayıcı oturum içe aktarma",
-      "dontAsk": "Sorma",
-      "importAction": "İçe aktar",
-      "importFailed": "{{browser}} tarayıcısından oturum içe aktarılamadı.",
-      "showDetails": "Ayrıntıları göster",
-      "hideDetails": "Ayrıntıları gizle"
+      "settingDescription": "Oturum açma sayfalarında, siteye ait daha yeni çerezleri başka bir yerel tarayıcıdan içe aktarmayı önerin."
     },
     "cookieRefresh": {
       "errors": {
         "serverCantRefresh": "İçe aktarılan çerezleri yenilemek için bu sunucudaki Sunshine'yı güncelleyin."
       },
-      "actionShort": "Yenile",
-      "menuItem": "{{source}} kaynağından yenile",
-      "rowAllSites": "tüm siteler",
-      "rowSiteCount_one": "{{count}} site",
-      "rowSiteCount_other": "{{count}} site",
-      "justNow": "az önce",
-      "rowRefreshed": "{{time}} yenilendi",
-      "rowImported": "{{time}} içe aktarıldı",
-      "rowSummary": "{{source}} · {{scope}} · {{when}}",
       "toast": {
         "refreshed_one": "{{source}} kaynağından {{count}} site yenilendi",
         "refreshed_other": "{{source}} kaynağından {{count}} site yenilendi",
@@ -1030,9 +617,6 @@
     },
     "docPreview": {
       "permissionRequired": "Önizlemenin bu dosyayı okuyabilmesi için izin gerekiyor."
-    },
-    "popup": {
-      "unknownOrigin": "bilinmeyen"
     }
   },
   "editor": {
@@ -1132,7 +716,6 @@
       "bots": "Botlar",
       "orchestration": "Orkestrasyon",
       "automations": "Otomasyonlar",
-      "browserComputerUse": "Tarayıcı ve bilgisayar kontrolü",
       "skillsMcp": "Beceriler ve MCP",
       "remoteHosts": "Uzak ana makineler",
       "mobile": "Mobil",
@@ -1542,7 +1125,6 @@
         "enabledToggleLabel": "Tarayıcı uzantılarını aç veya kapat"
       },
       "passwords": {
-        "importFromBrowser": "Başka bir tarayıcıdan…",
         "searchKeywords": {
           "passwords": "parolalar",
           "autofill": "otomatik doldurma",
@@ -3434,24 +3016,6 @@
         "description": "Tüm çalışma alanlarındaki ajan konuşmalarını kenar çubuğunda göster."
       }
     },
-    "recoverServer": {
-      "errors": {
-        "busy": "Bu ana makinede bir güncelleme, geri alma veya kurtarma işlemi sürüyor; tamamlandığında yeniden deneyin.",
-        "noActivatedServer": "Bu ana makinede etkinleştirilmiş bir Sunshine sunucusu yok.",
-        "chatsRunning": "Bu sunucuda çalışan sohbetler var. Yeniden başlatmadan önce bunları kapatın.",
-        "unverifiedRunningChats": "Sunshine, sunucuda çalışan sohbet olmadığını doğrulayamadı. Ana makine yanıt verdiğinde yeniden deneyin.",
-        "terminalCountStale": "Durdurma öncesinde terminal sayısı güncelliğini yitirdi. Yeniden başlatın.",
-        "daemonKeptRunning": "Bu ana makinenin Sunshine sunucusu yeniden başlatıldı, ancak durdurma sırasında bir terminal açık olduğu için terminal daemon süreci çalışmaya devam etti; bu nedenle terminallerin yerel ağ erişimi hâlâ kısıtlı olabilir.",
-        "stoppedButDidNotStart": "Bu ana makinenin Sunshine sunucusu durdu ancak yeniden başlamadı ({{outcome}}); başlatmak için yeniden bağlanın.",
-        "restartedEndedSshSession": "Bu ana makinenin Sunshine sunucusu yeniden başlatıldı, ancak terminalleri hâlâ sona ermiş bir SSH oturumuna bağlı: terminal daemon süreci çalışmaya devam ediyor olabilir veya bu bağlantı her komut için yeni bir SSH oturumu açıyor olabilir. Bu ana makine için SSH bağlantı yeniden kullanımı kapalıysa açın, ardından yeniden başlatın.",
-        "clearedButDidNotStartDetail": "Kilit temizlendi, ancak bu ana makinenin Sunshine sunucusu başlamadı: {{detail}}",
-        "clearedButDidNotStartOutcome": "Kilit temizlendi, ancak bu ana makinenin Sunshine sunucusu başlamadı ({{outcome}}); başlatmak için yeniden bağlanın.",
-        "noStaleLockRecovery": "Bu ana makinenin Sunshine sunucusunda eski kilit kurtarma özelliği yok.",
-        "predatesRecovery": "Bu ana makinenin Sunshine sunucusu, eski kilit kurtarma özelliğinden önceki bir sürümdür.",
-        "serverTooOld": "Bu ana makinenin Sunshine sunucusu, Sunshine’ın kilidi buradan temizleyebilmesi için fazla eski.",
-        "unreadableAnswer": "Bu ana makinenin Sunshine sunucusu, eski kilit kontrolüne Sunshine’ın anlayabileceği bir yanıt vermedi."
-      }
-    },
     "terminalImport": {
       "errors": {
         "fileTooLarge": "Yapılandırma dosyası içe aktarmak için fazla büyük ({{size}} bayt, sınır {{limit}}).",
@@ -5109,7 +4673,6 @@
       },
       "useMacTccAttributionSeveredNotice": {
         "title": "macOS izinleri Sunshine terminallerine ulaşmayabilir",
-        "description": "Çalışan Sunshine terminalleri, önceki bir Sunshine kurulumu tarafından başlatılan bir arka plan hizmeti (daemon) tarafından barındırılıyor. macOS, Sunshine'ın Erişilebilirlik, Otomasyon veya korumalı dosya izinlerini bunlara uygulamayabilir. Erişimi geri yüklemek için Oturumları Yönet'ten arka plan hizmetini yeniden başlatın. Bu, çalışan tüm Sunshine terminallerini kapatacaktır.",
         "openManageSessions": "Oturumları Yönet'i Aç",
         "dismiss": "Kapat",
         "folderAccessTitle": "Terminaller {{folder}} klasörünüzü okuyamıyor",
@@ -8401,11 +7964,9 @@
           "1c96f433e2": "Ajanların çalıştığı süre",
           "9dbec9e675": "Başlatılan ajanlar",
           "73ed07859c": "Takibe başlamak için ilk ajanınızı başlatın",
-          "1e696db2f6": "OpenCode",
           "7d26110cea": "Codex",
           "85457c02fe": "Claude",
           "b2cf4310ce": "Genel bakış",
-          "grokUsageTab": "Grok",
           "trackingSince": "{{value0}} tarihinden beri takip ediliyor"
         },
         "UsageOverviewPane": {
@@ -8414,7 +7975,6 @@
           "327603fe8b": "Etkin gün",
           "0eaf937335": "Tahmini maliyet",
           "3887b94ce5": "Toplam token",
-          "2d13e57f72": "OpenCode'u etkinleştir",
           "2f1ee2878b": "Codex'i etkinleştir",
           "0ea0cae435": "Claude'u etkinleştir",
           "6c00c46815": "Yerel ajan günlüklerini taramak ve birleşik token defterini oluşturmak için bir sağlayıcı etkinleştirin.",
@@ -8423,7 +7983,6 @@
           "e06d1baf5c": "Kullanım genel bakışını yenile",
           "c760c481c5": "Kullanım Genel Bakışı",
           "55c910f4f1": "- bazı model fiyatları kullanılamıyor",
-          "enableMuse": "Muse'u etkinleştir",
           "noLocalUsageYet": "Henüz yerel Claude, Codex, OpenCode veya Muse kullanımı bulunamadı. Bir sonraki ajan oturumu token günlüklerini yazdığında genel görünüm doldurulacak.",
           "providersEnabledWithData": "{{enabled}} etkin - {{withData}} tanesinde veri var",
           "sessionCount_other": "{{formatted}} oturum",
@@ -8432,7 +7991,6 @@
         "share": {
           "card": {
             "utils": {
-              "19f4b4dc75": "github.com/stablyai/orca",
               "d864fc5f98": "çıktı",
               "5d66fdd7c2": "girdi",
               "7080aeaebb": "Akıl yürütme",
@@ -8448,7 +8006,6 @@
           "search": {
             "cb6a9f0334": "önbellek",
             "eaf251e183": "token",
-            "6953af58e6": "opencode",
             "b77826fca3": "codex",
             "e9dc37d889": "claude",
             "8efeae0b22": "takip",
@@ -8460,12 +8017,7 @@
             "372debfac0": "istatistikler",
             "26bb901fcd": "Sunshine istatistikleri; Claude, Codex, OpenCode ve Muse token analizleri ile Grok abonelik kullanımı.",
             "cb2430ae6a": "İstatistikler ve Kullanım",
-            "f8a1b2c3d4": "grok",
-            "e7f0a1b2c3": "abonelik",
-            "d6e9f0a1b2": "kredi",
-            "a3b6c7d8e9": "grok kullanımı",
-            "9f2a3b4c5d": "xai",
-            "museKeyword": "muse"
+            "d6e9f0a1b2": "kredi"
           }
         },
         "usage": {
@@ -11149,23 +10701,10 @@
           "fa809e8ada": "macOS Gizlilik ve Güvenlik açıldı",
           "48d87edcd2": "İzin verildi",
           "a552887288": "Geliştirici izinleri yüklenemedi",
-          "4cfaa7e98a": "Bluetooth cihaz araçları ve yerel donanım denemeleri.",
-          "b2210b1b4f": "Bluetooth",
-          "dfbc12c8c8": "USB cihazlarıyla iletişim kuran donanım hata ayıklama ve cihaz araçları.",
           "f903bf20b5": "Yerel ağınızda LAN mobil uzak eşleştirmeye ve yerel geliştirme sunucularına izin verin. macOS bu iznin durumunu bildirmez.",
-          "4a73f5217a": "Diğer yerel uygulamaları kontrol eden betikler için Apple Events.",
-          "e119f0d66b": "Otomasyon",
           "7ca17b62c8": "macOS, ajan ve terminal erişimini Sunshine'a atfeder. Diğer uygulamaların verilerini okurken istemleri azaltmak için erişim izni verip Sunshine'yı yeniden başlatın.",
           "c566bca278": "Tam Disk Erişimi",
-          "9f35980756": "Tuş vuruşu enjeksiyonu, pencere kontrolü ve UI otomasyon araçları.",
-          "5b2f22ca2d": "Erişilebilirlik",
-          "0639db5496": "Ekran görüntüsü, görsel otomasyon ve UI inceleme araçları.",
-          "550cfa3750": "Web kamerası yakalama ve kamera tabanlı yerel test uygulamaları.",
-          "e5b5f3d6b9": "Kamera",
-          "cc8151d9fa": "Ses girişi, transkripsiyon, ses kaydı, sox, ffmpeg ve Whisper CLI'leri.",
-          "16381e040a": "Mikrofon",
           "dac08ec03e": "Çalışılıyor...",
-          "actionRequest": "İste",
           "statusGranted": "Verildi",
           "statusDenied": "Reddedildi",
           "statusNotRequested": "İstenmedi",
@@ -11196,13 +10735,10 @@
           "appStatus": "Uygulama: ",
           "terminalHostStatus": "Terminal ana makineleri: ",
           "terminalHostRecovery": "Çalışmanızı kaydedin ve etkilenen terminalleri Terminal → Oturumları yönet bölümünden kapatın. Yeni terminaller de çalışmıyorsa arka plan hizmetini yeniden başlatın. Bu işlem hizmetin terminallerini kapatır.",
-          "28350e590b": "İstemi Tetikle",
           "e2596159f6": "Erişim İste",
           "78b1e0b9d4": "Yerel Ağ",
           "a162df27d5": "Bağlantıyı Test Et",
-          "91f887e323": "USB Cihazları",
-          "b8cd05701d": "Ayarları Aç",
-          "515baa0f5c": "Ekran Kaydı"
+          "b8cd05701d": "Ayarları Aç"
         },
         "ExperimentalPane": {
           "agentHibernation": {
@@ -13371,15 +12907,10 @@
         "developer": {
           "permissions": {
             "search": {
-              "3363889768": "LAN, USB ve Bluetooth",
-              "6c82846f66": "cihaz",
               "11653d3f42": "mdns",
               "78a10b826f": "bonjour",
-              "e3fbc48083": "bluetooth",
-              "c4a4a02ea4": "usb",
               "fa3239cd42": "yerel ağ",
               "87620e6416": "lan",
-              "acad3d4743": "Terminal oturumlarından kullanılan cihaz araçlarına ve LAN erişimine izin verin.",
               "3e0131e45d": "icloud",
               "ce07159ff5": "masaüstü",
               "a0c19119fb": "indirilenler",
@@ -13387,29 +12918,13 @@
               "c10e36cbd1": "tam disk erişimi",
               "05ab708ee5": "Korumalı proje ve worktree dosya erişimi için macOS gizlilik panelini açın.",
               "bbf543a3a1": "Tam Disk Erişimi",
-              "7f145a3984": "pencere",
-              "5610022e1e": "otomasyon",
-              "0a467b750e": "ekran görüntüsü",
               "08f8039ca9": "erişilebilirlik",
-              "3cd51d18a1": "ekran kaydı",
-              "2e5d98ab56": "Ekran görüntülerine, ekran incelemesine, tuş vuruşlarına ve pencere otomasyonuna izin verin.",
-              "00e954319e": "whisper",
-              "1e6e27b202": "ffmpeg",
-              "f061f08b7b": "sox",
-              "a765112513": "video",
-              "b192432ef0": "ses",
-              "af122938a3": "ses",
-              "259b829b84": "kamera",
-              "ed7c12bdb4": "mikrofon",
-              "6eca1636b7": "Ses, transkripsiyon, web kamerası ve medya yakalama araçlarına izin verin.",
               "4e225e7c56": "geliştirici araçları",
               "6db4fca386": "macos",
               "0c13b249e3": "tcc",
               "2270ccff3f": "gizlilik",
               "a98aa11a9c": "izinler",
               "bc8ac95310": "Terminalden başlatılan geliştirici araçları için macOS izinleri.",
-              "70ffdc218d": "Ekran Kaydı ve Erişilebilirlik",
-              "16490ec4cd": "Mikrofon ve Kamera",
               "ad085fa291": "Geliştirici İzinleri"
             }
           }
@@ -13649,7 +13164,6 @@
             "command": "komut",
             "confirm": "onayla",
             "close": "kapat",
-            "omp": "OMP",
             "d9168badd2": "Otomatik Kaydetme Gecikmesi",
             "34cda90656": "İstem Önbelleği Zamanlayıcısı",
             "b8e1e1ac68": "Varsayılan Diff Dosya Ağacı",
@@ -14770,13 +14284,7 @@
                   "ea204f5e03": "{{value0}} · Pull request'ler ve build durumları",
                   "6154b02093": "Bitbucket kimlik bilgileri yapılandırılmış ancak kimlik doğrulanamadı. Belirteci ve repository izinlerini kontrol edin, ardından ortam değişkenleri değiştiyse Sunshine'yı yeniden başlatın.",
                   "24ac1c69dc": "Bitbucket durumu bu çalışma zamanında henüz kullanılamıyor.",
-                  "0fa5629dad": "Pull request'ler ve build durumları",
-                  "statusConnected": "Bağlı",
-                  "statusUnavailable": "Kullanılamıyor",
-                  "statusNotConfigured": "Yapılandırılmadı",
-                  "statusAuthFailed": "Kimlik doğrulama başarısız",
-                  "statusConfigured": "Yapılandırıldı",
-                  "statusOptionalSetup": "İsteğe bağlı kurulum"
+                  "0fa5629dad": "Pull request'ler ve build durumları"
                 }
               }
             }
@@ -15616,7 +15124,6 @@
           "permissionDenied": "Mikrofon erişimi engellendi. Sistem ayarlarınızdan izin verip tekrar deneyin."
         },
         "TerminalTccAttributionNotice": {
-          "body": "Terminal daemon'u artık var olmayan bir Sunshine kurulumu tarafından başlatıldı, bu yüzden macOS komutlarını Sunshine'a atfedemiyor; Erişilebilirlik ve Otomasyon izinleri sessizce yok sayılıyor (osascript -25211 hatasıyla başarısız oluyor). Daemon'u yeniden başlatmak bunu düzeltir; çalışan terminal oturumları kapanacaktır.",
           "title": "macOS izinleri terminallerde uygulanmıyor",
           "63b8513f1e": "Oturumları Yönet'i aç"
         },
@@ -18776,8 +18283,6 @@
       "pet": {
         "pet": {
           "models": {
-            "7433516faf": "Gremlin",
-            "a84d5677ff": "OpenCode",
             "2528586aa7": "Claudino"
           }
         }
@@ -20196,24 +19701,6 @@
           "sendNotesToAgent": "Notları bir ajana gönder",
           "allNotesSent": "Tüm notlar gönderildi"
         },
-        "PdfFind": {
-          "cd65b1d6b0": "Kapat",
-          "eeba2547a1": "Sonraki eşleşme",
-          "30de726ad0": "Önceki eşleşme",
-          "2fc3ba0ea8": "Sayfada bul...",
-          "d080ab37d6": "Eşleşme yok",
-          "db56fcd6d2": "{{value0}} / {{value1}}"
-        },
-        "PdfViewer": {
-          "3e98d500d2": "PDF önizlemesi",
-          "069ff59932": "PDF'de bul ({{value0}})",
-          "2b6eb1ccd6": "Yakınlaştır",
-          "c0119616d6": "Genişliğe sığdır",
-          "fa5d096b00": "Uzaklaştır",
-          "passwordProtected": "Bu PDF parola korumalı",
-          "loadFailed": "PDF önizlemesi yüklenemedi",
-          "decodeFailed": "PDF içeriğinin kodu çözülemedi"
-        },
         "ReviewNotesSendMenuContent": {
           "a49800405b": "Yeni ajan",
           "03378aea75": "Notları gönder:",
@@ -20609,32 +20096,7 @@
           "empty": "Kopyalanacak bir şey yok"
         },
         "HtmlDocPreview": {
-          "documentTooLargePanel": "Bu belge önizlemek için çok büyük. Bunun yerine düzenleyicide açın.",
-          "documentUnreadablePanel": "Sunshine bu dosyayı çalışma alanından okuyamadı.",
-          "multipleAssetsFailedNotice": "Bu belgedeki {{count}} dosya yüklenemedi.",
-          "assetTooLargeNotice": "{{path}} bu önizlemede yüklenemeyecek kadar büyük.",
-          "assetUnsupportedNotice": "Bu çalışma alanı {{path}} dosyasını önizlemeye gönderemiyor.",
-          "assetUnreadableNotice": "Sunshine {{path}} dosyasını çalışma alanından okuyamadı.",
-          "previewAriaLabel": "HTML önizlemesi",
-          "reloadPreviewControl": "Önizlemeyi yeniden yükle",
-          "previewUnavailableTitle": "Önizleme kullanılamıyor",
-          "copyDocumentPathControl": "Dosya yolunu kopyala",
-          "documentPathCopied": "Kopyalandı",
-          "workspaceFileChipLabel": "Çalışma alanı dosyası",
-          "previewMenuControl": "Önizleme seçenekleri",
-          "openSourceControl": "Kaynak dosyayı aç",
-          "openExternallyControl": "Varsayılan uygulamayla aç",
-          "copyDocumentRelativePathControl": "Göreli yolu kopyala",
-          "openExternallyUnknownHostError": "'{{value0}}' açılamıyor: bu dosyanın ait olduğu sunucu artık bilinmiyor.",
-          "downloadBlockedNotice": "Belge önizlemelerinde indirmeler devre dışı.",
-          "directoryAuthorizationFailed": "Bu klasöre erişime izin verilemedi.",
-          "directoryAccessRequest": "Bu önizleme, {{path}} içindeki dosyaları okumak istiyor.",
-          "dismissAccessRequest": "Kapat",
-          "allowDirectory": "Klasöre izin ver",
-          "directoryAccessRequestOverflow": "{{folders}} ve {{count}} tane daha",
-          "directoryAccessRequestMultiple": "Bu önizleme, {{folders}} içindeki dosyaları okumak istiyor.",
-          "allowDirectories": "{{count}} klasöre izin ver",
-          "editAddressControl": "Adresi düzenle"
+          "openExternallyUnknownHostError": "'{{value0}}' açılamıyor: bu dosyanın ait olduğu sunucu artık bilinmiyor."
         },
         "LargeDiffLoadPrompt": {
           "a0af0198aa": "Büyük diff'ler varsayılan olarak görüntülenmez.",
@@ -21109,224 +20571,10 @@
       },
       "browser": {
         "pane": {
-          "BrowserFind": {
-            "c9d5f63fdc": "Kapat",
-            "5c0c02ae76": "Sonraki eşleşme",
-            "ca7aebbd7f": "Önceki eşleşme",
-            "636a69cd66": "Sayfada bul...",
-            "7baca7b1b8": "Eşleşme yok",
-            "fc63f336aa": "{{value0}} / {{value1}}"
-          },
-          "BrowserImportHintButton": {
-            "05e675fe96": "İpucunu Gizle",
-            "4f5ffaa6a1": "Tarayıcı verilerini içe aktar"
-          },
-          "BrowserMobileDriverOverlay": {
-            "a6914ee43f": "Geri al",
-            "f4ecd61552": "Bu sekme telefonunuzdan kontrol ediliyor. Masaüstünde kullanmak için geri alın.",
-            "d9768ec642": "Tarayıcı girişi duraklatıldı",
-            "20539eca03": "Bu tarayıcı mobil cihaz tarafından kontrol ediliyor",
-            "7c31b0da94": "Bu sekme geri alınamadı. Telefon oturumunu kontrol edip tekrar deneyin."
-          },
           "BrowserPane": {
-            "1ded0d3168": "Ekran Görüntüsünü Kopyala",
-            "f30d2d35a7": "Ekran görüntüsü alındı",
-            "fa6ea61de3": "İptal",
-            "c2ef0359b9": "İçeriği Kopyala",
-            "f2d0c22d67": "{{value0}} ek açıklamasını sil",
-            "95af781091": "Geri bildirimi bir ajana gönder",
-            "ac39b9366b": "Gönder",
             "366bf5d62c": "Yeni Sekme",
-            "781d6459ad": "Yeniden dene",
-            "2fdca7df09": "Kapat",
-            "0f41bf80c7": "Varsayılan tarayıcıda aç",
-            "ec75d0c412": "Tarayıcı devtools'unu aç",
-            "fc9be38f6f": "Sayfa öğesine ek açıklama ekle",
-            "fdfc7fe0ef": "Sayfa öğesini yakala",
-            "1b179ab561": "Sayfa URL'sini Kopyala",
-            "f7ab83f7ed": "Sayfayı Varsayılan Tarayıcıda Aç",
-            "0e080d820e": "Yeniden Yükle",
-            "a1f3c2e4b5": "Zorla Yeniden Yükle",
-            "b7e4d9c1a2": "Durdur",
-            "250a9b3e42": "İleri",
-            "40edfa75cb": "Geri",
-            "efb0e8f7f3": "Bağlantı Adresini Kopyala",
-            "8ce4f6b12e": "Bağlantıyı Varsayılan Tarayıcıda Aç",
-            "b5b87d6cbb": "Bağlantıyı Sunshine Tarayıcısında Aç",
-            "87eb75f7d2": "Geçerli bir http(s) veya localhost URL'si girin.",
             "27d863542c": "Tarayıcı ek açıklamaları",
-            "e48569ac6d": "Bu siteye ulaşılamadı.",
-            "bbe8f15e83": "Bu bölme, aktif çalışma zamanı sunucusundan görüntüleniyor.",
-            "90d021f2ad": "Ekle",
-            "0cb3bd6221": "Ek açıklama amacı",
-            "532bac48c5": "Ajanın burada neyi değiştirmesi gerektiğini açıklayın...",
-            "d2a7092e6e": "Ek açıklama yorumu",
-            "b472c5fe03": "Tarayıcı ek açıklaması ekle",
-            "b5ba6085de": "Soru",
-            "143204e423": "Değişiklik",
-            "b71dc3d930": "Yeniden bağlan",
-            "168350ae6a": "Bir öğeye tıklayın veya üzerine gelin, ardından kopyalamak için C, ekran görüntüsü almak için S tuşuna basın.",
-            "777b5bc4ec": "Ajan için geri bildirim eklemek üzere bir öğeye tıklayın.",
-            "b733a91bd9": "Seçili öğe için geri bildirim ekleyin.",
-            "4328a0a062": "Sayfa öğesi yakalanamadı: {{value0}}",
-            "759f32af29": "İndiriliyor",
-            "4300f38145": "{{value0}}{{value1}} adresinden indiriliyor",
-            "572046436a": "Uzak tarayıcı",
-            "b313a7275b": "Uzak tarayıcı açılıyor",
-            "9f6f2e8c19": "İndirilen dosyanın yolu kullanılamıyor.",
-            "0c79b7634d": "İndirilen dosya açılamadı. Taşınmış veya silinmiş olabilir.",
-            "397d9dc923": "İndirilen dosya gösterilemedi. Taşınmış veya silinmiş olabilir.",
-            "39c04fed61": "İndirme duraklatıldı",
-            "5c3d530a68": "İndirildi",
-            "4bb7424d6b": "İptal Edildi",
-            "6e776f9ef9": "İndirme tamamlanamadı",
-            "756bfc25c9": "Aç",
-            "09a9489aa5": "Göster",
-            "2a4c4b8e1f": "Kopyala",
-            "fileUrlUnsupported": "Bu tarayıcı sekmesi yerel dosyaları açamaz. Bunun yerine dosyada \"Önizlemeyi Yana Aç\" seçeneğini kullanın.",
-            "addToDictionary": "Sözlüğe ekle",
-            "undo": "Geri al",
-            "redo": "Yinele",
-            "cut": "Kes",
-            "paste": "Yapıştır",
-            "pasteAndMatchStyle": "Yapıştır ve stili eşleştir",
-            "pasteAsPlainText": "Düz metin olarak yapıştır",
-            "selectAll": "Tümünü seç",
-            "openImageInNewTab": "Resmi yeni sekmede aç",
-            "saveImage": "Resmi kaydet",
-            "copyImage": "Resmi kopyala",
-            "copyImageAddress": "Resim adresini kopyala",
-            "searchSelection": "{{value0}} ile “{{value1}}” ara",
-            "inspect": "İncele",
-            "devToolsTitle": "DevTools",
-            "devToolsDockRight": "Sağa sabitle",
-            "devToolsDockBottom": "Alta sabitle",
-            "devToolsUndock": "Ayrı pencerede aç",
-            "devToolsClose": "DevTools'u kapat",
-            "e852e20cea": "Kopyalandı, ekran görüntüsü almak için S'ye basın veya başka bir öğe seçin",
-            "074f0ed10b": "{{value0}} ek açıklama hazır. Başka bir öğe seçin veya tüm geri bildirimi kopyalayın.",
-            "a2164a6e5a": "{{value0}} ek açıklama hazır. Başka bir öğe seçin veya tüm geri bildirimi kopyalayın."
-          },
-          "BrowserToolbarMenu": {
-            "429ef481f9": "İptal",
-            "64f448fb6e": "Profil adı",
-            "67e9b9fcd6": "Yeni Tarayıcı Profili",
-            "58f2c81542": "Geçiş Yap",
-            "a38f217b46": "Profil değiştirmek bu sayfayı yeniden yükleyecek. Kaydedilmemiş form verileri kaybolacak.",
-            "fe683eb3b4": "Profil Değiştir",
-            "a771c2b6c8": "Tarayıcı Ayarları…",
-            "ed8f54509d": "Varsayılan",
-            "e5d31de1a9": "Görüntü Alanı Boyutu",
-            "cf7cdc67ef": "Yeni Profil…",
-            "7b838540c7": "Tarayıcı menüsü",
-            "a7a86702b3": "{{value0}} profili oluşturuldu ve bu profile geçildi",
-            "4d2f9f13a7": "Profil oluşturulamadı.",
-            "3ccd29d771": "{{value0}} profiline geçildi",
-            "569bce8eb1": "Oluştur",
-            "bf648471c5": "Oluşturuluyor…",
-            "c5f0e4d3b2a1_one": "{{value1}} ({{value2}}) konumundan {{value0}} çerez içe aktarıldı.",
-            "c5f0e4d3b2a1_other": "{{value1}} ({{value2}}) konumundan {{value0}} çerez içe aktarıldı.",
-            "d6a1f5e4c3b2_one": "{{value1}} konumundan {{value0}} çerez içe aktarıldı.",
-            "d6a1f5e4c3b2_other": "{{value1}} konumundan {{value0}} çerez içe aktarıldı.",
-            "zoom": "Yakınlaştırma",
-            "zoomOut": "Uzaklaştır",
-            "zoomIn": "Yakınlaştır",
-            "resetZoom": "Yakınlaştırmayı sıfırla",
-            "appearance": "Görünüm",
-            "appearanceMatchOrca": "Sunshine ile eşleştir",
-            "appearanceLight": "Açık",
-            "appearanceDark": "Koyu",
-            "fitWidth": "Genişliğe sığdır",
-            "zoomPercent": "Yakınlaştırma %{{value0}}"
-          },
-          "GrabConfirmationSheet": {
-            "314a0aaa5b": "AI'a ekle",
-            "7095e98362": "Ekran Görüntüsünü Kopyala",
-            "26fd87f4df": "Kopyala",
-            "87d97bdd6d": "İptal",
-            "effd75e330": "Yakın Bağlam",
-            "7d1480fbf1": "HTML",
-            "9098b118ab": "Sayfa",
-            "accessibleNameOpenQuote": "\"",
-            "eb98a0971a": "\"",
-            "d053db279d": "role=",
-            "a759d8f866": "Seçili Öğe",
-            "9c6ce0632a": "Seçili öğe ekran görüntüsü",
-            "50f7114f99": "Eklemeden önce inceleyin. Yakalanan sayfa bağlamı, görünür site içeriğini içerebilir.",
-            "f3575229df": "Yakala",
-            "405bb315da": "Adsız"
-          },
-          "browser": {
-            "address": {
-              "bar": {
-                "suggestions": {
-                  "87fcdd0da9": "{{value0}} ile Ara"
-                },
-                "placeholder": "Arayın veya URL girin"
-              }
-            }
-          },
-          "download": {
-            "savedToRemote": "{{value2}} üzerinde {{value1}} konumuna kaydedildi"
-          },
-          "annotate": {
-            "use": {
-              "browser": {
-                "page": {
-                  "grab": {
-                    "annotations": {
-                      "0c7b9b2b7a": "Kopyalandı",
-                      "c937229f19": "Ekran görüntüsü alındı",
-                      "1f5cb19034": "Ek açıklama eklendi",
-                      "limitReached": "{{limit}} ek açıklama sınırına ulaşıldı. Daha fazla eklemek için bazılarını gönderin, silin veya temizleyin."
-                    }
-                  }
-                }
-              }
-            },
-            "browser": {
-              "page": {
-                "annotation": {
-                  "tray": {
-                    "09a7c1df70": "{{value0}} numaralı ek açıklamayı düzenle",
-                    "c16f932cb3": "Kaydet",
-                    "024467ceac": "İptal",
-                    "449d2c2629": "Ek açıklama amacı",
-                    "includePageDetails": "Sayfa ayrıntılarını ekle",
-                    "copyFeedback": "Geri bildirimi kopyala",
-                    "copyFeedbackWithPageDetails": "Geri bildirimi sayfa ayrıntılarıyla kopyala"
-                  }
-                }
-              }
-            }
-          },
-          "navigate": {
-            "use": {
-              "browser": {
-                "page": {
-                  "navigation": {
-                    "downloads": {
-                      "8683b84b9e": "Tarayıcı sayfası dosya bırakmaya hazır değil.",
-                      "22272f2784": "Dosyaları araç çubuğuna değil, tarayıcı sayfasının üzerine bırakın."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "BrowserExtensionSidePanelDock": {
-            "close": "Yan paneli kapat",
-            "resize": "Yan paneli yeniden boyutlandır"
-          },
-          "remoteCommandFailed": "Uzak tarayıcı komutu başarısız oldu."
-        },
-        "webauthn": {
-          "account": {
-            "fallback": "Geçiş anahtarı",
-            "title": "Bir geçiş anahtarı seçin",
-            "description": "Bu güvenlik anahtarıyla kullanılacak hesabı seçin.",
-            "site": "Site",
-            "cancel": "İptal"
+            "copyImage": "Resmi kopyala"
           }
         }
       },
@@ -22344,44 +21592,6 @@
         "searchAssignee": "Atanan kişiyi filtrele…",
         "back": "Geri"
       },
-      "browser-pane": {
-        "markup": {
-          "cancel": "İptal",
-          "clear": "Tümünü temizle",
-          "copiedToast": "İşaretleme kopyalandı, ajanınıza yapıştırın ({{value0}})",
-          "copy": "İşaretlemeyi Kopyala",
-          "drawButton": "Ekran görüntüsü üzerine çiz",
-          "drawHint": "Sayfa üzerine çizin, ardından işaretlemeyi kopyalayıp ajanınıza yapıştırın.",
-          "drawHintBadge": "Yeni",
-          "drawHintDismiss": "Anladım",
-          "drawHintTry": "Dene",
-          "errorAttach": "İşaretlenmiş ekran görüntüsü eklenemedi.",
-          "errorCapture": "Üzerine çizim yapılacak sayfa yakalanamadı.",
-          "errorUnavailable": "Ekran görüntüsü işaretleme bu sayfada kullanılamıyor.",
-          "fontSize": "Yazı tipi boyutu",
-          "hint": "Sayfa üzerine çizin, ardından işaretlemeyi kopyalayıp ajanınıza yapıştırın.",
-          "redo": "Yinele",
-          "style": "Renk ve kalınlık",
-          "textInput": "Not metni",
-          "tool": {
-            "arrow": "Ok",
-            "ellipse": "Elips",
-            "eraser": "Silgi",
-            "highlight": "Vurgulayıcı",
-            "pen": "Kalem",
-            "rect": "Dikdörtgen",
-            "text": "Metin"
-          },
-          "undo": "Geri al",
-          "widthOption": "{{value0}} px"
-        },
-        "grab": {
-          "errorNotReady": "Bu sayfa henüz öğe seçimi için hazır değil.",
-          "errorNotAuthorized": "Tarayıcı erişimi reddedildi.",
-          "errorAlreadyActive": "Öğe seçimi zaten etkin.",
-          "errorInjectionFailed": "Bu sayfada öğe seçimi başlatılamadı."
-        }
-      },
       "pluginCatalog": {
         "PluginCatalogLayout": {
           "title": "Eklentiler",
@@ -22430,14 +21640,6 @@
         "unresolvedChip": "{{value0}} çözülmemiş",
         "noChecks": "Kontrol bulunamadı",
         "passingSummary": "{{value0}}/{{value1}} kontrol başarılı"
-      },
-      "BrowserPane": {
-        "streamConnectionLost": "Uzak sunucuyla bağlantı kesildi.",
-        "streamConnectionUnreachable": "Uzak sunucuya ulaşılamıyor.",
-        "streamBrowserConnectionLost": "Uzak tarayıcıyla bağlantı kesildi.",
-        "streamBrowserUnavailable": "Uzak tarayıcı kullanılamıyor. Sunucudaki kurulumunu kontrol edin.",
-        "streamRestartFailed": "Uzak tarayıcı akışı yeniden başlatılamadı.",
-        "streamCapabilityUnsupported": "Seçilen çalışma zamanı uzak tarayıcı akışını desteklemiyor."
       },
       "artifacts": {
         "ArtifactsPage": {
@@ -22595,42 +21797,6 @@
         "none": "Yok"
       },
       "browserPane": {
-        "workspaceDoc": {
-          "externalLinkTitle": "{{host}} bağlantısı açılsın mı?",
-          "externalLinkConfirm": "Bağlantıyı aç",
-          "externalLinkCancel": "İptal"
-        },
-        "externalApp": {
-          "title": "{{app}} açılsın mı?",
-          "schemeTitle": "Bu {{scheme}} bağlantısı açılsın mı?",
-          "description": "{{origin}} başka bir uygulama açmak istiyor.",
-          "anonymousDescription": "Tarayıcıdaki bir sayfa başka bir uygulama açmak istiyor.",
-          "confirm": "{{app}} uygulamasını aç",
-          "confirmLink": "Bağlantıyı aç",
-          "cancel": "İptal",
-          "launchFailed": "Bu {{scheme}} bağlantısı için bir uygulama açılamadı. Uygulama yüklü olmayabilir.",
-          "localFileDescription": "Yerel bir dosya başka bir uygulamayı açmak istiyor.",
-          "tabSiteDescription": "{{site}} üzerindeki bir sayfa başka bir uygulamayı açmak istiyor.",
-          "alwaysAllowLocalFiles": "Yerel dosyaların {{scheme}} bağlantılarını açmasına her zaman izin ver",
-          "alwaysAllow": "{{site}} sitesinin {{scheme}} bağlantılarını açmasına her zaman izin ver"
-        },
-        "httpAuth": {
-          "title": "Oturum aç",
-          "description": "{{origin}} kullanıcı adı ve parola istiyor.",
-          "insecure": "Bu siteyle bağlantınız gizli değil.",
-          "retry": "Bu kullanıcı adı veya parola kabul edilmedi.",
-          "username": "Kullanıcı adı",
-          "password": "Parola",
-          "confirm": "Oturum aç",
-          "cancel": "İptal"
-        },
-        "javaScriptDialog": {
-          "title": "{{origin}} diyor ki",
-          "anonymousTitle": "Bu sayfa diyor ki",
-          "confirm": "Tamam",
-          "cancel": "İptal",
-          "answer": "Yanıt"
-        },
         "sitePermission": {
           "label": {
             "camera": "Kamera",
@@ -23882,8 +23048,6 @@
         "runListSeparator": ", ",
         "runLiveBrowserOne": "Tarayıcıyı kullanıyor",
         "runLivePlanOne": "Plan güncelleniyor",
-        "showBrowserPage": "Göster",
-        "showBrowserPageLabel": "{{value0}} göster",
         "callCount_other": "{{count}} araç çağrısı",
         "callCount_one": "{{count}} araç çağrısı",
         "runRead_other": "{{count}} dosya okundu",
@@ -29252,8 +28416,6 @@
       "instanceGuidance": "Diğer Sunshine örneklerini kapatıp yeniden deneyin. İndirdiğiniz güncelleme hazır tutulacak.",
       "preparingLabel": "Güncelleme hazırlanıyor"
     },
-    "wslMoveInstallHeld": "Bir proje WSL ana makinesine taşınıyor. Taşıma bittiğinde güncellemeyi yükleyin.",
-    "wslMoveUndoInstallHeld": "Bir proje WSL ana makinesinden geri getiriliyor. Bu bittiğinde güncellemeyi yükleyin.",
     "failure": {
       "automaticInstallTerminalBusy": "Yeniden başlatma bazı terminalleri kapatır. Sunshine daha sonraki bir güncelleme denetiminde yeniden dener.",
       "macStagingTimeout": "macOS hâlâ güncellemeyi hazırlıyor. Bu durum sürerse Sunshine’dan çıkıp uygulamayı yeniden açın.",
@@ -29669,7 +28831,6 @@
   },
   "browserTab": {
     "agentDriving": "Bir ajan bu sayfayı kullanıyor",
-    "controlledByHost": "{{host}} tarafından kontrol ediliyor",
     "pendingPrompt": "Sayfa yanıt bekliyor"
   },
   "nativeChat": {
@@ -29995,12 +29156,9 @@
       }
     },
     "dialog": {
-      "allFiles": "Tüm Dosyalar",
       "audio": "Ses",
-      "cookieFiles": "Çerez Dosyaları",
       "dashboardTitle": "Sunshine Ajan Panosu",
       "images": "Görseller",
-      "importCookies": "Çerezleri İçe Aktar",
       "importPetBundle": "Bir .codex-pet paketi seçin",
       "importWarpFolder": "Warp Tema Klasörünü İçe Aktar",
       "importWarpTheme": "Warp Temasını İçe Aktar",
@@ -33525,37 +32683,7 @@
       "accountActions": "{{email}} hesabıyla ilgili işlemler",
       "addServiceMenu": "Hizmet ekle…",
       "updateToAdd": "Başka bir Google hesabı eklemek için {{host}} üzerindeki Sunshine'yı güncelleyin.",
-      "account": "Google · {{email}}",
-      "setup": {
-        "unwatchableDownloads": "Sunshine, İndirilenler klasörünüzü izleyemiyor. Bunun yerine dosyayı ekleyin.",
-        "teamFileTooLarge": "Bu dosya, ekibinizin Google uygulama dosyası olmak için fazla büyük.",
-        "stoppedWatching": "İndirilenler klasörünü izleme durduruldu."
-      },
-      "callback": {
-        "signedIn": "Google hesabıyla oturum açıldı",
-        "failed": "Google ile oturum açılamadı",
-        "cancelled": "Google ile oturum açma iptal edildi",
-        "returnToFinish": "Tamamlamak için Sunshine’a dönün.",
-        "notThisSignIn": "Bu adres, Sunshine’ın az önce bu bilgisayarda başlattığı Google oturum açma işlemine ait değil. Sunshine’da yeniden başlatın.",
-        "refusedAccessDenied": "Google ile oturum açma iptal edildi veya erişime izin verilmedi.",
-        "refusedAdminPolicy": "Şirketinizin Google yöneticisi bu uygulamayı engelledi. İzin vermelerini isteyin.",
-        "refusedOrgInternal": "Bu Google uygulaması yalnızca kendi şirketiyle sınırlıdır. O şirkete ait bir hesapla oturum açın.",
-        "pasteWholeAddress": "Bu adres, Sunshine’ın az önce bu bilgisayarda başlattığı Google oturum açma işlemine ait değil. Sunshine’da yeniden başlatın. Tarayıcıdaki adresin tamamını yapıştırın.",
-        "refusedOther": "Google oturum açma işlemini reddetti ({{reason}}).",
-        "notForThisOrca": "Bu oturum açma işlemi bu Sunshine örneği için değil. Sunshine’a dönüp yeniden deneyin."
-      }
-    },
-    "notices": {
-      "couldNotFinish": "{{bot}} işi bitiremedi",
-      "turnEnded": "\"{{automation}}\" bitmeden sona erdi.",
-      "folderMissing": "Botun klasörü bulunmadığı için \"{{automation}}\" başlatılamadı.",
-      "sessionRefused": "\"{{automation}}\" başlatılamadı.",
-      "askedYou": "{{bot}} size bir soru sordu",
-      "accessAsked": "{{person}}, {{bot}} kullanmak istedi",
-      "webhookNeedsLook": "{{bot}} webhook’unun kontrol edilmesi gerekiyor",
-      "webhookRefusals": "\"{{automation}}\" son 10 dakikada {{refused}} çağrıyı reddetti. Beklemiyorsanız duraklatın.",
-      "webhookHourlyCap": "\"{{automation}}\" saatte {{limit}} çalıştırma sınırına ulaştı; diğer çağrılar bekliyor. Durdurmak için duraklatın.",
-      "notDelivered": "\"{{automation}}\" sonucunu iletemedi."
+      "account": "Google · {{email}}"
     },
     "tools": {
       "pasteInvalid": "Yapıştırılan içerik geçersiz.",
@@ -34901,16 +34029,6 @@
         "openPermissions": "{{service}} izinlerini aç"
       }
     },
-    "toolOauth": {
-      "callback": {
-        "denied": "Erişime izin verilmedi. Bu sekmeyi kapatabilirsiniz.",
-        "expired": "Bu oturum açma işleminin süresi doldu. Sunshine’da yeniden başlatın."
-      }
-    },
-    "sharedAgents": {
-      "ownerOffline": "{{ownerName}} kullanıcısının bilgisayarı çevrimdışı",
-      "unshared": "Bu ajan artık paylaşılmıyor."
-    },
     "windowMenu": {
       "busy": "Bot zaten pencereler arasında taşınıyor.",
       "notFound": "Bot artık kullanılabilir değil.",
@@ -35215,15 +34333,6 @@
     "openIn": "Şurada aç",
     "surfaceChat": "Sohbet",
     "surfaceTerminal": "Terminal"
-  },
-  "remoteHostBrowserControl": {
-    "title": "{{host}} bir tarayıcı sekmesini kontrol ediyor",
-    "description": "Bu SSH sunucusundaki ajanlar, sunucunun çalışma alanlarındaki Sunshine tarayıcı sekmelerini açıp kullanabilir. Kontrol ettiği sekmeler adını gösterir. Bunu Ayarlar > SSH bölümünden değiştirebilirsiniz.",
-    "stop": "Durdur",
-    "disallow": "İzin verme",
-    "stopped": "{{host}}, Sunshine yeniden başlatılana kadar tarayıcı sekmelerini kontrol etmeyecek.",
-    "disallowed": "{{host}} artık tarayıcı sekmelerini kontrol edemez. Ayarlar > SSH bölümünden yeniden açabilirsiniz.",
-    "failed": "{{host}} durdurulamadı. Tarayıcı kontrolünü Ayarlar > SSH bölümünden kapatın."
   },
   "macosUpdateRequirement": {
     "title": "Sunshine güncellemeleri artık macOS {{macos}} gerektiriyor",
@@ -36026,7 +35135,6 @@
       "returnAndTryAgain": "Sunshine’a dönüp yeniden deneyin.",
       "closeTabReturnOrca": "Bu sekmeyi kapatıp Sunshine’a dönebilirsiniz.",
       "nothingToFinish": "Burada tamamlanacak bir işlem yok. Sunshine’a dönün.",
-      "notForThisOrca": "Bu oturum açma işlemi bu Sunshine örneği için değil. Sunshine’a dönüp yeniden deneyin.",
       "stoppedWaiting": "Sunshine bu oturum açma işlemini beklemeyi durdurdu. Yeniden oturum açmak için Sunshine’a dönün.",
       "alreadyReturned": "Bu oturum açma işlemi zaten tamamlanıp geri döndü. Sunshine’a dönün.",
       "htmlLang": "tr",
@@ -36039,11 +35147,6 @@
       "orcaFailedTryAgain": "Sunshine oturum açma işlemi başarısız oldu. Sunshine’a dönüp yeniden deneyin.",
       "checkInOrca": "Oturum açma işleminin tamamlanıp tamamlanmadığını kontrol etmek için Sunshine’a dönün.",
       "finishingInOrca": "Sunshine’da tamamlanıyor"
-    }
-  },
-  "connectors": {
-    "callback": {
-      "signedInToSource": "{{source}} ile oturum açıldı"
     }
   },
   "crashReporting": {

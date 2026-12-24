@@ -511,178 +511,46 @@
       "blockedTitle": "Сайт {{host}} заблокирован"
     },
     "guestRecovery": {
-      "title": "Работа страницы браузера остановлена",
-      "failed": "Страница браузера остановилась неожиданно. Повторите попытку, чтобы восстановить её.",
-      "keyringUnavailable": "Разблокируйте хранилище ключей и перезапустите Sunshine с параметром --password-store=gnome-libsecret для GNOME Keyring или --password-store=kwallet6 для KWallet.",
-      "keychainUnavailable": "Настройте и разблокируйте системное хранилище ключей, затем перезапустите Sunshine из сеанса рабочего стола, в который выполнен вход."
-    },
-    "claimedDownload": {
-      "saved": "Сохранено в {{place}}"
-    },
-    "serverPage": {
-      "download": {
-        "started": "Загрузка в {{path}} на сервере {{host}}",
-        "saveHere": "Сохранить на этом компьютере",
-        "copying": "Загрузка {{filename}} на этот компьютер…",
-        "copied": "Сохранено в {{path}}",
-        "copyFailed": "Не удалось сохранить {{filename}} на этом компьютере.",
-        "showInFolder": "Показать в папке"
-      },
-      "print": {
-        "failed": "Не удалось сохранить страницу как PDF"
-      }
+      "title": "Работа страницы браузера остановлена"
     },
     "clientHosted": {
       "preparationFailed": "Не удалось запустить удалённый браузер на этом компьютере. Проверьте соединение с подключённым сервером и повторите попытку.",
-      "runsOnServerTitle": "Эта вкладка работает на вашем сервере",
-      "runsOnServerBody": "Откройте её там, чтобы продолжить.",
-      "details": "Подробнее",
-      "noBrowserTitle": "Эту вкладку нельзя открыть здесь",
-      "noBrowserBody": "На этом сервере нет браузера.",
-      "download": {
-        "started": "Загрузка {{filename}}…",
-        "completed": "Загружено: {{filename}}",
-        "canceled": "Загрузка отменена.",
-        "failed": "Не удалось завершить загрузку."
-      },
-      "hostPaneOfflineTitle": "Это устройство больше не подключено",
-      "hostPaneNamedTitle": "Отображается на {{device}}",
-      "hostPaneTitle": "Отображается на другом устройстве",
-      "hostPaneOfflineDescription": "Эта страница остаётся в списке, чтобы вы могли закрыть её отсюда. Она вернётся, когда устройство снова подключится.",
-      "hostPaneDescription": "Эта страница отображается на подключённом компьютере, с которого её открыли.",
       "hostRowClose": "Закрыть размещённую страницу",
       "hostRowCloseFailed": "Не удалось закрыть эту страницу. Устройство, на котором она размещена, может быть занято — попробуйте ещё раз.",
       "hostRowOfflineNamed": "Офлайн — размещалась на {{device}}",
       "hostRowOffline": "Офлайн — устройство, размещавшее страницу, завершило работу",
       "hostRowNamed": "Размещена на {{device}}",
-      "hostRow": "Размещена на другом устройстве",
-      "teammatePaneDescription": "Вкладки браузера пользователя {{name}} видны только на компьютере этого пользователя.",
-      "teammatePaneTitle": "Открыто на компьютере пользователя {{name}}"
+      "hostRow": "Размещена на другом устройстве"
     },
     "navigation": {
-      "back": "Назад",
-      "forward": "Вперёд",
-      "reload": "Перезагрузить"
-    },
-    "reopenOnServer": {
-      "action": "Открыть на сервере",
-      "pending": "Открытие…",
-      "caveat": "Откроется на сервере по последнему адресу этой страницы. Состояние входа может отличаться.",
-      "failed": "Не удалось открыть эту страницу на удалённом хосте. Проверьте соединение и попробуйте снова."
-    },
-    "deviceMove": {
-      "toThisComputer": "Открыть на этом компьютере",
-      "toHost": "Открыть на {{host}}",
-      "tooltip": "Открывает этот адрес в новой вкладке на другой стороне и закрывает эту. Возможно, потребуется снова войти.",
-      "failedToThisComputer": "Не удалось открыть эту страницу на этом компьютере."
-    },
-    "sshRoute": {
-      "preparingTitle": "Подключение через SSH-хост",
-      "errorTitle": "Маршрутизация браузера через SSH недоступна",
-      "retry": "Повторить",
-      "tryAnyway": "Всё равно попробовать",
-      "browseLocally": "Открыть локально",
-      "forwardingBlockedTitle": "SSH-сервер блокирует трафик браузера",
-      "sshUnavailableTitle": "SSH-соединение недоступно",
-      "forwardingBlockedDescription": "Этот сервер запрещает TCP-переадресацию (часто «AllowTcpForwarding no» в конфигурации sshd), которая требуется для просмотра через него. Попросите администратора разрешить переадресацию или откройте страницу с этого устройства.",
-      "sshUnavailableDescription": "Страницы этого рабочего пространства открываются через его SSH-сервер. Сейчас соединение недоступно. Подключитесь к серверу снова и повторите попытку.",
-      "showDetails": "Показать подробности",
-      "errorDescription": "Страницы в этом рабочем пространстве открываются через его SSH-сервер, но настроить маршрутизацию не удалось."
+      "back": "Назад"
     },
     "sshEgress": {
-      "routedTooltip": "Открытие через {{value0}}",
-      "localTooltip": "Открытие с этого устройства, не через {{value0}}",
-      "routedDetail": "Трафик и DNS идут через {{value0}}.",
-      "localDetail": "Страницы загружаются с этой машины и из её сети.",
-      "localSshTitle": "Просмотр с этого устройства",
-      "localSshDetail": "Используется сеть этого устройства, а не {{value0}}.",
-      "localSshAgentControlPaused": "Управление браузером для агентов приостановлено.",
-      "useHost": "Использовать {{value0}}",
       "settingsLink": "Настройки маршрутизации"
-    },
-    "remoteEgress": {
-      "clientHostedTooltip": "Открытие через {{value0}}",
-      "streamedTooltip": "Открытие на {{value0}}",
-      "clientHostedDetail": "Страница отображается на этом устройстве. Сетевой трафик и DNS проходят через удалённый сервер.",
-      "streamedDetail": "Страница работает на удалённом сервере; на это устройство передаётся её изображение.",
-      "teammateTooltip": "Localhost через {{value0}}",
-      "teammateDetail": "Страница отображается на этом устройстве. Страницы localhost идут через общий компьютер; остальные сайты загружаются через вашу сеть."
-    },
-    "remote": {
-      "findUnavailable": "Поиск по странице недоступен при передаче её изображения с удалённого сервера.",
-      "selectionTooLargeToCopy": "Выделенный текст слишком велик для копирования со страницы, транслируемой с удалённого компьютера."
     },
     "request": {
       "pairedServerWorkspace": "Это рабочее пространство работает на сопряжённом сервере. Используйте вкладки браузера этого сервера.",
       "floatingWorkspaceDisabled": "Плавающее рабочее пространство выключено на этом компьютере."
     },
     "newTab": {
-      "emptyHint": "Введите запрос или адрес выше. Здесь появятся посещённые сайты, серверы разработки этого рабочего пространства, а также связанные PR и задача.",
-      "openServerFailed": "Не удалось открыть {{address}}",
-      "removedFromHistory": "«{{title}}» удалено из истории",
-      "removeSuggestion": "Удалить из истории",
       "state": {
         "closed": "Закрыто",
         "draft": "Черновик",
         "merged": "Слит",
         "open": "Открыт"
       },
-      "suggested": "Рекомендации",
-      "thisWorkspace": "Это рабочее пространство",
-      "undo": "Отменить действие",
       "checks": {
         "failing": "Проверки завершились с ошибками",
         "passing": "Проверки пройдены",
         "pending": "Проверки ожидаются",
         "canceled": "Проверки отменены"
-      },
-      "runningElsewhere": "Запущено в других рабочих пространствах: {{count}}"
-    },
-    "managedProfile": {
-      "createFailed": "Не удалось создать профиль браузера для этого рабочего пространства. Закройте вкладку и откройте новую, чтобы повторить попытку."
+      }
     },
     "extensions": {
       "remove": "Удалить…",
-      "empty": "В этом профиле нет включённых расширений",
-      "manage": "Управлять расширениями",
-      "menu": "Расширения",
-      "open": "Открыть",
       "pin": "Закрепить на панели инструментов",
       "unpin": "Открепить от панели инструментов",
-      "visitWebStore": "Открыть Chrome Web Store",
       "openWebStoreFailed": "Не удалось открыть Chrome Web Store."
-    },
-    "history": {
-      "clear": "Очистить историю",
-      "clearAllTime": "Всё время",
-      "clearLastHour": "Последний час",
-      "clearRange": "Очистить историю за",
-      "clearToday": "Сегодня",
-      "cleared": "История браузера очищена",
-      "close": "Закрыть",
-      "description": "Поиск и управление историей браузера",
-      "empty": "Здесь появятся посещённые страницы",
-      "enterKey": "Enter",
-      "escKey": "Esc",
-      "menuItem": "История",
-      "noMatches": "Страницы по вашему запросу не найдены",
-      "open": "Открыть",
-      "remove": "Удалить из истории",
-      "removeShort": "Удалить",
-      "search": "Поиск по истории",
-      "title": "История",
-      "today": "Сегодня",
-      "yesterday": "Вчера",
-      "showMore": "Показать ещё (осталось {{count}})"
-    },
-    "viewport": {
-      "desktop": "Настольный компьютер — 1920 × 1080",
-      "laptop": "Ноутбук — 1024 × 768",
-      "laptop-l": "Ноутбук L — 1440 × 900",
-      "mobile-l": "Мобильное устройство L — 425 × 812",
-      "mobile-m": "Мобильное устройство M — 375 × 667",
-      "mobile-s": "Мобильное устройство S — 320 × 568",
-      "tablet": "Планшет — 768 × 1024"
     },
     "cookieImport": {
       "errors": {
@@ -720,125 +588,10 @@
         "noRefreshSource": "Для этого профиля нет импорта из браузера, который можно обновить.",
         "blockedByTeamPolicy": "Импорт файлов cookie отключён вашей командой."
       },
-      "notice": {
-        "failed": "Не удалось импортировать файлы cookie: {{reason}}",
-        "importedCount_one": "Импортировано файлов cookie: {{countLabel}}",
-        "importedCount_other": "Импортировано файлов cookie: {{countLabel}}",
-        "importedCount_few": "Импортировано файлов cookie: {{countLabel}}",
-        "importedCount_many": "Импортировано файлов cookie: {{countLabel}}",
-        "reload": "Перезагрузить"
-      },
       "sshPage": {
         "stored": "Сохранено для {{host}}.",
         "googleCookiesSkipped": "Файлы cookie Google не импортированы. Откройте страницу, которая работает через {{host}}, и войдите в Google."
-      },
-      "agentPrompt": {
-        "titleSingle": "Агент запрашивает ваш вход на {{site}}",
-        "titleMany": "Агент запрашивает вход (сайтов: {{count}})",
-        "importSingle": "Импортировать файлы cookie сайта {{site}} из {{source}} в этот профиль. Другие сайты не затрагиваются.",
-        "importMany": "Импортировать файлы cookie для {{sites}} из {{source}} в этот профиль. Другие сайты не затрагиваются.",
-        "refreshSingle": "Обновить файлы cookie сайта {{site}} из {{source}} в этом профиле. Другие сайты не затрагиваются.",
-        "refreshMany": "Обновить файлы cookie для {{sites}} из {{source}} в этом профиле. Другие сайты не затрагиваются.",
-        "deny": "Не разрешать"
       }
-    },
-    "passwords": {
-      "savePrompt": {
-        "open": "Предложение сохранить пароль",
-        "updateTitle": "Обновить пароль?",
-        "saveTitle": "Сохранить пароль?",
-        "username": "Имя пользователя",
-        "password": "Пароль",
-        "never": "Никогда для этого сайта",
-        "notNow": "Не сейчас",
-        "update": "Обновить",
-        "save": "Сохранить",
-        "saveChip": "Сохранить пароль",
-        "updateChip": "Обновить пароль"
-      },
-      "fill": {
-        "noUsername": "(без имени пользователя)",
-        "title": "Сохранённые данные для входа",
-        "otherLogins": "Другие данные для входа на этом сайте"
-      },
-      "import": {
-        "copyFailed": "Не удалось скопировать сохранённые пароли из {{browser}}. Попробуйте сначала закрыть {{browser}}.",
-        "invalidProfile": "Недействительный профиль {{browser}}.",
-        "notFound": "В {{browser}} не найдено сохранённых паролей.",
-        "readFailed": "Не удалось прочитать сохранённые пароли из {{browser}}.",
-        "unsupportedBrowser": "Этот браузер не поддерживается на данной платформе."
-      },
-      "vault": {
-        "deleteFailed": "Не удалось удалить сохранённые пароли: {{detail}}",
-        "deleted": "Это хранилище паролей было удалено.",
-        "encryptionUnavailable": "Системное шифрование ОС недоступно.",
-        "saveFailed": "Не удалось сохранить пароли: {{detail}}",
-        "storageNotReady": "Защищённое хранилище не готово.",
-        "unreadable": "Сохранённые пароли существуют, но их не удалось прочитать.",
-        "unsealable": "Сохранённые пароли существуют, но их не удалось расшифровать на этом устройстве."
-      }
-    },
-    "toolbar": {
-      "annotate": "Пометки",
-      "grab": "Захват",
-      "draw": "Рисование",
-      "copyAllNotes": "Копировать все заметки",
-      "clearNotes": "Очистить заметки",
-      "resetZoom": "Сбросить масштаб",
-      "resetViewport": "Сбросить размер области просмотра",
-      "stopFitWidth": "Не подгонять по ширине",
-      "findOnPage": "Найти на странице",
-      "profile": "Профиль",
-      "annotateModeWithShortcut": "Пометки, захват и рисование ({{value0}})",
-      "annotateMode": "Пометки, захват и рисование"
-    },
-    "loadStall": {
-      "waitingForHost": "Ожидание ответа от {{host}}…"
-    },
-    "annotatePalette": {
-      "annotateTooltip": "Пометка: оставить комментарий к элементу (A)",
-      "grabTooltip": "Захват: скопировать контекст элемента (G)",
-      "drawTooltip": "Рисование: сделать пометку на снимке экрана (D)",
-      "positionLeft": "Слева",
-      "positionRight": "Справа",
-      "positionTop": "Сверху",
-      "positionMiddle": "Посередине",
-      "positionBottom": "Снизу",
-      "label": "Инструменты для пометок",
-      "tools": "Инструмент",
-      "copy": "Копировать",
-      "copyTitle": "Скопировать выбранный элемент",
-      "copied": "Скопировано",
-      "screenshot": "Снимок экрана",
-      "screenshotTitle": "Скопировать снимок выбранного элемента",
-      "done": "Готово",
-      "doneTitle": "Готово (Esc)",
-      "move": "Переместить панель инструментов",
-      "positionValueBothAxes": "{{side}} {{percent}}%, {{vertical}} {{verticalPercent}}%",
-      "annotateTooltipNoKey": "Пометка: оставить комментарий к элементу",
-      "grabTooltipNoKey": "Захват: скопировать контекст элемента",
-      "drawTooltipNoKey": "Рисование: сделать пометку на снимке экрана",
-      "moveAnywhereTooltip": "Перетащите или переместите стрелками · двойной щелчок — сброс · удерживайте {{key}}, чтобы увидеть, что под панелью",
-      "copyMarkup": "Копировать разметку",
-      "pickFirst": "Сначала выберите элемент",
-      "moreDrawTools": "Другие инструменты рисования",
-      "showNotes": "Показать заметки",
-      "noteCountOne": "1 заметка",
-      "noteCount": "Заметок: {{count}}",
-      "drawingDiscarded": "Рисунок удалён",
-      "undo": "Отменить",
-      "collapseNotes": "Свернуть заметки",
-      "expandNotes": "Развернуть заметки",
-      "clearNotes": "Очистить заметки",
-      "waitingForPage": "Ожидание загрузки страницы…",
-      "pageDidNotLoad": "Страница не загрузилась",
-      "discardDrawing": "Удалить рисунок",
-      "discardDrawingTitle": "Удалить рисунок (Esc)",
-      "positionCenter": "По центру",
-      "annotateHint": "Нажмите на элемент · Shift+щелчок для выбора нескольких · ↑↓ переход по DOM",
-      "annotateHintNoNav": "Нажмите на элемент · Shift+щелчок для выбора нескольких",
-      "grabHint": "Нажмите или наведите · Shift+щелчок для выбора нескольких · ↑↓ переход · C копировать · S снимок",
-      "grabHintNoNav": "Нажмите или наведите · Shift+щелчок для выбора нескольких · C копировать · S снимок"
     },
     "profileCookieClear": {
       "label": "Файлы cookie",
@@ -860,24 +613,7 @@
       "sshHostOption": "{{host}} (SSH)"
     },
     "grabToast": {
-      "noScreenshot": "Снимок экрана недоступен",
-      "hoverReadFailed": "Не удалось прочитать данные элемента под указателем",
-      "noHover": "Под указателем нет элемента",
-      "copyFailed": "Не удалось скопировать",
-      "copiedElements_one": "Скопирован {{count}} элемент",
-      "copiedElements_other": "Скопировано элементов: {{count}}",
-      "cutElements_one": "Вырезан {{count}} элемент",
-      "cutElements_other": "Вырезано элементов: {{count}}",
-      "removedElement": "Элемент исключён из выделения",
-      "selectedElements_one": "Выбран {{count}} элемент",
-      "selectedElements_other": "Выбрано элементов: {{count}}",
-      "selectionLimit": "Можно выбрать до {{max}} элементов",
-      "copiedElements_few": "Скопировано элементов: {{count}}",
-      "copiedElements_many": "Скопировано элементов: {{count}}",
-      "cutElements_few": "Вырезано элементов: {{count}}",
-      "cutElements_many": "Вырезано элементов: {{count}}",
-      "selectedElements_few": "Выбрано элементов: {{count}}",
-      "selectedElements_many": "Выбрано элементов: {{count}}"
+      "copyFailed": "Не удалось скопировать"
     },
     "notices": {
       "permission": {
@@ -911,208 +647,17 @@
         "blockedFromSite": "Сайт попытался открыть всплывающее окно, которое Sunshine здесь не поддерживает."
       }
     },
-    "annotateNav": {
-      "child": "Выбрать дочерний элемент",
-      "parent": "Выбрать родительский элемент"
-    },
-    "annotateSelection": {
-      "addMore": "Добавить ещё элемент",
-      "annotateCount": "Добавить пометку ({{count}})",
-      "clear": "Снять выделение",
-      "copy": "Скопировать выбранные элементы",
-      "copyTooltip": "Скопировать выбранные элементы ({{mod}}C)",
-      "cut": "Вырезать выбранные элементы",
-      "cutTooltip": "Вырезать выбранные элементы ({{mod}}X)",
-      "label": "Выбранные элементы",
-      "multiPlaceholder": "Опишите, что агент должен изменить в выбранных элементах ({{count}})…",
-      "remove": "Убрать элемент {{index}}"
-    },
-    "annotateTray": {
-      "elementCount": "Элементов: {{count}}"
-    },
-    "passkey": {
-      "notice": {
-        "cancel": "Отменить вход с ключом",
-        "macosDetail": "Браузер Sunshine не поддерживает Touch ID и Связку ключей iCloud.",
-        "openInBrowser": "Открыть в браузере",
-        "systemDetail": "Браузер Sunshine не поддерживает системные ключи доступа.",
-        "title": "Страница ждёт ключ доступа",
-        "titleWithHost": "{{host}} ждёт ключ доступа"
-      }
-    },
     "import": {
-      "cookiesHost": "Импорт в {{host}}",
-      "unavailableInWeb": "Импорт данных браузера недоступен в веб-клиенте.",
-      "menuItem": "Импортировать данные браузера…",
-      "fileImported_one": "Из файла импортирован {{count}} файл cookie.",
-      "fileImported_few": "Из файла импортировано {{count}} файла cookie.",
-      "fileImported_many": "Из файла импортировано {{count}} файлов cookie.",
-      "fileImported_other": "Из файла импортировано {{count}} файла cookie.",
-      "category": {
-        "passwords": "Сохранённые пароли",
-        "cookies": "Файлы cookie",
-        "history": "История просмотров",
-        "extensions": "Расширения"
-      },
-      "completeTitle": "Импорт завершён",
-      "retry": "Повторить",
-      "done": "Готово",
-      "title": "Импорт из вашего браузера",
-      "subtitle": "Выберите, какие данные перенести во встроенный браузер",
-      "fromLabel": "Источник",
-      "noBrowsers": "На этом устройстве нет поддерживаемых браузеров.",
-      "detectingBrowsers": "Поиск установленных браузеров…",
-      "chromiumOnly": "Только браузеры на базе Chromium",
-      "fromFile": "Файл с cookie…",
-      "cancel": "Отмена",
-      "importing": "Импорт…",
-      "submit": "Импортировать",
-      "result": {
-        "passwordsCount_one": "Добавлен {{count}} пароль",
-        "passwordsCount_few": "Добавлено {{count}} пароля",
-        "passwordsCount_many": "Добавлено {{count}} паролей",
-        "passwordsCount_other": "Добавлено {{count}} пароля",
-        "cookiesCount_one": "Импортирован {{count}} файл cookie",
-        "cookiesCount_few": "Импортировано {{count}} файла cookie",
-        "cookiesCount_many": "Импортировано {{count}} файлов cookie",
-        "cookiesCount_other": "Импортировано {{count}} файла cookie",
-        "historyCount_one": "Импортирована {{count}} страница",
-        "historyCount_few": "Импортировано {{count}} страницы",
-        "historyCount_many": "Импортировано {{count}} страниц",
-        "historyCount_other": "Импортировано {{count}} страницы",
-        "extensionsCount": "Установлено расширений: {{count}}",
-        "extensionsAlready": "Уже установлено: {{count}}"
-      },
-      "cookieWarning": {
-        "undecryptable": "Не удалось расшифровать файлы cookie ({{count}}). Попробуйте закрыть браузер или импортировать файл с cookie.",
-        "undecryptable_one": "Не удалось расшифровать {{count}} файл cookie. Попробуйте закрыть браузер или импортировать файл с cookie.",
-        "undecryptable_few": "Не удалось расшифровать {{count}} файла cookie. Попробуйте закрыть браузер или импортировать файл с cookie.",
-        "undecryptable_many": "Не удалось расшифровать {{count}} файлов cookie. Попробуйте закрыть браузер или импортировать файл с cookie.",
-        "undecryptable_other": "Не удалось расшифровать {{count}} файла cookie. Попробуйте закрыть браузер или импортировать файл с cookie.",
-        "partitionSkipped": "Пропущены файлы cookie с нечитаемыми разделами сайтов ({{count}}).",
-        "partitionSkipped_one": "Пропущен {{count}} файл cookie: не удалось прочитать данные о привязке к сайтам.",
-        "partitionSkipped_few": "Пропущено {{count}} файла cookie: не удалось прочитать данные о привязке к сайтам.",
-        "partitionSkipped_many": "Пропущено {{count}} файлов cookie: не удалось прочитать данные о привязке к сайтам.",
-        "partitionSkipped_other": "Пропущено {{count}} файла cookie: не удалось прочитать данные о привязке к сайтам.",
-        "writeRejected": "Не удалось записать файлы cookie в сессию ({{count}}).",
-        "writeRejected_one": "Не удалось записать {{count}} файл cookie в сессию.",
-        "writeRejected_few": "Не удалось записать {{count}} файла cookie в сессию.",
-        "writeRejected_many": "Не удалось записать {{count}} файлов cookie в сессию.",
-        "writeRejected_other": "Не удалось записать {{count}} файла cookie в сессию."
-      },
-      "actionShort": "Импортировать",
-      "completeSubtitle": "Результаты импорта из {{browser}}",
-      "completeSubtitleGeneric": "Просмотрите результаты импорта ниже",
-      "localProfilesOnly": "Только локальные профили",
-      "status": {
-        "success": "Импортировано",
-        "warning": "Импортировано с предупреждениями",
-        "error": "Ошибка импорта"
-      },
-      "sites": {
-        "label": "Сайты",
-        "all": "Все сайты",
-        "chosen": "Выбрать…",
-        "search": "Поиск сайтов в {{browser}}",
-        "searchLabel": "Поиск сайтов",
-        "loading": "Чтение сайтов…",
-        "empty": "В {{browser}} нет сайтов с файлами cookie",
-        "noMatches": "Нет подходящих сайтов",
-        "ssoHint": "Сайтам, которые входят через другой сайт, например Google, нужен и этот сайт.",
-        "count_one": "Выбран {{count}} сайт.",
-        "count_few": "Выбрано {{count}} сайта.",
-        "count_many": "Выбрано {{count}} сайтов.",
-        "count_other": "Выбрано {{count}} сайта.",
-        "truncated": "Показано сайтов: {{shown}} из {{total}}. Используйте поиск, чтобы найти другие.",
-        "cap": "Можно выбрать не больше {{max}} сайтов.",
-        "cookieCount_one": "{{count}} файл cookie",
-        "cookieCount_few": "{{count}} файла cookie",
-        "cookieCount_many": "{{count}} файлов cookie",
-        "cookieCount_other": "{{count}} файла cookie"
-      },
-      "canceled": "Импорт отменён.",
-      "closeBrowserFirst": "Убедитесь, что {{browser}} полностью закрыт",
-      "cookiesAppBound": "Файлы cookie ({{count}}) используют шифрование с привязкой к приложению, поэтому их не удалось расшифровать.",
-      "cookiesAppBound_one": "Не удалось расшифровать {{count}} файл cookie: используется шифрование с привязкой к приложению.",
-      "cookiesAppBound_few": "Не удалось расшифровать {{count}} файла cookie: используется шифрование с привязкой к приложению.",
-      "cookiesAppBound_many": "Не удалось расшифровать {{count}} файлов cookie: используется шифрование с привязкой к приложению.",
-      "cookiesAppBound_other": "Не удалось расшифровать {{count}} файла cookie: используется шифрование с привязкой к приложению.",
-      "cookiesKeyringUnavailable": "Не удалось расшифровать файлы cookie ({{count}}), так как системная связка ключей недоступна.",
-      "cookiesKeyringUnavailable_one": "Не удалось расшифровать {{count}} файл cookie, так как системная связка ключей недоступна.",
-      "cookiesKeyringUnavailable_few": "Не удалось расшифровать {{count}} файла cookie, так как системная связка ключей недоступна.",
-      "cookiesKeyringUnavailable_many": "Не удалось расшифровать {{count}} файлов cookie, так как системная связка ключей недоступна.",
-      "cookiesKeyringUnavailable_other": "Не удалось расшифровать {{count}} файла cookie, так как системная связка ключей недоступна.",
-      "cookiesPartitionSkipped": "Пропущены файлы cookie с нечитаемыми разделами сайтов ({{count}}).",
-      "cookiesPartitionSkipped_one": "Пропущен {{count}} файл cookie: не удалось прочитать данные о привязке к сайтам.",
-      "cookiesPartitionSkipped_few": "Пропущено {{count}} файла cookie: не удалось прочитать данные о привязке к сайтам.",
-      "cookiesPartitionSkipped_many": "Пропущено {{count}} файлов cookie: не удалось прочитать данные о привязке к сайтам.",
-      "cookiesPartitionSkipped_other": "Пропущено {{count}} файла cookie: не удалось прочитать данные о привязке к сайтам.",
-      "cookiesUndecryptable": "Не удалось расшифровать файлы cookie ({{count}}). Убедитесь, что браузер полностью закрыт.",
-      "cookiesUndecryptable_one": "Не удалось расшифровать {{count}} файл cookie. Убедитесь, что браузер полностью закрыт.",
-      "cookiesUndecryptable_few": "Не удалось расшифровать {{count}} файла cookie. Убедитесь, что браузер полностью закрыт.",
-      "cookiesUndecryptable_many": "Не удалось расшифровать {{count}} файлов cookie. Убедитесь, что браузер полностью закрыт.",
-      "cookiesUndecryptable_other": "Не удалось расшифровать {{count}} файла cookie. Убедитесь, что браузер полностью закрыт.",
-      "extensions": {
-        "cantImportFromBrowser": "Невозможно импортировать расширения из {{browser}}.",
-        "couldNotReadList": "Не удалось прочитать список расширений {{browser}}.",
-        "importCanceled": "Импорт отменён",
-        "importFailed": "Не удалось импортировать расширения из {{browser}}.",
-        "installCanceled": "Установка отменена",
-        "manifestV2Unsupported": "Расширения Manifest V2 больше не поддерживаются",
-        "onlyChromeWebStore": "Можно импортировать только расширения из Chrome Web Store",
-        "turnedOff": "Расширения браузера отключены в Настройках."
-      },
-      "historyNotFound": "В {{browser}} не найдена история просмотров.",
-      "historyPermissionDenied": "macOS запретила доступ к истории {{browser}}. Предоставьте Sunshine полный доступ к диску в Системных настройках.",
-      "historyReadFailed": "Не удалось прочитать историю просмотров {{browser}}.",
-      "historyUnsupported": "Импорт истории просмотров не поддерживается для {{browser}}.",
-      "passwordsFailed": "Не удалось импортировать пароли.",
-      "passwordsFailedShort": "Не удалось импортировать пароли",
-      "passwordsUndecryptableCsvHint": "Не удалось расшифровать сохранённые пароли ({{count}}). Экспортируйте их в CSV из {{browser}}, чтобы импортировать.",
-      "passwordsUndecryptableCsvHint_one": "Не удалось расшифровать {{count}} сохранённый пароль. Экспортируйте CSV из {{browser}}, чтобы выполнить импорт.",
-      "passwordsUndecryptableCsvHint_few": "Не удалось расшифровать {{count}} сохранённых пароля. Экспортируйте CSV из {{browser}}, чтобы выполнить импорт.",
-      "passwordsUndecryptableCsvHint_many": "Не удалось расшифровать {{count}} сохранённых паролей. Экспортируйте CSV из {{browser}}, чтобы выполнить импорт.",
-      "passwordsUndecryptableCsvHint_other": "Не удалось расшифровать {{count}} сохранённого пароля. Экспортируйте CSV из {{browser}}, чтобы выполнить импорт.",
-      "passwordsUnsupportedBrowser": "Пароли нельзя импортировать напрямую из {{browser}}."
+      "unavailableInWeb": "Импорт данных браузера недоступен в веб-клиенте."
     },
     "signInImport": {
-      "title": "Импортировать вход на {{site}} из {{browser}}?",
-      "never": "Не спрашивать для этого сайта",
-      "importing": "Импорт…",
-      "retry": "Повторить",
-      "notNow": "Не сейчас",
-      "imported_one": "Импортировано файлов cookie {{site}} из {{browser}}: {{count}}",
-      "imported_few": "Импортировано файлов cookie {{site}} из {{browser}}: {{count}}",
-      "imported_many": "Импортировано файлов cookie {{site}} из {{browser}}: {{count}}",
-      "imported_other": "Импортировано файлов cookie {{site}} из {{browser}}: {{count}}",
-      "importedCount_one": "Импортировано файлов cookie {{site}} из {{browser}}: {{countLabel}}",
-      "importedCount_few": "Импортировано файлов cookie {{site}} из {{browser}}: {{countLabel}}",
-      "importedCount_many": "Импортировано файлов cookie {{site}} из {{browser}}: {{countLabel}}",
-      "importedCount_other": "Импортировано файлов cookie {{site}} из {{browser}}: {{countLabel}}",
       "settingLabel": "Предлагать импорт входа на страницах входа",
-      "settingDescription": "На страницах входа предлагать импорт более новых файлов cookie этого сайта из другого браузера на этом компьютере.",
-      "bannerLabel": "Импорт входа из браузера",
-      "dontAsk": "Не спрашивать",
-      "importAction": "Импортировать",
-      "importFailed": "Не удалось импортировать вход из {{browser}}.",
-      "showDetails": "Показать подробности",
-      "hideDetails": "Скрыть подробности"
+      "settingDescription": "На страницах входа предлагать импорт более новых файлов cookie этого сайта из другого браузера на этом компьютере."
     },
     "cookieRefresh": {
       "errors": {
         "serverCantRefresh": "Обновите Sunshine на этом сервере, чтобы обновлять импортированные файлы cookie."
       },
-      "actionShort": "Обновить",
-      "menuItem": "Обновить из {{source}}",
-      "rowAllSites": "все сайты",
-      "rowSiteCount_one": "{{count}} сайт",
-      "rowSiteCount_few": "{{count}} сайта",
-      "rowSiteCount_many": "{{count}} сайтов",
-      "rowSiteCount_other": "{{count}} сайта",
-      "justNow": "только что",
-      "rowRefreshed": "обновлено {{time}}",
-      "rowImported": "импортировано {{time}}",
-      "rowSummary": "{{source}} · {{scope}} · {{when}}",
       "toast": {
         "refreshed_one": "Обновлён {{count}} сайт из {{source}}",
         "refreshed_few": "Обновлены {{count}} сайта из {{source}}",
@@ -1132,9 +677,6 @@
     },
     "docPreview": {
       "permissionRequired": "Для чтения этого файла в предпросмотре требуется разрешение."
-    },
-    "popup": {
-      "unknownOrigin": "неизвестно"
     }
   },
   "editor": {
@@ -1234,7 +776,6 @@
       "bots": "Боты",
       "orchestration": "Оркестрация",
       "automations": "Автоматизации",
-      "browserComputerUse": "Браузер и управление компьютером",
       "skillsMcp": "Навыки и MCP",
       "remoteHosts": "Удалённые серверы",
       "mobile": "Мобильные устройства",
@@ -1731,7 +1272,6 @@
         "description": "Данные для входа, сохранённые в браузере Sunshine: добавляйте, импортируйте, изменяйте и удаляйте их.",
         "httpSuffix": " · http",
         "deleteAllFailed": "Не удалось удалить данные паролей",
-        "importFromBrowser": "Из другого браузера…",
         "csvMalformed": "Некорректный CSV-файл.",
         "csvMissingColumns": "В CSV-файле отсутствуют обязательные столбцы. Нужны столбцы url, username и password.",
         "csvTooLarge": "Файл слишком большой для импорта.",
@@ -3642,24 +3182,6 @@
         "description": "Показывать на боковой панели беседы с агентами из всех рабочих пространств."
       }
     },
-    "recoverServer": {
-      "errors": {
-        "busy": "На этом хосте выполняется обновление, откат или восстановление; повторите попытку после завершения.",
-        "noActivatedServer": "На этом хосте нет активированного сервера Sunshine.",
-        "chatsRunning": "На этом сервере запущены чаты. Закройте их перед перезапуском.",
-        "unverifiedRunningChats": "Sunshine не удалось проверить, есть ли на сервере запущенные чаты. Повторите попытку, когда хост ответит.",
-        "terminalCountStale": "Счётчик терминалов устарел перед остановкой. Перезапустите ещё раз.",
-        "daemonKeptRunning": "Сервер Sunshine на этом хосте перезапустился, но его демон терминалов продолжил работу, так как во время остановки был открыт терминал — у терминалов по-прежнему может не быть доступа к локальной сети.",
-        "stoppedButDidNotStart": "Сервер Sunshine на этом хосте остановился, но не запустился снова ({{outcome}}); переподключитесь, чтобы запустить его.",
-        "restartedEndedSshSession": "Сервер Sunshine на этом хосте перезапустился, но его терминалы всё ещё принадлежат завершённой SSH-сессии: демон терминалов продолжал работать, либо это подключение открывает новую SSH-сессию для каждой команды. Включите повторное использование SSH-подключений для этого хоста, если оно отключено, затем перезапустите снова.",
-        "clearedButDidNotStartDetail": "Блокировка снята, но сервер Sunshine на этом хосте не запустился: {{detail}}",
-        "clearedButDidNotStartOutcome": "Блокировка снята, но сервер Sunshine на этом хосте не запустился ({{outcome}}); переподключитесь, чтобы запустить его.",
-        "noStaleLockRecovery": "Сервер Sunshine на этом хосте не поддерживает снятие устаревшей блокировки.",
-        "predatesRecovery": "Версия сервера Sunshine на этом хосте старше, чем поддержка снятия устаревшей блокировки.",
-        "serverTooOld": "Сервер Sunshine на этом хосте слишком старый, чтобы Sunshine могла снять блокировку отсюда.",
-        "unreadableAnswer": "Сервер Sunshine на этом хосте не вернул понятного ответа на проверку устаревшей блокировки."
-      }
-    },
     "terminalImport": {
       "errors": {
         "fileTooLarge": "Файл конфигурации слишком велик для импорта ({{size}} байт, лимит {{limit}}).",
@@ -5349,7 +4871,6 @@
       },
       "useMacTccAttributionSeveredNotice": {
         "title": "Разрешения macOS могут не применяться к терминалам Sunshine",
-        "description": "Запущенные терминалы Sunshine обслуживает фоновая служба от предыдущей установки Sunshine. macOS может не применять к ним разрешения Sunshine на универсальный доступ, автоматизацию и защищённые файлы. Перезапустите службу в разделе «Управление сессиями», чтобы восстановить доступ. Все запущенные терминалы Sunshine будут закрыты.",
         "openManageSessions": "Открыть управление сессиями",
         "dismiss": "Скрыть",
         "folderAccessTitle": "Терминалы не могут читать папку {{folder}}",
@@ -8771,11 +8292,9 @@
           "1c96f433e2": "Время работы агентов",
           "9dbec9e675": "Запущено агентов",
           "73ed07859c": "Запустите первого агента для начала учёта",
-          "1e696db2f6": "OpenCode",
           "7d26110cea": "Codex",
           "85457c02fe": "Claude",
           "b2cf4310ce": "Обзор",
-          "grokUsageTab": "Grok",
           "trackingSince": "Учёт с {{value0}}"
         },
         "UsageOverviewPane": {
@@ -8784,7 +8303,6 @@
           "327603fe8b": "Активные дни",
           "0eaf937335": "Оценка стоимости",
           "3887b94ce5": "Всего токенов",
-          "2d13e57f72": "Включить OpenCode",
           "2f1ee2878b": "Включить Codex",
           "0ea0cae435": "Включить Claude",
           "6c00c46815": "Включите провайдера для сканирования локальных журналов агентов и общего учёта токенов.",
@@ -8793,7 +8311,6 @@
           "e06d1baf5c": "Обновить обзор использования",
           "c760c481c5": "Обзор использования",
           "55c910f4f1": "— тарифы некоторых моделей недоступны",
-          "enableMuse": "Включить Muse",
           "noLocalUsageYet": "Локальные данные Claude, Codex, OpenCode и Muse пока не найдены. Обзор заполнится, когда следующая сессия агента запишет журнал токенов.",
           "providersEnabledWithData": "Включено: {{enabled}} - с данными: {{withData}}",
           "sessionCount_one": "{{formatted}} сессия",
@@ -8804,7 +8321,6 @@
         "share": {
           "card": {
             "utils": {
-              "19f4b4dc75": "github.com/stablyai/orca",
               "d864fc5f98": "вывод",
               "5d66fdd7c2": "ввод",
               "7080aeaebb": "Рассуждения",
@@ -8820,7 +8336,6 @@
           "search": {
             "cb6a9f0334": "кеш",
             "eaf251e183": "токенов",
-            "6953af58e6": "opencode",
             "b77826fca3": "codex",
             "e9dc37d889": "claude",
             "8efeae0b22": "учёт",
@@ -8832,12 +8347,7 @@
             "372debfac0": "статистика",
             "26bb901fcd": "Статистика Sunshine, аналитика токенов Claude, Codex, OpenCode и Muse и использование подписки Grok.",
             "cb2430ae6a": "Статистика и использование",
-            "f8a1b2c3d4": "grok",
-            "e7f0a1b2c3": "подписка",
-            "d6e9f0a1b2": "кредиты",
-            "a3b6c7d8e9": "использование Grok",
-            "9f2a3b4c5d": "xai",
-            "museKeyword": "muse"
+            "d6e9f0a1b2": "кредиты"
           }
         },
         "usage": {
@@ -11666,23 +11176,10 @@
           "fa809e8ada": "Открыт раздел macOS «Конфиденциальность и безопасность»",
           "48d87edcd2": "Доступ разрешён",
           "a552887288": "Не удалось загрузить разрешения разработчика",
-          "4cfaa7e98a": "Инструменты Bluetooth-устройств и локальные эксперименты с оборудованием.",
-          "b2210b1b4f": "Bluetooth",
-          "dfbc12c8c8": "Отладка оборудования и инструменты для работы с USB-устройствами.",
           "f903bf20b5": "Разрешает локальное мобильное сопряжение по LAN и подключение к локальным серверам разработки в вашей сети. macOS не сообщает статус этого разрешения.",
-          "4a73f5217a": "Apple Events для скриптов, управляющих другими локальными приложениями.",
-          "e119f0d66b": "Автоматизация",
           "7ca17b62c8": "macOS относит доступ агентов и терминалов к Sunshine. Предоставьте доступ и перезапустите Sunshine, чтобы сократить число запросов при чтении данных других приложений.",
           "c566bca278": "Полный доступ к диску",
-          "9f35980756": "Имитация нажатий клавиш, управление окнами и автоматизация интерфейса.",
-          "5b2f22ca2d": "Универсальный доступ",
-          "0639db5496": "Снимки экрана, визуальная автоматизация и инструменты просмотра интерфейса.",
-          "550cfa3750": "Захват изображения веб-камеры и локальные тестовые приложения, использующие камеру.",
-          "e5b5f3d6b9": "Камера",
-          "cc8151d9fa": "Голосовой ввод, расшифровка, запись звука, sox, ffmpeg и CLI Whisper.",
-          "16381e040a": "Микрофон",
           "dac08ec03e": "Выполнение…",
-          "actionRequest": "Запросить",
           "statusGranted": "Разрешено",
           "statusDenied": "Запрещено",
           "statusNotRequested": "Не запрашивалось",
@@ -11713,13 +11210,10 @@
           "appStatus": "Приложение: ",
           "terminalHostStatus": "Серверы терминалов: ",
           "terminalHostRecovery": "Сохраните работу и закройте затронутые терминалы в разделе «Терминал → Управление сессиями». Если новые терминалы тоже не работают, перезапустите демон. Это закроет его терминалы.",
-          "28350e590b": "Вызвать запрос",
           "e2596159f6": "Запросить доступ",
           "78b1e0b9d4": "Локальная сеть",
           "a162df27d5": "Проверить подключение",
-          "91f887e323": "USB-устройства",
-          "b8cd05701d": "Открыть настройки",
-          "515baa0f5c": "Запись экрана"
+          "b8cd05701d": "Открыть настройки"
         },
         "ExperimentalPane": {
           "agentHibernation": {
@@ -13900,15 +13394,10 @@
         "developer": {
           "permissions": {
             "search": {
-              "3363889768": "Локальная сеть, USB и Bluetooth",
-              "6c82846f66": "устройство",
               "11653d3f42": "mdns",
               "78a10b826f": "bonjour",
-              "e3fbc48083": "bluetooth",
-              "c4a4a02ea4": "usb",
               "fa3239cd42": "локальная сеть",
               "87620e6416": "локальная сеть",
-              "acad3d4743": "Разрешите инструментам, запускаемым из терминала, работать с устройствами и обращаться к локальной сети.",
               "3e0131e45d": "icloud",
               "ce07159ff5": "рабочий стол",
               "a0c19119fb": "загрузки",
@@ -13916,29 +13405,13 @@
               "c10e36cbd1": "полный доступ к диску",
               "05ab708ee5": "Откройте раздел конфиденциальности macOS для доступа к защищённым файлам проектов и рабочих деревьев.",
               "bbf543a3a1": "Полный доступ к диску",
-              "7f145a3984": "окно",
-              "5610022e1e": "автоматизация",
-              "0a467b750e": "снимок экрана",
               "08f8039ca9": "универсальный доступ",
-              "3cd51d18a1": "запись экрана",
-              "2e5d98ab56": "Разрешите снимки экрана, просмотр экрана, нажатия клавиш и автоматизацию окон.",
-              "00e954319e": "whisper",
-              "1e6e27b202": "ffmpeg",
-              "f061f08b7b": "sox",
-              "a765112513": "видео",
-              "b192432ef0": "аудио",
-              "af122938a3": "голос",
-              "259b829b84": "камера",
-              "ed7c12bdb4": "микрофон",
-              "6eca1636b7": "Разрешите инструменты голоса, расшифровки, веб-камеры и записи медиа.",
               "4e225e7c56": "инструменты разработчика",
               "6db4fca386": "macos",
               "0c13b249e3": "tcc",
               "2270ccff3f": "конфиденциальность",
               "a98aa11a9c": "разрешения",
               "bc8ac95310": "Разрешения macOS для инструментов разработчика, запущенных из терминала.",
-              "70ffdc218d": "Запись экрана и универсальный доступ",
-              "16490ec4cd": "Микрофон и камера",
               "ad085fa291": "Разрешения разработчика"
             }
           }
@@ -14174,7 +13647,6 @@
             "command": "команда",
             "confirm": "подтвердить",
             "close": "закрыть",
-            "omp": "OMP",
             "markdownDefaultViewDesc": "Щёлкните правой кнопкой по переключателю вида вкладки Markdown, чтобы изменить вид при открытии.",
             "markdownSourceKw": "исходный код",
             "markdownRichKw": "форматированный",
@@ -15299,13 +14771,7 @@
                   "ea204f5e03": "{{value0}} · Пул-реквесты и статусы сборок",
                   "6154b02093": "Учётные данные Bitbucket настроены, но авторизация не удалась. Проверьте токен и права репозитория; если переменные окружения изменились, перезапустите Sunshine.",
                   "24ac1c69dc": "Статус Bitbucket пока недоступен в этой среде выполнения.",
-                  "0fa5629dad": "Пул-реквесты и статусы сборок",
-                  "statusConnected": "Подключён",
-                  "statusUnavailable": "Недоступно",
-                  "statusNotConfigured": "Не настроено",
-                  "statusAuthFailed": "Ошибка авторизации",
-                  "statusConfigured": "Настроено",
-                  "statusOptionalSetup": "Необязательная настройка"
+                  "0fa5629dad": "Пул-реквесты и статусы сборок"
                 }
               }
             }
@@ -16147,7 +15613,6 @@
           "permissionDenied": "Доступ к микрофону заблокирован. Разрешите его в системных настройках и повторите попытку."
         },
         "TerminalTccAttributionNotice": {
-          "body": "Демон терминалов запущен установкой Sunshine, которой больше нет, поэтому macOS не может связать его команды с Sunshine: разрешения универсального доступа и автоматизации молча игнорируются (osascript завершается с ошибкой -25211). Перезапуск демона исправляет проблему; работающие сессии терминала закроются.",
           "title": "Разрешения macOS не применяются к терминалам",
           "63b8513f1e": "Открыть управление сессиями"
         },
@@ -19436,8 +18901,6 @@
       "pet": {
         "pet": {
           "models": {
-            "7433516faf": "Gremlin",
-            "a84d5677ff": "OpenCode",
             "2528586aa7": "Claudino"
           }
         }
@@ -20874,24 +20337,6 @@
           "sendNotesToAgent": "Отправить заметки агенту",
           "allNotesSent": "Все заметки отправлены"
         },
-        "PdfFind": {
-          "cd65b1d6b0": "Закрыть",
-          "eeba2547a1": "Следующее совпадение",
-          "30de726ad0": "Предыдущее совпадение",
-          "2fc3ba0ea8": "Найти на странице…",
-          "d080ab37d6": "Нет совпадений",
-          "db56fcd6d2": "{{value0}} из {{value1}}"
-        },
-        "PdfViewer": {
-          "3e98d500d2": "Предпросмотр PDF",
-          "069ff59932": "Найти в PDF ({{value0}})",
-          "2b6eb1ccd6": "Увеличить",
-          "c0119616d6": "По ширине",
-          "fa5d096b00": "Уменьшить",
-          "passwordProtected": "Этот PDF защищён паролем",
-          "loadFailed": "Не удалось загрузить предпросмотр PDF",
-          "decodeFailed": "Не удалось декодировать содержимое PDF"
-        },
         "ReviewNotesSendMenuContent": {
           "a49800405b": "Новый агент",
           "03378aea75": "Отправить заметки",
@@ -21295,32 +20740,7 @@
           "empty": "Копировать нечего"
         },
         "HtmlDocPreview": {
-          "documentTooLargePanel": "Документ слишком большой для предпросмотра. Откройте его в редакторе.",
-          "documentUnreadablePanel": "Sunshine не удалось прочитать этот файл из рабочего пространства.",
-          "multipleAssetsFailedNotice": "Не удалось загрузить файлы этого документа: {{count}}.",
-          "assetTooLargeNotice": "{{path}} слишком велик для загрузки в предпросмотре.",
-          "assetUnsupportedNotice": "Это рабочее пространство не может передать {{path}} в предпросмотр.",
-          "assetUnreadableNotice": "Sunshine не удалось прочитать {{path}} из рабочего пространства.",
-          "previewAriaLabel": "Предпросмотр HTML",
-          "reloadPreviewControl": "Перезагрузить предпросмотр",
-          "previewUnavailableTitle": "Предпросмотр недоступен",
-          "copyDocumentPathControl": "Скопировать путь к файлу",
-          "documentPathCopied": "Скопировано",
-          "workspaceFileChipLabel": "Файл рабочего пространства",
-          "previewMenuControl": "Параметры предпросмотра",
-          "openSourceControl": "Открыть исходный файл",
-          "openExternallyControl": "Открыть приложением по умолчанию",
-          "copyDocumentRelativePathControl": "Скопировать относительный путь",
-          "openExternallyUnknownHostError": "Не удалось открыть «{{value0}}»: хост этого файла больше неизвестен.",
-          "downloadBlockedNotice": "Скачивание отключено в предпросмотре документов.",
-          "directoryAuthorizationFailed": "Не удалось разрешить доступ к этой папке.",
-          "directoryAccessRequest": "Этот предпросмотр запрашивает чтение файлов в {{path}}.",
-          "dismissAccessRequest": "Скрыть",
-          "allowDirectory": "Разрешить папку",
-          "directoryAccessRequestOverflow": "{{folders}} и ещё {{count}}",
-          "directoryAccessRequestMultiple": "Этот предпросмотр запрашивает чтение файлов в {{folders}}.",
-          "allowDirectories": "Разрешить доступ к папкам ({{count}})",
-          "editAddressControl": "Изменить адрес"
+          "openExternallyUnknownHostError": "Не удалось открыть «{{value0}}»: хост этого файла больше неизвестен."
         },
         "LargeDiffLoadPrompt": {
           "a0af0198aa": "Большие различия по умолчанию не отображаются.",
@@ -21801,228 +21221,10 @@
       },
       "browser": {
         "pane": {
-          "BrowserFind": {
-            "c9d5f63fdc": "Закрыть",
-            "5c0c02ae76": "Следующее совпадение",
-            "ca7aebbd7f": "Предыдущее совпадение",
-            "636a69cd66": "Найти на странице…",
-            "7baca7b1b8": "Нет совпадений",
-            "fc63f336aa": "{{value0}} из {{value1}}"
-          },
-          "BrowserImportHintButton": {
-            "05e675fe96": "Скрыть подсказку",
-            "4f5ffaa6a1": "Импортировать данные браузера"
-          },
-          "BrowserMobileDriverOverlay": {
-            "a6914ee43f": "Вернуть управление",
-            "f4ecd61552": "Этой вкладкой управляют с вашего телефона. Верните управление, чтобы пользоваться ей на компьютере.",
-            "d9768ec642": "Ввод в браузере приостановлен",
-            "20539eca03": "Браузером управляют с телефона",
-            "7c31b0da94": "Не удалось вернуть управление вкладкой. Проверьте сессию на телефоне и попробуйте снова."
-          },
           "BrowserPane": {
-            "1ded0d3168": "Скопировать снимок экрана",
-            "f30d2d35a7": "Снимок сделан",
-            "fa6ea61de3": "Отмена",
-            "c2ef0359b9": "Скопировать содержимое",
-            "f2d0c22d67": "Удалить заметку {{value0}}",
-            "95af781091": "Отправить отзыв агенту",
-            "ac39b9366b": "Отправить",
             "366bf5d62c": "Новая вкладка",
-            "781d6459ad": "Повторить",
-            "2fdca7df09": "Скрыть",
-            "0f41bf80c7": "Открыть в браузере по умолчанию",
-            "ec75d0c412": "Открыть инструменты разработчика браузера",
-            "fc9be38f6f": "Добавить заметку к элементу страницы",
-            "fdfc7fe0ef": "Захватить элемент страницы",
-            "1b179ab561": "Скопировать URL страницы",
-            "f7ab83f7ed": "Открыть страницу в браузере по умолчанию",
-            "0e080d820e": "Перезагрузить",
-            "a1f3c2e4b5": "Перезагрузить без кеша",
-            "b7e4d9c1a2": "Остановить",
-            "250a9b3e42": "Вперёд",
-            "40edfa75cb": "Назад",
-            "efb0e8f7f3": "Скопировать адрес ссылки",
-            "8ce4f6b12e": "Открыть ссылку в браузере по умолчанию",
-            "b5b87d6cbb": "Открыть ссылку в браузере Sunshine",
-            "87eb75f7d2": "Введите корректный URL с http(s) или localhost.",
             "27d863542c": "Заметки браузера",
-            "e48569ac6d": "Не удалось подключиться к сайту.",
-            "bbe8f15e83": "Эта панель отображается с активного сервера среды выполнения.",
-            "90d021f2ad": "Добавить",
-            "0cb3bd6221": "Цель заметки",
-            "532bac48c5": "Опишите, что агент должен здесь изменить…",
-            "d2a7092e6e": "Комментарий к заметке",
-            "b472c5fe03": "Добавить заметку браузера",
-            "b5ba6085de": "Вопрос",
-            "143204e423": "Изменить",
-            "b71dc3d930": "Подключиться снова",
-            "168350ae6a": "Нажмите элемент или наведите на него курсор, затем нажмите C для копирования или S для снимка экрана.",
-            "777b5bc4ec": "Нажмите элемент, чтобы добавить отзыв для агента.",
-            "b733a91bd9": "Добавьте отзыв к выбранному элементу.",
-            "4328a0a062": "Не удалось захватить элемент: {{value0}}",
-            "759f32af29": "Скачивание",
-            "4300f38145": "Скачивание из {{value0}}{{value1}}",
-            "572046436a": "Удалённый браузер",
-            "b313a7275b": "Открытие удалённого браузера",
-            "9f6f2e8c19": "Путь к скачанному файлу недоступен.",
-            "0c79b7634d": "Не удалось открыть скачанный файл. Возможно, он перемещён или удалён.",
-            "397d9dc923": "Не удалось показать скачанный файл. Возможно, он перемещён или удалён.",
-            "39c04fed61": "Скачивание приостановлено",
-            "5c3d530a68": "Скачано",
-            "4bb7424d6b": "Отменено",
-            "6e776f9ef9": "Не удалось скачать",
-            "756bfc25c9": "Открыть",
-            "09a9489aa5": "Показать",
-            "2a4c4b8e1f": "Копировать",
-            "fileUrlUnsupported": "Эта вкладка браузера не может открывать локальные файлы. Используйте для файла действие «Открыть предпросмотр сбоку».",
-            "addToDictionary": "Добавить в словарь",
-            "undo": "Отменить действие",
-            "redo": "Повторить действие",
-            "cut": "Вырезать",
-            "paste": "Вставить",
-            "pasteAndMatchStyle": "Вставить в текущем стиле",
-            "pasteAsPlainText": "Вставить как обычный текст",
-            "selectAll": "Выделить всё",
-            "openImageInNewTab": "Открыть изображение в новой вкладке",
-            "saveImage": "Сохранить изображение",
-            "copyImage": "Скопировать изображение",
-            "copyImageAddress": "Скопировать адрес изображения",
-            "searchSelection": "Найти «{{value1}}» в {{value0}}",
-            "inspect": "Исследовать элемент",
-            "devToolsTitle": "Инструменты разработчика",
-            "devToolsDockRight": "Закрепить справа",
-            "devToolsDockBottom": "Закрепить снизу",
-            "devToolsUndock": "Открыть в отдельном окне",
-            "devToolsClose": "Закрыть инструменты разработчика",
-            "e852e20cea": "Скопировано — нажмите S для снимка экрана или выберите другой элемент",
-            "074f0ed10b": "Готова {{value0}} пометка. Выберите другой элемент или скопируйте все комментарии.",
-            "a2164a6e5a": "Готово пометок: {{value0}}. Выберите другой элемент или скопируйте все комментарии."
-          },
-          "BrowserToolbarMenu": {
-            "429ef481f9": "Отмена",
-            "64f448fb6e": "Имя профиля",
-            "67e9b9fcd6": "Новый профиль браузера",
-            "58f2c81542": "Переключить",
-            "a38f217b46": "Смена профиля перезагрузит страницу. Несохранённые данные форм будут потеряны.",
-            "fe683eb3b4": "Сменить профиль",
-            "a771c2b6c8": "Настройки браузера…",
-            "ed8f54509d": "По умолчанию",
-            "e5d31de1a9": "Размер области просмотра",
-            "cf7cdc67ef": "Новый профиль…",
-            "7b838540c7": "Меню браузера",
-            "a7a86702b3": "Создан и выбран профиль {{value0}}",
-            "4d2f9f13a7": "Не удалось создать профиль.",
-            "3ccd29d771": "Выбран профиль {{value0}}",
-            "569bce8eb1": "Создать",
-            "bf648471c5": "Создание…",
-            "c5f0e4d3b2a1_one": "Импортирован {{value0}} файл cookie из {{value1}} ({{value2}}).",
-            "c5f0e4d3b2a1_few": "Импортировано {{value0}} файла cookie из {{value1}} ({{value2}}).",
-            "c5f0e4d3b2a1_many": "Импортировано {{value0}} файлов cookie из {{value1}} ({{value2}}).",
-            "c5f0e4d3b2a1_other": "Импортировано {{value0}} файла cookie из {{value1}} ({{value2}}).",
-            "d6a1f5e4c3b2_one": "Импортирован {{value0}} файл cookie из {{value1}}.",
-            "d6a1f5e4c3b2_few": "Импортировано {{value0}} файла cookie из {{value1}}.",
-            "d6a1f5e4c3b2_many": "Импортировано {{value0}} файлов cookie из {{value1}}.",
-            "d6a1f5e4c3b2_other": "Импортировано {{value0}} файла cookie из {{value1}}.",
-            "zoom": "Масштаб",
-            "zoomOut": "Уменьшить",
-            "zoomIn": "Увеличить",
-            "resetZoom": "Сбросить масштаб",
-            "appearance": "Внешний вид",
-            "appearanceMatchOrca": "Как в Sunshine",
-            "appearanceLight": "Светлая",
-            "appearanceDark": "Тёмная",
-            "fitWidth": "По ширине",
-            "zoomPercent": "Масштаб {{value0}}%"
-          },
-          "GrabConfirmationSheet": {
-            "314a0aaa5b": "Прикрепить к ИИ",
-            "7095e98362": "Скопировать снимок экрана",
-            "26fd87f4df": "Копировать",
-            "87d97bdd6d": "Отмена",
-            "effd75e330": "Ближайший контекст",
-            "7d1480fbf1": "HTML",
-            "9098b118ab": "Страница",
-            "accessibleNameOpenQuote": "\"",
-            "eb98a0971a": "\"",
-            "d053db279d": "role=",
-            "a759d8f866": "Выбранный элемент",
-            "9c6ce0632a": "Снимок выбранного элемента",
-            "50f7114f99": "Проверьте перед прикреплением. Захваченный контекст страницы может включать видимое содержимое сайта.",
-            "f3575229df": "Захватить",
-            "405bb315da": "Без названия"
-          },
-          "browser": {
-            "address": {
-              "bar": {
-                "suggestions": {
-                  "87fcdd0da9": "Поиск в {{value0}}"
-                },
-                "placeholder": "Поиск или URL"
-              }
-            }
-          },
-          "download": {
-            "savedToRemote": "Сохранено в {{value1}} на {{value2}}"
-          },
-          "annotate": {
-            "use": {
-              "browser": {
-                "page": {
-                  "grab": {
-                    "annotations": {
-                      "0c7b9b2b7a": "Скопировано",
-                      "c937229f19": "Снимок сделан",
-                      "1f5cb19034": "Заметка добавлена",
-                      "limitReached": "Достигнут лимит в {{limit}} аннотаций. Отправьте, удалите или очистите часть из них, чтобы добавить новые."
-                    }
-                  }
-                }
-              }
-            },
-            "browser": {
-              "page": {
-                "annotation": {
-                  "tray": {
-                    "09a7c1df70": "Изменить заметку {{value0}}",
-                    "c16f932cb3": "Сохранить",
-                    "024467ceac": "Отмена",
-                    "449d2c2629": "Цель заметки",
-                    "includePageDetails": "Включить сведения о странице",
-                    "copyFeedback": "Копировать отзыв",
-                    "copyFeedbackWithPageDetails": "Копировать отзыв со сведениями о странице"
-                  }
-                }
-              }
-            }
-          },
-          "navigate": {
-            "use": {
-              "browser": {
-                "page": {
-                  "navigation": {
-                    "downloads": {
-                      "8683b84b9e": "Страница браузера ещё не готова к перетаскиванию файлов.",
-                      "22272f2784": "Перетащите файлы на страницу браузера, а не на панель инструментов."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "BrowserExtensionSidePanelDock": {
-            "close": "Закрыть боковую панель",
-            "resize": "Изменить размер боковой панели"
-          },
-          "remoteCommandFailed": "Ошибка удалённой команды браузера."
-        },
-        "webauthn": {
-          "account": {
-            "fallback": "Ключ доступа",
-            "title": "Выберите ключ доступа",
-            "description": "Выберите учётную запись для использования с этим ключом безопасности.",
-            "site": "Сайт",
-            "cancel": "Отмена"
+            "copyImage": "Скопировать изображение"
           }
         }
       },
@@ -23104,44 +22306,6 @@
         "searchAssignee": "Фильтр по исполнителю…",
         "back": "Назад"
       },
-      "browser-pane": {
-        "markup": {
-          "cancel": "Отмена",
-          "clear": "Очистить всё",
-          "copiedToast": "Пометки скопированы — вставьте их в чат с агентом ({{value0}})",
-          "copy": "Скопировать снимок с пометками",
-          "drawButton": "Рисовать на снимке экрана",
-          "drawHint": "Рисуйте на странице, затем скопируйте пометки и вставьте их в чат с агентом.",
-          "drawHintBadge": "Новое",
-          "drawHintDismiss": "Понятно",
-          "drawHintTry": "Попробовать",
-          "errorAttach": "Не удалось прикрепить снимок экрана с пометками.",
-          "errorCapture": "Не удалось сделать снимок страницы для рисования.",
-          "errorUnavailable": "Пометки на снимке экрана недоступны на этой странице.",
-          "fontSize": "Размер шрифта",
-          "hint": "Рисуйте на странице, затем скопируйте пометки и вставьте их в чат с агентом.",
-          "redo": "Повторить действие",
-          "style": "Цвет и толщина",
-          "textInput": "Текст заметки",
-          "tool": {
-            "arrow": "Стрелка",
-            "ellipse": "Эллипс",
-            "eraser": "Ластик",
-            "highlight": "Маркер",
-            "pen": "Перо",
-            "rect": "Прямоугольник",
-            "text": "Текст"
-          },
-          "undo": "Отменить действие",
-          "widthOption": "{{value0}} пикс."
-        },
-        "grab": {
-          "errorNotReady": "Эта страница ещё не готова к выбору элементов.",
-          "errorNotAuthorized": "Доступ к браузеру запрещён.",
-          "errorAlreadyActive": "Выбор элементов уже активен.",
-          "errorInjectionFailed": "Не удалось начать выбор элементов на этой странице."
-        }
-      },
       "pluginCatalog": {
         "PluginCatalogLayout": {
           "title": "Плагины",
@@ -23190,14 +22354,6 @@
         "unresolvedChip": "Не решено: {{value0}}",
         "noChecks": "Проверки не найдены",
         "passingSummary": "Пройдено: {{value0}} из {{value1}}"
-      },
-      "BrowserPane": {
-        "streamConnectionLost": "Соединение с удалённым сервером потеряно.",
-        "streamConnectionUnreachable": "Нет связи с удалённым сервером.",
-        "streamBrowserConnectionLost": "Соединение с удалённым браузером потеряно.",
-        "streamBrowserUnavailable": "Удалённый браузер недоступен. Проверьте его настройку на сервере.",
-        "streamRestartFailed": "Не удалось перезапустить поток удалённого браузера.",
-        "streamCapabilityUnsupported": "Выбранная среда выполнения не поддерживает потоковую передачу удалённого браузера."
       },
       "artifacts": {
         "ArtifactsPage": {
@@ -23363,42 +22519,6 @@
         "none": "Нет"
       },
       "browserPane": {
-        "workspaceDoc": {
-          "externalLinkTitle": "Открыть ссылку на {{host}}?",
-          "externalLinkConfirm": "Открыть ссылку",
-          "externalLinkCancel": "Отмена"
-        },
-        "externalApp": {
-          "title": "Открыть {{app}}?",
-          "schemeTitle": "Открыть эту ссылку {{scheme}}?",
-          "description": "{{origin}} хочет открыть другое приложение.",
-          "anonymousDescription": "Страница браузера хочет открыть другое приложение.",
-          "confirm": "Открыть {{app}}",
-          "confirmLink": "Открыть ссылку",
-          "cancel": "Отмена",
-          "launchFailed": "Не удалось открыть приложение для ссылки {{scheme}}. Возможно, оно не установлено.",
-          "localFileDescription": "Локальный файл пытается открыть другое приложение.",
-          "tabSiteDescription": "Страница на {{site}} пытается открыть другое приложение.",
-          "alwaysAllowLocalFiles": "Всегда разрешать локальным файлам открывать ссылки {{scheme}}",
-          "alwaysAllow": "Всегда разрешать {{site}} открывать ссылки {{scheme}}"
-        },
-        "httpAuth": {
-          "title": "Войти",
-          "description": "{{origin}} запрашивает имя пользователя и пароль.",
-          "insecure": "Подключение к этому сайту не защищено.",
-          "retry": "Неверное имя пользователя или пароль.",
-          "username": "Имя пользователя",
-          "password": "Пароль",
-          "confirm": "Войти",
-          "cancel": "Отмена"
-        },
-        "javaScriptDialog": {
-          "title": "{{origin}} сообщает",
-          "anonymousTitle": "Эта страница сообщает",
-          "confirm": "ОК",
-          "cancel": "Отмена",
-          "answer": "Ответ"
-        },
         "sitePermission": {
           "label": {
             "camera": "Камера",
@@ -24690,8 +23810,6 @@
         "runListSeparator": ", ",
         "runLiveBrowserOne": "Использует браузер",
         "runLivePlanOne": "Обновляет план",
-        "showBrowserPage": "Показать",
-        "showBrowserPageLabel": "Показать {{value0}}",
         "callCount_one": "{{count}} вызов инструмента",
         "callCount_other": "{{count}} вызова инструмента",
         "callCount_few": "{{count}} вызова инструмента",
@@ -30367,8 +29485,6 @@
       "instanceGuidance": "Закройте другие экземпляры Sunshine и повторите попытку. Загруженное обновление сохранится.",
       "preparingLabel": "Подготовка обновления"
     },
-    "wslMoveInstallHeld": "Проект переносится на свой хост WSL. Установите обновление, когда перенос завершится.",
-    "wslMoveUndoInstallHeld": "Проект возвращается со своего хоста WSL. Установите обновление, когда это завершится.",
     "failure": {
       "automaticInstallTerminalBusy": "При перезапуске некоторые терминалы завершат работу. Sunshine повторит попытку при одной из следующих проверок обновлений.",
       "macStagingTimeout": "macOS всё ещё подготавливает обновление. Если это продолжается, завершите работу Sunshine и откройте приложение снова.",
@@ -30813,7 +29929,6 @@
   },
   "browserTab": {
     "agentDriving": "Агент работает с этой страницей",
-    "controlledByHost": "Управляет {{host}}",
     "pendingPrompt": "Страница ожидает ответа"
   },
   "nativeChat": {
@@ -31230,12 +30345,9 @@
       }
     },
     "dialog": {
-      "allFiles": "Все файлы",
       "audio": "Аудио",
-      "cookieFiles": "Файлы cookie",
       "dashboardTitle": "Панель агентов Sunshine",
       "images": "Изображения",
-      "importCookies": "Импортировать файлы cookie",
       "importPetBundle": "Выбрать пакет .codex-pet",
       "importWarpFolder": "Импортировать папку с темами Warp",
       "importWarpTheme": "Импортировать тему Warp",
@@ -35464,24 +34576,6 @@
         "addAccount": "Добавить ещё одну учётную запись",
         "caption": "Учётные записи, которые может использовать {{bot}}",
         "save": "Сохранить"
-      },
-      "setup": {
-        "unwatchableDownloads": "Sunshine не может отслеживать папку «Загрузки». Добавьте файл вручную.",
-        "teamFileTooLarge": "Этот файл слишком велик, чтобы быть файлом приложения Google вашей команды.",
-        "stoppedWatching": "Отслеживание папки «Загрузки» остановлено."
-      },
-      "callback": {
-        "signedIn": "Выполнен вход в Google",
-        "failed": "Не удалось войти в Google",
-        "cancelled": "Вход в Google отменён",
-        "returnToFinish": "Вернитесь в Sunshine, чтобы завершить.",
-        "notThisSignIn": "Этот адрес не относится к входу в Google, который Sunshine только что запустила на этом компьютере. Начните заново в Sunshine.",
-        "refusedAccessDenied": "Вход в Google был отменён, либо доступ не был предоставлен.",
-        "refusedAdminPolicy": "Администратор Google вашей компании заблокировал это приложение. Попросите его разрешить доступ.",
-        "refusedOrgInternal": "Это приложение Google доступно только внутри своей компании. Войдите с учётной записью этой компании.",
-        "pasteWholeAddress": "Этот адрес не относится к входу в Google, который Sunshine только что запустила на этом компьютере. Начните заново в Sunshine. Вставьте полный адрес из браузера.",
-        "refusedOther": "Google отклонил вход ({{reason}}).",
-        "notForThisOrca": "Этот вход предназначен не для этой копии Sunshine. Вернитесь в Sunshine и попробуйте снова."
       }
     },
     "composio": {
@@ -35743,18 +34837,6 @@
       "every2h": "Каждые 2 часа, с 8:00 до 20:00",
       "twiceDaily": "Дважды в день, в 8:00 и 13:00",
       "mornings": "Каждое утро в 8:00"
-    },
-    "notices": {
-      "couldNotFinish": "{{bot}} не смог закончить",
-      "turnEnded": "«{{automation}}» завершилась, не закончив работу.",
-      "folderMissing": "«{{automation}}» не удалось запустить: папка бота отсутствует.",
-      "sessionRefused": "«{{automation}}» не удалось запустить.",
-      "askedYou": "{{bot}} задал вам вопрос",
-      "accessAsked": "{{person}} просит доступ к {{bot}}",
-      "webhookNeedsLook": "Вебхук {{bot}} требует внимания",
-      "webhookRefusals": "«{{automation}}» отклонила вызовы ({{refused}}) за последние 10 минут. Если вы их не ждёте, приостановите её.",
-      "webhookHourlyCap": "«{{automation}}» достигла предела в {{limit}} запусков в час; остальные вызовы ждут. Чтобы остановить их, приостановите её.",
-      "notDelivered": "«{{automation}}» не удалось доставить результат."
     },
     "tools": {
       "pasteInvalid": "Вставленный текст недействителен.",
@@ -36283,16 +35365,6 @@
         "openPermissions": "Открыть разрешения {{service}}"
       }
     },
-    "toolOauth": {
-      "callback": {
-        "denied": "Доступ не был предоставлен. Вы можете закрыть эту вкладку.",
-        "expired": "Срок действия входа истёк. Начните заново в Sunshine."
-      }
-    },
-    "sharedAgents": {
-      "ownerOffline": "Компьютер пользователя {{ownerName}} не в сети",
-      "unshared": "Доступ к этому агенту больше не предоставлен."
-    },
     "sideChats": "Боковые чаты",
     "imessage": {
       "description": "Общайтесь через iMessage на Mac.",
@@ -36557,15 +35629,6 @@
   "checks": {
     "gitlabAllowedFailure": "Допускается сбой",
     "rerunUnsuccessful": "Перезапустить неудачные"
-  },
-  "remoteHostBrowserControl": {
-    "title": "{{host}} управляет вкладкой браузера",
-    "description": "Агенты на этом SSH-сервере могут открывать и использовать вкладки браузера Sunshine в его рабочих пространствах. На вкладках, которыми он управляет, отображается его имя. Это можно изменить в разделе Настройки > SSH.",
-    "stop": "Остановить",
-    "disallow": "Не разрешать",
-    "stopped": "{{host}} не будет управлять вкладками браузера до перезапуска Sunshine.",
-    "disallowed": "{{host}} больше не может управлять вкладками браузера. Снова включить можно в разделе Настройки > SSH.",
-    "failed": "Не удалось остановить {{host}}. Отключите управление браузером в разделе Настройки > SSH."
   },
   "macosUpdateRequirement": {
     "title": "Для обновлений Sunshine теперь требуется macOS {{macos}}",
@@ -37416,7 +36479,6 @@
       "returnAndTryAgain": "Вернитесь в Sunshine и попробуйте снова.",
       "closeTabReturnOrca": "Вы можете закрыть эту вкладку и вернуться в Sunshine.",
       "nothingToFinish": "Здесь нечего завершать. Вернитесь в Sunshine.",
-      "notForThisOrca": "Этот вход предназначен не для этой копии Sunshine. Вернитесь в Sunshine и попробуйте снова.",
       "stoppedWaiting": "Sunshine прекратила ожидание этого входа. Вернитесь в Sunshine, чтобы войти снова.",
       "alreadyReturned": "Ответ на этот вход уже получен. Вернитесь в Sunshine.",
       "htmlLang": "ru",
@@ -37429,11 +36491,6 @@
       "orcaFailedTryAgain": "Ошибка входа в Sunshine. Вернитесь в Sunshine и попробуйте снова.",
       "checkInOrca": "Вернитесь в Sunshine, чтобы проверить, завершился ли вход.",
       "finishingInOrca": "Завершение в Sunshine"
-    }
-  },
-  "connectors": {
-    "callback": {
-      "signedInToSource": "Выполнен вход в {{source}}"
     }
   },
   "crashReporting": {

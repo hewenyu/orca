@@ -35,8 +35,8 @@ export function WorkerSlotRow({
   const t = useTranslate()
   useHarnessModelCatalogSnapshotVersion()
   const harnessMeta = PERSONAL_HARNESS_CATALOG[slot.harness]
-  const displayName = localizeSlotName(slot.name, t)
-  const displayResponsibilities = localizeSlotResponsibilities(slot.responsibilities, t)
+  const displayName = localizeSlotName(slot, t)
+  const displayResponsibilities = localizeSlotResponsibilities(slot, t)
   const modelLabel = formatSlotModelLabel(slot, undefined, t)
   const effort = slot.launchConfig?.effort
 

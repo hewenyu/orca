@@ -55,7 +55,6 @@
       "bots": "机器人",
       "orchestration": "编排",
       "automations": "自动化",
-      "browserComputerUse": "浏览器与电脑操控",
       "skillsMcp": "技能与 MCP",
       "remoteHosts": "远程主机",
       "mobile": "移动端",
@@ -464,7 +463,6 @@
         "enabledToggleLabel": "启用或停用浏览器扩展程序"
       },
       "passwords": {
-        "importFromBrowser": "从其他浏览器导入…",
         "searchKeywords": {
           "passwords": "密码",
           "autofill": "自动填充",
@@ -2356,24 +2354,6 @@
         "description": "在侧边栏中显示各工作区的智能体对话。"
       }
     },
-    "recoverServer": {
-      "errors": {
-        "busy": "此主机正在进行更新、回滚或恢复操作，请待其完成后重试。",
-        "noActivatedServer": "此主机没有已激活的 Sunshine 服务器。",
-        "chatsRunning": "此服务器上仍有运行中的聊天。请先关闭它们再重启服务器。",
-        "unverifiedRunningChats": "Sunshine 无法确认此服务器上是否还有运行中的聊天。请在主机响应后重试。",
-        "terminalCountStale": "停止前终端计数已过期。请再次重启。",
-        "daemonKeptRunning": "此主机的 Sunshine 服务器已重启，但由于停止时仍有终端处于打开状态，其终端守护进程仍在运行，因此终端可能仍缺少本地网络访问权限。",
-        "stoppedButDidNotStart": "此主机的 Sunshine 服务器已停止但未能重新启动（{{outcome}}）；请重新连接以启动它。",
-        "restartedEndedSshSession": "此主机的 Sunshine 服务器已重启，但其终端仍属于一个已结束的 SSH 会话：终端守护进程当时仍在运行，或此连接为每条命令都开启了新的 SSH 会话。如果此主机的 SSH 连接复用未开启，请先开启后再重启。",
-        "clearedButDidNotStartDetail": "锁已清除，但此主机的 Sunshine 服务器未能启动：{{detail}}",
-        "clearedButDidNotStartOutcome": "锁已清除，但此主机的 Sunshine 服务器未能启动（{{outcome}}）；请重新连接以启动它。",
-        "noStaleLockRecovery": "此主机的 Sunshine 服务器不支持过期锁恢复。",
-        "predatesRecovery": "此主机的 Sunshine 服务器版本早于过期锁恢复功能。",
-        "serverTooOld": "此主机的 Sunshine 服务器版本过旧，Sunshine 无法从此处清除锁。",
-        "unreadableAnswer": "此主机的 Sunshine 服务器对过期锁检查返回了 Sunshine 无法识别的响应。"
-      }
-    },
     "terminalImport": {
       "errors": {
         "fileTooLarge": "配置文件过大，无法导入（{{size}} 字节，上限为 {{limit}}）。",
@@ -4031,7 +4011,6 @@
       },
       "useMacTccAttributionSeveredNotice": {
         "title": "macOS 权限可能无法传递到 Sunshine 终端",
-        "description": "正在运行的 Sunshine 终端由先前安装的 Sunshine 启动的守护进程托管，macOS 可能不会将 Sunshine 的辅助功能、自动化或受保护文件权限应用到它们，从管理会话重启守护进程以恢复访问权限，这将关闭所有正在运行的 Sunshine 终端",
         "openManageSessions": "打开管理会话",
         "dismiss": "关闭",
         "folderAccessTitle": "终端无法读取你的{{folder}}",
@@ -7308,11 +7287,9 @@
           "1c96f433e2": "智能体工作时间",
           "9dbec9e675": "已启动智能体",
           "73ed07859c": "启动第一个智能体以开始统计",
-          "1e696db2f6": "OpenCode",
           "7d26110cea": "Codex",
           "85457c02fe": "Claude",
           "b2cf4310ce": "概览",
-          "grokUsageTab": "Grok",
           "trackingSince": "自 {{value0}} 起跟踪"
         },
         "UsageOverviewPane": {
@@ -7321,7 +7298,6 @@
           "327603fe8b": "活跃天数",
           "0eaf937335": "预计成本",
           "3887b94ce5": "Token 总数",
-          "2d13e57f72": "启用 OpenCode",
           "2f1ee2878b": "启用 Codex",
           "0ea0cae435": "启用 Claude",
           "6c00c46815": "启用提供商以扫描本地智能体日志并构建组合的 Token 账本",
@@ -7330,7 +7306,6 @@
           "e06d1baf5c": "刷新使用概览",
           "c760c481c5": "使用概述",
           "55c910f4f1": "- 部分型号价格不详",
-          "enableMuse": "启用 Muse",
           "noLocalUsageYet": "尚未找到本地 Claude、Codex、OpenCode 或 Muse 使用情况，概览将在下一个智能体会话写入token日志后填充",
           "providersEnabledWithData": "{{enabled}} 个已启用 - {{withData}} 个有数据",
           "sessionCount_other": "{{formatted}} 个会话",
@@ -7339,7 +7314,6 @@
         "share": {
           "card": {
             "utils": {
-              "19f4b4dc75": "github.com/stablyai/orca",
               "d864fc5f98": "输出",
               "5d66fdd7c2": "输入",
               "7080aeaebb": "推理",
@@ -7355,7 +7329,6 @@
           "search": {
             "cb6a9f0334": "缓存",
             "eaf251e183": "Token",
-            "6953af58e6": "opencode",
             "b77826fca3": "codex",
             "e9dc37d889": "claude",
             "8efeae0b22": "追踪",
@@ -7367,12 +7340,7 @@
             "372debfac0": "统计数据",
             "26bb901fcd": "Sunshine 统计，以及 Claude、Codex、OpenCode、Muse Token 分析和 Grok 订阅使用量",
             "cb2430ae6a": "统计和使用情况",
-            "f8a1b2c3d4": "grok",
-            "e7f0a1b2c3": "订阅",
-            "d6e9f0a1b2": "额度",
-            "a3b6c7d8e9": "grok 使用量",
-            "9f2a3b4c5d": "xai",
-            "museKeyword": "muse"
+            "d6e9f0a1b2": "额度"
           }
         },
         "usage": {
@@ -10038,23 +10006,10 @@
           "fa809e8ada": "已打开 macOS 隐私与安全性",
           "48d87edcd2": "已获得许可",
           "a552887288": "无法加载开发者权限",
-          "4cfaa7e98a": "蓝牙设备工具和本地硬件实验",
-          "b2210b1b4f": "蓝牙",
-          "dfbc12c8c8": "与 USB 设备通信的硬件调试和设备工具",
           "f903bf20b5": "允许局域网手机远程配对和终端连接本地网络服务。macOS 不会报告此权限的状态。",
-          "4a73f5217a": "用于控制其他本地应用程序的脚本的 Apple 事件",
-          "e119f0d66b": "自动化",
           "7ca17b62c8": "macOS 将智能体和终端的访问归于 Sunshine。授予访问权限并重启 Sunshine，可减少读取其他应用数据时的提示。",
           "c566bca278": "完全磁盘访问权限",
-          "9f35980756": "击键注入、窗口控制和 UI 自动化工具",
-          "5b2f22ca2d": "辅助功能",
-          "0639db5496": "屏幕截图、视觉自动化和 UI 检查工具",
-          "550cfa3750": "网络摄像头捕获和摄像头驱动的本地测试应用程序",
-          "e5b5f3d6b9": "相机",
-          "cc8151d9fa": "语音输入、转录、录音、sox、ffmpeg 和 Whisper CLI",
-          "16381e040a": "麦克风",
           "dac08ec03e": "处理中...",
-          "actionRequest": "请求",
           "statusGranted": "已授予",
           "statusDenied": "已拒绝",
           "statusNotRequested": "未请求",
@@ -10085,13 +10040,10 @@
           "appStatus": "应用： ",
           "terminalHostStatus": "终端主机： ",
           "terminalHostRecovery": "保存工作，并在“终端 → 管理会话”中关闭受影响的终端。若新终端仍无法正常工作，请重启守护进程。这会关闭其终端。",
-          "28350e590b": "触发提示",
           "e2596159f6": "请求访问权限",
           "78b1e0b9d4": "局域网",
           "a162df27d5": "测试连接",
-          "91f887e323": "USB 设备",
-          "b8cd05701d": "打开设置",
-          "515baa0f5c": "屏幕录制"
+          "b8cd05701d": "打开设置"
         },
         "ExperimentalPane": {
           "ca2219fe5e": "在右下角显示宠物。可通过状态栏宠物菜单更换、上传图片或隐藏。",
@@ -12211,15 +12163,10 @@
         "developer": {
           "permissions": {
             "search": {
-              "3363889768": "局域网、USB 和蓝牙",
-              "6c82846f66": "设备",
               "11653d3f42": "域名服务器",
               "78a10b826f": "你好",
-              "e3fbc48083": "蓝牙",
-              "c4a4a02ea4": "USB",
               "fa3239cd42": "本地网络",
               "87620e6416": "局域网",
-              "acad3d4743": "允许从终端会话使用设备工具和局域网访问",
               "3e0131e45d": "云",
               "ce07159ff5": "桌面",
               "a0c19119fb": "下载",
@@ -12227,29 +12174,13 @@
               "c10e36cbd1": "全磁盘访问",
               "05ab708ee5": "打开 macOS 隐私设置，为受保护的项目和工作树文件授予访问权限",
               "bbf543a3a1": "完全磁盘访问权限",
-              "7f145a3984": "窗口",
-              "5610022e1e": "自动化",
-              "0a467b750e": "截屏",
               "08f8039ca9": "辅助功能",
-              "3cd51d18a1": "屏幕录制",
-              "2e5d98ab56": "允许屏幕截图、屏幕检查、击键和窗口自动化",
-              "00e954319e": "耳语",
-              "1e6e27b202": "ffmpeg",
-              "f061f08b7b": "袜队",
-              "a765112513": "视频",
-              "b192432ef0": "声音",
-              "af122938a3": "语音",
-              "259b829b84": "相机",
-              "ed7c12bdb4": "麦克风",
-              "6eca1636b7": "允许语音、转录、网络摄像头和媒体捕获工具",
               "4e225e7c56": "开发者工具",
               "6db4fca386": "麦科斯",
               "0c13b249e3": "TCC",
               "2270ccff3f": "隐私",
               "a98aa11a9c": "权限",
               "bc8ac95310": "终端启动的开发者工具的 macOS 权限",
-              "70ffdc218d": "屏幕录制和辅助功能",
-              "16490ec4cd": "麦克风和摄像头",
               "ad085fa291": "开发者权限"
             }
           }
@@ -12483,7 +12414,6 @@
             "command": "命令",
             "confirm": "确认",
             "close": "关闭",
-            "omp": "OMP",
             "nodeDistMirror": "镜像",
             "nodeDistNodejs": "nodejs",
             "d9168badd2": "自动保存延迟",
@@ -13683,13 +13613,7 @@
                   "ea204f5e03": "{{value0}} · 拉取请求和构建状态",
                   "6154b02093": "Bitbucket 凭据已配置但无法通过身份验证，请检查 Token 和仓库权限，如果环境变量已更改，请重启 Sunshine",
                   "24ac1c69dc": "此运行时暂不支持 Bitbucket 状态",
-                  "0fa5629dad": "拉取请求和构建状态",
-                  "statusConnected": "已连接",
-                  "statusUnavailable": "不可用",
-                  "statusNotConfigured": "未配置",
-                  "statusAuthFailed": "身份验证失败",
-                  "statusConfigured": "已配置",
-                  "statusOptionalSetup": "可选设置"
+                  "0fa5629dad": "拉取请求和构建状态"
                 }
               }
             }
@@ -14605,7 +14529,6 @@
           "devChannelPlatforms": "macOS、Windows 和 Linux"
         },
         "TerminalTccAttributionNotice": {
-          "body": "终端守护进程由已卸载的 Sunshine 启动，macOS 无法正确归因权限，重启守护进程可修复(运行中会话会关闭)",
           "title": "macOS 权限授权未到达终端",
           "63b8513f1e": "打开管理会话"
         },
@@ -17683,8 +17606,6 @@
       "pet": {
         "pet": {
           "models": {
-            "7433516faf": "格雷姆林",
-            "a84d5677ff": "OpenCode",
             "2528586aa7": "克劳迪诺"
           }
         }
@@ -19100,24 +19021,6 @@
           "sendNotesToAgent": "将笔记发送给智能体",
           "allNotesSent": "所有笔记均已发送"
         },
-        "PdfFind": {
-          "cd65b1d6b0": "关闭",
-          "eeba2547a1": "下一个结果",
-          "30de726ad0": "上一个结果",
-          "2fc3ba0ea8": "在页面中查找...",
-          "d080ab37d6": "没有匹配项",
-          "db56fcd6d2": "{{value1}} 的 {{value0}}"
-        },
-        "PdfViewer": {
-          "3e98d500d2": "PDF预览",
-          "069ff59932": "在 PDF 中查找 ({{value0}})",
-          "2b6eb1ccd6": "放大",
-          "c0119616d6": "适合宽度",
-          "fa5d096b00": "缩小",
-          "passwordProtected": "此 PDF 受密码保护",
-          "loadFailed": "无法加载 PDF 预览",
-          "decodeFailed": "无法解码 PDF 内容"
-        },
         "ReviewNotesSendMenuContent": {
           "a49800405b": "新智能体",
           "03378aea75": "发送注释至",
@@ -19513,32 +19416,7 @@
           "empty": "无可复制内容"
         },
         "HtmlDocPreview": {
-          "documentTooLargePanel": "此文档过大，无法预览，请改为在编辑器中打开",
-          "documentUnreadablePanel": "Sunshine 无法从工作区读取此文件",
-          "multipleAssetsFailedNotice": "无法加载此文档中的 {{count}} 个文件",
-          "assetTooLargeNotice": "{{path}} 过大，无法在此预览中加载",
-          "assetUnsupportedNotice": "此工作区无法将 {{path}} 发送到预览",
-          "assetUnreadableNotice": "Sunshine 无法从工作区读取 {{path}}",
-          "previewAriaLabel": "HTML 预览",
-          "reloadPreviewControl": "重新加载预览",
-          "previewUnavailableTitle": "预览不可用",
-          "copyDocumentPathControl": "复制文件路径",
-          "documentPathCopied": "已复制",
-          "workspaceFileChipLabel": "工作区文件",
-          "previewMenuControl": "预览选项",
-          "openSourceControl": "打开源文件",
-          "openExternallyControl": "用默认应用打开",
-          "copyDocumentRelativePathControl": "复制相对路径",
-          "openExternallyUnknownHostError": "无法打开“{{value0}}”：已无法确定其所属主机",
-          "downloadBlockedNotice": "文档预览中已禁用下载",
-          "directoryAuthorizationFailed": "无法授权访问此目录",
-          "directoryAccessRequest": "此预览想要读取 {{path}} 中的文件",
-          "dismissAccessRequest": "关闭",
-          "allowDirectory": "允许访问文件夹",
-          "directoryAccessRequestOverflow": "{{folders}}，以及另外 {{count}} 个",
-          "directoryAccessRequestMultiple": "此预览想要读取 {{folders}} 中的文件",
-          "allowDirectories": "允许访问 {{count}} 个文件夹",
-          "editAddressControl": "编辑地址"
+          "openExternallyUnknownHostError": "无法打开“{{value0}}”：已无法确定其所属主机"
         },
         "LargeDiffLoadPrompt": {
           "a0af0198aa": "默认不渲染大型差异",
@@ -20016,224 +19894,10 @@
       },
       "browser": {
         "pane": {
-          "BrowserFind": {
-            "c9d5f63fdc": "关闭",
-            "5c0c02ae76": "下一个结果",
-            "ca7aebbd7f": "上一个结果",
-            "636a69cd66": "在页面中查找...",
-            "7baca7b1b8": "没有匹配项",
-            "fc63f336aa": "{{value1}} 的 {{value0}}"
-          },
-          "BrowserImportHintButton": {
-            "05e675fe96": "隐藏提示",
-            "4f5ffaa6a1": "导入浏览器数据"
-          },
-          "BrowserMobileDriverOverlay": {
-            "a6914ee43f": "收回",
-            "f4ecd61552": "该选项卡由你的手机控制，收回来在桌面上使用它",
-            "d9768ec642": "浏览器输入已暂停",
-            "20539eca03": "移动端正在控制此浏览器",
-            "7c31b0da94": "无法收回此标签页，请检查手机会话后重试"
-          },
           "BrowserPane": {
-            "1ded0d3168": "复制截图",
-            "f30d2d35a7": "截图",
-            "fa6ea61de3": "取消",
-            "c2ef0359b9": "复制内容",
-            "f2d0c22d67": "删除注释 {{value0}}",
-            "95af781091": "向智能体发送反馈",
-            "ac39b9366b": "发送",
             "366bf5d62c": "新标签",
-            "781d6459ad": "重试",
-            "2fdca7df09": "关闭",
-            "0f41bf80c7": "在默认浏览器中打开",
-            "ec75d0c412": "打开浏览器开发工具",
-            "fc9be38f6f": "注释页面元素",
-            "fdfc7fe0ef": "抓取页面元素",
-            "1b179ab561": "复制页面网址",
-            "f7ab83f7ed": "在默认浏览器中打开页面",
-            "0e080d820e": "重新加载",
-            "a1f3c2e4b5": "硬刷新",
-            "b7e4d9c1a2": "停止",
-            "250a9b3e42": "前进",
-            "40edfa75cb": "返回",
-            "efb0e8f7f3": "复制链接地址",
-            "8ce4f6b12e": "在默认浏览器中打开链接",
-            "b5b87d6cbb": "在 Sunshine 浏览器中打开链接",
-            "87eb75f7d2": "输入有效的 http(s) 或本地主机 URL",
             "27d863542c": "浏览器注释",
-            "e48569ac6d": "无法访问该网站",
-            "bbe8f15e83": "该窗格是从活动运行时服务器呈现的",
-            "90d021f2ad": "添加",
-            "0cb3bd6221": "注释意图",
-            "532bac48c5": "描述智能体应该在这里改变什么......",
-            "d2a7092e6e": "注释评论",
-            "b472c5fe03": "添加浏览器注释",
-            "b5ba6085de": "疑问",
-            "143204e423": "改变",
-            "168350ae6a": "单击或悬停一个元素，然后按 C 进行复制或按 S 进行屏幕截图",
-            "777b5bc4ec": "单击一个元素可为智能体添加反馈",
-            "b733a91bd9": "为所选元素添加反馈",
-            "4328a0a062": "抓取失败：{{value0}}",
-            "759f32af29": "正在下载",
-            "4300f38145": "从 {{value0}}{{value1}} 下载",
-            "572046436a": "远程浏览器",
-            "b313a7275b": "打开远程浏览器",
-            "9f6f2e8c19": "下载文件路径不可用",
-            "0c79b7634d": "无法打开下载的文件，它可能已被移动或删除",
-            "397d9dc923": "无法显示下载的文件，它可能已被移动或删除",
-            "39c04fed61": "下载已暂停",
-            "5c3d530a68": "已下载",
-            "4bb7424d6b": "已取消",
-            "6e776f9ef9": "下载失败",
-            "756bfc25c9": "打开",
-            "09a9489aa5": "显示",
-            "2a4c4b8e1f": "复制",
-            "b71dc3d930": "重新连接",
-            "fileUrlUnsupported": "此浏览器标签页无法打开本地文件，请改用文件的“在侧边打开预览”操作",
-            "addToDictionary": "添加到词典",
-            "undo": "撤销",
-            "redo": "重做",
-            "cut": "剪切",
-            "paste": "粘贴",
-            "pasteAndMatchStyle": "粘贴并匹配样式",
-            "pasteAsPlainText": "粘贴为纯文本",
-            "selectAll": "全选",
-            "openImageInNewTab": "在新标签页中打开图片",
-            "saveImage": "保存图片",
-            "copyImage": "复制图片",
-            "copyImageAddress": "复制图片地址",
-            "searchSelection": "使用 {{value0}} 搜索“{{value1}}”",
-            "inspect": "检查",
-            "devToolsTitle": "DevTools",
-            "devToolsDockRight": "停靠到右侧",
-            "devToolsDockBottom": "停靠到底部",
-            "devToolsUndock": "在单独窗口中打开",
-            "devToolsClose": "关闭 DevTools",
-            "e852e20cea": "已复制 — 按 S 进行屏幕截图，或选择另一个元素",
-            "074f0ed10b": "{{value0}} 条注释已准备好，请选择另一个元素或复制所有反馈",
-            "a2164a6e5a": "{{value0}} 条注释已准备好，请选择另一个元素或复制所有反馈"
-          },
-          "BrowserToolbarMenu": {
-            "429ef481f9": "取消",
-            "64f448fb6e": "个人资料名称",
-            "67e9b9fcd6": "新的浏览器配置文件",
-            "58f2c81542": "切换",
-            "a38f217b46": "切换配置文件将重新加载此页面，任何未保存的表单数据都将丢失",
-            "fe683eb3b4": "开关配置文件",
-            "a771c2b6c8": "浏览器设置...",
-            "ed8f54509d": "默认",
-            "e5d31de1a9": "视口尺寸",
-            "cf7cdc67ef": "新档案...",
-            "7b838540c7": "浏览器菜单",
-            "a7a86702b3": "创建并切换到 {{value0}} 配置文件",
-            "4d2f9f13a7": "创建个人资料失败",
-            "3ccd29d771": "切换到 {{value0}} 配置文件",
-            "569bce8eb1": "创建",
-            "bf648471c5": "创建中…",
-            "c5f0e4d3b2a1_one": "已从 {{value1}} ({{value2}}) 导入 {{value0}} 个 Cookie",
-            "c5f0e4d3b2a1_other": "已从 {{value1}} ({{value2}}) 导入 {{value0}} 个 Cookie",
-            "d6a1f5e4c3b2_one": "已从 {{value1}} 导入 {{value0}} 个 Cookie",
-            "d6a1f5e4c3b2_other": "已从 {{value1}} 导入 {{value0}} 个 Cookie",
-            "zoom": "缩放",
-            "zoomOut": "缩小",
-            "zoomIn": "放大",
-            "resetZoom": "重置缩放",
-            "appearance": "外观",
-            "appearanceMatchOrca": "与 Sunshine 一致",
-            "appearanceLight": "浅色",
-            "appearanceDark": "深色",
-            "fitWidth": "适应宽度",
-            "zoomPercent": "缩放 {{value0}}%"
-          },
-          "GrabConfirmationSheet": {
-            "314a0aaa5b": "附加到 AI",
-            "7095e98362": "复制截图",
-            "26fd87f4df": "复制",
-            "87d97bdd6d": "取消",
-            "effd75e330": "附近的环境",
-            "7d1480fbf1": "HTML",
-            "9098b118ab": "页",
-            "accessibleNameOpenQuote": "“",
-            "eb98a0971a": "”",
-            "d053db279d": "角色=",
-            "a759d8f866": "选定的元素",
-            "9c6ce0632a": "所选元素屏幕截图",
-            "50f7114f99": "附加前请先检查，捕获的页面上下文可以包括可见的站点内容",
-            "f3575229df": "保持",
-            "405bb315da": "无题"
-          },
-          "browser": {
-            "address": {
-              "bar": {
-                "suggestions": {
-                  "87fcdd0da9": "{{value0}} 搜索"
-                },
-                "placeholder": "搜索或输入网址"
-              }
-            }
-          },
-          "download": {
-            "savedToRemote": "已保存到 {{value2}} 上的 {{value1}}"
-          },
-          "annotate": {
-            "use": {
-              "browser": {
-                "page": {
-                  "grab": {
-                    "annotations": {
-                      "0c7b9b2b7a": "已复制",
-                      "c937229f19": "已截图",
-                      "1f5cb19034": "已添加注释",
-                      "limitReached": "已达到 {{limit}} 条注释的上限。请发送、删除或清除一些后再添加"
-                    }
-                  }
-                }
-              }
-            },
-            "browser": {
-              "page": {
-                "annotation": {
-                  "tray": {
-                    "09a7c1df70": "编辑注释 {{value0}}",
-                    "c16f932cb3": "保存",
-                    "024467ceac": "取消",
-                    "449d2c2629": "注释意图",
-                    "includePageDetails": "包含页面详情",
-                    "copyFeedback": "复制反馈",
-                    "copyFeedbackWithPageDetails": "复制反馈及页面详情"
-                  }
-                }
-              }
-            }
-          },
-          "navigate": {
-            "use": {
-              "browser": {
-                "page": {
-                  "navigation": {
-                    "downloads": {
-                      "8683b84b9e": "浏览器页面尚未就绪，无法接收拖放文件",
-                      "22272f2784": "请将文件拖放到浏览器页面，而不是工具栏"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "BrowserExtensionSidePanelDock": {
-            "close": "关闭侧边面板",
-            "resize": "调整侧边面板大小"
-          },
-          "remoteCommandFailed": "远程浏览器命令执行失败。"
-        },
-        "webauthn": {
-          "account": {
-            "fallback": "通行密钥",
-            "title": "选择通行密钥",
-            "description": "选择要与此安全密钥配合使用的账户",
-            "site": "网站",
-            "cancel": "取消"
+            "copyImage": "复制图片"
           }
         }
       },
@@ -21245,44 +20909,6 @@
         "back": "返回",
         "partialCoverageMarker": "· 部分覆盖"
       },
-      "browser-pane": {
-        "markup": {
-          "cancel": "取消",
-          "clear": "全部清除",
-          "copiedToast": "已复制标注 — 粘贴到你的智能体({{value0}})",
-          "copy": "复制标注",
-          "drawButton": "在截图上绘制",
-          "drawHint": "在页面上绘制，然后复制标记并粘贴到你的智能体",
-          "drawHintBadge": "新建",
-          "drawHintDismiss": "知道了",
-          "drawHintTry": "试一试",
-          "errorAttach": "无法附加标注后的截图",
-          "errorCapture": "无法捕获页面进行绘制",
-          "errorUnavailable": "此页面无法使用截图标注",
-          "fontSize": "字号",
-          "hint": "在页面上绘制，然后复制标注以粘贴到你的智能体",
-          "redo": "重做",
-          "style": "颜色和粗细",
-          "textInput": "标注文字",
-          "tool": {
-            "arrow": "箭头",
-            "ellipse": "椭圆",
-            "eraser": "橡皮擦",
-            "highlight": "高亮",
-            "pen": "画笔",
-            "rect": "矩形",
-            "text": "文字"
-          },
-          "undo": "撤销",
-          "widthOption": "{{value0}} px"
-        },
-        "grab": {
-          "errorNotReady": "此页面尚未准备好进行元素选择",
-          "errorNotAuthorized": "浏览器访问被拒绝",
-          "errorAlreadyActive": "元素选择已处于活动状态",
-          "errorInjectionFailed": "无法在此页面上启动元素选择"
-        }
-      },
       "pluginCatalog": {
         "PluginCatalogLayout": {
           "title": "插件",
@@ -21499,14 +21125,6 @@
         "aa57fa4f80": "命令已复制，在系统终端中运行以安装 {{value0}}，然后退出并重新打开 Sunshine",
         "b7e7c5bc95": "Sunshine 在构建此命令时会对照发布元数据检查下载的文件，系统包本身不做签名校验，此后 Sunshine 无法为该文件背书"
       },
-      "BrowserPane": {
-        "streamConnectionLost": "与远程服务器的连接已断开",
-        "streamConnectionUnreachable": "无法访问远程服务器",
-        "streamRestartFailed": "重启远程浏览器串流失败",
-        "streamCapabilityUnsupported": "所选运行时不支持远程浏览器串流",
-        "streamBrowserConnectionLost": "与远程浏览器的连接已断开。",
-        "streamBrowserUnavailable": "远程浏览器不可用，请检查其在服务器上的设置"
-      },
       "native": {
         "chat": {
           "NativeChatLaunchRetry": {
@@ -21517,42 +21135,6 @@
         }
       },
       "browserPane": {
-        "workspaceDoc": {
-          "externalLinkTitle": "打开指向 {{host}} 的链接？",
-          "externalLinkConfirm": "打开链接",
-          "externalLinkCancel": "取消"
-        },
-        "externalApp": {
-          "confirmLink": "打开链接",
-          "cancel": "取消",
-          "description": "{{origin}} 想要打开另一个应用程序",
-          "title": "打开 {{app}}？",
-          "confirm": "打开 {{app}}",
-          "schemeTitle": "打开此 {{scheme}} 链接？",
-          "launchFailed": "无法为此 {{scheme}} 链接打开应用，可能尚未安装",
-          "localFileDescription": "一个本地文件想要打开另一个应用程序",
-          "tabSiteDescription": "{{site}} 上的页面想要打开另一个应用程序",
-          "alwaysAllowLocalFiles": "始终允许本地文件打开 {{scheme}} 链接",
-          "alwaysAllow": "始终允许 {{site}} 打开 {{scheme}} 链接",
-          "anonymousDescription": "浏览器中的某个页面想要打开另一个应用程序"
-        },
-        "httpAuth": {
-          "title": "登录",
-          "username": "用户名",
-          "confirm": "登录",
-          "cancel": "取消",
-          "password": "密码",
-          "insecure": "你与此网站的连接不是私密连接",
-          "retry": "用户名或密码不正确",
-          "description": "{{origin}} 要求输入用户名和密码"
-        },
-        "javaScriptDialog": {
-          "title": "{{origin}} 显示",
-          "anonymousTitle": "此网页显示",
-          "confirm": "确定",
-          "cancel": "取消",
-          "answer": "回答"
-        },
         "sitePermission": {
           "label": {
             "camera": "摄像头",
@@ -22579,8 +22161,6 @@
         "runListSeparator": "、",
         "runLiveBrowserOne": "正在使用浏览器",
         "runLivePlanOne": "更新计划",
-        "showBrowserPage": "显示",
-        "showBrowserPageLabel": "显示 {{value0}}",
         "callCount_other": "{{count}} 次工具调用",
         "runRead_other": "已读取 {{count}} 个文件",
         "runSearch_other": "已搜索 {{count}} 次",
@@ -26229,63 +25809,19 @@
     }
   },
   "browser": {
-    "passwords": {
-      "savePrompt": {
-        "open": "保存密码提示",
-        "updateTitle": "更新密码？",
-        "saveTitle": "保存密码？",
-        "username": "用户名",
-        "password": "密码",
-        "never": "永不保存此网站的密码",
-        "notNow": "暂时不要",
-        "update": "更新",
-        "save": "保存",
-        "saveChip": "保存密码",
-        "updateChip": "更新密码"
-      },
-      "fill": {
-        "noUsername": "（无用户名）",
-        "title": "已保存的登录信息",
-        "otherLogins": "此网站的其他登录信息"
-      },
-      "import": {
-        "copyFailed": "无法复制 {{browser}} 中保存的密码。请先尝试关闭 {{browser}}。",
-        "invalidProfile": "无效的 {{browser}} 配置文件。",
-        "notFound": "未在 {{browser}} 中找到已保存的密码。",
-        "readFailed": "无法读取 {{browser}} 中保存的密码。",
-        "unsupportedBrowser": "此平台不支持该浏览器。"
-      },
-      "vault": {
-        "deleteFailed": "无法删除已保存的密码：{{detail}}",
-        "deleted": "此密码库已删除。",
-        "encryptionUnavailable": "系统级加密不可用。",
-        "saveFailed": "无法保存密码：{{detail}}",
-        "storageNotReady": "安全存储尚未就绪。",
-        "unreadable": "存在已保存的密码，但无法读取。",
-        "unsealable": "存在已保存的密码，但无法在此设备上解密。"
-      }
-    },
     "newTab": {
-      "emptyHint": "在上方搜索或输入网址。你访问过的网站、此工作区中运行的开发服务器，以及它的 PR 和议题会显示在这里",
-      "openServerFailed": "无法打开 {{address}}",
-      "removedFromHistory": "已从历史记录中移除“{{title}}”",
-      "removeSuggestion": "从历史记录中移除",
       "state": {
         "closed": "已关闭",
         "draft": "草稿",
         "merged": "已合并",
         "open": "打开"
       },
-      "suggested": "建议",
-      "thisWorkspace": "此工作区",
-      "undo": "撤销",
       "checks": {
         "failing": "检查失败",
         "passing": "检查通过",
         "pending": "检查待定",
         "canceled": "检查已取消"
-      },
-      "runningElsewhere": "{{count}} 个正在其他工作区中运行"
+      }
     },
     "loadFailure": {
       "connectionNotSecure": "连接不安全",
@@ -26325,153 +25861,32 @@
       "waitingForServer": "服务器启动后将重新加载"
     },
     "guestRecovery": {
-      "title": "浏览器页面已停止",
-      "failed": "浏览器页面意外停止，请重试以恢复",
-      "keyringUnavailable": "请解锁密钥环，然后使用 --password-store=gnome-libsecret（GNOME Keyring）或 --password-store=kwallet6（KWallet）重新启动 Sunshine。",
-      "keychainUnavailable": "请设置并解锁系统钥匙串，然后从已登录的桌面会话中重新启动 Sunshine。"
-    },
-    "serverPage": {
-      "download": {
-        "started": "正在下载到 {{host}} 上的 {{path}}",
-        "saveHere": "保存到这台电脑",
-        "copying": "正在将 {{filename}} 下载到这台电脑…",
-        "copied": "已保存到 {{path}}",
-        "copyFailed": "无法将 {{filename}} 保存到这台电脑",
-        "showInFolder": "在文件夹中显示"
-      },
-      "print": {
-        "failed": "无法将页面保存为 PDF"
-      }
+      "title": "浏览器页面已停止"
     },
     "clientHosted": {
       "preparationFailed": "无法在此桌面上启动远程浏览器，请检查配对连接后重试",
-      "runsOnServerTitle": "此标签页在你的服务器上运行",
-      "runsOnServerBody": "请在那里打开以继续。",
-      "details": "详细信息",
-      "noBrowserTitle": "无法在此打开此标签页",
-      "noBrowserBody": "此服务器没有浏览器。",
-      "download": {
-        "started": "正在下载 {{filename}}…",
-        "completed": "已下载 {{filename}}",
-        "canceled": "下载已取消",
-        "failed": "无法完成下载"
-      },
-      "hostPaneOfflineTitle": "该设备已断开连接",
-      "hostPaneNamedTitle": "正在 {{device}} 上显示",
-      "hostPaneTitle": "正在其他设备上显示",
-      "hostPaneOfflineDescription": "此页面会保留在列表中，便于你从这里将其关闭，设备重新连接后，页面会恢复",
-      "hostPaneDescription": "此页面在打开它的配对桌面上渲染",
       "hostRowClose": "关闭托管页面",
       "hostRowCloseFailed": "无法关闭此页面，托管该页面的设备可能正忙，请重试",
       "hostRowOfflineNamed": "离线——之前托管于 {{device}}",
       "hostRowOffline": "离线——托管此页面的设备已退出",
       "hostRowNamed": "托管于 {{device}}",
-      "hostRow": "托管于其他设备",
-      "teammatePaneTitle": "已在 {{name}} 的电脑上打开",
-      "teammatePaneDescription": "{{name}} 的浏览器标签页显示在其自己的电脑上。"
+      "hostRow": "托管于其他设备"
     },
     "navigation": {
-      "back": "后退",
-      "forward": "前进",
-      "reload": "重新加载"
-    },
-    "reopenOnServer": {
-      "action": "在服务器上打开",
-      "pending": "正在打开…",
-      "caveat": "将在服务器上以此页面的最后地址打开。登录状态可能不同。",
-      "failed": "无法在远程主机上打开此页面，请检查连接后重试"
-    },
-    "deviceMove": {
-      "toThisComputer": "在这台电脑上打开",
-      "toHost": "在 {{host}} 上打开",
-      "tooltip": "在另一端的新标签页中打开此地址，并关闭此标签页。你可能需要重新登录",
-      "failedToThisComputer": "无法在这台电脑上打开此页面"
-    },
-    "sshRoute": {
-      "preparingTitle": "正在通过 SSH 主机连接",
-      "errorTitle": "SSH 浏览器路由不可用",
-      "errorDescription": "此工作区中的页面通过其 SSH 主机浏览，但无法设置路由",
-      "retry": "重试",
-      "tryAnyway": "仍然尝试",
-      "browseLocally": "本地浏览",
-      "forwardingBlockedTitle": "SSH 服务器阻止浏览器流量",
-      "sshUnavailableTitle": "SSH 连接不可用",
-      "forwardingBlockedDescription": "此服务器拒绝 TCP 转发（通常是 sshd 配置中的“AllowTcpForwarding no”），而通过该服务器浏览需要此功能，请让管理员允许转发，或改为从此设备浏览",
-      "sshUnavailableDescription": "此工作区中的页面通过其 SSH 主机浏览，但该连接目前不可用，请重新连接主机后重试",
-      "showDetails": "显示详情"
+      "back": "后退"
     },
     "sshEgress": {
-      "routedTooltip": "正通过 {{value0}} 浏览",
-      "localTooltip": "正从此设备浏览，而非 {{value0}}",
-      "routedDetail": "流量和 DNS 通过 {{value0}} 路由",
-      "localDetail": "页面通过此计算机及其网络加载",
-      "localSshTitle": "从此设备浏览",
-      "localSshDetail": "使用此设备的网络，而非 {{value0}}",
-      "localSshAgentControlPaused": "智能体浏览器控制已暂停",
-      "useHost": "使用 {{value0}}",
       "settingsLink": "路由设置"
-    },
-    "remoteEgress": {
-      "clientHostedTooltip": "正通过 {{value0}} 浏览",
-      "streamedTooltip": "正在 {{value0}} 上浏览",
-      "clientHostedDetail": "页面在此设备上渲染，网络流量和 DNS 仍通过远程主机",
-      "streamedDetail": "页面在远程主机上运行，并流式传输到此设备",
-      "teammateTooltip": "正通过 {{value0}} 浏览 localhost",
-      "teammateDetail": "页面在此设备上渲染。localhost 页面通过共享主机，其他网站从你的网络加载。"
-    },
-    "remote": {
-      "findUnavailable": "当页面从远程主机流式传输时，无法使用页内查找",
-      "selectionTooLargeToCopy": "所选内容太大，无法从远程主机流式传输的页面中复制"
     },
     "request": {
       "pairedServerWorkspace": "此工作区在配对服务器上运行，请使用该服务器的浏览器标签页",
       "floatingWorkspaceDisabled": "此桌面端已停用浮动工作区。"
     },
-    "managedProfile": {
-      "createFailed": "无法创建此工作区的浏览器配置文件。关闭此选项卡并打开一个新选项卡以重试"
-    },
     "extensions": {
-      "menu": "扩展程序",
-      "open": "打开",
       "pin": "固定到工具栏",
       "unpin": "从工具栏取消固定",
       "remove": "移除…",
-      "empty": "此配置文件未启用任何扩展程序",
-      "visitWebStore": "访问 Chrome 应用商店",
-      "manage": "管理扩展程序",
       "openWebStoreFailed": "无法打开 Chrome 应用商店"
-    },
-    "history": {
-      "clear": "清除历史记录",
-      "clearAllTime": "所有时间",
-      "clearLastHour": "过去一小时",
-      "clearRange": "清除以下时间之后的历史记录",
-      "clearToday": "今天",
-      "cleared": "已清除浏览记录",
-      "close": "关闭",
-      "description": "搜索和管理浏览记录",
-      "empty": "你访问的页面将显示在这里",
-      "enterKey": "Enter",
-      "escKey": "Esc",
-      "menuItem": "历史记录",
-      "noMatches": "没有页面与你的搜索匹配",
-      "open": "打开",
-      "remove": "从历史记录中移除",
-      "removeShort": "移除",
-      "search": "搜索历史记录",
-      "title": "历史记录",
-      "today": "今天",
-      "yesterday": "昨天",
-      "showMore": "显示更多（剩余 {{count}} 条）"
-    },
-    "viewport": {
-      "mobile-s": "小屏手机 — 320 × 568",
-      "mobile-m": "中屏手机 — 375 × 667",
-      "mobile-l": "大屏手机 — 425 × 812",
-      "tablet": "平板电脑 — 768 × 1024",
-      "laptop": "笔记本电脑 — 1024 × 768",
-      "laptop-l": "大屏笔记本电脑 — 1440 × 900",
-      "desktop": "桌面电脑 — 1920 × 1080"
     },
     "cookieImport": {
       "errors": {
@@ -26507,24 +25922,9 @@
         "noRefreshSource": "此配置文件没有可刷新的浏览器导入记录。",
         "blockedByTeamPolicy": "你的团队已关闭 Cookie 导入。"
       },
-      "notice": {
-        "failed": "Cookie 导入失败：{{reason}}",
-        "importedCount_other": "已导入 {{countLabel}} 个 Cookie",
-        "reload": "重新加载",
-        "importedCount_one": "已导入 {{countLabel}} 个 Cookie"
-      },
       "sshPage": {
         "stored": "已为 {{host}} 保存。",
         "googleCookiesSkipped": "未导入 Google Cookie。请打开一个通过 {{host}} 浏览的页面，然后登录 Google"
-      },
-      "agentPrompt": {
-        "titleSingle": "代理请求使用你的 {{site}} 登录状态",
-        "titleMany": "代理请求使用 {{count}} 个网站的登录状态",
-        "importSingle": "从 {{source}} 导入 {{site}} 的 Cookie 到此配置文件。不会影响其他网站。",
-        "importMany": "从 {{source}} 导入 {{sites}} 的 Cookie 到此配置文件。不会影响其他网站。",
-        "refreshSingle": "从 {{source}} 刷新此配置文件中 {{site}} 的 Cookie。不会影响其他网站。",
-        "refreshMany": "从 {{source}} 刷新此配置文件中 {{sites}} 的 Cookie。不会影响其他网站。",
-        "deny": "不允许"
       }
     },
     "googleCookieClear": {
@@ -26541,68 +25941,6 @@
       "unverified": "无法检查 {{profile}} 的 Google Cookie，请重试",
       "fe3f6e1721": "Google Cookie",
       "explanationUpdated": "Sunshine 会跳过与设备绑定的 Google Cookie。若遇到登录问题，请清除当前配置文件中的 Google Cookie，再重新登录。其他网站仍保持登录状态。"
-    },
-    "toolbar": {
-      "annotate": "注释",
-      "grab": "抓取",
-      "draw": "绘制",
-      "copyAllNotes": "复制所有注释",
-      "clearNotes": "清除注释",
-      "resetZoom": "重置缩放",
-      "resetViewport": "重置视口尺寸",
-      "stopFitWidth": "停止适应宽度",
-      "findOnPage": "在页面中查找",
-      "profile": "配置文件",
-      "annotateModeWithShortcut": "注释、抓取或绘制（{{value0}}）",
-      "annotateMode": "注释、抓取或绘制"
-    },
-    "loadStall": {
-      "waitingForHost": "正在等待 {{host}}…"
-    },
-    "annotatePalette": {
-      "annotateTooltip": "注释：为元素添加评论（A）",
-      "grabTooltip": "抓取：复制元素的上下文（G）",
-      "drawTooltip": "绘制：在截图上标注（D）",
-      "positionLeft": "左",
-      "positionRight": "右",
-      "positionTop": "上",
-      "positionMiddle": "中",
-      "positionBottom": "下",
-      "label": "注释工具",
-      "tools": "工具",
-      "copy": "复制",
-      "copyTitle": "复制所选元素",
-      "copied": "已复制",
-      "screenshot": "截图",
-      "screenshotTitle": "复制所选元素的截图",
-      "done": "完成",
-      "doneTitle": "完成（Esc）",
-      "move": "移动工具栏",
-      "positionValueBothAxes": "{{side}} {{percent}}%，{{vertical}} {{verticalPercent}}%",
-      "annotateTooltipNoKey": "注释：为元素添加评论",
-      "grabTooltipNoKey": "抓取：复制元素的上下文",
-      "drawTooltipNoKey": "绘制：在截图上标注",
-      "moveAnywhereTooltip": "拖动或使用方向键移动 · 双击重置 · 按住 {{key}} 查看下方内容",
-      "copyMarkup": "复制标注",
-      "pickFirst": "请先选择一个元素",
-      "moreDrawTools": "更多绘图工具",
-      "showNotes": "显示注释",
-      "noteCountOne": "1 条注释",
-      "noteCount": "{{count}} 条注释",
-      "drawingDiscarded": "已放弃绘制",
-      "undo": "撤销",
-      "collapseNotes": "折叠注释",
-      "expandNotes": "展开注释",
-      "clearNotes": "清除注释",
-      "waitingForPage": "正在等待页面…",
-      "pageDidNotLoad": "页面未能加载",
-      "discardDrawing": "放弃绘制",
-      "discardDrawingTitle": "放弃绘制（Esc）",
-      "positionCenter": "中",
-      "annotateHint": "点击元素 · Shift+点击可多选 · ↑↓ 在 DOM 中导航",
-      "annotateHintNoNav": "点击元素 · Shift+点击可多选",
-      "grabHint": "点击或悬停 · Shift+点击可多选 · ↑↓ 导航 · C 复制 · S 截图",
-      "grabHintNoNav": "点击或悬停 · Shift+点击可多选 · C 复制 · S 截图"
     },
     "profileCookieClear": {
       "label": "Cookie",
@@ -26624,33 +25962,7 @@
       "sshHostOption": "{{host}} (SSH)"
     },
     "grabToast": {
-      "noScreenshot": "没有可用的截图",
-      "hoverReadFailed": "无法读取悬停的元素",
-      "noHover": "没有悬停的元素",
-      "copyFailed": "无法复制",
-      "copiedElements_one": "已复制",
-      "copiedElements_other": "已复制 {{count}} 个元素",
-      "cutElements_one": "已剪切",
-      "cutElements_other": "已剪切 {{count}} 个元素",
-      "selectedElements_one": "已选择 1 个元素",
-      "selectedElements_other": "已选择 {{count}} 个元素",
-      "removedElement": "已从选择中移除",
-      "selectionLimit": "每次最多选择 {{max}} 个元素"
-    },
-    "annotateSelection": {
-      "multiPlaceholder": "描述智能体应如何修改这 {{count}} 个元素...",
-      "label": "所选元素",
-      "remove": "移除元素 {{index}}",
-      "addMore": "添加其他元素",
-      "annotateCount": "标注（{{count}}）",
-      "copy": "复制所选元素",
-      "copyTooltip": "复制所选元素（{{mod}}C）",
-      "cut": "剪切所选元素",
-      "cutTooltip": "剪切所选元素（{{mod}}X）",
-      "clear": "清除选择"
-    },
-    "claimedDownload": {
-      "saved": "已保存到 {{place}}"
+      "copyFailed": "无法复制"
     },
     "notices": {
       "permission": {
@@ -26685,160 +25997,16 @@
       }
     },
     "import": {
-      "unavailableInWeb": "网页客户端无法导入浏览器数据",
-      "menuItem": "导入浏览器数据…",
-      "fileImported_one": "已从文件导入 {{count}} 个 Cookie",
-      "fileImported_other": "已从文件导入 {{count}} 个 Cookie",
-      "category": {
-        "passwords": "已保存的密码",
-        "cookies": "Cookie",
-        "history": "浏览记录",
-        "extensions": "扩展程序"
-      },
-      "completeTitle": "导入完成",
-      "retry": "重试",
-      "done": "完成",
-      "title": "从浏览器导入",
-      "subtitle": "选择要导入内置浏览器的数据",
-      "fromLabel": "来源",
-      "noBrowsers": "此设备上未找到受支持的浏览器",
-      "detectingBrowsers": "正在查找已安装的浏览器…",
-      "chromiumOnly": "仅限基于 Chromium 的浏览器",
-      "fromFile": "Cookie 文件…",
-      "cancel": "取消",
-      "importing": "正在导入…",
-      "submit": "导入",
-      "result": {
-        "passwordsCount_one": "已添加 {{count}} 个密码",
-        "passwordsCount_other": "已添加 {{count}} 个密码",
-        "cookiesCount_one": "已导入 {{count}} 个 Cookie",
-        "cookiesCount_other": "已导入 {{count}} 个 Cookie",
-        "historyCount_one": "已导入 {{count}} 个页面",
-        "historyCount_other": "已导入 {{count}} 个页面",
-        "extensionsCount": "已安装 {{count}} 个",
-        "extensionsAlready": "已安装过 {{count}} 个"
-      },
-      "cookieWarning": {
-        "undecryptable": "无法解密 {{count}} 个 Cookie。请尝试关闭浏览器或导入 Cookie 文件。",
-        "undecryptable_one": "无法解密 {{count}} 个 Cookie。请尝试关闭浏览器或导入 Cookie 文件。",
-        "undecryptable_other": "无法解密 {{count}} 个 Cookie。请尝试关闭浏览器或导入 Cookie 文件。",
-        "partitionSkipped": "有 {{count}} 个 Cookie 的站点分区无法读取",
-        "partitionSkipped_one": "有 {{count}} 个 Cookie 的站点分区无法读取。",
-        "partitionSkipped_other": "有 {{count}} 个 Cookie 的站点分区无法读取。",
-        "writeRejected": "无法将 {{count}} 个 Cookie 写入会话",
-        "writeRejected_one": "无法将 {{count}} 个 Cookie 写入会话。",
-        "writeRejected_other": "无法将 {{count}} 个 Cookie 写入会话。"
-      },
-      "actionShort": "导入",
-      "completeSubtitle": "{{browser}} 导入摘要",
-      "completeSubtitleGeneric": "请查看下方的导入结果",
-      "localProfilesOnly": "仅适用于本地配置文件",
-      "status": {
-        "success": "已导入",
-        "warning": "已导入，有警告",
-        "error": "失败"
-      },
-      "cookiesHost": "导入到 {{host}}",
-      "sites": {
-        "label": "网站",
-        "all": "所有网站",
-        "chosen": "选择…",
-        "search": "在 {{browser}} 中搜索网站",
-        "searchLabel": "搜索网站",
-        "loading": "正在读取网站…",
-        "empty": "{{browser}} 中没有带 Cookie 的网站",
-        "noMatches": "没有匹配的网站",
-        "ssoHint": "通过其他网站（如 Google）登录的网站也需要导入该网站。",
-        "count_other": "已选择 {{count}} 个网站。",
-        "truncated": "显示 {{total}} 个网站中的 {{shown}} 个。搜索以查找更多。",
-        "cap": "最多可选择 {{max}} 个网站。",
-        "cookieCount_other": "{{count}} 个 Cookie",
-        "count_one": "已选择 {{count}} 个网站。",
-        "cookieCount_one": "{{count}} 个 Cookie"
-      },
-      "canceled": "导入已取消。",
-      "closeBrowserFirst": "请确保 {{browser}} 已完全关闭",
-      "cookiesAppBound": "{{count}} 个 Cookie 使用了应用绑定加密，无法解密。",
-      "cookiesAppBound_one": "{{count}} 个 Cookie 使用了应用绑定加密，无法解密。",
-      "cookiesAppBound_other": "{{count}} 个 Cookie 使用了应用绑定加密，无法解密。",
-      "cookiesKeyringUnavailable": "系统钥匙串不可用，{{count}} 个 Cookie 无法解密。",
-      "cookiesKeyringUnavailable_one": "系统钥匙串不可用，{{count}} 个 Cookie 无法解密。",
-      "cookiesKeyringUnavailable_other": "系统钥匙串不可用，{{count}} 个 Cookie 无法解密。",
-      "cookiesPartitionSkipped": "{{count}} 个 Cookie 的站点分区无法读取，已跳过。",
-      "cookiesPartitionSkipped_one": "{{count}} 个 Cookie 的站点分区无法读取，已跳过。",
-      "cookiesPartitionSkipped_other": "{{count}} 个 Cookie 的站点分区无法读取，已跳过。",
-      "cookiesUndecryptable": "{{count}} 个 Cookie 无法解密。请确保浏览器已完全关闭。",
-      "cookiesUndecryptable_one": "{{count}} 个 Cookie 无法解密。请确保浏览器已完全关闭。",
-      "cookiesUndecryptable_other": "{{count}} 个 Cookie 无法解密。请确保浏览器已完全关闭。",
-      "extensions": {
-        "cantImportFromBrowser": "无法从 {{browser}} 导入扩展。",
-        "couldNotReadList": "无法读取 {{browser}} 的扩展列表。",
-        "importCanceled": "导入已取消",
-        "importFailed": "无法从 {{browser}} 导入扩展。",
-        "installCanceled": "安装已取消",
-        "manifestV2Unsupported": "已不再支持 Manifest V2 扩展",
-        "onlyChromeWebStore": "仅支持导入 Chrome Web Store 扩展",
-        "turnedOff": "浏览器扩展已在设置中关闭。"
-      },
-      "historyNotFound": "未在 {{browser}} 中找到浏览记录。",
-      "historyPermissionDenied": "macOS 拒绝访问 {{browser}} 浏览记录。请在“系统设置”中为 Sunshine 授予“完全磁盘访问权限”。",
-      "historyReadFailed": "无法读取 {{browser}} 浏览记录。",
-      "historyUnsupported": "不支持导入 {{browser}} 的浏览记录。",
-      "passwordsFailed": "无法导入密码。",
-      "passwordsFailedShort": "无法导入密码",
-      "passwordsUndecryptableCsvHint": "{{count}} 条已保存的密码无法解密。请从 {{browser}} 导出 CSV 文件后再导入。",
-      "passwordsUndecryptableCsvHint_one": "{{count}} 条已保存的密码无法解密。请从 {{browser}} 导出 CSV 文件后再导入。",
-      "passwordsUndecryptableCsvHint_other": "{{count}} 条已保存的密码无法解密。请从 {{browser}} 导出 CSV 文件后再导入。",
-      "passwordsUnsupportedBrowser": "无法直接从 {{browser}} 导入密码。"
-    },
-    "passkey": {
-      "notice": {
-        "titleWithHost": "{{host}} 正在等待通行密钥",
-        "title": "此页面正在等待通行密钥",
-        "macosDetail": "Sunshine 的浏览器中无法使用 Touch ID 和 iCloud 钥匙串。",
-        "systemDetail": "Sunshine 的浏览器中无法使用系统通行密钥。",
-        "cancel": "取消通行密钥",
-        "openInBrowser": "在浏览器中打开"
-      }
-    },
-    "annotateNav": {
-      "parent": "选择父元素",
-      "child": "选择子元素"
-    },
-    "annotateTray": {
-      "elementCount": "{{count}} 个元素"
+      "unavailableInWeb": "网页客户端无法导入浏览器数据"
     },
     "signInImport": {
-      "title": "从 {{browser}} 导入 {{site}} 登录状态？",
-      "never": "此网站不再询问",
-      "importing": "正在导入…",
-      "retry": "重试",
-      "notNow": "以后再说",
-      "imported_other": "已从 {{browser}} 导入 {{count}} 个 {{site}} Cookie",
-      "importedCount_other": "已从 {{browser}} 导入 {{countLabel}} 个 {{site}} Cookie",
       "settingLabel": "在登录页面上建议导入登录信息",
-      "settingDescription": "在登录页面上，提示从本机其他浏览器导入该网站更新的 Cookie。",
-      "imported_one": "已从 {{browser}} 导入 {{count}} 个 {{site}} Cookie",
-      "importedCount_one": "已从 {{browser}} 导入 {{countLabel}} 个 {{site}} Cookie",
-      "bannerLabel": "浏览器登录导入",
-      "dontAsk": "不再询问",
-      "importAction": "导入",
-      "importFailed": "无法从 {{browser}} 导入登录状态。",
-      "showDetails": "显示详情",
-      "hideDetails": "隐藏详情"
+      "settingDescription": "在登录页面上，提示从本机其他浏览器导入该网站更新的 Cookie。"
     },
     "cookieRefresh": {
       "errors": {
         "serverCantRefresh": "更新此服务器上的 Sunshine 以刷新导入的 Cookie。"
       },
-      "actionShort": "刷新",
-      "menuItem": "从 {{source}} 刷新",
-      "rowAllSites": "所有网站",
-      "rowSiteCount_other": "{{count}} 个网站",
-      "justNow": "刚刚",
-      "rowRefreshed": "刷新于 {{time}}",
-      "rowImported": "导入于 {{time}}",
-      "rowSummary": "{{source}} · {{scope}} · {{when}}",
       "toast": {
         "refreshed_other": "已从 {{source}} 刷新 {{count}} 个网站",
         "keptChanged_other": "保留了 {{count}} 个在 Sunshine 中已更改的网站：{{sites}}",
@@ -26850,14 +26018,10 @@
         "chooseSource": "选择来源…",
         "refreshed_one": "已从 {{source}} 刷新 {{count}} 个网站",
         "keptChanged_one": "保留了 {{count}} 个在 Sunshine 中已更改的网站：{{sites}}"
-      },
-      "rowSiteCount_one": "{{count}} 个网站"
+      }
     },
     "docPreview": {
       "permissionRequired": "需要授予权限后才能预览此文件。"
-    },
-    "popup": {
-      "unknownOrigin": "未知"
     }
   },
   "runtimeRpc": {
@@ -29350,8 +28514,6 @@
       "browserGuidance": "结束下方进程后重试，其服务器在没有浏览器时仍会继续运行，如果有另一台电脑将这台 Mac 用作 SSH 主机，在那台电脑上更新 Sunshine 后，浏览器就能自行为更新暂停",
       "browserSummary": "后台 Sunshine 服务器的浏览器仍在使用此应用"
     },
-    "wslMoveInstallHeld": "项目正在移到其 WSL 主机。移动完成后再安装更新",
-    "wslMoveUndoInstallHeld": "项目正在从其 WSL 主机移回。完成后再安装更新",
     "failure": {
       "automaticInstallTerminalBusy": "重启会结束部分终端会话。Sunshine 会在之后检查更新时重试",
       "macStagingTimeout": "macOS 仍在准备更新。如果长时间停留在此状态，请退出并重新打开 Sunshine",
@@ -29669,7 +28831,6 @@
   },
   "browserTab": {
     "agentDriving": "智能体正在使用此页面",
-    "controlledByHost": "由 {{host}} 控制",
     "pendingPrompt": "页面正在等待响应"
   },
   "nativeChat": {
@@ -30040,11 +29201,8 @@
       }
     },
     "dialog": {
-      "importCookies": "导入 Cookie",
       "spaceTitle": "Sunshine 空间测试版",
       "dashboardTitle": "Sunshine 智能体仪表盘",
-      "cookieFiles": "Cookie 文件",
-      "allFiles": "所有文件",
       "importPetBundle": "选择 .codex-pet 包",
       "pickPet": "选择宠物",
       "petImage": "宠物图片",
@@ -31069,15 +30227,6 @@
   "wslDistroHold": {
     "terminalStopped": "WSL 发行版 {{distro}} 已停止，因此 Sunshine 没有启动此终端。请启动该发行版后重试",
     "terminalUnverifiable": "Sunshine 无法确认 WSL 发行版 {{distro}} 是否正在运行，因此没有启动此终端。请启动该发行版后重试"
-  },
-  "remoteHostBrowserControl": {
-    "title": "{{host}} 正在控制一个浏览器标签页",
-    "description": "此 SSH 主机上的智能体可以打开并使用其工作区中的 Sunshine 浏览器标签页。它控制的标签页会显示其名称。你可以在“设置 > SSH”中更改此项",
-    "stop": "停止",
-    "disallow": "不允许",
-    "stopped": "在 Sunshine 重启之前，{{host}} 将不再控制浏览器标签页",
-    "disallowed": "{{host}} 已无法控制浏览器标签页。可在“设置 > SSH”中重新开启",
-    "failed": "无法停止 {{host}}。请在“设置 > SSH”中关闭其浏览器控制"
   },
   "macosUpdateRequirement": {
     "title": "Sunshine 更新现在需要 macOS {{macos}}",
@@ -32923,24 +32072,6 @@
         "addAccount": "添加其他账户",
         "caption": "{{bot}} 可以使用的账户",
         "save": "保存"
-      },
-      "setup": {
-        "unwatchableDownloads": "Sunshine 无法监听你的“下载”文件夹。请改用手动添加文件。",
-        "teamFileTooLarge": "此文件过大，不可能是你团队的 Google 应用文件。",
-        "stoppedWatching": "已停止监听“下载”文件夹。"
-      },
-      "callback": {
-        "signedIn": "已登录 Google",
-        "failed": "无法登录 Google",
-        "cancelled": "已取消 Google 登录",
-        "returnToFinish": "返回 Sunshine 完成操作。",
-        "notThisSignIn": "该地址不是来自 Sunshine 刚刚在此电脑上发起的 Google 登录。请在 Sunshine 中重新开始。",
-        "refusedAccessDenied": "Google 登录已取消，或未授予访问权限。",
-        "refusedAdminPolicy": "贵公司的 Google 管理员阻止了此应用。请联系管理员放行。",
-        "refusedOrgInternal": "此 Google 应用仅限其所属公司内部使用。请使用该公司的账户登录。",
-        "pasteWholeAddress": "该地址不是来自 Sunshine 刚刚在此电脑上发起的 Google 登录。请在 Sunshine 中重新开始，并粘贴浏览器中的完整地址。",
-        "refusedOther": "Google 拒绝了登录（{{reason}}）。",
-        "notForThisOrca": "此登录不适用于当前 Sunshine。请返回 Sunshine 重试。"
       }
     },
     "toolApp": {
@@ -34583,18 +33714,6 @@
       "composioKeyMissingPermission": "这个 Composio 密钥缺少 Sunshine 需要的一项权限",
       "itemsReadOnly": "当前 Sunshine 的版本低于上次更改你的事项时所用的版本。请更新 Sunshine 后再编辑。"
     },
-    "notices": {
-      "couldNotFinish": "{{bot}} 未能完成",
-      "turnEnded": "“{{automation}}”在完成前就结束了",
-      "folderMissing": "机器人的文件夹不见了，因此“{{automation}}”无法启动",
-      "sessionRefused": "“{{automation}}”无法启动",
-      "askedYou": "{{bot}} 向你提问",
-      "accessAsked": "{{person}} 请求使用 {{bot}}",
-      "webhookNeedsLook": "{{bot}} 的 Webhook 需要查看",
-      "webhookRefusals": "“{{automation}}”在过去 10 分钟内拒绝了 {{refused}} 次调用。如果这些调用不在预期内，请暂停它",
-      "webhookHourlyCap": "“{{automation}}”已达到每小时 {{limit}} 次运行的上限，其余调用会排队等待。要停止它们，请暂停它",
-      "notDelivered": "“{{automation}}”未能送达结果"
-    },
     "tools": {
       "pasteInvalid": "粘贴的内容无效",
       "checkUnfinished": "检查没有完成。请重新检查",
@@ -35038,16 +34157,6 @@
         "cantSendRepliesDetail": "启用“以应用的身份发消息”（Send messages as an app）权限并发布应用后，{{name}} 才能在 {{service}} 中回复。",
         "openPermissions": "打开 {{service}} 权限设置"
       }
-    },
-    "toolOauth": {
-      "callback": {
-        "denied": "未授予访问权限。你可以关闭此标签页。",
-        "expired": "此登录已过期。请在 Sunshine 中重新开始。"
-      }
-    },
-    "sharedAgents": {
-      "ownerOffline": "{{ownerName}} 的电脑处于离线状态",
-      "unshared": "此智能体已停止共享。"
     },
     "windowMenu": {
       "busy": "bot 正在窗口间移动。",
@@ -36026,7 +35135,6 @@
       "returnAndTryAgain": "请返回 Sunshine 重试。",
       "closeTabReturnOrca": "你可以关闭此标签页并返回 Sunshine。",
       "nothingToFinish": "此处没有待完成的操作。请返回 Sunshine。",
-      "notForThisOrca": "此登录不适用于当前 Sunshine。请返回 Sunshine 重试。",
       "stoppedWaiting": "Sunshine 已停止等待此登录。请返回 Sunshine 重新登录。",
       "alreadyReturned": "此登录已收到响应。请返回 Sunshine。",
       "htmlLang": "zh-CN",
@@ -36039,11 +35147,6 @@
       "orcaFailedTryAgain": "Sunshine 登录失败。请返回 Sunshine 重试。",
       "checkInOrca": "返回 Sunshine 查看登录是否完成。",
       "finishingInOrca": "正在 Sunshine 中完成"
-    }
-  },
-  "connectors": {
-    "callback": {
-      "signedInToSource": "已登录 {{source}}"
     }
   },
   "crashReporting": {

@@ -63,8 +63,8 @@ export function SlotFormFields({
     slot.launchConfig?.model?.trim() || undefined
   )
 
-  const localizedName = localizeSlotName(slot.name, t)
-  const localizedResponsibilities = localizeSlotResponsibilities(slot.responsibilities, t)
+  const localizedName = localizeSlotName(slot, t)
+  const localizedResponsibilities = localizeSlotResponsibilities(slot, t)
   const displayedName = nameDraft ?? localizedName
   const storedExtraArgs = slot.launchConfig?.extraArgs?.join(' ') ?? ''
   const displayedExtraArgs = extraArgsDraft ?? storedExtraArgs

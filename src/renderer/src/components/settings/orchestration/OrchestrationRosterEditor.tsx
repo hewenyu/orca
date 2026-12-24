@@ -172,7 +172,7 @@ export function OrchestrationRosterEditor({
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Crown className="size-4 shrink-0 text-foreground" aria-hidden="true" />
             <span className="truncate text-sm font-medium text-foreground">
-              {localizeSlotName(leader.name, t)}
+              {localizeSlotName(leader, t)}
             </span>
             <Badge variant="secondary">{leaderHarnessMeta.displayName}</Badge>
             <Badge variant="compactMuted">{leaderModelLabel}</Badge>

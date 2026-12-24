@@ -128,7 +128,6 @@
     "callback": {
       "alreadyReturned": "This sign-in already came back. Return to Sunshine.",
       "invalidOrcaResponse": "Invalid Sunshine sign-in response.",
-      "notForThisOrca": "This sign-in is not for this Sunshine. Return to Sunshine and try again.",
       "orcaCancelledMessage": "Sunshine sign-in was cancelled.",
       "orcaFailedTryAgain": "Sunshine sign-in failed. Return to Sunshine and try again.",
       "tryAgainWithError": "Return to Sunshine and try again. ({{error}})"
@@ -330,20 +329,43 @@
           "tokens_other": "{{tokens}} tokens"
         }
       },
-      "browser-pane": {
-        "markup": {
-          "errorAttach": "Could not attach the markup screenshot.",
-          "errorUnavailable": "Screenshot markup is not available on this page."
-        }
-      },
       "browser": {
         "pane": {
-          "BrowserToolbarMenu": {
-            "c5f0e4d3b2a1_one": "Imported {{value0}} cookie from {{value1}} ({{value2}}).",
-            "c5f0e4d3b2a1_other": "Imported {{value0}} cookies from {{value1}} ({{value2}}).",
-            "d6a1f5e4c3b2_one": "Imported {{value0}} cookie from {{value1}}.",
-            "d6a1f5e4c3b2_other": "Imported {{value0}} cookies from {{value1}}."
+          "BrowserPane": {
+            "27d863542c": "Browser annotations"
           }
+        }
+      },
+      "browserPane": {
+        "sitePermission": {
+          "allow": "Allow",
+          "ask": {
+            "camera": "Use your camera",
+            "clipboard": "See text and images copied to the clipboard",
+            "idleDetection": "Know when you are actively using this device",
+            "localNetwork": "Access apps on this device and devices on your local network",
+            "location": "Know your location",
+            "microphone": "Use your microphone",
+            "midi": "Use your MIDI devices",
+            "notifications": "Show notifications",
+            "windowManagement": "Manage windows on all your displays"
+          },
+          "block": "Block",
+          "fileTitle": "This file wants to",
+          "label": {
+            "camera": "Camera",
+            "clipboard": "Clipboard",
+            "externalApp": "Open {{scheme}} links",
+            "idleDetection": "Device use",
+            "localNetwork": "Local network",
+            "location": "Location",
+            "microphone": "Microphone",
+            "midi": "MIDI devices",
+            "notifications": "Notifications",
+            "windowManagement": "Window management"
+          },
+          "localFiles": "Local files",
+          "title": "{{site}} wants to"
         }
       },
       "dashboard": {
@@ -774,6 +796,13 @@
         }
       },
       "settings": {
+        "CliSection": {
+          "installDescription": {
+            "darwin": "Register `sunshine` in /usr/local/bin.",
+            "linux": "Register `sunshine` in ~/.local/bin.",
+            "win32": "Register `sunshine` in your user PATH."
+          }
+        },
         "ComputerUsePane": {
           "07bbe4c4cb": "Screenshots",
           "0c9a33f468": "Capture app windows so agents can inspect visual state.",
@@ -918,22 +947,6 @@
                 "connectedSiteSingular": "{{count}} site connected",
                 "connectedWorkspacePlural": "{{count}} workspaces connected",
                 "connectedWorkspaceSingular": "{{count}} workspace connected"
-              }
-            }
-          }
-        },
-        "token": {
-          "source": {
-            "control": {
-              "integration": {
-                "cards": {
-                  "statusAuthFailed": "Auth failed",
-                  "statusConfigured": "Configured",
-                  "statusConnected": "Connected",
-                  "statusNotConfigured": "Not configured",
-                  "statusOptionalSetup": "Optional setup",
-                  "statusUnavailable": "Unavailable"
-                }
               }
             }
           }
@@ -1176,33 +1189,14 @@
         }
       },
       "stats": {
-        "StatsPane": {
-          "1e696db2f6": "OpenCode",
-          "grokUsageTab": "Grok"
-        },
         "UsageOverviewPane": {
-          "2d13e57f72": "Enable OpenCode",
-          "enableMuse": "Enable Muse",
           "noLocalUsageYet": "No local Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.",
           "sessionCount_one": "{{formatted}} session",
           "sessionCount_other": "{{formatted}} sessions"
         },
-        "share": {
-          "card": {
-            "utils": {
-              "19f4b4dc75": "github.com/stablyai/orca"
-            }
-          }
-        },
         "stats": {
           "search": {
-            "26bb901fcd": "Sunshine stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
-            "6953af58e6": "opencode",
-            "9f2a3b4c5d": "xai",
-            "a3b6c7d8e9": "grok usage",
-            "e7f0a1b2c3": "subscription",
-            "f8a1b2c3d4": "grok",
-            "museKeyword": "muse"
+            "26bb901fcd": "Sunshine stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage."
           }
         },
         "usage": {
@@ -2020,17 +2014,6 @@
         "repoCount_other": "{{count}} repos"
       }
     },
-    "google": {
-      "callback": {
-        "notForThisOrca": "This sign-in isn’t for this Sunshine. Return to Sunshine and try again.",
-        "notThisSignIn": "That address isn't from the Google sign-in Sunshine just started on this computer. Start again in Sunshine.",
-        "pasteWholeAddress": "That address isn't from the Google sign-in Sunshine just started on this computer. Start again in Sunshine. Paste the whole address from the browser.",
-        "returnToFinish": "Return to Sunshine to finish."
-      },
-      "setup": {
-        "unwatchableDownloads": "Sunshine can't watch your Downloads folder. Add the file instead."
-      }
-    },
     "groups": {
       "allBotsCount": "All bots · {{count}}",
       "correctMention": "Correct mention",
@@ -2100,18 +2083,6 @@
         "skills_other": "{{count}} skills"
       }
     },
-    "notices": {
-      "accessAsked": "{{person}} asked to use {{bot}}",
-      "askedYou": "{{bot}} asked you",
-      "couldNotFinish": "{{bot}} couldn't finish",
-      "folderMissing": "\"{{automation}}\" couldn't start because the bot's folder is missing.",
-      "notDelivered": "\"{{automation}}\" couldn't deliver its result.",
-      "sessionRefused": "\"{{automation}}\" couldn't start.",
-      "turnEnded": "\"{{automation}}\" ended before it finished.",
-      "webhookHourlyCap": "\"{{automation}}\" reached its {{limit}} runs an hour; more calls wait. To stop them, pause it.",
-      "webhookNeedsLook": "{{bot}}'s webhook needs a look",
-      "webhookRefusals": "\"{{automation}}\" refused {{refused}} calls in the last 10 minutes. If you don't expect them, pause it."
-    },
     "options": {
       "activeFilters_one": "Bot options ({{count}} filter active)",
       "activeFilters_other": "Bot options ({{count}} filters active)"
@@ -2167,11 +2138,6 @@
         "preview": {
           "ask": "<mention/> summarize this thread"
         }
-      }
-    },
-    "toolOauth": {
-      "callback": {
-        "expired": "This sign-in expired. Start again in Sunshine."
       }
     },
     "tools": {
@@ -2252,15 +2218,9 @@
         "safariFullDiskAccess": "macOS denied access to Safari cookies. Grant Full Disk Access to Sunshine in System Settings → Privacy & Security → Full Disk Access.",
         "serverRepaired": "This server was re-paired during the import. Try again.",
         "sshHostDisconnected": "This page is no longer connected through its SSH host. Reconnect and try again."
-      },
-      "notice": {
-        "importedCount_one": "Imported {{countLabel}} cookie",
-        "importedCount_other": "Imported {{countLabel}} cookies"
       }
     },
     "cookieRefresh": {
-      "rowSiteCount_one": "{{count}} site",
-      "rowSiteCount_other": "{{count}} sites",
       "toast": {
         "keptChanged_one": "Kept {{count}} site that changed in Sunshine: {{sites}}",
         "keptChanged_other": "Kept {{count}} sites that changed in Sunshine: {{sites}}",
@@ -2268,95 +2228,138 @@
         "refreshed_other": "Refreshed {{count}} sites from {{source}}"
       }
     },
-    "grabToast": {
-      "copiedElements_one": "Copied",
-      "copiedElements_other": "Copied {{count}} elements",
-      "cutElements_one": "Cut",
-      "cutElements_other": "Cut {{count}} elements",
-      "selectedElements_one": "1 element selected",
-      "selectedElements_other": "{{count}} elements selected"
+    "extensions": {
+      "pin": "Pin to toolbar",
+      "remove": "Remove…",
+      "unpin": "Unpin from toolbar"
     },
-    "import": {
-      "cookieWarning": {
-        "partitionSkipped": "{{count}} cookies had unreadable site partitions.",
-        "partitionSkipped_one": "{{count}} cookie had an unreadable site partition.",
-        "partitionSkipped_other": "{{count}} cookies had unreadable site partitions.",
-        "undecryptable": "{{count}} cookies couldn't be decrypted. Try closing the browser or importing a cookie file.",
-        "undecryptable_one": "{{count}} cookie couldn't be decrypted. Try closing the browser or importing a cookie file.",
-        "undecryptable_other": "{{count}} cookies couldn't be decrypted. Try closing the browser or importing a cookie file.",
-        "writeRejected": "{{count}} cookies couldn't be written to the session.",
-        "writeRejected_one": "{{count}} cookie couldn't be written to the session.",
-        "writeRejected_other": "{{count}} cookies couldn't be written to the session."
-      },
-      "cookiesAppBound": "{{count}} cookies use app-bound encryption and couldn't be decrypted.",
-      "cookiesAppBound_one": "{{count}} cookie uses app-bound encryption and couldn't be decrypted.",
-      "cookiesAppBound_other": "{{count}} cookies use app-bound encryption and couldn't be decrypted.",
-      "cookiesKeyringUnavailable": "{{count}} cookies couldn't be decrypted because the system keyring was unavailable.",
-      "cookiesKeyringUnavailable_one": "{{count}} cookie couldn't be decrypted because the system keyring was unavailable.",
-      "cookiesKeyringUnavailable_other": "{{count}} cookies couldn't be decrypted because the system keyring was unavailable.",
-      "cookiesPartitionSkipped": "{{count}} cookies had unreadable site partitions and were skipped.",
-      "cookiesPartitionSkipped_one": "{{count}} cookie had an unreadable site partition and was skipped.",
-      "cookiesPartitionSkipped_other": "{{count}} cookies had unreadable site partitions and were skipped.",
-      "cookiesUndecryptable": "{{count}} cookies couldn't be decrypted. Make sure the browser is fully closed.",
-      "cookiesUndecryptable_one": "{{count}} cookie couldn't be decrypted. Make sure the browser is fully closed.",
-      "cookiesUndecryptable_other": "{{count}} cookies couldn't be decrypted. Make sure the browser is fully closed.",
-      "fileImported_one": "Imported {{count}} cookie from file.",
-      "fileImported_other": "Imported {{count}} cookies from file.",
-      "historyPermissionDenied": "macOS denied access to {{browser}} history. Grant Full Disk Access to Sunshine in System Settings.",
-      "passwordsUndecryptableCsvHint": "{{count}} saved passwords couldn't be decrypted. Export a CSV from {{browser}} to import them.",
-      "passwordsUndecryptableCsvHint_one": "{{count}} saved password couldn't be decrypted. Export a CSV from {{browser}} to import it.",
-      "passwordsUndecryptableCsvHint_other": "{{count}} saved passwords couldn't be decrypted. Export a CSV from {{browser}} to import them.",
-      "result": {
-        "cookiesCount_one": "{{count}} cookie imported",
-        "cookiesCount_other": "{{count}} cookies imported",
-        "historyCount_one": "{{count}} page imported",
-        "historyCount_other": "{{count}} pages imported",
-        "passwordsCount_one": "{{count}} password added",
-        "passwordsCount_other": "{{count}} passwords added"
-      },
-      "sites": {
-        "cookieCount_one": "{{count}} cookie",
-        "cookieCount_other": "{{count}} cookies",
-        "count_one": "{{count}} site chosen.",
-        "count_other": "{{count}} sites chosen."
-      }
+    "guestRecovery": {
+      "title": "Browser page stopped"
     },
     "loadFailure": {
       "blockedDescription": "An extension blocked this page. To open it, allow this site in the extension, then retry.",
       "blockedTitle": "{{host}} is blocked",
       "cantLoadPage": "Can't load this page",
+      "cantReachHost": "Can't reach {{value0}}",
+      "certificateAuthorityInvalid": "Sunshine doesn't trust the authority that issued the certificate for {{value0}}.",
+      "certificateChallengeChanged": "The certificate request changed. Retry the page and review the new warning.",
+      "certificateChallengeExpired": "This certificate approval expired. Retry the page to request a new one.",
+      "certificateChallengeUnavailable": "This certificate request is no longer available. Retry the page to request a new one.",
+      "certificateDateInvalid": "The certificate for {{value0}} isn't valid at the current date and time.",
+      "certificateNameMismatch": "The certificate doesn't match {{value0}}.",
+      "certificateProceedFailed": "Sunshine could not approve this certificate request. Retry the page and try again.",
+      "certificateVerificationFailed": "Sunshine couldn't verify the certificate for {{value0}}.",
+      "connecting": "Connecting…",
+      "connectionNotSecure": "Connection isn't secure",
       "dnsDescription": "Check the address for typos.",
       "dnsTitle": "Couldn't find {{host}}",
       "notRunningDescription": "Start the dev server for this address.",
       "notRunningSshDescription": "Start the dev server on the workspace's SSH host.",
       "notRunningTitle": "Nothing is running on {{host}} yet",
       "offlineTitle": "You're offline",
+      "openExternally": "Open Externally",
+      "proceedUnsafe": "Proceed Anyway (Unsafe)",
+      "recheckSshRoute": "Run connection check",
       "refusedDescription": "The site may be down, or the address may be wrong.",
       "refusedTitle": "{{host}} refused to connect",
       "resetTitle": "The connection to {{host}} was interrupted",
+      "retry": "Retry",
       "routeDownDescription": "This page loads through the workspace's SSH host, which isn't connected right now.",
       "routeDownTitle": "Can't reach the SSH host",
+      "sshRoutedHint": "This page browses through the workspace's SSH host — the host may be disconnected or unable to reach this site.",
       "timeoutTitle": "{{host}} took too long to respond",
       "waiting": "Reloads when the server responds",
       "waitingForHost": "Reloads when the SSH host reconnects",
       "waitingForNetwork": "Reloads when you're back online",
       "waitingForServer": "Reloads when the server starts"
     },
-    "signInImport": {
-      "importedCount_one": "Imported {{countLabel}} {{site}} cookie from {{browser}}",
-      "importedCount_other": "Imported {{countLabel}} {{site}} cookies from {{browser}}",
-      "imported_one": "Imported {{count}} {{site}} cookie from {{browser}}",
-      "imported_other": "Imported {{count}} {{site}} cookies from {{browser}}"
+    "notices": {
+      "permission": {
+        "clipboardRead": "access to your clipboard",
+        "deniedFromOrigin": "{{origin}} asked for {{permission}}, and Sunshine denied it.",
+        "deniedFromThisPage": "This page asked for {{permission}}, and Sunshine denied it.",
+        "displayCapture": "permission to capture your screen",
+        "fileSystem": "access to your files or folders",
+        "geolocation": "your location",
+        "hid": "access to a connected human interface device",
+        "idleDetection": "permission to detect when you are idle",
+        "keyboardLock": "permission to capture keyboard input",
+        "media": "camera or microphone access",
+        "mediaKeySystem": "access to protected media playback",
+        "midi": "access to your MIDI devices",
+        "midiSysex": "access to system-exclusive MIDI messages",
+        "notifications": "notifications",
+        "openExternal": "permission to open a link outside Sunshine",
+        "pointerLock": "pointer lock",
+        "serial": "access to a serial device",
+        "speakerSelection": "permission to choose an audio output device",
+        "storageAccess": "access to its own cookies and storage while embedded on this page",
+        "topLevelStorageAccess": "cookie access on behalf of an embedded site",
+        "usb": "access to a USB device",
+        "windowManagement": "screen information and multi-screen window placement"
+      },
+      "popup": {
+        "blockedFromOrigin": "{{origin}} tried to open a popup Sunshine does not support here.",
+        "blockedFromSite": "A site tried to open a popup Sunshine does not support here.",
+        "openedExternalFromOrigin": "{{origin}} opened a new window in your default browser.",
+        "openedExternalFromSite": "A site opened a new window in your default browser."
+      }
     }
   },
   "browserExtensions": {
     "install": {
+      "accessLabel": "Access",
+      "add": "Add",
+      "allSitesSummary": "Full access to all websites",
       "batchTitle_one": "Add {{count}} extension?",
-      "batchTitle_other": "Add {{count}} extensions?"
+      "batchTitle_other": "Add {{count}} extensions?",
+      "cancel": "Cancel",
+      "details": "Details",
+      "extensionsLabel": "Extensions",
+      "hideDetails": "Hide",
+      "moreDetails": "{{count}} more",
+      "noAccessSummary": "No access to website data",
+      "profileLabel": "Profile",
+      "title": "Add {{name}}?",
+      "unsupportedLabel": "Not in Sunshine yet"
     },
     "permission": {
+      "allSites": "Read and change all your data on all websites",
+      "blockContent": "Block content on any page",
+      "bookmarks": "Read and change your bookmarks",
+      "clipboardRead": "Read data you copy and paste",
+      "clipboardWrite": "Modify data you copy and paste",
+      "contentSettings": "Change which sites can use cookies, JavaScript, your camera, microphone and location",
+      "debugger": "Access the page debugger backend",
+      "downloads": "Manage your downloads",
+      "email": "Know your email address",
+      "geolocation": "Detect your physical location",
+      "history": "Read your browsing history",
+      "historyWrite": "Read and change your browsing history",
+      "management": "Manage your other extensions",
       "manyOtherSites_one": "Read and change your data on {{hosts}} and {{count}} other site",
-      "manyOtherSites_other": "Read and change your data on {{hosts}} and {{count}} other sites"
+      "manyOtherSites_other": "Read and change your data on {{hosts}} and {{count}} other sites",
+      "nativeMessaging": "Communicate with cooperating native applications",
+      "notifications": "Display notifications",
+      "privacy": "Change your privacy-related settings",
+      "proxy": "Change your proxy settings",
+      "screenCapture": "Capture content of your screen",
+      "someSites": "Read and change your data on {{hosts}}",
+      "topSites": "Read a list of your most frequently visited websites"
+    },
+    "permissions": {
+      "confirm": "Allow",
+      "deny": "Deny",
+      "description": "It is asking for access it did not have when you added it.",
+      "title": "Allow {{name}} more access?"
+    },
+    "uninstall": {
+      "confirm": "Remove",
+      "title": "Remove {{name}}?"
+    },
+    "unsupported": {
+      "identity": "extension sign-in",
+      "line": "Not available in Sunshine yet: {{features}}."
     }
   },
   "codeHost": {
@@ -2782,12 +2785,12 @@
         "claudeAccountSetupFailed": "The selected Claude account could not be set up. Try again or choose another account.",
         "claudeBackgroundSessionOwned": "Claude is already running this conversation in a background session; to continue here, find it with `claude agents` and stop it, which interrupts its work.",
         "claudeEffortInvalid": "Claude effort is invalid; choose low, medium, high, xhigh, or max and send again.",
-        "claudeManagedNotSignedIn": "This Claude account isn't signed in. Sign in again in Claude Accounts settings.",
-        "claudeSystemNotSignedIn": "Claude isn't signed in. Run `{{loginCommand}}`, or choose an account in Claude Accounts settings.",
+        "claudeManagedNotSignedIn": "Claude isn't signed in. Run `claude auth login` on the computer running this chat.",
+        "claudeSystemNotSignedIn": "Claude isn't signed in. Run `{{loginCommand}}`.",
         "cliMissing": "{{agent}} wasn't found on the computer running this chat. Install it, or check its Command in Settings → Agents.",
         "cliMissingInWslDistro": "{{agent}} isn't installed in the WSL distro {{distro}}. Install it inside {{distro}}, or check its Command in Settings → Agents.",
         "cliTooOld": "Your {{agent}} CLI on {{host}} is {{installedVersion}}. Chats need {{minimumVersion}} or newer.",
-        "codexManagedNotSignedIn": "This Codex account isn't signed in. Sign in again in Codex Accounts settings.",
+        "codexManagedNotSignedIn": "Codex isn't signed in. Run `codex login` on the computer running this chat.",
         "codexSystemHomeMissing": "Codex’s System Default folder was missing when this chat tried to start. On the computer running this chat, use a terminal with the same HOME as this chat and run `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server` with the same supported Codex installation. Once Codex has created ~/.codex, stop that command and retry the chat.",
         "codexSystemNotSignedIn": "Codex isn't signed in. Run `{{loginCommand}}`.",
         "commandAfterAnswer": "Answer the agent's question or approval, then run /{{command}}.",
@@ -3897,6 +3900,10 @@
       }
     },
     "browser": {
+      "extensions": {
+        "removeDescription": "It is removed from every Sunshine browser profile, with its saved data.",
+        "removeUnpackedDescription": "It is removed from every Sunshine browser profile, with its saved data. The folder on disk stays where it is."
+      },
       "passwords": {
         "importInvalid_one": "{{count}} unreadable row",
         "importInvalid_other": "{{count}} unreadable rows",
@@ -4024,7 +4031,7 @@
       "appearance": "Appearance",
       "automations": "Automations",
       "bots": "Bots",
-      "browserComputerUse": "Browser & computer use",
+      "chat": "Chat",
       "chatVoice": "Chat & voice",
       "general": "General",
       "gitReview": "Git & review",
@@ -4048,6 +4055,16 @@
       "usageAccounts": "Usage & accounts",
       "workspacesInput": "Workspaces & input"
     },
+    "personalOrchestration": {
+      "modeStatus": {
+        "runningWorkers_one": "Running: {{count}} frontline worker",
+        "runningWorkers_other": "Running: {{count}} frontline workers"
+      },
+      "roster": {
+        "workerCount_one": "{{count}} frontline worker",
+        "workerCount_other": "{{count}} frontline workers"
+      }
+    },
     "project": {
       "header": {
         "folderCount_one": "{{count}} folder",
@@ -4064,21 +4081,6 @@
       "members": {
         "refreshAdded_one": "Added {{count}} repository from folder",
         "refreshAdded_other": "Added {{count}} repositories from folder"
-      }
-    },
-    "recoverServer": {
-      "errors": {
-        "clearedButDidNotStartDetail": "The lock was cleared, but this host’s Sunshine server did not start: {{detail}}",
-        "clearedButDidNotStartOutcome": "The lock was cleared, but this host’s Sunshine server did not start ({{outcome}}); reconnect to start it.",
-        "daemonKeptRunning": "This host’s Sunshine server restarted, but its terminal daemon kept running because a terminal was open at the stop, so terminals may still lack local network access.",
-        "noActivatedServer": "This host has no activated Sunshine server.",
-        "noStaleLockRecovery": "This host’s Sunshine server has no stale-lock recovery.",
-        "predatesRecovery": "This host’s Sunshine server predates the stale-lock recovery.",
-        "restartedEndedSshSession": "This host’s Sunshine server restarted, but its terminals still belong to an SSH session that has ended: its terminal daemon was still running, or this connection opens a new SSH session for each command. Turn on SSH connection reuse for this host if it is off, then restart again.",
-        "serverTooOld": "This host’s Sunshine server is too old for Sunshine to clear the lock from here.",
-        "stoppedButDidNotStart": "This host’s Sunshine server stopped but did not start again ({{outcome}}); reconnect to start it.",
-        "unreadableAnswer": "This host’s Sunshine server gave no answer Sunshine understands to the stale-lock check.",
-        "unverifiedRunningChats": "Sunshine could not verify that the server has no running chats. Retry when the host answers."
       }
     },
     "repository": {

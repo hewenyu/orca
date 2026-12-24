@@ -54,7 +54,6 @@
       "bots": "봇",
       "orchestration": "오케스트레이션",
       "automations": "자동화",
-      "browserComputerUse": "브라우저 및 컴퓨터 제어",
       "skillsMcp": "스킬 및 MCP",
       "remoteHosts": "원격 호스트",
       "mobile": "모바일",
@@ -464,7 +463,6 @@
         "enabledToggleLabel": "브라우저 확장 프로그램 켜기/끄기"
       },
       "passwords": {
-        "importFromBrowser": "다른 브라우저에서…",
         "searchKeywords": {
           "passwords": "비밀번호",
           "autofill": "자동 완성",
@@ -2351,24 +2349,6 @@
         "description": "여러 워크스페이스의 에이전트 대화를 사이드바에 표시합니다."
       }
     },
-    "recoverServer": {
-      "errors": {
-        "busy": "이 호스트에서 업데이트, 롤백 또는 복구가 진행 중입니다. 완료된 후 다시 시도하세요.",
-        "noActivatedServer": "이 호스트에 활성화된 Sunshine 서버가 없습니다.",
-        "chatsRunning": "이 서버에서 채팅이 실행 중입니다. 재시작하기 전에 먼저 닫으세요.",
-        "unverifiedRunningChats": "Sunshine이 서버에 실행 중인 채팅이 없는지 확인하지 못했습니다. 호스트가 응답하면 다시 시도하세요.",
-        "terminalCountStale": "중지하기 전에 터미널 수 정보가 만료되었습니다. 재시작을 다시 시도하세요.",
-        "daemonKeptRunning": "이 호스트의 Sunshine 서버는 재시작되었지만, 중지 시점에 열려 있던 터미널 때문에 터미널 데몬이 계속 실행 중이어서 터미널에 여전히 로컬 네트워크 접근 권한이 없을 수 있습니다.",
-        "stoppedButDidNotStart": "이 호스트의 Sunshine 서버가 중지되었지만 다시 시작되지 않았습니다({{outcome}}). 다시 연결하여 시작하세요.",
-        "restartedEndedSshSession": "이 호스트의 Sunshine 서버는 재시작되었지만, 터미널이 여전히 종료된 SSH 세션에 속해 있습니다. 터미널 데몬이 계속 실행 중이거나 이 연결이 명령마다 새 SSH 세션을 열기 때문입니다. 이 호스트의 SSH 연결 재사용이 꺼져 있다면 켠 다음 다시 재시작하세요.",
-        "clearedButDidNotStartDetail": "잠금이 해제되었지만 이 호스트의 Sunshine 서버가 시작되지 않았습니다: {{detail}}",
-        "clearedButDidNotStartOutcome": "잠금이 해제되었지만 이 호스트의 Sunshine 서버가 시작되지 않았습니다({{outcome}}). 다시 연결하여 시작하세요.",
-        "noStaleLockRecovery": "이 호스트의 Sunshine 서버에는 오래된 잠금 복구 기능이 없습니다.",
-        "predatesRecovery": "이 호스트의 Sunshine 서버는 오래된 잠금 복구 기능이 추가되기 전 버전입니다.",
-        "serverTooOld": "이 호스트의 Sunshine 서버 버전이 너무 오래되어 여기에서 잠금을 해제할 수 없습니다.",
-        "unreadableAnswer": "이 호스트의 Sunshine 서버가 오래된 잠금 확인에 대해 Sunshine이 이해할 수 없는 응답을 반환했습니다."
-      }
-    },
     "terminalImport": {
       "errors": {
         "fileTooLarge": "구성 파일이 너무 커서 가져올 수 없습니다({{size}}바이트, 한도 {{limit}}).",
@@ -4026,7 +4006,6 @@
       },
       "useMacTccAttributionSeveredNotice": {
         "title": "macOS 권한이 Sunshine 터미널에 도달하지 못할 수 있습니다.",
-        "description": "실행 중인 Sunshine 터미널은 이전 Sunshine 설치에서 시작된 데몬에 의해 호스팅됩니다. macOS는 Sunshine의 손쉬운 사용, 자동화 또는 보호된 파일 권한을 적용하지 않을 수 있습니다. 액세스를 복원하려면 세션 관리에서 데몬을 다시 시작하세요. 그러면 실행 중인 모든 Sunshine 터미널이 닫힙니다.",
         "openManageSessions": "세션 관리 열기",
         "dismiss": "닫기",
         "folderAccessTitle": "터미널이 {{folder}}을(를) 읽을 수 없습니다",
@@ -7301,11 +7280,9 @@
           "1c96f433e2": "에이전트 작업 시간",
           "9dbec9e675": "시작된 에이전트",
           "73ed07859c": "추적을 시작하려면 첫 에이전트를 실행하세요",
-          "1e696db2f6": "OpenCode",
           "7d26110cea": "Codex",
           "85457c02fe": "Claude",
           "b2cf4310ce": "개요",
-          "grokUsageTab": "Grok",
           "trackingSince": "{{value0}}부터 추적 중"
         },
         "UsageOverviewPane": {
@@ -7314,7 +7291,6 @@
           "327603fe8b": "활성 일수",
           "0eaf937335": "예상 비용",
           "3887b94ce5": "총 토큰",
-          "2d13e57f72": "OpenCode 활성화",
           "2f1ee2878b": "Codex 활성화",
           "0ea0cae435": "Claude 활성화",
           "6c00c46815": "공급자를 활성화해 로컬 에이전트 로그를 스캔하고 통합 토큰 원장을 만드세요.",
@@ -7323,7 +7299,6 @@
           "e06d1baf5c": "사용량 개요 새로고침",
           "c760c481c5": "사용량 개요",
           "55c910f4f1": "- 일부 모델 가격 확인 불가",
-          "enableMuse": "Muse 활성화",
           "noLocalUsageYet": "아직 로컬 Claude, Codex, OpenCode 또는 Muse 사용량을 찾지 못했습니다. 다음 에이전트 세션이 토큰 로그를 기록하면 개요가 채워집니다.",
           "providersEnabledWithData": "{{enabled}}개 활성화 - {{withData}}개에 데이터 있음",
           "sessionCount_one": "세션 {{formatted}}개",
@@ -7332,7 +7307,6 @@
         "share": {
           "card": {
             "utils": {
-              "19f4b4dc75": "github.com/stablyai/orca",
               "d864fc5f98": "출력",
               "5d66fdd7c2": "입력",
               "7080aeaebb": "추론",
@@ -7348,7 +7322,6 @@
           "search": {
             "cb6a9f0334": "캐시",
             "eaf251e183": "토큰",
-            "6953af58e6": "opencode",
             "b77826fca3": "codex",
             "e9dc37d889": "claude",
             "8efeae0b22": "추적",
@@ -7360,12 +7333,7 @@
             "372debfac0": "통계",
             "26bb901fcd": "Sunshine 통계와 Claude, Codex, OpenCode, Muse 토큰 분석 및 Grok 구독 사용량.",
             "cb2430ae6a": "통계 및 사용량",
-            "f8a1b2c3d4": "grok",
-            "e7f0a1b2c3": "구독",
-            "d6e9f0a1b2": "크레딧",
-            "a3b6c7d8e9": "grok 사용량",
-            "9f2a3b4c5d": "xai",
-            "museKeyword": "muse"
+            "d6e9f0a1b2": "크레딧"
           }
         },
         "usage": {
@@ -10031,23 +9999,10 @@
           "fa809e8ada": "macOS '개인정보 보호 및 보안'을 열었습니다",
           "48d87edcd2": "권한이 허용되었습니다",
           "a552887288": "개발자 권한을 로드할 수 없습니다.",
-          "4cfaa7e98a": "블루투스 기기 도구 및 로컬 하드웨어 실험.",
-          "b2210b1b4f": "블루투스",
-          "dfbc12c8c8": "USB 기기와 통신하는 하드웨어 디버깅 및 기기 도구입니다.",
           "f903bf20b5": "로컬 네트워크에서 LAN 모바일 원격 페어링 및 로컬 개발 서버 연결을 허용합니다. macOS는 이 권한의 상태를 보고하지 않습니다.",
-          "4a73f5217a": "다른 로컬 앱을 제어하는 스크립트에 필요한 Apple Events 권한입니다.",
-          "e119f0d66b": "자동화",
           "7ca17b62c8": "macOS는 에이전트와 터미널의 접근을 Sunshine의 접근으로 처리합니다. 다른 앱의 데이터를 읽을 때 확인 요청을 줄이려면 접근 권한을 부여하고 Sunshine을 다시 시작하세요.",
           "c566bca278": "전체 디스크 접근 권한",
-          "9f35980756": "키 입력 주입, 창 제어 및 UI 자동화 도구입니다.",
-          "5b2f22ca2d": "손쉬운 사용",
-          "0639db5496": "스크린샷, 시각적 자동화, UI 검사 도구.",
-          "550cfa3750": "웹캠 캡처 및 카메라 기반 로컬 테스트 앱.",
-          "e5b5f3d6b9": "카메라",
-          "cc8151d9fa": "음성 입력, 전사, 오디오 녹음, sox, ffmpeg 및 Whisper CLI.",
-          "16381e040a": "마이크",
           "dac08ec03e": "작업 중...",
-          "actionRequest": "권한 요청",
           "statusGranted": "허용됨",
           "statusDenied": "거부됨",
           "statusNotRequested": "요청되지 않음",
@@ -10078,13 +10033,10 @@
           "appStatus": "앱: ",
           "terminalHostStatus": "터미널 호스트: ",
           "terminalHostRecovery": "작업을 저장하고 터미널 → 세션 관리에서 문제가 있는 터미널을 닫으세요. 새 터미널도 작동하지 않으면 데몬을 다시 시작하세요. 해당 데몬의 터미널이 닫힙니다.",
-          "28350e590b": "트리거 프롬프트",
           "e2596159f6": "액세스 요청",
           "78b1e0b9d4": "로컬 네트워크",
           "a162df27d5": "연결 테스트",
-          "91f887e323": "USB 기기",
-          "b8cd05701d": "설정 열기",
-          "515baa0f5c": "화면 녹화"
+          "b8cd05701d": "설정 열기"
         },
         "ExperimentalPane": {
           "ca2219fe5e": "오른쪽 하단에 펫을 표시합니다. 상태 표시줄의 펫 메뉴에서 변경하거나 이미지를 업로드하거나 숨길 수 있습니다.",
@@ -12204,15 +12156,10 @@
         "developer": {
           "permissions": {
             "search": {
-              "3363889768": "LAN, USB 및 블루투스",
-              "6c82846f66": "기기",
               "11653d3f42": "mdns",
               "78a10b826f": "Bonjour",
-              "e3fbc48083": "블루투스",
-              "c4a4a02ea4": "USB",
               "fa3239cd42": "로컬 네트워크",
               "87620e6416": "LAN",
-              "acad3d4743": "터미널 세션에서 사용되는 기기 도구와 LAN 액세스를 허용합니다.",
               "3e0131e45d": "icloud",
               "ce07159ff5": "데스크톱",
               "a0c19119fb": "다운로드",
@@ -12220,29 +12167,13 @@
               "c10e36cbd1": "전체 디스크 액세스",
               "05ab708ee5": "보호된 프로젝트 및 워크트리 파일 액세스를 위해 macOS 개인정보 보호 창을 엽니다.",
               "bbf543a3a1": "전체 디스크 접근 권한",
-              "7f145a3984": "창",
-              "5610022e1e": "자동화",
-              "0a467b750e": "스크린샷",
               "08f8039ca9": "손쉬운 사용 접근성",
-              "3cd51d18a1": "화면 녹화",
-              "2e5d98ab56": "스크린샷, 화면 검사, 키 입력 및 창 자동화를 허용합니다.",
-              "00e954319e": "Whisper",
-              "1e6e27b202": "ffmpeg",
-              "f061f08b7b": "sox",
-              "a765112513": "동영상",
-              "b192432ef0": "오디오",
-              "af122938a3": "음성",
-              "259b829b84": "카메라",
-              "ed7c12bdb4": "마이크",
-              "6eca1636b7": "음성, 전사, 웹캠 및 미디어 캡처 도구를 허용합니다.",
               "4e225e7c56": "개발자 도구",
               "6db4fca386": "macOS",
               "0c13b249e3": "tcc",
               "2270ccff3f": "개인정보 보호",
               "a98aa11a9c": "권한",
               "bc8ac95310": "터미널에서 실행되는 개발자 도구에 대한 macOS 권한입니다.",
-              "70ffdc218d": "화면 녹화 및 손쉬운 사용",
-              "16490ec4cd": "마이크 및 카메라",
               "ad085fa291": "개발자 권한"
             }
           }
@@ -12476,7 +12407,6 @@
             "command": "명령",
             "confirm": "확인",
             "close": "닫다",
-            "omp": "OMP",
             "markdownDefaultViewDesc": "Markdown 탭의 보기 전환기를 오른쪽 클릭하면 기본 열기 보기를 바꿀 수 있습니다.",
             "markdownSourceKw": "소스",
             "markdownRichKw": "리치",
@@ -13676,13 +13606,7 @@
                   "ea204f5e03": "{{value0}} · PR 및 빌드 상태",
                   "6154b02093": "Bitbucket 자격 증명이 구성되어 있지만 인증할 수 없습니다. 토큰과 저장소 권한을 확인하고, 환경 변수가 변경되었다면 Sunshine을 다시 시작하세요.",
                   "24ac1c69dc": "이 런타임에서는 아직 Bitbucket 상태를 사용할 수 없습니다.",
-                  "0fa5629dad": "PR 및 빌드 상태",
-                  "statusConnected": "연결됨",
-                  "statusUnavailable": "사용할 수 없음",
-                  "statusNotConfigured": "구성되지 않음",
-                  "statusAuthFailed": "인증 실패",
-                  "statusConfigured": "구성됨",
-                  "statusOptionalSetup": "선택적 설정"
+                  "0fa5629dad": "PR 및 빌드 상태"
                 }
               }
             }
@@ -14652,7 +14576,6 @@
           "permissionDenied": "마이크 접근이 차단되었습니다. 시스템 설정에서 이를 부여한 후 다시 시도하세요."
         },
         "TerminalTccAttributionNotice": {
-          "body": "터미널 데몬이 더 이상 존재하지 않는 Sunshine 설치에서 시작되어 macOS가 해당 명령을 Sunshine에 귀속시킬 수 없습니다. 손쉬운 사용 및 자동화 권한이 알림 없이 무시됩니다(osascript 오류 -25211). 데몬을 다시 시작하면 이 문제가 해결되지만, 실행 중인 터미널 세션은 닫힙니다.",
           "title": "macOS 권한 허용이 터미널에 적용되지 않습니다",
           "63b8513f1e": "세션 관리 열기"
         },
@@ -17676,8 +17599,6 @@
       "pet": {
         "pet": {
           "models": {
-            "7433516faf": "그렘린",
-            "a84d5677ff": "OpenCode",
             "2528586aa7": "클라우디노"
           }
         }
@@ -19093,24 +19014,6 @@
           "sendNotesToAgent": "에이전트에게 메모 보내기",
           "allNotesSent": "모든 메모 전송됨"
         },
-        "PdfFind": {
-          "cd65b1d6b0": "닫기",
-          "eeba2547a1": "다음 일치 항목",
-          "30de726ad0": "이전 일치 항목",
-          "2fc3ba0ea8": "페이지에서 찾기...",
-          "d080ab37d6": "일치하는 항목 없음",
-          "db56fcd6d2": "{{value1}} 중 {{value0}}"
-        },
-        "PdfViewer": {
-          "3e98d500d2": "PDF 미리보기",
-          "069ff59932": "PDF에서 찾기({{value0}})",
-          "2b6eb1ccd6": "확대",
-          "c0119616d6": "너비에 맞춤",
-          "fa5d096b00": "축소",
-          "passwordProtected": "이 PDF는 비밀번호로 보호되어 있습니다",
-          "loadFailed": "PDF 미리보기를 로드하지 못했습니다",
-          "decodeFailed": "PDF 내용을 디코딩하지 못했습니다"
-        },
         "ReviewNotesSendMenuContent": {
           "a49800405b": "새 에이전트",
           "03378aea75": "메모 보내기",
@@ -19506,32 +19409,7 @@
           "empty": "복사할 항목이 없습니다."
         },
         "HtmlDocPreview": {
-          "documentTooLargePanel": "이 문서는 너무 커서 미리 볼 수 없습니다. 대신 편집기에서 열어보세요.",
-          "documentUnreadablePanel": "Sunshine이 워크스페이스에서 이 파일을 읽을 수 없습니다.",
-          "multipleAssetsFailedNotice": "이 문서의 파일 {{count}}개를 로드할 수 없습니다.",
-          "assetTooLargeNotice": "{{path}}은(는) 너무 커서 이 미리보기에 로드할 수 없습니다.",
-          "assetUnsupportedNotice": "이 워크스페이스는 {{path}}을(를) 미리보기로 보낼 수 없습니다.",
-          "assetUnreadableNotice": "Sunshine이 워크스페이스에서 {{path}}을(를) 읽을 수 없습니다.",
-          "previewAriaLabel": "HTML 미리보기",
-          "reloadPreviewControl": "미리보기 새로고침",
-          "previewUnavailableTitle": "미리보기를 사용할 수 없습니다.",
-          "copyDocumentPathControl": "파일 경로 복사",
-          "documentPathCopied": "복사됨",
-          "workspaceFileChipLabel": "워크스페이스 파일",
-          "previewMenuControl": "미리보기 옵션",
-          "openSourceControl": "소스 파일 열기",
-          "openExternallyControl": "기본 앱으로 열기",
-          "copyDocumentRelativePathControl": "상대 경로 복사",
-          "openExternallyUnknownHostError": "'{{value0}}'을(를) 열 수 없습니다. 해당 항목을 소유한 호스트를 더 이상 알 수 없습니다.",
-          "downloadBlockedNotice": "문서 미리보기에서는 다운로드가 비활성화됩니다.",
-          "directoryAuthorizationFailed": "이 디렉터리에 대한 액세스를 허용할 수 없습니다.",
-          "directoryAccessRequest": "이 미리보기에서는 {{path}}의 파일을 읽으려고 합니다.",
-          "dismissAccessRequest": "닫기",
-          "allowDirectory": "폴더 허용",
-          "directoryAccessRequestOverflow": "{{folders}} 외 {{count}}",
-          "directoryAccessRequestMultiple": "이 미리보기에서는 {{folders}}의 파일을 읽으려고 합니다.",
-          "allowDirectories": "폴더 {{count}}개 허용",
-          "editAddressControl": "주소 수정"
+          "openExternallyUnknownHostError": "'{{value0}}'을(를) 열 수 없습니다. 해당 항목을 소유한 호스트를 더 이상 알 수 없습니다."
         },
         "LargeDiffLoadPrompt": {
           "a0af0198aa": "큰 diff는 기본적으로 렌더링되지 않습니다.",
@@ -20009,222 +19887,10 @@
       },
       "browser": {
         "pane": {
-          "BrowserFind": {
-            "c9d5f63fdc": "닫기",
-            "5c0c02ae76": "다음 일치 항목",
-            "ca7aebbd7f": "이전 일치 항목",
-            "636a69cd66": "페이지에서 찾기...",
-            "7baca7b1b8": "일치하는 항목 없음",
-            "fc63f336aa": "{{value1}} 중 {{value0}}"
-          },
-          "BrowserImportHintButton": {
-            "05e675fe96": "힌트 숨기기",
-            "4f5ffaa6a1": "브라우저 데이터 가져오기"
-          },
-          "BrowserMobileDriverOverlay": {
-            "a6914ee43f": "제어권 가져오기",
-            "f4ecd61552": "이 탭은 휴대폰에서 제어되고 있습니다. 데스크톱에서 사용하려면 제어권을 가져오세요.",
-            "d9768ec642": "브라우저 입력이 일시 중지되었습니다.",
-            "20539eca03": "휴대폰에서 이 브라우저를 제어 중입니다.",
-            "7c31b0da94": "이 탭의 제어권을 가져올 수 없습니다. 휴대폰 세션을 확인한 후 다시 시도하세요."
-          },
           "BrowserPane": {
-            "1ded0d3168": "스크린샷 복사",
-            "f30d2d35a7": "스크린샷 완료",
-            "fa6ea61de3": "취소",
-            "c2ef0359b9": "내용 복사",
-            "f2d0c22d67": "주석 {{value0}} 삭제",
-            "95af781091": "에이전트에게 피드백 보내기",
-            "ac39b9366b": "보내기",
             "366bf5d62c": "새 탭",
-            "781d6459ad": "다시 시도",
-            "2fdca7df09": "닫기",
-            "0f41bf80c7": "기본 브라우저에서 열기",
-            "ec75d0c412": "브라우저 개발자 도구 열기",
-            "fc9be38f6f": "페이지 요소에 주석 달기",
-            "fdfc7fe0ef": "페이지 요소 가져오기",
-            "1b179ab561": "페이지 URL 복사",
-            "f7ab83f7ed": "기본 브라우저에서 페이지 열기",
-            "0e080d820e": "새로고침",
-            "a1f3c2e4b5": "강제 새로고침",
-            "b7e4d9c1a2": "중지",
-            "250a9b3e42": "앞으로",
-            "40edfa75cb": "뒤로",
-            "efb0e8f7f3": "링크 주소 복사",
-            "8ce4f6b12e": "기본 브라우저에서 링크 열기",
-            "b5b87d6cbb": "Sunshine 브라우저에서 링크 열기",
-            "87eb75f7d2": "유효한 http(s) 또는 localhost URL을 입력하세요.",
             "27d863542c": "브라우저 주석",
-            "e48569ac6d": "이 사이트에 접속할 수 없습니다.",
-            "bbe8f15e83": "이 분할창은 활성 런타임 서버에서 렌더링됩니다.",
-            "90d021f2ad": "추가",
-            "0cb3bd6221": "주석 의도",
-            "532bac48c5": "여기에서 에이전트가 무엇을 변경해야 하는지 설명하세요...",
-            "d2a7092e6e": "주석 코멘트",
-            "b472c5fe03": "브라우저 주석 추가",
-            "b5ba6085de": "질문",
-            "143204e423": "변경",
-            "168350ae6a": "요소를 클릭하거나 마우스로 가리킨 다음 C를 눌러 복사하거나 S를 눌러 스크린샷을 찍습니다.",
-            "777b5bc4ec": "에이전트에게 보낼 피드백을 추가하려면 요소를 클릭하세요.",
-            "b733a91bd9": "선택한 요소에 대한 피드백을 추가합니다.",
-            "4328a0a062": "가져오기 실패: {{value0}}",
-            "759f32af29": "다운로드 중",
-            "4300f38145": "{{value0}}{{value1}}에서 다운로드 중",
-            "572046436a": "원격 브라우저",
-            "b313a7275b": "원격 브라우저 여는 중",
-            "9f6f2e8c19": "다운로드한 파일 경로를 사용할 수 없습니다.",
-            "0c79b7634d": "다운로드한 파일을 열 수 없습니다. 파일이 이동되었거나 삭제되었을 수 있습니다.",
-            "397d9dc923": "다운로드한 파일을 표시할 수 없습니다. 파일이 이동되었거나 삭제되었을 수 있습니다.",
-            "39c04fed61": "다운로드 일시 중지됨",
-            "5c3d530a68": "다운로드 완료",
-            "4bb7424d6b": "취소됨",
-            "6e776f9ef9": "다운로드 실패",
-            "756bfc25c9": "열기",
-            "09a9489aa5": "표시",
-            "2a4c4b8e1f": "복사",
-            "b71dc3d930": "다시 연결",
-            "fileUrlUnsupported": "이 브라우저 탭은 로컬 파일을 열 수 없습니다. 대신 파일에서 미리보기를 나란히 여세요.",
-            "addToDictionary": "사전에 추가",
-            "undo": "실행 취소",
-            "redo": "다시 실행",
-            "cut": "잘라내기",
-            "paste": "붙여넣기",
-            "pasteAndMatchStyle": "서식에 맞춰 붙여넣기",
-            "pasteAsPlainText": "일반 텍스트로 붙여넣기",
-            "selectAll": "모두 선택",
-            "openImageInNewTab": "새 탭에서 이미지 열기",
-            "saveImage": "이미지 저장",
-            "copyImage": "이미지 복사",
-            "copyImageAddress": "이미지 주소 복사",
-            "searchSelection": "{{value0}}에서 “{{value1}}” 검색",
-            "inspect": "검사",
-            "devToolsTitle": "DevTools",
-            "devToolsDockRight": "오른쪽에 도킹",
-            "devToolsDockBottom": "아래쪽에 도킹",
-            "devToolsUndock": "별도 창에서 열기",
-            "devToolsClose": "DevTools 닫기",
-            "e852e20cea": "복사했습니다 — S를 눌러 스크린샷을 찍거나 다른 요소를 선택하세요",
-            "074f0ed10b": "주석 {{value0}}개가 준비되었습니다. 다른 요소를 선택하거나 모든 피드백을 복사하세요.",
-            "a2164a6e5a": "주석 {{value0}}개가 준비되었습니다. 다른 요소를 선택하거나 모든 피드백을 복사하세요."
-          },
-          "BrowserToolbarMenu": {
-            "429ef481f9": "취소",
-            "64f448fb6e": "프로필 이름",
-            "67e9b9fcd6": "새 브라우저 프로필",
-            "58f2c81542": "전환",
-            "a38f217b46": "프로필을 전환하면 이 페이지가 다시 로드됩니다. 저장하지 않은 양식 데이터는 모두 손실됩니다.",
-            "fe683eb3b4": "프로필 전환",
-            "a771c2b6c8": "브라우저 설정…",
-            "ed8f54509d": "기본",
-            "e5d31de1a9": "뷰포트 크기",
-            "cf7cdc67ef": "새 프로필…",
-            "7b838540c7": "브라우저 메뉴",
-            "a7a86702b3": "{{value0}} 프로필을 만들고 전환했습니다.",
-            "4d2f9f13a7": "프로필을 생성하지 못했습니다.",
-            "3ccd29d771": "{{value0}} 프로필로 전환됨",
-            "569bce8eb1": "생성",
-            "bf648471c5": "만드는 중…",
-            "c5f0e4d3b2a1_other": "{{value1}} ({{value2}})에서 {{value0}}개의 쿠키를 가져왔습니다.",
-            "d6a1f5e4c3b2_other": "{{value1}}에서 {{value0}}개의 쿠키를 가져왔습니다.",
-            "zoom": "확대/축소",
-            "zoomOut": "축소",
-            "zoomIn": "확대",
-            "resetZoom": "확대/축소 재설정",
-            "appearance": "모양",
-            "appearanceMatchOrca": "Sunshine과 일치",
-            "appearanceLight": "밝게",
-            "appearanceDark": "어둡게",
-            "fitWidth": "너비에 맞춤",
-            "zoomPercent": "확대/축소 {{value0}}%"
-          },
-          "GrabConfirmationSheet": {
-            "314a0aaa5b": "AI에 첨부",
-            "7095e98362": "스크린샷 복사",
-            "26fd87f4df": "복사",
-            "87d97bdd6d": "취소",
-            "effd75e330": "주변 컨텍스트",
-            "7d1480fbf1": "HTML",
-            "9098b118ab": "페이지",
-            "accessibleNameOpenQuote": "\"",
-            "eb98a0971a": "\"",
-            "d053db279d": "role=",
-            "a759d8f866": "선택된 요소",
-            "9c6ce0632a": "선택한 요소 스크린샷",
-            "50f7114f99": "첨부하기 전에 리뷰하세요. 캡처된 페이지 컨텍스트에는 눈에 보이는 사이트 콘텐츠가 포함될 수 있습니다.",
-            "f3575229df": "가져오기",
-            "405bb315da": "제목 없음"
-          },
-          "browser": {
-            "address": {
-              "bar": {
-                "suggestions": {
-                  "87fcdd0da9": "{{value0}} 검색"
-                },
-                "placeholder": "검색어 또는 URL 입력"
-              }
-            }
-          },
-          "download": {
-            "savedToRemote": "{{value2}}의 {{value1}}에 저장되었습니다."
-          },
-          "annotate": {
-            "use": {
-              "browser": {
-                "page": {
-                  "grab": {
-                    "annotations": {
-                      "0c7b9b2b7a": "복사됨",
-                      "c937229f19": "스크린샷됨",
-                      "1f5cb19034": "주석이 추가됨",
-                      "limitReached": "주석은 최대 {{limit}}개까지 추가할 수 있습니다. 더 추가하려면 일부를 보내거나 삭제하거나 지우세요."
-                    }
-                  }
-                }
-              }
-            },
-            "browser": {
-              "page": {
-                "annotation": {
-                  "tray": {
-                    "09a7c1df70": "주석 수정 {{value0}}",
-                    "c16f932cb3": "저장",
-                    "024467ceac": "취소",
-                    "449d2c2629": "주석 의도",
-                    "includePageDetails": "페이지 세부 정보 포함",
-                    "copyFeedback": "피드백 복사",
-                    "copyFeedbackWithPageDetails": "페이지 세부 정보와 함께 피드백 복사"
-                  }
-                }
-              }
-            }
-          },
-          "navigate": {
-            "use": {
-              "browser": {
-                "page": {
-                  "navigation": {
-                    "downloads": {
-                      "8683b84b9e": "브라우저 페이지가 파일 드롭을 받을 준비가 되어 있지 않습니다.",
-                      "22272f2784": "도구 모음이 아닌 브라우저 페이지 위에 파일을 놓습니다."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "BrowserExtensionSidePanelDock": {
-            "close": "사이드 패널 닫기",
-            "resize": "사이드 패널 크기 조절"
-          },
-          "remoteCommandFailed": "원격 브라우저 명령에 실패했습니다."
-        },
-        "webauthn": {
-          "account": {
-            "fallback": "패스키",
-            "title": "패스키를 선택하세요",
-            "description": "이 보안 키에 사용할 계정을 선택하세요.",
-            "site": "사이트",
-            "cancel": "취소"
+            "copyImage": "이미지 복사"
           }
         }
       },
@@ -21236,44 +20902,6 @@
         "back": "뒤로",
         "partialCoverageMarker": "· 부분적"
       },
-      "browser-pane": {
-        "markup": {
-          "cancel": "취소",
-          "clear": "모두 지우기",
-          "copiedToast": "마크업을 복사했습니다 — 에이전트에 붙여넣으세요 ({{value0}})",
-          "copy": "마크업 복사",
-          "drawButton": "스크린샷에 그리기",
-          "drawHint": "페이지에 그린 다음 마크업을 복사해 에이전트에 붙여넣으세요.",
-          "drawHintBadge": "새 기능",
-          "drawHintDismiss": "확인",
-          "drawHintTry": "사용해 보기",
-          "errorAttach": "마크업 스크린샷을 첨부하지 못했습니다.",
-          "errorCapture": "그릴 페이지를 캡처하지 못했습니다.",
-          "errorUnavailable": "이 페이지에서는 스크린샷 마크업을 사용할 수 없습니다.",
-          "fontSize": "글자 크기",
-          "hint": "페이지에 그린 다음 마크업을 복사해 에이전트에 붙여넣으세요.",
-          "redo": "다시 실행",
-          "style": "색상 및 두께",
-          "textInput": "주석 텍스트",
-          "tool": {
-            "arrow": "화살표",
-            "ellipse": "타원",
-            "eraser": "지우개",
-            "highlight": "형광펜",
-            "pen": "펜",
-            "rect": "사각형",
-            "text": "텍스트"
-          },
-          "undo": "실행 취소",
-          "widthOption": "{{value0}} px"
-        },
-        "grab": {
-          "errorNotReady": "이 페이지에서는 아직 요소를 선택할 수 없습니다.",
-          "errorNotAuthorized": "브라우저 접근이 거부되었습니다.",
-          "errorAlreadyActive": "요소 선택이 이미 활성화되어 있습니다.",
-          "errorInjectionFailed": "이 페이지에서 요소 선택을 시작할 수 없습니다."
-        }
-      },
       "pluginCatalog": {
         "PluginCatalogLayout": {
           "title": "플러그인",
@@ -21490,14 +21118,6 @@
         "aa57fa4f80": "명령이 복사되었습니다. Sunshine을 종료하고 시스템 터미널에서 실행하여 {{value0}}을 설치한 다음 Sunshine을 다시 엽니다.",
         "b7e7c5bc95": "Sunshine은 이 명령을 빌드하는 순간 릴리스 메타데이터와 비교하여 다운로드한 파일을 확인합니다. 시스템 패키지 자체는 서명 확인을 거치지 않으며 Sunshine은 해당 시점 이후의 파일을 보증할 수 없습니다."
       },
-      "BrowserPane": {
-        "streamConnectionLost": "원격 서버와의 연결이 끊어졌습니다.",
-        "streamConnectionUnreachable": "원격 서버에 연결할 수 없습니다.",
-        "streamRestartFailed": "원격 브라우저 스트림을 다시 시작하지 못했습니다.",
-        "streamCapabilityUnsupported": "선택한 런타임은 원격 브라우저 스트리밍을 지원하지 않습니다.",
-        "streamBrowserConnectionLost": "원격 브라우저와의 연결이 끊어졌습니다.",
-        "streamBrowserUnavailable": "원격 브라우저를 사용할 수 없습니다. 서버에서 설정을 확인하세요."
-      },
       "native": {
         "chat": {
           "NativeChatLaunchRetry": {
@@ -21508,42 +21128,6 @@
         }
       },
       "browserPane": {
-        "workspaceDoc": {
-          "externalLinkTitle": "{{host}}에 대한 링크를 여시겠습니까?",
-          "externalLinkConfirm": "링크 열기",
-          "externalLinkCancel": "취소"
-        },
-        "externalApp": {
-          "confirmLink": "링크 열기",
-          "cancel": "취소",
-          "anonymousDescription": "브라우저의 페이지에서 다른 애플리케이션을 열려고 합니다.",
-          "description": "{{origin}}이(가) 다른 애플리케이션을 열려고 합니다.",
-          "launchFailed": "이 {{scheme}} 링크를 열 앱을 실행할 수 없습니다. 앱이 설치되어 있지 않을 수 있습니다.",
-          "localFileDescription": "로컬 파일이 다른 애플리케이션을 열려고 합니다.",
-          "tabSiteDescription": "{{site}}의 페이지가 다른 애플리케이션을 열려고 합니다.",
-          "alwaysAllowLocalFiles": "로컬 파일이 {{scheme}} 링크를 열도록 항상 허용",
-          "alwaysAllow": "{{site}}이(가) {{scheme}} 링크를 열도록 항상 허용",
-          "title": "{{app}} 앱을 열까요?",
-          "schemeTitle": "이 {{scheme}} 링크를 여시겠습니까?",
-          "confirm": "{{app}} 열기"
-        },
-        "httpAuth": {
-          "title": "로그인",
-          "username": "사용자 이름",
-          "confirm": "로그인",
-          "cancel": "취소",
-          "insecure": "이 사이트와의 연결은 비공개로 보호되지 않습니다.",
-          "description": "{{origin}}이(가) 사용자 이름과 비밀번호를 요청하고 있습니다.",
-          "password": "비밀번호",
-          "retry": "사용자 이름 또는 비밀번호가 올바르지 않습니다."
-        },
-        "javaScriptDialog": {
-          "title": "{{origin}} 내용:",
-          "anonymousTitle": "이 페이지 내용:",
-          "confirm": "확인",
-          "cancel": "취소",
-          "answer": "답변"
-        },
         "sitePermission": {
           "label": {
             "camera": "카메라",
@@ -22685,8 +22269,6 @@
         "runList": "{{value0}} 및 {{value1}}",
         "runLiveBrowserOne": "브라우저 사용 중",
         "runLivePlanOne": "계획 업데이트 중",
-        "showBrowserPage": "보기",
-        "showBrowserPageLabel": "{{value0}} 보기",
         "runListSeparator": ", ",
         "callCount_other": "도구 호출 {{count}}회",
         "runRead_other": "파일 {{count}}개 읽음",
@@ -26273,178 +25855,46 @@
       "blockedDescription": "확장 프로그램이 이 페이지를 차단했습니다. 열려면 확장 프로그램에서 이 사이트를 허용한 다음 다시 시도하세요."
     },
     "guestRecovery": {
-      "title": "브라우저 페이지가 중지되었습니다.",
-      "failed": "브라우저 페이지가 예기치 않게 중지되었습니다. 복원을 다시 시도하세요.",
-      "keyringUnavailable": "키링 잠금을 해제하고 GNOME Keyring은 --password-store=gnome-libsecret, KWallet은 --password-store=kwallet6 옵션으로 Sunshine을 다시 시작하세요.",
-      "keychainUnavailable": "시스템 키체인을 설정하고 잠금 해제한 다음, 로그인된 데스크톱 세션에서 Sunshine을 다시 시작하세요."
-    },
-    "claimedDownload": {
-      "saved": "{{place}}에 저장됨"
-    },
-    "serverPage": {
-      "download": {
-        "started": "{{host}}의 {{path}}(으)로 다운로드 중",
-        "saveHere": "이 컴퓨터에 저장",
-        "copying": "{{filename}}을(를) 이 컴퓨터로 다운로드 중…",
-        "copied": "{{path}}에 저장했습니다",
-        "copyFailed": "{{filename}}을(를) 이 컴퓨터에 저장하지 못했습니다.",
-        "showInFolder": "폴더에서 보기"
-      },
-      "print": {
-        "failed": "페이지를 PDF로 저장하지 못했습니다"
-      }
+      "title": "브라우저 페이지가 중지되었습니다."
     },
     "clientHosted": {
       "preparationFailed": "이 데스크톱에서 원격 브라우저를 시작할 수 없습니다. 페어링된 연결을 확인하고 다시 시도하세요.",
-      "runsOnServerTitle": "이 탭은 서버에서 실행됩니다",
-      "runsOnServerBody": "계속하려면 서버에서 여세요.",
-      "details": "세부 정보",
-      "noBrowserTitle": "여기에서 이 탭을 열 수 없습니다",
-      "noBrowserBody": "이 서버에는 브라우저가 없습니다.",
-      "download": {
-        "started": "{{filename}} 다운로드 중…",
-        "completed": "{{filename}}을(를) 다운로드했습니다.",
-        "canceled": "다운로드가 취소되었습니다.",
-        "failed": "다운로드를 완료할 수 없습니다."
-      },
-      "hostPaneOfflineTitle": "해당 기기는 더 이상 연결되어 있지 않습니다.",
-      "hostPaneNamedTitle": "{{device}}에 표시 중",
-      "hostPaneTitle": "다른 기기에 표시 중",
-      "hostPaneOfflineDescription": "이 페이지는 계속 나열되므로 여기에서 닫을 수 있습니다. 기기가 다시 연결되면 다시 나타납니다.",
-      "hostPaneDescription": "이 페이지는 페이지를 연 페어링된 데스크톱에서 렌더링됩니다.",
       "hostRowClose": "호스팅된 페이지 닫기",
       "hostRowCloseFailed": "이 페이지를 닫을 수 없습니다. 이를 호스팅하는 기기가 사용 중일 수 있습니다. 다시 시도하세요.",
       "hostRowOfflineNamed": "오프라인 — {{device}}에서 호스팅되었습니다.",
       "hostRowOffline": "오프라인 — 이를 호스팅하는 기기가 종료되었습니다.",
       "hostRowNamed": "{{device}}에서 호스팅됨",
-      "hostRow": "다른 기기에서 호스팅됨",
-      "teammatePaneTitle": "{{name}}의 컴퓨터에서 열림",
-      "teammatePaneDescription": "{{name}}의 브라우저 탭은 해당 사용자의 컴퓨터에 표시됩니다."
+      "hostRow": "다른 기기에서 호스팅됨"
     },
     "navigation": {
-      "back": "뒤로",
-      "forward": "앞으로",
-      "reload": "새로고침"
-    },
-    "reopenOnServer": {
-      "action": "서버에서 열기",
-      "pending": "여는 중…",
-      "caveat": "이 페이지의 마지막 주소로 서버에서 열립니다. 로그인 상태는 다를 수 있습니다.",
-      "failed": "원격 호스트에서 이 페이지를 열 수 없습니다. 연결을 확인하고 다시 시도해 보세요."
-    },
-    "deviceMove": {
-      "toThisComputer": "이 컴퓨터에서 열기",
-      "toHost": "{{host}}에서 열기",
-      "tooltip": "이 주소를 반대쪽의 새 탭에서 열고 이 탭을 닫습니다. 다시 로그인해야 할 수 있습니다.",
-      "failedToThisComputer": "이 컴퓨터에서 이 페이지를 열 수 없습니다."
-    },
-    "sshRoute": {
-      "preparingTitle": "SSH 호스트를 통해 연결 중",
-      "errorTitle": "SSH 브라우저 라우팅을 사용할 수 없습니다.",
-      "errorDescription": "이 워크스페이스의 페이지는 SSH 호스트를 통해 탐색하지만 라우팅을 설정할 수 없습니다.",
-      "retry": "다시 시도",
-      "tryAnyway": "그래도 시도",
-      "browseLocally": "로컬에서 탐색",
-      "forwardingBlockedTitle": "SSH 서버는 브라우저 트래픽을 차단합니다.",
-      "sshUnavailableTitle": "SSH 연결을 사용할 수 없습니다.",
-      "forwardingBlockedDescription": "이 서버는 탐색에 필요한 TCP 전달(종종 sshd 구성에서 \"AllowTcpForwarding no\")을 거부합니다. 관리자에게 전달을 허용해 달라고 요청하거나 대신 이 기기에서 탐색하세요.",
-      "sshUnavailableDescription": "이 워크스페이스의 페이지는 SSH 호스트를 통해 탐색하지만 현재는 해당 연결을 사용할 수 없습니다. 호스트를 다시 연결한 후 다시 시도하세요.",
-      "showDetails": "세부 정보 표시"
+      "back": "뒤로"
     },
     "sshEgress": {
-      "routedTooltip": "{{value0}}을(를) 통해 탐색 중",
-      "localTooltip": "{{value0}}이(가) 아닌 이 기기에서 탐색 중입니다.",
-      "routedDetail": "트래픽과 DNS가 {{value0}}을(를) 통해 라우팅됩니다.",
-      "localDetail": "이 시스템과 해당 네트워크에서 페이지가 로드됩니다.",
-      "localSshTitle": "이 기기에서 탐색 중",
-      "localSshDetail": "{{value0}}이(가) 아닌 이 기기의 네트워크를 사용합니다.",
-      "localSshAgentControlPaused": "에이전트 브라우저 제어가 일시 중지되었습니다.",
-      "useHost": "{{value0}} 사용",
       "settingsLink": "라우팅 설정"
-    },
-    "remoteEgress": {
-      "clientHostedTooltip": "{{value0}}을(를) 통해 탐색 중",
-      "streamedTooltip": "{{value0}}에서 탐색 중",
-      "clientHostedDetail": "페이지가 이 기기에서 렌더링됩니다. 네트워크 트래픽과 DNS는 원격 호스트를 통과합니다.",
-      "streamedDetail": "페이지는 원격 호스트에서 실행되고 이 기기로 스트리밍됩니다.",
-      "teammateTooltip": "{{value0}}을(를) 통해 localhost 탐색 중",
-      "teammateDetail": "페이지가 이 기기에서 렌더링됩니다. localhost 페이지는 공유 호스트를 거치고, 다른 사이트는 내 네트워크에서 로드됩니다."
-    },
-    "remote": {
-      "findUnavailable": "이 페이지가 원격 호스트에서 스트리밍되는 동안에는 페이지에서 찾기를 사용할 수 없습니다.",
-      "selectionTooLargeToCopy": "선택 영역이 너무 커서 원격 호스트에서 스트리밍되는 페이지에서 복사할 수 없습니다."
     },
     "request": {
       "pairedServerWorkspace": "이 워크스페이스는 페어링된 서버에서 실행됩니다. 해당 서버의 브라우저 탭을 사용하세요.",
       "floatingWorkspaceDisabled": "이 데스크톱에서는 플로팅 워크스페이스가 비활성화되어 있습니다."
     },
     "newTab": {
-      "emptyHint": "위에서 검색하거나 주소를 입력하세요. 방문한 사이트, 이 워크스페이스에서 실행 중인 개발 서버, 해당 PR 및 이슈가 여기에 표시됩니다.",
-      "openServerFailed": "{{address}}을(를) 열 수 없습니다",
-      "removedFromHistory": "기록에서 “{{title}}”을(를) 제거했습니다",
-      "removeSuggestion": "기록에서 제거",
       "state": {
         "closed": "닫힘",
         "draft": "초안",
         "merged": "병합됨",
         "open": "열림"
       },
-      "suggested": "추천",
-      "thisWorkspace": "이 워크스페이스",
-      "undo": "실행 취소",
       "checks": {
         "failing": "체크 실패",
         "passing": "체크 통과",
         "pending": "체크 대기 중",
         "canceled": "체크 취소됨"
-      },
-      "runningElsewhere": "다른 워크스페이스에서 {{count}}개 실행 중"
-    },
-    "managedProfile": {
-      "createFailed": "이 워크스페이스의 브라우저 프로필을 만들 수 없습니다. 이 탭을 닫고 새 탭을 열어 다시 시도해 보세요."
-    },
-    "history": {
-      "clear": "기록 지우기",
-      "clearAllTime": "전체 기간",
-      "clearLastHour": "지난 1시간",
-      "clearRange": "삭제할 기간",
-      "clearToday": "오늘",
-      "cleared": "인터넷 사용 기록을 삭제했습니다",
-      "close": "닫기",
-      "description": "인터넷 사용 기록을 검색하고 관리합니다",
-      "empty": "방문한 페이지가 여기에 표시됩니다",
-      "enterKey": "Enter",
-      "escKey": "Esc",
-      "menuItem": "기록",
-      "noMatches": "검색어와 일치하는 페이지가 없습니다",
-      "open": "열기",
-      "remove": "기록에서 삭제",
-      "removeShort": "제거",
-      "search": "기록 검색",
-      "title": "기록",
-      "today": "오늘",
-      "yesterday": "어제",
-      "showMore": "더 보기 ({{count}}개 남음)"
+      }
     },
     "extensions": {
-      "menu": "확장 프로그램",
-      "open": "열기",
       "pin": "도구 모음에 고정",
       "unpin": "도구 모음에서 고정 해제",
       "remove": "제거…",
-      "empty": "이 프로필에 켜진 확장 프로그램이 없습니다",
-      "visitWebStore": "Chrome 웹 스토어 방문",
-      "manage": "확장 프로그램 관리",
       "openWebStoreFailed": "Chrome 웹 스토어를 열 수 없습니다."
-    },
-    "viewport": {
-      "mobile-s": "소형 모바일 — 320 × 568",
-      "mobile-m": "중형 모바일 — 375 × 667",
-      "mobile-l": "대형 모바일 — 425 × 812",
-      "tablet": "태블릿 — 768 × 1024",
-      "laptop": "노트북 — 1024 × 768",
-      "laptop-l": "대형 노트북 — 1440 × 900",
-      "desktop": "데스크톱 — 1920 × 1080"
     },
     "cookieImport": {
       "errors": {
@@ -26480,123 +25930,10 @@
         "noRefreshSource": "이 프로필에 새로고침할 브라우저 가져오기가 없습니다.",
         "blockedByTeamPolicy": "팀에서 쿠키 가져오기를 꺼 두었습니다."
       },
-      "notice": {
-        "failed": "쿠키를 가져오지 못했습니다: {{reason}}",
-        "importedCount_other": "쿠키 {{countLabel}}개를 가져왔습니다",
-        "reload": "새로고침",
-        "importedCount_one": "쿠키 {{countLabel}}개 가져옴"
-      },
       "sshPage": {
         "stored": "{{host}}용으로 저장했습니다.",
         "googleCookiesSkipped": "Google 쿠키는 가져오지 않았습니다. {{host}}을(를) 통해 탐색하는 페이지를 열고 Google에 로그인하세요."
-      },
-      "agentPrompt": {
-        "titleSingle": "에이전트가 {{site}} 로그인을 요청합니다",
-        "titleMany": "에이전트가 사이트 {{count}}개의 로그인을 요청합니다",
-        "importSingle": "{{source}}에서 {{site}} 쿠키를 이 프로필로 가져옵니다. 다른 사이트는 변경되지 않습니다.",
-        "importMany": "{{source}}에서 {{sites}} 쿠키를 이 프로필로 가져옵니다. 다른 사이트는 변경되지 않습니다.",
-        "refreshSingle": "{{source}}에서 이 프로필의 {{site}} 쿠키를 새로고침합니다. 다른 사이트는 변경되지 않습니다.",
-        "refreshMany": "{{source}}에서 이 프로필의 {{sites}} 쿠키를 새로고침합니다. 다른 사이트는 변경되지 않습니다.",
-        "deny": "허용 안 함"
       }
-    },
-    "passwords": {
-      "savePrompt": {
-        "open": "비밀번호 저장 안내",
-        "updateTitle": "비밀번호를 업데이트할까요?",
-        "saveTitle": "비밀번호를 저장할까요?",
-        "username": "사용자 이름",
-        "password": "비밀번호",
-        "never": "이 사이트에서는 저장 안 함",
-        "notNow": "나중에",
-        "update": "업데이트",
-        "save": "저장",
-        "saveChip": "비밀번호 저장",
-        "updateChip": "비밀번호 업데이트"
-      },
-      "fill": {
-        "noUsername": "(사용자 이름 없음)",
-        "title": "저장된 로그인 정보",
-        "otherLogins": "이 사이트의 다른 로그인 정보"
-      },
-      "import": {
-        "copyFailed": "{{browser}}에 저장된 비밀번호를 복사할 수 없습니다. 먼저 {{browser}}을(를) 닫고 다시 시도하세요.",
-        "invalidProfile": "유효하지 않은 {{browser}} 프로필입니다.",
-        "notFound": "{{browser}}에서 저장된 비밀번호를 찾을 수 없습니다.",
-        "readFailed": "{{browser}}에 저장된 비밀번호를 읽을 수 없습니다.",
-        "unsupportedBrowser": "이 플랫폼에서는 해당 브라우저가 지원되지 않습니다."
-      },
-      "vault": {
-        "deleteFailed": "저장된 비밀번호를 삭제할 수 없습니다: {{detail}}",
-        "deleted": "이 비밀번호 보관함이 삭제되었습니다.",
-        "encryptionUnavailable": "OS 기반 암호화를 사용할 수 없습니다.",
-        "saveFailed": "비밀번호를 저장할 수 없습니다: {{detail}}",
-        "storageNotReady": "보안 저장소가 아직 준비되지 않았습니다.",
-        "unreadable": "저장된 비밀번호가 있지만 읽을 수 없습니다.",
-        "unsealable": "저장된 비밀번호가 있지만 이 기기에서 복호화할 수 없습니다."
-      }
-    },
-    "toolbar": {
-      "annotate": "주석",
-      "grab": "가져오기",
-      "draw": "그리기",
-      "copyAllNotes": "모든 메모 복사",
-      "clearNotes": "메모 지우기",
-      "resetZoom": "확대/축소 재설정",
-      "resetViewport": "뷰포트 크기 초기화",
-      "stopFitWidth": "너비 맞춤 해제",
-      "findOnPage": "페이지에서 찾기",
-      "profile": "프로필",
-      "annotateModeWithShortcut": "주석, 가져오기 또는 그리기 ({{value0}})",
-      "annotateMode": "주석, 가져오기 또는 그리기"
-    },
-    "loadStall": {
-      "waitingForHost": "{{host}} 응답을 기다리는 중…"
-    },
-    "annotatePalette": {
-      "annotateTooltip": "주석: 요소에 코멘트 달기 (A)",
-      "grabTooltip": "가져오기: 요소의 컨텍스트 복사 (G)",
-      "drawTooltip": "그리기: 스크린샷에 표시하기 (D)",
-      "positionLeft": "왼쪽",
-      "positionRight": "오른쪽",
-      "positionTop": "위쪽",
-      "positionMiddle": "중간",
-      "positionBottom": "아래쪽",
-      "label": "주석 도구",
-      "tools": "도구",
-      "copy": "복사",
-      "copyTitle": "선택한 요소 복사",
-      "copied": "복사됨",
-      "screenshot": "스크린샷",
-      "screenshotTitle": "선택한 요소의 스크린샷 복사",
-      "done": "완료",
-      "doneTitle": "완료 (Esc)",
-      "move": "도구 모음 이동",
-      "positionValueBothAxes": "{{side}} {{percent}}%, {{vertical}} {{verticalPercent}}%",
-      "annotateTooltipNoKey": "주석: 요소에 코멘트 달기",
-      "grabTooltipNoKey": "가져오기: 요소의 컨텍스트 복사",
-      "drawTooltipNoKey": "그리기: 스크린샷에 표시하기",
-      "moveAnywhereTooltip": "드래그하거나 화살표 키로 이동 · 두 번 클릭해 초기화 · {{key}} 키를 누른 채 가려진 부분 보기",
-      "copyMarkup": "마크업 복사",
-      "pickFirst": "먼저 요소를 선택하세요",
-      "moreDrawTools": "그리기 도구 더 보기",
-      "showNotes": "메모 표시",
-      "noteCountOne": "메모 1개",
-      "noteCount": "메모 {{count}}개",
-      "drawingDiscarded": "그림을 버렸습니다",
-      "undo": "실행 취소",
-      "collapseNotes": "메모 축소",
-      "expandNotes": "메모 확장",
-      "clearNotes": "메모 지우기",
-      "waitingForPage": "페이지를 기다리는 중…",
-      "pageDidNotLoad": "페이지를 로드하지 못했습니다",
-      "discardDrawing": "그림 버리기",
-      "discardDrawingTitle": "그림 버리기 (Esc)",
-      "positionCenter": "가운데",
-      "annotateHint": "요소 클릭 · Shift+클릭으로 여러 개 선택 · ↑↓ DOM 탐색",
-      "annotateHintNoNav": "요소 클릭 · Shift+클릭으로 여러 개 선택",
-      "grabHint": "클릭 또는 마우스 올리기 · Shift+클릭으로 여러 개 선택 · ↑↓ 탐색 · C 복사 · S 스크린샷",
-      "grabHintNoNav": "클릭 또는 마우스 올리기 · Shift+클릭으로 여러 개 선택 · C 복사 · S 스크린샷"
     },
     "profileCookieClear": {
       "label": "쿠키",
@@ -26618,18 +25955,7 @@
       "sshHostOption": "{{host}}(SSH)"
     },
     "grabToast": {
-      "noScreenshot": "사용할 수 있는 스크린샷이 없습니다",
-      "hoverReadFailed": "마우스를 올린 요소를 읽을 수 없습니다",
-      "noHover": "마우스를 올린 요소 없음",
-      "copyFailed": "복사하지 못함",
-      "copiedElements_one": "복사됨",
-      "copiedElements_other": "요소 {{count}}개 복사됨",
-      "cutElements_one": "잘라냄",
-      "cutElements_other": "요소 {{count}}개 잘라냄",
-      "selectedElements_one": "요소 1개 선택됨",
-      "selectedElements_other": "요소 {{count}}개 선택됨",
-      "removedElement": "선택에서 제거됨",
-      "selectionLimit": "한 번에 최대 {{max}}개 요소까지 선택할 수 있습니다"
+      "copyFailed": "복사하지 못함"
     },
     "notices": {
       "permission": {
@@ -26664,163 +25990,16 @@
       }
     },
     "import": {
-      "unavailableInWeb": "웹 클라이언트에서는 브라우저 데이터를 가져올 수 없습니다.",
-      "menuItem": "브라우저 데이터 가져오기…",
-      "fileImported_other": "파일에서 쿠키 {{count}}개를 가져왔습니다.",
-      "category": {
-        "passwords": "저장된 비밀번호",
-        "cookies": "쿠키",
-        "history": "인터넷 사용 기록",
-        "extensions": "확장 프로그램"
-      },
-      "completeTitle": "가져오기 완료",
-      "retry": "다시 시도",
-      "done": "완료",
-      "title": "브라우저에서 가져오기",
-      "subtitle": "내장 브라우저로 가져올 데이터를 선택하세요",
-      "fromLabel": "가져오기 원본",
-      "noBrowsers": "이 기기에서 지원되는 브라우저를 찾지 못했습니다.",
-      "detectingBrowsers": "설치된 브라우저 검색 중…",
-      "chromiumOnly": "Chromium 기반 브라우저만 지원",
-      "fromFile": "쿠키 파일…",
-      "cancel": "취소",
-      "importing": "가져오는 중…",
-      "submit": "가져오기",
-      "result": {
-        "passwordsCount_one": "비밀번호 {{count}}개 추가됨",
-        "passwordsCount_other": "비밀번호 {{count}}개 추가됨",
-        "cookiesCount_one": "쿠키 {{count}}개 가져옴",
-        "cookiesCount_other": "쿠키 {{count}}개 가져옴",
-        "historyCount_one": "페이지 {{count}}개 가져옴",
-        "historyCount_other": "페이지 {{count}}개 가져옴",
-        "extensionsCount": "{{count}}개 설치됨",
-        "extensionsAlready": "{{count}}개는 이미 설치됨"
-      },
-      "cookieWarning": {
-        "undecryptable": "쿠키 {{count}}개를 복호화할 수 없었습니다. 브라우저를 닫거나 쿠키 파일을 가져와 보세요.",
-        "undecryptable_other": "쿠키 {{count}}개를 복호화할 수 없었습니다. 브라우저를 닫거나 쿠키 파일을 가져와 보세요.",
-        "partitionSkipped": "쿠키 {{count}}개의 사이트 파티션을 읽을 수 없었습니다.",
-        "partitionSkipped_other": "쿠키 {{count}}개의 사이트 파티션을 읽을 수 없었습니다.",
-        "writeRejected": "쿠키 {{count}}개를 세션에 저장할 수 없었습니다.",
-        "writeRejected_other": "쿠키 {{count}}개를 세션에 저장할 수 없었습니다."
-      },
-      "actionShort": "가져오기",
-      "completeSubtitle": "{{browser}} 가져오기 요약",
-      "completeSubtitleGeneric": "아래에서 가져오기 결과를 확인하세요",
-      "localProfilesOnly": "로컬 프로필 전용",
-      "status": {
-        "success": "가져옴",
-        "warning": "가져옴 (경고 있음)",
-        "error": "실패"
-      },
-      "cookiesHost": "{{host}}(으)로 가져옴",
-      "sites": {
-        "label": "사이트",
-        "all": "모든 사이트",
-        "chosen": "선택…",
-        "search": "{{browser}}에서 사이트 검색",
-        "searchLabel": "사이트 검색",
-        "loading": "사이트를 읽는 중…",
-        "empty": "{{browser}}에 쿠키가 있는 사이트가 없습니다",
-        "noMatches": "일치하는 사이트가 없습니다",
-        "ssoHint": "Google처럼 다른 사이트를 통해 로그인하는 사이트는 그 사이트도 필요합니다.",
-        "count_other": "사이트 {{count}}개를 선택했습니다.",
-        "truncated": "사이트 {{total}}개 중 {{shown}}개를 표시합니다. 더 찾으려면 검색하세요.",
-        "cap": "사이트는 최대 {{max}}개까지 선택할 수 있습니다.",
-        "cookieCount_other": "쿠키 {{count}}개",
-        "count_one": "사이트 {{count}}개를 선택했습니다.",
-        "cookieCount_one": "쿠키 {{count}}개"
-      },
-      "canceled": "가져오기가 취소되었습니다.",
-      "closeBrowserFirst": "{{browser}}이(가) 완전히 종료되었는지 확인하세요",
-      "cookiesAppBound": "쿠키 {{count}}개가 앱 바인딩 암호화를 사용하므로 복호화할 수 없습니다.",
-      "cookiesAppBound_other": "쿠키 {{count}}개가 앱 바인딩 암호화를 사용하므로 복호화할 수 없습니다.",
-      "cookiesKeyringUnavailable": "시스템 키링을 사용할 수 없어 쿠키 {{count}}개를 복호화할 수 없습니다.",
-      "cookiesKeyringUnavailable_other": "시스템 키링을 사용할 수 없어 쿠키 {{count}}개를 복호화할 수 없습니다.",
-      "cookiesPartitionSkipped": "쿠키 {{count}}개에 읽을 수 없는 사이트 파티션이 있어 건너뛰었습니다.",
-      "cookiesPartitionSkipped_other": "쿠키 {{count}}개에 읽을 수 없는 사이트 파티션이 있어 건너뛰었습니다.",
-      "cookiesUndecryptable": "쿠키 {{count}}개를 복호화할 수 없습니다. 브라우저가 완전히 종료되었는지 확인하세요.",
-      "cookiesUndecryptable_other": "쿠키 {{count}}개를 복호화할 수 없습니다. 브라우저가 완전히 종료되었는지 확인하세요.",
-      "extensions": {
-        "cantImportFromBrowser": "{{browser}}에서 확장 프로그램을 가져올 수 없습니다.",
-        "couldNotReadList": "{{browser}}의 확장 프로그램 목록을 읽을 수 없습니다.",
-        "importCanceled": "가져오기가 취소되었습니다",
-        "importFailed": "{{browser}}에서 확장 프로그램을 가져오지 못했습니다.",
-        "installCanceled": "설치가 취소되었습니다",
-        "manifestV2Unsupported": "Manifest V2 확장 프로그램은 더 이상 지원되지 않습니다",
-        "onlyChromeWebStore": "Chrome Web Store 확장 프로그램만 가져올 수 있습니다",
-        "turnedOff": "설정에서 브라우저 확장 프로그램이 꺼져 있습니다."
-      },
-      "historyNotFound": "{{browser}}에서 방문 기록을 찾을 수 없습니다.",
-      "historyPermissionDenied": "macOS가 {{browser}} 방문 기록 접근을 거부했습니다. 시스템 설정에서 Sunshine에 전체 디스크 접근 권한을 부여하세요.",
-      "historyReadFailed": "{{browser}} 방문 기록을 읽을 수 없습니다.",
-      "historyUnsupported": "{{browser}}의 방문 기록 가져오기는 지원되지 않습니다.",
-      "passwordsFailed": "비밀번호를 가져오지 못했습니다.",
-      "passwordsFailedShort": "비밀번호를 가져오지 못했습니다",
-      "passwordsUndecryptableCsvHint": "저장된 비밀번호 {{count}}개를 복호화할 수 없습니다. {{browser}}에서 CSV로 내보낸 뒤 가져오세요.",
-      "passwordsUndecryptableCsvHint_other": "저장된 비밀번호 {{count}}개를 복호화할 수 없습니다. {{browser}}에서 CSV로 내보낸 뒤 가져오세요.",
-      "passwordsUnsupportedBrowser": "{{browser}}에서 비밀번호를 직접 가져올 수 없습니다."
-    },
-    "passkey": {
-      "notice": {
-        "titleWithHost": "{{host}}에서 패스키를 기다리는 중입니다",
-        "title": "이 페이지에서 패스키를 기다리는 중입니다",
-        "macosDetail": "Sunshine 브라우저에서는 Touch ID와 iCloud 키체인을 사용할 수 없습니다.",
-        "systemDetail": "Sunshine 브라우저에서는 시스템 패스키를 사용할 수 없습니다.",
-        "cancel": "패스키 취소",
-        "openInBrowser": "브라우저에서 열기"
-      }
-    },
-    "annotateNav": {
-      "parent": "상위 요소 선택",
-      "child": "하위 요소 선택"
-    },
-    "annotateSelection": {
-      "label": "선택한 요소",
-      "remove": "요소 {{index}} 제거",
-      "addMore": "다른 요소 추가",
-      "annotateCount": "주석 달기 ({{count}})",
-      "copy": "선택한 요소 복사",
-      "copyTooltip": "선택한 요소 복사 ({{mod}}C)",
-      "cut": "선택한 요소 잘라내기",
-      "cutTooltip": "선택한 요소 잘라내기 ({{mod}}X)",
-      "clear": "선택 해제",
-      "multiPlaceholder": "이 {{count}}개 요소 전체에서 에이전트가 변경할 내용을 설명하세요..."
-    },
-    "annotateTray": {
-      "elementCount": "요소 {{count}}개"
+      "unavailableInWeb": "웹 클라이언트에서는 브라우저 데이터를 가져올 수 없습니다."
     },
     "signInImport": {
-      "bannerLabel": "브라우저 로그인 가져오기",
-      "title": "{{browser}}에서 {{site}} 로그인을 가져올까요?",
-      "dontAsk": "묻지 않기",
-      "never": "이 사이트는 묻지 않기",
-      "importing": "가져오는 중…",
-      "retry": "다시 시도",
-      "importAction": "가져오기",
-      "importFailed": "{{browser}}에서 로그인 정보를 가져오지 못했습니다.",
-      "showDetails": "세부 정보 표시",
-      "hideDetails": "세부 정보 숨기기",
-      "notNow": "나중에",
-      "imported_other": "{{browser}}에서 {{site}} 쿠키 {{count}}개를 가져왔습니다",
-      "importedCount_other": "{{browser}}에서 {{site}} 쿠키 {{countLabel}}개를 가져왔습니다",
       "settingLabel": "로그인 페이지에서 로그인 가져오기 제안",
-      "settingDescription": "로그인 페이지에서 다른 로컬 브라우저의 해당 사이트 최신 쿠키를 가져오도록 제안합니다.",
-      "imported_one": "{{browser}}에서 {{site}} 쿠키 {{count}}개를 가져왔습니다",
-      "importedCount_one": "{{browser}}에서 {{site}} 쿠키 {{countLabel}}개를 가져왔습니다"
+      "settingDescription": "로그인 페이지에서 다른 로컬 브라우저의 해당 사이트 최신 쿠키를 가져오도록 제안합니다."
     },
     "cookieRefresh": {
       "errors": {
         "serverCantRefresh": "가져온 쿠키를 새로고침하려면 이 서버의 Sunshine을 업데이트하세요."
       },
-      "actionShort": "새로고침",
-      "menuItem": "{{source}}에서 새로고침",
-      "rowAllSites": "모든 사이트",
-      "rowSiteCount_other": "사이트 {{count}}개",
-      "justNow": "방금 전",
-      "rowRefreshed": "{{time}} 새로고침",
-      "rowImported": "{{time}} 가져옴",
-      "rowSummary": "{{source}} · {{scope}} · {{when}}",
       "toast": {
         "refreshed_other": "{{source}}에서 사이트 {{count}}개를 새로고침했습니다",
         "keptChanged_other": "Sunshine에서 변경된 사이트 {{count}}개를 유지했습니다: {{sites}}",
@@ -26832,14 +26011,10 @@
         "chooseSource": "소스 선택…",
         "refreshed_one": "{{source}}에서 사이트 {{count}}개를 새로고침했습니다",
         "keptChanged_one": "Sunshine에서 변경된 사이트 {{count}}개를 유지했습니다: {{sites}}"
-      },
-      "rowSiteCount_one": "사이트 {{count}}개"
+      }
     },
     "docPreview": {
       "permissionRequired": "미리보기에서 이 파일을 읽으려면 권한이 필요합니다."
-    },
-    "popup": {
-      "unknownOrigin": "알 수 없음"
     }
   },
   "runtimeRpc": {
@@ -29335,8 +28510,6 @@
       "browserSummary": "백그라운드 Sunshine 서버의 브라우저가 아직 이 앱을 사용하고 있습니다.",
       "browserGuidance": "아래 프로세스를 종료한 후 다시 시도하세요. 서버는 브라우저 없이 계속 실행됩니다. 다른 컴퓨터가 이 Mac을 SSH 호스트로 사용하는 경우 해당 컴퓨터의 Sunshine을 업데이트하면 업데이트 시 브라우저가 자동으로 일시 중지됩니다."
     },
-    "wslMoveInstallHeld": "프로젝트를 WSL 호스트로 옮기는 중입니다. 이동이 끝난 후 업데이트를 설치하세요.",
-    "wslMoveUndoInstallHeld": "프로젝트를 WSL 호스트에서 다시 가져오는 중입니다. 완료된 후 업데이트를 설치하세요.",
     "failure": {
       "automaticInstallTerminalBusy": "다시 시작하면 일부 터미널이 종료됩니다. Sunshine은 이후 업데이트를 확인할 때 다시 시도합니다.",
       "macStagingTimeout": "macOS에서 아직 업데이트를 준비하고 있습니다. 이 상태가 계속되면 Sunshine을 종료한 뒤 다시 여세요.",
@@ -29595,7 +28768,6 @@
   },
   "browserTab": {
     "agentDriving": "에이전트가 이 페이지를 사용 중입니다",
-    "controlledByHost": "{{host}}에서 제어 중",
     "pendingPrompt": "페이지가 응답을 기다리고 있습니다"
   },
   "quitAndStopAllSessions": {
@@ -30116,11 +29288,8 @@
       }
     },
     "dialog": {
-      "importCookies": "쿠키 가져오기",
       "spaceTitle": "Sunshine 저장 공간 (베타)",
       "dashboardTitle": "Sunshine 에이전트 대시보드",
-      "cookieFiles": "쿠키 파일",
-      "allFiles": "모든 파일",
       "importPetBundle": ".codex-pet 번들 선택",
       "pickPet": "애완동물 선택",
       "petImage": "애완동물 이미지",
@@ -31145,15 +30314,6 @@
   "wslDistroHold": {
     "terminalStopped": "WSL 배포판 {{distro}}이(가) 중지되어 Sunshine이 이 터미널을 시작하지 않았습니다. 배포판을 시작한 후 다시 시도하세요.",
     "terminalUnverifiable": "WSL 배포판 {{distro}}이(가) 실행 중인지 확인할 수 없어 Sunshine이 이 터미널을 시작하지 않았습니다. 배포판을 시작한 후 다시 시도하세요."
-  },
-  "remoteHostBrowserControl": {
-    "title": "{{host}}에서 브라우저 탭을 제어하고 있습니다",
-    "description": "이 SSH 호스트의 에이전트는 해당 워크스페이스의 Sunshine 브라우저 탭을 열고 사용할 수 있습니다. 제어 중인 탭에는 호스트 이름이 표시됩니다. 설정 > SSH에서 변경할 수 있습니다.",
-    "stop": "중지",
-    "disallow": "허용 안 함",
-    "stopped": "Sunshine을 다시 시작할 때까지 {{host}}에서 브라우저 탭을 제어하지 않습니다.",
-    "disallowed": "{{host}}에서 더 이상 브라우저 탭을 제어할 수 없습니다. 설정 > SSH에서 다시 켤 수 있습니다.",
-    "failed": "{{host}}을(를) 중지하지 못했습니다. 설정 > SSH에서 브라우저 제어를 끄세요."
   },
   "macosUpdateRequirement": {
     "title": "Sunshine 업데이트에 이제 macOS {{macos}}이(가) 필요합니다",
@@ -34628,37 +33788,7 @@
         "addAccount": "다른 계정 추가",
         "caption": "{{bot}}이(가) 사용할 수 있는 계정",
         "save": "저장"
-      },
-      "setup": {
-        "unwatchableDownloads": "Sunshine이 다운로드 폴더를 감시할 수 없습니다. 파일을 직접 추가하세요.",
-        "teamFileTooLarge": "이 파일은 팀의 Google 앱 파일로 사용하기에 너무 큽니다.",
-        "stoppedWatching": "다운로드 폴더 감시를 중지했습니다."
-      },
-      "callback": {
-        "signedIn": "Google에 로그인됨",
-        "failed": "Google에 로그인하지 못했습니다",
-        "cancelled": "Google 로그인이 취소되었습니다",
-        "returnToFinish": "완료하려면 Sunshine으로 돌아가세요.",
-        "notThisSignIn": "이 주소는 방금 이 컴퓨터의 Sunshine에서 시작한 Google 로그인에서 나온 주소가 아닙니다. Sunshine에서 다시 시작하세요.",
-        "refusedAccessDenied": "Google 로그인이 취소되었거나 접근이 허용되지 않았습니다.",
-        "refusedAdminPolicy": "회사의 Google 관리자가 이 앱을 차단했습니다. 허용해 달라고 요청하세요.",
-        "refusedOrgInternal": "이 Google 앱은 소속 회사 내부로 제한되어 있습니다. 해당 회사 계정으로 로그인하세요.",
-        "pasteWholeAddress": "이 주소는 방금 이 컴퓨터의 Sunshine에서 시작한 Google 로그인에서 나온 주소가 아닙니다. Sunshine에서 다시 시작하세요. 브라우저의 전체 주소를 붙여넣으세요.",
-        "refusedOther": "Google이 로그인을 거부했습니다({{reason}}).",
-        "notForThisOrca": "이 로그인은 현재 Sunshine용이 아닙니다. Sunshine으로 돌아가서 다시 시도하세요."
       }
-    },
-    "notices": {
-      "couldNotFinish": "{{bot}}이(가) 끝내지 못했습니다",
-      "turnEnded": "\"{{automation}}\"이(가) 끝나기 전에 종료되었습니다.",
-      "folderMissing": "봇의 폴더가 없어 \"{{automation}}\"을(를) 시작하지 못했습니다.",
-      "sessionRefused": "\"{{automation}}\"을(를) 시작하지 못했습니다.",
-      "askedYou": "{{bot}}이(가) 질문했습니다",
-      "accessAsked": "{{person}}님이 {{bot}} 사용을 요청했습니다",
-      "webhookNeedsLook": "{{bot}}의 웹훅을 확인해야 합니다",
-      "webhookRefusals": "\"{{automation}}\"이(가) 최근 10분 동안 호출 {{refused}}건을 거부했습니다. 예상하지 못한 호출이라면 일시 중지하세요.",
-      "webhookHourlyCap": "\"{{automation}}\"이(가) 시간당 실행 한도 {{limit}}회에 도달해 이후 호출은 대기합니다. 멈추려면 일시 중지하세요.",
-      "notDelivered": "\"{{automation}}\"이(가) 결과를 전달하지 못했습니다."
     },
     "tools": {
       "pasteInvalid": "붙여 넣은 내용이 올바르지 않습니다.",
@@ -35114,16 +34244,6 @@
         "cantSendRepliesDetail": "“Send messages as an app” 권한을 켜고 게시하기 전에는 {{service}}에서 {{name}}의 답장을 보낼 수 없습니다.",
         "openPermissions": "{{service}} 권한 열기"
       }
-    },
-    "toolOauth": {
-      "callback": {
-        "denied": "접근이 허용되지 않았습니다. 이 탭을 닫아도 됩니다.",
-        "expired": "이 로그인은 만료되었습니다. Sunshine에서 다시 시작하세요."
-      }
-    },
-    "sharedAgents": {
-      "ownerOffline": "{{ownerName}}님의 컴퓨터가 오프라인입니다",
-      "unshared": "이 에이전트는 더 이상 공유되지 않습니다."
     },
     "windowMenu": {
       "busy": "봇이 이미 창 간에 이동 중입니다.",
@@ -36015,7 +35135,6 @@
       "returnAndTryAgain": "Sunshine으로 돌아가서 다시 시도하세요.",
       "closeTabReturnOrca": "이 탭을 닫고 Sunshine으로 돌아가셔도 됩니다.",
       "nothingToFinish": "여기서 완료할 작업이 없습니다. Sunshine으로 돌아가세요.",
-      "notForThisOrca": "이 로그인은 현재 Sunshine용이 아닙니다. Sunshine으로 돌아가서 다시 시도하세요.",
       "stoppedWaiting": "Sunshine이 이 로그인 대기를 중단했습니다. 다시 로그인하려면 Sunshine으로 돌아가세요.",
       "alreadyReturned": "이 로그인은 이미 완료되어 반환되었습니다. Sunshine으로 돌아가세요.",
       "htmlLang": "ko",
@@ -36028,11 +35147,6 @@
       "orcaFailedTryAgain": "Sunshine 로그인에 실패했습니다. Sunshine으로 돌아가서 다시 시도하세요.",
       "checkInOrca": "로그인이 완료되었는지 확인하려면 Sunshine으로 돌아가세요.",
       "finishingInOrca": "Sunshine에서 완료 중"
-    }
-  },
-  "connectors": {
-    "callback": {
-      "signedInToSource": "{{source}}에 로그인됨"
     }
   },
   "crashReporting": {

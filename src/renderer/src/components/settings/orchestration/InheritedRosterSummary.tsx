@@ -45,7 +45,7 @@ export function InheritedRosterSummary({
   }, [])
   const { leader, workers } = roster
   const leaderHarness = PERSONAL_HARNESS_CATALOG[leader.harness]
-  const leaderResponsibilities = localizeSlotResponsibilities(leader.responsibilities, t)
+  const leaderResponsibilities = localizeSlotResponsibilities(leader, t)
 
   return (
     <SettingsGroup
@@ -70,9 +70,7 @@ export function InheritedRosterSummary({
       <div data-settings-row="" className="space-y-1 py-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <Crown className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />
-          <span className="text-sm font-medium text-foreground">
-            {localizeSlotName(leader.name, t)}
-          </span>
+          <span className="text-sm font-medium text-foreground">{localizeSlotName(leader, t)}</span>
           <Badge variant="compactOutline">
             {t('settings.personalOrchestration.badges.leader', 'Leader')}
           </Badge>
@@ -106,12 +104,12 @@ export function InheritedRosterSummary({
         </div>
       ) : (
         workers.map((worker) => {
-          const workerResponsibilities = localizeSlotResponsibilities(worker.responsibilities, t)
+          const workerResponsibilities = localizeSlotResponsibilities(worker, t)
           return (
             <div key={worker.id} data-settings-row="" className="space-y-1 py-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-sm font-medium text-foreground">
-                  {localizeSlotName(worker.name, t)}
+                  {localizeSlotName(worker, t)}
                 </span>
                 <Badge variant="compactSubtle">
                   {t('settings.personalOrchestration.badges.frontlineWorker', 'Frontline Worker')}

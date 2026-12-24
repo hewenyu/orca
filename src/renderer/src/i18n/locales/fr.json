@@ -46,26 +46,18 @@
       "explanationUpdated": "Sunshine ignore les cookies Google liés à l’appareil. En cas de problème de connexion, effacez les cookies Google du profil actif, puis reconnectez-vous. Les autres sites restent connectés."
     },
     "newTab": {
-      "emptyHint": "Recherchez ou saisissez une adresse ci-dessus. Les sites que vous visitez, les serveurs de développement exécutés dans cet espace de travail, ainsi que sa PR et son ticket s’afficheront ici.",
-      "openServerFailed": "Impossible d’ouvrir {{address}}",
-      "removedFromHistory": "« {{title}} » a été supprimé de l’historique",
-      "removeSuggestion": "Supprimer de l’historique",
       "state": {
         "closed": "Fermé",
         "draft": "Brouillon",
         "merged": "Fusionné",
         "open": "Ouvert"
       },
-      "suggested": "Suggéré",
-      "thisWorkspace": "Cet espace de travail",
-      "undo": "Annuler",
       "checks": {
         "failing": "Vérifications en échec",
         "passing": "Vérifications réussies",
         "pending": "Vérifications en attente",
         "canceled": "Vérifications annulées"
-      },
-      "runningElsewhere": "{{count}} en cours d’exécution dans d’autres espaces de travail"
+      }
     },
     "loadFailure": {
       "connectionNotSecure": "La connexion n'est pas sécurisée",
@@ -105,156 +97,32 @@
       "blockedDescription": "Une extension a bloqué cette page. Pour l'ouvrir, autorisez ce site dans l'extension, puis réessayez."
     },
     "guestRecovery": {
-      "title": "Page du navigateur arrêtée",
-      "failed": "La page du navigateur s'est arrêtée de manière inattendue. Réessayez pour la restaurer.",
-      "keyringUnavailable": "Déverrouillez votre trousseau et redémarrez Sunshine avec --password-store=gnome-libsecret pour GNOME Keyring ou --password-store=kwallet6 pour KWallet.",
-      "keychainUnavailable": "Configurez et déverrouillez le trousseau du système, puis redémarrez Sunshine depuis une session de bureau ouverte."
-    },
-    "claimedDownload": {
-      "saved": "Enregistré dans {{place}}"
-    },
-    "serverPage": {
-      "download": {
-        "started": "Téléchargement vers {{path}} sur {{host}}",
-        "saveHere": "Enregistrer sur cet ordinateur",
-        "copying": "Téléchargement de {{filename}} vers cet ordinateur…",
-        "copied": "Enregistré dans {{path}}",
-        "copyFailed": "Impossible d’enregistrer {{filename}} sur cet ordinateur.",
-        "showInFolder": "Afficher dans le dossier"
-      },
-      "print": {
-        "failed": "Impossible d’enregistrer la page au format PDF"
-      }
+      "title": "Page du navigateur arrêtée"
     },
     "clientHosted": {
       "preparationFailed": "Impossible de démarrer le navigateur distant sur ce bureau. Vérifiez la connexion couplée et réessayez.",
-      "runsOnServerTitle": "Cet onglet s’exécute sur votre serveur",
-      "runsOnServerBody": "Ouvrez-le là-bas pour continuer.",
-      "details": "Détails",
-      "noBrowserTitle": "Impossible d’ouvrir cet onglet ici",
-      "noBrowserBody": "Ce serveur n’a pas de navigateur.",
-      "download": {
-        "started": "Téléchargement de {{filename}}…",
-        "completed": "Téléchargé {{filename}}",
-        "canceled": "Téléchargement annulé.",
-        "failed": "Impossible de terminer le téléchargement."
-      },
-      "hostPaneOfflineTitle": "Cet appareil n'est plus connecté",
-      "hostPaneNamedTitle": "À l'affiche le {{device}}",
-      "hostPaneTitle": "Affichage sur un autre appareil",
-      "hostPaneOfflineDescription": "Cette page reste répertoriée afin que vous puissiez la fermer à partir d'ici. Il reviendra lorsque l'appareil se reconnectera.",
-      "hostPaneDescription": "Cette page s'affiche sur le bureau associé qui l'a ouverte.",
       "hostRowClose": "Fermer la page hébergée",
       "hostRowCloseFailed": "Impossible de fermer cette page. L'appareil qui l'héberge est peut-être occupé : réessayez.",
       "hostRowOfflineNamed": "Hors ligne — a été hébergé le {{device}}",
       "hostRowOffline": "Hors ligne : l'appareil qui l'héberge s'est arrêté",
       "hostRowNamed": "Hébergé le {{device}}",
-      "hostRow": "Hébergé sur un autre appareil",
-      "teammatePaneTitle": "Ouvert sur l’ordinateur de {{name}}",
-      "teammatePaneDescription": "Les onglets du navigateur de {{name}} s’affichent sur son propre ordinateur."
+      "hostRow": "Hébergé sur un autre appareil"
     },
     "navigation": {
-      "back": "Retour",
-      "forward": "Suivant",
-      "reload": "Recharger"
-    },
-    "reopenOnServer": {
-      "action": "Ouvrir sur le serveur",
-      "pending": "Ouverture…",
-      "caveat": "S’ouvre sur le serveur à la dernière adresse de cette page. L’état de connexion peut différer.",
-      "failed": "Impossible d'ouvrir cette page sur l'hôte distant. Vérifiez la connexion et réessayez."
-    },
-    "deviceMove": {
-      "toThisComputer": "Ouvrir sur cet ordinateur",
-      "toHost": "Ouvrir sur {{host}}",
-      "tooltip": "Ouvre cette adresse dans un nouvel onglet de l'autre côté et ferme celui-ci. Vous devrez peut-être vous reconnecter.",
-      "failedToThisComputer": "Impossible d'ouvrir cette page sur cet ordinateur."
-    },
-    "sshRoute": {
-      "preparingTitle": "Connexion via l'hôte SSH",
-      "errorTitle": "Routage du navigateur SSH indisponible",
-      "errorDescription": "Les pages de cet espace de travail passent par son hôte SSH, et le routage n'a pas pu être configuré.",
-      "retry": "Réessayer",
-      "tryAnyway": "Essayez quand même",
-      "browseLocally": "Naviguer en local",
-      "forwardingBlockedTitle": "Le serveur SSH bloque le trafic du navigateur",
-      "sshUnavailableTitle": "Connexion SSH indisponible",
-      "forwardingBlockedDescription": "Ce serveur refuse le transfert TCP (souvent « AllowTcpForwarding no » dans sa configuration sshd), nécessaire à sa navigation. Demandez à son administrateur d'autoriser le transfert ou naviguez plutôt à partir de cet appareil.",
-      "sshUnavailableDescription": "Les pages de cet espace de travail parcourent son hôte SSH et cette connexion n'est pas disponible pour le moment. Reconnectez l'hôte, puis réessayez.",
-      "showDetails": "Afficher les détails"
+      "back": "Retour"
     },
     "sshEgress": {
-      "routedTooltip": "Parcourir {{value0}}",
-      "localTooltip": "Navigation depuis cet appareil, et non depuis {{value0}}",
-      "routedDetail": "Le trafic et le DNS transitent par {{value0}}.",
-      "localDetail": "Les pages se chargent depuis cette machine et son réseau.",
-      "localSshTitle": "Navigation depuis cet appareil",
-      "localSshDetail": "Utilise le réseau de cet appareil, pas {{value0}}.",
-      "localSshAgentControlPaused": "Contrôle du navigateur par les agents en pause.",
-      "useHost": "Utiliser {{value0}}",
       "settingsLink": "Paramètres de routage"
-    },
-    "remoteEgress": {
-      "clientHostedTooltip": "Parcourir {{value0}}",
-      "streamedTooltip": "Navigation sur {{value0}}",
-      "clientHostedDetail": "La page s'affiche sur cet appareil. Le trafic réseau et le DNS passent par l'hôte distant.",
-      "streamedDetail": "La page s'exécute sur l'hôte distant et est diffusée sur cet appareil.",
-      "teammateTooltip": "Localhost via {{value0}}",
-      "teammateDetail": "La page s'affiche sur cet appareil. Les pages localhost passent par l'hôte partagé ; les autres sites se chargent depuis votre réseau."
-    },
-    "remote": {
-      "findUnavailable": "Rechercher dans la page n'est pas disponible pendant la diffusion de cette page à partir de l'hôte distant.",
-      "selectionTooLargeToCopy": "La sélection est trop volumineuse pour être copiée depuis une page diffusée par l’hôte distant."
     },
     "request": {
       "pairedServerWorkspace": "Cet espace de travail s'exécute sur un serveur appairé. Utilisez les onglets de navigateur de ce serveur.",
       "floatingWorkspaceDisabled": "L’espace de travail flottant est désactivé sur cet ordinateur."
     },
-    "managedProfile": {
-      "createFailed": "Impossible de créer le profil de navigateur de cet espace de travail. Fermez cet onglet et ouvrez-en un nouveau pour réessayer."
-    },
-    "history": {
-      "clear": "Effacer l’historique",
-      "clearAllTime": "Toutes les périodes",
-      "clearLastHour": "Dernière heure",
-      "clearRange": "Effacer l’historique depuis",
-      "clearToday": "Aujourd’hui",
-      "cleared": "Historique de navigation effacé",
-      "close": "Fermer",
-      "description": "Recherchez et gérez l’historique de navigation",
-      "empty": "Les pages que vous consultez apparaîtront ici",
-      "enterKey": "Entrée",
-      "escKey": "Échap.",
-      "menuItem": "Historique",
-      "noMatches": "Aucune page ne correspond à votre recherche",
-      "open": "Ouvrir",
-      "remove": "Supprimer de l’historique",
-      "removeShort": "Supprimer",
-      "search": "Rechercher dans l’historique",
-      "title": "Historique",
-      "today": "Aujourd’hui",
-      "yesterday": "Hier",
-      "showMore": "Afficher plus ({{count}} à afficher)"
-    },
     "extensions": {
-      "menu": "Extensions",
-      "open": "Ouvrir",
       "pin": "Épingler à la barre d'outils",
       "unpin": "Désépingler de la barre d'outils",
       "remove": "Supprimer…",
-      "empty": "Aucune extension n'est activée pour ce profil",
-      "visitWebStore": "Visiter le Chrome Web Store",
-      "manage": "Gérer les extensions",
       "openWebStoreFailed": "Impossible d’ouvrir le Chrome Web Store."
-    },
-    "viewport": {
-      "mobile-s": "Mobile S — 320 × 568",
-      "mobile-m": "Mobile M — 375 × 667",
-      "mobile-l": "Mobile L — 425 × 812",
-      "tablet": "Tablette — 768 × 1024",
-      "laptop": "Ordinateur portable — 1024 × 768",
-      "laptop-l": "Grand ordinateur portable — 1440 × 900",
-      "desktop": "Ordinateur de bureau — 1920 × 1080"
     },
     "cookieImport": {
       "errors": {
@@ -291,124 +159,10 @@
         "noRefreshSource": "Il n’y a aucune importation de navigateur à actualiser pour ce profil.",
         "blockedByTeamPolicy": "L’importation de cookies est désactivée par votre équipe."
       },
-      "notice": {
-        "failed": "Impossible d'importer les cookies : {{reason}}",
-        "importedCount_one": "{{countLabel}} cookie importé",
-        "importedCount_other": "{{countLabel}} cookies importés",
-        "importedCount_many": "{{countLabel}} cookies importés",
-        "reload": "Recharger"
-      },
       "sshPage": {
         "stored": "Enregistré pour {{host}}.",
         "googleCookiesSkipped": "Les cookies Google n’ont pas été importés. Ouvrez une page qui navigue via {{host}}, puis connectez-vous à Google."
-      },
-      "agentPrompt": {
-        "titleSingle": "Un agent demande votre connexion {{site}}",
-        "titleMany": "Un agent demande des connexions pour {{count}} sites",
-        "importSingle": "Importez les cookies de {{site}} depuis {{source}} dans ce profil. Les autres sites ne sont pas modifiés.",
-        "importMany": "Importez les cookies pour {{sites}} depuis {{source}} dans ce profil. Les autres sites ne sont pas modifiés.",
-        "refreshSingle": "Actualisez les cookies de {{site}} depuis {{source}} dans ce profil. Les autres sites ne sont pas modifiés.",
-        "refreshMany": "Actualisez les cookies pour {{sites}} depuis {{source}} dans ce profil. Les autres sites ne sont pas modifiés.",
-        "deny": "Ne pas autoriser"
       }
-    },
-    "passwords": {
-      "savePrompt": {
-        "open": "Proposition d’enregistrer le mot de passe",
-        "updateTitle": "Mettre à jour le mot de passe ?",
-        "saveTitle": "Enregistrer le mot de passe ?",
-        "username": "Nom d’utilisateur",
-        "password": "Mot de passe",
-        "never": "Jamais pour ce site",
-        "notNow": "Pas maintenant",
-        "update": "Mettre à jour",
-        "save": "Enregistrer",
-        "saveChip": "Enregistrer",
-        "updateChip": "Mettre à jour"
-      },
-      "fill": {
-        "noUsername": "(sans nom d’utilisateur)",
-        "title": "Identifiants enregistrés",
-        "otherLogins": "Autres identifiants sur ce site"
-      },
-      "import": {
-        "copyFailed": "Impossible de copier les mots de passe enregistrés de {{browser}}. Essayez d'abord de fermer {{browser}}.",
-        "invalidProfile": "Profil {{browser}} invalide.",
-        "notFound": "Aucun mot de passe enregistré trouvé dans {{browser}}.",
-        "readFailed": "Impossible de lire les mots de passe enregistrés de {{browser}}.",
-        "unsupportedBrowser": "Ce navigateur n'est pas pris en charge sur cette plateforme."
-      },
-      "vault": {
-        "deleteFailed": "Impossible de supprimer les mots de passe enregistrés : {{detail}}",
-        "deleted": "Ce coffre-fort de mots de passe a été supprimé.",
-        "encryptionUnavailable": "Le chiffrement natif du système est indisponible.",
-        "saveFailed": "Impossible d'enregistrer les mots de passe : {{detail}}",
-        "storageNotReady": "Le stockage sécurisé n'est pas prêt.",
-        "unreadable": "Des mots de passe enregistrés existent mais n'ont pas pu être lus.",
-        "unsealable": "Des mots de passe enregistrés existent mais n'ont pas pu être déchiffrés sur cet appareil."
-      }
-    },
-    "toolbar": {
-      "annotate": "Annoter",
-      "grab": "Capturer",
-      "draw": "Dessiner",
-      "copyAllNotes": "Copier toutes les notes",
-      "clearNotes": "Effacer les notes",
-      "resetZoom": "Réinitialiser le zoom",
-      "resetViewport": "Réinitialiser la taille de la zone d'affichage",
-      "stopFitWidth": "Ne plus ajuster à la largeur",
-      "findOnPage": "Rechercher dans la page",
-      "profile": "Profil",
-      "annotateModeWithShortcut": "Annoter, capturer ou dessiner ({{value0}})",
-      "annotateMode": "Annoter, capturer ou dessiner"
-    },
-    "loadStall": {
-      "waitingForHost": "En attente de {{host}}…"
-    },
-    "annotatePalette": {
-      "annotateTooltip": "Annoter : commenter un élément (A)",
-      "grabTooltip": "Capturer : copier le contexte d'un élément (G)",
-      "drawTooltip": "Dessiner : annoter une capture d'écran (D)",
-      "positionLeft": "Gauche",
-      "positionRight": "Droite",
-      "positionTop": "Haut",
-      "positionMiddle": "Milieu",
-      "positionBottom": "Bas",
-      "label": "Outils d'annotation",
-      "tools": "Outil",
-      "copy": "Copier",
-      "copyTitle": "Copier l'élément sélectionné",
-      "copied": "Copié",
-      "screenshot": "Capture d'écran",
-      "screenshotTitle": "Copier une capture d'écran de l'élément sélectionné",
-      "done": "Terminé",
-      "doneTitle": "Terminé (Échap)",
-      "move": "Déplacer la barre d'outils",
-      "positionValueBothAxes": "{{side}} {{percent}} %, {{vertical}} {{verticalPercent}} %",
-      "annotateTooltipNoKey": "Annoter : commenter un élément",
-      "grabTooltipNoKey": "Capturer : copier le contexte d'un élément",
-      "drawTooltipNoKey": "Dessiner : annoter une capture d'écran",
-      "moveAnywhereTooltip": "Faites glisser ou utilisez les flèches pour déplacer · double-cliquez pour réinitialiser · maintenez {{key}} pour voir en dessous",
-      "copyMarkup": "Copier le balisage",
-      "pickFirst": "Sélectionnez d'abord un élément",
-      "moreDrawTools": "Plus d'outils de dessin",
-      "showNotes": "Afficher les notes",
-      "noteCountOne": "1 note",
-      "noteCount": "{{count}} notes",
-      "drawingDiscarded": "Dessin abandonné",
-      "undo": "Annuler",
-      "collapseNotes": "Replier les notes",
-      "expandNotes": "Déplier les notes",
-      "clearNotes": "Effacer les notes",
-      "waitingForPage": "En attente de la page…",
-      "pageDidNotLoad": "La page ne s'est pas chargée",
-      "discardDrawing": "Abandonner le dessin",
-      "discardDrawingTitle": "Abandonner le dessin (Échap)",
-      "positionCenter": "Centre",
-      "annotateHint": "Cliquez sur un élément · Maj+clic pour en sélectionner plusieurs · ↑↓ naviguer dans le DOM",
-      "annotateHintNoNav": "Cliquez sur un élément · Maj+clic pour en sélectionner plusieurs",
-      "grabHint": "Cliquez ou survolez · Maj+clic pour en sélectionner plusieurs · ↑↓ naviguer · C copier · S capture d’écran",
-      "grabHintNoNav": "Cliquez ou survolez · Maj+clic pour en sélectionner plusieurs · C copier · S capture d’écran"
     },
     "profileCookieClear": {
       "label": "Cookies",
@@ -430,21 +184,7 @@
       "sshHostOption": "{{host}} (SSH)"
     },
     "grabToast": {
-      "noScreenshot": "Aucune capture d'écran disponible",
-      "hoverReadFailed": "Impossible de lire l'élément survolé",
-      "noHover": "Aucun élément survolé",
-      "copyFailed": "Impossible de copier",
-      "copiedElements_one": "Copié",
-      "copiedElements_other": "{{count}} éléments copiés",
-      "cutElements_one": "Coupé",
-      "cutElements_other": "{{count}} éléments coupés",
-      "selectedElements_one": "1 élément sélectionné",
-      "selectedElements_other": "{{count}} éléments sélectionnés",
-      "removedElement": "Retiré de la sélection",
-      "selectionLimit": "{{max}} éléments maximum par sélection",
-      "copiedElements_many": "{{count}} éléments copiés",
-      "cutElements_many": "{{count}} éléments coupés",
-      "selectedElements_many": "{{count}} éléments sélectionnés"
+      "copyFailed": "Impossible de copier"
     },
     "notices": {
       "permission": {
@@ -479,190 +219,16 @@
       }
     },
     "import": {
-      "unavailableInWeb": "L’importation des données de navigation est indisponible dans le client web.",
-      "menuItem": "Importer les données de navigation…",
-      "fileImported_one": "{{count}} cookie importé depuis le fichier.",
-      "fileImported_many": "{{count}} cookies importés depuis le fichier.",
-      "fileImported_other": "{{count}} cookies importés depuis le fichier.",
-      "category": {
-        "passwords": "Mots de passe enregistrés",
-        "cookies": "Cookies",
-        "history": "Historique de navigation",
-        "extensions": "Extensions"
-      },
-      "completeTitle": "Importation terminée",
-      "retry": "Réessayer",
-      "done": "Terminé",
-      "title": "Importer depuis votre navigateur",
-      "subtitle": "Choisissez les données à importer dans le navigateur intégré",
-      "fromLabel": "Source",
-      "noBrowsers": "Aucun navigateur compatible trouvé sur cet appareil.",
-      "detectingBrowsers": "Recherche des navigateurs installés…",
-      "chromiumOnly": "Navigateurs Chromium uniquement",
-      "fromFile": "Fichier de cookies…",
-      "cancel": "Annuler",
-      "importing": "Importation en cours…",
-      "submit": "Importer",
-      "result": {
-        "passwordsCount_one": "{{count}} mot de passe ajouté",
-        "passwordsCount_many": "{{count}} mots de passe ajoutés",
-        "passwordsCount_other": "{{count}} mots de passe ajoutés",
-        "cookiesCount_one": "{{count}} cookie importé",
-        "cookiesCount_many": "{{count}} cookies importés",
-        "cookiesCount_other": "{{count}} cookies importés",
-        "historyCount_one": "{{count}} page importée",
-        "historyCount_many": "{{count}} pages importées",
-        "historyCount_other": "{{count}} pages importées",
-        "extensionsCount": "Installées : {{count}}",
-        "extensionsAlready": "Déjà installées : {{count}}"
-      },
-      "cookieWarning": {
-        "undecryptable": "Cookies impossibles à déchiffrer : {{count}}. Essayez de fermer le navigateur ou d’importer un fichier de cookies.",
-        "undecryptable_one": "{{count}} cookie n’a pas pu être déchiffré. Essayez de fermer le navigateur ou d’importer un fichier de cookies.",
-        "undecryptable_many": "{{count}} cookies n’ont pas pu être déchiffrés. Essayez de fermer le navigateur ou d’importer un fichier de cookies.",
-        "undecryptable_other": "{{count}} cookies n’ont pas pu être déchiffrés. Essayez de fermer le navigateur ou d’importer un fichier de cookies.",
-        "partitionSkipped": "Cookies dont la partition de site était illisible : {{count}}.",
-        "partitionSkipped_one": "{{count}} cookie avait une partition de site illisible.",
-        "partitionSkipped_many": "{{count}} cookies avaient des partitions de site illisibles.",
-        "partitionSkipped_other": "{{count}} cookies avaient des partitions de site illisibles.",
-        "writeRejected": "Cookies impossibles à enregistrer dans la session : {{count}}.",
-        "writeRejected_one": "{{count}} cookie n’a pas pu être enregistré dans la session.",
-        "writeRejected_many": "{{count}} cookies n’ont pas pu être enregistrés dans la session.",
-        "writeRejected_other": "{{count}} cookies n’ont pas pu être enregistrés dans la session."
-      },
-      "actionShort": "Importer",
-      "completeSubtitle": "Récapitulatif pour {{browser}}",
-      "completeSubtitleGeneric": "Consultez les résultats de l’importation ci-dessous",
-      "localProfilesOnly": "Profils locaux uniquement",
-      "status": {
-        "success": "Importé",
-        "warning": "Importé avec des avertissements",
-        "error": "Échec"
-      },
-      "cookiesHost": "Importés dans {{host}}",
-      "sites": {
-        "label": "Sites",
-        "all": "Tous les sites",
-        "chosen": "Choisir…",
-        "search": "Rechercher des sites dans {{browser}}",
-        "searchLabel": "Rechercher des sites",
-        "loading": "Lecture des sites…",
-        "empty": "Aucun site avec des cookies dans {{browser}}",
-        "noMatches": "Aucun site correspondant",
-        "ssoHint": "Les sites qui se connectent via un autre site, comme Google, ont aussi besoin de ce site.",
-        "count_one": "{{count}} site choisi.",
-        "count_other": "{{count}} sites choisis.",
-        "count_many": "{{count}} sites choisis.",
-        "truncated": "{{shown}} sites affichés sur {{total}}. Recherchez pour en trouver d'autres.",
-        "cap": "Vous pouvez choisir jusqu'à {{max}} sites.",
-        "cookieCount_one": "{{count}} cookie",
-        "cookieCount_other": "{{count}} cookies",
-        "cookieCount_many": "{{count}} cookies"
-      },
-      "canceled": "L'importation a été annulée.",
-      "closeBrowserFirst": "Assurez-vous que {{browser}} est complètement fermé",
-      "cookiesAppBound": "{{count}} cookies utilisent un chiffrement lié à l'application et n'ont pas pu être déchiffrés.",
-      "cookiesAppBound_one": "{{count}} cookie utilise un chiffrement lié à l'application et n'a pas pu être déchiffré.",
-      "cookiesAppBound_many": "{{count}} cookies utilisent un chiffrement lié à l'application et n'ont pas pu être déchiffrés.",
-      "cookiesAppBound_other": "{{count}} cookies utilisent un chiffrement lié à l'application et n'ont pas pu être déchiffrés.",
-      "cookiesKeyringUnavailable": "{{count}} cookies n'ont pas pu être déchiffrés car le trousseau système était indisponible.",
-      "cookiesKeyringUnavailable_one": "{{count}} cookie n'a pas pu être déchiffré car le trousseau système était indisponible.",
-      "cookiesKeyringUnavailable_many": "{{count}} cookies n'ont pas pu être déchiffrés car le trousseau système était indisponible.",
-      "cookiesKeyringUnavailable_other": "{{count}} cookies n'ont pas pu être déchiffrés car le trousseau système était indisponible.",
-      "cookiesPartitionSkipped": "{{count}} cookies avaient des partitions de site illisibles et ont été ignorés.",
-      "cookiesPartitionSkipped_one": "{{count}} cookie avait une partition de site illisible et a été ignoré.",
-      "cookiesPartitionSkipped_many": "{{count}} cookies avaient des partitions de site illisibles et ont été ignorés.",
-      "cookiesPartitionSkipped_other": "{{count}} cookies avaient des partitions de site illisibles et ont été ignorés.",
-      "cookiesUndecryptable": "{{count}} cookies n'ont pas pu être déchiffrés. Assurez-vous que le navigateur est complètement fermé.",
-      "cookiesUndecryptable_one": "{{count}} cookie n'a pas pu être déchiffré. Assurez-vous que le navigateur est complètement fermé.",
-      "cookiesUndecryptable_many": "{{count}} cookies n'ont pas pu être déchiffrés. Assurez-vous que le navigateur est complètement fermé.",
-      "cookiesUndecryptable_other": "{{count}} cookies n'ont pas pu être déchiffrés. Assurez-vous que le navigateur est complètement fermé.",
-      "extensions": {
-        "cantImportFromBrowser": "Les extensions ne peuvent pas être importées depuis {{browser}}.",
-        "couldNotReadList": "Impossible de lire la liste des extensions de {{browser}}.",
-        "importCanceled": "L'importation a été annulée",
-        "importFailed": "Les extensions n'ont pas pu être importées depuis {{browser}}.",
-        "installCanceled": "L'installation a été annulée",
-        "manifestV2Unsupported": "Les extensions Manifest V2 ne sont plus prises en charge",
-        "onlyChromeWebStore": "Seules les extensions du Chrome Web Store peuvent être importées",
-        "turnedOff": "Les extensions de navigateur sont désactivées dans les Paramètres."
-      },
-      "historyNotFound": "Aucun historique de navigation trouvé dans {{browser}}.",
-      "historyPermissionDenied": "macOS a refusé l'accès à l'historique de {{browser}}. Accordez l'accès complet au disque à Sunshine dans les Réglages Système.",
-      "historyReadFailed": "Impossible de lire l'historique de navigation de {{browser}}.",
-      "historyUnsupported": "L'importation de l'historique de navigation n'est pas prise en charge pour {{browser}}.",
-      "passwordsFailed": "Les mots de passe n'ont pas pu être importés.",
-      "passwordsFailedShort": "Échec de l'importation des mots de passe",
-      "passwordsUndecryptableCsvHint": "{{count}} mots de passe enregistrés n'ont pas pu être déchiffrés. Exportez un fichier CSV depuis {{browser}} pour les importer.",
-      "passwordsUndecryptableCsvHint_one": "{{count}} mot de passe enregistré n'a pas pu être déchiffré. Exportez un fichier CSV depuis {{browser}} pour l'importer.",
-      "passwordsUndecryptableCsvHint_many": "{{count}} mots de passe enregistrés n'ont pas pu être déchiffrés. Exportez un fichier CSV depuis {{browser}} pour les importer.",
-      "passwordsUndecryptableCsvHint_other": "{{count}} mots de passe enregistrés n'ont pas pu être déchiffrés. Exportez un fichier CSV depuis {{browser}} pour les importer.",
-      "passwordsUnsupportedBrowser": "Les mots de passe ne peuvent pas être importés directement depuis {{browser}}."
-    },
-    "passkey": {
-      "notice": {
-        "titleWithHost": "{{host}} attend une clé d’accès",
-        "title": "Cette page attend une clé d’accès",
-        "macosDetail": "Touch ID et le trousseau iCloud ne sont pas disponibles dans le navigateur de Sunshine.",
-        "systemDetail": "Les clés d’accès du système ne sont pas disponibles dans le navigateur de Sunshine.",
-        "cancel": "Annuler la clé d’accès",
-        "openInBrowser": "Ouvrir dans le navigateur"
-      }
-    },
-    "annotateNav": {
-      "parent": "Sélectionner l’élément parent",
-      "child": "Sélectionner l’élément enfant"
-    },
-    "annotateSelection": {
-      "label": "Éléments sélectionnés",
-      "remove": "Retirer l’élément {{index}}",
-      "addMore": "Ajouter un autre élément",
-      "annotateCount": "Annoter ({{count}})",
-      "copy": "Copier les éléments sélectionnés",
-      "copyTooltip": "Copier les éléments sélectionnés ({{mod}}C)",
-      "cut": "Couper les éléments sélectionnés",
-      "cutTooltip": "Couper les éléments sélectionnés ({{mod}}X)",
-      "clear": "Effacer la sélection",
-      "multiPlaceholder": "Décrivez ce que l’agent doit modifier sur ces {{count}} éléments…"
-    },
-    "annotateTray": {
-      "elementCount": "{{count}} éléments"
+      "unavailableInWeb": "L’importation des données de navigation est indisponible dans le client web."
     },
     "signInImport": {
-      "title": "Importer la connexion {{site}} depuis {{browser}} ?",
-      "never": "Ne plus demander pour ce site",
-      "importing": "Importation…",
-      "retry": "Réessayer",
-      "notNow": "Pas maintenant",
-      "imported_one": "{{count}} cookie de {{site}} importé depuis {{browser}}",
-      "imported_many": "{{count}} cookies de {{site}} importés depuis {{browser}}",
-      "imported_other": "{{count}} cookies de {{site}} importés depuis {{browser}}",
-      "importedCount_one": "{{countLabel}} cookie de {{site}} importé depuis {{browser}}",
-      "importedCount_many": "{{countLabel}} cookies de {{site}} importés depuis {{browser}}",
-      "importedCount_other": "{{countLabel}} cookies de {{site}} importés depuis {{browser}}",
       "settingLabel": "Proposer d’importer les connexions sur les pages de connexion",
-      "settingDescription": "Sur les pages de connexion, proposer d’importer les cookies plus récents de ce site depuis un autre navigateur local.",
-      "bannerLabel": "Importation de connexion du navigateur",
-      "dontAsk": "Ne plus demander",
-      "importAction": "Importer",
-      "importFailed": "Impossible d’importer la connexion depuis {{browser}}.",
-      "showDetails": "Afficher les détails",
-      "hideDetails": "Masquer les détails"
+      "settingDescription": "Sur les pages de connexion, proposer d’importer les cookies plus récents de ce site depuis un autre navigateur local."
     },
     "cookieRefresh": {
       "errors": {
         "serverCantRefresh": "Mettez à jour Sunshine sur ce serveur pour actualiser les cookies importés."
       },
-      "actionShort": "Actualiser",
-      "menuItem": "Actualiser depuis {{source}}",
-      "rowAllSites": "tous les sites",
-      "rowSiteCount_one": "{{count}} site",
-      "rowSiteCount_many": "{{count}} sites",
-      "rowSiteCount_other": "{{count}} sites",
-      "justNow": "à l'instant",
-      "rowRefreshed": "actualisé {{time}}",
-      "rowImported": "importé {{time}}",
-      "rowSummary": "{{source}} · {{scope}} · {{when}}",
       "toast": {
         "refreshed_one": "{{count}} site actualisé depuis {{source}}",
         "refreshed_many": "{{count}} sites actualisés depuis {{source}}",
@@ -680,9 +246,6 @@
     },
     "docPreview": {
       "permissionRequired": "Ce fichier nécessite une autorisation avant que l'aperçu puisse le lire."
-    },
-    "popup": {
-      "unknownOrigin": "inconnu"
     }
   },
   "githubChecks": {
@@ -710,7 +273,6 @@
       "bots": "Bots",
       "orchestration": "Orchestration",
       "automations": "Automatisations",
-      "browserComputerUse": "Navigateur et contrôle de l’ordinateur",
       "skillsMcp": "Compétences et MCP",
       "remoteHosts": "Hôtes distants",
       "mobile": "Mobile",
@@ -1120,7 +682,6 @@
         "enabledToggleLabel": "Activer ou désactiver les extensions du navigateur"
       },
       "passwords": {
-        "importFromBrowser": "Depuis un autre navigateur…",
         "searchKeywords": {
           "passwords": "mots de passe",
           "autofill": "remplissage automatique",
@@ -3065,24 +2626,6 @@
         "description": "Afficher dans la barre latérale les conversations avec les agents de tous les espaces de travail."
       }
     },
-    "recoverServer": {
-      "errors": {
-        "busy": "Une mise à jour, une restauration ou une récupération utilise cet hôte ; réessayez lorsqu'elle sera terminée.",
-        "noActivatedServer": "Cet hôte n'a aucun serveur Sunshine activé.",
-        "chatsRunning": "Des chats sont en cours sur ce serveur. Fermez-les avant de le redémarrer.",
-        "unverifiedRunningChats": "Sunshine n'a pas pu vérifier qu'aucun chat n'est en cours sur le serveur. Réessayez lorsque l'hôte répondra.",
-        "terminalCountStale": "Le nombre de terminaux est devenu obsolète avant l'arrêt. Redémarrez à nouveau.",
-        "daemonKeptRunning": "Le serveur Sunshine de cet hôte a redémarré, mais son démon de terminal est resté actif car un terminal était ouvert au moment de l'arrêt ; les terminaux peuvent donc encore ne pas avoir accès au réseau local.",
-        "stoppedButDidNotStart": "Le serveur Sunshine de cet hôte s'est arrêté mais n'a pas redémarré ({{outcome}}) ; reconnectez-vous pour le démarrer.",
-        "restartedEndedSshSession": "Le serveur Sunshine de cet hôte a redémarré, mais ses terminaux appartiennent toujours à une session SSH terminée : son démon de terminal était encore en cours d'exécution ou cette connexion ouvre une nouvelle session SSH pour chaque commande. Activez la réutilisation des connexions SSH pour cet hôte si elle est désactivée, puis redémarrez à nouveau.",
-        "clearedButDidNotStartDetail": "Le verrou a été levé, mais le serveur Sunshine de cet hôte n'a pas démarré : {{detail}}",
-        "clearedButDidNotStartOutcome": "Le verrou a été levé, mais le serveur Sunshine de cet hôte n'a pas démarré ({{outcome}}) ; reconnectez-vous pour le démarrer.",
-        "noStaleLockRecovery": "Le serveur Sunshine de cet hôte ne prend pas en charge la récupération des verrous obsolètes.",
-        "predatesRecovery": "Le serveur Sunshine de cet hôte est antérieur à la récupération des verrous obsolètes.",
-        "serverTooOld": "Le serveur Sunshine de cet hôte est trop ancien pour que Sunshine puisse lever le verrou depuis ici.",
-        "unreadableAnswer": "Le serveur Sunshine de cet hôte n'a renvoyé aucune réponse compréhensible par Sunshine lors de la vérification du verrou obsolète."
-      }
-    },
     "terminalImport": {
       "errors": {
         "fileTooLarge": "Le fichier de configuration est trop volumineux pour être importé ({{size}} octets, limite {{limit}}).",
@@ -4756,7 +4299,6 @@
       },
       "useMacTccAttributionSeveredNotice": {
         "title": "Les autorisations macOS peuvent ne pas s'appliquer aux terminaux Sunshine",
-        "description": "Les terminaux Sunshine en cours d'exécution sont hébergés par un daemon démarré par une installation précédente de Sunshine. macOS peut ne pas leur appliquer les autorisations Accessibilité, Automatisation ou fichiers protégés de Sunshine. Redémarrez le daemon depuis Gérer les sessions pour restaurer l'accès. Cela fermera tous les terminaux Sunshine en cours d'exécution.",
         "openManageSessions": "Ouvrir Gérer les sessions",
         "dismiss": "Ignorer",
         "folderAccessTitle": "Les terminaux ne peuvent pas lire votre {{folder}}",
@@ -8111,11 +7653,9 @@
           "1c96f433e2": "Temps de travail des agents",
           "9dbec9e675": "Agents lancés",
           "73ed07859c": "Lancez votre premier agent pour commencer le suivi",
-          "1e696db2f6": "OpenCode",
           "7d26110cea": "Codex",
           "85457c02fe": "Claude",
           "b2cf4310ce": "Vue d'ensemble",
-          "grokUsageTab": "Grok",
           "trackingSince": "Suivi depuis {{value0}}"
         },
         "UsageOverviewPane": {
@@ -8124,7 +7664,6 @@
           "327603fe8b": "Jours actifs",
           "0eaf937335": "Coût estimé",
           "3887b94ce5": "Total de tokens",
-          "2d13e57f72": "Activer OpenCode",
           "2f1ee2878b": "Activer Codex",
           "0ea0cae435": "Activer Claude",
           "6c00c46815": "Activez un fournisseur pour analyser les journaux locaux des agents et construire le registre combiné de tokens.",
@@ -8133,7 +7672,6 @@
           "e06d1baf5c": "Actualiser la vue d'ensemble de l'utilisation",
           "c760c481c5": "Vue d'ensemble de l'utilisation",
           "55c910f4f1": "- certains prix de modèles sont indisponibles",
-          "enableMuse": "Activer Muse",
           "noLocalUsageYet": "Aucune utilisation locale de Claude, Codex, OpenCode ou Muse trouvée pour l'instant. L'aperçu se remplira dès que la prochaine session d'agent écrira des journaux de tokens.",
           "providersEnabledWithData": "Activés : {{enabled}} - avec des données : {{withData}}",
           "sessionCount_one": "{{formatted}} session",
@@ -8143,7 +7681,6 @@
         "share": {
           "card": {
             "utils": {
-              "19f4b4dc75": "github.com/stablyai/orca",
               "d864fc5f98": "sortie",
               "5d66fdd7c2": "entrée",
               "7080aeaebb": "Raisonnement",
@@ -8159,7 +7696,6 @@
           "search": {
             "cb6a9f0334": "cache",
             "eaf251e183": "tokens",
-            "6953af58e6": "opencode",
             "b77826fca3": "codex",
             "e9dc37d889": "claude",
             "8efeae0b22": "suivi",
@@ -8171,12 +7707,7 @@
             "372debfac0": "stats",
             "26bb901fcd": "Statistiques Sunshine, plus analyses de tokens Claude, Codex, OpenCode, Muse et utilisation d'abonnement Grok.",
             "cb2430ae6a": "Statistiques & usage",
-            "f8a1b2c3d4": "grok",
-            "e7f0a1b2c3": "abonnement",
-            "d6e9f0a1b2": "crédits",
-            "a3b6c7d8e9": "utilisation grok",
-            "9f2a3b4c5d": "xai",
-            "museKeyword": "muse"
+            "d6e9f0a1b2": "crédits"
           }
         },
         "usage": {
@@ -10931,23 +10462,10 @@
           "fa809e8ada": "Panneau Confidentialité et sécurité de macOS ouvert",
           "48d87edcd2": "Autorisation accordée",
           "a552887288": "Impossible de charger les autorisations développeur",
-          "4cfaa7e98a": "Outils pour appareils Bluetooth et expérimentations matérielles locales.",
-          "b2210b1b4f": "Bluetooth",
-          "dfbc12c8c8": "Débogage matériel et outils d'appareils communiquant avec des périphériques USB.",
           "f903bf20b5": "Autorise le jumelage mobile sur réseau local et les serveurs de développement locaux sur votre réseau local. macOS ne signale pas l’état de cette autorisation.",
-          "4a73f5217a": "Événements Apple pour les scripts qui contrôlent d'autres applications locales.",
-          "e119f0d66b": "Automatisation",
           "7ca17b62c8": "macOS attribue à Sunshine les accès des agents et terminaux. Accordez l’accès et redémarrez Sunshine pour réduire les demandes lors de la lecture des données d’autres applications.",
           "c566bca278": "Accès complet au disque",
-          "9f35980756": "Outils d'injection de frappes clavier, de contrôle de fenêtres et d'automatisation d'UI.",
-          "5b2f22ca2d": "Accessibilité",
-          "0639db5496": "Outils de capture d'écran, d'automatisation visuelle et d'inspection d'UI.",
-          "550cfa3750": "Capture webcam et applications de test locales utilisant la caméra.",
-          "e5b5f3d6b9": "Caméra",
-          "cc8151d9fa": "Saisie vocale, transcription, enregistrement audio, CLI sox, ffmpeg et Whisper.",
-          "16381e040a": "Microphone",
           "dac08ec03e": "Traitement...",
-          "actionRequest": "Demander",
           "statusGranted": "Accordée",
           "statusDenied": "Refusée",
           "statusNotRequested": "Non demandée",
@@ -10978,13 +10496,10 @@
           "appStatus": "Application : ",
           "terminalHostStatus": "Hôtes de terminaux : ",
           "terminalHostRecovery": "Enregistrez votre travail et fermez les terminaux concernés dans Terminal → Gérer les sessions. Si les nouveaux terminaux échouent encore, redémarrez le démon. Cela ferme ses terminaux.",
-          "28350e590b": "Déclencher l'invite",
           "e2596159f6": "Demander l'accès",
           "78b1e0b9d4": "Réseau local",
           "a162df27d5": "Tester la connexion",
-          "91f887e323": "Périphériques USB",
-          "b8cd05701d": "Ouvrir les paramètres",
-          "515baa0f5c": "Enregistrement de l'écran"
+          "b8cd05701d": "Ouvrir les paramètres"
         },
         "ExperimentalPane": {
           "agentHibernation": {
@@ -13154,15 +12669,10 @@
         "developer": {
           "permissions": {
             "search": {
-              "3363889768": "LAN, USB et Bluetooth",
-              "6c82846f66": "appareil",
               "11653d3f42": "mdns",
               "78a10b826f": "bonjour",
-              "e3fbc48083": "bluetooth",
-              "c4a4a02ea4": "usb",
               "fa3239cd42": "réseau local",
               "87620e6416": "lan",
-              "acad3d4743": "Autoriser les outils d'appareils et l'accès LAN utilisés depuis les sessions de terminal.",
               "3e0131e45d": "icloud",
               "ce07159ff5": "bureau",
               "a0c19119fb": "téléchargements",
@@ -13170,29 +12680,13 @@
               "c10e36cbd1": "accès complet au disque",
               "05ab708ee5": "Ouvrir le volet de confidentialité de macOS pour l'accès aux fichiers protégés des projets et worktrees.",
               "bbf543a3a1": "Accès complet au disque",
-              "7f145a3984": "fenêtre",
-              "5610022e1e": "automatisation",
-              "0a467b750e": "capture d'écran",
               "08f8039ca9": "accessibilité",
-              "3cd51d18a1": "enregistrement d'écran",
-              "2e5d98ab56": "Autoriser les captures d'écran, l'inspection de l'écran, la saisie clavier et l'automatisation des fenêtres.",
-              "00e954319e": "whisper",
-              "1e6e27b202": "ffmpeg",
-              "f061f08b7b": "sox",
-              "a765112513": "vidéo",
-              "b192432ef0": "audio",
-              "af122938a3": "voix",
-              "259b829b84": "caméra",
-              "ed7c12bdb4": "micro",
-              "6eca1636b7": "Autoriser les outils de voix, de transcription, de webcam et de capture multimédia.",
               "4e225e7c56": "outils développeur",
               "6db4fca386": "macos",
               "0c13b249e3": "tcc",
               "2270ccff3f": "confidentialité",
               "a98aa11a9c": "autorisations",
               "bc8ac95310": "Autorisations macOS pour les outils développeur lancés depuis le terminal.",
-              "70ffdc218d": "Enregistrement d'écran et accessibilité",
-              "16490ec4cd": "Micro et caméra",
               "ad085fa291": "Autorisations développeur"
             }
           }
@@ -13426,7 +12920,6 @@
             "command": "commande",
             "confirm": "confirmer",
             "close": "fermer",
-            "omp": "OMP",
             "markdownDefaultViewDesc": "Faites un clic droit sur le sélecteur de vue d’un onglet Markdown pour changer sa vue d’ouverture.",
             "markdownSourceKw": "source",
             "markdownRichKw": "enrichi",
@@ -14553,13 +14046,7 @@
                   "ea204f5e03": "{{value0}} · Pull requests et statuts de builds",
                   "6154b02093": "Les identifiants Bitbucket sont configurés mais l'authentification a échoué. Vérifiez le token et les permissions du dépôt, puis redémarrez Sunshine si les variables d'environnement ont changé.",
                   "24ac1c69dc": "Le statut de Bitbucket n'est pas encore disponible dans ce runtime.",
-                  "0fa5629dad": "Pull requests et statuts de builds",
-                  "statusConnected": "Connecté",
-                  "statusUnavailable": "Indisponible",
-                  "statusNotConfigured": "Non configuré",
-                  "statusAuthFailed": "Échec de l'authentification",
-                  "statusConfigured": "Configuré",
-                  "statusOptionalSetup": "Configuration facultative"
+                  "0fa5629dad": "Pull requests et statuts de builds"
                 }
               }
             }
@@ -15453,7 +14940,6 @@
           "permissionDenied": "L'accès au microphone est bloqué. Accordez-le dans les paramètres de votre système, puis réessayez."
         },
         "TerminalTccAttributionNotice": {
-          "body": "Le daemon du terminal a été démarré par une installation de Sunshine qui n'existe plus, donc macOS ne peut pas attribuer ses commandes à Sunshine — les autorisations Accessibilité et Automatisation sont ignorées silencieusement (osascript échoue avec l'erreur -25211). Redémarrer le daemon corrige le problème ; les sessions de terminal en cours seront fermées.",
           "title": "Les autorisations macOS n'arrivent pas aux terminaux",
           "63b8513f1e": "Ouvrir Gérer les sessions"
         },
@@ -18631,8 +18117,6 @@
       "pet": {
         "pet": {
           "models": {
-            "7433516faf": "Gremlin",
-            "a84d5677ff": "OpenCode",
             "2528586aa7": "Claudino"
           }
         }
@@ -20057,24 +19541,6 @@
           "sendNotesToAgent": "Envoyer les notes à un agent",
           "allNotesSent": "Toutes les notes ont été envoyées"
         },
-        "PdfFind": {
-          "cd65b1d6b0": "Fermer",
-          "eeba2547a1": "Correspondance suivante",
-          "30de726ad0": "Correspondance précédente",
-          "2fc3ba0ea8": "Rechercher dans la page...",
-          "d080ab37d6": "Aucun résultat",
-          "db56fcd6d2": "{{value0}} sur {{value1}}"
-        },
-        "PdfViewer": {
-          "3e98d500d2": "Aperçu PDF",
-          "069ff59932": "Rechercher dans le PDF ({{value0}})",
-          "2b6eb1ccd6": "Zoom avant",
-          "c0119616d6": "Ajuster à la largeur",
-          "fa5d096b00": "Zoom arrière",
-          "passwordProtected": "Ce PDF est protégé par un mot de passe",
-          "loadFailed": "Impossible de charger l'aperçu du PDF",
-          "decodeFailed": "Impossible de décoder le contenu du PDF"
-        },
         "ReviewNotesSendMenuContent": {
           "a49800405b": "Nouvel agent",
           "03378aea75": "Envoyer les notes à",
@@ -20474,32 +19940,7 @@
           "empty": "Rien à copier"
         },
         "HtmlDocPreview": {
-          "documentTooLargePanel": "Ce document est trop volumineux pour être prévisualisé. Ouvrez-le plutôt dans l’éditeur.",
-          "documentUnreadablePanel": "Sunshine n'a pas pu lire ce fichier depuis l'espace de travail.",
-          "multipleAssetsFailedNotice": "Les fichiers {{count}} de ce document n'ont pas pu être chargés.",
-          "assetTooLargeNotice": "{{path}} est trop volumineux pour être chargé dans cet aperçu.",
-          "assetUnsupportedNotice": "Cet espace de travail ne peut pas envoyer {{path}} vers un aperçu.",
-          "assetUnreadableNotice": "Sunshine n'a pas pu lire {{path}} depuis l'espace de travail.",
-          "previewAriaLabel": "Aperçu HTML",
-          "reloadPreviewControl": "Recharger l'aperçu",
-          "previewUnavailableTitle": "Aperçu indisponible",
-          "copyDocumentPathControl": "Copier le chemin du fichier",
-          "documentPathCopied": "Copié",
-          "workspaceFileChipLabel": "Fichier d'espace de travail",
-          "previewMenuControl": "Options d'aperçu",
-          "openSourceControl": "Ouvrir le fichier source",
-          "openExternallyControl": "Ouvrir avec l'application par défaut",
-          "copyDocumentRelativePathControl": "Copier le chemin relatif",
-          "openExternallyUnknownHostError": "Impossible d'ouvrir '{{value0}}' : l'hôte qui le possède n'est plus connu.",
-          "downloadBlockedNotice": "Les téléchargements sont désactivés dans les aperçus des documents.",
-          "directoryAuthorizationFailed": "Impossible d'autoriser l'accès à ce répertoire.",
-          "directoryAccessRequest": "Cet aperçu souhaite lire les fichiers dans {{path}}.",
-          "dismissAccessRequest": "Rejeter",
-          "allowDirectory": "Autoriser le dossier",
-          "directoryAccessRequestOverflow": "{{folders}} et {{count}} plus",
-          "directoryAccessRequestMultiple": "Cet aperçu souhaite lire les fichiers dans {{folders}}.",
-          "allowDirectories": "Autoriser les dossiers {{count}}",
-          "editAddressControl": "Modifier l'adresse"
+          "openExternallyUnknownHostError": "Impossible d'ouvrir '{{value0}}' : l'hôte qui le possède n'est plus connu."
         },
         "LargeDiffLoadPrompt": {
           "a0af0198aa": "Les différences importantes ne sont pas rendues par défaut.",
@@ -20980,226 +20421,10 @@
       },
       "browser": {
         "pane": {
-          "BrowserFind": {
-            "c9d5f63fdc": "Fermer",
-            "5c0c02ae76": "Correspondance suivante",
-            "ca7aebbd7f": "Correspondance précédente",
-            "636a69cd66": "Rechercher dans la page...",
-            "7baca7b1b8": "Aucun résultat",
-            "fc63f336aa": "{{value0}} sur {{value1}}"
-          },
-          "BrowserImportHintButton": {
-            "05e675fe96": "Masquer l'astuce",
-            "4f5ffaa6a1": "Importer les données du navigateur"
-          },
-          "BrowserMobileDriverOverlay": {
-            "a6914ee43f": "Reprendre",
-            "f4ecd61552": "Cet onglet est contrôlé depuis votre téléphone. Reprenez-le pour l'utiliser sur ordinateur.",
-            "d9768ec642": "Saisie du navigateur en pause",
-            "20539eca03": "Le mobile contrôle ce navigateur",
-            "7c31b0da94": "Impossible de reprendre cet onglet. Vérifiez la session sur le téléphone, puis réessayez."
-          },
           "BrowserPane": {
-            "addToDictionary": "Ajouter au dictionnaire",
-            "undo": "Annuler",
-            "redo": "Rétablir",
-            "cut": "Couper",
-            "paste": "Coller",
-            "pasteAndMatchStyle": "Coller et adapter le style",
-            "pasteAsPlainText": "Coller en texte brut",
-            "selectAll": "Tout sélectionner",
-            "openImageInNewTab": "Ouvrir l’image dans un nouvel onglet",
-            "saveImage": "Enregistrer l’image",
             "copyImage": "Copier l’image",
-            "copyImageAddress": "Copier l’adresse de l’image",
-            "searchSelection": "Rechercher « {{value1}} » avec {{value0}}",
-            "inspect": "Inspecter",
-            "devToolsTitle": "DevTools",
-            "devToolsDockRight": "Ancrer à droite",
-            "devToolsDockBottom": "Ancrer en bas",
-            "devToolsUndock": "Ouvrir dans une fenêtre séparée",
-            "devToolsClose": "Fermer les DevTools",
-            "e852e20cea": "Copié — appuyez sur S pour faire une capture d’écran, ou sélectionnez un autre élément",
-            "074f0ed10b": "{{value0}} annotation prête. Sélectionnez un autre élément ou copiez tous les commentaires.",
-            "a2164a6e5a": "{{value0}} annotations prêtes. Sélectionnez un autre élément ou copiez tous les commentaires.",
-            "1ded0d3168": "Copier la capture d'écran",
-            "f30d2d35a7": "Capture effectuée",
-            "fa6ea61de3": "Annuler",
-            "c2ef0359b9": "Copier le contenu",
-            "f2d0c22d67": "Supprimer l'annotation {{value0}}",
-            "95af781091": "Envoyer un retour à un agent",
-            "ac39b9366b": "Envoyer",
             "366bf5d62c": "Nouvel onglet",
-            "781d6459ad": "Réessayer",
-            "2fdca7df09": "Ignorer",
-            "0f41bf80c7": "Ouvrir dans le navigateur par défaut",
-            "ec75d0c412": "Ouvrir les devtools du navigateur",
-            "fc9be38f6f": "Annoter un élément de la page",
-            "fdfc7fe0ef": "Capturer un élément de la page",
-            "1b179ab561": "Copier l'URL de la page",
-            "f7ab83f7ed": "Ouvrir la page dans le navigateur par défaut",
-            "0e080d820e": "Recharger",
-            "a1f3c2e4b5": "Rechargement forcé",
-            "b7e4d9c1a2": "Arrêter",
-            "250a9b3e42": "Transférer",
-            "40edfa75cb": "Retour",
-            "efb0e8f7f3": "Copier l'adresse du lien",
-            "8ce4f6b12e": "Ouvrir le lien dans le navigateur par défaut",
-            "b5b87d6cbb": "Ouvrir le lien dans le navigateur Sunshine",
-            "87eb75f7d2": "Saisissez une URL http(s) ou localhost valide.",
-            "27d863542c": "Annotations du navigateur",
-            "e48569ac6d": "Impossible d'accéder à ce site.",
-            "bbe8f15e83": "Ce volet est rendu depuis le serveur runtime actif.",
-            "90d021f2ad": "Ajouter",
-            "0cb3bd6221": "Intention d'annotation",
-            "532bac48c5": "Décrivez ce que l'agent doit modifier ici...",
-            "d2a7092e6e": "Commentaire d'annotation",
-            "b472c5fe03": "Ajouter une annotation au navigateur",
-            "b5ba6085de": "Question",
-            "143204e423": "Modifier",
-            "b71dc3d930": "Reconnecter",
-            "168350ae6a": "Cliquez ou survolez un élément, puis appuyez sur C pour copier ou S pour capturer.",
-            "777b5bc4ec": "Cliquez sur un élément pour ajouter un retour pour l'agent.",
-            "b733a91bd9": "Ajouter un retour pour l'élément sélectionné.",
-            "4328a0a062": "Échec de la capture : {{value0}}",
-            "759f32af29": "Téléchargement",
-            "4300f38145": "Téléchargement depuis {{value0}}{{value1}}",
-            "572046436a": "Navigateur distant",
-            "b313a7275b": "Ouverture du navigateur distant",
-            "9f6f2e8c19": "Le chemin du fichier téléchargé est indisponible.",
-            "0c79b7634d": "Impossible d'ouvrir le fichier téléchargé. Il a peut-être été déplacé ou supprimé.",
-            "397d9dc923": "Impossible d'afficher le fichier téléchargé. Il a peut-être été déplacé ou supprimé.",
-            "39c04fed61": "Téléchargement en pause",
-            "5c3d530a68": "Téléchargé",
-            "4bb7424d6b": "Annulé",
-            "6e776f9ef9": "Échec du téléchargement",
-            "756bfc25c9": "Ouvert",
-            "09a9489aa5": "Afficher",
-            "2a4c4b8e1f": "Copier",
-            "fileUrlUnsupported": "Cet onglet du navigateur ne peut pas ouvrir les fichiers locaux. Utilisez plutôt \"Ouvrir l'aperçu sur le côté\" sur le fichier."
-          },
-          "BrowserToolbarMenu": {
-            "429ef481f9": "Annuler",
-            "64f448fb6e": "Nom du profil",
-            "67e9b9fcd6": "Nouveau profil de navigateur",
-            "zoom": "Zoom",
-            "zoomOut": "Réduire le zoom",
-            "zoomIn": "Augmenter le zoom",
-            "resetZoom": "Réinitialiser le zoom",
-            "appearance": "Apparence",
-            "appearanceMatchOrca": "Comme Sunshine",
-            "appearanceLight": "Clair",
-            "appearanceDark": "Sombre",
-            "fitWidth": "Ajuster à la largeur",
-            "zoomPercent": "Zoom {{value0}} %",
-            "58f2c81542": "Basculer",
-            "a38f217b46": "Changer de profil rechargera cette page. Toutes les données de formulaire non enregistrées seront perdues.",
-            "fe683eb3b4": "Changer de profil",
-            "a771c2b6c8": "Paramètres du navigateur…",
-            "ed8f54509d": "Par défaut",
-            "e5d31de1a9": "Taille de la zone d'affichage",
-            "cf7cdc67ef": "Nouveau profil…",
-            "7b838540c7": "Menu du navigateur",
-            "a7a86702b3": "Profil {{value0}} créé et activé",
-            "4d2f9f13a7": "Échec de la création du profil.",
-            "3ccd29d771": "Profil {{value0}} activé",
-            "569bce8eb1": "Créer",
-            "bf648471c5": "Création…",
-            "c5f0e4d3b2a1_one": "{{value0}} cookie importé depuis {{value1}} ({{value2}}).",
-            "c5f0e4d3b2a1_many": "{{value0}} cookies importés depuis {{value1}} ({{value2}}).",
-            "c5f0e4d3b2a1_other": "{{value0}} cookies importés depuis {{value1}} ({{value2}}).",
-            "d6a1f5e4c3b2_one": "{{value0}} cookie importé depuis {{value1}}.",
-            "d6a1f5e4c3b2_many": "{{value0}} cookies importés depuis {{value1}}.",
-            "d6a1f5e4c3b2_other": "{{value0}} cookies importés depuis {{value1}}."
-          },
-          "GrabConfirmationSheet": {
-            "314a0aaa5b": "Joindre à l'IA",
-            "7095e98362": "Copier la capture d'écran",
-            "26fd87f4df": "Copier",
-            "87d97bdd6d": "Annuler",
-            "effd75e330": "Contexte proche",
-            "7d1480fbf1": "HTML",
-            "9098b118ab": "Page",
-            "accessibleNameOpenQuote": "\"",
-            "eb98a0971a": "\"",
-            "d053db279d": "role=",
-            "a759d8f866": "Élément sélectionné",
-            "9c6ce0632a": "Capture d'écran de l'élément sélectionné",
-            "50f7114f99": "Vérifiez avant de joindre. Le contexte de page capturé peut inclure du contenu visible du site.",
-            "f3575229df": "Capturer",
-            "405bb315da": "Sans titre"
-          },
-          "browser": {
-            "address": {
-              "bar": {
-                "suggestions": {
-                  "87fcdd0da9": "Recherche {{value0}}"
-                },
-                "placeholder": "Rechercher ou saisir une URL"
-              }
-            }
-          },
-          "annotate": {
-            "use": {
-              "browser": {
-                "page": {
-                  "grab": {
-                    "annotations": {
-                      "0c7b9b2b7a": "Copié",
-                      "c937229f19": "Capture effectuée",
-                      "1f5cb19034": "Annotation ajoutée",
-                      "limitReached": "Limite de {{limit}} annotations atteinte. Envoyez, supprimez ou effacez-en pour en ajouter d’autres."
-                    }
-                  }
-                }
-              }
-            },
-            "browser": {
-              "page": {
-                "annotation": {
-                  "tray": {
-                    "09a7c1df70": "Modifier l'annotation {{value0}}",
-                    "c16f932cb3": "Enregistrer",
-                    "024467ceac": "Annuler",
-                    "449d2c2629": "Intention d'annotation",
-                    "includePageDetails": "Inclure les détails de la page",
-                    "copyFeedback": "Copier les commentaires",
-                    "copyFeedbackWithPageDetails": "Copier les commentaires avec les détails de la page"
-                  }
-                }
-              }
-            }
-          },
-          "navigate": {
-            "use": {
-              "browser": {
-                "page": {
-                  "navigation": {
-                    "downloads": {
-                      "8683b84b9e": "La page du navigateur n'est pas prête pour le dépôt de fichiers.",
-                      "22272f2784": "Déposez les fichiers sur la page du navigateur, pas sur la barre d'outils."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "BrowserExtensionSidePanelDock": {
-            "close": "Fermer le panneau latéral",
-            "resize": "Redimensionner le panneau latéral"
-          },
-          "download": {
-            "savedToRemote": "Enregistré dans {{value1}} le {{value2}}"
-          },
-          "remoteCommandFailed": "Échec de la commande du navigateur distant."
-        },
-        "webauthn": {
-          "account": {
-            "fallback": "Clé d'accès",
-            "title": "Choisir une clé d'accès",
-            "description": "Choisissez le compte à utiliser avec cette clé de sécurité.",
-            "site": "Site",
-            "cancel": "Annuler"
+            "27d863542c": "Annotations du navigateur"
           }
         }
       },
@@ -22243,44 +21468,6 @@
         "back": "Retour",
         "partialCoverageMarker": "· partiel"
       },
-      "browser-pane": {
-        "markup": {
-          "cancel": "Annuler",
-          "clear": "Tout effacer",
-          "copiedToast": "Markup copié — collez-le dans votre agent ({{value0}})",
-          "copy": "Copier le markup",
-          "drawButton": "Dessiner sur la capture d'écran",
-          "drawHint": "Dessinez sur la page, puis copiez le markup pour le coller dans votre agent.",
-          "drawHintBadge": "Nouveau",
-          "drawHintDismiss": "Compris",
-          "drawHintTry": "Essayer",
-          "errorAttach": "Impossible de joindre la capture d'écran annotée.",
-          "errorCapture": "Impossible de capturer la page à annoter.",
-          "errorUnavailable": "Le markup de capture d'écran n'est pas disponible sur cette page.",
-          "fontSize": "Taille de police",
-          "hint": "Dessinez sur la page, puis copiez le markup pour le coller dans votre agent.",
-          "redo": "Rétablir",
-          "style": "Couleur et épaisseur",
-          "textInput": "Texte d'annotation",
-          "tool": {
-            "arrow": "Flèche",
-            "ellipse": "Ellipse",
-            "eraser": "Gomme",
-            "highlight": "Surligneur",
-            "pen": "Stylo",
-            "rect": "Rectangle",
-            "text": "Texte"
-          },
-          "undo": "Annuler",
-          "widthOption": "{{value0}} px"
-        },
-        "grab": {
-          "errorNotReady": "Cette page n'est pas encore prête pour la sélection d'éléments.",
-          "errorNotAuthorized": "L'accès au navigateur a été refusé.",
-          "errorAlreadyActive": "La sélection d'éléments est déjà active.",
-          "errorInjectionFailed": "Impossible de démarrer la sélection d'éléments sur cette page."
-        }
-      },
       "pluginCatalog": {
         "PluginCatalogLayout": {
           "title": "Plugins",
@@ -22329,14 +21516,6 @@
         "unresolvedChip": "{{value0}} non résolus",
         "noChecks": "Aucune vérification trouvée",
         "passingSummary": "{{value0}} vérifications sur {{value1}} réussies"
-      },
-      "BrowserPane": {
-        "streamConnectionLost": "Connexion au serveur distant perdue.",
-        "streamConnectionUnreachable": "Impossible de joindre le serveur distant.",
-        "streamRestartFailed": "Échec du redémarrage du flux du navigateur distant.",
-        "streamCapabilityUnsupported": "Le runtime sélectionné ne prend pas en charge le streaming du navigateur distant.",
-        "streamBrowserConnectionLost": "Connexion au navigateur distant perdue.",
-        "streamBrowserUnavailable": "Le navigateur distant est indisponible. Vérifiez sa configuration sur le serveur."
       },
       "artifacts": {
         "ArtifactsPage": {
@@ -22521,42 +21700,6 @@
         "none": "Aucun"
       },
       "browserPane": {
-        "workspaceDoc": {
-          "externalLinkTitle": "Ouvrir le lien vers {{host}} ?",
-          "externalLinkConfirm": "Ouvrir le lien",
-          "externalLinkCancel": "Annuler"
-        },
-        "externalApp": {
-          "confirmLink": "Ouvrir le lien",
-          "cancel": "Annuler",
-          "title": "Ouvrir {{app}} ?",
-          "schemeTitle": "Ouvrir ce lien {{scheme}} ?",
-          "description": "{{origin}} souhaite ouvrir une autre application.",
-          "anonymousDescription": "Une page du navigateur souhaite ouvrir une autre application.",
-          "confirm": "Ouvrir {{app}}",
-          "launchFailed": "Impossible d’ouvrir une application pour ce lien {{scheme}}. Elle n’est peut-être pas installée.",
-          "localFileDescription": "Un fichier local veut ouvrir une autre application.",
-          "tabSiteDescription": "Une page de {{site}} veut ouvrir une autre application.",
-          "alwaysAllowLocalFiles": "Toujours autoriser les fichiers locaux à ouvrir les liens {{scheme}}",
-          "alwaysAllow": "Toujours autoriser {{site}} à ouvrir les liens {{scheme}}"
-        },
-        "httpAuth": {
-          "title": "Se connecter",
-          "username": "Nom d'utilisateur",
-          "password": "Mot de passe",
-          "confirm": "Se connecter",
-          "cancel": "Annuler",
-          "insecure": "Votre connexion à ce site n'est pas privée.",
-          "retry": "Ce nom d'utilisateur ou ce mot de passe n'a pas fonctionné.",
-          "description": "{{origin}} demande un nom d'utilisateur et un mot de passe."
-        },
-        "javaScriptDialog": {
-          "title": "{{origin}} indique",
-          "anonymousTitle": "Cette page indique",
-          "confirm": "OK",
-          "cancel": "Annuler",
-          "answer": "Réponse"
-        },
         "sitePermission": {
           "label": {
             "camera": "Caméra",
@@ -23601,8 +22744,6 @@
         "runList": "{{value0}} et {{value1}}",
         "runLiveBrowserOne": "Utilisation du navigateur",
         "runLivePlanOne": "Mise à jour du plan",
-        "showBrowserPage": "Afficher",
-        "showBrowserPageLabel": "Afficher {{value0}}",
         "runListSeparator": ", ",
         "callCount_one": "{{count}} appel d'outil",
         "callCount_other": "{{count}} appels d'outil",
@@ -30032,8 +29173,6 @@
       "browserSummary": "Le navigateur d'un serveur Sunshine en arrière-plan utilise toujours cette application.",
       "browserGuidance": "Terminez le processus ci-dessous, puis réessayez : son serveur continue de fonctionner sans navigateur. Si un autre ordinateur utilise ce Mac comme hôte SSH, la mise à jour de Sunshine sur cet ordinateur permet au navigateur de se mettre automatiquement en pause lors des mises à jour."
     },
-    "wslMoveInstallHeld": "Un projet est en cours de déplacement vers son hôte WSL. Installez la mise à jour une fois le déplacement terminé.",
-    "wslMoveUndoInstallHeld": "Un projet est en train de revenir de son hôte WSL. Installez la mise à jour une fois l'opération terminée.",
     "failure": {
       "automaticInstallTerminalBusy": "Certains terminaux seraient fermés au redémarrage. Sunshine réessaiera lors d’une prochaine vérification des mises à jour.",
       "macStagingTimeout": "macOS prépare toujours la mise à jour. Si cela persiste, quittez Sunshine et rouvrez-le.",
@@ -30183,7 +29322,6 @@
   },
   "browserTab": {
     "agentDriving": "Un agent utilise cette page",
-    "controlledByHost": "Contrôlé par {{host}}",
     "pendingPrompt": "La page attend une réponse"
   },
   "quitAndStopAllSessions": {
@@ -30707,11 +29845,8 @@
       }
     },
     "dialog": {
-      "importCookies": "Importer des cookies",
       "spaceTitle": "Espace Sunshine bêta",
       "dashboardTitle": "Tableau de bord des agents Sunshine",
-      "cookieFiles": "Fichiers de cookies",
-      "allFiles": "Tous les fichiers",
       "importPetBundle": "Choisir un paquet .codex-pet",
       "pickPet": "Choisir une mascotte",
       "petImage": "Image de mascotte",
@@ -31756,15 +30891,6 @@
   "wslDistroHold": {
     "terminalStopped": "La distribution WSL {{distro}} est arrêtée, donc Sunshine n'a pas démarré ce terminal. Démarrez la distribution, puis réessayez.",
     "terminalUnverifiable": "Sunshine n'a pas pu vérifier si la distribution WSL {{distro}} est en cours d'exécution, donc il n'a pas démarré ce terminal. Démarrez la distribution, puis réessayez."
-  },
-  "remoteHostBrowserControl": {
-    "title": "{{host}} contrôle un onglet du navigateur",
-    "description": "Les agents de cet hôte SSH peuvent ouvrir et utiliser des onglets du navigateur Sunshine dans ses espaces de travail. Les onglets qu'il contrôle affichent son nom. Vous pouvez modifier ce réglage dans Paramètres > SSH.",
-    "stop": "Arrêter",
-    "disallow": "Ne pas autoriser",
-    "stopped": "{{host}} ne contrôle plus les onglets du navigateur jusqu'au redémarrage de Sunshine.",
-    "disallowed": "{{host}} ne peut plus contrôler les onglets du navigateur. Réactivez-le dans Paramètres > SSH.",
-    "failed": "Impossible d'arrêter {{host}}. Désactivez son contrôle du navigateur dans Paramètres > SSH."
   },
   "macosUpdateRequirement": {
     "title": "Les mises à jour de Sunshine nécessitent désormais macOS {{macos}}",
@@ -34645,37 +33771,7 @@
         "addAccount": "Ajouter un autre compte",
         "caption": "Comptes que {{bot}} peut utiliser",
         "save": "Enregistrer"
-      },
-      "setup": {
-        "unwatchableDownloads": "Sunshine ne peut pas surveiller votre dossier Téléchargements. Ajoutez plutôt le fichier manuellement.",
-        "teamFileTooLarge": "Ce fichier est trop volumineux pour être le fichier d'application Google de votre équipe.",
-        "stoppedWatching": "Surveillance du dossier Téléchargements arrêtée."
-      },
-      "callback": {
-        "signedIn": "Connecté à Google",
-        "failed": "Impossible de se connecter à Google",
-        "cancelled": "La connexion Google a été annulée",
-        "returnToFinish": "Revenez dans Sunshine pour terminer.",
-        "notThisSignIn": "Cette adresse ne provient pas de la connexion Google que Sunshine vient de démarrer sur cet ordinateur. Recommencez dans Sunshine.",
-        "refusedAccessDenied": "La connexion Google a été annulée ou l'accès n'a pas été autorisé.",
-        "refusedAdminPolicy": "L'administrateur Google de votre entreprise a bloqué cette application. Demandez-lui de l'autoriser.",
-        "refusedOrgInternal": "Cette application Google est réservée à sa propre entreprise. Connectez-vous avec un compte de cette entreprise.",
-        "pasteWholeAddress": "Cette adresse ne provient pas de la connexion Google que Sunshine vient de démarrer sur cet ordinateur. Recommencez dans Sunshine et collez l'adresse complète depuis le navigateur.",
-        "refusedOther": "Google a refusé la connexion ({{reason}}).",
-        "notForThisOrca": "Cette connexion n'est pas destinée à cette instance de Sunshine. Revenez dans Sunshine et réessayez."
       }
-    },
-    "notices": {
-      "couldNotFinish": "{{bot}} n’a pas pu terminer",
-      "turnEnded": "« {{automation}} » s’est arrêtée avant d’avoir terminé.",
-      "folderMissing": "« {{automation}} » n’a pas pu démarrer, car le dossier du bot est introuvable.",
-      "sessionRefused": "« {{automation}} » n’a pas pu démarrer.",
-      "askedYou": "{{bot}} vous a posé une question",
-      "accessAsked": "{{person}} a demandé à utiliser {{bot}}",
-      "webhookNeedsLook": "Le webhook de {{bot}} demande votre attention",
-      "webhookRefusals": "« {{automation}} » a refusé {{refused}} appels au cours des 10 dernières minutes. Si vous ne les attendez pas, mettez-la en pause.",
-      "webhookHourlyCap": "« {{automation}} » a atteint sa limite de {{limit}} exécutions par heure ; les autres appels attendent. Pour les arrêter, mettez-la en pause.",
-      "notDelivered": "« {{automation}} » n’a pas pu livrer son résultat."
     },
     "tools": {
       "pasteInvalid": "Le contenu collé n’est pas valide.",
@@ -35760,16 +34856,6 @@
         "openPermissions": "Ouvrir les autorisations de {{service}}"
       }
     },
-    "toolOauth": {
-      "callback": {
-        "denied": "L'accès n'a pas été autorisé. Vous pouvez fermer cet onglet.",
-        "expired": "Cette connexion a expiré. Recommencez dans Sunshine."
-      }
-    },
-    "sharedAgents": {
-      "ownerOffline": "L'ordinateur de {{ownerName}} est hors ligne",
-      "unshared": "Cet agent n'est plus partagé."
-    },
     "windowMenu": {
       "busy": "Le bot est déjà en cours de déplacement entre les fenêtres.",
       "notFound": "Le bot n’est plus disponible.",
@@ -36690,7 +35776,6 @@
       "returnAndTryAgain": "Revenez dans Sunshine et réessayez.",
       "closeTabReturnOrca": "Vous pouvez fermer cet onglet et revenir dans Sunshine.",
       "nothingToFinish": "Rien à terminer ici. Revenez dans Sunshine.",
-      "notForThisOrca": "Cette connexion n'est pas destinée à cette instance de Sunshine. Revenez dans Sunshine et réessayez.",
       "stoppedWaiting": "Sunshine n'attend plus cette connexion. Revenez dans Sunshine pour vous reconnecter.",
       "alreadyReturned": "Cette connexion a déjà été traitée. Revenez dans Sunshine.",
       "htmlLang": "fr",
@@ -36703,11 +35788,6 @@
       "orcaFailedTryAgain": "La connexion à Sunshine a échoué. Revenez dans Sunshine et réessayez.",
       "checkInOrca": "Revenez dans Sunshine pour vérifier si la connexion a réussi.",
       "finishingInOrca": "Finalisation dans Sunshine"
-    }
-  },
-  "connectors": {
-    "callback": {
-      "signedInToSource": "Connecté à {{source}}"
     }
   },
   "crashReporting": {
