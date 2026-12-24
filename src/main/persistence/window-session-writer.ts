@@ -34,16 +34,19 @@ import { windowSessionWrite, withoutTeammateWindowView } from './window-session-
 import { recordSessionWriteTrace } from '../observability/session-write-trace'
 import type { WindowWriteAttribution } from '../observability/window-write-attribution'
 
-export type WindowSessionStore = Pick<
-  Store,
-  'getWorkspaceSession' | 'setWorkspaceSession' | 'patchWorkspaceSession'
->
+type WindowSessionStore = Pick<Store, 'getWorkspaceSession'> &
+  Partial<Pick<Store, 'setWorkspaceSession' | 'patchWorkspaceSession'>>
 
 export function createWindowSessionWriter(
   store: WindowSessionStore,
   runtime: OrcaRuntimeService,
   isFenced: (hostId?: string | null) => boolean
 ) {
+  const replace = store.setWorkspaceSession?.bind(store)
+  const update = store.patchWorkspaceSession?.bind(store)
+  if (!replace || !update) {
+    throw new Error('Session persistence unavailable')
+  }
   const fencer = createWindowSessionFencer(runtime.windowOwnership, store)
 
   const reconnectFactsFor =
@@ -113,7 +116,7 @@ export function createWindowSessionWriter(
     )
     const next = sessionForMain(save, hostId, fencedView)
     runWithDraftWriteWindow(senderWindowKey, () => {
-      store.setWorkspaceSession(next, hostId)
+      replace(next, hostId)
     })
     recordSessionWriteTrace({
       op: 'set',
@@ -156,7 +159,7 @@ export function createWindowSessionWriter(
       return { status: 'unchanged', ...(unkept ? { unkept } : {}) }
     }
     runWithDraftWriteWindow(senderWindowKey, () => {
-      store.patchWorkspaceSession(save, hostId, written)
+      update(save, hostId, written)
     })
     if (partitionAdvance) {
       advanceSavedPartitionForViewWrite({

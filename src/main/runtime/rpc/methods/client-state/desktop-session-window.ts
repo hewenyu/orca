@@ -1,9 +1,6 @@
 import { MAIN_WINDOW_KEY } from '../../../../../shared/window-ownership/window-claims'
 import type { WorkspaceSessionState } from '../../../../../shared/workspace-session/workspace-session-state-types'
-import {
-  createWindowSessionWriter,
-  type WindowSessionStore
-} from '../../../../persistence/window-session-writer'
+import { createWindowSessionWriter } from '../../../../persistence/window-session-writer'
 import { projectWindowSessionForRead } from '../../../window-ownership/window-view-session-read-projection'
 import type { RuntimeStore } from '../../../construction/runtime-store-contract'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
@@ -14,10 +11,10 @@ const windows = new WeakMap<object, ReturnType<typeof createDesktopWindow>>()
 const sender = { windowKey: MAIN_WINDOW_KEY, windowKind: 'nsh' }
 const host = 'local'
 
-function supportsSession(store: RuntimeStore): store is RuntimeStore & WindowSessionStore {
-  return Boolean(
-    store.getWorkspaceSession && store.setWorkspaceSession && store.patchWorkspaceSession
-  )
+function supportsSession(
+  store: RuntimeStore
+): store is RuntimeStore & Required<Pick<RuntimeStore, 'getWorkspaceSession'>> {
+  return typeof store.getWorkspaceSession === 'function'
 }
 
 function createDesktopWindow(runtime: OrcaRuntimeService) {

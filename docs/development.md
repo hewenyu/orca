@@ -47,7 +47,8 @@ The TSX client discovers its daemon via `~/.sunshine-v2/orca-runtime.json`, star
 Linux checks use Xvfb and isolated profiles. Add `--lan` to test encrypted pairing. Reconnection screenshots go to `out/nsh-linux/`.
 
 ```sh
-export ORCA_BACKGROUND_LAUNCH=1
+export ORCA_BACKGROUND_LAUNCH=1 PATH="$PWD/v2/bin:$PATH"
+HOME=$(mktemp -d) xvfb-run -a nsh test --target linux v2/desktop
 node --import tsx v2/scripts/verify-local.mjs --gtk
 node --import tsx v2/scripts/verify-reconnect.mjs
 ```
