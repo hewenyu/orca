@@ -89,7 +89,7 @@ export function GroupForm(props: ShellProps & { path: string }) {
           throw new Error('The group could not be created.')
         }
         groupId = reply.group.id
-        if (Number(reply.failedCount) > 0) {
+        if (typeof reply.failedCount === 'number' && reply.failedCount > 0) {
           app.toast(`${reply.failedCount} repositories could not be added.`)
         }
       }
