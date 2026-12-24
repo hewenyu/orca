@@ -46,6 +46,13 @@ export function completion(chat: Chat, field: () => InputRef | undefined) {
       return results()
     }
     const commands = new Map<string, AgentSessionSlashCommand>()
+    for (const name of ['side', 'btw']) {
+      commands.set(name, {
+        name,
+        kind: 'command',
+        description: 'Ask a question in a separate chat'
+      })
+    }
     for (const name of chat.menu.options()?.conversationCommands ?? []) {
       commands.set(name, { kind: 'command', name })
     }

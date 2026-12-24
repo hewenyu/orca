@@ -1,3 +1,9 @@
+import { trackRewind } from './rewind'
+import { requests } from './requests'
+import { turnDetails } from './turns'
+import { timeline } from './timeline'
+import { historyActions } from './branches'
+import { parseNativeChatSideChatDraft } from '../../../src/shared/native-chat/input/commands/native-chat-side-chat-command'
 import { agentSessionLatestFailureLine } from '../../../src/shared/agent-session/failures/agent-session-visible-failures'
 import {
   agentSessionConversationCommandFields,
@@ -31,12 +37,19 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
   const uploads = attachments(app, sessionId, () => menu.options()?.acceptsImages === true)
   const { files } = uploads
   const sending = () => drafts.sending().has(sessionId)
-  const ready = () => state().status === 'ready' && state().fence !== null
+  const reset = trackRewind(app, sessionId, stream)
+  const ready = () => !reset.pending() && state().status === 'ready' && state().fence !== null
   const working = () => state().working ?? state().latestTurn?.turn.state === 'running'
+  const props = { app, sessionId, agent, group }
+  const rows = timeline(props, stream, menu)
+  const prompts = requests({ ...props, workspace, ready, stream, rows })
+  const turns = turnDetails(rows, stream, app.catalog.active()?.path)
+  const history = historyActions(props, stream, rows, working)
   const receipt = delivery(app, sessionId, stream)
   const canSend = () =>
     ready() &&
     !stream.stopping() &&
+    !prompts.blocksSend() &&
     !uploads.uploading() &&
     !sending() &&
     !receipt.uncertain() &&
@@ -144,6 +157,10 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
       throw new Error('Steering is no longer available for this turn.')
     }
     const message = text()
+    const side = parseNativeChatSideChatDraft(message)
+    if (side) {
+      return history.side(side.question)
+    }
     const images = files()
     const slash = /^\/(clear|compact)(?:\s+([\s\S]+))?$/u.exec(message.trim())
     if (slash && !images.length) {
@@ -183,6 +200,7 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
   }
   return {
     name,
+    reset,
     sessionId,
     agent,
     group,
@@ -201,6 +219,10 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
     working,
     canSend,
     receipt,
+    rows,
+    turns,
+    prompts,
+    history,
     setup,
     needsAccess,
     recheck,

@@ -35,7 +35,7 @@ function encode(bytes: Uint8Array) {
   }
   return btoa(binary)
 }
-async function upload(app: Desktop, sessionId: string, file: File) {
+export async function upload(app: Desktop, sessionId: string, file: File) {
   const { client } = app
   const name = sanitizeAgentSessionAttachmentName(file.name)
   const start = await client.call('agentSessionAttachment.uploadStart', {

@@ -1,10 +1,10 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
-import { agentJournalCardReturnedItemIds } from '../../../src/shared/agent-session/requests/agent-session-queued-submission'
+import { Prompts } from './Prompts'
+import { Transcript } from './Transcript'
+import { AgentsDrawer } from './AgentsDrawer'
 import { TurnActivity } from './TurnActivity'
-import { View, List, computed, token } from 'nsh'
-import { TextView } from 'nsh/base'
-import type { AgentJournalRenderItem } from '../../../src/shared/agent-session/journal/agent-session-journal-types'
-import { Geist, Label, Icon, Action, Tool } from '../ui/controls'
+import { View, List, token } from 'nsh'
+import { Label, Icon, Action, Tool } from '../ui/controls'
 import { createChat, type SessionProps, type ChatProps } from './session'
 import { Queue } from './Queue'
 import { Composer } from './Composer'
@@ -31,65 +31,6 @@ function Welcome(props: ChatProps) {
     </View>
   )
 }
-function Transcript(props: { row: AgentJournalRenderItem }) {
-  const body = () => props.row.body
-  const text = computed(() => {
-    const b = body()
-    if (b.kind === 'message') {
-      return b.blocks
-        .map((block) =>
-          block.type === 'text' ? block.text : block.type === 'image-ref' ? block.path : ''
-        )
-        .join('\n')
-    }
-    if (b.kind === 'status') {
-      return b.text
-    }
-    if (b.kind === 'tool-call') {
-      return b.name
-    }
-    if (b.kind === 'diff') {
-      return b.path
-    }
-    return ''
-  })
-  const user = () => {
-    const b = body()
-    return b.kind === 'message' && b.role === 'user'
-  }
-  return (
-    <View
-      style={{
-        paddingHorizontal: 19,
-        paddingVertical: 7,
-        alignItems: user() ? 'flex-end' : 'stretch'
-      }}
-    >
-      <View
-        testID={user() ? 'chat-user' : `chat-${body().kind}`}
-        style={{
-          backgroundColor: user() ? token('muted') : 'transparent',
-          padding: user() ? 12 : 0,
-          borderWidth: user() ? 1 : 0,
-          borderColor: token('border'),
-          borderRadius: 14,
-          maxWidth: user() ? '88%' : '100%'
-        }}
-      >
-        <TextView
-          markdown={text()}
-          selectable
-          options={{ math: true }}
-          styles={{
-            root: { fontSize: 13, fontFamily: Geist, color: token('foreground'), lineHeight: 20 },
-            code: { fontSize: 12 }
-          }}
-        />
-      </View>
-    </View>
-  )
-}
-
 function Notice(props: ChatProps) {
   const { chat } = props
   const { app, menu } = chat
@@ -131,10 +72,7 @@ function Notice(props: ChatProps) {
 export function NativeChat(props: SessionProps) {
   const chat = createChat(props)
   const { app, state, stream } = chat
-  const rows = computed(() => {
-    const returned = agentJournalCardReturnedItemIds(state().submissions)
-    return state().items.filter((item) => item.body.kind !== 'turn' && !returned.has(item.itemId))
-  })
+  const rows = () => chat.rows.contents().conversation
   const tree = app.catalog.active()
   return (
     <View testID={`chat-${chat.agent}`} class="flex-1 min-h-0 bg-background">
@@ -150,6 +88,22 @@ export function NativeChat(props: SessionProps) {
           />
         </If>
         <View class="flex-1" />
+        <If when={chat.turns.agents().size}>
+          <Tool
+            name="Users"
+            testID="chat-agents"
+            label={`${chat.turns.agents().size} agents`}
+            onPress={() => chat.turns.drawer.set('')}
+          />
+        </If>
+        <If when={chat.rows.sidePoint()}>
+          <Tool
+            name="GitFork"
+            testID="chat-side"
+            label="Open side chat"
+            onPress={() => app.run(chat.history.side())}
+          />
+        </If>
         <Tool
           name="MessageSquare"
           size={13}
@@ -169,16 +123,19 @@ export function NativeChat(props: SessionProps) {
           onPress={() => app.show('settings')}
         />
       </View>
-      <If when={rows().length > 0} else={<Welcome chat={chat} />}>
+      <If
+        when={rows().length > 0 || chat.prompts.pending().length > 0}
+        else={<Welcome chat={chat} />}
+      >
         <List
           each={rows()}
           style={{ flex: 1, minHeight: 0 }}
           initialScrollAtEnd
           maintainVisibleContentPosition={{ autoscrollToBottomThreshold: 60 }}
           onLoadMoreAtStart={() => app.run(stream.older())}
-          keyExtractor={(item) => item.itemId}
+          keyExtractor={(item) => item.id}
         >
-          {(item) => <Transcript row={item()} />}
+          {(item) => <Transcript chat={chat} row={item()} />}
         </List>
       </If>
       <View style={{ paddingHorizontal: 18, paddingBottom: 9, gap: 6 }}>
@@ -191,6 +148,26 @@ export function NativeChat(props: SessionProps) {
           <TurnActivity chat={chat} />
         </If>
 
+        <If when={chat.reset.pending()}>
+          {(pending) => (
+            <View class="flex-row items-center" testID="chat-rewind-pending" style={{ gap: 6 }}>
+              <Icon name="Info" ink="notice" />
+              <Label size={12} lines={4} grow>
+                {pending().uncertain
+                  ? 'Rewind unconfirmed. A copy is in the composer. Check the timeline and workspace before sending.'
+                  : 'Waiting for the updated conversation…'}
+              </Label>
+              <If when={pending().uncertain}>
+                <Action
+                  label="Reviewed"
+                  testID="rewind-reviewed"
+                  disabled={state().status !== 'ready'}
+                  onPress={chat.reset.reviewed}
+                />
+              </If>
+            </View>
+          )}
+        </If>
         <If when={chat.receipt.uncertain()}>
           <View class="flex-row items-center" testID="chat-unconfirmed" style={{ gap: 6 }}>
             <Icon name="Info" ink="notice" />
@@ -201,10 +178,13 @@ export function NativeChat(props: SessionProps) {
             <Action label="Discard copy" onPress={chat.receipt.discard} />
           </View>
         </If>
-        <Queue chat={chat} />
-        <Composer chat={chat}>
-          <Notice chat={chat} />
-        </Composer>
+        <Prompts chat={chat} />
+        <If when={!chat.prompts.blocksSend()}>
+          <Queue chat={chat} />
+          <Composer chat={chat}>
+            <Notice chat={chat} />
+          </Composer>
+        </If>
         <View class="flex-row items-center" style={{ height: 19, paddingHorizontal: 10, gap: 6 }}>
           <Icon size={12} name="Server" />
           <Label ink="muted-foreground" size={11}>
@@ -222,6 +202,7 @@ export function NativeChat(props: SessionProps) {
           </If>
         </View>
       </View>
+      <AgentsDrawer chat={chat} />
     </View>
   )
 }

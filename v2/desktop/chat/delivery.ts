@@ -81,6 +81,37 @@ export function delivery(app: Desktop, sessionId: string, stream: ReturnType<typ
       untracked(() => finish(entry, true))
     }
   })
+  let checked: Delivery | undefined
+  let fence: number | null
+  effect(() => {
+    const entry = current()
+    const state = stream.state()
+    if (state.status !== 'ready' || !entry) {
+      checked = undefined
+    }
+    if (
+      !entry ||
+      drafts.sending().has(sessionId) ||
+      state.status !== 'ready' ||
+      state.fence === null
+    ) {
+      return
+    }
+    const clientMessageId = entry.request.envelope.clientOperationId
+    if (checked === entry && fence === state.fence) {
+      return
+    }
+    checked = entry
+    fence = state.fence
+    void app.client
+      .call('agentSession.sendRecorded', { sessionId, clientMessageId })
+      .then((result) => {
+        if (record(result) && result.recorded === true) {
+          finish(entry, true)
+        }
+      })
+      .catch(() => {})
+  })
   async function transmit(entry: Delivery, retry = false) {
     if (drafts.sending().has(sessionId) || (current() && current() !== entry)) {
       return

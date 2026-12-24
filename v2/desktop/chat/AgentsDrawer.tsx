@@ -1,0 +1,100 @@
+/* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { List, View, Scroll, token } from 'nsh'
+import { Label, Tool } from '../ui/controls'
+import { Transcript, AgentLine } from './Transcript'
+import type { ChatProps } from './session'
+
+export function AgentsDrawer(props: ChatProps) {
+  const { chat } = props
+  const { turns } = chat
+  const { drawer, selected, messages } = turns
+  return (
+    <If when={drawer() !== undefined}>
+      <View
+        class="absolute inset-0"
+        style={{ zIndex: 15, backgroundColor: '#0000002c', alignItems: 'flex-end' }}
+      >
+        <View class="absolute inset-0" onPress={() => drawer.set(undefined)} />
+        <View
+          class="bg-background"
+          style={{
+            width: 468,
+            maxWidth: '96%',
+            height: '100%',
+            borderLeftWidth: 1,
+            borderColor: token('border')
+          }}
+        >
+          <View
+            class="flex-row items-center"
+            style={{
+              gap: 6,
+              paddingHorizontal: 8,
+              height: 39,
+              borderBottomWidth: 1,
+              borderColor: token('border')
+            }}
+          >
+            <If when={drawer()}>
+              <Tool name="ArrowLeft" label="All agents" onPress={() => drawer.set('')} />
+            </If>
+            <Label grow weight={600}>
+              {selected()?.label || 'Agents'}
+            </Label>
+            <Label ink="muted-foreground" size={11}>
+              {selected()?.state}
+            </Label>
+            <Tool
+              name="X"
+              testID="agents-close"
+              label="Close agents"
+              onPress={() => drawer.set(undefined)}
+            />
+          </View>
+          <If
+            when={drawer()}
+            else={
+              <Scroll class="flex-1" style={{ padding: 9 }}>
+                <Each of={[...turns.agents().values()]} key={(row) => row.id}>
+                  {(agent) => <AgentLine chat={chat} agent={agent()} />}
+                </Each>
+              </Scroll>
+            }
+          >
+            <If when={selected()}>
+              {(agent) => (
+                <View style={{ padding: 10, gap: 4 }}>
+                  <Label size={12} ink="muted-foreground" lines={2}>
+                    {[
+                      agent().agentType,
+                      agent().model,
+                      agent().effort,
+                      agent().tokens ? `${agent().tokens} tokens` : ''
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Label>
+                  <If when={!messages().length}>
+                    <Label size={13} lines={14}>
+                      {agent().lastMessage ||
+                        agent().operation?.toolName ||
+                        'Waiting for activity…'}
+                    </Label>
+                  </If>
+                </View>
+              )}
+            </If>
+            <List
+              each={messages()}
+              initialScrollAtEnd
+              class="flex-1"
+              keyExtractor={(item) => item.id}
+            >
+              {(item) => <Transcript chat={chat} row={item()} child />}
+            </List>
+          </If>
+        </View>
+      </View>
+    </If>
+  )
+}

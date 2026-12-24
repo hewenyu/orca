@@ -91,14 +91,26 @@ export function journal(client: RuntimeRpcClient, sessionId: string) {
     }
     return fence
   }
-  async function write(method: string, fields: Record<string, unknown> = {}, timeout = 90000) {
+  function request(
+    method: string,
+    fields: Record<string, unknown> = {},
+    timeout = 90000,
+    fingerprintMethod = method
+  ) {
     const envelope = {
       sessionId,
       expectedRuntimeFence: fence(),
       clientOperationId: operationId(),
-      payloadFingerprint: structuredAgentSessionPayloadFingerprint({ sessionId, method, fields })
+      payloadFingerprint: structuredAgentSessionPayloadFingerprint({
+        sessionId,
+        method: fingerprintMethod,
+        fields
+      })
     }
-    return accepted(await client.call(method, { envelope, ...fields }, timeout))
+    return client.call(method, { envelope, ...fields }, timeout)
+  }
+  async function write(...args: Parameters<typeof request>) {
+    return accepted(await request(...args))
   }
   const stopping = signal(false)
   async function stop() {
@@ -118,5 +130,5 @@ export function journal(client: RuntimeRpcClient, sessionId: string) {
       stopping.set(false)
     }
   }
-  return { state, loading, older, write, fence, stop, stopping }
+  return { state, loading, older, request, write, fence, stop, stopping }
 }

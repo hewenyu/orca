@@ -4,8 +4,11 @@ import { signal } from 'nsh'
 import type { MenuItem } from 'nsh/desktop'
 import {
   structuredAgentSessionCreateParams,
-  type StructuredAgentSessionForkSource
+  type StructuredAgentSessionCreateParams,
+  type StructuredAgentSessionForkSource,
+  type StructuredAgentSessionFirstMessage
 } from '../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-create'
+import { replyDrafts } from './replies'
 import type { Delivery } from './delivery'
 import { createStructuredAgentSessionOperationId } from '../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import type { Desktop } from '../shell/desktop'
@@ -14,6 +17,11 @@ import { agentNames, type Agent } from '../workspaces/agents'
 
 export const providers: Agent[] = ['codex', 'claude', 'antigravity']
 export function draftStore() {
+  const replies = replyDrafts()
+  const rewinds = signal<
+    Record<string, { epoch: string; sequence?: number; uncertain?: boolean } | undefined>
+  >({})
+  const forks = new Map<string, { key: string; params: StructuredAgentSessionCreateParams }>()
   const drafts = signal<Record<string, string>>({})
   function set(id: string, text: string) {
     drafts.update((all) => ({ ...all, [id]: text }))
@@ -45,9 +53,15 @@ export function draftStore() {
       }
       return copy
     })
-  const busy = (id: string) => !!uploads()[id] || sending().has(id)
+  const busy = (id: string) => !!uploads()[id] || sending().has(id) || replies.writing().has(id)
   const dirty = (id: string) =>
-    !!(drafts()[id] || files()[id]?.length || pending()[id] || queueEdits()[id])
+    !!(
+      replies.values().has(id) ||
+      drafts()[id] ||
+      files()[id]?.length ||
+      pending()[id] ||
+      queueEdits()[id]
+    )
   const unsaved = () => {
     const ids = new Set([
       ...Object.keys(drafts()),
@@ -55,6 +69,8 @@ export function draftStore() {
       ...Object.keys(uploads()),
       ...Object.keys(queueEdits()),
       ...Object.keys(pending()),
+      ...replies.values().keys(),
+      ...replies.writing(),
       ...sending()
     ])
     return [...ids]
@@ -67,14 +83,21 @@ export function draftStore() {
     queueEdits.update((items) => ({ ...items, [id]: undefined }))
     pending.update((items) => ({ ...items, [id]: undefined }))
     skills.delete(id)
+    forks.delete(id)
+    rewinds.update((all) => ({ ...all, [id]: undefined }))
+    replies.retain(id, new Set())
   }
   return {
+    forks,
+    replies,
+    rewinds,
     dirty,
     busy,
     unsaved,
     discard,
     queueEdits,
-    writing: () => sending().size > 0 || Object.values(uploads()).some(Boolean),
+    writing: () =>
+      replies.writing().size > 0 || sending().size > 0 || Object.values(uploads()).some(Boolean),
     get: (id: string) => drafts()[id] ?? '',
     set,
     uploads,
@@ -110,7 +133,8 @@ export async function openChat(
   agent: Agent,
   initial = '',
   group?: string,
-  forkFrom?: StructuredAgentSessionForkSource
+  forkFrom?: StructuredAgentSessionForkSource,
+  firstMessage?: StructuredAgentSessionFirstMessage
 ) {
   const id = app.catalog.activeId()
   if (!id) {
@@ -118,17 +142,38 @@ export async function openChat(
   }
   app.floating.set(false)
   const placement = group || app.dock.group()
-  const sessionId = crypto.randomUUID()
-  const params = structuredAgentSessionCreateParams({
-    sessionId,
-    agent,
-    worktree: `id:${id}`,
-    tabId: crypto.randomUUID(),
-    randomUuid: () => crypto.randomUUID(),
-    ...(forkFrom ? { forkFrom } : { options: { permissionMode: 'ask' } }),
-    tabPlacement: placement ? { groupId: placement } : undefined
-  })
-  const result = accepted(await app.client.call('agentSession.create', params, 90000))
+  const forks = app.drafts.forks
+  const key = JSON.stringify([id, agent, forkFrom, firstMessage?.body])
+  const saved = forkFrom && forks.get(forkFrom.sessionId)
+  const replay = saved?.key === key
+  const params = replay
+    ? saved.params
+    : structuredAgentSessionCreateParams({
+        sessionId: crypto.randomUUID(),
+        agent,
+        worktree: `id:${id}`,
+        tabId: crypto.randomUUID(),
+        randomUuid: () => crypto.randomUUID(),
+        ...(firstMessage ? { firstMessage } : {}),
+        ...(forkFrom ? { forkFrom } : { options: { permissionMode: 'ask' } }),
+        tabPlacement: placement ? { groupId: placement } : undefined
+      })
+  const { sessionId } = params.envelope
+  if (forkFrom) {
+    forks.set(forkFrom.sessionId, { key, params })
+  }
+  const reply = await app.client.call('agentSession.create', params, 90000)
+  if (
+    forkFrom &&
+    !replay &&
+    record(reply) &&
+    reply.ok === false &&
+    record(reply.refusal) &&
+    reply.refusal.code !== 'agent_session_operation_unknown'
+  ) {
+    forks.delete(forkFrom.sessionId)
+  }
+  const result = accepted(reply)
   if (
     !record(result.value) ||
     typeof result.value.tabId !== 'string' ||
@@ -136,8 +181,20 @@ export async function openChat(
   ) {
     throw new Error('No chat tab was created.')
   }
-  app.drafts.set(sessionId, initial)
+  if (initial && !app.drafts.dirty(sessionId)) {
+    app.drafts.set(sessionId, initial)
+  }
   await placeChat(app, id, sessionId, agent, placement, result.value.tabId)
+  if (
+    params.firstMessage &&
+    (!record(result.value.firstMessage) ||
+      result.value.firstMessage.clientMessageId !== params.firstMessage.clientMessageId)
+  ) {
+    throw new Error('The side chat opened. Check its timeline before sending the question again.')
+  }
+  if (forkFrom) {
+    forks.delete(forkFrom.sessionId)
+  }
 }
 export async function placeChat(
   app: Desktop,

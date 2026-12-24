@@ -5,7 +5,7 @@ import { completion } from './completion'
 import { Suggestions } from './Suggestions'
 import { FileChips } from './FileChips'
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
-import { View, signal, token, type JSX, type InputRef } from 'nsh'
+import { effect, View, signal, token, type JSX, type InputRef } from 'nsh'
 import { Input, Button } from 'nsh/base'
 import { Menu, type MenuItem } from 'nsh/desktop'
 import { Geist, Icon, Label, Tool, Hint } from '../ui/controls'
@@ -17,6 +17,11 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
   const current = () => menu.options()?.current
   const height = signal(40)
   let input: InputRef | undefined
+  effect(() => {
+    if (chat.history.focus()) {
+      input?.focus()
+    }
+  })
   const list = completion(chat, () => input)
   const submit = () => {
     if (chat.text().trim() === '/model' && !chat.files().length) {
