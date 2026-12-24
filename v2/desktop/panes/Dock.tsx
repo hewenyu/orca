@@ -141,7 +141,13 @@ function DockGroup(props: ShellProps & { group: string }) {
                           ? 'SquareTerminal'
                           : item().kind === 'agent-session'
                             ? 'MessageSquare'
-                            : 'File'
+                            : item().kind === 'git-graph'
+                              ? 'GitFork'
+                              : item().kind === 'diff'
+                                ? 'FileDiff'
+                                : item().kind === 'conflict-review'
+                                  ? 'GitMerge'
+                                  : 'File'
                       }
                       size={13}
                       ink="foreground"

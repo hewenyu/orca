@@ -5,13 +5,27 @@ import { maintainRuntime } from './connection'
 import type { RuntimeRpcClient } from './runtime'
 import { Action, Label } from './ui/controls'
 import { createDocuments, type Documents } from './editor/buffers'
+import { reviews } from './git/review'
+import { draftStore } from './chat/open'
 import { Quit } from './editor/Quit'
 import { createDesktop } from './shell/desktop'
 import { Workbench } from './shell/Workbench'
 
 type Session = { client: RuntimeRpcClient; pid: number }
-function Connected(props: { session: Session; documents: Documents; retry: () => void }) {
-  const app = createDesktop(props.session.client, props.session.pid, props.documents)
+function Connected(props: {
+  session: Session
+  documents: Documents
+  drafts: ReturnType<typeof draftStore>
+  notes: ReturnType<typeof reviews>
+  retry: () => void
+}) {
+  const app = createDesktop(
+    props.session.client,
+    props.session.pid,
+    props.documents,
+    props.drafts,
+    props.notes
+  )
   return (
     <View class="flex-1 bg-chrome" testID={`runtime-${app.pid}`}>
       <If
@@ -37,7 +51,9 @@ function Connected(props: { session: Session; documents: Documents; retry: () =>
 }
 function App() {
   currentWindow().set({ title: 'Sunshine', minSize: { width: 820, height: 540 } })
-  const documents = createDocuments()
+  const notes = reviews()
+  const documents = createDocuments(notes.pending)
+  const drafts = draftStore()
   const session = signal<Session | null>(null)
   const status = signal('Connecting…')
   const failure = signal('')
@@ -76,7 +92,15 @@ function App() {
           </View>
         }
       >
-        {(value) => <Connected session={value()} documents={documents} retry={connection.retry} />}
+        {(value) => (
+          <Connected
+            drafts={drafts}
+            notes={notes}
+            session={value()}
+            documents={documents}
+            retry={connection.retry}
+          />
+        )}
       </If>
       <Quit documents={documents} />
     </View>

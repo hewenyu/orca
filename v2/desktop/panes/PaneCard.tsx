@@ -18,6 +18,16 @@ export function tabName(app: Desktop, tab: Tab) {
     }
     return app.catalog.active()?.path.split('/').pop() || tab.terminal?.defaultTitle || 'Terminal'
   }
+  if (tab.editorView) {
+    const { view, file } = tab.editorView
+    if (view.mode === 'git-graph') {
+      return 'Git Graph'
+    }
+    if (view.mode === 'diff') {
+      return view.commitCompare?.subject || `${file.relativePath.split('/').pop()} (diff)`
+    }
+    return file.relativePath.split('/').pop() || tab.kind
+  }
   if (tab.kind === 'agent-session') {
     return tab.agentSessionAgent || 'Chat'
   }

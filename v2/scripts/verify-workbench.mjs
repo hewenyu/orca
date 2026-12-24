@@ -6,13 +6,14 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { temporaryRuntime } from './live-daemon.mjs'
+import { sourceFixture } from './live-source.mjs'
 import { connectDesktop } from './live-session.mjs'
 
 const root = join(import.meta.dirname, '../..')
 const output = join(root, 'out/nsh-linux')
 await mkdir(output, { recursive: true })
 
-async function fixture(home, client) {
+async function fixture(home, client, file) {
   const path = join(home, 'Sunshine')
   await mkdir(join(path, 'src'), { recursive: true })
   await writeFile(join(path, 'README.md'), '# Sunshine\nRead me\n')
@@ -38,18 +39,21 @@ async function fixture(home, client) {
     'Initial'
   )
   git('branch', 'maintenance')
+  const source = await sourceFixture(home, file, git)
   await client.call('repo.add', { path })
+  return source
 }
 
 async function verify(file, withProject = false) {
   const host = await temporaryRuntime()
   const { home } = host
   let client
+  let source
   try {
     if (withProject) {
       const { url, headers } = await host.start()
       client = await connectDesktop(url, headers)
-      await fixture(home, client)
+      source = await fixture(home, client, file)
     }
     const child = spawn(
       'xvfb-run',
@@ -92,6 +96,7 @@ async function verify(file, withProject = false) {
         await writeFile(markdown, external)
       }
     }
+    await source?.during(child)
     const [code] = await exit
     for (const name of await readdir(home)) {
       if (name.endsWith('.png')) {
@@ -104,6 +109,7 @@ async function verify(file, withProject = false) {
       assert.equal(await readFile(markdown, 'utf8'), external)
       console.log('PASS GTK saved the expected content and preserved external edits')
     }
+    await source?.verify()
     if (client) {
       assert.ok((await client.call('status.get')).pid)
       console.log('PASS the desktop leaves the shared daemon running')
@@ -118,3 +124,7 @@ await verify('v2/tests/workbench.test.tsx', true)
 await verify('v2/tests/projects.test.tsx', true)
 await verify('v2/tests/documents.test.tsx', true)
 await verify('v2/tests/explorer.test.tsx', true)
+await verify('v2/tests/source.test.tsx', true)
+await verify('v2/tests/conflict.test.tsx', true)
+await verify('v2/tests/discard.test.tsx', true)
+await verify('v2/tests/binary-conflict.test.tsx', true)

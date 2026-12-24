@@ -6,6 +6,7 @@ import type { ShellProps } from '../shell/desktop'
 import { switchPanel } from '../shell/menus'
 import { Label, Row, Tool, type Glyph } from '../ui/controls'
 import { RightTitle } from '../shell/Rail'
+import { Source } from '../git/Source'
 import { Files } from '../explorer/Files'
 
 const names: Record<Panel, string> = {
@@ -81,53 +82,60 @@ export function Inspector(props: ShellProps) {
           />
         </If>
       </View>
-      <If
-        when={current() === 'files'}
-        else={
-          <Scroll class="flex-1" style={{ padding: 10 }}>
-            <Label weight={600}>{names[current()]}</Label>
-            <If when={current() === 'ports'}>
-              <Row
-                label="Refresh ports"
-                icon="RefreshCw"
-                onPress={() => app.run(app.loadPorts())}
-              />
-              <If when={!app.ports().length}>
-                <Label size={12} ink="muted-foreground">
-                  No workspace ports
-                </Label>
+      <If when={current() === 'source'}>
+        <Source app={app} />
+      </If>
+      <If when={current() !== 'source'}>
+        <If
+          when={current() === 'files'}
+          else={
+            <Scroll class="flex-1" style={{ padding: 10 }}>
+              <Label weight={600}>{names[current()]}</Label>
+              <If when={current() === 'ports'}>
+                <Row
+                  label="Refresh ports"
+                  icon="RefreshCw"
+                  onPress={() => app.run(app.loadPorts())}
+                />
+                <If when={!app.ports().length}>
+                  <Label size={12} ink="muted-foreground">
+                    No workspace ports
+                  </Label>
+                </If>
+                <Each of={app.ports()}>
+                  {(port) => (
+                    <Label>{`${String(port().processName ?? 'Process')} · ${String(port().port)}`}</Label>
+                  )}
+                </Each>
               </If>
-              <Each of={app.ports()}>
-                {(port) => (
-                  <Label>{`${String(port().processName ?? 'Process')} · ${String(port().port)}`}</Label>
-                )}
-              </Each>
-            </If>
-            <If when={current() === 'agents'}>
-              <If when={!app.sessions().length}>
-                <Label size={12} ink="muted-foreground">
-                  No active agents
-                </Label>
+              <If when={current() === 'agents'}>
+                <If when={!app.sessions().length}>
+                  <Label size={12} ink="muted-foreground">
+                    No active agents
+                  </Label>
+                </If>
+                <Each of={app.sessions()}>
+                  {(value) => (
+                    <Label>{String(value().agentType ?? value().state ?? 'Agent')}</Label>
+                  )}
+                </Each>
               </If>
-              <Each of={app.sessions()}>
-                {(value) => <Label>{String(value().agentType ?? value().state ?? 'Agent')}</Label>}
-              </Each>
-            </If>
-            <If when={current() === 'folders'}>
-              <Each of={app.catalog.worktrees()} key={(w) => w.id}>
-                {(tree) => (
-                  <Row
-                    label={tree().displayName}
-                    icon="Folder"
-                    onPress={() => app.select(tree().id)}
-                  />
-                )}
-              </Each>
-            </If>
-          </Scroll>
-        }
-      >
-        <Files app={app} />
+              <If when={current() === 'folders'}>
+                <Each of={app.catalog.worktrees()} key={(w) => w.id}>
+                  {(tree) => (
+                    <Row
+                      label={tree().displayName}
+                      icon="Folder"
+                      onPress={() => app.select(tree().id)}
+                    />
+                  )}
+                </Each>
+              </If>
+            </Scroll>
+          }
+        >
+          <Files app={app} />
+        </If>
       </If>
     </View>
   )

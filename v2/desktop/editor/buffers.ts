@@ -9,23 +9,24 @@ import type { Desktop } from '../shell/desktop'
 import { errorText, record } from '../shell/catalog'
 
 export type Source = { workspace: string; fileId: string; relativePath: string; readOnly?: boolean }
-export function createDocuments() {
+export function createDocuments(unsavedComments: () => string[]) {
   const buffers = new Map<string, ReturnType<typeof createBuffer>>()
   const dirty = signal(new Set<string>())
   const exiting = signal(false)
+  const hasEdits = computed(() => dirty().size > 0 || unsavedComments().length > 0)
   const pendingWrites = computed(() => [...dirty()].some((id) => buffers.get(id)?.saving()))
   const window = currentWindow()
   const requestClose = () => {
-    if (dirty().size) {
+    if (hasEdits()) {
       exiting.set(true)
     } else {
       Application.quit()
     }
   }
-  effect(() => window.set({ closeOnPress: dirty().size === 0 }))
+  effect(() => window.set({ closeOnPress: !hasEdits() }))
   cleanup(
     window.on('closePress', () => {
-      if (dirty().size) {
+      if (hasEdits()) {
         exiting.set(true)
       }
     })
@@ -66,6 +67,7 @@ export function createDocuments() {
     dirty,
     discard,
     exiting,
+    unsavedComments,
     pendingWrites,
     find: (fileId: string) => buffers.get(fileId)
   }
@@ -243,6 +245,20 @@ function createBuffer(source: Source, mark: (id: string, dirty: boolean) => void
 export function requestCloseTab(app: Desktop, tabId: string) {
   const id = app.workspace()
   const file = app.dock.layoutFor(id)?.tabs.find((tab) => tab.id === tabId)
+  if (file?.kind === 'diff' && app.reviews.list(tabId).some((row) => row.text.trim())) {
+    app.open({
+      kind: 'confirm',
+      title: 'Discard review comments?',
+      description:
+        'Closing this diff will remove the comments from this tab. Copies already added to chat drafts are kept.',
+      action: 'Discard comments',
+      async run() {
+        await app.dock.command('closeTabs', { tabIds: [tabId], recordClose: 'user' }, id)
+        app.reviews.clear(tabId)
+      }
+    })
+    return
+  }
   if (file?.kind !== 'editor' || !app.documents.dirty().has(file.entityId)) {
     app.run(app.dock.closeTab(tabId))
     return

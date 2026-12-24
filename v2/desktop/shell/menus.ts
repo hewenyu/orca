@@ -109,6 +109,13 @@ export function applicationMenu(app: Desktop): MenuItem[] {
           shortcut: 'mod+alt+b',
           onSelect: () => prefs.right.update((v) => !v)
         },
+        { label: 'Explorer', shortcut: 'mod+shift+e', onSelect: () => switchPanel(app, 'files') },
+        {
+          label: 'Source Control',
+          shortcut: 'mod+shift+g',
+          disabled: !app.git(),
+          onSelect: () => switchPanel(app, 'source')
+        },
         { label: 'App rail', checked: prefs.rail(), onSelect: () => prefs.rail.update((v) => !v) },
         { type: 'separator' },
         ...railItems.map((item) => ({ label: railNames[item], onSelect: () => app.show(item) })),

@@ -1,7 +1,10 @@
 import { cleanup, computed, signal, effect } from 'nsh'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../src/shared/workspace/identity/floating-workspace-id'
 import type { RuntimeRpcClient } from '../runtime'
+import type { draftStore } from '../chat/open'
 import type { Documents } from '../editor/buffers'
+import type { reviews } from '../git/review'
+import { createGit } from '../git/service'
 import { fileHistory } from '../explorer/history'
 import { watchFiles } from '../editor/watch'
 import { createDock } from '../panes/layout'
@@ -35,7 +38,13 @@ export type Surface =
     }
   | { kind: 'title'; title: string; initial: string; save: (text: string) => Promise<unknown> }
 type Notice = { id: number; message: string; danger: boolean }
-export function createDesktop(client: RuntimeRpcClient, pid: number, documents: Documents) {
+export function createDesktop(
+  client: RuntimeRpcClient,
+  pid: number,
+  documents: Documents,
+  drafts: ReturnType<typeof draftStore>,
+  notes: ReturnType<typeof reviews>
+) {
   const surface = signal<Surface | null>(null)
   const section = signal<RailItem>('workspaces')
   const notices = signal<Notice[]>([])
@@ -83,6 +92,11 @@ export function createDesktop(client: RuntimeRpcClient, pid: number, documents: 
     floating() && floatingEnabled() ? FLOATING_TERMINAL_WORKTREE_ID : catalog.activeId()
   )
   const dock = createDock(client, workspace, prefs, documents, fail)
+  effect(() => {
+    if (dock.ready()) {
+      notes.retain(dock.openTabs())
+    }
+  })
   watchFiles(client, catalog.activeId, () => filesVersion.update((v) => v + 1), fail)
   const stopSettings = client.subscribe(
     'settings.subscribe',
@@ -99,6 +113,7 @@ export function createDesktop(client: RuntimeRpcClient, pid: number, documents: 
   )
   const connect = terminalStreams(client, fail)
   const git = computed(() => catalog.project()?.kind === 'git')
+  const source = createGit(client, catalog.active, git, filesVersion, documents, toast)
   const subscribed = signal(false)
   const stop = client.subscribe(
     'agentStatus.subscribe',
@@ -214,6 +229,7 @@ export function createDesktop(client: RuntimeRpcClient, pid: number, documents: 
     client,
     pid,
     documents,
+    drafts,
     run,
     fail,
     toast,
@@ -239,6 +255,8 @@ export function createDesktop(client: RuntimeRpcClient, pid: number, documents: 
     clock,
     busy,
     git,
+    source,
+    reviews: notes,
     command,
     loadPorts,
     ports,

@@ -26,9 +26,11 @@ export function Quit(props: { documents: Documents }) {
           <Label size={16} weight={600}>
             Quit with unsaved changes?
           </Label>
-          <Label lines={3}>Closing Sunshine will discard your edits to these files.</Label>
+          <Label lines={3}>
+            Closing Sunshine will discard these unsaved edits and review comments.
+          </Label>
           <Scroll style={{ maxHeight: 144 }}>
-            <Each of={[...docs.dirty()]}>
+            <Each of={[...docs.dirty(), ...docs.unsavedComments()]}>
               {(path) => (
                 <Label size={12} lines={2} ink="muted-foreground">
                   {path()}

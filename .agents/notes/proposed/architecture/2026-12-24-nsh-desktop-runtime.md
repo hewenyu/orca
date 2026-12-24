@@ -18,6 +18,10 @@ Keep unsaved text in the native window above its reconnecting runtime session. R
 
 On Linux, move deleted items to the user's FreeDesktop trash. Only the local desktop owner can request a move. Validate both the selected workspace and the canonical parent. Keep restoration IDs tied to the original path and inode in memory. Restore through the shared no-clobber path. Refuse a redo after the item changes. A full disk, another volume or an unavailable trash leaves the original item in place.
 
+Use the existing Git service for repository operations. Review the current index and worktree before destructive actions. Compare file revisions when a user confirms a discard. Check the operation identity on conflict actions and use the editor's lossless conditional write when applying conflict choices. Obtain graph pages with the history token and derive lane positions from the shared view models. Address a commit comparison by full object ID.
+
+Diff comments and chat drafts live above the reconnecting connection. Keep a comment with its original line text if the file changes. Hand the chosen comments to a chat draft for review before the user sends them.
+
 ## Alternatives considered
 
 A second daemon would duplicate the runtime, worktree and PTY ownership rules. Using the mobile pairing protocol for the desktop would require exposing desktop operations to a different caller class. Closing the multiplex on every cancellation would interrupt unrelated terminals. A second layout store in NSH would require bidirectional synchronization for every pane change and introduce a second writer. Saving on every keystroke would change project files without an explicit save and could overwrite a concurrent edit.

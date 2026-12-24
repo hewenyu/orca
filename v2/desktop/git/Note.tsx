@@ -1,0 +1,88 @@
+/* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
+import { View, token, signal, computed } from 'nsh'
+import { Input } from 'nsh/base'
+import { Menu } from 'nsh/desktop'
+import type { ShellProps } from '../shell/desktop'
+import { Geist, Tool, Label, Action } from '../ui/controls'
+import { draftMenu } from '../chat/open'
+import { notePrompt } from './review'
+export function Note(props: ShellProps & { tab: string; id: string }) {
+  const { app, tab, id } = props
+  const note = computed(() => app.reviews.list(tab).find((value) => value.id === id))
+  const editing = signal(!note()?.text)
+  const edit = () => editing.set(true)
+  const remove = () => app.reviews.edit(tab, id)
+  function send() {
+    const item = note()
+    if (item?.text.trim()) {
+      app.run(Menu.popup(draftMenu(app, notePrompt([item]))))
+    }
+  }
+  return (
+    <View
+      class="bg-panel"
+      style={{
+        padding: 9,
+        gap: 5,
+        borderWidth: 1,
+        borderColor: token('border'),
+        borderRadius: 8,
+        margin: 6
+      }}
+    >
+      <View class="flex-row items-center">
+        <Label
+          size={11}
+          ink="muted-foreground"
+          grow
+        >{`${note()?.path} · ${(note()?.line ?? 0) + 1}`}</Label>
+        <Tool name="Pencil" size={12} side={20} label="Edit comment" onPress={edit} />
+        <Tool name="Trash2" size={12} side={20} label="Remove comment" onPress={remove} />
+      </View>
+      <If
+        when={editing()}
+        else={
+          <Label size={13} lines={12}>
+            {note()?.text}
+          </Label>
+        }
+      >
+        <Input
+          multiline
+          autoFocus
+          testID="comment"
+          value={note()?.text ?? ''}
+          placeholder="Add a comment…"
+          style={{
+            fontFamily: Geist,
+            fontSize: 13,
+            height: 54,
+            padding: 6,
+            color: token('foreground'),
+            backgroundColor: token('background'),
+            borderColor: token('border'),
+            borderWidth: 1,
+            borderRadius: 5
+          }}
+          onChange={(e) => app.reviews.edit(tab, id, e.value)}
+        />
+      </If>
+      <View class="flex-row items-center justify-end gap-2">
+        <If when={editing()}>
+          <Action
+            label="Done"
+            testID="done-comment"
+            disabled={!note()?.text.trim()}
+            onPress={() => editing.set(false)}
+          />
+        </If>
+        <Action
+          label="Send to Agent"
+          testID="send-comment"
+          disabled={!note()?.text.trim()}
+          onPress={send}
+        />
+      </View>
+    </View>
+  )
+}

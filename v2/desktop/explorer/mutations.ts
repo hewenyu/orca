@@ -134,9 +134,9 @@ export function mutations(app: Desktop) {
     }
     return { restore, trash }
   }
-  function remove(path: string) {
+  function remove(path: string, expected?: string) {
     return history.start(id, async () => {
-      const { trash, restore } = reversible(path)
+      const { trash, restore } = reversible(path, expected)
       await trash()
       return { undo: restore, redo: trash }
     })

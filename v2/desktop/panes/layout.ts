@@ -191,6 +191,7 @@ export function createDock(
   })
   return {
     layout,
+    openTabs: () => new Set([...stream.layouts().values()].flatMap((l) => l.tabs.map((t) => t.id))),
     layoutFor: (id: string) => stream.layouts().get(id),
     ...selection,
     command,
