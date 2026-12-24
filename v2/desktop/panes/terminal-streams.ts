@@ -30,6 +30,7 @@ export function terminalStreams(client: RuntimeRpcClient, fail: (error: unknown)
   return (handle: string, terminal: TerminalRef, error: (error: Error) => void) => {
     const id = ++sequence
     let ready = false
+    let attached = false
     let size: { cols: number; rows: number } | undefined
     let decoder = new TextDecoder()
 
@@ -79,25 +80,38 @@ export function terminalStreams(client: RuntimeRpcClient, fail: (error: unknown)
         }
       }
     })
-    void mux
-      .attach(id, handle)
-      .then(() => {
-        if (!targets.has(id) || ended) {
-          return
-        }
-        ready = true
-        sendSize()
-        void flush()
-      })
-      .catch((cause) => {
-        if (targets.has(id)) {
-          stop(cause instanceof Error ? cause : new Error('Terminal connection failed.'))
-        }
-      })
+    function attach(viewport: { cols: number; rows: number }) {
+      attached = true
+      void mux
+        .attach(id, handle, viewport)
+        .then(() => {
+          if (!targets.has(id) || ended) {
+            return
+          }
+          ready = true
+          if (size !== viewport) {
+            sendSize()
+          }
+          void flush()
+        })
+        .catch((cause) => {
+          if (targets.has(id)) {
+            stop(cause instanceof Error ? cause : new Error('Terminal connection failed.'))
+          }
+        })
+    }
     return {
       resize(next: { cols: number; rows: number }) {
+        if (ended || next.cols <= 0 || next.rows <= 0) {
+          return
+        }
         size = next
-        sendSize()
+        if (!attached) {
+          // Replaying a snapshot for the wrong grid lets absolute cursor jumps overwrite history.
+          attach(next)
+        } else {
+          sendSize()
+        }
       },
       input(data: string) {
         if (ended) {
@@ -117,7 +131,9 @@ export function terminalStreams(client: RuntimeRpcClient, fail: (error: unknown)
         pending = ''
         ready = false
         targets.delete(id)
-        void mux.detach(id).catch(() => {})
+        if (attached) {
+          void mux.detach(id).catch(() => {})
+        }
       }
     }
   }

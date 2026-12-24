@@ -1,6 +1,7 @@
 import { cleanup, computed, signal, effect } from 'nsh'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../src/shared/workspace/identity/floating-workspace-id'
 import type { RuntimeRpcClient } from '../runtime'
+import type { Target } from '../console/commands'
 import type { draftStore } from '../chat/open'
 import type { Documents } from '../editor/buffers'
 import type { reviews } from '../git/review'
@@ -26,6 +27,7 @@ export type Surface =
         | 'security'
         | 'floating'
     }
+  | { kind: 'commands'; target: Target }
   | { kind: 'tree'; project: Project }
   | { kind: 'rename'; tree: Workspace }
   | { kind: 'omnibox'; group: string; point?: { x: number; y: number } }
@@ -98,12 +100,17 @@ export function createDesktop(
     }
   })
   watchFiles(client, catalog.activeId, () => filesVersion.update((v) => v + 1), fail)
+  const scrollback = signal(5000)
   const stopSettings = client.subscribe(
     'settings.subscribe',
     {},
     (event) => {
       if (record(event) && record(event.settings)) {
         floatingEnabled.set(event.settings.floatingTerminalEnabled === true)
+        const rows = event.settings.terminalScrollbackRows
+        if (typeof rows === 'number' && Number.isInteger(rows) && rows >= 0) {
+          scrollback.set(rows)
+        }
         if (!floatingEnabled()) {
           floating.set(false)
         }
@@ -267,6 +274,7 @@ export function createDesktop(
     fileHistory: fileHistory(),
     search,
     terminalShortcuts,
+    scrollback,
     filesSearch,
     searchFocus,
     available,

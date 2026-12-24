@@ -3,6 +3,7 @@ import { View, computed } from 'nsh'
 import type { ShellProps, Surface } from './desktop'
 import { AddProject, CreateProject, BrowseProject } from '../workspaces/ProjectForms'
 import { CreateWorkspace } from '../workspaces/CreateWorkspace'
+import { QuickCommands } from '../console/QuickCommands'
 import { Jump } from '../workspaces/Jump'
 import { Palette } from '../workspaces/Palette'
 import {
@@ -36,6 +37,8 @@ function Body(props: ShellProps & { value: Surface }) {
       return <Palette app={app} group={value.group} point={value.point} mode={value.kind} />
     case 'jump':
       return <Jump app={app} />
+    case 'commands':
+      return <QuickCommands app={app} target={value.target} />
     case 'quick':
       return <Palette app={app} mode={value.kind} />
     case 'resource':

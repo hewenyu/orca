@@ -9,6 +9,7 @@ import { Action, Icon, Label, Tool } from '../ui/controls'
 import type { Desktop, ShellProps } from '../shell/desktop'
 import type { Tab } from './layout'
 import { requestCloseTab } from '../editor/buffers'
+import { openCommands } from '../console/commands'
 import { FilePreview } from './FilePreview'
 
 type Node = TabGroupLayoutNode | TerminalPaneLayoutNode
@@ -20,6 +21,7 @@ function groupMenu(app: Desktop, group: string, tab?: Tab): MenuItem[] {
     { label: 'Split group right', onSelect: () => app.run(dock.newTerminal(group, 'right')) },
     { label: 'Split group down', onSelect: () => app.run(dock.newTerminal(group, 'down')) },
     { type: 'separator' },
+    { label: 'Quick Commands…', onSelect: () => openCommands(app, group) },
     { label: 'Quick Open…', onSelect: () => app.open({ kind: 'quick' }) }
   ]
   if (tab) {

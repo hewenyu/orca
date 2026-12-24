@@ -12,6 +12,7 @@ type Stream = {
   id: number
   wireId: number
   terminal: string
+  viewport?: { cols: number; rows: number }
   attached: boolean
   settle: (error?: Error) => void
 }
@@ -49,6 +50,7 @@ export function terminalMultiplex(
       encodeTerminalStreamJson({
         streamId: stream.wireId,
         terminal: stream.terminal,
+        viewport: stream.viewport,
         client: { id: clientId, type: 'desktop' }
       })
     ).catch((error) => forget(stream, error))
@@ -129,7 +131,7 @@ export function terminalMultiplex(
       await write(Op.Unsubscribe, stream.wireId, new Uint8Array())
     }
   }
-  function attach(id: number, terminal: string) {
+  function attach(id: number, terminal: string, viewport?: { cols: number; rows: number }) {
     return new Promise<void>((resolve, reject) => {
       if (
         closed ||
@@ -148,6 +150,7 @@ export function terminalMultiplex(
         id,
         wireId: ++nextWireId,
         terminal,
+        viewport,
         attached: false,
         settle(error) {
           clearTimeout(timer)

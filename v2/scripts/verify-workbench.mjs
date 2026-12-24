@@ -110,6 +110,13 @@ async function verify(file, withProject = false) {
       console.log('PASS GTK saved the expected content and preserved external edits')
     }
     await source?.verify()
+    if (file.endsWith('/console.test.tsx')) {
+      assert.deepEqual(
+        (await client.call('settings.getTerminalQuickCommands')).terminalQuickCommands,
+        []
+      )
+      console.log('PASS persisted quick command removal')
+    }
     if (client) {
       assert.ok((await client.call('status.get')).pid)
       console.log('PASS the desktop leaves the shared daemon running')
@@ -121,6 +128,7 @@ async function verify(file, withProject = false) {
 }
 await verify('v2/desktop/App.test.tsx')
 await verify('v2/tests/workbench.test.tsx', true)
+await verify('v2/tests/console.test.tsx', true)
 await verify('v2/tests/projects.test.tsx', true)
 await verify('v2/tests/documents.test.tsx', true)
 await verify('v2/tests/explorer.test.tsx', true)
