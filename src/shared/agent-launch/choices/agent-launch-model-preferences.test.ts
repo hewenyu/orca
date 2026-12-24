@@ -132,3 +132,47 @@ describe('checkAgentLaunchModelPreferences for OpenCode efforts', () => {
     expect('refusal' in duplicateVariant && duplicateVariant.refusal.code).toBe('invalid_argument')
   })
 })
+
+describe('checkAgentLaunchModelPreferences for effort without --model and full Antigravity ladder', () => {
+  it('accepts full Antigravity effort ladder with or without --model and refuses unknown values', () => {
+    for (const effort of ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']) {
+      expect(
+        checkAgentLaunchModelPreferences({
+          agent: 'antigravity',
+          model: 'gemini-4-neon',
+          effort
+        })
+      ).toEqual({ preferences: { model: 'gemini-4-neon', effort } })
+      expect(checkAgentLaunchModelPreferences({ agent: 'antigravity', effort })).toEqual({
+        preferences: { effort }
+      })
+      expect(resolveAgentSessionOptionLaunch('antigravity', { effort }, [], false)).toMatchObject({
+        args: ['--effort', effort],
+        appliedValues: { effort }
+      })
+    }
+
+    const rejected = checkAgentLaunchModelPreferences({
+      agent: 'antigravity',
+      effort: 'turbo'
+    })
+    expect('refusal' in rejected && rejected.refusal.code).toBe('invalid_argument')
+  })
+
+  it('accepts effort without --model on Claude and Codex while refusing invalid efforts and unsupported agents', () => {
+    expect(checkAgentLaunchModelPreferences({ agent: 'claude', effort: 'high' })).toEqual({
+      preferences: { effort: 'high' }
+    })
+    expect(checkAgentLaunchModelPreferences({ agent: 'codex', effort: 'xhigh' })).toEqual({
+      preferences: { effort: 'xhigh' }
+    })
+
+    const badClaude = checkAgentLaunchModelPreferences({ agent: 'claude', effort: 'turbo' })
+    expect('refusal' in badClaude && badClaude.refusal.code).toBe('invalid_argument')
+
+    const unsupportedAgent = checkAgentLaunchModelPreferences({ agent: 'opencode', effort: 'high' })
+    expect(unsupportedAgent).toEqual({
+      refusal: { code: 'invalid_argument', message: '--effort requires --model.' }
+    })
+  })
+})

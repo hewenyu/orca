@@ -2,7 +2,6 @@ import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import type { DeveloperPermissionId } from '../../../../../shared/app-lifecycle/permissions/developer-permissions-types'
-import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export const DEVELOPER_PERMISSIONS_OVERVIEW_ID = 'developer-permissions-overview'
 
@@ -45,92 +44,7 @@ export const getDeveloperPermissionsPaneSearchEntries = createLocalizedCatalog((
     ]
   },
   {
-    targetSectionId: getDeveloperPermissionSettingId('microphone'),
-    title: translate(
-      'auto.components.settings.developer.permissions.search.16490ec4cd',
-      'Microphone and camera'
-    ),
-    description: PERSONAL_PHASE1_SURFACES.voiceDictation
-      ? translate(
-          'auto.components.settings.developer.permissions.search.6eca1636b7',
-          'Allow voice, transcription, webcam, and media capture tools.'
-        )
-      : 'Allow audio, webcam, and media capture tools.',
-    keywords: [
-      ...translateSearchKeyword(
-        'auto.components.settings.developer.permissions.search.ed7c12bdb4',
-        'microphone'
-      ),
-      ...translateSearchKeyword(
-        'auto.components.settings.developer.permissions.search.259b829b84',
-        'camera'
-      ),
-      ...(PERSONAL_PHASE1_SURFACES.voiceDictation
-        ? translateSearchKeyword(
-            'auto.components.settings.developer.permissions.search.af122938a3',
-            'voice'
-          )
-        : []),
-      ...translateSearchKeyword(
-        'auto.components.settings.developer.permissions.search.b192432ef0',
-        'audio'
-      ),
-      ...translateSearchKeyword(
-        'auto.components.settings.developer.permissions.search.a765112513',
-        'video'
-      ),
-      ...translateSearchKeyword(
-        'auto.components.settings.developer.permissions.search.f061f08b7b',
-        'sox'
-      ),
-      ...translateSearchKeyword(
-        'auto.components.settings.developer.permissions.search.1e6e27b202',
-        'ffmpeg'
-      ),
-      ...(PERSONAL_PHASE1_SURFACES.voiceDictation
-        ? translateSearchKeyword(
-            'auto.components.settings.developer.permissions.search.00e954319e',
-            'whisper'
-          )
-        : [])
-    ]
-  },
-  {
-    targetSectionId: getDeveloperPermissionSettingId('screen'),
-    title: translate(
-      'auto.components.settings.developer.permissions.search.70ffdc218d',
-      'Screen recording and accessibility'
-    ),
-    description: translate(
-      'auto.components.settings.developer.permissions.search.2e5d98ab56',
-      'Allow screenshots, screen inspection, keystrokes, and window automation.'
-    ),
-    keywords: [
-      translate(
-        'auto.components.settings.developer.permissions.search.3cd51d18a1',
-        'screen recording'
-      ),
-      translate(
-        'auto.components.settings.developer.permissions.search.08f8039ca9',
-        'accessibility'
-      ),
-      ...translateSearchKeyword(
-        'auto.components.settings.developer.permissions.search.0a467b750e',
-        'screenshot'
-      ),
-      ...(PERSONAL_PHASE1_SURFACES.automations
-        ? translateSearchKeyword(
-            'auto.components.settings.developer.permissions.search.5610022e1e',
-            'automation'
-          )
-        : []),
-      ...translateSearchKeyword(
-        'auto.components.settings.developer.permissions.search.7f145a3984',
-        'window'
-      )
-    ]
-  },
-  {
+    targetSectionId: getDeveloperPermissionSettingId('full-disk-access'),
     title: translate(
       'auto.components.settings.developer.permissions.search.bbf543a3a1',
       'Full Disk Access'
@@ -165,13 +79,10 @@ export const getDeveloperPermissionsPaneSearchEntries = createLocalizedCatalog((
   {
     targetSectionId: getDeveloperPermissionSettingId('local-network'),
     title: translate(
-      'auto.components.settings.developer.permissions.search.3363889768',
-      'LAN, USB, and Bluetooth'
+      'auto.components.settings.DeveloperPermissionsPane.78b1e0b9d4',
+      'Local network'
     ),
-    description: translate(
-      'auto.components.settings.developer.permissions.search.acad3d4743',
-      'Allow device tools and LAN access used from terminal sessions.'
-    ),
+    description: 'Allow LAN mobile remote pairing and local dev servers on your local network.',
     keywords: [
       // Index both UI LAN and macOS Local Network wording through localized catalogs.
       ...translateSearchKeyword(
@@ -184,14 +95,6 @@ export const getDeveloperPermissionsPaneSearchEntries = createLocalizedCatalog((
         { aliases: ['local-network'] }
       ),
       ...translateSearchKeyword(
-        'auto.components.settings.developer.permissions.search.c4a4a02ea4',
-        'usb'
-      ),
-      ...translateSearchKeyword(
-        'auto.components.settings.developer.permissions.search.e3fbc48083',
-        'bluetooth'
-      ),
-      ...translateSearchKeyword(
         'auto.components.settings.developer.permissions.search.78a10b826f',
         'bonjour'
       ),
@@ -199,10 +102,7 @@ export const getDeveloperPermissionsPaneSearchEntries = createLocalizedCatalog((
         'auto.components.settings.developer.permissions.search.11653d3f42',
         'mdns'
       ),
-      ...translateSearchKeyword(
-        'auto.components.settings.developer.permissions.search.6c82846f66',
-        'device'
-      )
+      'mobile pairing'
     ]
   }
 ])

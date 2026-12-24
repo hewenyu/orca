@@ -1,5 +1,10 @@
 import { systemPreferences } from 'electron'
 import type { MediaAccessPermissionRequest } from 'electron'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
+
+export function isMediaPermissionSurfaceEnabled(): boolean {
+  return PERSONAL_PHASE1_SURFACES.voiceDictation || PERSONAL_PHASE1_SURFACES.embeddedBrowser
+}
 
 export function requestedMediaTypes(
   details: MediaAccessPermissionRequest | undefined
@@ -8,6 +13,9 @@ export function requestedMediaTypes(
 }
 
 export function hasSystemMediaAccess(mediaType: string | undefined): boolean {
+  if (!isMediaPermissionSurfaceEnabled()) {
+    return false
+  }
   if (process.platform !== 'darwin') {
     return true
   }
@@ -23,6 +31,9 @@ export function hasSystemMediaAccess(mediaType: string | undefined): boolean {
 export async function requestSystemMediaAccess(
   details: MediaAccessPermissionRequest | undefined
 ): Promise<boolean> {
+  if (!isMediaPermissionSurfaceEnabled()) {
+    return false
+  }
   if (process.platform !== 'darwin') {
     return true
   }

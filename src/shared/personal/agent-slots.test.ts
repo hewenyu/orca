@@ -304,4 +304,54 @@ describe('Agent Slots and strictly 1 Leader invariants', () => {
     expect(migratedSwapped[1].responsibilities).toContain('Layer 1 Leader')
     expect(migratedSwapped[1].responsibilities).not.toContain('Layer 2')
   })
+
+  it('normalizes effort with or without model, drops blank/default effort, and formats Leader brief with --effort', () => {
+    const slots = normalizeAgentSlots([
+      {
+        id: 'agy-leader',
+        name: '项目 Leader',
+        harness: 'agy',
+        role: 'leader',
+        launchConfig: { effort: '  xhigh  ' },
+        responsibilities: '统筹项目'
+      },
+      {
+        id: 'claude-impl',
+        name: '核心开发员工',
+        harness: 'claude',
+        role: 'worker',
+        launchConfig: { model: 'opus', effort: 'high' },
+        responsibilities: '复杂重构'
+      },
+      {
+        id: 'codex-audit',
+        name: '代码审计员工',
+        harness: 'codex',
+        role: 'worker',
+        launchConfig: { effort: 'default' },
+        responsibilities: '只读审计'
+      }
+    ])
+
+    expect(slots[0].launchConfig).toEqual({ effort: 'xhigh' })
+    expect(slots[1].launchConfig).toEqual({ model: 'opus', effort: 'high' })
+    expect(slots[2].launchConfig).toBeUndefined()
+
+    const brief = formatAgentSlotsBriefForLeader(slots, { source: 'global' })
+    expect(brief).toContain('，思考强度: `xhigh`')
+    expect(brief).toContain('，思考强度: `high`')
+    expect(brief).toContain('--agent claude --model opus --effort high')
+    expect(brief).not.toContain('--effort default')
+
+    const effortOnlyWorker = upsertAgentSlot(slots, {
+      id: 'codex-audit',
+      name: '代码审计员工',
+      harness: 'codex',
+      role: 'worker',
+      launchConfig: { effort: 'xhigh' },
+      responsibilities: '只读审计'
+    })
+    const briefEffortOnly = formatAgentSlotsBriefForLeader(effortOnlyWorker, { source: 'global' })
+    expect(briefEffortOnly).toContain('--agent codex --effort xhigh --spec')
+  })
 })

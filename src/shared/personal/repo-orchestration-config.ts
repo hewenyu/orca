@@ -102,6 +102,7 @@ export type ProjectDefaultLeaderLaunch = {
   harness: PersonalHarnessId
   agent: Extract<TuiAgent, 'antigravity' | 'claude' | 'codex'>
   model?: string
+  effort?: string
   profileName?: string
   extraArgs?: string[]
 }
@@ -174,6 +175,8 @@ export function resolveProjectDefaultLeaderLaunch(
 ): ProjectDefaultLeaderLaunch {
   const { leader } = roster
   const model = leader.launchConfig?.model?.trim() || undefined
+  const rawEffort = leader.launchConfig?.effort?.trim() || undefined
+  const effort = rawEffort && rawEffort.toLowerCase() !== 'default' ? rawEffort : undefined
   const profileName = leader.launchConfig?.profileName?.trim() || undefined
   const extraArgs = leader.launchConfig?.extraArgs?.length
     ? [...leader.launchConfig.extraArgs]
@@ -185,6 +188,7 @@ export function resolveProjectDefaultLeaderLaunch(
     harness: leader.harness,
     agent: toOrcaAgentId(leader.harness),
     ...(model ? { model } : {}),
+    ...(effort ? { effort } : {}),
     ...(profileName ? { profileName } : {}),
     ...(extraArgs ? { extraArgs } : {})
   }

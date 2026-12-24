@@ -6,6 +6,7 @@ import { preloadHostModelCatalogSnapshots } from '@/runtime/native-chat/model-ca
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { PERSONAL_HARNESS_CATALOG } from '../../../../../shared/personal/agent-slots'
 import type { EffectiveOrchestrationRoster } from '../../../../../shared/personal/repo-orchestration-config'
+import { formatSlotEffortLabel } from './slot-effort-picker'
 import { formatSlotModelLabel } from './slot-model-picker'
 import {
   LOCAL_HARNESS_CATALOG_TARGET,
@@ -60,6 +61,11 @@ export function InheritedRosterSummary({
           <Badge variant="compactOutline">Leader</Badge>
           <Badge variant="secondary">{leaderHarness.displayName}</Badge>
           <Badge variant="compactMuted">{formatSlotModelLabel(leader)}</Badge>
+          {leader.launchConfig?.effort ? (
+            <Badge variant="compactMuted">
+              思考: {formatSlotEffortLabel(leader.launchConfig.effort)}
+            </Badge>
+          ) : null}
         </div>
         <p className="truncate text-xs text-muted-foreground">
           {leader.responsibilities || '未填写工作职责'}
@@ -82,6 +88,11 @@ export function InheritedRosterSummary({
                 {PERSONAL_HARNESS_CATALOG[worker.harness].displayName}
               </Badge>
               <Badge variant="compactMuted">{formatSlotModelLabel(worker)}</Badge>
+              {worker.launchConfig?.effort ? (
+                <Badge variant="compactMuted">
+                  思考: {formatSlotEffortLabel(worker.launchConfig.effort)}
+                </Badge>
+              ) : null}
             </div>
             <p className="truncate text-xs text-muted-foreground">
               {worker.responsibilities || '未填写工作职责'}

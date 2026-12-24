@@ -21,6 +21,7 @@ export type AgentSlotRole = 'leader' | 'worker'
 export const AgentSlotLaunchConfigSchema = z.object({
   model: z.string().max(120).optional(),
   modelLabel: z.string().max(120).optional(),
+  effort: z.string().max(64).optional(),
   profileName: z.string().max(120).optional(),
   extraArgs: z.array(z.string().max(240)).max(32).optional()
 })
@@ -128,11 +129,14 @@ export function normalizeSlotLaunchConfig(
     rawLabel && (model || !LEGACY_DEFAULT_MODEL_LABELS.has(rawLabel.toLowerCase()))
       ? rawLabel
       : undefined
+  const rawEffort = launchConfig.effort?.trim() || undefined
+  const effort = rawEffort && rawEffort.toLowerCase() !== 'default' ? rawEffort : undefined
   const profileName = launchConfig.profileName?.trim() || undefined
   const extraArgs = launchConfig.extraArgs?.map((arg) => arg.trim()).filter((arg) => arg.length > 0)
   const normalized: AgentSlotLaunchConfig = {
     ...(model ? { model } : {}),
     ...(modelLabel ? { modelLabel } : {}),
+    ...(effort ? { effort } : {}),
     ...(profileName ? { profileName } : {}),
     ...(extraArgs && extraArgs.length > 0 ? { extraArgs } : {})
   }

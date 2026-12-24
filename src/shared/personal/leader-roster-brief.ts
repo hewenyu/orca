@@ -11,9 +11,15 @@ import {
 export function formatSlotDispatchHint(slot: NormalizedAgentSlot): string {
   const agent = toOrcaAgentId(slot.harness)
   const model = slot.launchConfig?.model
-  return model
-    ? `sunshine orchestration worker-start --agent ${agent} --model ${model} --spec "<任务说明>" --from <your-handle>`
-    : `sunshine orchestration worker-start --agent ${agent} --spec "<任务说明>" --from <your-handle>`
+  const effort = slot.launchConfig?.effort
+  const flags = [
+    `--agent ${agent}`,
+    ...(model ? [`--model ${model}`] : []),
+    ...(effort ? [`--effort ${effort}`] : []),
+    '--spec "<任务说明>"',
+    '--from <your-handle>'
+  ]
+  return `sunshine orchestration worker-start ${flags.join(' ')}`
 }
 
 export function formatAgentSlotsBriefForLeader(
@@ -36,11 +42,14 @@ export function formatAgentSlotsBriefForLeader(
     const modelText = leader.launchConfig?.model
       ? `\`${leader.launchConfig.model}\``
       : '默认模型（由工具自身默认决定）'
+    const effortText = leader.launchConfig?.effort
+      ? `，思考强度: \`${leader.launchConfig.effort}\``
+      : ''
     const args = leader.launchConfig?.extraArgs?.length
       ? `，附加参数: \`${leader.launchConfig.extraArgs.join(' ')}\``
       : ''
     lines.push(
-      `- **Layer 1 唯一 Leader:** **${leader.name}** (\`${leader.id}\`) — 工具: ${PERSONAL_HARNESS_CATALOG[leader.harness].displayName} (\`${leader.harness}\`, orca agent: \`${toOrcaAgentId(leader.harness)}\`)，模型: ${modelText}${args}`
+      `- **Layer 1 唯一 Leader:** **${leader.name}** (\`${leader.id}\`) — 工具: ${PERSONAL_HARNESS_CATALOG[leader.harness].displayName} (\`${leader.harness}\`, orca agent: \`${toOrcaAgentId(leader.harness)}\`)，模型: ${modelText}${effortText}${args}`
     )
     if (leader.responsibilities) {
       lines.push(`  - 职责与能力: ${leader.responsibilities}`)
@@ -62,11 +71,14 @@ export function formatAgentSlotsBriefForLeader(
       const modelText = worker.launchConfig?.model
         ? `\`${worker.launchConfig.model}\``
         : '默认模型（不传 `--model`）'
+      const effortText = worker.launchConfig?.effort
+        ? `，思考强度: \`${worker.launchConfig.effort}\``
+        : ''
       const args = worker.launchConfig?.extraArgs?.length
         ? `，附加参数: \`${worker.launchConfig.extraArgs.join(' ')}\``
         : ''
       lines.push(
-        `  - **${worker.name}** (\`${worker.id}\`) — 工具: ${PERSONAL_HARNESS_CATALOG[worker.harness].displayName} (\`${worker.harness}\`, orca agent: \`${toOrcaAgentId(worker.harness)}\`)，模型: ${modelText}${args}`
+        `  - **${worker.name}** (\`${worker.id}\`) — 工具: ${PERSONAL_HARNESS_CATALOG[worker.harness].displayName} (\`${worker.harness}\`, orca agent: \`${toOrcaAgentId(worker.harness)}\`)，模型: ${modelText}${effortText}${args}`
       )
       if (worker.responsibilities) {
         lines.push(`    - 职责与能力: ${worker.responsibilities}`)

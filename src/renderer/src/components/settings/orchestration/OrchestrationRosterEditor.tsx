@@ -17,6 +17,7 @@ import {
   type NormalizedAgentSlot,
   type PersonalHarnessId
 } from '../../../../../shared/personal/agent-slots'
+import { formatSlotEffortLabel } from './slot-effort-picker'
 import { formatSlotModelLabel } from './slot-model-picker'
 import {
   LOCAL_HARNESS_CATALOG_TARGET,
@@ -138,6 +139,7 @@ export function OrchestrationRosterEditor({
 
   const leaderHarnessMeta = PERSONAL_HARNESS_CATALOG[leader.harness]
   const leaderModelLabel = formatSlotModelLabel(leader)
+  const leaderEffort = leader.launchConfig?.effort
 
   return (
     <div className="space-y-6">
@@ -151,6 +153,9 @@ export function OrchestrationRosterEditor({
             <span className="truncate text-sm font-medium text-foreground">{leader.name}</span>
             <Badge variant="secondary">{leaderHarnessMeta.displayName}</Badge>
             <Badge variant="compactMuted">{leaderModelLabel}</Badge>
+            {leaderEffort ? (
+              <Badge variant="compactMuted">思考: {formatSlotEffortLabel(leaderEffort)}</Badge>
+            ) : null}
           </div>
           <Badge variant="compactOutline">Layer 1 唯一入口</Badge>
         </div>

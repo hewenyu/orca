@@ -127,9 +127,16 @@ export function openDefaultAgentChatInEmptyWorkspace(
   if (!agent) {
     return null
   }
-  const leaderModel =
-    host.leaderLaunch && agent === host.leaderLaunch.agent ? host.leaderLaunch.model : undefined
-  const leaderSessionOptions = leaderModel ? { model: leaderModel } : undefined
+  const isLeaderAgent = Boolean(host.leaderLaunch && agent === host.leaderLaunch.agent)
+  const leaderModel = isLeaderAgent ? host.leaderLaunch?.model : undefined
+  const leaderEffort = isLeaderAgent ? host.leaderLaunch?.effort : undefined
+  const leaderSessionOptions =
+    leaderModel || leaderEffort
+      ? {
+          ...(leaderModel ? { model: leaderModel } : {}),
+          ...(leaderEffort ? { effort: leaderEffort } : {})
+        }
+      : undefined
   // No user gesture: opening this empty workspace is the one action this chat serves.
   const agentSessionLaunchPlan = planAgentSessionLaunch(state, {
     requestId: createNonSecureContextUuid(),

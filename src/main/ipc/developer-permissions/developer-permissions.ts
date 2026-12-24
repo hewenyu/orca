@@ -1,6 +1,5 @@
-import { execFile } from 'node:child_process'
 import dgram from 'node:dgram'
-import { ipcMain, shell, systemPreferences } from 'electron'
+import { ipcMain, shell } from 'electron'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { getMacosFullDiskAccessStatus } from '../../macos-permissions/macos-full-disk-access-status'
 import { getRunningTerminalHostsFullDiskAccessStatus } from '../../daemon/permissions/daemon-full-disk-access-status'
@@ -13,54 +12,27 @@ import type {
 } from '../../../shared/app-lifecycle/permissions/developer-permissions-types'
 
 const PRIVACY_PANE_URLS: Partial<Record<DeveloperPermissionId, string>> = {
-  camera: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera',
-  microphone: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
-  screen: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
-  accessibility: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
   'full-disk-access': 'x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles',
   'files-and-folders':
     'x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders',
-  automation: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Automation',
   'local-network':
-    'x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork',
-  bluetooth: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth'
+    'x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork'
 }
 
-const DEVELOPER_PERMISSION_IDS: DeveloperPermissionId[] = [
+const DEVELOPER_PERMISSION_IDS: DeveloperPermissionId[] = ['full-disk-access', 'local-network']
+
+const STRIPPED_PERMISSION_IDS: ReadonlySet<DeveloperPermissionId> = new Set([
   'microphone',
   'camera',
   'screen',
   'accessibility',
-  'full-disk-access',
   'automation',
-  'local-network',
   'usb',
   'bluetooth'
-]
-const APPLE_EVENTS_PROMPT_TIMEOUT_MS = 3_000
+])
 
 function unsupportedOffMac(): DeveloperPermissionStatus | null {
   return process.platform === 'darwin' ? null : 'unsupported'
-}
-
-function getMediaStatus(mediaType: 'microphone' | 'camera' | 'screen'): DeveloperPermissionStatus {
-  const unsupported = unsupportedOffMac()
-  if (unsupported) {
-    return unsupported
-  }
-  try {
-    return systemPreferences.getMediaAccessStatus(mediaType)
-  } catch {
-    return 'unknown'
-  }
-}
-
-function getAccessibilityStatus(): DeveloperPermissionStatus {
-  const unsupported = unsupportedOffMac()
-  if (unsupported) {
-    return unsupported
-  }
-  return systemPreferences.isTrustedAccessibilityClient(false) ? 'granted' : 'unknown'
 }
 
 async function openPrivacyPane(id: DeveloperPermissionId): Promise<boolean> {
@@ -73,42 +45,6 @@ async function openPrivacyPane(id: DeveloperPermissionId): Promise<boolean> {
   }
   await shell.openExternal(url)
   return true
-}
-
-function triggerAppleEventsPrompt(): Promise<void> {
-  return new Promise((resolve) => {
-    let child: ReturnType<typeof execFile> | null = null
-    let settled = false
-
-    const finish = (): void => {
-      if (settled) {
-        return
-      }
-      settled = true
-      clearTimeout(timeout)
-      resolve()
-    }
-
-    // A stuck osascript permission nudge must not hold IPC indefinitely.
-    const timeout = setTimeout(() => {
-      child?.kill()
-      finish()
-    }, APPLE_EVENTS_PROMPT_TIMEOUT_MS)
-    if (typeof timeout.unref === 'function') {
-      timeout.unref()
-    }
-
-    try {
-      child = execFile(
-        'osascript',
-        ['-e', 'tell application "System Events" to return 1'],
-        { timeout: APPLE_EVENTS_PROMPT_TIMEOUT_MS },
-        finish
-      )
-    } catch {
-      finish()
-    }
-  })
 }
 
 function triggerLocalNetworkPrompt(): Promise<void> {
@@ -147,12 +83,6 @@ function triggerLocalNetworkPrompt(): Promise<void> {
 
 async function getPermissionState(id: DeveloperPermissionId): Promise<DeveloperPermissionState> {
   switch (id) {
-    case 'microphone':
-    case 'camera':
-    case 'screen':
-      return { id, status: getMediaStatus(id) }
-    case 'accessibility':
-      return { id, status: getAccessibilityStatus() }
     case 'full-disk-access': {
       const [status, terminalHostStatus] = await Promise.all([
         getMacosFullDiskAccessStatus(),
@@ -166,14 +96,18 @@ async function getPermissionState(id: DeveloperPermissionId): Promise<DeveloperP
         ...(terminalHostStatus !== undefined ? { terminalHostStatus } : {})
       }
     }
-    // macOS exposes no per-app Files-and-Folders status; callers open its settings pane.
+    // macOS exposes no per-app Files-and-Folders or Local Network status.
     case 'files-and-folders':
-    case 'automation':
     case 'local-network':
       return { id, status: unsupportedOffMac() ?? 'unknown' }
+    case 'microphone':
+    case 'camera':
+    case 'screen':
+    case 'accessibility':
+    case 'automation':
     case 'usb':
     case 'bluetooth':
-      return { id, status: unsupportedOffMac() ?? 'ready' }
+      return { id, status: unsupportedOffMac() ?? 'denied' }
   }
 }
 
@@ -184,33 +118,8 @@ async function requestPermission(
     return { id, status: 'unsupported', openedSystemSettings: false }
   }
 
-  if (id === 'microphone' || id === 'camera') {
-    // Previously denied/restricted access cannot prompt again; fall back to Privacy settings.
-    const granted = await systemPreferences.askForMediaAccess(id)
-    if (granted) {
-      return { id, status: 'granted', openedSystemSettings: false }
-    }
-    const status = getMediaStatus(id)
-    if (status === 'denied' || status === 'restricted' || status === 'unknown') {
-      await openPrivacyPane(id)
-      return { id, status, openedSystemSettings: true }
-    }
-    return { id, status, openedSystemSettings: false }
-  }
-
-  if (id === 'accessibility') {
-    // Accessibility prompts only once per bundle; fall back to Privacy settings after denial.
-    const trusted = systemPreferences.isTrustedAccessibilityClient(true)
-    if (trusted) {
-      return { id, status: 'granted', openedSystemSettings: false }
-    }
-    await openPrivacyPane(id)
-    return { id, status: getAccessibilityStatus(), openedSystemSettings: true }
-  }
-
-  if (id === 'automation') {
-    await triggerAppleEventsPrompt()
-    return { id, status: 'unknown', openedSystemSettings: false }
+  if (STRIPPED_PERMISSION_IDS.has(id)) {
+    return { id, status: 'denied', openedSystemSettings: false }
   }
 
   if (id === 'local-network') {
@@ -233,6 +142,13 @@ export function registerDeveloperPermissionHandlers(ipc: IpcHandleRegistrar = ip
       _event,
       args: { id: DeveloperPermissionId }
     ): Promise<DeveloperPermissionRequestResult> => {
+      if (STRIPPED_PERMISSION_IDS.has(args.id)) {
+        return {
+          id: args.id,
+          status: unsupportedOffMac() ?? 'denied',
+          openedSystemSettings: false
+        }
+      }
       if (!DEVELOPER_PERMISSION_IDS.includes(args.id)) {
         return { id: args.id, status: 'unsupported', openedSystemSettings: false }
       }

@@ -122,7 +122,7 @@ describe('repo-local .orca/orchestration.json v2 schema and global fallback prec
           name: 'Claude 项目负责人',
           harness: 'claude',
           role: 'leader',
-          launchConfig: { model: 'opus' },
+          launchConfig: { model: 'opus', effort: 'high' },
           responsibilities: '统筹本项目重构'
         },
         {
@@ -130,6 +130,7 @@ describe('repo-local .orca/orchestration.json v2 schema and global fallback prec
           name: 'Codex 专项员工',
           harness: 'codex',
           role: 'worker',
+          launchConfig: { effort: 'xhigh' },
           responsibilities: '负责自动化测试与审计'
         }
       ]
@@ -146,13 +147,16 @@ describe('repo-local .orca/orchestration.json v2 schema and global fallback prec
       name: 'Claude 项目负责人',
       harness: 'claude',
       agent: 'claude',
-      model: 'opus'
+      model: 'opus',
+      effort: 'high'
     })
 
     const brief = formatOrchestrationRosterForLeader(effectiveProject)
     expect(brief).toContain('项目专属配置')
     expect(brief).toContain('claude-boss')
     expect(brief).toContain('codex-worker')
+    expect(brief).toContain('，思考强度: `high`')
+    expect(brief).toContain('--agent codex --effort xhigh')
     expect(brief).toContain('负责自动化测试与审计')
   })
 

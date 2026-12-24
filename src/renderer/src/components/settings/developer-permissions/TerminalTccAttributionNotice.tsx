@@ -4,7 +4,7 @@ import { Button } from '../../ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { openTerminalManageSessions } from '../terminal/session-management/open-terminal-manage-sessions'
 
-/** Updates delete the daemon’s responsible app binary, silently severing macOS TCC grants for terminals (osascript -25211); surface recovery beside affected permissions (STA-3491). */
+/** Updates delete the daemon’s responsible app binary, severing macOS TCC grants for terminals; surface recovery beside affected permissions (STA-3491). */
 export function useMacTccAttributionSevered(refreshRevision = 0): boolean {
   const [severed, setSevered] = useState(false)
 
@@ -58,10 +58,10 @@ export function TerminalTccAttributionNotice(props: {
             )}
           </p>
           <p className="text-xs leading-snug">
-            {t(
-              'auto.components.settings.TerminalTccAttributionNotice.body',
-              'The terminal daemon was started by a Sunshine install that no longer exists, so macOS can’t attribute its commands to Sunshine — Accessibility and Automation grants are silently ignored (osascript fails with error -25211). Restarting the daemon fixes this; running terminal sessions will close.'
-            )}
+            The terminal daemon was started by a Sunshine install that no longer exists, so macOS
+            can’t attribute its commands to Sunshine — Full Disk Access and protected-folder grants
+            (Desktop, Documents, Downloads) may be ignored. Restarting the daemon fixes this;
+            running terminal sessions will close.
           </p>
         </div>
       </div>

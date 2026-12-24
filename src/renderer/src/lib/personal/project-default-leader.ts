@@ -155,14 +155,15 @@ export function resolveRepoPathForProjectSelection(
 type LaunchInputs = WorktreeCreationRequest['launchInputs']
 type LegacyLaunchInputs = WorktreeCreationRequest['legacyLaunchInputs']
 
-function withLeaderModelSessionOptions(
+function withLeaderLaunchSessionOptions(
   existing: Readonly<Record<string, string>> | undefined,
-  model: string
+  defaults: { model?: string; effort?: string }
 ): Record<string, string> {
-  if (existing?.model !== undefined) {
-    return { ...existing }
+  return {
+    ...existing,
+    ...(existing?.model === undefined && defaults.model ? { model: defaults.model } : {}),
+    ...(existing?.effort === undefined && defaults.effort ? { effort: defaults.effort } : {})
   }
-  return { ...existing, model }
 }
 
 export function mergeProjectLeaderLaunchInputs(args: {
@@ -175,44 +176,68 @@ export function mergeProjectLeaderLaunchInputs(args: {
   legacyLaunchInputs?: LegacyLaunchInputs
 } {
   const { launchInputs, legacyLaunchInputs, quickAgent, leaderLaunch } = args
-  if (!quickAgent || quickAgent !== leaderLaunch.agent || !leaderLaunch.model) {
+  if (
+    !quickAgent ||
+    quickAgent !== leaderLaunch.agent ||
+    (!leaderLaunch.model && !leaderLaunch.effort)
+  ) {
     return {
       ...(launchInputs ? { launchInputs } : {}),
       ...(legacyLaunchInputs ? { legacyLaunchInputs } : {})
     }
   }
-  const hasExplicitModel =
-    launchInputs?.sessionOptions?.model !== undefined ||
-    legacyLaunchInputs?.sessionOptions?.model !== undefined
-  if (hasExplicitModel) {
+  const explicitModel =
+    launchInputs?.sessionOptions?.model ??
+    launchInputs?.chatSessionOptions?.model ??
+    legacyLaunchInputs?.sessionOptions?.model ??
+    legacyLaunchInputs?.chatSessionOptions?.model
+  const hasExplicitModel = explicitModel !== undefined
+  if (hasExplicitModel && explicitModel !== leaderLaunch.model) {
     return {
       ...(launchInputs ? { launchInputs } : {}),
       ...(legacyLaunchInputs ? { legacyLaunchInputs } : {})
     }
   }
-  const model = leaderLaunch.model
+  const hasExplicitEffort =
+    launchInputs?.sessionOptions?.effort !== undefined ||
+    launchInputs?.chatSessionOptions?.effort !== undefined ||
+    legacyLaunchInputs?.sessionOptions?.effort !== undefined ||
+    legacyLaunchInputs?.chatSessionOptions?.effort !== undefined
+  const defaults = {
+    ...(!hasExplicitModel && leaderLaunch.model ? { model: leaderLaunch.model } : {}),
+    ...(!hasExplicitEffort && leaderLaunch.effort ? { effort: leaderLaunch.effort } : {})
+  }
+  if (!defaults.model && !defaults.effort) {
+    return {
+      ...(launchInputs ? { launchInputs } : {}),
+      ...(legacyLaunchInputs ? { legacyLaunchInputs } : {})
+    }
+  }
   const nextLaunchInputs: LaunchInputs = launchInputs
     ? {
         ...launchInputs,
-        sessionOptions: withLeaderModelSessionOptions(launchInputs.sessionOptions, model),
-        chatSessionOptions: withLeaderModelSessionOptions(launchInputs.chatSessionOptions, model)
+        sessionOptions: withLeaderLaunchSessionOptions(launchInputs.sessionOptions, defaults),
+        chatSessionOptions: withLeaderLaunchSessionOptions(
+          launchInputs.chatSessionOptions,
+          defaults
+        )
       }
     : {
-        sessionOptions: { model },
-        chatSessionOptions: { model }
+        sessionOptions: { ...defaults },
+        chatSessionOptions: { ...defaults }
       }
   const nextLegacyLaunchInputs: LegacyLaunchInputs = legacyLaunchInputs
     ? {
         ...legacyLaunchInputs,
-        sessionOptions: withLeaderModelSessionOptions(legacyLaunchInputs.sessionOptions, model),
-        chatSessionOptions: withLeaderModelSessionOptions(
+        sessionOptions: withLeaderLaunchSessionOptions(legacyLaunchInputs.sessionOptions, defaults),
+        chatSessionOptions: withLeaderLaunchSessionOptions(
           legacyLaunchInputs.chatSessionOptions,
-          model
+          defaults
         )
       }
     : {
-        sessionOptions: { model },
-        chatSessionOptions: { model }
+        sessionOptions: { ...defaults },
+        chatSessionOptions: { ...defaults }
       }
   return {
     launchInputs: nextLaunchInputs,

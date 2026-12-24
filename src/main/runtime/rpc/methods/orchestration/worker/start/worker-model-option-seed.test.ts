@@ -253,6 +253,24 @@ it.each<Scenario>([
     expected: { model: 'gemini-4-neon-medium', permissionMode: 'full-access' }
   },
   {
+    name: 'Claude --effort without --model seeds effort directly onto structured chat worker',
+    agent: 'claude',
+    effort: 'high',
+    settings: {
+      nativeChatPermissionMode: 'full-access'
+    },
+    expected: { effort: 'high', permissionMode: 'full-access' }
+  },
+  {
+    name: 'Antigravity --effort xhigh without --model seeds effort directly onto structured chat worker',
+    agent: 'antigravity',
+    effort: 'xhigh',
+    settings: {
+      nativeChatPermissionMode: 'full-access'
+    },
+    expected: { effort: 'xhigh', permissionMode: 'full-access' }
+  },
+  {
     name: 'DSH --model and --effort seed structured chat workers directly',
     agent: 'dsh',
     model: 'deepseek-official/deepseek-v4-flash',

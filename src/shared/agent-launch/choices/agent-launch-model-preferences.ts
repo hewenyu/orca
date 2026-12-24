@@ -49,11 +49,11 @@ export function checkAgentLaunchModelPreferences(args: {
   model?: string
   effort?: string
 }): AgentLaunchModelPreferenceCheck {
-  if (args.effort && !args.model) {
-    return refuse('invalid_argument', '--effort requires --model.')
-  }
-  if (!args.model) {
+  if (!args.model && !args.effort) {
     return { preferences: undefined }
+  }
+  if (args.agent === 'opencode' && args.effort && !args.model) {
+    return refuse('invalid_argument', '--effort requires --model.')
   }
   if (args.agent === 'opencode' && args.createsWorktree) {
     return refuse(
@@ -70,6 +70,9 @@ export function checkAgentLaunchModelPreferences(args: {
 
   const catalog = getAgentSessionOptionLaunchCatalog(args.agent)
   if (!catalog?.supportsWorkerLaunchPreferences) {
+    if (args.effort && !args.model) {
+      return refuse('invalid_argument', '--effort requires --model.')
+    }
     return refuse(
       'invalid_argument',
       `Agent ${args.agent} does not support launch-time model selection. Omit --model to run the model from its own config.`
@@ -80,37 +83,44 @@ export function checkAgentLaunchModelPreferences(args: {
     return refuse('invalid_argument', structuredOnlyModelLaunchRefusal(args.agent))
   }
 
-  const piRefusal = args.agent === 'pi' ? piModelOptionIdRefusal(args.model) : undefined
-  if (piRefusal) {
-    return refuse('invalid_argument', piRefusal)
+  if (args.model) {
+    const piRefusal = args.agent === 'pi' ? piModelOptionIdRefusal(args.model) : undefined
+    if (piRefusal) {
+      return refuse('invalid_argument', piRefusal)
+    }
   }
 
   if (args.effort) {
-    if (args.agent === 'opencode' && args.model.includes('#')) {
+    if (args.agent === 'opencode' && args.model?.includes('#')) {
       return refuse(
         'invalid_argument',
         'Cannot combine --effort with an OpenCode model that already includes a #variant.'
       )
     }
-    const model = findCatalogModel(catalog, args.model)
+    const model = args.model ? findCatalogModel(catalog, args.model) : undefined
     const option =
       findCatalogOption(model, 'effort') ??
       (!model
         ? catalog.unknownModelOptions?.find((candidate) => candidate.id === 'effort')
         : undefined)
+    if (!args.model && !option && !catalog.unknownModelLaunchOnlyEfforts?.length) {
+      return refuse('invalid_argument', '--effort requires --model.')
+    }
     const accepted = option
       ? launchAcceptsChoice(catalog, model, option, args.effort)
       : !model && catalog.unknownModelLaunchOnlyEfforts?.includes(args.effort) === true
     if (!accepted) {
       return refuse(
         'invalid_argument',
-        `Agent ${args.agent} model ${args.model} does not support effort ${args.effort}.`
+        args.model
+          ? `Agent ${args.agent} model ${args.model} does not support effort ${args.effort}.`
+          : `Agent ${args.agent} does not support effort ${args.effort}.`
       )
     }
   }
 
   const requested: AgentLaunchPreferences = {
-    model: args.model,
+    ...(args.model ? { model: args.model } : {}),
     ...(args.effort ? { effort: args.effort } : {})
   }
   if (structuredOnly) {
@@ -119,8 +129,8 @@ export function checkAgentLaunchModelPreferences(args: {
   const resolved = resolveAgentSessionOptionLaunch(args.agent, requested, [], false)
   // OpenCode applies effort in the execution-host config overlay (2.x terminal) or ACP (chat), not CLI argv.
   if (
-    resolved.appliedValues.model !== args.model ||
-    (args.agent !== 'opencode' && resolved.appliedValues.effort !== args.effort)
+    (args.model && resolved.appliedValues.model !== args.model) ||
+    (args.agent !== 'opencode' && args.effort && resolved.appliedValues.effort !== args.effort)
   ) {
     return refuse(
       'invalid_argument',

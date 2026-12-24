@@ -6,6 +6,7 @@ import {
   PERSONAL_HARNESS_CATALOG,
   type NormalizedAgentSlot
 } from '../../../../../shared/personal/agent-slots'
+import { formatSlotEffortLabel } from './slot-effort-picker'
 import { formatSlotModelLabel } from './slot-model-picker'
 import { useHarnessModelCatalogSnapshotVersion } from './use-harness-model-catalog'
 import { SlotFormFields, type SlotFormPatch } from './slot-form-fields'
@@ -32,6 +33,7 @@ export function WorkerSlotRow({
   useHarnessModelCatalogSnapshotVersion()
   const harnessMeta = PERSONAL_HARNESS_CATALOG[slot.harness]
   const modelLabel = formatSlotModelLabel(slot)
+  const effort = slot.launchConfig?.effort
 
   return (
     <div data-settings-row="" className="py-3">
@@ -41,6 +43,9 @@ export function WorkerSlotRow({
             <span className="truncate text-sm font-medium text-foreground">{slot.name}</span>
             <Badge variant="secondary">{harnessMeta.displayName}</Badge>
             <Badge variant="compactMuted">{modelLabel}</Badge>
+            {effort ? (
+              <Badge variant="compactMuted">思考: {formatSlotEffortLabel(effort)}</Badge>
+            ) : null}
           </div>
           <p className="truncate text-xs text-muted-foreground">
             {slot.responsibilities || '未填写工作职责，建议补充以便 Leader 精准派活'}

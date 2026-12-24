@@ -27,7 +27,8 @@ import {
   HARNESS_MODEL_CATALOG_LAUNCH,
   LOCAL_HARNESS_CATALOG_TARGET,
   useHarnessModelCatalog,
-  type HarnessCatalogModel
+  type HarnessCatalogModel,
+  type UseHarnessModelCatalogResult
 } from './use-harness-model-catalog'
 
 const DEFAULT_MODEL_VALUE = '__default__'
@@ -107,23 +108,24 @@ type SlotModelPickerProps = {
   value: string | undefined
   savedModelLabel?: string
   disabled?: boolean
+  catalog?: UseHarnessModelCatalogResult
   onChange: (nextModel: string | undefined, nextModelLabel?: string | undefined) => void
 }
 
-export function SlotModelPicker({
+function SlotModelPickerBody({
   id,
   harness,
   value,
   savedModelLabel,
   disabled = false,
+  catalog,
   onChange
-}: SlotModelPickerProps): React.JSX.Element {
+}: Omit<SlotModelPickerProps, 'catalog'> & {
+  catalog: UseHarnessModelCatalogResult
+}): React.JSX.Element {
   const trimmedValue = value?.trim() ?? ''
   const trimmedSavedLabel = savedModelLabel?.trim() || undefined
-  const { models, loading, refreshing, unavailable, origin, refresh } = useHarnessModelCatalog(
-    harness,
-    trimmedValue || undefined
-  )
+  const { models, loading, refreshing, unavailable, origin, refresh } = catalog
   const [prevHarness, setPrevHarness] = useState(harness)
   const [explicitCustom, setExplicitCustom] = useState(false)
   const [customDraft, setCustomDraft] = useState<string | null>(null)
@@ -194,6 +196,12 @@ export function SlotModelPicker({
       ? '正在刷新可用模型列表…'
       : '当前已保存（未在当前列表中）'
 
+  const renderModelItem = (model: HarnessCatalogModel): React.JSX.Element => (
+    <SelectItem key={model.id} value={model.id} description={formatModelDescription(model)}>
+      {model.label}
+    </SelectItem>
+  )
+
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-1.5">
@@ -215,29 +223,13 @@ export function SlotModelPicker({
                 {trimmedSavedLabel || trimmedValue}
               </SelectItem>
             ) : null}
-            {primaryModels.map((model) => (
-              <SelectItem
-                key={model.id}
-                value={model.id}
-                description={formatModelDescription(model)}
-              >
-                {model.label}
-              </SelectItem>
-            ))}
+            {primaryModels.map(renderModelItem)}
             {legacyModels.length > 0 ? (
               <>
                 <SelectSeparator />
                 <SelectGroup>
                   <SelectLabel>旧版模型</SelectLabel>
-                  {legacyModels.map((model) => (
-                    <SelectItem
-                      key={model.id}
-                      value={model.id}
-                      description={formatModelDescription(model)}
-                    >
-                      {model.label}
-                    </SelectItem>
-                  ))}
+                  {legacyModels.map(renderModelItem)}
                 </SelectGroup>
               </>
             ) : null}
@@ -294,5 +286,18 @@ export function SlotModelPicker({
         </p>
       ) : null}
     </div>
+  )
+}
+
+function SlotModelPickerStandalone(props: SlotModelPickerProps): React.JSX.Element {
+  const catalog = useHarnessModelCatalog(props.harness, props.value?.trim() || undefined)
+  return <SlotModelPickerBody {...props} catalog={catalog} />
+}
+
+export function SlotModelPicker(props: SlotModelPickerProps): React.JSX.Element {
+  return props.catalog ? (
+    <SlotModelPickerBody {...props} catalog={props.catalog} />
+  ) : (
+    <SlotModelPickerStandalone {...props} />
   )
 }

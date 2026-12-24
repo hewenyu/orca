@@ -175,7 +175,7 @@ describe('Automatic Leader context injection & worker slot launch resolution', (
         name: 'Claude Fast',
         harness: 'claude',
         role: 'worker',
-        launchConfig: { model: 'sonnet' },
+        launchConfig: { model: 'sonnet', effort: 'high' },
         responsibilities: 'Fast implementation'
       },
       {
@@ -183,32 +183,75 @@ describe('Automatic Leader context injection & worker slot launch resolution', (
         name: 'Claude Default',
         harness: 'claude',
         role: 'worker',
+        launchConfig: { effort: 'medium' },
         responsibilities: 'Default model worker'
+      },
+      {
+        id: 'codex-plain',
+        name: 'Codex Plain',
+        harness: 'codex',
+        role: 'worker',
+        responsibilities: 'Plain default worker'
       }
     ])
 
-    // Explicit slotId with configured model -> fills agent and model.
+    // Explicit slotId with configured model and effort -> fills agent, model, and effort.
     expect(resolveWorkerStartSlotOverrides(roster, { slotId: 'claude-fast' })).toEqual({
       agent: 'claude',
-      model: 'sonnet'
+      model: 'sonnet',
+      effort: 'high'
     })
 
-    // Explicit model overrides slot's configured model.
+    // Explicit same model still inherits slot effort; different model drops incompatible slot effort.
     expect(
-      resolveWorkerStartSlotOverrides(roster, { slotId: 'claude-fast', model: 'opus' })
+      resolveWorkerStartSlotOverrides(roster, { slotId: 'claude-fast', model: 'sonnet' })
     ).toEqual({
       agent: 'claude',
-      model: 'opus'
+      model: 'sonnet',
+      effort: 'high'
+    })
+    expect(
+      resolveWorkerStartSlotOverrides(roster, { slotId: 'claude-fast', model: 'haiku' })
+    ).toEqual({
+      agent: 'claude',
+      model: 'haiku'
     })
 
-    // Slot without model -> omits model so harness uses its default model.
+    // Explicit effort overrides slot effort even when overriding model.
+    expect(
+      resolveWorkerStartSlotOverrides(roster, {
+        slotId: 'claude-fast',
+        model: 'opus',
+        effort: 'max'
+      })
+    ).toEqual({
+      agent: 'claude',
+      model: 'opus',
+      effort: 'max'
+    })
+
+    // Cross-agent override drops slot model and slot effort.
+    expect(
+      resolveWorkerStartSlotOverrides(roster, { slotId: 'claude-fast', agent: 'codex' })
+    ).toEqual({
+      agent: 'codex'
+    })
+
+    // Slot without model but with effort -> omits model and preserves effort.
     expect(resolveWorkerStartSlotOverrides(roster, { slotId: 'claude-default' })).toEqual({
-      agent: 'claude'
+      agent: 'claude',
+      effort: 'medium'
     })
 
-    // Without slotId -> never auto-applies a slot model (prevents same-harness collision).
-    expect(resolveWorkerStartSlotOverrides(roster, { agent: 'claude' })).toEqual({
-      agent: 'claude'
+    // Slot without model or effort -> omits both.
+    expect(resolveWorkerStartSlotOverrides(roster, { slotId: 'codex-plain' })).toEqual({
+      agent: 'codex'
+    })
+
+    // Without slotId -> preserves explicit effort/agent without auto-applying any slot config.
+    expect(resolveWorkerStartSlotOverrides(roster, { agent: 'claude', effort: 'low' })).toEqual({
+      agent: 'claude',
+      effort: 'low'
     })
 
     // Unknown slotId -> rejects explicitly.

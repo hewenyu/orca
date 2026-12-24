@@ -1,18 +1,6 @@
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import {
-  Accessibility,
-  Bluetooth,
-  Camera,
-  HardDrive,
-  Mic,
-  MonitorUp,
-  Network,
-  RefreshCw,
-  ShieldCheck,
-  Usb,
-  Workflow
-} from 'lucide-react'
+import { HardDrive, Network, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useStatusAnnouncement } from '@/hooks/use-status-announcement'
 import { toast } from 'sonner'
 import type {
@@ -36,7 +24,6 @@ import {
   DEVELOPER_PERMISSIONS_OVERVIEW_ID,
   getDeveloperPermissionSettingId
 } from './developer-permissions-search'
-import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type PermissionDefinition = {
   id: DeveloperPermissionId
@@ -46,85 +33,10 @@ type PermissionDefinition = {
   icon: ReactNode
 }
 
-const requestActionLabel = (): string =>
-  translate('auto.components.settings.DeveloperPermissionsPane.actionRequest', 'Request')
-
 const openSettingsActionLabel = (): string =>
   translate('auto.components.settings.DeveloperPermissionsPane.b8cd05701d', 'Open settings')
 
 const PERMISSIONS: PermissionDefinition[] = [
-  {
-    id: 'microphone',
-    get label() {
-      return translate('auto.components.settings.DeveloperPermissionsPane.16381e040a', 'Microphone')
-    },
-    get description() {
-      return PERSONAL_PHASE1_SURFACES.voiceDictation
-        ? translate(
-            'auto.components.settings.DeveloperPermissionsPane.cc8151d9fa',
-            'Voice input, transcription, audio recording, sox, ffmpeg, and Whisper CLIs.'
-          )
-        : 'Audio recording, sox, and ffmpeg CLIs.'
-    },
-    get actionLabel() {
-      return requestActionLabel()
-    },
-    icon: <Mic className="size-4" />
-  },
-  {
-    id: 'camera',
-    get label() {
-      return translate('auto.components.settings.DeveloperPermissionsPane.e5b5f3d6b9', 'Camera')
-    },
-    get description() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.550cfa3750',
-        'Webcam capture and camera-driven local test apps.'
-      )
-    },
-    get actionLabel() {
-      return requestActionLabel()
-    },
-    icon: <Camera className="size-4" />
-  },
-  {
-    id: 'screen',
-    get label() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.515baa0f5c',
-        'Screen recording'
-      )
-    },
-    get description() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.0639db5496',
-        'Screenshot, visual automation, and UI inspection tools.'
-      )
-    },
-    get actionLabel() {
-      return openSettingsActionLabel()
-    },
-    icon: <MonitorUp className="size-4" />
-  },
-  {
-    id: 'accessibility',
-    get label() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.5b2f22ca2d',
-        'Accessibility'
-      )
-    },
-    get description() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.9f35980756',
-        'Keystroke injection, window control, and UI automation tools.'
-      )
-    },
-    get actionLabel() {
-      return requestActionLabel()
-    },
-    icon: <Accessibility className="size-4" />
-  },
   {
     id: 'full-disk-access',
     get label() {
@@ -145,25 +57,6 @@ const PERMISSIONS: PermissionDefinition[] = [
     icon: <HardDrive className="size-4" />
   },
   {
-    id: 'automation',
-    get label() {
-      return translate('auto.components.settings.DeveloperPermissionsPane.e119f0d66b', 'Automation')
-    },
-    get description() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.4a73f5217a',
-        'Apple Events for scripts that control other local apps.'
-      )
-    },
-    get actionLabel() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.28350e590b',
-        'Trigger prompt'
-      )
-    },
-    icon: <Workflow className="size-4" />
-  },
-  {
     id: 'local-network',
     get label() {
       return translate(
@@ -171,12 +64,8 @@ const PERMISSIONS: PermissionDefinition[] = [
         'Local network'
       )
     },
-    get description() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.f903bf20b5',
-        'Let terminals and tools connect to services on your local network. macOS doesn’t report this permission’s status.'
-      )
-    },
+    description:
+      'Allow LAN mobile remote pairing and local dev servers on your local network. macOS doesn’t report this permission’s status.',
     get actionLabel() {
       return translate(
         'auto.components.settings.DeveloperPermissionsPane.e2596159f6',
@@ -184,41 +73,6 @@ const PERMISSIONS: PermissionDefinition[] = [
       )
     },
     icon: <Network className="size-4" />
-  },
-  {
-    id: 'usb',
-    get label() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.91f887e323',
-        'USB devices'
-      )
-    },
-    get description() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.dfbc12c8c8',
-        'Hardware debugging and device tools that talk to USB devices.'
-      )
-    },
-    get actionLabel() {
-      return openSettingsActionLabel()
-    },
-    icon: <Usb className="size-4" />
-  },
-  {
-    id: 'bluetooth',
-    get label() {
-      return translate('auto.components.settings.DeveloperPermissionsPane.b2210b1b4f', 'Bluetooth')
-    },
-    get description() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.4cfaa7e98a',
-        'Bluetooth device tools and local hardware experiments.'
-      )
-    },
-    get actionLabel() {
-      return openSettingsActionLabel()
-    },
-    icon: <Bluetooth className="size-4" />
   }
 ]
 
@@ -326,14 +180,7 @@ export function DeveloperPermissionsPane(): React.JSX.Element {
             )}
           </span>
         }
-        description={
-          PERSONAL_PHASE1_SURFACES.automations
-            ? t(
-                'auto.components.settings.DeveloperPermissionsPane.6326a4c5cc',
-                'Grant macOS privacy permissions as needed for commands, apps or automations.'
-              )
-            : 'Grant macOS privacy permissions as needed for commands and local tools.'
-        }
+        description="Grant macOS privacy permissions as needed for protected folders, LAN mobile remote pairing, and local dev servers."
         action={
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => void refresh()}>
             <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />

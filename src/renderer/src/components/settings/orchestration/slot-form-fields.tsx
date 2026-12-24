@@ -16,7 +16,9 @@ import {
   type NormalizedAgentSlot,
   type PersonalHarnessId
 } from '../../../../../shared/personal/agent-slots'
+import { SlotEffortPicker, reconcileSlotEffortForModel } from './slot-effort-picker'
 import { SlotModelPicker } from './slot-model-picker'
+import { useHarnessModelCatalog } from './use-harness-model-catalog'
 
 export function parseSlotExtraArgs(raw: string): string[] {
   return raw
@@ -49,6 +51,10 @@ export function SlotFormFields({
   const [nameDraft, setNameDraft] = useState<string | null>(null)
   const [extraArgsDraft, setExtraArgsDraft] = useState<string | null>(null)
   const [responsibilitiesDraft, setResponsibilitiesDraft] = useState<string | null>(null)
+  const catalog = useHarnessModelCatalog(
+    slot.harness,
+    slot.launchConfig?.model?.trim() || undefined
+  )
 
   const displayedName = nameDraft ?? slot.name
   const storedExtraArgs = slot.launchConfig?.extraArgs?.join(' ') ?? ''
@@ -95,7 +101,8 @@ export function SlotFormFields({
       launchConfig: {
         ...slot.launchConfig,
         model: undefined,
-        modelLabel: undefined
+        modelLabel: undefined,
+        effort: undefined
       }
     })
   }
@@ -109,7 +116,7 @@ export function SlotFormFields({
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor={`${baseId}-name`} className="text-xs font-medium text-foreground">
+          <Label variant="settings" htmlFor={`${baseId}-name`}>
             角色名称
           </Label>
           <Input
@@ -130,7 +137,7 @@ export function SlotFormFields({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor={`${baseId}-harness`} className="text-xs font-medium text-foreground">
+          <Label variant="settings" htmlFor={`${baseId}-harness`}>
             所属工具 (Harness)
           </Label>
           <Select
@@ -154,7 +161,7 @@ export function SlotFormFields({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor={`${baseId}-model`} className="text-xs font-medium text-foreground">
+          <Label variant="settings" htmlFor={`${baseId}-model`}>
             模型（可选）
           </Label>
           <SlotModelPicker
@@ -163,12 +170,19 @@ export function SlotFormFields({
             value={slot.launchConfig?.model}
             savedModelLabel={slot.launchConfig?.modelLabel}
             disabled={disabled}
+            catalog={catalog}
             onChange={(nextModel, nextModelLabel) =>
               onCommit({
                 launchConfig: {
                   ...slot.launchConfig,
                   model: nextModel,
-                  modelLabel: nextModel ? nextModelLabel : undefined
+                  modelLabel: nextModel ? nextModelLabel : undefined,
+                  effort: reconcileSlotEffortForModel({
+                    harness: slot.harness,
+                    nextModel,
+                    currentEffort: slot.launchConfig?.effort,
+                    liveModels: catalog.models
+                  })
                 }
               })
             }
@@ -176,32 +190,51 @@ export function SlotFormFields({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor={`${baseId}-args`} className="text-xs font-medium text-foreground">
-            附加启动参数（可选）
+          <Label variant="settings" htmlFor={`${baseId}-effort`}>
+            思考强度（可选）
           </Label>
-          <Input
-            id={`${baseId}-args`}
-            density="compact"
-            variant="code"
+          <SlotEffortPicker
+            id={`${baseId}-effort`}
+            harness={slot.harness}
+            model={slot.launchConfig?.model}
+            value={slot.launchConfig?.effort}
             disabled={disabled}
-            value={displayedExtraArgs}
-            placeholder="空格分隔，例如 --verbose"
-            onChange={(event) => setExtraArgsDraft(event.target.value)}
-            onBlur={(event) => commitExtraArgs(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.currentTarget.blur()
-              }
-            }}
+            catalog={catalog}
+            onChange={(nextEffort) =>
+              onCommit({
+                launchConfig: {
+                  ...slot.launchConfig,
+                  effort: nextEffort
+                }
+              })
+            }
           />
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <Label
-          htmlFor={`${baseId}-responsibilities`}
-          className="text-xs font-medium text-foreground"
-        >
+        <Label variant="settings" htmlFor={`${baseId}-args`}>
+          附加启动参数（可选）
+        </Label>
+        <Input
+          id={`${baseId}-args`}
+          density="compact"
+          variant="code"
+          disabled={disabled}
+          value={displayedExtraArgs}
+          placeholder="空格分隔，例如 --verbose"
+          onChange={(event) => setExtraArgsDraft(event.target.value)}
+          onBlur={(event) => commitExtraArgs(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.currentTarget.blur()
+            }
+          }}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label variant="settings" htmlFor={`${baseId}-responsibilities`}>
           工作职责与功能
         </Label>
         <Textarea
@@ -209,7 +242,7 @@ export function SlotFormFields({
           rows={2}
           maxLength={2000}
           disabled={disabled}
-          className="min-h-14 text-xs md:text-xs"
+          className="min-h-14"
           value={displayedResponsibilities}
           placeholder={responsibilitiesPlaceholder}
           onChange={(event) => setResponsibilitiesDraft(event.target.value)}

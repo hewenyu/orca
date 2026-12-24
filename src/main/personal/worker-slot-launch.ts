@@ -8,13 +8,14 @@ import { personalOrchestrationService } from './personal-orchestration-service'
 
 export function resolveWorkerStartSlotOverrides(
   roster: EffectiveOrchestrationRoster,
-  input: { slotId?: string; agent?: string; model?: string }
-): { agent?: string; model?: string } {
+  input: { slotId?: string; agent?: string; model?: string; effort?: string }
+): { agent?: string; model?: string; effort?: string } {
   const slotId = input.slotId?.trim()
   if (!slotId) {
     return {
       ...(input.agent ? { agent: input.agent } : {}),
-      ...(input.model ? { model: input.model } : {})
+      ...(input.model ? { model: input.model } : {}),
+      ...(input.effort ? { effort: input.effort } : {})
     }
   }
   const slot = roster.slots.find((entry) => entry.id === slotId)
@@ -26,11 +27,17 @@ export function resolveWorkerStartSlotOverrides(
   }
   const slotAgent = toOrcaAgentId(slot.harness)
   const agent = input.agent ?? slotAgent
-  const model =
-    input.model ?? (agent === slotAgent ? slot.launchConfig?.model?.trim() || undefined : undefined)
+  const slotModel = slot.launchConfig?.model?.trim() || undefined
+  const model = input.model ?? (agent === slotAgent ? slotModel : undefined)
+  const rawSlotEffort = slot.launchConfig?.effort?.trim() || undefined
+  const slotEffort =
+    rawSlotEffort && rawSlotEffort.toLowerCase() !== 'default' ? rawSlotEffort : undefined
+  const canInheritEffort = agent === slotAgent && (!input.model || input.model === slotModel)
+  const effort = input.effort ?? (canInheritEffort ? slotEffort : undefined)
   return {
     agent,
-    ...(model ? { model } : {})
+    ...(model ? { model } : {}),
+    ...(effort ? { effort } : {})
   }
 }
 
@@ -65,7 +72,7 @@ export async function resolveWorkerTargetRepoPath(
 }
 
 export async function resolveLocalWorkerSlotStart<
-  TParams extends { slotId?: string; agent?: string; model?: string },
+  TParams extends { slotId?: string; agent?: string; model?: string; effort?: string },
   TCreationTarget extends { repoSelector?: string }
 >(args: {
   params: TParams
@@ -101,7 +108,8 @@ export async function resolveLocalWorkerSlotStart<
     params: {
       ...args.params,
       ...(overrides.agent ? { agent: overrides.agent } : {}),
-      ...(overrides.model ? { model: overrides.model } : {})
+      ...(overrides.model ? { model: overrides.model } : {}),
+      ...(overrides.effort ? { effort: overrides.effort } : {})
     },
     creationTarget,
     worktree

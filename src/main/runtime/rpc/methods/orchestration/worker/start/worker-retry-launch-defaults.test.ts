@@ -223,7 +223,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
   })
 
   it('treats model and effort as a unit when --model or --effort is passed', async () => {
-    const { db, runtime, callStart, startFailedAttempt } = createRetryStartFixture()
+    const { db, runtime, callStart, startFailedAttempt, releaseWorker } = createRetryStartFixture()
     activeDb = db
     // Claude opus accepts effort=high, whereas haiku accepts no effort levels at all.
     const first = await startFailedAttempt({
@@ -232,22 +232,38 @@ describe('worker-start --retry-of launch preference rehydration', () => {
       effort: 'high'
     })
 
-    await expect(
-      callStart({
-        task: first.taskId,
-        from: 'term_coord',
-        retryOf: first.dispatchId,
-        effort: 'medium'
-      })
-    ).rejects.toMatchObject({
-      code: 'invalid_argument',
-      message: '--effort requires --model.'
+    const effortOverride = await callStart({
+      task: first.taskId,
+      from: 'term_coord',
+      retryOf: first.dispatchId,
+      effort: 'medium'
     })
+    expect(effortOverride).toMatchObject({
+      state: 'ready',
+      launch: {
+        requested: { agent: 'claude', model: null, effort: 'medium' },
+        effective: { agent: 'claude', model: null, effort: 'medium' }
+      }
+    })
+    const effortDispatchId =
+      typeof effortOverride === 'object' &&
+      effortOverride !== null &&
+      'dispatchId' in effortOverride &&
+      typeof effortOverride.dispatchId === 'string'
+        ? effortOverride.dispatchId
+        : ''
+    db.settleWorkerReport({
+      taskId: first.taskId,
+      dispatchId: effortDispatchId,
+      outcome: 'failed',
+      result: 'retry failed'
+    })
+    await releaseWorker(effortDispatchId)
 
     const modelOverride = await callStart({
       task: first.taskId,
       from: 'term_coord',
-      retryOf: first.dispatchId,
+      retryOf: effortDispatchId,
       model: 'haiku'
     })
     expect(modelOverride).toMatchObject({
@@ -259,6 +275,10 @@ describe('worker-start --retry-of launch preference rehydration', () => {
     })
     expect(modelOverride).not.toHaveProperty('warning')
     expect(vi.mocked(runtime.createTerminal).mock.calls[1]?.[1]).toMatchObject({
+      startupAgent: 'claude',
+      launchPreferences: { effort: 'medium' }
+    })
+    expect(vi.mocked(runtime.createTerminal).mock.calls[2]?.[1]).toMatchObject({
       startupAgent: 'claude',
       launchPreferences: { model: 'haiku' }
     })

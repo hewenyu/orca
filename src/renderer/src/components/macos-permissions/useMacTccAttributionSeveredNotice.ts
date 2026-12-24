@@ -88,10 +88,8 @@ export function useMacTccAttributionSeveredNotice(): void {
         ),
         {
           id: SEVERED_TCC_NOTICE_ID,
-          description: translate(
-            'auto.hooks.useMacTccAttributionSeveredNotice.description',
-            'Running Sunshine terminals are hosted by a daemon started by a previous Sunshine installation. macOS may not apply Sunshine’s Accessibility, Automation, or protected-file permissions to them. Restart the daemon from Manage Sessions to restore access. This will close all running Sunshine terminals.'
-          ),
+          description:
+            'Running Sunshine terminals are hosted by a daemon started by a previous Sunshine installation. macOS may not apply Sunshine’s Full Disk Access or protected-folder permissions (Desktop, Documents, Downloads) to them. Restart the daemon from Manage Sessions to restore access. This will close all running Sunshine terminals.',
           duration: Infinity,
           action: {
             label: translate(

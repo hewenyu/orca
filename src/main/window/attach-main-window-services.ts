@@ -25,7 +25,11 @@ import type {
   PrepareCodexSessionResume
 } from '../ipc/pty/host-env/types'
 import { registerLazyDaemonManagementHandlers } from '../ipc/pty/ipc/lazy-pty-management-ipc'
-import { hasSystemMediaAccess, requestSystemMediaAccess } from './macos-media-access'
+import {
+  hasSystemMediaAccess,
+  isMediaPermissionSurfaceEnabled,
+  requestSystemMediaAccess
+} from './macos-media-access'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { hasWorkingUpdateAgents } from '../updater/lifecycle/update-agent-activity'
 import type { RuntimeWorktreeLifecycleEvent } from '../runtime/workspaces/lifecycle/worktree-lifecycle-event'
@@ -178,7 +182,12 @@ export async function attachMainWindowServices(
   registerRuntimeWindowLifecycle(mainWindow, runtime)
 
   installPluginDesktopFrameServices(mainWindow, store)
-  const allowedPermissions = new Set(['media', 'fullscreen', 'pointerLock'])
+  const mediaPermissionEnabled = isMediaPermissionSurfaceEnabled()
+  const allowedPermissions = new Set([
+    ...(mediaPermissionEnabled ? ['media'] : []),
+    'fullscreen',
+    'pointerLock'
+  ])
   mainWindow.webContents.session.setPermissionRequestHandler(
     (_webContents, permission, callback, details) => {
       // Plugin srcdoc frames share this session but never the app's trust.
@@ -187,6 +196,10 @@ export async function attachMainWindowServices(
         return
       }
       if (permission === 'media') {
+        if (!mediaPermissionEnabled) {
+          callback(false)
+          return
+        }
         void requestSystemMediaAccess(details).then(callback, (error: unknown) => {
           console.error('[permissions] Failed to request media access:', error)
           callback(false)
@@ -207,7 +220,7 @@ export async function attachMainWindowServices(
       if (permission !== 'media') {
         return allowedPermissions.has(permission)
       }
-      return hasSystemMediaAccess(details?.mediaType)
+      return mediaPermissionEnabled && hasSystemMediaAccess(details?.mediaType)
     }
   )
 

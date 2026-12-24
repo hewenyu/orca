@@ -299,19 +299,7 @@ const windowsRuntimeResources = existsSync(
 
 // Shared with the terminal host helper so its purpose strings cannot drift from the app's.
 const macUsageDescriptions = {
-  NSAppleEventsUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to automate local apps when you request it.`,
-  NSBluetoothAlwaysUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access Bluetooth devices when you request it.`,
-  NSBluetoothPeripheralUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access Bluetooth devices when you request it.`,
-  NSCalendarsUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access your calendars when you request it.`,
-  NSCalendarsFullAccessUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access your calendars when you request it.`,
-  NSCameraUsageDescription: `${personalBrand.productName} requests access to the device's camera.`,
-  NSContactsUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access your contacts when you request it.`,
-  NSLocationUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access location when you request it.`,
-  NSLocalNetworkUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to discover and connect to local development servers when you request it.`,
-  NSMicrophoneUsageDescription: `${personalBrand.productName} requests access to the device's microphone.`,
-  NSRemindersUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access your reminders when you request it.`,
-  NSRemindersFullAccessUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to access your reminders when you request it.`,
-  NSAudioCaptureUsageDescription: `${personalBrand.productName} allows terminal-launched developer tools to capture desktop audio when you request it.`,
+  NSLocalNetworkUsageDescription: `${personalBrand.productName} uses the local network for mobile remote pairing and local development servers.`,
   NSBonjourServices: ['_http._tcp', '_https._tcp'],
   ...MACOS_FOLDER_USAGE_DESCRIPTIONS
 }
