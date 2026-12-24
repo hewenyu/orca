@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute } from 'node:path'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
@@ -33,11 +33,19 @@ export function getDefaultCreateProjectParent(
   return defaultProjectsDirectory(home)
 }
 
+function isExistingDirectory(path: string): boolean {
+  try {
+    return statSync(path).isDirectory()
+  } catch {
+    return false
+  }
+}
+
 export function defaultProjectsDirectory(home: string): string {
   const preferred = getDefaultProjectsDir(home)
-  if (existsSync(preferred)) {
+  if (isExistingDirectory(preferred)) {
     return preferred
   }
   const legacy = getLegacyDefaultProjectsDir(home)
-  return existsSync(legacy) ? legacy : preferred
+  return isExistingDirectory(legacy) ? legacy : preferred
 }

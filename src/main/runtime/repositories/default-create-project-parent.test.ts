@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -35,6 +35,21 @@ describe('defaultProjectsDirectory', () => {
     const home = tempHome()
     mkdirSync(join(home, 'orca', 'projects'), { recursive: true })
     mkdirSync(join(home, 'sunshine', 'projects'), { recursive: true })
+    expect(defaultProjectsDirectory(home)).toBe(join(home, 'sunshine', 'projects'))
+  })
+
+  it('keeps ~/orca/projects when ~/sunshine/projects is a file', () => {
+    const home = tempHome()
+    mkdirSync(join(home, 'sunshine'), { recursive: true })
+    writeFileSync(join(home, 'sunshine', 'projects'), '')
+    mkdirSync(join(home, 'orca', 'projects'), { recursive: true })
+    expect(defaultProjectsDirectory(home)).toBe(join(home, 'orca', 'projects'))
+  })
+
+  it('keeps ~/sunshine/projects as the create target when ~/orca/projects is a file', () => {
+    const home = tempHome()
+    mkdirSync(join(home, 'orca'), { recursive: true })
+    writeFileSync(join(home, 'orca', 'projects'), '')
     expect(defaultProjectsDirectory(home)).toBe(join(home, 'sunshine', 'projects'))
   })
 })

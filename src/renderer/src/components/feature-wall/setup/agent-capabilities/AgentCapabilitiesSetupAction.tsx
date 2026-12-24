@@ -323,20 +323,19 @@ function AgentCapabilitySetupControls(props: {
           </BundledSkillReplaceHint>
         </div>
       ) : null}
-      {props.allReady && props.skillInstall.state.kind === 'done' ? null : (
-        <BundledSkillInstallStatus
-          install={props.skillInstall}
-          unsupported={
-            props.installAction?.kind === 'unsupported' ? props.installAction.reason : undefined
-          }
-          attention={
-            props.installAction?.kind === 'attention'
-              ? { retry: props.onStartFeatureSetup, message: props.installAction.attentionMessage }
-              : undefined
-          }
-          className="mt-4"
-        />
-      )}
+      <BundledSkillInstallStatus
+        install={props.skillInstall}
+        unsupported={
+          props.installAction?.kind === 'unsupported' ? props.installAction.reason : undefined
+        }
+        attention={
+          props.installAction?.kind === 'attention'
+            ? { retry: props.onStartFeatureSetup, message: props.installAction.attentionMessage }
+            : undefined
+        }
+        hideSuccessfulResultLine={props.allReady}
+        className="mt-4"
+      />
     </>
   )
 }

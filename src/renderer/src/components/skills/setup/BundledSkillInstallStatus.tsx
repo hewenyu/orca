@@ -19,6 +19,7 @@ export function BundledSkillInstallStatus(props: {
   className?: string
   attention?: { retry: () => void; message?: string }
   unsupported?: BundledSkillUnsupportedReason
+  hideSuccessfulResultLine?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const previewAttention =
@@ -60,16 +61,27 @@ export function BundledSkillInstallStatus(props: {
   const ran = props.install.state.kind === 'done' ? props.install.state : null
   const refusals = bundledSkillRefusalNotices(ran?.result)
   const backupPaths = ran ? skillBackupPaths(ran.result.skills.flatMap((skill) => skill.ops)) : []
+  const hideSuccessLine =
+    Boolean(props.hideSuccessfulResultLine) &&
+    !problem &&
+    !previewAttention &&
+    state.kind === 'done' &&
+    state.summary.ok
+  if (hideSuccessLine && refusals.length === 0 && backupPaths.length === 0) {
+    return null
+  }
   return (
     <div className={cn('flex flex-wrap items-baseline gap-2', props.className)}>
-      <p
-        className={cn(
-          'min-w-0 flex-1 whitespace-pre-line text-xs leading-snug wrap-anywhere',
-          problem ? 'text-destructive' : 'text-muted-foreground'
-        )}
-      >
-        {message}
-      </p>
+      {hideSuccessLine ? null : (
+        <p
+          className={cn(
+            'min-w-0 flex-1 whitespace-pre-line text-xs leading-snug wrap-anywhere',
+            problem ? 'text-destructive' : 'text-muted-foreground'
+          )}
+        >
+          {message}
+        </p>
+      )}
       {problem ? (
         <Button type="button" variant="ghost" size={props.buttonSize ?? 'sm'} onClick={retry}>
           <RefreshCw className="size-3.5" />
