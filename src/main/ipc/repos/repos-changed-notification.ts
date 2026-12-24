@@ -5,6 +5,7 @@ import {
 } from '../../host/full-window-broadcast-port'
 import { wakeFolderRepoGitUpgradeWatch } from '../worktrees/listing/folder-repo-git-upgrade-wake'
 import { scheduleCurrentWorktreeBaseDirectoryWatcherSync } from '../worktrees/creation/worktree-base-directory-watcher'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 type RepoRemoteClientNotifier = Pick<
   OrcaRuntimeService,
@@ -24,10 +25,12 @@ export function notifyReposChanged(mainWindow: BroadcastableWindow | null): void
   broadcastToFullWindowsOrFallback(mainWindow, 'repos:changed')
   // Paired clients refetch only on this event, including host-side deletes and renames (#11994).
   broadcast('repo', () => repoRemoteClientNotifier?.notifyReposChangedForRemoteClients())
-  // Automation owners are projected from projects, so open lists must re-read them (STA-12812).
-  broadcast('automation', () =>
-    repoRemoteClientNotifier?.notifyAutomationsChanged({ reason: 'definition' })
-  )
+  if (PERSONAL_PHASE1_SURFACES.automations) {
+    // Automation owners are projected from projects, so open lists must re-read them (STA-12812).
+    broadcast('automation', () =>
+      repoRemoteClientNotifier?.notifyAutomationsChanged({ reason: 'definition' })
+    )
+  }
   // Project-bound bots derive host MCP scope and checklist exclusions from the project's local repos.
   broadcast('bot-mcp-scope', () =>
     repoRemoteClientNotifier?.notifyProjectBoundBotMcpScopesChanged()

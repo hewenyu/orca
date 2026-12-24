@@ -17,6 +17,17 @@ import { getPreflightWslTarget } from './preflight-runtime-target'
 import { runAsWslExecUserAct } from '../../wsl/discovery/wsl-background-exec-gate'
 import { deferRefusedPreflight } from './preflight-wsl-refusal-retry'
 import { agentCommandOverrideDetectionOptions } from '../../preflight/installed-agent-detection'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE,
+  remotePairingDisabledMessage
+} from '../../../shared/personal/phase1-surface-policy'
+
+function disabledRemotePreflightError(): Error {
+  return Object.assign(new Error(remotePairingDisabledMessage()), {
+    code: PHASE1_STRIPPED_SURFACE_CODE
+  })
+}
 
 type AgentDetectionRequest = PreflightRuntimeContext & { enabledOnly?: boolean }
 /** Set by a user act meant to start the distro (a click, a refresh); opening a menu is not one. */
@@ -99,13 +110,20 @@ export function registerPreflightHandlers(
 
   ipc.handle(
     'preflight:detectRemoteAgents',
-    async (_event, args: { connectionId: string }): Promise<string[]> =>
-      detectAgentsOnHost({ kind: 'ssh', connectionId: args.connectionId })
+    async (_event, args: { connectionId: string }): Promise<string[]> => {
+      if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+        throw disabledRemotePreflightError()
+      }
+      return detectAgentsOnHost({ kind: 'ssh', connectionId: args.connectionId })
+    }
   )
 
   ipc.handle(
     'preflight:detectRemoteWindowsTerminalCapabilities',
     async (_event, args: { connectionId: string }): Promise<RemoteWindowsTerminalCapabilities> => {
+      if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+        throw disabledRemotePreflightError()
+      }
       return detectRemoteWindowsTerminalCapabilities(args)
     }
   )

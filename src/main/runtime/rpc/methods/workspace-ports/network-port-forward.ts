@@ -15,6 +15,11 @@ import {
 } from '../../../../../shared/workspace/ports/port-forward-loopback-host'
 import { defineStreamingMethod, type RpcContext } from '../../core'
 import { holdForwardConnection } from './paired-forward-connections'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  remotePairingDisabledMessage
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { throwPhase1SurfaceDisabled } from '../phase1-disabled-rpc-methods'
 
 type ConnectTarget = BrowserNetworkTunnelSessionOptions['connect']
 
@@ -46,6 +51,9 @@ export function createNetworkPortForwardMethods(
       share: 'not-shared',
       params: NetworkPortForwardAttachParams,
       handler: async (_params, context, emit) => {
+        if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+          throwPhase1SurfaceDisabled(remotePairingDisabledMessage())
+        }
         const {
           connectionId,
           pairedDeviceId,

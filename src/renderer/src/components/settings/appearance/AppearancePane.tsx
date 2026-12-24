@@ -55,6 +55,7 @@ import {
 } from '../host-scope/settings-host-scope'
 import { appStoreActions } from '@/store/actions'
 import { usePluginIconThemeStore } from '@/store/plugins/appearance/plugin-icon-themes'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type AppearancePaneProps = {
   settings: GlobalSettings
@@ -97,7 +98,8 @@ export function AppearancePane({
   const worktreeCardStyleEntry = isWorktreeCardStyleInSettings(settings)
     ? getWorktreeCardStyleEntry()
     : undefined
-  const hasPluginIconThemes = usePluginIconThemeStore((state) => state.entries.length > 0)
+  const hasRegisteredPluginIconThemes = usePluginIconThemeStore((state) => state.entries.length > 0)
+  const hasPluginIconThemes = PERSONAL_PHASE1_SURFACES.plugins && hasRegisteredPluginIconThemes
 
   useLayoutEffect(() => {
     if (!appearanceAccordionDeepLink) {

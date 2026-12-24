@@ -11,7 +11,7 @@ import {
 } from '../../../../../shared/remote-runtime/pairing/pairing-local-ui-fields'
 import type { PersistedUIState } from '../../../../../shared/orca-profiles/persisted-ui-state-types'
 import { isWorkspaceHostScope } from '../../../../../shared/orcad-migration/orcad-migration-client-state-value-validation'
-import { defineMethod, InvalidArgumentError, type RpcContext } from '../../core'
+import { defineMethod, InvalidArgumentError, notShared, type RpcContext } from '../../core'
 import { isPersonCaller } from '../orchestration/access/worker-approval-access'
 import { PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS } from '../../../../../shared/settings/host-owned-settings'
 import { withoutSendCheckedEffortPicks } from '../../../../native-chat/agent-session-wire/options/send-checked-effort-picks'
@@ -37,6 +37,11 @@ import {
   assertTerminalQuickCommandMutationReadableForClient,
   projectTerminalQuickCommandsForClient
 } from '../terminal/terminal-quick-command-client-capabilities'
+import {
+  externalTaskIntegrationsDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from '../phase1-disabled-rpc-methods'
 
 function uiForCaller(
   state: PersistedUIState,
@@ -65,19 +70,17 @@ const projectSettingsForCaller = <T extends { chatNaming?: unknown }>(
   ctx: RpcContext
 ): T => (isPairedDesktopPerson(ctx) ? settings : omitChatNamingForNonDesktopCaller(settings))
 
-export const CLIENT_UI_METHODS = [
+const RAW_JIRA_UI_METHODS = [
   defineMethod({
     name: 'ui.getJiraQuickFilters',
-    permission: 'workspace',
-    share: 'not-shared',
+    ...notShared('workspace'),
     params: null,
     handler: (_params, { runtime }) =>
       normalizeJiraQuickFilterState(runtime.getUIState().jiraQuickFilterState)
   }),
   defineMethod({
     name: 'ui.setJiraQuickFilters',
-    permission: 'workspace',
-    share: 'not-shared',
+    ...notShared('workspace'),
     params: JiraQuickFilterStateParam,
     handler: (params, { runtime }) => {
       const state = normalizeJiraQuickFilterState(params)
@@ -87,34 +90,36 @@ export const CLIENT_UI_METHODS = [
   }),
   defineMethod({
     name: 'ui.getJiraSavedFilters',
-    permission: 'workspace',
-    share: 'not-shared',
+    ...notShared('workspace'),
     params: null,
     handler: (_params, { runtime }) =>
       normalizeJiraSavedFilterState(runtime.getUIState().jiraSavedFilterState)
   }),
   defineMethod({
     name: 'ui.mutateJiraSavedFilters',
-    permission: 'workspace',
-    share: 'not-shared',
+    ...notShared('workspace'),
     params: JiraSavedFilterMutationParam,
     handler: (params, { runtime }) => {
       const state = mutateJiraSavedFilterState(runtime.getUIState().jiraSavedFilterState, params)
       runtime.updateUIState({ jiraSavedFilterState: state })
       return state
     }
-  }),
+  })
+]
+
+export const CLIENT_UI_METHODS = [
+  ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+    ? RAW_JIRA_UI_METHODS
+    : disableRpcMethods(RAW_JIRA_UI_METHODS, externalTaskIntegrationsDisabledMessage())),
   defineMethod({
     name: 'settings.getAgentLaunch',
-    permission: 'workspace',
-    share: 'not-shared',
+    ...notShared('workspace'),
     params: null,
     handler: (_params, { runtime }) => ({ settings: runtime.getClientAgentLaunchSettings() })
   }),
   defineMethod({
     name: 'settings.mutateAgentLaunch',
-    permission: 'settings-write',
-    share: 'not-shared',
+    ...notShared('settings-write'),
     params: AgentLaunchSettingsMutation,
     handler: async (params, { runtime }) => ({
       settings: await runtime.mutateClientAgentLaunchSettings(params)
@@ -122,8 +127,7 @@ export const CLIENT_UI_METHODS = [
   }),
   defineMethod({
     name: 'settings.get',
-    permission: 'workspace',
-    share: 'not-shared',
+    ...notShared('workspace'),
     params: null,
     handler: (_params, context) => ({
       settings: projectSettingsForCaller(context.runtime.getClientSettings(), context)
@@ -131,8 +135,7 @@ export const CLIENT_UI_METHODS = [
   }),
   defineMethod({
     name: 'settings.update',
-    permission: 'settings-write',
-    share: 'not-shared',
+    ...notShared('settings-write'),
     params: SettingsUpdate,
     handler: async (params, context) => {
       const { runtime, clientKind, caller, plugin } = context

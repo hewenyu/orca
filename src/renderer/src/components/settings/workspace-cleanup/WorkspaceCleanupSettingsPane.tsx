@@ -26,6 +26,7 @@ import { WorkspaceCleanupRuleChangeDialog } from './workspace-cleanup-rule-chang
 import { getWorkspaceCleanupSettingsSearchParts } from './workspace-cleanup-settings-search'
 import { useWorkspaceCleanupChangeFlow } from './use-workspace-cleanup-change-flow'
 import { useWorkspaceCleanupRulePreviews } from './use-workspace-cleanup-rule-previews'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function WorkspaceCleanupSettingsPane({
   hostScope,
@@ -47,7 +48,9 @@ export function WorkspaceCleanupSettingsPane({
     updateSettings
   )
   const rules = hostRules.state === 'ready' ? hostRules.rules : null
-  const supportsBotWorkspaces = hostRules.state === 'ready' ? hostRules.supportsBotWorkspaces : true
+  const supportsBotWorkspaces =
+    PERSONAL_PHASE1_SURFACES.bots &&
+    (hostRules.state === 'ready' ? hostRules.supportsBotWorkspaces : true)
   const { hostReport, preview, cleaningUp, cleanUpNow, previewRules, adoptPreview } =
     useWorkspaceCleanupHostActivity(owner, botRuleOnly ? null : rules, supportsBotWorkspaces)
   const matches = useMemo(() => summarizeMatches(preview), [preview])
@@ -132,7 +135,7 @@ export function WorkspaceCleanupSettingsPane({
     search.merged,
     search.unchanged,
     search.inactive,
-    search.automationRuns,
+    ...(PERSONAL_PHASE1_SURFACES.automations ? [search.automationRuns] : []),
     search.orchestrationWorkers
   ])
   const showProtection = matchesSettingsSearch(query, [search.keepIgnoredFiles])

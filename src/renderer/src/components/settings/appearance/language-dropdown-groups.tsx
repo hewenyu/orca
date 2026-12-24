@@ -13,6 +13,7 @@ import type {
   SettingsSearchableSelectGroup,
   SettingsSearchableSelectOption
 } from '../form-controls/SettingsSearchableSelect'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 const COMMUNITY_TRANSLATIONS_URL = 'https://orca.dev/plugins?kind=translations'
 
@@ -39,6 +40,9 @@ export function languageDropdownGroups({
   catalog: readonly CatalogLanguagePack[]
   t: Translate
 }): SettingsSearchableSelectGroup[] {
+  if (!PERSONAL_PHASE1_SURFACES.plugins) {
+    return [{ key: 'built-in', options: builtIns }]
+  }
   const available = availableCatalogPacks(installed, catalog)
   const entries: CommunityEntry[] = [
     ...installed.map((pack) => ({

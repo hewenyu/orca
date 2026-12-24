@@ -8,6 +8,9 @@ import type {
 } from '../../../../../shared/plugins/plugin-list-entry'
 import { disambiguatedPluginNames } from '../../../components/plugins/presentation/plugin-name-disambiguation'
 import type { Translate } from '../../../i18n/use-translate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+
+const EMPTY_PLUGIN_LIST: readonly PluginHostListEntry[] = []
 
 /** A panel contribution from an enabled plugin, flattened for sidebar use. */
 export type ActivePluginPanel = PluginHostPanel & {
@@ -67,6 +70,11 @@ export const usePluginPanelsStore = create<PluginPanelsState>()((set) => ({
   fetchPlugins: async () => {
     const generation = ++pluginListGeneration
     clearPluginListRetryTimer()
+    if (!PERSONAL_PHASE1_SURFACES.plugins) {
+      pluginListRetryAttempt = 0
+      set({ fetchStatus: 'ready', plugins: [], panelErrors: {} })
+      return
+    }
     // Older paired preload, or a browser client (no `list`): no plugins, so files open in Source.
     const pluginsApi = window.api?.plugins
     if (!pluginsApi?.list) {
@@ -141,6 +149,12 @@ let changeSubscriptionStarted = false
 /** Install startup fetch/change subscription once; safe for repeated callers. */
 export function ensurePluginPanelsLoaded(): void {
   const { fetchStatus, fetchPlugins } = usePluginPanelsStore.getState()
+  if (!PERSONAL_PHASE1_SURFACES.plugins) {
+    if (fetchStatus === 'idle') {
+      usePluginPanelsStore.setState({ fetchStatus: 'ready', plugins: [], panelErrors: {} })
+    }
+    return
+  }
   if (fetchStatus === 'idle') {
     void fetchPlugins()
   }
@@ -219,9 +233,13 @@ export function keyedPluginContribution<T extends { id: string; icon?: string }>
 
 /** The plugin list loaded on first use, derived once per change; `derive` must be stable. */
 export function usePluginListDerived<T>(derive: (plugins: readonly PluginHostListEntry[]) => T): T {
-  const plugins = usePluginPanelsStore((state) => state.plugins)
+  const plugins = usePluginPanelsStore((state) =>
+    PERSONAL_PHASE1_SURFACES.plugins ? state.plugins : EMPTY_PLUGIN_LIST
+  )
   useEffect(() => {
-    ensurePluginPanelsLoaded()
+    if (PERSONAL_PHASE1_SURFACES.plugins) {
+      ensurePluginPanelsLoaded()
+    }
   }, [])
   // Derive outside selector in useMemo or unstable snapshots loop through useSyncExternalStore.
   return useMemo(() => derive(plugins), [derive, plugins])

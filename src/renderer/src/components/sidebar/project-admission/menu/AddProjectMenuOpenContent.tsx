@@ -18,6 +18,7 @@ import type {
 import { useAddRepoHostSelection } from '../host-selection/use-add-repo-host-selection'
 import { AddProjectHostSubmenu } from './AddProjectHostSubmenu'
 import { launchAddProjectMenuAction } from './launch-add-project-menu-action'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 const NOOP_SET_STEP = (): void => {}
 
@@ -86,7 +87,9 @@ export function AddProjectMenuOpenContent({
 
   // Why: sync ~/.ssh/config when the menu opens so the host submenu stays fresh.
   useEffect(() => {
-    void syncSshConfigTargetsPassively()
+    if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+      void syncSshConfigTargetsPassively()
+    }
   }, [])
 
   const handleSelectAction = useCallback(
@@ -150,19 +153,21 @@ export function AddProjectMenuOpenContent({
         <span className="shrink-0 text-2xs font-semibold text-muted-foreground select-none">
           {t('auto.components.sidebar.SidebarHeader.addProject', 'Add project')}
         </span>
-        <AddProjectHostSubmenu
-          hostSelection={hostSelection}
-          subOpen={hostSubOpen}
-          onSubOpenChange={setHostSubOpen}
-          onOpenRemoteHostDialog={(mode) => {
-            onBeforeLaunchAction?.()
-            onOpenRemoteHostDialog(mode)
-          }}
-          onHostPicked={() => {
-            requestAnimationFrame(() => browseItemRef.current?.focus())
-          }}
-          preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
-        />
+        {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? (
+          <AddProjectHostSubmenu
+            hostSelection={hostSelection}
+            subOpen={hostSubOpen}
+            onSubOpenChange={setHostSubOpen}
+            onOpenRemoteHostDialog={(mode) => {
+              onBeforeLaunchAction?.()
+              onOpenRemoteHostDialog(mode)
+            }}
+            onHostPicked={() => {
+              requestAnimationFrame(() => browseItemRef.current?.focus())
+            }}
+            preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
+          />
+        ) : null}
       </div>
       {ACTION_ITEMS.map(({ action, Icon, label, showShortcut }) => (
         <DropdownMenuItem

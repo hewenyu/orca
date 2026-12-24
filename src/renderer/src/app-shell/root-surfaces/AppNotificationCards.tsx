@@ -155,7 +155,7 @@ export function AppNotificationCards({
         <OverlayBoundary boundaryId="overlay.workspace-cleanup-run" resetKey={activeView}>
           <WorkspaceCleanupRunCard />
         </OverlayBoundary>
-        {mainWindow ? (
+        {mainWindow && PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? (
           <OverlayBoundary boundaryId="overlay.star-nag" resetKey={activeView}>
             <StarNagCard />
           </OverlayBoundary>

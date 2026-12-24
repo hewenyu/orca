@@ -43,7 +43,7 @@ export const ONBOARDING_FEATURE_SETUP_IDS: readonly OnboardingFeatureSetupId[] =
   ...(PERSONAL_PHASE1_SURFACES.embeddedBrowser ? (['browserUse'] as const) : []),
   ...(PERSONAL_PHASE1_SURFACES.computerUse ? (['computerUse'] as const) : []),
   'orchestration',
-  'linearTickets'
+  ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? (['linearTickets'] as const) : [])
 ]
 
 const FEATURE_SKILL_NAMES: Record<OnboardingFeatureSetupId, string> = {
@@ -198,7 +198,8 @@ export async function runOnboardingFeatureSetup(
   const effectiveSelection: OnboardingFeatureSetupSelection = {
     ...selection,
     browserUse: PERSONAL_PHASE1_SURFACES.embeddedBrowser && selection.browserUse,
-    computerUse: PERSONAL_PHASE1_SURFACES.computerUse && selection.computerUse
+    computerUse: PERSONAL_PHASE1_SURFACES.computerUse && selection.computerUse,
+    linearTickets: PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && selection.linearTickets
   }
   const selectedIds = selectedOnboardingFeatureSetupIds(effectiveSelection)
   const warnings: OnboardingFeatureSetupWarning[] = []

@@ -282,9 +282,10 @@ export function registerMobileHandlers(
     return true
   })
 
-  ipc.handle(
-    'mobile:getRelayStatus',
-    (): MobileRelayStatusDetail => dependencies.getRelayStatus?.() ?? { status: 'offline' }
+  ipc.handle('mobile:getRelayStatus', (): MobileRelayStatusDetail =>
+    PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+      ? (dependencies.getRelayStatus?.() ?? { status: 'offline' })
+      : { status: 'offline' }
   )
 
   if (ipc === ipcMain) {

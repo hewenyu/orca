@@ -3,6 +3,7 @@ import { getMobilePaneSearchEntries } from './mobile-pane-search'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export const getMobileOverviewSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   title: translate('auto.components.settings.mobile.settings.search.ffd52a96e4', 'Mobile'),
@@ -31,10 +32,12 @@ export const getMobileOverviewSearchEntry = createLocalizedCatalog((): SettingsS
       'auto.components.settings.mobile.settings.search.7e801801ac',
       'remote'
     ),
-    ...translateSearchKeyword(
-      'auto.components.settings.mobile.settings.search.e4f4daea0e',
-      'relay'
-    ),
+    ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+      ? translateSearchKeyword(
+          'auto.components.settings.mobile.settings.search.e4f4daea0e',
+          'relay'
+        )
+      : []),
     ...translateSearchKeyword(
       'auto.components.settings.mobile.settings.search.a7eececc1d',
       'android'

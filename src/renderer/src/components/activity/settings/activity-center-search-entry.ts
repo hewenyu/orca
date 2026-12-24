@@ -1,6 +1,7 @@
 import type { SettingsSearchEntry } from '../../settings/search/settings-search'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../../settings/search/settings-search-keywords'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function getActivityCenterSearchEntry(): SettingsSearchEntry {
   return {
@@ -8,10 +9,12 @@ export function getActivityCenterSearchEntry(): SettingsSearchEntry {
       'auto.components.settings.experimental.search.activityCenter.title',
       'Activity Center'
     ),
-    description: translate(
-      'auto.components.settings.experimental.search.activityCenter.description',
-      'Unified inbox on the app rail for agents and bots that need your attention.'
-    ),
+    description: PERSONAL_PHASE1_SURFACES.bots
+      ? translate(
+          'auto.components.settings.experimental.search.activityCenter.description',
+          'Unified inbox on the app rail for agents and bots that need your attention.'
+        )
+      : 'Unified inbox on the app rail for agents that need your attention.',
     keywords: [
       ...translateSearchKeyword(
         'auto.components.settings.experimental.search.0d24759f14',
@@ -41,10 +44,12 @@ export function getActivityCenterSearchEntry(): SettingsSearchEntry {
         'auto.components.settings.experimental.search.activityCenter.agents',
         'agents'
       ),
-      ...translateSearchKeyword(
-        'auto.components.settings.experimental.search.activityCenter.bots',
-        'bots'
-      )
+      ...(PERSONAL_PHASE1_SURFACES.bots
+        ? translateSearchKeyword(
+            'auto.components.settings.experimental.search.activityCenter.bots',
+            'bots'
+          )
+        : [])
     ]
   }
 }

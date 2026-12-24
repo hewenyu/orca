@@ -11,11 +11,9 @@ export {
   PERSONAL_FIRST_BATCH_HARNESSES,
   PERSONAL_HARNESS_CATALOG,
   fromOrcaAgentId,
-  getSuggestedModelsForHarness,
   toOrcaAgentId,
   type PersonalHarnessId,
-  type PersonalHarnessMetadata,
-  type SuggestedHarnessModel
+  type PersonalHarnessMetadata
 } from './harness-catalog'
 
 export type AgentSlotRole = 'leader' | 'worker'

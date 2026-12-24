@@ -23,6 +23,11 @@ import {
   PreflightDetectRemoteWindowsTerminalCapabilities,
   PreflightAgentModels
 } from '../../../../../shared/rpc-contract/preflight/preflight-params'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  remotePairingDisabledMessage
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { throwPhase1SurfaceDisabled } from '../phase1-disabled-rpc-methods'
 
 /** This host's command overrides, so a configured CLI outside PATH is listed like a detected one. */
 export function hostDetectionOptions(
@@ -83,15 +88,24 @@ export const PREFLIGHT_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: PreflightDetectRemoteAgents,
-    handler: async (params) =>
-      detectAgentsOnHost({ kind: 'ssh', connectionId: params.connectionId })
+    handler: async (params) => {
+      if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+        throwPhase1SurfaceDisabled(remotePairingDisabledMessage())
+      }
+      return detectAgentsOnHost({ kind: 'ssh', connectionId: params.connectionId })
+    }
   }),
   defineMethod({
     name: 'preflight.detectRemoteWindowsTerminalCapabilities',
     permission: 'workspace',
     share: 'not-shared',
     params: PreflightDetectRemoteWindowsTerminalCapabilities,
-    handler: async (params) => detectRemoteWindowsTerminalCapabilities(params)
+    handler: async (params) => {
+      if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+        throwPhase1SurfaceDisabled(remotePairingDisabledMessage())
+      }
+      return detectRemoteWindowsTerminalCapabilities(params)
+    }
   }),
   defineMethod({
     name: 'preflight.refreshAgents',

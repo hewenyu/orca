@@ -7,6 +7,7 @@ import {
   type NormalizedAgentSlot
 } from '../../../../../shared/personal/agent-slots'
 import { formatSlotModelLabel } from './slot-model-picker'
+import { useHarnessModelCatalogSnapshotVersion } from './use-harness-model-catalog'
 import { SlotFormFields, type SlotFormPatch } from './slot-form-fields'
 
 type WorkerSlotRowProps = {
@@ -28,6 +29,7 @@ export function WorkerSlotRow({
   onDelete,
   onCommit
 }: WorkerSlotRowProps): React.JSX.Element {
+  useHarnessModelCatalogSnapshotVersion()
   const harnessMeta = PERSONAL_HARNESS_CATALOG[slot.harness]
   const modelLabel = formatSlotModelLabel(slot)
 

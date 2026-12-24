@@ -2,18 +2,23 @@ import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { selectWslHostsConnect } from './wsl-host-connect-gate'
 import { isWslHostsSettingOn } from '../../../../../shared/remote-runtime/wsl-hosts/wsl-hosts-setting'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 /** Preload exposes WSL-host APIs only when this desktop launch supports them. */
 export function wslHostsAvailable(): boolean {
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return false
+  }
   return typeof window !== 'undefined' && window.api?.runtimeEnvironments?.wslHosts !== undefined
 }
 
 /** True once main reported that this build lacks the files WSL hosts deploy from. */
 export function useWslHostServerFilesMissing(): boolean {
-  return useAppStoreKey(
+  const missing = useAppStoreKey(
     'wslHostServerFiles',
     (wslHostServerFiles) => wslHostServerFiles === 'missing'
   )
+  return PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && missing
 }
 
 export { selectWslHostsConnect, selectWslHostsServing } from './wsl-host-connect-gate'
@@ -46,6 +51,9 @@ export function useWslHostsPaused(): boolean {
 }
 
 export function openWslHostsSetting(): void {
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return
+  }
   const { openSettingsPage, openSettingsTarget } = useAppStore.getState()
   openSettingsPage()
   openSettingsTarget({ pane: 'servers', repoId: null, sectionId: 'wsl-hosts' })

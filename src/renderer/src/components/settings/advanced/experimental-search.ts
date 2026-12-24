@@ -7,6 +7,7 @@ import { getAppRailSearchEntry } from '../../app-rail/app-rail-search-entry'
 import { getActivityCenterSearchEntry } from '../../activity/settings/activity-center-search-entry'
 import { getEphemeralVmsSearchEntry } from '../virtual-machines/recipes/ephemeral-vms-search'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 /** Only a desktop's own chats read the switch: a web client's chats run on a host the switch
  *  never reaches. */
@@ -263,7 +264,9 @@ const getAvailableExperimentalSearchEntries = createLocalizedCatalog(
     Object.entries(getExperimentalSearchEntry()).filter(
       ([key]) =>
         (key !== 'sharedCodexServers' || sharedCodexServersSettingAvailable()) &&
-        (key !== 'bunAotRuntime' || bunAotRuntimeSettingAvailable())
+        (key !== 'bunAotRuntime' || bunAotRuntimeSettingAvailable()) &&
+        (key !== 'slackQuestionCards' || PERSONAL_PHASE1_SURFACES.bots) &&
+        (key !== 'ephemeralVms' || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch)
     )
 )
 

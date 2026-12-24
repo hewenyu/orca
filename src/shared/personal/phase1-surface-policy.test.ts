@@ -13,6 +13,7 @@ import {
   isSettingsSectionStrippedInPhase1,
   isSupportedPersonalTuiAgent,
   mcpManagementDisabledMessage,
+  mobileEmulatorDisabledMessage,
   orcaCloudAccountDisabledMessage,
   pluginsDisabledMessage,
   remoteDispatchDisabledMessage,
@@ -27,6 +28,7 @@ describe('Phase 1 stripped surface policy', () => {
   it('marks all Phase 1 stripped surfaces as disabled while keeping mobile remote control enabled', () => {
     expect(PERSONAL_PHASE1_SURFACES).toEqual({
       mobileRemoteControl: true,
+      mobileEmulator: false,
       remotePairingAndDispatch: false,
       workerToWorkerChat: false,
       nestedLayer3Orchestration: false,
@@ -75,6 +77,10 @@ describe('Phase 1 stripped surface policy', () => {
       'shared-links',
       'share-skills',
       'integrations',
+      'integrations-jira',
+      'integrations-linear',
+      'jira',
+      'bot:default',
       'tasks',
       'linear',
       'plugins',
@@ -93,6 +99,7 @@ describe('Phase 1 stripped surface policy', () => {
     expect(remoteDispatchDisabledMessage('build-box')).toContain('--on build-box')
     expect(remotePairingDisabledMessage()).toContain('Sunshine Phase 1')
     expect(embeddedBrowserDisabledMessage()).toContain('Embedded Browser')
+    expect(mobileEmulatorDisabledMessage()).toContain('Mobile Emulator')
     expect(aiProviderAccountsDisabledMessage()).toContain('AI Provider Account Management')
     expect(mcpManagementDisabledMessage()).toContain('MCP server management')
     expect(orcaCloudAccountDisabledMessage()).toContain('Orca Cloud')

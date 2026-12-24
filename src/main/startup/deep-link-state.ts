@@ -25,22 +25,26 @@ export type DeepLink =
   | { kind: 'access-request'; link: BotAccessRequestDeepLink }
 
 function deepLinkOf(value: string): DeepLink | null {
-  const accessRequest = parseBotAccessRequestDeepLink(value)
-  if (accessRequest) {
-    return { kind: 'access-request', link: accessRequest }
-  }
-  const bot = parseBotDeepLink(value)
-  if (bot) {
-    return { kind: 'bot', link: bot }
-  }
-  const connector = parseConnectorLinkDeepLink(value)
-  if (connector) {
-    return { kind: 'connector-link', link: connector }
+  if (PERSONAL_PHASE1_SURFACES.bots) {
+    const accessRequest = parseBotAccessRequestDeepLink(value)
+    if (accessRequest) {
+      return { kind: 'access-request', link: accessRequest }
+    }
+    const bot = parseBotDeepLink(value)
+    if (bot) {
+      return { kind: 'bot', link: bot }
+    }
+    const connector = parseConnectorLinkDeepLink(value)
+    if (connector) {
+      return { kind: 'connector-link', link: connector }
+    }
   }
   if (PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
-    const botShareId = botShareIdFromArguments([value])
-    if (botShareId) {
-      return { kind: 'bot-share', shareId: botShareId }
+    if (PERSONAL_PHASE1_SURFACES.bots) {
+      const botShareId = botShareIdFromArguments([value])
+      if (botShareId) {
+        return { kind: 'bot-share', shareId: botShareId }
+      }
     }
     const shareId = skillShareIdFromArguments([value])
     return shareId ? { kind: 'skill-share', shareId } : null

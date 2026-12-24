@@ -49,6 +49,7 @@ import {
   memoizeOrchestrationDbGetter,
   type ManualScanBotHoldsPass
 } from './workspace-cleanup-scan-bot-holds-pass'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 const WORKTREE_SCAN_CONCURRENCY = 3
 // Overlap repo scans to avoid summing SSH listing round-trip latency.
@@ -98,21 +99,24 @@ export async function scanWorkspaceCleanup(
   const refreshTargetActivity = args.worktreeId !== undefined || args.refreshActivity === true
   const skipGitWorktreeIds = new Set(args.skipGitWorktreeIds ?? [])
 
-  const botHoldsPass = options.botHoldsRuntime
-    ? createManualScanBotHoldsPass({
-        store,
-        runtime: options.botHoldsRuntime,
-        getOrchestrationDb,
-        prCache,
-        scannedAt,
-        signal: options.signal
-      })
-    : null
+  const botHoldsPass =
+    PERSONAL_PHASE1_SURFACES.bots && options.botHoldsRuntime
+      ? createManualScanBotHoldsPass({
+          store,
+          runtime: options.botHoldsRuntime,
+          getOrchestrationDb,
+          prCache,
+          scannedAt,
+          signal: options.signal
+        })
+      : null
   // Reuse the bot-hold pass's lazy automation index so listAutomationRuns() runs at most once per scan.
-  const findAutomationRun =
-    options.findAutomationRun ??
-    botHoldsPass?.automationIndex.getRun ??
-    createWorkspaceCleanupAutomationRunLookup(store)
+  const findAutomationRun: WorkspaceCleanupAutomationRunLookup =
+    !PERSONAL_PHASE1_SURFACES.bots && !PERSONAL_PHASE1_SURFACES.automations
+      ? () => undefined
+      : (options.findAutomationRun ??
+        botHoldsPass?.automationIndex.getRun ??
+        createWorkspaceCleanupAutomationRunLookup(store))
 
   try {
     const repoResults = await mapWorkspaceCleanupWithConcurrency(

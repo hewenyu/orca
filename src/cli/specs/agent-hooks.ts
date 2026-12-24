@@ -2,13 +2,19 @@ import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { LOCAL_COMMAND_FLAGS } from '../arguments/args'
 
+const IS_WSL_GUEST = Boolean(process.env.WSL_DISTRO_NAME?.trim())
+
 export const AGENT_HOOK_COMMAND_SPECS: CommandSpec[] = [
-  {
-    path: ['agent', 'hooks', 'prepare-codex'],
-    summary: "Prepare a WSL pane's Orca-managed Codex home before a shell launch",
-    usage: 'orca agent hooks prepare-codex',
-    allowedFlags: [...LOCAL_COMMAND_FLAGS]
-  },
+  ...(IS_WSL_GUEST
+    ? [
+        {
+          path: ['agent', 'hooks', 'prepare-codex'],
+          summary: "Prepare a WSL pane's Orca-managed Codex home before a shell launch",
+          usage: 'orca agent hooks prepare-codex',
+          allowedFlags: [...LOCAL_COMMAND_FLAGS]
+        }
+      ]
+    : []),
   {
     path: ['agent', 'hooks', 'status'],
     summary: 'Show whether Orca-managed agent status hooks are enabled locally',

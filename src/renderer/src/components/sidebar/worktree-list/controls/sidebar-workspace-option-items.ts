@@ -10,6 +10,7 @@ import {
   type WorkspaceViewChoice
 } from '../../../../../../shared/workspace-view/workspace-view-options'
 import { translate } from '@/i18n/i18n'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 // Key localized copy by shared choice IDs so new options require desktop labels at compile time.
 
@@ -139,6 +140,12 @@ export const PROPERTY_OPTIONS = localizeChoices<ChoiceId<typeof WORKSPACE_CARD_P
       translate('auto.components.sidebar.SidebarWorkspaceOptionsMenu.d7084e8bc8', 'Agent activity'),
     host: () => translate('auto.components.sidebar.SidebarWorkspaceOptionsMenu.host', 'Host')
   }
+).filter(
+  (option) =>
+    ((option.id !== 'linear-issue' && option.id !== 'jira-issue') ||
+      PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) &&
+    (option.id !== 'automation' || PERSONAL_PHASE1_SURFACES.automations) &&
+    (option.id !== 'host' || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch)
 )
 
 // Short labels: the Card display menu groups them under Workspace, Links, Agents and More.

@@ -1,10 +1,18 @@
+import { useEffect } from 'react'
 import { Crown, SlidersHorizontal } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { preloadHostModelCatalogSnapshots } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { PERSONAL_HARNESS_CATALOG } from '../../../../../shared/personal/agent-slots'
 import type { EffectiveOrchestrationRoster } from '../../../../../shared/personal/repo-orchestration-config'
 import { formatSlotModelLabel } from './slot-model-picker'
+import {
+  LOCAL_HARNESS_CATALOG_TARGET,
+  ORCHESTRATION_ORCA_AGENTS,
+  notifyHarnessModelCatalogSnapshotsUpdated,
+  useHarnessModelCatalogSnapshotVersion
+} from './use-harness-model-catalog'
 
 type InheritedRosterSummaryProps = {
   roster: EffectiveOrchestrationRoster
@@ -17,6 +25,20 @@ export function InheritedRosterSummary({
   busy = false,
   onCustomize
 }: InheritedRosterSummaryProps): React.JSX.Element {
+  useHarnessModelCatalogSnapshotVersion()
+  useEffect(() => {
+    let cancelled = false
+    void preloadHostModelCatalogSnapshots(LOCAL_HARNESS_CATALOG_TARGET, ORCHESTRATION_ORCA_AGENTS, {
+      savedOnly: true
+    }).then(() => {
+      if (!cancelled) {
+        notifyHarnessModelCatalogSnapshotsUpdated()
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
   const { leader, workers } = roster
   const leaderHarness = PERSONAL_HARNESS_CATALOG[leader.harness]
 

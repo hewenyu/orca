@@ -2,6 +2,11 @@ import { app, ipcMain, session } from 'electron'
 import { installServeSimControlOriginPolicy } from '../../emulator/serve-sim-control-origin'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 import { setAndroidHostClipboard } from '../../emulator/android/android-host-clipboard'
+import {
+  mobileEmulatorDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../../shared/personal/phase1-surface-policy'
 
 export const EMULATOR_IPC_CHANNELS = [
   'emulator:frameStreamStart',
@@ -15,6 +20,18 @@ export function registerLazyEmulatorHandlers(
   resolveIosVideoStreamUrl: (deviceId: string) => string | null | undefined,
   androidClipboardSyncEnabled: () => boolean
 ): void {
+  if (!PERSONAL_PHASE1_SURFACES.mobileEmulator) {
+    ipcMain.removeAllListeners('emulator:scrcpyTouch')
+    for (const channel of EMULATOR_IPC_CHANNELS) {
+      ipcMain.removeHandler(channel)
+      ipcMain.handle(channel, () => {
+        throw Object.assign(new Error(mobileEmulatorDisabledMessage()), {
+          code: PHASE1_STRIPPED_SURFACE_CODE
+        })
+      })
+    }
+    return
+  }
   installServeSimControlOriginPolicy(
     session.defaultSession,
     app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL

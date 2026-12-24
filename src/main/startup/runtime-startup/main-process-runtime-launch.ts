@@ -211,10 +211,7 @@ async function launchDesktopMode(
   // Create the window before awaiting proxy readiness; the request guard already fences fetches.
   await state.initialProxyApplicationReady
   // Apply persisted proxy before the push gateway's first request.
-  if (
-    PERSONAL_PHASE1_SURFACES.mobileRemoteControl ||
-    PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
-  ) {
+  if (PERSONAL_PHASE1_SURFACES.mobileRemoteControl && PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
     startDesktopPushService(runtimeRpc)
   }
   // Request macOS notification permission after reveal or the maximized window can hide it.

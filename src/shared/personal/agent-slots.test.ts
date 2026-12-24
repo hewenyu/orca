@@ -4,7 +4,6 @@ import {
   formatAgentSlotsBriefForLeader,
   fromOrcaAgentId,
   getLeaderSlot,
-  getSuggestedModelsForHarness,
   getWorkerSlots,
   normalizeAgentSlots,
   removeAgentSlot,
@@ -204,16 +203,12 @@ describe('Agent Slots and strictly 1 Leader invariants', () => {
     })
   })
 
-  it('exposes suggested models from harness catalogs and formats Leader brief without legacy dictator wording', () => {
+  it('maps harness ids to Orca agent ids and formats Leader brief without legacy dictator wording', () => {
     expect(toOrcaAgentId('agy')).toBe('antigravity')
     expect(toOrcaAgentId('claude')).toBe('claude')
     expect(toOrcaAgentId('codex')).toBe('codex')
     expect(fromOrcaAgentId('antigravity')).toBe('agy')
     expect(fromOrcaAgentId('unknown-agent')).toBeNull()
-
-    expect(getSuggestedModelsForHarness('claude').map((m) => m.id)).toContain('sonnet')
-    expect(getSuggestedModelsForHarness('codex').length).toBeGreaterThan(0)
-    expect(Array.isArray(getSuggestedModelsForHarness('agy'))).toBe(true)
 
     const customSlots = upsertAgentSlot(DEFAULT_AGENT_SLOTS, {
       id: 'claude-engineer',

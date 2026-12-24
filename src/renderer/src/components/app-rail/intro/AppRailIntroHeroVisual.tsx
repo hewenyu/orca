@@ -1,6 +1,7 @@
 import { Bell, BookOpen, CalendarClock, Layers, List } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import './app-rail-intro.css'
 
 function MiniRailIcon({
@@ -64,8 +65,8 @@ export function AppRailIntroHeroVisual(): React.JSX.Element {
         <div className="orca-app-rail-intro-rail flex w-[2.125rem] shrink-0 flex-col items-center gap-[9px] border-r border-worktree-sidebar-border pt-3">
           <MiniRailIcon icon={Layers} />
           <MiniRailIcon icon={Bell} active dot />
-          <MiniRailIcon icon={List} />
-          <MiniRailIcon icon={CalendarClock} />
+          {PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? <MiniRailIcon icon={List} /> : null}
+          {PERSONAL_PHASE1_SURFACES.automations ? <MiniRailIcon icon={CalendarClock} /> : null}
           <MiniRailIcon icon={BookOpen} />
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-[5px] px-2 py-2.5">
@@ -82,8 +83,16 @@ export function AppRailIntroHeroVisual(): React.JSX.Element {
           />
           <MiniRow
             tone="question"
-            title={t('appRail.intro.heroRow2Title', 'Release bot')}
-            detail={t('appRail.intro.heroRow2Detail', 'Pick a reviewer for the PR')}
+            title={
+              PERSONAL_PHASE1_SURFACES.bots
+                ? t('appRail.intro.heroRow2Title', 'Release bot')
+                : 'Antigravity worker'
+            }
+            detail={
+              PERSONAL_PHASE1_SURFACES.bots
+                ? t('appRail.intro.heroRow2Detail', 'Pick a reviewer for the PR')
+                : 'Ready to verify the diff'
+            }
           />
           <MiniRow
             tone="unread"

@@ -87,8 +87,7 @@ export function TerminalInteractionSection({
             { key: 'auto.components.settings.terminal.search.trackpad', fallback: 'trackpad' },
             {
               key: 'auto.components.settings.terminal.search.tui',
-              fallback: 'tui',
-              aliases: ['opencode']
+              fallback: 'tui'
             },
             { key: 'components.settings.terminal.search.fastScroll', fallback: 'fast scroll' }
           ],

@@ -110,7 +110,7 @@ export function AppBackgroundServices(): React.JSX.Element {
       {/* Keep agent-status retention subscriptions out of the App render tree. */}
       <AiVaultTabTitleSyncGate />
       <TerminalSessionNameSyncGate />
-      <SavedHostScopeWidenGate />
+      {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? <SavedHostScopeWidenGate /> : null}
       {dashboardPopoutEnabled ? (
         <LazyBackgroundService boundaryId="app.background.dashboard-popout-bridge">
           <DashboardPopoutBridge />

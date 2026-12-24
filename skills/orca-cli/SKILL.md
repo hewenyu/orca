@@ -2,13 +2,12 @@
 name: orca-cli
 description: >-
   Operate local Sunshine worktrees, folder contexts, terminals, repos,
-  automations, and worktree comments through the `sunshine` CLI. Use when
+  and worktree comments through the `sunshine` CLI. Use when
   the user says "$orca-cli", "Sunshine worktree", "child worktree", "spawn
   antigravity/claude/codex in a worktree", "read/wait/send Sunshine terminal",
   "handoff" / "handover" / "give this to another agent", or "ask/tell/message
-  another agent". Prefer it over raw git worktree, ad hoc PTYs, or Computer Use
-  when Sunshine state is involved. Use Computer Use only when a visible window needs
-  GUI control that a CLI, filesystem, or API cannot do.
+  another agent". Prefer it over raw git worktree or ad hoc PTYs
+  when Sunshine state is involved.
 ---
 
 # Sunshine CLI

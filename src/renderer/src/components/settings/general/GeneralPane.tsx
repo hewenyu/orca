@@ -99,7 +99,8 @@ export function GeneralPane(props: GeneralPaneProps): React.JSX.Element {
   )
   const includeRemoteServerUpdates = useAppStoreKey(
     'remoteServerUpdates',
-    (remoteServerUpdates) => remoteServerUpdates.size > 0
+    (remoteServerUpdates) =>
+      PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && remoteServerUpdates.size > 0
   )
   const refreshRemoteUpdates = appStoreActions.refreshRemoteServerUpdates
   const remoteUpdatesRequested = useRef(false)
@@ -194,6 +195,7 @@ function GeneralRootSettings({
   const showRuntime = shouldShowProjectRuntimeSection(wslSupportedPlatform, query, runtimeEntries)
   const hasDefaultWorktreeHostChoice = useAppStore(selectHasDefaultWorktreeHostChoice)
   const showDefaultWorktreeHost =
+    PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
     hasDefaultWorktreeHostChoice &&
     matchesSettingsSearch(query, [getDefaultWorktreeHostSearchEntry()])
   const autoSaveEntries = getGeneralEditorSearchDescriptors()

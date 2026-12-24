@@ -28,6 +28,10 @@ import {
 } from './crash-reporting-sendable-reports'
 import { buildUncapturedCrashReportText, submitCrashReport } from './crash-reporting-submission'
 import { translateMain } from '../../i18n/main-i18n'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  telemetryAndCloudDiagnosticsDisabledMessage
+} from '../../../shared/personal/phase1-surface-policy'
 
 export function registerCrashReportingHandlers(
   store: CrashReportStore,
@@ -127,7 +131,14 @@ export function registerCrashReportingHandlers(
     }
   })
 
-  ipc.handle('crashReports:submit', async (_event, args: CrashReportSubmitArgs) =>
-    submitCrashReport(store, args)
-  )
+  ipc.handle('crashReports:submit', async (_event, args: CrashReportSubmitArgs) => {
+    if (!PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics) {
+      return {
+        ok: false as const,
+        status: null,
+        error: telemetryAndCloudDiagnosticsDisabledMessage()
+      }
+    }
+    return submitCrashReport(store, args)
+  })
 }

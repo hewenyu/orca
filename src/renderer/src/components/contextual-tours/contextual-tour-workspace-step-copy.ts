@@ -1,4 +1,5 @@
 import { translate } from '@/i18n/i18n'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 import type {
   ContextualTourStepCopyOptions,
   LocalizedContextualTourStepCopy
@@ -27,10 +28,12 @@ export const WORKSPACE_LOCALIZED_STEP_COPY = {
       'auto.components.contextual.tours.contextual.tour.step.copy.floating.workspace.scratchpad.title',
       'Or use it as a scratchpad'
     ),
-    body: translate(
-      'auto.components.contextual.tours.contextual.tour.step.copy.floating.workspace.scratchpad.body',
-      'Open agents, terminals, notes, and browser tabs without cluttering your current workspace.'
-    )
+    body: PERSONAL_PHASE1_SURFACES.embeddedBrowser
+      ? translate(
+          'auto.components.contextual.tours.contextual.tour.step.copy.floating.workspace.scratchpad.body',
+          'Open agents, terminals, notes, and browser tabs without cluttering your current workspace.'
+        )
+      : 'Open agents, terminals, and notes without cluttering your current workspace.'
   }),
   'workspace-creation-project': (options) => ({
     title: translate(

@@ -104,6 +104,7 @@ export function useSettingsNavigationMetadata(
   const defaultWorktreeHostAvailable = useAppStoreFields(
     ['runtimeEnvironments', 'sshTargetLabels', 'settings'],
     (state) =>
+      PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
       hasDefaultWorktreeHostChoice({
         runtimeEnvironments: state.runtimeEnvironments,
         sshTargetLabels: state.sshTargetLabels,
@@ -136,7 +137,8 @@ export function useSettingsNavigationMetadata(
   )
   const showRemoteServerUpdates = useAppStoreKey(
     'remoteServerUpdates',
-    (remoteServerUpdates) => remoteServerUpdates.size > 0
+    (remoteServerUpdates) =>
+      PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && remoteServerUpdates.size > 0
   )
   const mcpServersAvailable = useMcpServersAvailable(
     isWebClient ? { kind: 'local' } : runtimeTarget,

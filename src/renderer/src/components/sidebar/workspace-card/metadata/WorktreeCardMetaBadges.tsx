@@ -13,6 +13,7 @@ import type {
 import { useTranslate } from '@/i18n/use-translate'
 import { WorktreeReferenceStack } from '../review/WorktreeReferenceStack'
 import { BotAvatar } from '@/components/bots/BotAvatar'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 export function hasComment(comment: string | null): boolean {
   return (comment ?? '').trim().length > 0
@@ -32,13 +33,12 @@ export function hasWorktreeCardDetails({
   return Boolean(
     linkedItemCount > 0 ||
     issue ||
-    linearIssue ||
-    jiraIssue ||
+    (PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && (linearIssue || jiraIssue)) ||
     review ||
     hasComment(comment) ||
-    automationProvenance ||
+    (PERSONAL_PHASE1_SURFACES.automations && automationProvenance) ||
     cliProvenance ||
-    bot
+    (PERSONAL_PHASE1_SURFACES.bots && bot)
   )
 }
 
@@ -82,9 +82,24 @@ export const WorktreeCardMetaBadges = React.forwardRef<
     return null
   }
 
+  const effectiveLinearIssue = PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+    ? linearIssue
+    : undefined
+  const effectiveJiraIssue = PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+    ? jiraIssue
+    : undefined
+  const effectiveAutomationProvenance = PERSONAL_PHASE1_SURFACES.automations
+    ? automationProvenance
+    : undefined
+  const effectiveBot = PERSONAL_PHASE1_SURFACES.bots ? bot : undefined
+
   const reviewItems = referenceItems?.filter((item) => item.type !== 'issue') ?? []
-  const linearItems = referenceItems?.filter((item) => item.provider === 'linear') ?? []
-  const jiraItems = referenceItems?.filter((item) => item.provider === 'jira') ?? []
+  const linearItems = PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+    ? (referenceItems?.filter((item) => item.provider === 'linear') ?? [])
+    : []
+  const jiraItems = PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+    ? (referenceItems?.filter((item) => item.provider === 'jira') ?? [])
+    : []
   const issueItems =
     referenceItems?.filter(
       (item) => item.type === 'issue' && item.provider !== 'linear' && item.provider !== 'jira'
@@ -113,10 +128,10 @@ export const WorktreeCardMetaBadges = React.forwardRef<
       {badge}
     </span>
   )
-  const linearBadge = linearIssue ? (
+  const linearBadge = effectiveLinearIssue ? (
     <MetaIconBadge
       label={t('auto.components.sidebar.WorktreeCardMeta.b105fd3057', 'Linked Linear {{value0}}', {
-        value0: linearIssue.identifier
+        value0: effectiveLinearIssue.identifier
       })}
     >
       <LinearIcon className="text-muted-foreground" />
@@ -134,8 +149,8 @@ export const WorktreeCardMetaBadges = React.forwardRef<
       {linkedItemCount > 0 &&
       !referenceItems?.length &&
       !issue &&
-      !linearIssue &&
-      !jiraIssue &&
+      !effectiveLinearIssue &&
+      !effectiveJiraIssue &&
       !review ? (
         <MetaIconBadge
           label={t('workspace.links.showLinked', 'Show {{count}} linked reviews and tasks', {
@@ -153,7 +168,7 @@ export const WorktreeCardMetaBadges = React.forwardRef<
           <StickyNote className="text-muted-foreground" />
         </MetaIconBadge>
       )}
-      {automationProvenance && (
+      {effectiveAutomationProvenance && (
         <MetaIconBadge
           label={t(
             'auto.components.sidebar.WorktreeCardMeta.automationCreated',
@@ -163,15 +178,20 @@ export const WorktreeCardMetaBadges = React.forwardRef<
           <CalendarClock className="text-muted-foreground" />
         </MetaIconBadge>
       )}
-      {bot && (
-        <MetaIconBadge label={t('bots.workspaces.madeBy', 'Made by {{name}}', { name: bot.name })}>
-          <BotAvatar bot={bot} className="size-3.5 rounded-sm border-0 text-[9px]" />
+      {effectiveBot && (
+        <MetaIconBadge
+          label={t('bots.workspaces.madeBy', 'Made by {{name}}', { name: effectiveBot.name })}
+        >
+          <BotAvatar bot={effectiveBot} className="size-3.5 rounded-sm border-0 text-[9px]" />
         </MetaIconBadge>
       )}
       {/* A bot's worker makes its workspaces through the CLI, so the bot is the origin worth showing. */}
-      {cliProvenance && !bot && (
+      {cliProvenance && !effectiveBot && (
         <MetaIconBadge
-          label={t('auto.components.sidebar.WorktreeCardMeta.cliCreated', 'Created by Sunshine CLI')}
+          label={t(
+            'auto.components.sidebar.WorktreeCardMeta.cliCreated',
+            'Created by Sunshine CLI'
+          )}
         >
           <SquareTerminal className="text-muted-foreground" />
         </MetaIconBadge>
@@ -210,12 +230,12 @@ export const WorktreeCardMetaBadges = React.forwardRef<
           <WorktreeReferenceStack items={jiraItems} details={referenceDetails} />
         )
       ) : (
-        jiraIssue && (
+        effectiveJiraIssue && (
           <MetaIconBadge
             label={t(
               'auto.components.sidebar.WorktreeCardMeta.linkedJira',
               'Linked Jira {{value0}}',
-              { value0: jiraIssue.identifier }
+              { value0: effectiveJiraIssue.identifier }
             )}
           >
             <JiraIcon className="text-muted-foreground" />
@@ -247,7 +267,7 @@ export const WorktreeCardMetaBadges = React.forwardRef<
           <WorktreeReferenceStack items={reviewItems} details={referenceDetails} />
         </span>
       ) : linearBadge && wrapLinear ? (
-        wrapLinear(linearTrigger(linearIssue?.identifier, linearBadge), null)
+        wrapLinear(linearTrigger(effectiveLinearIssue?.identifier, linearBadge), null)
       ) : (
         linearBadge
       )}

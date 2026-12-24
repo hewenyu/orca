@@ -40,6 +40,7 @@ import {
   closeAdmittedEnvironmentStore,
   useInlineEnvironmentStoreForCli
 } from '../shared/remote-runtime/host-store/runtime-environment-store-execution'
+import { maybeRunAgentTeamsCliShim } from './cli-agent-teams-shims'
 import * as phase1 from '../shared/personal/phase1-surface-policy'
 
 const COMMAND_PATHS = COMMAND_SPECS.flatMap((spec) => specPaths(spec))
@@ -65,35 +66,7 @@ export async function runCliMain(
     process.stdout.write(`${version}\n`)
     return
   }
-  if (argv[0] === 'agent-teams-tmux') {
-    if (!phase1.PERSONAL_PHASE1_SURFACES.claudeAgentTeams) {
-      const error = new RuntimeClientError(
-        phase1.PHASE1_STRIPPED_SURFACE_CODE,
-        phase1.claudeAgentTeamsDisabledMessage()
-      )
-      reportCliError(error, argv.includes('--json'), { commandPath: ['agent-teams-tmux'] })
-      process.exitCode = cliErrorExitCode(error, ['agent-teams-tmux'])
-      return
-    }
-    configureExecutable?.(['agent-teams-tmux'])
-    await runAgentTeamsTmuxShim(argv.slice(1))
-    return
-  }
-  if (argv[0] === 'claude-teams') {
-    if (!phase1.PERSONAL_PHASE1_SURFACES.claudeAgentTeams) {
-      const error = new RuntimeClientError(
-        phase1.PHASE1_STRIPPED_SURFACE_CODE,
-        phase1.claudeAgentTeamsDisabledMessage()
-      )
-      reportCliError(error, argv.includes('--json'), { commandPath: ['claude-teams'] })
-      process.exitCode = cliErrorExitCode(error, ['claude-teams'])
-      return
-    }
-    if (argv.length === 2 && (argv[1] === '--help' || argv[1] === '-h')) {
-      printHelp(COMMAND_SPECS, ['claude-teams'])
-      return
-    }
-    await runClaudeTeams(argv.slice(1), cwd)
+  if (await maybeRunAgentTeamsCliShim(argv, cwd, configureExecutable)) {
     return
   }
   // Why: tools that use orca as BROWSER run it with the URL as the only argument (#21956).
@@ -109,6 +82,13 @@ export async function runCliMain(
   )
   const helpPath = resolveHelpPath(parsed)
   if (helpPath !== null) {
+    try {
+      refuseStrippedCliCommand(helpPath)
+    } catch (error) {
+      reportCliError(error, parsed.flags.has('json'), { commandPath: helpPath })
+      process.exitCode = cliErrorExitCode(error, helpPath)
+      return
+    }
     printHelp(COMMAND_SPECS, helpPath)
     if (
       helpPath.length > 0 &&
@@ -317,49 +297,4 @@ function runsOnCallersOrca(
     ON_CALLERS_ORCA_COMMANDS.has(commandPath[1] ?? '') &&
     flags.has('on')
   )
-}
-
-async function runClaudeTeams(argv: string[], cwd: string): Promise<void> {
-  try {
-    // Forward Claude Code arguments verbatim so new flags work without Orca changes.
-    const client = new (await loadRuntimeClientClass())(undefined, undefined, null, null)
-    await dispatch(['claude-teams'], {
-      flags: new Map(),
-      client,
-      cwd,
-      json: false,
-      rawArgs: argv
-    })
-  } catch (error) {
-    reportCliError(error, false, { commandPath: ['claude-teams'] })
-    process.exitCode = 1
-  }
-}
-
-// Serialized parallel teammate splits/respawns share a per-team queue, so leave headroom past one split.
-const AGENT_TEAMS_TMUX_SHIM_TIMEOUT_MS = 30_000
-
-async function runAgentTeamsTmuxShim(argv: string[]): Promise<void> {
-  try {
-    const client = new (await loadRuntimeClientClass())(undefined, AGENT_TEAMS_TMUX_SHIM_TIMEOUT_MS)
-    const response = await client.call<{
-      tmux: { stdout: string; stderr: string; exitCode: number }
-    }>(
-      'agentTeams.tmuxCompat',
-      {
-        teamId: process.env.ORCA_AGENT_TEAMS_TEAM_ID,
-        token: process.env.ORCA_AGENT_TEAMS_TOKEN,
-        envPane: process.env.TMUX_PANE,
-        cwd: process.cwd(),
-        argv
-      },
-      { timeoutMs: AGENT_TEAMS_TMUX_SHIM_TIMEOUT_MS }
-    )
-    process.stdout.write(response.result.tmux.stdout)
-    process.stderr.write(response.result.tmux.stderr)
-    process.exitCode = response.result.tmux.exitCode
-  } catch (error) {
-    reportCliError(error, false, { commandPath: ['agent-teams-tmux'] })
-    process.exitCode = 1
-  }
 }

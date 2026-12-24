@@ -152,23 +152,29 @@ export function startDeferredProviderSync(
   }
 ): void {
   const { store, paths, native, registerCleanup } = deps
-  void providerMaintenanceReady.then(async () => {
-    const [
-      { startCodexStateDbBackfillRecoveryInBackground },
-      { getOrcaManagedCodexHomePath },
-      mcpSync
-    ] = await Promise.all([
-      import('../codex/history/index/codex-state-db-backfill-recovery'),
-      import('../codex/configuration/homes/codex-home-paths'),
-      PERSONAL_PHASE1_SURFACES.mcpManagement
-        ? import('../mcp-servers/agent-files/mcp-agent-file-sync')
-        : Promise.resolve(null)
-    ])
-    startCodexStateDbBackfillRecoveryInBackground(getOrcaManagedCodexHomePath())
-    if (mcpSync) {
-      registerCleanup(mcpSync.startMcpAgentFileSync())
-    }
-  })
+  if (PERSONAL_PHASE1_SURFACES.aiProviderAccounts || PERSONAL_PHASE1_SURFACES.mcpManagement) {
+    void providerMaintenanceReady.then(async () => {
+      const [backfill, codexHomePaths, mcpSync] = await Promise.all([
+        PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+          ? import('../codex/history/index/codex-state-db-backfill-recovery')
+          : Promise.resolve(null),
+        PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+          ? import('../codex/configuration/homes/codex-home-paths')
+          : Promise.resolve(null),
+        PERSONAL_PHASE1_SURFACES.mcpManagement
+          ? import('../mcp-servers/agent-files/mcp-agent-file-sync')
+          : Promise.resolve(null)
+      ])
+      if (backfill && codexHomePaths) {
+        backfill.startCodexStateDbBackfillRecoveryInBackground(
+          codexHomePaths.getOrcaManagedCodexHomePath()
+        )
+      }
+      if (mcpSync) {
+        registerCleanup(mcpSync.startMcpAgentFileSync())
+      }
+    })
+  }
   if (process.platform === 'linux') {
     void providerMaintenanceReady
       .then(() => (native.isQuitting() ? null : import('../theme/external-palette-watcher')))

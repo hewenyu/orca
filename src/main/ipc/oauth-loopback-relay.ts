@@ -24,6 +24,19 @@ import {
 import { isValidCallbackQuery, type CallbackMode } from './oauth-loopback-relay-query'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import { abortWhenRendererGone } from './renderer-requests/renderer-lifetime-abort'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE,
+  remotePairingDisabledMessage
+} from '../../shared/personal/phase1-surface-policy'
+
+const OAUTH_LOOPBACK_ENABLED =
+  PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ||
+  PERSONAL_PHASE1_SURFACES.aiProviderAccounts ||
+  PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+
+const disabledOauthLoopbackError = (): Error =>
+  Object.assign(new Error(remotePairingDisabledMessage()), { code: PHASE1_STRIPPED_SURFACE_CODE })
 
 const MIN_TIMEOUT_MS = 1_000
 const MAX_TIMEOUT_MS = 10 * 60_000
@@ -261,6 +274,10 @@ export function handleOauthLoopbackOpen(
   raw: unknown,
   lifetime?: { signal: AbortSignal; dispose: () => void }
 ): Promise<OauthLoopbackOpened | null> {
+  if (!OAUTH_LOOPBACK_ENABLED) {
+    lifetime?.dispose()
+    return Promise.reject(disabledOauthLoopbackError())
+  }
   if (lifetime?.signal.aborted || event.sender.isDestroyed()) {
     lifetime?.dispose()
     return Promise.resolve(null)
@@ -270,10 +287,19 @@ export function handleOauthLoopbackOpen(
 }
 
 export function registerOauthLoopbackHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
+  const actions = ['open', 'arm', 'wait', 'finish', 'cancel'] as const
   if (ipc === ipcMain) {
-    for (const action of ['open', 'arm', 'wait', 'finish', 'cancel']) {
+    for (const action of actions) {
       ipcMain.removeHandler(`oauthLoopback:${action}`)
     }
+  }
+  if (!OAUTH_LOOPBACK_ENABLED) {
+    for (const action of actions) {
+      ipc.handle(`oauthLoopback:${action}`, () => {
+        throw disabledOauthLoopbackError()
+      })
+    }
+    return
   }
   ipc.handle('oauthLoopback:open', (event, raw: unknown) => handleOauthLoopbackOpen(event, raw))
   ipc.handle('oauthLoopback:arm', (event, raw: unknown) => {

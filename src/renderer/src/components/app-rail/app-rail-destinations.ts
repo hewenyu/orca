@@ -19,6 +19,7 @@ export const AVAILABLE_APP_RAIL_DESTINATION_IDS: readonly AppRailDestinationId[]
     (id) =>
       (id !== 'tasks' || PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) &&
       (id !== 'automations' || PERSONAL_PHASE1_SURFACES.automations) &&
+      (id !== 'plugins' || PERSONAL_PHASE1_SURFACES.plugins) &&
       (id !== 'mobile' || PERSONAL_PHASE1_SURFACES.mobileRemoteControl) &&
       (id !== 'artifacts' || PERSONAL_PHASE1_SURFACES.orcaCloudAccount)
   )
@@ -83,6 +84,9 @@ export function isRailDestinationShown(
   if (id === 'automations' && !PERSONAL_PHASE1_SURFACES.automations) {
     return false
   }
+  if (id === 'plugins' && !PERSONAL_PHASE1_SURFACES.plugins) {
+    return false
+  }
   if (id === 'mobile' && !PERSONAL_PHASE1_SURFACES.mobileRemoteControl) {
     return false
   }
@@ -111,6 +115,7 @@ export function shownRailDestinationsFromKey(key: string): AppRailDestinationId[
       shown.includes(id) &&
       (id !== 'tasks' || PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) &&
       (id !== 'automations' || PERSONAL_PHASE1_SURFACES.automations) &&
+      (id !== 'plugins' || PERSONAL_PHASE1_SURFACES.plugins) &&
       (id !== 'mobile' || PERSONAL_PHASE1_SURFACES.mobileRemoteControl) &&
       (id !== 'artifacts' || PERSONAL_PHASE1_SURFACES.orcaCloudAccount)
   )
@@ -124,6 +129,9 @@ export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId 
     return null
   }
   if (s.activeView === 'automations' && !PERSONAL_PHASE1_SURFACES.automations) {
+    return null
+  }
+  if (s.activeView === 'plugins' && !PERSONAL_PHASE1_SURFACES.plugins) {
     return null
   }
   if (s.activeView === 'mobile' && !PERSONAL_PHASE1_SURFACES.mobileRemoteControl) {
@@ -145,6 +153,9 @@ export function activateRailDestination(id: AppRailDestinationId): void {
     return
   }
   if (id === 'automations' && !PERSONAL_PHASE1_SURFACES.automations) {
+    return
+  }
+  if (id === 'plugins' && !PERSONAL_PHASE1_SURFACES.plugins) {
     return
   }
   if (id === 'mobile' && !PERSONAL_PHASE1_SURFACES.mobileRemoteControl) {

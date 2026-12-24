@@ -18,6 +18,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { MobileRelayBetaNotice } from '../../mobile/pairing/MobileRelayBetaNotice'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 const ORCA_IOS_APP_STORE_URL = 'https://apps.apple.com/app/orca-ide/id6766130217'
 const ORCA_ANDROID_APK_URL = 'https://orca.dev/download/android'
@@ -34,7 +35,9 @@ export function MobileSettingsPane({
   )
   const updateSettings = appStoreActions.updateSettings
   const remoteEnvironmentId =
-    hostScope.target.kind === 'environment' && !isPairedWebClientWindow()
+    PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
+    hostScope.target.kind === 'environment' &&
+    !isPairedWebClientWindow()
       ? hostScope.target.environmentId
       : null
 

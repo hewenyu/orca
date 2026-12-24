@@ -13,26 +13,8 @@ import { getRepeatedStringFlag } from './flags'
 
 describe('parseArgs', () => {
   it.each([
-    [['--focus', 'failing checks on my PRs'], 'failing checks on my PRs'],
-    [['--focus', ''], ''],
-    [['--focus=failing checks'], 'failing checks'],
-    [['--focus', 'x', '--json'], 'x']
-  ])('reads look-around set %j as focus text', (focusArgs, focus) => {
-    const paths = COMMAND_SPECS.map((spec) => spec.path)
-    const parsed = parseArgs(['bot', 'look-around', 'set', ...focusArgs], paths, COMMAND_SPECS)
-
-    expect(parsed.commandPath).toEqual(['bot', 'look-around', 'set'])
-    expect(parsed.flags.get('focus')).toBe(focus)
-    expect(() => validateCommandAndFlags(COMMAND_SPECS, parsed)).not.toThrow()
-  })
-
-  it.each([
-    [['linear', 'issue', '--activity', 'ENG-123'], 'activity', 'id', 'ENG-123'],
-    [['google', 'bot', '--on', 'Scout'], 'on', 'bot', 'Scout'],
-    [['plugin', 'shot', '--window', 'acme.todos'], 'window', 'plugin', 'acme.todos'],
-    [['automations', 'edit', '--once', '2f9e1c'], 'once', 'id', '2f9e1c'],
-    [['automations', 'edit', '--disabled', '2f9e1c'], 'disabled', 'id', '2f9e1c'],
-    [['agent', 'send', '--now', 'orca_session_id:abc', 'Run again'], 'now', 'text', 'Run again']
+    [['agent', 'send', '--now', 'orca_session_id:abc', 'Run again'], 'now', 'text', 'Run again'],
+    [['file', 'open', '--focus', 'src/App.tsx'], 'focus', 'path', 'src/App.tsx']
   ])('keeps the positional that follows a switch in %j', (argv, switchFlag, positional, value) => {
     const paths = COMMAND_SPECS.map((spec) => spec.path)
     const parsed = normalizeCommandPositionals(COMMAND_SPECS, parseArgs(argv, paths, COMMAND_SPECS))
@@ -44,18 +26,12 @@ describe('parseArgs', () => {
   it.each([
     [['terminal', 'send', '--text', 'hi', '--enter=true'], 'enter'],
     [['orchestration', 'reset', '--all=false'], 'all'],
-    [['bot', 'reply', '--leave-thread=false'], 'leave-thread'],
     [['orchestration', 'send', '--subject', 'hi', '--interrupt=yes'], 'interrupt'],
     [['worktree', 'set', '--worktree', 'active', '--unread=x'], 'unread'],
     [['worktree', 'create', '--name', 'x', '--no-parent=true'], 'no-parent'],
     [['worktree', 'set', '--worktree', 'active', '--no-parent=true'], 'no-parent'],
-    [['google', 'disconnect', '--revoke=true'], 'revoke'],
-    [['calendar', 'list', '--calendars=true'], 'calendars'],
-    [['bot', 'look-around', 'set', '--weekdays-only=true'], 'weekdays-only'],
-    [['bot', 'look-around', 'set', '--on=true'], 'on'],
-    [['bot', 'look-around', 'set', '--off=true'], 'off'],
-    [['bot', 'look-around', 'set', '--every-day=true'], 'every-day'],
-    [['bot', 'item', 'list', '--everyone=false'], 'everyone']
+    [['workspace', 'cleanup', 'rules', 'set', '--rule', 'merged', '--on=true'], 'on'],
+    [['workspace', 'cleanup', 'rules', 'set', '--rule', 'merged', '--off=true'], 'off']
   ])('refuses a value for the switch in %j', (argv, flag) => {
     const paths = COMMAND_SPECS.map((spec) => spec.path)
     const parsed = parseArgs(argv, paths, COMMAND_SPECS)
@@ -132,14 +108,13 @@ describe('parseArgs', () => {
   })
 
   it.each([
-    [['tab', 'profile', 'create', '--label', 'A', '--label', 'B'], 'label', ['B']],
-    [['account', 'add', '--label', 'A', '--label', 'B'], 'label', ['B']],
-    [['linear', 'list-issues', '--label', 'A', '--label', 'B'], 'label', ['B']],
-    [['linear', 'create', '--title', 'x', '--label', 'A', '--label', 'B'], 'label', ['A', 'B']],
-    [['linear', 'save-issue', '--label', 'A', '--label', 'B'], 'label', ['A', 'B']],
-    [['linear', 'label', 'set', 'ENG-1', '--label', 'A', '--label', 'B'], 'label', ['A', 'B']],
-    [['skills', 'share', '--skill', 'A', '--skill', 'B'], 'skill', ['A', 'B']],
-    [['skills', 'install', '--skill', 'A', '--skill', 'B'], 'skill', ['A', 'B']]
+    [['worktree', 'create', '--name', 'A', '--name', 'B'], 'name', ['B']],
+    [['skills', 'install', '--skill', 'A', '--skill', 'B'], 'skill', ['A', 'B']],
+    [
+      ['reference', 'add', '--url', 'https://a.example', '--url', 'https://b.example'],
+      'url',
+      ['https://a.example', 'https://b.example']
+    ]
   ])('keeps every repeat only where the command takes a list, in %j', (argv, flag, values) => {
     const paths = COMMAND_SPECS.map((spec) => spec.path)
     const parsed = parseArgs(argv, paths, COMMAND_SPECS)
@@ -201,15 +176,18 @@ describe('parseArgs', () => {
     const cases: { argv: string[]; forbidden: string[] }[] = [
       {
         argv: ['orchestration', 'send', '--onn', 'laptop'],
-        forbidden: ['on', 'on-client', 'environment', 'pairing-code']
+        forbidden: ['on', 'on-client', 'environment', 'pairing-code', 'chat', 'item', 'file']
       },
       {
         argv: ['worktree', 'create', '--hos', 'laptop'],
-        forbidden: ['host', 'environment', 'parent-environment', 'pairing-code']
-      },
-      {
-        argv: ['bot', 'google-setup', 'start', '--pag', 'p1'],
-        forbidden: ['page', 'environment', 'pairing-code']
+        forbidden: [
+          'host',
+          'environment',
+          'parent-environment',
+          'pairing-code',
+          'linear-issue',
+          'reference-site'
+        ]
       },
       {
         argv: ['repo', 'set', '--browser-profil', 'default'],

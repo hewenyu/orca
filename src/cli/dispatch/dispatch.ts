@@ -1,3 +1,4 @@
+import { refuseStrippedCliCommand } from '../arguments/phase1-stripped-cli-commands'
 import type { RuntimeClient } from '../runtime/client'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { HANDLER_GROUPS, type HandlerGroup } from './handler-group-manifest'
@@ -34,6 +35,7 @@ const ROUTES = buildRoutes(HANDLER_GROUPS)
 export const HANDLER_COMMAND_KEYS: ReadonlySet<string> = new Set(ROUTES.keys())
 
 export async function dispatch(commandPath: string[], ctx: HandlerContext): Promise<void> {
+  refuseStrippedCliCommand(commandPath)
   const key = commandPath.join(' ')
   const group = ROUTES.get(key)
   if (!group) {

@@ -48,19 +48,19 @@ function getClaudeActivities(t: Translate): readonly ClaudeActivity[] {
 export function StatusesPage(props: { active: boolean; reducedMotion: boolean }): JSX.Element {
   const t = useTranslate()
   const { active, reducedMotion } = props
-  const [revealed, setRevealed] = useState({ claude: false, opencode: false, codex: false })
+  const [revealed, setRevealed] = useState({ claude: false, antigravity: false, codex: false })
   const [claudeIdx, setClaudeIdx] = useState(0)
   const [claudeFading, setClaudeFading] = useState(false)
 
   useEffect(() => {
     if (!active) {
-      setRevealed({ claude: false, opencode: false, codex: false })
+      setRevealed({ claude: false, antigravity: false, codex: false })
       setClaudeIdx(0)
       setClaudeFading(false)
       return
     }
     if (reducedMotion) {
-      setRevealed({ claude: true, opencode: true, codex: true })
+      setRevealed({ claude: true, antigravity: true, codex: true })
       return
     }
     const timeouts: number[] = []
@@ -68,7 +68,7 @@ export function StatusesPage(props: { active: boolean; reducedMotion: boolean })
       timeouts.push(window.setTimeout(fn, delay))
     }
     schedule(() => setRevealed((r) => ({ ...r, claude: true })), 700)
-    schedule(() => setRevealed((r) => ({ ...r, opencode: true })), 1200)
+    schedule(() => setRevealed((r) => ({ ...r, antigravity: true })), 1200)
     schedule(() => setRevealed((r) => ({ ...r, codex: true })), 1900)
 
     let idx = 0
@@ -143,8 +143,12 @@ export function StatusesPage(props: { active: boolean; reducedMotion: boolean })
               <Skel widthPct={78} />
             )}
           </AgentRow>
-          <AgentRow icon={<AgentIcon agent="opencode" size={18} />} name="OpenCode" state="done">
-            {revealed.opencode ? (
+          <AgentRow
+            icon={<AgentIcon agent="antigravity" size={18} />}
+            name="Antigravity"
+            state="done"
+          >
+            {revealed.antigravity ? (
               <span>
                 {t(
                   'auto.components.feature.wall.agents.orchestration.StatusesPage.139e3d7458',

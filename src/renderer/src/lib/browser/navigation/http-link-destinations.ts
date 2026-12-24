@@ -11,6 +11,7 @@ import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-rou
 import type { BrowserLinkOpenContext } from './browser-link-destination'
 import type { HttpLinkBrowserRequestFields } from './http-link-browser-placement'
 import type { Translate } from '@/i18n/use-translate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export type OpenHttpLinkOptions = {
   worktreeId?: string | null
@@ -66,6 +67,9 @@ export function canSourceOwnerOpenInOrca(
   sourceOwner: HttpLinkSourceOwner,
   canOpenOwnedBrowser: boolean
 ): boolean {
+  if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+    return false
+  }
   return (
     sourceOwner.kind === 'local' ||
     ((sourceOwner.kind === 'runtime' || sourceOwner.kind === 'ssh') && canOpenOwnedBrowser)

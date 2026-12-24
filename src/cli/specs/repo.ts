@@ -1,5 +1,6 @@
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 export const REPO_COMMAND_SPECS: CommandSpec[] = [
   {
@@ -42,7 +43,9 @@ export const REPO_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca repo hide --repo <selector> [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'repo', 'host'],
     notes: [
-      'Only the view changes: open terminals, agents, automations and scripts keep running, and repo list still lists the repo with hiddenAt set.'
+      PERSONAL_PHASE1_SURFACES.automations
+        ? 'Only the view changes: open terminals, agents, automations and scripts keep running, and repo list still lists the repo with hiddenAt set.'
+        : 'Only the view changes: open terminals, agents, and scripts keep running, and repo list still lists the repo with hiddenAt set.'
     ],
     examples: ['orca repo hide --repo name:orca --json']
   },

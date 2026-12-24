@@ -34,6 +34,7 @@ import {
 import { getLanguageEntries } from './appearance-search'
 import { useUiLanguagePickerLabels } from './use-appearance-picker-labels'
 import { INSTALL_LANGUAGE_VALUE_PREFIX, languageDropdownGroups } from './language-dropdown-groups'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 const LANGUAGE_ROW_ID = 'appearance-language-row'
 
@@ -94,11 +95,13 @@ export function AppearanceLanguageSetting({
     'settings',
     (settings) => settings?.pluginSystemEnabled === true
   )
+  const languagePluginsEnabled = PERSONAL_PHASE1_SURFACES.plugins
   // Why only plugins: the catalog hook itself returns nothing on the web client.
-  const catalogSupported = pluginsEnabled
+  const catalogSupported = languagePluginsEnabled && pluginsEnabled
+  const installedPacks = languagePluginsEnabled ? languages.packs : []
   const { hint, offer, catalog } = useLanguageSettingOffer(
     uiLanguage,
-    languages.packs,
+    installedPacks,
     catalogSupported
   )
   const error = selection.errorFor(selection.lastAttempt ?? offer)
@@ -138,7 +141,7 @@ export function AppearanceLanguageSetting({
   )
   if (
     !builtInOptions.some((option) => option.value === uiLanguage) &&
-    !languages.packs.some((pack) => pack.id === uiLanguage)
+    !installedPacks.some((pack) => pack.id === uiLanguage)
   ) {
     builtInOptions.push({
       value: uiLanguage,
@@ -152,7 +155,7 @@ export function AppearanceLanguageSetting({
   }
   const dropdownGroups = languageDropdownGroups({
     builtIns: builtInOptions,
-    installed: languages.packs,
+    installed: installedPacks,
     catalog: catalogSupported && catalog.loaded && !catalog.error ? catalog.packs : [],
     t
   })
@@ -216,25 +219,31 @@ export function AppearanceLanguageSetting({
               'Search languages…'
             )}
             onQueryChange={setSelectQuery}
-            navigableActions
-            actions={[
-              {
-                key: 'more-languages',
-                label: t('languages.moreLanguages', 'More languages…'),
-                icon: <Languages className="size-3.5" />,
-                // Why carry the query: typing a missing language is the likeliest way to look for one.
-                onSelect: () => openBrowser(selectQuery.trim())
-              }
-            ]}
+            navigableActions={languagePluginsEnabled}
+            actions={
+              languagePluginsEnabled
+                ? [
+                    {
+                      key: 'more-languages',
+                      label: t('languages.moreLanguages', 'More languages…'),
+                      icon: <Languages className="size-3.5" />,
+                      // Why carry the query: typing a missing language is the likeliest way to look for one.
+                      onSelect: () => openBrowser(selectQuery.trim())
+                    }
+                  ]
+                : []
+            }
           />
         }
       />
-      <LanguagePickerDialog
-        open={browserOpen}
-        onOpenChange={setBrowserOpen}
-        initialQuery={browserQuery}
-        returnFocus={browserReturnFocus}
-      />
+      {languagePluginsEnabled ? (
+        <LanguagePickerDialog
+          open={browserOpen}
+          onOpenChange={setBrowserOpen}
+          initialQuery={browserQuery}
+          returnFocus={browserReturnFocus}
+        />
+      ) : null}
     </SearchableSetting>
   )
 }

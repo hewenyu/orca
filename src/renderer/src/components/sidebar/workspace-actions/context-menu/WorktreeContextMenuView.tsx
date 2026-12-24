@@ -35,6 +35,7 @@ import {
 } from './worktree-context-menu-policy'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import { AgentRowMenuTargetContext, type AgentRowMenuTarget } from './agent-row-menu-target'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 const AGENT_ROW_MENU_OPEN_ATTR = 'data-agent-row-menu-open'
 
@@ -125,6 +126,7 @@ export default function WorktreeContextMenuView({ model }: { model: WorktreeCont
       ...(worktree.instanceId ? { instanceId: worktree.instanceId } : {})
     }
     const isBotHome =
+      PERSONAL_PHASE1_SURFACES.bots &&
       parseWorkspaceKey(worktree.id)?.type === 'folder' &&
       readHostBots(hostId).some((bot) => folderWorkspaceKey(bot.folderWorkspaceId) === worktree.id)
     const projectOwnerKey = repo ? ownerWindowKeyOfProject(hostId, repo.id) : MAIN_WINDOW_KEY
@@ -149,7 +151,9 @@ export default function WorktreeContextMenuView({ model }: { model: WorktreeCont
         return ownerWorktree?.displayName || null
       }
       if (primary.kind === 'bot') {
-        return readHostBots(primary.hostId).find((bot) => bot.id === primary.botId)?.name ?? null
+        return PERSONAL_PHASE1_SURFACES.bots
+          ? (readHostBots(primary.hostId).find((bot) => bot.id === primary.botId)?.name ?? null)
+          : null
       }
       return null
     }

@@ -25,6 +25,7 @@ import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { getChatBehaviorEntriesByKey, getChatBehaviorTitle } from './chat-behavior-search'
 import { getChatPermissionSearchEntry } from './chat-permission-search'
 import { matchesSettingsSearch } from '../search/settings-search'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 // Edit this machine’s runtime; older paired hosts ignore queueing and send follow-ups immediately.
 const STRUCTURED_CHAT_HOST: RuntimeClientTarget = { kind: 'local' }
@@ -55,7 +56,9 @@ export function ChatBehaviorSetting({
     ) === 'supported'
   // Only force-on locally; older remote hosts may still treat switching and auto-continue separately.
   const automaticSwitchingOn =
-    hostScope.target.kind === 'local' && settings.automaticAccountSwitching === true
+    PERSONAL_PHASE1_SURFACES.aiProviderAccounts &&
+    hostScope.target.kind === 'local' &&
+    settings.automaticAccountSwitching === true
   const entries = getChatBehaviorEntriesByKey()
   const rows = [
     ...(settings.nativeChatPermissionMode !== undefined

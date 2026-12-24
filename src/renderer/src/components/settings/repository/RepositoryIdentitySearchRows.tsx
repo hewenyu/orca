@@ -133,11 +133,13 @@ export function RepositoryIdentitySearchRows(
         updateRepo={updateSelectedRepo}
         forceVisible={forceVisible}
       />
-      <RepositoryBrowserProfileSection
-        repo={repo}
-        updateRepo={updateSelectedRepo}
-        forceVisible={forceVisible}
-      />
+      {PERSONAL_PHASE1_SURFACES.embeddedBrowser ? (
+        <RepositoryBrowserProfileSection
+          repo={repo}
+          updateRepo={updateSelectedRepo}
+          forceVisible={forceVisible}
+        />
+      ) : null}
 
       <RepositoryWindowsRuntimeSection
         repo={repo}

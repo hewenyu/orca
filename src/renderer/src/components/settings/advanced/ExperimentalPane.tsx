@@ -247,10 +247,12 @@ export function ExperimentalPane({
                   )}
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  {t(
-                    'auto.components.settings.ExperimentalPane.sharedCodexServers.copy',
-                    'New local chats start faster and use less memory. If the process crashes, all shared chats reconnect. Remote and WSL chats keep separate processes.'
-                  )}
+                  {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+                    ? t(
+                        'auto.components.settings.ExperimentalPane.sharedCodexServers.copy',
+                        'New local chats start faster and use less memory. If the process crashes, all shared chats reconnect. Remote and WSL chats keep separate processes.'
+                      )
+                    : 'New local chats start faster and use less memory. If the process crashes, all shared chats reconnect.'}
                 </p>
               </div>
               <Switch
@@ -292,7 +294,9 @@ export function ExperimentalPane({
           <ActivityCenterExperimentalSetting settings={settings} updateSettings={updateSettings} />
         ) : null}
 
-        <EphemeralVmsExperimentalSetting settings={settings} updateSettings={updateSettings} />
+        {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? (
+          <EphemeralVmsExperimentalSetting settings={settings} updateSettings={updateSettings} />
+        ) : null}
 
         {bunAotRuntimeSettingAvailable() ? (
           <BunAotRuntimeExperimentalSetting settings={settings} updateSettings={updateSettings} />

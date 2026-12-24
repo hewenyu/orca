@@ -40,7 +40,6 @@ export const getGeneralConfirmationSearchEntries = createLocalizedCatalog(() => 
       ...translateSearchKeyword('auto.components.settings.general.search.command', 'command'),
       ...translateSearchKeyword('auto.components.settings.general.search.confirm', 'confirm'),
       ...translateSearchKeyword('auto.components.settings.general.search.close', 'close'),
-      ...translateSearchKeyword('auto.components.settings.general.search.omp', 'OMP'),
       ...translateSearchKeyword('settings.general.search.keywords.ask_before', 'ask before'),
       translate(
         'auto.components.settings.GeneralPane.confirm_running_work_close',

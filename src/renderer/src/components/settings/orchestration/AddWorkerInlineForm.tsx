@@ -14,7 +14,6 @@ import {
 import {
   PERSONAL_FIRST_BATCH_HARNESSES,
   PERSONAL_HARNESS_CATALOG,
-  getSuggestedModelsForHarness,
   type AgentSlotInput,
   type PersonalHarnessId
 } from '../../../../../shared/personal/agent-slots'
@@ -35,6 +34,7 @@ export function AddWorkerInlineForm({
   const [name, setName] = useState('')
   const [harness, setHarness] = useState<PersonalHarnessId>('claude')
   const [model, setModel] = useState<string | undefined>(undefined)
+  const [modelLabel, setModelLabel] = useState<string | undefined>(undefined)
   const [extraArgsRaw, setExtraArgsRaw] = useState('')
   const [responsibilities, setResponsibilities] = useState('')
 
@@ -42,20 +42,17 @@ export function AddWorkerInlineForm({
     setName('')
     setHarness('claude')
     setModel(undefined)
+    setModelLabel(undefined)
     setExtraArgsRaw('')
     setResponsibilities('')
   }
 
   const handleHarnessChange = (nextHarness: PersonalHarnessId): void => {
-    const oldSuggested = getSuggestedModelsForHarness(harness)
-    const nextSuggested = getSuggestedModelsForHarness(nextHarness)
-    if (
-      model &&
-      oldSuggested.some((item) => item.id === model) &&
-      !nextSuggested.some((item) => item.id === model)
-    ) {
-      setModel(undefined)
+    if (nextHarness === harness) {
+      return
     }
+    setModel(undefined)
+    setModelLabel(undefined)
     setHarness(nextHarness)
   }
 
@@ -66,6 +63,7 @@ export function AddWorkerInlineForm({
       harness,
       launchConfig: {
         ...(model ? { model } : {}),
+        ...(model && modelLabel ? { modelLabel } : {}),
         ...(extraArgs.length > 0 ? { extraArgs } : {})
       },
       responsibilities: responsibilities.trim().slice(0, 2000)
@@ -153,8 +151,12 @@ export function AddWorkerInlineForm({
             id={`${baseId}-model`}
             harness={harness}
             value={model}
+            savedModelLabel={modelLabel}
             disabled={disabled}
-            onChange={setModel}
+            onChange={(nextModel, nextModelLabel) => {
+              setModel(nextModel)
+              setModelLabel(nextModel ? nextModelLabel : undefined)
+            }}
           />
         </div>
 

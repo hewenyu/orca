@@ -42,6 +42,7 @@ import {
   SettingsProjectHostPicker,
   SettingsSingleHostBadge
 } from '../host-scope/SettingsProjectHostPicker'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function renderSettingsLoading(
   interactions: SettingsInteractionController,
@@ -62,6 +63,7 @@ export function renderSettingsLoading(
 function renderSettingsHeaderHostPicker(context: SettingsRenderContext): React.ReactNode {
   const { model, view } = context
   if (
+    !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ||
     isBotsSettingsSection(model.activeSectionId) ||
     model.activeSectionId === PROJECT_SETTINGS_SECTION_ID
   ) {

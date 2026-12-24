@@ -191,7 +191,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
           </ModalBoundary>
         ) : null}
         {/* Own store, not activeModal: another modal must never evict a running move. */}
-        <WslMoveDialogHost />
+        {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? <WslMoveDialogHost /> : null}
         {/* Opened by toast, SSH host row and terminal pane. */}
         {activeModal === 'node-dist-mirror' ? (
           <ModalBoundary boundaryId="modal.node-dist-mirror" resetKey>
@@ -294,10 +294,12 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
           <StarNagAgentValueMomentObserver />
         )
       ) : null}
-      <LanguagePackDiscoveryHost
-        onboardingKnown={onboardingGate.onboarding !== null}
-        onboardingVisible={onboardingGate.shouldRender}
-      />
+      {PERSONAL_PHASE1_SURFACES.plugins ? (
+        <LanguagePackDiscoveryHost
+          onboardingKnown={onboardingGate.onboarding !== null}
+          onboardingVisible={onboardingGate.shouldRender}
+        />
+      ) : null}
       {PERSONAL_PHASE1_SURFACES.plugins && <PluginInstallTrustDialogHost />}
       {/* Mount once per session; the internal gate selects pre-telemetry users (telemetry-plan.md §First-launch experience). */}
       {PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics && (

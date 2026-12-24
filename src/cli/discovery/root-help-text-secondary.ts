@@ -42,9 +42,11 @@ export const ROOT_HELP_TEXT_SECONDARY = [
   '',
   'Common Commands:',
   '  orca open [--json]',
-  PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
-    ? '  orca serve [--port <port>] [--bind <ip>] [--pairing-address <host>] [--allow-public | --refuse-public] [--mobile-pairing] [--no-pairing] [--grant-desktop-control] [--project-root <path>] [--recipe-json] [--supervise] [--json]'
-    : '  orca serve [--port <port>] [--bind <ip>] [--project-root <path>] [--recipe-json] [--supervise] [--json]',
+  ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+    ? [
+        '  orca serve [--port <port>] [--bind <ip>] [--pairing-address <host>] [--allow-public | --refuse-public] [--mobile-pairing] [--no-pairing] [--grant-desktop-control] [--project-root <path>] [--recipe-json] [--supervise] [--json]'
+      ]
+    : []),
   '  orca status [--json]',
   '  orca diagnostics memory [--json]',
   '  orca agent-context [--json]',
@@ -68,15 +70,11 @@ export const ROOT_HELP_TEXT_SECONDARY = [
       ]
     : []),
   '  orca worktree list [--repo <selector>] [--limit <n>] [--json]',
-  PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
-    ? '  orca worktree create --name <name> [--repo <selector>|--project <id-or-name> [--host <host>]|--project-host-setup <id>] [--agent <id>] [--prompt <text>] [--model <id>] [--effort <level>] [--setup run|skip|inherit] [--base-branch <ref>] [--issue <number>] [--pr <number>] [--linear-issue <identifier-or-url>] [--gitlab-issue <number-or-url>] [--gitlab-mr <number-or-url>] [--comment <text>] [--parent-worktree <selector> [--parent-environment <environment>]] [--no-parent] [--run-hooks] [--activate] [--json]'
-    : '  orca worktree create --name <name> [--repo <selector>|--project <id-or-name>|--project-host-setup <id>] [--agent <id>] [--prompt <text>] [--model <id>] [--effort <level>] [--setup run|skip|inherit] [--base-branch <ref>] [--issue <number>] [--pr <number>] [--linear-issue <identifier-or-url>] [--gitlab-issue <number-or-url>] [--gitlab-mr <number-or-url>] [--comment <text>] [--parent-worktree <selector>] [--no-parent] [--run-hooks] [--activate] [--json]',
+  `  orca worktree create --name <name> [--repo <selector>|--project <id-or-name>${PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? ' [--host <host>]' : ''}|--project-host-setup <id>] [--agent <id>] [--prompt <text>] [--model <id>] [--effort <level>] [--setup run|skip|inherit] [--base-branch <ref>] [--issue <number>] [--pr <number>]${PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? ' [--linear-issue <identifier-or-url>]' : ''} [--gitlab-issue <number-or-url>] [--gitlab-mr <number-or-url>] [--comment <text>] [--parent-worktree <selector>${PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? ' [--parent-environment <environment>]' : ''}] [--no-parent] [--run-hooks] [--activate] [--json]`,
   '  orca worktree show --worktree <selector> [--json]',
   '  orca worktree activate --worktree <selector> [--json]',
   '  orca worktree current [--json]',
-  PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
-    ? '  orca worktree set --worktree <selector> [--display-name <name>] [--issue <number|null>] [--pr <number|null>] [--linear-issue <identifier-or-url|null>] [--gitlab-issue <number-or-url|null>] [--gitlab-mr <number-or-url|null>] [--comment <text>] [--workspace-status <id>] [--unread|--read] [--parent-worktree <selector> [--parent-environment <environment>]|--no-parent] [--json]'
-    : '  orca worktree set --worktree <selector> [--display-name <name>] [--issue <number|null>] [--pr <number|null>] [--linear-issue <identifier-or-url|null>] [--gitlab-issue <number-or-url|null>] [--gitlab-mr <number-or-url|null>] [--comment <text>] [--workspace-status <id>] [--unread|--read] [--parent-worktree <selector>|--no-parent] [--json]',
+  `  orca worktree set --worktree <selector> [--display-name <name>] [--issue <number|null>] [--pr <number|null>]${PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? ' [--linear-issue <identifier-or-url|null>]' : ''} [--gitlab-issue <number-or-url|null>] [--gitlab-mr <number-or-url|null>] [--comment <text>] [--workspace-status <id>] [--unread|--read] [--parent-worktree <selector>${PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? ' [--parent-environment <environment>]' : ''}|--no-parent] [--json]`,
   '  orca worktree rm --worktree <selector> [--force] [--run-hooks] [--allow-failed-archive-hook] [--json]',
   '  orca worktree ps [--limit <n>] [--agent-wait] [--json]',
   '  orca ports [--worktree <selector>] [--all] [--json]',
@@ -221,12 +219,18 @@ export const ROOT_HELP_TEXT_SECONDARY = [
   '  $ orca repo list',
   '  $ orca worktree create --name agent-task --agent codex --prompt "hi"',
   '  $ orca worktree create --repo name:orca --name cli-test-1 --issue 273',
-  '  $ orca worktree create --repo name:orca --name linear-task --linear-issue https://linear.app/stably/issue/STA-335/test-issue',
-  '  $ orca worktree create --name linear-task --linear-issue STA-335',
+  ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+    ? [
+        '  $ orca worktree create --repo name:orca --name linear-task --linear-issue https://linear.app/stably/issue/STA-335/test-issue',
+        '  $ orca worktree create --name linear-task --linear-issue STA-335'
+      ]
+    : []),
   '  $ orca worktree show --worktree branch:Jinwoo-H/cli',
   '  $ orca worktree current',
   '  $ orca worktree set --worktree active --comment "waiting on review"',
-  '  $ orca worktree set --worktree active --linear-issue null',
+  ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+    ? ['  $ orca worktree set --worktree active --linear-issue null']
+    : []),
   "  $ orca worktree set --worktree active --gitlab-mr '!77'",
   '  $ orca worktree set --worktree active --gitlab-issue https://gitlab.example.com/group/project/-/issues/42',
   '  $ orca worktree ps --limit 10',

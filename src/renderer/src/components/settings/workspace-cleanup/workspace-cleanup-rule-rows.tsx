@@ -28,6 +28,7 @@ import {
   type WorkspaceCleanupRuleMatches,
   type WorkspaceCleanupWellPinKeep
 } from './workspace-cleanup-rule-preview-well'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export type { WorkspaceCleanupRuleMatches }
 
@@ -103,15 +104,19 @@ export function WorkspaceCleanupRuleRows({
   forceVisible = false,
   revealAdvancedForSearch = true,
   botRule
-}: RuleRowsProps): React.JSX.Element {
+}: RuleRowsProps): React.JSX.Element | null {
   const t = useTranslate()
   const idPrefix = useId()
   const query = useAppStateValue((state) => state.settingsSearchQuery)
   const search = getWorkspaceCleanupSettingsSearchParts()
+  const showAutomationRuns = PERSONAL_PHASE1_SURFACES.automations
   const advancedMatches =
     revealAdvancedForSearch &&
     query.trim() !== '' &&
-    matchesSettingsSearch(query, [search.automationRuns, search.orchestrationWorkers])
+    matchesSettingsSearch(query, [
+      ...(showAutomationRuns ? [search.automationRuns] : []),
+      search.orchestrationWorkers
+    ])
 
   // Advanced opens for a rule being changed and stays open once the change settles, so the switch
   // that gets focus back is visible; only the user closes it again.
@@ -216,11 +221,15 @@ export function WorkspaceCleanupRuleRows({
   }
 
   if (botRule === 'only') {
-    return <>{ruleRow('botWorkspaces', search.botWorkspaces.description)}</>
+    return PERSONAL_PHASE1_SURFACES.bots
+      ? ruleRow('botWorkspaces', search.botWorkspaces.description)
+      : null
   }
   return (
     <>
-      {botRule === 'included' ? ruleRow('botWorkspaces', search.botWorkspaces.description) : null}
+      {PERSONAL_PHASE1_SURFACES.bots && botRule === 'included'
+        ? ruleRow('botWorkspaces', search.botWorkspaces.description)
+        : null}
       {ruleRow(
         'merged',
         search.merged.description,
@@ -236,17 +245,21 @@ export function WorkspaceCleanupRuleRows({
         )
       )}
       <SettingsGroupDisclosure
-        description={t(
-          'components.settings.workspaceCleanup.rules.advancedDescription',
-          'Automation and orchestration worker workspaces'
-        )}
+        description={
+          showAutomationRuns
+            ? t(
+                'components.settings.workspaceCleanup.rules.advancedDescription',
+                'Automation and orchestration worker workspaces'
+              )
+            : 'Orchestration worker workspaces'
+        }
         forceOpen={advancedMatches}
         // The page lines Advanced rows up with the others and keeps them open for a change.
         open={operation ? advancedOpen : undefined}
         onOpenChange={operation ? setAdvancedOpen : undefined}
         flush={flushAdvanced}
       >
-        {ruleRow('automationRuns', search.automationRuns.description)}
+        {showAutomationRuns ? ruleRow('automationRuns', search.automationRuns.description) : null}
         {ruleRow('orchestrationWorkers', search.orchestrationWorkers.description)}
       </SettingsGroupDisclosure>
     </>

@@ -44,6 +44,8 @@ export function buildShortcutRowVisibility(
   const embeddedBrowserEnabled = PERSONAL_PHASE1_SURFACES.embeddedBrowser
   const externalTaskIntegrationsEnabled = PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
   const voiceDictationEnabled = PERSONAL_PHASE1_SURFACES.voiceDictation
+  const pluginsEnabled = PERSONAL_PHASE1_SURFACES.plugins
+  const botsEnabled = PERSONAL_PHASE1_SURFACES.bots
   const managedBrowserCreationEnabled =
     embeddedBrowserEnabled && options.managedBrowserCreationEnabled
   const mobileEmulatorCreationEnabled =
@@ -56,6 +58,8 @@ export function buildShortcutRowVisibility(
           (embeddedBrowserEnabled || !item.id.startsWith('browser.')) &&
           (externalTaskIntegrationsEnabled || item.id !== 'view.tasks') &&
           (voiceDictationEnabled || item.id !== 'voice.dictation') &&
+          (pluginsEnabled || item.id !== 'view.plugins') &&
+          (botsEnabled || !item.id.startsWith('botItem.')) &&
           (managedBrowserCreationEnabled ||
             (item.id !== 'tab.newBrowser' && item.id !== 'tab.newBrowserSplitRight')) &&
           (mobileEmulatorCreationEnabled || item.id !== 'tab.newSimulator') &&

@@ -6,6 +6,7 @@ import { SettingsRow } from '../../form-controls/SettingsFormControls'
 import { SettingsSearchableSelect } from '../../form-controls/SettingsSearchableSelect'
 import { useTranslate } from '@/i18n/use-translate'
 import type { TerminalThemeOption } from '@/lib/terminal/appearance/terminal-theme'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 type ThemePickerProps = {
   label: string
@@ -54,10 +55,14 @@ export function ThemePicker({
       key: 'imported',
       heading: importedLabel
     },
-    {
-      key: 'plugin',
-      heading: t('auto.components.settings.SettingsFormControls.plugin_themes', 'Plugins')
-    }
+    ...(PERSONAL_PHASE1_SURFACES.plugins
+      ? [
+          {
+            key: 'plugin',
+            heading: t('auto.components.settings.SettingsFormControls.plugin_themes', 'Plugins')
+          }
+        ]
+      : [])
   ].map((group) => ({
     ...group,
     options: themeOptions

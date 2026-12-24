@@ -1,5 +1,6 @@
 import { translate } from '@/i18n/i18n'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 import { getClientHostedBrowserTourViewer } from './client-hosted-browser-tour-viewer'
 import { WORKSPACE_LOCALIZED_STEP_COPY } from './contextual-tour-workspace-step-copy'
 import { APP_RAIL_TOUR_STEP_COPY } from '../app-rail/intro/app-rail-tour-step-copy'
@@ -50,10 +51,12 @@ const LOCALIZED_STEP_COPY: Partial<Record<string, StepCopyThunk>> = {
       'components.contextualTours.agentSessions.newTab.title',
       'New agents start here'
     ),
-    body: translate(
-      'components.contextualTours.agentSessions.newTab.body',
-      'Click + to start an agent, a terminal, or a browser tab.'
-    )
+    body: PERSONAL_PHASE1_SURFACES.embeddedBrowser
+      ? translate(
+          'components.contextualTours.agentSessions.newTab.body',
+          'Click + to start an agent, a terminal, or a browser tab.'
+        )
+      : 'Click + to start an agent or a terminal.'
   }),
   'agent-sessions-split-chat': () => ({
     title: translate(

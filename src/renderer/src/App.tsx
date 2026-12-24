@@ -120,9 +120,17 @@ function App(): React.JSX.Element {
   // Load drafts before the startup chain so no failed step can skip them.
   useEffect(startNativeChatDraftLoad, [])
   // Committed WSL moves only: the list is empty otherwise, and always with the internal gate closed.
-  useEffect(() => void runWslMoveRendererStoreRewrites(), [])
+  useEffect(() => {
+    if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+      void runWslMoveRendererStoreRewrites()
+    }
+  }, [])
   // A Windows-drive conversion's own stores, after the restart that converted the project.
-  useEffect(() => void runWslDriveUncRendererStoreRewrites(), [])
+  useEffect(() => {
+    if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+      void runWslDriveUncRendererStoreRewrites()
+    }
+  }, [])
   useAppStartupHydration(onboardingGate.applyStartupOnboardingState)
   useAppSessionPersistence()
   useRuntimeGraphSync()

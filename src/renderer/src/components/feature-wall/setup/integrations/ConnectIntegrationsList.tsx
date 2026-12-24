@@ -47,6 +47,7 @@ import {
 } from './use-integration-connection-status'
 import { i18n } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 type TrackerConnectionState = { connected: boolean; checking: boolean }
 
@@ -92,16 +93,22 @@ function statusForHostScope(
                 ? 'Gitea'
                 : null
     : defaultStatus.reviewProviderName
-  const linearConnected = pickedIsDefault
-    ? defaultStatus.taskSourceNames.includes('Linear')
-    : !pickedLinear.checking && pickedLinear.connected
-  const jiraConnected = pickedIsDefault
-    ? defaultStatus.taskSourceNames.includes('Jira')
-    : !pickedJira.checking && pickedJira.connected
+  const linearConnected =
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations &&
+    (pickedIsDefault
+      ? defaultStatus.taskSourceNames.includes('Linear')
+      : !pickedLinear.checking && pickedLinear.connected)
+  const jiraConnected =
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations &&
+    (pickedIsDefault
+      ? defaultStatus.taskSourceNames.includes('Jira')
+      : !pickedJira.checking && pickedJira.connected)
   const trackerProviderName = linearConnected ? 'Linear' : jiraConnected ? 'Jira' : null
-  const trackerChecking = pickedIsDefault
-    ? defaultStatus.trackerChecking
-    : trackerProviderName === null && (pickedLinear.checking || pickedJira.checking)
+  const trackerChecking =
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations &&
+    (pickedIsDefault
+      ? defaultStatus.trackerChecking
+      : trackerProviderName === null && (pickedLinear.checking || pickedJira.checking))
   return {
     reviewConnected: pickedPreflight ? reviewProviderName !== null : defaultStatus.reviewConnected,
     reviewProviderName,
@@ -175,6 +182,7 @@ export function ConnectIntegrationsList({
   )
   const activeHostScope = providedHostScope ?? localHostScope
   const showHostPicker =
+    PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
     providedHostScope === undefined &&
     !isWebClient &&
     shouldShowSettingsHostScopePicker(activeHostScope, runtimeEnvironments)
@@ -188,9 +196,15 @@ export function ConnectIntegrationsList({
   const pickedIsDefault =
     isWebClient || (activeHostScope.available && isSameHost(activeHostScope.target, defaultHost))
   const pickedLinear = usePickedHostLinearConnection(
-    pickedIsDefault ? NO_PICKED_HOST : activeHostScope
+    !PERSONAL_PHASE1_SURFACES.externalTaskIntegrations || pickedIsDefault
+      ? NO_PICKED_HOST
+      : activeHostScope
   )
-  const pickedJira = usePickedHostJiraConnection(pickedIsDefault ? NO_PICKED_HOST : activeHostScope)
+  const pickedJira = usePickedHostJiraConnection(
+    !PERSONAL_PHASE1_SURFACES.externalTaskIntegrations || pickedIsDefault
+      ? NO_PICKED_HOST
+      : activeHostScope
+  )
   const status = statusForHostScope(
     defaultStatus,
     pickedPreflight,
@@ -270,69 +284,71 @@ export function ConnectIntegrationsList({
           </IntegrationCardGroup>
         </IntegrationStep>
 
-        <IntegrationStep
-          index={1}
-          state={flow.task}
-          expanded={taskExpanded}
-          title={t(
-            'auto.components.feature.wall.ConnectIntegrationsList.task_step_title',
-            'Start agents on your tasks without leaving Sunshine'
-          )}
-          description={t(
-            'auto.components.feature.wall.ConnectIntegrationsList.33b650af52',
-            'Connect where your team tracks work. Sunshine starts workspaces with the issue title, link, and context already attached.'
-          )}
-          summary={
-            status.trackerProviderName ? (
-              <Trans
-                i18n={i18n}
-                defaults={t(
-                  'auto.components.feature.wall.ConnectIntegrationsList.tasksConnectedSummary',
-                  '<sources/> connected for tasks'
-                )}
-                components={{ sources: <TaskSourceNameList names={status.taskSourceNames} /> }}
-              />
-            ) : (
-              <Trans
-                i18n={i18n}
-                defaults={t(
-                  'auto.components.feature.wall.ConnectIntegrationsList.codeHostTasksSummary',
-                  '<provider>{{provider}}</provider> issues available as tasks · add Linear or Jira if your team plans work there',
-                  { provider: status.codeHostTaskProviderName }
-                )}
-                components={{ provider: <span className="font-semibold text-foreground" /> }}
-              />
-            )
-          }
-          onToggle={() =>
-            setTaskToggle({
-              expanded: !taskExpanded,
-              whenTrackerDone: trackerDone,
-              whenReviewDone: reviewDone
-            })
-          }
-        >
-          <IntegrationCardGroup>
-            <LinearIntegrationCard
-              hostScope={cardHostScope}
-              pickedConnection={pickedIsDefault ? undefined : pickedLinear}
-            />
-            <JiraIntegrationCard
-              hostScope={cardHostScope}
-              pickedConnection={pickedIsDefault ? undefined : pickedJira}
-            />
-          </IntegrationCardGroup>
-          <p className="px-1 pt-0.5 text-[12px] leading-snug text-muted-foreground">
-            {t(
-              'auto.components.feature.wall.ConnectIntegrationsList.code_host_tasks_caption',
-              "Your code host's issues also work as tasks."
+        {PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? (
+          <IntegrationStep
+            index={1}
+            state={flow.task}
+            expanded={taskExpanded}
+            title={t(
+              'auto.components.feature.wall.ConnectIntegrationsList.task_step_title',
+              'Start agents on your tasks without leaving Sunshine'
             )}
-          </p>
-          <IntegrationCardGroup>
-            <GitHubIntegrationCard {...reviewCardProps} />
-            <GitLabIntegrationCard {...reviewCardProps} />
-          </IntegrationCardGroup>
-        </IntegrationStep>
+            description={t(
+              'auto.components.feature.wall.ConnectIntegrationsList.33b650af52',
+              'Connect where your team tracks work. Sunshine starts workspaces with the issue title, link, and context already attached.'
+            )}
+            summary={
+              status.trackerProviderName ? (
+                <Trans
+                  i18n={i18n}
+                  defaults={t(
+                    'auto.components.feature.wall.ConnectIntegrationsList.tasksConnectedSummary',
+                    '<sources/> connected for tasks'
+                  )}
+                  components={{ sources: <TaskSourceNameList names={status.taskSourceNames} /> }}
+                />
+              ) : (
+                <Trans
+                  i18n={i18n}
+                  defaults={t(
+                    'auto.components.feature.wall.ConnectIntegrationsList.codeHostTasksSummary',
+                    '<provider>{{provider}}</provider> issues available as tasks · add Linear or Jira if your team plans work there',
+                    { provider: status.codeHostTaskProviderName }
+                  )}
+                  components={{ provider: <span className="font-semibold text-foreground" /> }}
+                />
+              )
+            }
+            onToggle={() =>
+              setTaskToggle({
+                expanded: !taskExpanded,
+                whenTrackerDone: trackerDone,
+                whenReviewDone: reviewDone
+              })
+            }
+          >
+            <IntegrationCardGroup>
+              <LinearIntegrationCard
+                hostScope={cardHostScope}
+                pickedConnection={pickedIsDefault ? undefined : pickedLinear}
+              />
+              <JiraIntegrationCard
+                hostScope={cardHostScope}
+                pickedConnection={pickedIsDefault ? undefined : pickedJira}
+              />
+            </IntegrationCardGroup>
+            <p className="px-1 pt-0.5 text-[12px] leading-snug text-muted-foreground">
+              {t(
+                'auto.components.feature.wall.ConnectIntegrationsList.code_host_tasks_caption',
+                "Your code host's issues also work as tasks."
+              )}
+            </p>
+            <IntegrationCardGroup>
+              <GitHubIntegrationCard {...reviewCardProps} />
+              <GitLabIntegrationCard {...reviewCardProps} />
+            </IntegrationCardGroup>
+          </IntegrationStep>
+        ) : null}
       </div>
     </IntegrationCardPresentationProvider>
   )

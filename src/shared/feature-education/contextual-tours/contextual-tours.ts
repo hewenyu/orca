@@ -1,6 +1,7 @@
 import { BROWSER_EXTENSION_DISCOVERY_TOUR } from '../../browser/extensions/browser-extension-discovery-tour'
 import { APP_RAIL_TOUR } from './app-rail-tour'
 import type { FeatureInteractionId } from '../interactions/feature-interaction-catalog'
+import { PERSONAL_PHASE1_SURFACES } from '../../personal/phase1-surface-policy'
 
 export type ContextualTourId =
   | 'workspace-board'
@@ -91,7 +92,9 @@ export const CONTEXTUAL_TOURS = [
       {
         id: 'agent-sessions-new-tab',
         title: 'New agents start here',
-        body: 'Click + to start an agent, a terminal, or a browser tab.',
+        body: PERSONAL_PHASE1_SURFACES.embeddedBrowser
+          ? 'Click + to start an agent, a terminal, or a browser tab.'
+          : 'Click + to start an agent or a terminal.',
         targetSelector: '[data-contextual-tour-target="tab-create-menu"]',
         requiredForStart: true,
         preferredPlacement: 'bottom',
@@ -227,7 +230,9 @@ export const CONTEXTUAL_TOURS = [
       {
         id: 'floating-workspace-scratchpad',
         title: 'Or use it as a scratchpad',
-        body: 'Open agents, terminals, notes, and browser tabs without cluttering your current workspace.',
+        body: PERSONAL_PHASE1_SURFACES.embeddedBrowser
+          ? 'Open agents, terminals, notes, and browser tabs without cluttering your current workspace.'
+          : 'Open agents, terminals, and notes without cluttering your current workspace.',
         targetSelector:
           '[data-contextual-tour-target="floating-workspace-new-markdown"], [data-contextual-tour-target="floating-workspace-surface"]',
         preferredPlacement: 'left'

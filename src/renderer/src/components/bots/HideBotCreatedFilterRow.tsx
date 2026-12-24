@@ -5,9 +5,17 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 /** Workspace options › Filters row for a bot's workspaces; only bots on this computer have them. */
 export function HideBotCreatedFilterRow(): React.JSX.Element | null {
+  if (!PERSONAL_PHASE1_SURFACES.bots) {
+    return null
+  }
+  return <HideBotCreatedFilterRowInner />
+}
+
+function HideBotCreatedFilterRowInner(): React.JSX.Element | null {
   const t = useTranslate()
   const hide = useAppStoreKey('hideBotCreatedWorkspaces')
   const setHide = appStoreActions.setHideBotCreatedWorkspaces

@@ -12,7 +12,6 @@ import {
 import {
   PERSONAL_FIRST_BATCH_HARNESSES,
   PERSONAL_HARNESS_CATALOG,
-  getSuggestedModelsForHarness,
   type AgentSlotLaunchConfig,
   type NormalizedAgentSlot,
   type PersonalHarnessId
@@ -88,16 +87,16 @@ export function SlotFormFields({
   }
 
   const handleHarnessChange = (nextHarness: PersonalHarnessId): void => {
-    const currentModel = slot.launchConfig?.model?.trim()
-    const oldSuggested = getSuggestedModelsForHarness(slot.harness)
-    const nextSuggested = getSuggestedModelsForHarness(nextHarness)
-    const dropOldSuggestedModel =
-      Boolean(currentModel) &&
-      oldSuggested.some((item) => item.id === currentModel) &&
-      !nextSuggested.some((item) => item.id === currentModel)
+    if (nextHarness === slot.harness) {
+      return
+    }
     onCommit({
       harness: nextHarness,
-      ...(dropOldSuggestedModel ? { launchConfig: { ...slot.launchConfig, model: undefined } } : {})
+      launchConfig: {
+        ...slot.launchConfig,
+        model: undefined,
+        modelLabel: undefined
+      }
     })
   }
 
@@ -162,12 +161,14 @@ export function SlotFormFields({
             id={`${baseId}-model`}
             harness={slot.harness}
             value={slot.launchConfig?.model}
+            savedModelLabel={slot.launchConfig?.modelLabel}
             disabled={disabled}
-            onChange={(nextModel) =>
+            onChange={(nextModel, nextModelLabel) =>
               onCommit({
                 launchConfig: {
                   ...slot.launchConfig,
-                  model: nextModel
+                  model: nextModel,
+                  modelLabel: nextModel ? nextModelLabel : undefined
                 }
               })
             }

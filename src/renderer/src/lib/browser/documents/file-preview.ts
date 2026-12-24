@@ -36,6 +36,10 @@ import type {
 import type { AppState } from '@/store/types'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { CreateBrowserTabOptions } from '@/store/slices/browser/browser-slice-contract'
+import {
+  embeddedBrowserDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
 
 export type PreviewableLanguage = 'html'
 
@@ -67,6 +71,10 @@ export type WorkspaceFilePreviewPlan =
   | { status: 'doc-preview' }
   | { status: 'unsupported'; message: string; reason: 'no-channel' }
 
+function unsupportedPlan(message: string): WorkspaceFilePreviewPlan {
+  return { status: 'unsupported', message, reason: 'no-channel' }
+}
+
 export function getWorkspaceFilePreviewPlan(
   state: AppState,
   worktreeId: string,
@@ -76,6 +84,9 @@ export function getWorkspaceFilePreviewPlan(
   hostId?: ExecutionHostId,
   hash?: string
 ): WorkspaceFilePreviewPlan {
+  if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+    return unsupportedPlan(embeddedBrowserDisabledMessage())
+  }
   if (clientLocal) {
     return getLocalFilePreviewPlan(state, worktreeId, filePath, hash)
   }
@@ -85,22 +96,14 @@ export function getWorkspaceFilePreviewPlan(
     named?.kind === 'resolved' && named.owner.endpoint.kind !== 'environment' ? hostId : undefined
   // Why: a twin no host settles reads as "no server" below, which would open this machine's copy of the path.
   if (!copyHostId && isTwinWorkspace(state, worktreeId)) {
-    return {
-      status: 'unsupported',
-      message: twinFileBrowserUnsupportedMessage(),
-      reason: 'no-channel'
-    }
+    return unsupportedPlan(twinFileBrowserUnsupportedMessage())
   }
   const connectionId = copyHostId
     ? getConnectionIdForWorktreeCopy(state, worktreeId, copyHostId)
     : getConnectionIdForFileFromState(state, worktreeId, filePath)
   if (connectionId === undefined) {
     // Unresolved ownership cannot choose a channel; local fallback would read a remote path on this machine.
-    return {
-      status: 'unsupported',
-      message: remoteFileBrowserUnsupportedMessage(),
-      reason: 'no-channel'
-    }
+    return unsupportedPlan(remoteFileBrowserUnsupportedMessage())
   }
   // Document preview needs no remote browser/screencast capability.
   if (!copyHostId && runtimeEnvironmentIdOrLocalUnlessTwin(state, worktreeId)) {
@@ -108,11 +111,9 @@ export function getWorkspaceFilePreviewPlan(
   }
   if (connectionId !== null) {
     // Only an SSH host's Orca server reads its files; a host without one has nothing to preview from.
-    return {
-      status: 'unsupported',
-      message: sshHostWithoutServerMessage(state.sshTargetLabels.get(connectionId) || connectionId),
-      reason: 'no-channel'
-    }
+    return unsupportedPlan(
+      sshHostWithoutServerMessage(state.sshTargetLabels.get(connectionId) || connectionId)
+    )
   }
   return getLocalFilePreviewPlan(state, worktreeId, filePath, hash)
 }

@@ -42,9 +42,8 @@ export function StatusBarVisibilityMenu({
     statusBarItems,
     toggleStatusBarItem
   } = controller
-  // Plugins moved here from its status bar icon; with the app rail on it lives on the rail instead.
-  const showPlugins =
-    !useAppStoreFields(['settings', 'appRailIntroStage'], isAppRailOn) && !isPairedWebClientWindow()
+  const appRailOn = useAppStoreFields(['settings', 'appRailIntroStage'], isAppRailOn)
+  const showPlugins = PERSONAL_PHASE1_SURFACES.plugins && !appRailOn && !isPairedWebClientWindow()
   const pluginsShortcut = useShortcutKeyComboDetails('view.plugins')
 
   return (

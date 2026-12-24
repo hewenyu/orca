@@ -249,8 +249,9 @@ export function getTilingWindowModeEntry(t: Translate = translate): SettingsSear
 
 /** Search entries for every Status Bar control, including the per-provider toggles. */
 export const getStatusBarEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
-  getUsagePercentageDisplayEntry(),
-  ...(PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? [getStatusBarUsageFormatEntry()] : []),
+  ...(PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+    ? [getUsagePercentageDisplayEntry(), getStatusBarUsageFormatEntry()]
+    : []),
   ...getStatusBarToggles().map(({ title, description, keywords }) => ({
     title,
     description,
@@ -290,7 +291,9 @@ export function getAppearancePaneSearchEntries(
     ...getAppearanceSectionEntries(),
     ...getThemeEntries(),
     ...Object.values(getThemeSlotSearchEntries()),
-    ...(options.showPluginIconTheme ? [getPluginIconThemeSearchEntry()] : []),
+    ...(PERSONAL_PHASE1_SURFACES.plugins && options.showPluginIconTheme
+      ? [getPluginIconThemeSearchEntry()]
+      : []),
     ...getCodeEditorThemeEntries(),
     ...(SHOW_UI_LANGUAGE_SETTING ? getLanguageEntries() : []),
     ...getTypographyEntries(),

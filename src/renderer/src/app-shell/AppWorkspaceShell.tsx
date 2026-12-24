@@ -187,10 +187,14 @@ export function AppWorkspaceShell(props: {
       surface="workspace-shell"
       resetKey={layout.activeView}
       title={t('auto.App.df1d56bf87', 'The workspace shell hit an error.')}
-      description={t(
-        'auto.App.8504ddf267',
-        'The app is still running. Retry the shell or use the menu to report the crash details.'
-      )}
+      description={
+        PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics
+          ? t(
+              'auto.App.8504ddf267',
+              'The app is still running. Retry the shell or use the menu to report the crash details.'
+            )
+          : 'The app is still running. Retry the shell.'
+      }
     >
       {/* With or without the rail, the frame draws one card around the panes (main.css [data-shell-card]) so tabs
           and sidebar look the same either way; the content column paints nothing of its own. */}
@@ -286,10 +290,14 @@ export function AppWorkspaceShell(props: {
                           surface="terminal-workbench"
                           resetKey="terminal"
                           title={t('auto.App.5a9519aef0', 'The workspace workbench hit an error.')}
-                          description={t(
-                            'auto.App.98d4ea2823',
-                            'Terminal, browser, or editor rendering failed in this workspace. Retry to remount it.'
-                          )}
+                          description={
+                            PERSONAL_PHASE1_SURFACES.embeddedBrowser
+                              ? t(
+                                  'auto.App.98d4ea2823',
+                                  'Terminal, browser, or editor rendering failed in this workspace. Retry to remount it.'
+                                )
+                              : 'Terminal or editor rendering failed in this workspace. Retry to remount it.'
+                          }
                         >
                           <Terminal />
                         </RecoverableRenderErrorBoundary>

@@ -4,6 +4,7 @@ import {
   type PublicKnownRuntimeEnvironment
 } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { isWslHostsSettingOn } from '../../../../../shared/remote-runtime/wsl-hosts/wsl-hosts-setting'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 // Store-free on purpose: store slices read these gates, so importing the store here would cycle.
 
@@ -20,6 +21,9 @@ export type WslHostUnavailableReason = 'turned-off' | 'server-files-missing'
  * with it off a moved project stays reachable, as in serve-only.
  */
 export function selectWslHostsServing(state: WslHostsGateState): boolean {
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return false
+  }
   return (
     isWslHostsSettingOn(state.settings) ||
     (state.runtimeEnvironments ?? []).some(isWslHostRuntimeEnvironment)
@@ -34,6 +38,9 @@ export function selectWslHostsServing(state: WslHostsGateState): boolean {
 export function selectWslHostsConnect(
   state: WslHostsGateState & { wslBridgeOffline?: boolean }
 ): boolean {
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return false
+  }
   return state.wslBridgeOffline ? isWslHostsSettingOn(state.settings) : selectWslHostsServing(state)
 }
 
@@ -44,6 +51,9 @@ export function selectWslHostEnvironmentUnavailableReason(
     wslBridgeOffline?: boolean
   }
 ): WslHostUnavailableReason | null {
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return 'turned-off'
+  }
   if (state.wslHostServerFiles === 'missing') {
     return 'server-files-missing'
   }

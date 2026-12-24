@@ -18,9 +18,29 @@ import { selectDrawnWorktreeCardStyle } from '@/store/appearance/worktree-card-s
 import { hasMultipleVisibleProjects } from '../../../../../../shared/project/catalog/hidden-projects'
 import { selectWorktreeCardIdentityScope } from '../template/worktree-card-identity-scope'
 import { AgentModelProperty } from './worktree-card-option-items'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
-const TRACKERS = ['issue', 'linear-issue', 'jira-issue'] as const satisfies CardDisplayChoiceId[]
-const MORE_DETAILS = ['ports', 'host', 'automation', 'cli'] as const satisfies CardDisplayChoiceId[]
+const ALL_TRACKERS = [
+  'issue',
+  'linear-issue',
+  'jira-issue'
+] as const satisfies CardDisplayChoiceId[]
+const TRACKERS: readonly CardDisplayChoiceId[] = ALL_TRACKERS.filter(
+  (id) =>
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ||
+    (id !== 'linear-issue' && id !== 'jira-issue')
+)
+const ALL_MORE_DETAILS = [
+  'ports',
+  'host',
+  'automation',
+  'cli'
+] as const satisfies CardDisplayChoiceId[]
+const MORE_DETAILS: readonly CardDisplayChoiceId[] = ALL_MORE_DETAILS.filter(
+  (id) =>
+    (id !== 'host' || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) &&
+    (id !== 'automation' || PERSONAL_PHASE1_SURFACES.automations)
+)
 const MENU_WIDTH = 'w-max min-w-44 max-w-56'
 
 type CardSetting = 'worktreeCardDetailsRow' | 'worktreeCardProjectBadge' | 'worktreeCardProjectName'

@@ -11,6 +11,7 @@ import {
   type WorkspaceCleanupRules
 } from '../../../../../shared/workspace-cleanup/workspace-cleanup-policy'
 import { errorMessage } from '../../../../../shared/errors/error-message'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export { serializeWorkspaceCleanupRulesForHost }
 
@@ -35,7 +36,7 @@ export function readWorkspaceCleanupHostRules(
   return {
     state: 'ready',
     rules: parsed.rules,
-    supportsBotWorkspaces: parsed.supportsBotWorkspaces
+    supportsBotWorkspaces: PERSONAL_PHASE1_SURFACES.bots && parsed.supportsBotWorkspaces
   }
 }
 
@@ -113,7 +114,11 @@ export function useWorkspaceCleanupHostRules(
       : null
     return {
       hostRules: localRules
-        ? { state: 'ready', rules: localRules, supportsBotWorkspaces: true }
+        ? {
+            state: 'ready',
+            rules: localRules,
+            supportsBotWorkspaces: PERSONAL_PHASE1_SURFACES.bots
+          }
         : { state: 'loading' },
       // The store follows this app's settings as they change, so its copy is current.
       readLatest: () => Promise.resolve(localRules),
@@ -131,7 +136,8 @@ export function useWorkspaceCleanupHostRules(
   }
   const currentRemote = remote?.environmentId === environmentId ? remote.hostRules : null
   const supportsBotWorkspaces =
-    currentRemote?.state === 'ready' ? currentRemote.supportsBotWorkspaces : true
+    PERSONAL_PHASE1_SURFACES.bots &&
+    (currentRemote?.state === 'ready' ? currentRemote.supportsBotWorkspaces : true)
   return {
     hostRules: currentRemote ?? { state: 'loading' },
     readLatest: async () => {

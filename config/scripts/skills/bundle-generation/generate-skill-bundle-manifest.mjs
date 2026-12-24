@@ -12,6 +12,13 @@ const SCRIPT_DIR = import.meta.dirname
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '../../..', '..')
 const SKILLS_ROOT = path.join(REPO_ROOT, 'skills')
 const OUTPUT_ROOT = path.join(REPO_ROOT, 'resources', 'skills')
+const PHASE1_EXCLUDED_SKILLS = new Set([
+  'jira-tickets',
+  'linear-tickets',
+  'orca-computer-use',
+  'orca-jira',
+  'orca-linear'
+])
 const CURRENT_MANIFEST_PATH = path.join(OUTPUT_ROOT, 'current-manifest.json')
 // Digest ledger is add-only or older untouched SKILL.md installs become unrecognizable.
 const RELEASED_DIGESTS_PATH = path.join(OUTPUT_ROOT, 'released-digests.json')
@@ -154,6 +161,7 @@ async function buildCurrentManifest() {
   const skillDirectories = (await readdir(SKILLS_ROOT, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
+    .filter((name) => !PHASE1_EXCLUDED_SKILLS.has(name))
     .sort(compareCodeUnits)
   const skills = []
   for (const name of skillDirectories) {

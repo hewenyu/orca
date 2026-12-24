@@ -31,6 +31,7 @@ import {
 import { getAddRepoHostStatusDetail } from '../host-selection/add-repo-host-status-detail'
 import type { useAddRepoHostSelection } from '../host-selection/use-add-repo-host-selection'
 import { ADD_PROJECT_MENU_ATTRIBUTE, isWithinAddProjectMenu } from './add-project-menu-dom'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 export { ADD_PROJECT_MENU_ATTRIBUTE, isWithinAddProjectMenu }
 
@@ -43,7 +44,13 @@ type AddProjectHostSubmenuProps = {
   preserveWorkspaceBoardOpen?: boolean
 }
 
-export function AddProjectHostSubmenu({
+export function AddProjectHostSubmenu(props: AddProjectHostSubmenuProps): React.JSX.Element | null {
+  return PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? (
+    <AddProjectHostSubmenuInner {...props} />
+  ) : null
+}
+
+function AddProjectHostSubmenuInner({
   hostSelection,
   subOpen,
   onSubOpenChange,

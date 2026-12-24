@@ -18,8 +18,9 @@ import { parseGitLabIssueOrMRLink } from '../../../../../../shared/new-workspace
 import { parseLinearIssueInput } from '../../../../../../shared/linear/links'
 import { parseJiraIssueUrl } from '../../../../../../shared/jira/jira-issue-url'
 import { isWorkItemLinkQueryTooLarge } from '../../../../../../shared/new-workspace/work-item-link-query-bounds'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
-export const ATTACHMENT_INPUT_KINDS = [
+const ALL_ATTACHMENT_INPUT_KINDS = [
   { value: 'github-pr', label: () => translate('workspace.links.kind.github_pr', 'GitHub PR') },
   {
     value: 'github-issue',
@@ -48,7 +49,13 @@ export const ATTACHMENT_INPUT_KINDS = [
   },
   { value: 'gitea-pr', label: () => translate('workspace.links.kind.gitea_pr', 'Gitea PR') }
 ] as const
-export type AttachmentInputKind = (typeof ATTACHMENT_INPUT_KINDS)[number]['value']
+export type AttachmentInputKind = (typeof ALL_ATTACHMENT_INPUT_KINDS)[number]['value']
+export const ATTACHMENT_INPUT_KINDS: readonly (typeof ALL_ATTACHMENT_INPUT_KINDS)[number][] =
+  ALL_ATTACHMENT_INPUT_KINDS.filter(
+    (kind) =>
+      PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ||
+      (kind.value !== 'linear-issue' && kind.value !== 'jira-issue')
+  )
 
 export function isAttachmentInputKind(value: string): value is AttachmentInputKind {
   return ATTACHMENT_INPUT_KINDS.some((kind) => kind.value === value)
@@ -85,8 +92,10 @@ export function parseWorkspaceAttachmentInput(
   }
   const github = parseGitHubIssueOrPRLink(value)
   const gitlab = parseGitLabIssueOrMRLink(value)
-  const jira = parseJiraIssueUrl(value)
-  const linear = parseLinearIssueInput(value)
+  const jira = PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? parseJiraIssueUrl(value) : null
+  const linear = PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+    ? parseLinearIssueInput(value)
+    : null
   if (/^https?:\/\//i.test(value)) {
     if (github) {
       return { provider: 'github', type: github.type, number: github.number, url: value }

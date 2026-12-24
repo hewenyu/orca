@@ -12,6 +12,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { AppState } from '@/store/types'
 import { OrcaSignInButton, OrcaSignInWaitNotice } from '../../orca-profiles/OrcaSignInProgress'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 const LONG_WORKSPACE_NAME = 'feature/dev-toast-layout-with-a-long-workspace-name'
 const DEV_TOAST_DESCRIPTION =
@@ -308,7 +309,7 @@ export function DevToolsPane(): React.JSX.Element {
         </div>
       </SettingsGroup>
 
-      <OrcaCloudDevSubsection />
+      {PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? <OrcaCloudDevSubsection /> : null}
     </div>
   )
 }

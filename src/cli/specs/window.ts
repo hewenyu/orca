@@ -1,4 +1,5 @@
 import type { CommandSpec } from '../discovery/command-spec'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 import { LOCAL_COMMAND_FLAGS } from '../arguments/args'
 
 export const WINDOW_COMMAND_SPECS: CommandSpec[] = [
@@ -8,7 +9,9 @@ export const WINDOW_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca window list [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS],
     notes: [
-      'Lists the main window and any popped-out project, bot, workspace or tab windows, along with focus and claim metadata.'
+      PERSONAL_PHASE1_SURFACES.bots
+        ? 'Lists the main window and any popped-out project, bot, workspace or tab windows, along with focus and claim metadata.'
+        : 'Lists the main window and any popped-out project, workspace or tab windows, along with focus and claim metadata.'
     ],
     examples: ['orca window list', 'orca window list --json']
   },

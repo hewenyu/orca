@@ -18,6 +18,18 @@ import { useRemoteRuntimeRecoveryTriggers } from '../runtime/hosts/connections/u
 import { useTerminalViewerColorPublication } from '../components/terminal-pane/appearance/use-terminal-viewer-color-publication'
 import { useBotHomeTabPlacement } from '../components/bots/bot-home-tab-placement'
 import { useUnsavedEditorHostReport } from '../runtime/workspace-cleanup/unsaved-editor-host-report'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
+
+const useNoopAppShellService = (): void => {}
+const useMaybeTeammateViewLifetime = PERSONAL_PHASE1_SURFACES.claudeAgentTeams
+  ? useTeammateViewLifetime
+  : useNoopAppShellService
+const useMaybeBotHomeTabPlacement = PERSONAL_PHASE1_SURFACES.bots
+  ? useBotHomeTabPlacement
+  : useNoopAppShellService
+const useMaybeRemoteRuntimeRecoveryTriggers = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+  ? useRemoteRuntimeRecoveryTriggers
+  : useNoopAppShellService
 
 /** Keep subscriptions above surfaces that unmount or never appear on Landing. */
 export function useAppShellServices(): void {
@@ -28,13 +40,13 @@ export function useAppShellServices(): void {
   useClosedEditorTabCleanup()
   useRadixBodyPointerEventsRecovery()
   useLocalStructuredSessionTabsSync()
-  useTeammateViewLifetime()
-  useBotHomeTabPlacement()
+  useMaybeTeammateViewLifetime()
+  useMaybeBotHomeTabPlacement()
   useHostStructuredAgentsSync()
   useHostModelCatalogSnapshotsSync()
   useIpcEvents()
   useUnsavedEditorHostReport()
-  useRemoteRuntimeRecoveryTriggers()
+  useMaybeRemoteRuntimeRecoveryTriggers()
   useTerminalViewerColorPublication()
   useAppMenuPaste()
   useAppMenuSelectionActions()

@@ -1,4 +1,5 @@
 import { translate } from '@/i18n/i18n'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import type { LocalizedContextualTourStepCopy } from '../../contextual-tours/contextual-tour-step-copy'
 
 /** Copy for the App rail intro's tour; thunks so translate() runs in the language active at render time. */
@@ -8,20 +9,25 @@ export const APP_RAIL_TOUR_STEP_COPY = {
       'components.contextualTours.appRail.activity.title',
       'Know when agents need you'
     ),
-    body: translate(
-      'components.contextualTours.appRail.activity.body',
-      'Questions, finished runs and bot requests land in one inbox. A blue dot means something’s waiting.'
-    )
+    body: PERSONAL_PHASE1_SURFACES.bots
+      ? translate(
+          'components.contextualTours.appRail.activity.body',
+          'Questions, finished runs and bot requests land in one inbox. A blue dot means something’s waiting.'
+        )
+      : 'Questions and finished runs land in one inbox. A blue dot means something’s waiting.'
   }),
   'app-rail-pages': () => ({
     title: translate(
       'components.contextualTours.appRail.pages.title',
       'Every page, one click away'
     ),
-    body: translate(
-      'components.contextualTours.appRail.pages.body',
-      'Tasks, Automations, Skills and more live on the rail now. Use ••• to choose which ones show.'
-    )
+    body:
+      PERSONAL_PHASE1_SURFACES.externalTaskIntegrations || PERSONAL_PHASE1_SURFACES.automations
+        ? translate(
+            'components.contextualTours.appRail.pages.body',
+            'Tasks, Automations, Skills and more live on the rail now. Use ••• to choose which ones show.'
+          )
+        : 'Skills, Mobile, and more live on the rail now. Use ••• to choose which ones show.'
   }),
   'app-rail-hide': () => ({
     title: translate(

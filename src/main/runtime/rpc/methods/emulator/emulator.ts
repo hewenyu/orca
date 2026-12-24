@@ -25,7 +25,7 @@ import {
 } from '../../../../../shared/rpc-contract/emulator/emulator-params'
 import { emulatorViewerOf } from '../../../emulator/emulator-viewers'
 import {
-  embeddedBrowserDisabledMessage,
+  mobileEmulatorDisabledMessage,
   PERSONAL_PHASE1_SURFACES
 } from '../../../../../shared/personal/phase1-surface-policy'
 import { disableRpcMethods } from '../phase1-disabled-rpc-methods'
@@ -198,6 +198,6 @@ const RAW_EMULATOR_METHODS = [
   })
 ]
 
-export const EMULATOR_METHODS = PERSONAL_PHASE1_SURFACES.embeddedBrowser
+export const EMULATOR_METHODS = PERSONAL_PHASE1_SURFACES.mobileEmulator
   ? RAW_EMULATOR_METHODS
-  : disableRpcMethods(RAW_EMULATOR_METHODS, embeddedBrowserDisabledMessage())
+  : disableRpcMethods(RAW_EMULATOR_METHODS, mobileEmulatorDisabledMessage())

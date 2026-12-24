@@ -1,11 +1,14 @@
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function getTabEntryOmniboxPlaceholder(t: Translate = translate): string {
-  return t(
-    'auto.components.tab.bar.TabBarCreateEntry.omniboxPlaceholderWithHistory',
-    'Search open tabs, history, files, URLs, agents…'
-  )
+  return PERSONAL_PHASE1_SURFACES.embeddedBrowser
+    ? t(
+        'auto.components.tab.bar.TabBarCreateEntry.omniboxPlaceholderWithHistory',
+        'Search open tabs, history, files, URLs, agents…'
+      )
+    : 'Search open tabs, files, agents…'
 }
 
 export function getTabEntryChooseActionMessage(): string {

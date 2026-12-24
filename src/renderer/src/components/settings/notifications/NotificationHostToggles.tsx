@@ -17,6 +17,7 @@ import {
   SETTINGS_GROUP_NESTED_INSET_CLASS,
   SettingsGroupScrollRows
 } from '../section-layout/SettingsGroup'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type NotificationHostTogglesProps = {
   mutedNotificationSourceIds: readonly NotificationSourceId[]
@@ -48,7 +49,10 @@ export function NotificationHostToggles({
   // Pin muted hosts so row limits cannot hide the switch needed to unmute.
   const rows = useBoundedHostRows(hostOptions, new Set(mutedHosts.map((host) => host.id)))
   // Keep an effective mute reachable after the last remote machine is removed.
-  if (hostOptions.length <= 1 && mutedCount === 0) {
+  if (
+    !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ||
+    (hostOptions.length <= 1 && mutedCount === 0)
+  ) {
     return null
   }
   const title = t('auto.components.settings.NotificationHostToggles.machines', 'Machines')

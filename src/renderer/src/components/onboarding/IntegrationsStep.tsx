@@ -11,6 +11,7 @@ import { OnboardingInlineCommandTerminal } from './OnboardingInlineCommandTermin
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 type GitHubSetupState = 'checking' | 'connected' | 'not-installed' | 'not-authenticated'
 
@@ -222,10 +223,15 @@ const CAPABILITIES = [
     fallback:
       'Start a workspace from any GitHub issue or pull request, prefilled with its title and context'
   },
-  {
-    key: 'components.onboarding.integrations.capabilities.browseIssues',
-    fallback: 'Browse GitHub issues and pull requests in the Tasks view without leaving Sunshine'
-  },
+  ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+    ? [
+        {
+          key: 'components.onboarding.integrations.capabilities.browseIssues',
+          fallback:
+            'Browse GitHub issues and pull requests in the Tasks view without leaving Sunshine'
+        } as const
+      ]
+    : []),
   {
     key: 'components.onboarding.integrations.capabilities.reviewStatus',
     fallback: 'See issue state, review status, and CI checks on every worktree'
@@ -257,19 +263,21 @@ export function IntegrationsStep(): React.JSX.Element {
 
       <div className="space-y-3">
         <GitHubRow />
-        <div className="mt-4 rounded-xl border border-border bg-muted/10 px-5 py-4">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-[14px] font-medium text-foreground/70">
-              {t('auto.components.onboarding.IntegrationsStep.3a3e360289', 'More task sources')}
-            </span>
-            <span className="text-[13px] leading-relaxed text-muted-foreground">
-              {t(
-                'auto.components.onboarding.IntegrationsStep.277f30eb34',
-                'Linear, GitLab, Bitbucket, Azure DevOps, Gitea, and Jira live in Settings > Integrations.'
-              )}
-            </span>
+        {PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? (
+          <div className="mt-4 rounded-xl border border-border bg-muted/10 px-5 py-4">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <span className="text-[14px] font-medium text-foreground/70">
+                {t('auto.components.onboarding.IntegrationsStep.3a3e360289', 'More task sources')}
+              </span>
+              <span className="text-[13px] leading-relaxed text-muted-foreground">
+                {t(
+                  'auto.components.onboarding.IntegrationsStep.277f30eb34',
+                  'Linear, GitLab, Bitbucket, Azure DevOps, Gitea, and Jira live in Settings > Integrations.'
+                )}
+              </span>
+            </div>
           </div>
-        </div>
+        ) : null}
       </div>
     </div>
   )

@@ -36,6 +36,7 @@ import {
   DEVELOPER_PERMISSIONS_OVERVIEW_ID,
   getDeveloperPermissionSettingId
 } from './developer-permissions-search'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type PermissionDefinition = {
   id: DeveloperPermissionId
@@ -45,6 +46,12 @@ type PermissionDefinition = {
   icon: ReactNode
 }
 
+const requestActionLabel = (): string =>
+  translate('auto.components.settings.DeveloperPermissionsPane.actionRequest', 'Request')
+
+const openSettingsActionLabel = (): string =>
+  translate('auto.components.settings.DeveloperPermissionsPane.b8cd05701d', 'Open settings')
+
 const PERMISSIONS: PermissionDefinition[] = [
   {
     id: 'microphone',
@@ -52,13 +59,15 @@ const PERMISSIONS: PermissionDefinition[] = [
       return translate('auto.components.settings.DeveloperPermissionsPane.16381e040a', 'Microphone')
     },
     get description() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.cc8151d9fa',
-        'Voice input, transcription, audio recording, sox, ffmpeg, and Whisper CLIs.'
-      )
+      return PERSONAL_PHASE1_SURFACES.voiceDictation
+        ? translate(
+            'auto.components.settings.DeveloperPermissionsPane.cc8151d9fa',
+            'Voice input, transcription, audio recording, sox, ffmpeg, and Whisper CLIs.'
+          )
+        : 'Audio recording, sox, and ffmpeg CLIs.'
     },
     get actionLabel() {
-      return translate('auto.components.settings.DeveloperPermissionsPane.actionRequest', 'Request')
+      return requestActionLabel()
     },
     icon: <Mic className="size-4" />
   },
@@ -74,7 +83,7 @@ const PERMISSIONS: PermissionDefinition[] = [
       )
     },
     get actionLabel() {
-      return translate('auto.components.settings.DeveloperPermissionsPane.actionRequest', 'Request')
+      return requestActionLabel()
     },
     icon: <Camera className="size-4" />
   },
@@ -93,10 +102,7 @@ const PERMISSIONS: PermissionDefinition[] = [
       )
     },
     get actionLabel() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.b8cd05701d',
-        'Open settings'
-      )
+      return openSettingsActionLabel()
     },
     icon: <MonitorUp className="size-4" />
   },
@@ -115,7 +121,7 @@ const PERMISSIONS: PermissionDefinition[] = [
       )
     },
     get actionLabel() {
-      return translate('auto.components.settings.DeveloperPermissionsPane.actionRequest', 'Request')
+      return requestActionLabel()
     },
     icon: <Accessibility className="size-4" />
   },
@@ -134,10 +140,7 @@ const PERMISSIONS: PermissionDefinition[] = [
       )
     },
     get actionLabel() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.b8cd05701d',
-        'Open settings'
-      )
+      return openSettingsActionLabel()
     },
     icon: <HardDrive className="size-4" />
   },
@@ -197,10 +200,7 @@ const PERMISSIONS: PermissionDefinition[] = [
       )
     },
     get actionLabel() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.b8cd05701d',
-        'Open settings'
-      )
+      return openSettingsActionLabel()
     },
     icon: <Usb className="size-4" />
   },
@@ -216,10 +216,7 @@ const PERMISSIONS: PermissionDefinition[] = [
       )
     },
     get actionLabel() {
-      return translate(
-        'auto.components.settings.DeveloperPermissionsPane.b8cd05701d',
-        'Open settings'
-      )
+      return openSettingsActionLabel()
     },
     icon: <Bluetooth className="size-4" />
   }
@@ -329,10 +326,14 @@ export function DeveloperPermissionsPane(): React.JSX.Element {
             )}
           </span>
         }
-        description={t(
-          'auto.components.settings.DeveloperPermissionsPane.6326a4c5cc',
-          'Grant macOS privacy permissions as needed for commands, apps or automations.'
-        )}
+        description={
+          PERSONAL_PHASE1_SURFACES.automations
+            ? t(
+                'auto.components.settings.DeveloperPermissionsPane.6326a4c5cc',
+                'Grant macOS privacy permissions as needed for commands, apps or automations.'
+              )
+            : 'Grant macOS privacy permissions as needed for commands and local tools.'
+        }
         action={
           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => void refresh()}>
             <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />

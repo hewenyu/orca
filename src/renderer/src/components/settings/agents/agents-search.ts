@@ -56,6 +56,7 @@ import {
   uniqueKeywords
 } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 function buildAgentSettingsKeywords(): string[] {
   const keywords = searchKeywords([
@@ -220,11 +221,15 @@ const getAllAgentsPaneSearchEntries = createLocalizedCatalog(() => [
     description: getAgentWorkspaceTrustDescription(),
     keywords: getAgentWorkspaceTrustSearchKeywords()
   },
-  {
-    title: getCodexHistorySharingTitle(),
-    description: getCodexHistorySharingDescription(),
-    keywords: getCodexHistorySharingSearchKeywords()
-  },
+  ...(PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+    ? [
+        {
+          title: getCodexHistorySharingTitle(),
+          description: getCodexHistorySharingDescription(),
+          keywords: getCodexHistorySharingSearchKeywords()
+        }
+      ]
+    : []),
   { ...getDeleteOrcaChatsSearchEntry(), id: DELETE_ORCA_CHATS_SEARCH_ENTRY_ID },
   { ...getDeleteAgentHistorySearchEntry(), id: DELETE_AGENT_HISTORY_SEARCH_ENTRY_ID },
   {

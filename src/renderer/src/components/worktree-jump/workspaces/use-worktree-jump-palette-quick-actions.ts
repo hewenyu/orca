@@ -32,6 +32,7 @@ import type { WorktreeJumpPaletteProjectTargets } from './use-worktree-jump-pale
 import type { WorktreeJumpPaletteStoreState } from '../state/use-worktree-jump-palette-store-state'
 import type { WorktreeJumpPaletteWorktrees } from './use-worktree-jump-palette-worktrees'
 import { recomputeOn } from '@/lib/recompute-on'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 /** Prefetch the repo New workspace will seed, mapping a per-workspace VM repo to its visible checkout. */
 function getComposerPrefetchRepoId(
@@ -265,7 +266,9 @@ export function useWorktreeJumpPaletteQuickActions({
           settingsResults,
           actionResults: availableActions.actionResults
         })
-        const navigationAction = buildCmdJBrowserNavigationAction(deferredQuery)
+        const navigationAction = PERSONAL_PHASE1_SURFACES.embeddedBrowser
+          ? buildCmdJBrowserNavigationAction(deferredQuery)
+          : null
         if (navigationAction?.isAvailable(availableActions.context).available) {
           results.unshift({ ...navigationAction, order: 0, qualityClass: 'exact-intent' })
         }

@@ -15,6 +15,7 @@ import {
   structuredAgentSessionsHeld
 } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { subscribeAgentSessionUploadRemoval } from '../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 export function registerMainProcessIpcHandlers(): void {
   ipcMain.handle('app:awaitFirstWindowStartupServices', async () => {
@@ -96,7 +97,9 @@ export function registerMainProcessIpcHandlers(): void {
     }
     return consumePendingOpenMainView(event.sender.id)
   })
-  ipcMain.handle('ui:consumePendingSkillShare', () => state.deepLinks.consumeSkillShare())
+  ipcMain.handle('ui:consumePendingSkillShare', () =>
+    PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? state.deepLinks.consumeSkillShare() : null
+  )
   ipcMain.handle('ui:consumePendingBotLink', async () => {
     state.deepLinks.discardConnectorLinks()
     state.deepLinks.consumeBotLink()
@@ -108,7 +111,9 @@ export function registerMainProcessIpcHandlers(): void {
   ipcMain.handle('ui:quitAfterStoppingAllSessions', (event) =>
     quitAfterRendererStoppedAllSessions(event.sender.id)
   )
-  ipcMain.handle('ui:consumePendingPluginInstallLink', () => state.pluginInstallLinks.consume())
+  ipcMain.handle('ui:consumePendingPluginInstallLink', () =>
+    PERSONAL_PHASE1_SURFACES.plugins ? state.pluginInstallLinks.consume() : null
+  )
   // Pull delivers cold-start Open With and proves the listener is ready for later pushes.
   ipcMain.handle('ui:consumePendingMarkdownFileOpens', async () => {
     state.osDocumentOpenListenerReady = true

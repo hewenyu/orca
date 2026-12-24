@@ -2,17 +2,18 @@ import { useMemo } from 'react'
 import { useAppStore } from '@/store/index'
 import { usePluginNewFiles } from '@/store/plugins/file-creation/plugin-new-files'
 import { withPluginNewFileMenuOptions, type TabCreateMenuOption } from './tab-create-menu-options'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
-/** The + menu's searchable options with enabled plugins' new files, and a select handler that
- *  creates those files itself and hands every other option on. */
-export function usePluginNewFileMenuOptions(
+type PluginNewFileMenuResult = {
+  menuOptions: TabCreateMenuOption[]
+  onSelectMenuOption: (option: TabCreateMenuOption) => void
+}
+
+function useActivePluginNewFileMenuOptions(
   menuOptions: TabCreateMenuOption[],
   onSelectMenuOption: (option: TabCreateMenuOption) => void,
   groupId: string
-): {
-  menuOptions: TabCreateMenuOption[]
-  onSelectMenuOption: (option: TabCreateMenuOption) => void
-} {
+): PluginNewFileMenuResult {
   const newFiles = usePluginNewFiles()
   const options = useMemo(
     () =>
@@ -37,3 +38,20 @@ export function usePluginNewFileMenuOptions(
     }
   }
 }
+
+function useDisabledPluginNewFileMenuOptions(
+  menuOptions: TabCreateMenuOption[],
+  onSelectMenuOption: (option: TabCreateMenuOption) => void
+): PluginNewFileMenuResult {
+  return { menuOptions, onSelectMenuOption }
+}
+
+/** The + menu's searchable options with enabled plugins' new files, and a select handler that
+ *  creates those files itself and hands every other option on. */
+export const usePluginNewFileMenuOptions: (
+  menuOptions: TabCreateMenuOption[],
+  onSelectMenuOption: (option: TabCreateMenuOption) => void,
+  groupId: string
+) => PluginNewFileMenuResult = PERSONAL_PHASE1_SURFACES.plugins
+  ? useActivePluginNewFileMenuOptions
+  : useDisabledPluginNewFileMenuOptions

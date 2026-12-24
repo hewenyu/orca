@@ -99,122 +99,119 @@ function remountTerminalTabsAwaitingHostHydration(): void {
 }
 
 export function installAppLifetimeIpcEvents(): () => void {
-  const unsubs = [
-    installBrowserInitializationPresentationLifetime(),
-    installAppBrowserClientHostReclaim()
-  ]
+  const s = PERSONAL_PHASE1_SURFACES
+  const unsubs: (() => void)[] = s.embeddedBrowser
+    ? [installBrowserInitializationPresentationLifetime(), installAppBrowserClientHostReclaim()]
+    : []
   if (window.api.ui.onSleepingMailChanged) {
     unsubs.push(window.api.ui.onSleepingMailChanged(applySleepingMailWorktrees))
-    // Changes sent while no listener was attached were lost; start from the whole set.
     window.api.ui.requestSleepingMailSnapshot?.()
   }
   const backgroundWakeDispatcher = createBackgroundSleepingAgentWakeDispatcher()
-  // This app's own runtime's bots; a paired server's arrive on its client-event stream.
-  unsubs.push(
+  const emitLocalPeerMail = () => emitPeerMailReturnedWindowEvent(LOCAL_EXECUTION_HOST_ID)
+  const emitLocalMcp = () => emitMcpServersChangedWindowEvent(LOCAL_EXECUTION_HOST_ID)
+  const emitCleanup = (
+    run: Parameters<Parameters<typeof window.api.workspaceCleanup.onRunFinished>[0]>[0]
+  ) => emitWorkspaceCleanupRunFinishedWindowEvent({ environmentId: null, run })
+  for (const stop of [
     backgroundWakeDispatcher.dispose,
-    window.api.automations.onChanged((payload) => emitAutomationsChangedWindowEvent(payload)),
-    window.api.botChanges.onChanged((scope) =>
-      emitBotsChangedWindowEvent(LOCAL_EXECUTION_HOST_ID, scope)
-    )
-  )
-  if (!isPairedWebClientWindow()) {
-    unsubs.push(
-      installSharedBotHostCatalog(followSharedHostsInRepoCatalog(useAppStore)),
-      installSharedBotHomeCatalog(useAppStore),
-      installSharedBotNewChatSwap()
-    )
+    s.automations && window.api.automations.onChanged(emitAutomationsChangedWindowEvent),
+    window.api.runtime.onOrchestrationSessionWorkersChanged?.(({ sessionId }) =>
+      noteOrchestrationSessionWorkersChanged(null, sessionId)
+    ),
+    s.workerToWorkerChat && window.api.runtime.onPeerMailReturned?.(emitLocalPeerMail),
+    s.mcpManagement && window.api.runtime.onMcpServersChanged?.(emitLocalMcp),
+    window.api.workspaceCleanup.onRunFinished(emitCleanup)
+  ]) {
+    if (stop) {
+      unsubs.push(stop)
+    }
   }
-  unsubs.push(installBotHostListing(useAppStore, isPairedWebClientWindow()))
-  unsubs.push(
-    ...[
-      window.api.runtime.onOrchestrationSessionWorkersChanged?.(({ sessionId }) =>
-        noteOrchestrationSessionWorkersChanged(null, sessionId)
+  if (s.bots) {
+    unsubs.push(
+      window.api.botChanges.onChanged((scope) =>
+        emitBotsChangedWindowEvent(LOCAL_EXECUTION_HOST_ID, scope)
       ),
-      window.api.runtime.onPeerMailReturned?.(() =>
-        emitPeerMailReturnedWindowEvent(LOCAL_EXECUTION_HOST_ID)
-      ),
-      window.api.runtime.onMcpServersChanged?.(() =>
-        emitMcpServersChangedWindowEvent(LOCAL_EXECUTION_HOST_ID)
-      )
-    ].filter((stop): stop is () => void => Boolean(stop))
-  )
-  unsubs.push(
-    window.api.workspaceCleanup.onRunFinished((run) =>
-      emitWorkspaceCleanupRunFinishedWindowEvent({ environmentId: null, run })
+      installBotHostListing(useAppStore, isPairedWebClientWindow()),
+      startBotItemMarkHostSync(),
+      ...(isPairedWebClientWindow()
+        ? []
+        : [
+            installSharedBotHostCatalog(followSharedHostsInRepoCatalog(useAppStore)),
+            installSharedBotHomeCatalog(useAppStore),
+            installSharedBotNewChatSwap()
+          ])
     )
-  )
+    registerBotDeepLinkIpcBridge(unsubs)
+    installBotOpenRoutingListener(unsubs)
+  }
 
   const worktreeRuntime = createWorktreeEventRuntime(unsubs, isRuntimeEnvironmentActive)
   const statusApi = window.api.runtimeEnvironments
   if (statusApi?.onStatusChanged) {
     const availableHosts = new Set<string>()
     const apply = (snapshot: RuntimeHostStatusSnapshot): void => {
-      if (snapshot.transport === 'ready' && snapshot.verification === 'verified') {
-        if (!availableHosts.has(snapshot.environmentId)) {
-          availableHosts.add(snapshot.environmentId)
-          window.api.ui.notifySleepingMailAvailability?.(undefined, snapshot.environmentId)
-        }
-      } else {
+      if (snapshot.transport !== 'ready' || snapshot.verification !== 'verified') {
         availableHosts.delete(snapshot.environmentId)
+      } else if (!availableHosts.has(snapshot.environmentId)) {
+        availableHosts.add(snapshot.environmentId)
+        window.api.ui.notifySleepingMailAvailability?.(undefined, snapshot.environmentId)
       }
       useAppStore.getState().applyRuntimeHostStatusSnapshot(snapshot)
       observeRuntimeHostStatusForPendingRemovals(snapshot)
       remoteRuntimeTerminalColorPush.observeStatusSnapshot(snapshot)
-      observeJiraImageHostStatus(snapshot)
+      if (s.externalTaskIntegrations) {
+        observeJiraImageHostStatus(snapshot)
+      }
     }
     let stopped = false
-    unsubs.push(statusApi.onStatusChanged(apply), () => {
-      stopped = true
-    })
+    unsubs.push(statusApi.onStatusChanged(apply), () => void (stopped = true))
     void statusApi
       .getStatusSnapshots()
-      .then((snapshots) => {
-        if (!stopped) {
-          snapshots.forEach(apply)
-        }
-      })
+      .then((snapshots) => !stopped && snapshots.forEach(apply))
       .catch((error) => console.error('Failed to read runtime status snapshots:', error))
   }
   const unsubscribeRuntimeEnvironmentStore = registerRuntimeClientIpcBridge(unsubs, worktreeRuntime)
-  // Marks for agents on a paired host go to that host, so every device sees the same read and cleared rows.
-  unsubs.push(
-    startActivityMarkHostSync(noteRemoteActivityMarksChanged),
-    stopActivityMarkHostReads,
-    startBotItemMarkHostSync()
-  )
+  unsubs.push(startActivityMarkHostSync(noteRemoteActivityMarksChanged), stopActivityMarkHostReads)
   registerBackgroundWorktreeRemovalBridge(unsubs)
-  if (
-    window.api.platform?.get?.().platform === 'win32' ||
-    window.api.runtimeEnvironments?.wslHosts !== undefined
-  ) {
-    registerWslHostIpcBridge(unsubs)
-    registerPreflightWslRetryIpcBridge(unsubs)
-    registerWslAccountNoticeIpcBridge(unsubs)
-  }
   registerRuntimePortForwardsIpcBridge(unsubs)
-  registerEphemeralVmLifecycleIpcBridge(unsubs)
   registerProjectCatalogIpcBridge(
     unsubs,
     worktreeRuntime.worktreeChangeRefreshQueue,
     isRuntimeEnvironmentActive,
     remountTerminalTabsAwaitingHostHydration
   )
-  registerSettingsAndSidebarIpcBridge(unsubs)
-  registerQuitAndStopAllSessionsIpcBridge(unsubs)
-  registerAppRestartRequestIpcBridge(unsubs)
-  registerBackgroundWorkerPausedIpcBridge(unsubs)
-  registerOrcaProfileAuthIpcBridge(unsubs)
-  registerWorkspaceShortcutIpcBridge(unsubs)
-  registerOsMarkdownFileOpenBridge(unsubs)
-  registerBotDeepLinkIpcBridge(unsubs)
-  startWindowOwnershipClientSync(unsubs)
-  installWindowOwnershipSelectionSync(unsubs)
-  registerWindowOwnershipMovedToast(unsubs)
-  installMainWindowViewRoutingListener(unsubs)
-  installBotOpenRoutingListener(unsubs)
-  installSetWindowSelectionSync(unsubs)
-  installWindowOwnershipCreatedElsewhereToast(unsubs)
-  installWindowOwnershipAgentLaunchListener(unsubs)
+  for (const register of [
+    registerSettingsAndSidebarIpcBridge,
+    registerQuitAndStopAllSessionsIpcBridge,
+    registerAppRestartRequestIpcBridge,
+    registerBackgroundWorkerPausedIpcBridge,
+    registerOrcaProfileAuthIpcBridge,
+    registerWorkspaceShortcutIpcBridge,
+    registerOsMarkdownFileOpenBridge,
+    startWindowOwnershipClientSync,
+    installWindowOwnershipSelectionSync,
+    registerWindowOwnershipMovedToast,
+    installMainWindowViewRoutingListener,
+    installSetWindowSelectionSync,
+    installWindowOwnershipCreatedElsewhereToast,
+    installWindowOwnershipAgentLaunchListener,
+    registerTerminalPresentationIpcBridge,
+    registerTerminalTabMountIpcBridge,
+    registerTerminalRequestIpcBridge,
+    registerAgentLaunchTabIpcBridge,
+    registerPtySourceDisownedIpcBridge,
+    registerTerminalUiRoutingIpcBridge,
+    registerTerminalPaneRevealIpcBridge,
+    registerAgentPaneActivityIpcBridge,
+    registerSessionTabIpcBridge,
+    registerUpdaterStatusIpcBridge,
+    registerTabLifecycleIpcBridge,
+    registerZoomIpcBridge
+  ]) {
+    register(unsubs)
+  }
+  registerMobileAndTerminalCloseIpcBridge(unsubs, backgroundWakeDispatcher.request)
   unsubs.push(
     window.api.ui.onActivateWorktree((request) => {
       const folder = tabReveal.prepareFolderReveal(request)
@@ -240,68 +237,65 @@ export function installAppLifetimeIpcEvents(): () => void {
           tabReveal.selectRevealedTabInWorktree(worktreeId, tabId)
         }
       }
+      const ownerOpts = { ...(executionHostId && { executionHostId }), fromOwnerRouting: true }
       if (parseWorkspaceKey(worktreeId)?.type === 'folder' || !repoId) {
-        const activated = activateAndRevealWorkspace(worktreeId, {
-          ...(executionHostId ? { executionHostId } : {}),
-          ...(providesInitialSurface ? { providesInitialSurface } : {}),
-          fromOwnerRouting: true
-        })
-        reveal(Boolean(activated))
+        const opts = providesInitialSurface ? { ...ownerOpts, providesInitialSurface } : ownerOpts
+        reveal(Boolean(activateAndRevealWorkspace(worktreeId, opts)))
         return
       }
       void worktreeRuntime
         .activateNotifiedWorktree(
           { ...request, type: 'activateWorktree', repoId },
           {
+            ...ownerOpts,
             isCurrent: folder.isCurrent,
-            allowRuntimeEnvironment: Boolean(executionHostId?.startsWith('runtime:')),
-            ...(executionHostId ? { executionHostId } : {}),
-            fromOwnerRouting: true
+            allowRuntimeEnvironment: Boolean(executionHostId?.startsWith('runtime:'))
           }
         )
         .then(() => reveal())
         .catch((error) => console.error('Failed to activate CLI-created worktree:', error))
     })
   )
-
-  registerTerminalPresentationIpcBridge(unsubs)
-  registerTerminalTabMountIpcBridge(unsubs)
-  registerTerminalRequestIpcBridge(unsubs)
-  registerAgentLaunchTabIpcBridge(unsubs)
-  registerPtySourceDisownedIpcBridge(unsubs)
-  registerTerminalUiRoutingIpcBridge(unsubs)
-  registerTerminalPaneRevealIpcBridge(unsubs)
-  registerAgentPaneActivityIpcBridge(unsubs)
-  registerSessionTabIpcBridge(unsubs)
-  registerMobileAndTerminalCloseIpcBridge(unsubs, backgroundWakeDispatcher.request)
-  registerUpdaterStatusIpcBridge(unsubs)
-  registerBrowserStateIpcBridge(unsubs, isRuntimeEnvironmentActive)
-  registerContentCreationIpcBridge(unsubs, isRuntimeEnvironmentActive)
-  registerBrowserRequestIpcBridge(unsubs)
-  signalBrowserTabRequestsReadyAfterRestore(unsubs)
-  registerTabLifecycleIpcBridge(unsubs)
-  registerRateLimitIpcBridge(unsubs)
-  if (PERSONAL_PHASE1_SURFACES.plugins) {
+  if (s.embeddedBrowser) {
+    registerBrowserStateIpcBridge(unsubs, isRuntimeEnvironmentActive)
+    registerBrowserRequestIpcBridge(unsubs)
+    signalBrowserTabRequestsReadyAfterRestore(unsubs)
+  }
+  if (s.mobileEmulator) {
+    registerContentCreationIpcBridge(unsubs, isRuntimeEnvironmentActive)
+  }
+  if (s.plugins) {
     registerPluginViewIpcBridge(unsubs)
     registerPluginLinkIpcBridge(unsubs)
   }
-  registerClaudeAccountSwitchIpcBridge(unsubs)
-  registerAntigravityAccountSwitchIpcBridge(unsubs)
-  const stopDirectSshStateBridge = registerDirectSshStateIpcBridge(unsubs)
-  registerZoomIpcBridge(unsubs)
+  if (s.aiProviderAccounts) {
+    registerRateLimitIpcBridge(unsubs)
+    registerClaudeAccountSwitchIpcBridge(unsubs)
+    registerAntigravityAccountSwitchIpcBridge(unsubs)
+  }
+  let stopDirectSshStateBridge: (() => void) | undefined
+  if (s.remotePairingAndDispatch) {
+    if (
+      window.api.platform?.get?.().platform === 'win32' ||
+      window.api.runtimeEnvironments?.wslHosts !== undefined
+    ) {
+      registerWslHostIpcBridge(unsubs)
+      registerPreflightWslRetryIpcBridge(unsubs)
+      registerWslAccountNoticeIpcBridge(unsubs)
+    }
+    registerEphemeralVmLifecycleIpcBridge(unsubs)
+    stopDirectSshStateBridge = registerDirectSshStateIpcBridge(unsubs)
+  }
   const agentStatusBridge = registerAgentStatusIpcBridge(unsubs)
-  const disposeMobileDriverHydration = registerMobileDriverIpcBridge(
-    unsubs,
-    isRuntimeEnvironmentActive
-  )
+  const disposeMobile = registerMobileDriverIpcBridge(unsubs, isRuntimeEnvironmentActive)
 
   return () => {
     agentStatusBridge.disposeAsyncState()
-    disposeMobileDriverHydration()
+    disposeMobile()
     unsubscribeRuntimeEnvironmentStore()
     agentStatusBridge.unsubscribeStore()
     unsubs.forEach((unsubscribe) => unsubscribe())
-    stopDirectSshStateBridge()
+    stopDirectSshStateBridge?.()
     resetAgentHookCompletionNotificationCoordinators()
   }
 }

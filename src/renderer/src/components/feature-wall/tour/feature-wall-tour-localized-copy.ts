@@ -5,6 +5,7 @@ import type { ReviewStepId } from '../../../../../shared/feature-education/explo
 import type { WorkbenchStepId } from '../../../../../shared/feature-education/explore/workbench-steps'
 import { translate } from '@/i18n/i18n'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type FeatureWallTourStepId = AgentsStepId | WorkbenchStepId | ReviewStepId
 
@@ -30,10 +31,12 @@ const getWorkflowCopyById = createLocalizedCatalog(
     },
     'agents-orchestration': {
       title: translate('featureWall.workflows.agents.title', 'Agents'),
-      lede: translate(
-        'featureWall.workflows.agents.lede',
-        'Run several agents at once, track their progress, and let automation drive Sunshine when it helps.'
-      )
+      lede: PERSONAL_PHASE1_SURFACES.automations
+        ? translate(
+            'featureWall.workflows.agents.lede',
+            'Run several agents at once, track their progress, and let automation drive Sunshine when it helps.'
+          )
+        : 'Run several agents at once, track their progress, and coordinate work with Sunshine CLI.'
     },
     workbench: {
       title: translate('featureWall.workflows.workbench.title', 'Workbench'),

@@ -9,6 +9,7 @@ import {
   type SettingsSearchableSelectOption
 } from '../form-controls/SettingsSearchableSelect'
 import type { SettingsHostScope } from './settings-host-scope'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 const LOCAL_VALUE = 'local'
 const ENVIRONMENT_VALUE_PREFIX = 'environment:'
@@ -23,6 +24,9 @@ export function shouldShowSettingsHostScopePicker(
   scope: SettingsHostScope,
   environments: readonly PublicKnownRuntimeEnvironment[]
 ): boolean {
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return false
+  }
   return environments.length > 0 || scope.target.kind === 'environment'
 }
 

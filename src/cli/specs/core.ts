@@ -13,20 +13,26 @@ import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-p
 export const CORE_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['open'],
-    summary: 'Launch Orca, or open a project, workspace, or bot in a new window',
-    usage: 'orca open [--new-window [<project|workspace> | --bot <bot>]] [--json]',
+    summary: PERSONAL_PHASE1_SURFACES.bots
+      ? 'Launch Orca, or open a project, workspace, or bot in a new window'
+      : 'Launch Orca, or open a project or workspace in a new window',
+    usage: PERSONAL_PHASE1_SURFACES.bots
+      ? 'orca open [--new-window [<project|workspace> | --bot <bot>]] [--json]'
+      : 'orca open [--new-window [<project|workspace>]] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'new-window', 'target', 'project', 'worktree', 'bot', 'host'],
     positionalArgs: ['target'],
     notes: [
       'Without --new-window, starts Orca without taking the foreground and does nothing when an Orca window is already open. Agents should run it only when the user asks or `orca status --json` reports Orca is not running or still cannot connect after about 30 seconds of retries, never to retry a failed command.',
-      'With --new-window <project|workspace> or --new-window --bot <bot>, opens that project, workspace, or bot in its own desktop window (starting Orca first if needed). Pass --project, --worktree, or --bot to disambiguate.'
+      PERSONAL_PHASE1_SURFACES.bots
+        ? 'With --new-window <project|workspace> or --new-window --bot <bot>, opens that project, workspace, or bot in its own desktop window (starting Orca first if needed). Pass --project, --worktree, or --bot to disambiguate.'
+        : 'With --new-window <project|workspace>, opens that project or workspace in its own desktop window (starting Orca first if needed). Pass --project or --worktree to disambiguate.'
     ],
     examples: [
       'orca open',
       'orca open --json',
       'orca open --new-window acme-api',
       'orca open --new-window branch:fix-login',
-      'orca open --new-window --bot layout-owner'
+      ...(PERSONAL_PHASE1_SURFACES.bots ? ['orca open --new-window --bot layout-owner'] : [])
     ]
   },
   ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? SERVE_COMMAND_SPECS : []),
@@ -128,7 +134,9 @@ export const CORE_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS, 'since', 'limit', 'agent-wait'],
     notes: [
       ...WORKTREE_LISTING_SCOPE_NOTES,
-      'Each workspace shows its project, the bot it is under (if any), its PR and issue, and each open agent with what it was last asked and last said. An idle agent is open at its prompt; `--terminal` messages it. "open, no handle yet" is a live agent with no handle; `orca terminal list --worktree <id>` gives its terminal one. --since 7d (or 30m, 12h, 2w) lists only workspaces active in that time, most recent first.',
+      PERSONAL_PHASE1_SURFACES.bots
+        ? 'Each workspace shows its project, the bot it is under (if any), its PR and issue, and each open agent with what it was last asked and last said. An idle agent is open at its prompt; `--terminal` messages it. "open, no handle yet" is a live agent with no handle; `orca terminal list --worktree <id>` gives its terminal one. --since 7d (or 30m, 12h, 2w) lists only workspaces active in that time, most recent first.'
+        : 'Each workspace shows its project, its PR and issue, and each open agent with what it was last asked and last said. An idle agent is open at its prompt; `--terminal` messages it. "open, no handle yet" is a live agent with no handle; `orca terminal list --worktree <id>` gives its terminal one. --since 7d (or 30m, 12h, 2w) lists only workspaces active in that time, most recent first.',
       'JSON omits agentWait by default; pass --agent-wait to add the `terminal show` wait verdict to each terminal-backed agent row on the returned page.'
     ]
   },

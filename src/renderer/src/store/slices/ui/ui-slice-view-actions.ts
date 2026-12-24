@@ -47,6 +47,9 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
     automationsPageFocusTitleOnOpen: false,
     setAutomationsPageFocusTitleOnOpen: (value) => set({ automationsPageFocusTitleOnOpen: value }),
     openAutomationsPage: () => {
+      if (!PERSONAL_PHASE1_SURFACES.automations) {
+        return
+      }
       if (!isMainWindow()) {
         routeAppViewToMainWindow({ view: 'automations' })
         return
@@ -148,6 +151,9 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
     },
     clearPendingSkillsSharedView: () => set({ pendingSkillsSharedView: false }),
     openArtifactsPage: () => {
+      if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+        return
+      }
       if (!isMainWindow()) {
         routeAppViewToMainWindow({ view: 'artifacts' })
         return

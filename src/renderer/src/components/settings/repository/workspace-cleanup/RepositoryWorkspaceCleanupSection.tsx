@@ -43,6 +43,7 @@ import { getWorkspaceCleanupSettingsSearchParts } from '../../workspace-cleanup/
 import { useWorkspaceCleanupChangeFlow } from '../../workspace-cleanup/use-workspace-cleanup-change-flow'
 import { useWorkspaceCleanupRulePreviews } from '../../workspace-cleanup/use-workspace-cleanup-rule-previews'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 type Policy = RepoWorkspaceCleanupPolicy | null
 type Baseline = { currentPolicy: Policy; globalRules: WorkspaceCleanupRules }
@@ -75,7 +76,9 @@ export function RepositoryWorkspaceCleanupSection({
   const [unsupportedOwner, setUnsupportedOwner] = useState<string | null>(null)
   const policyControlRef = useRef<HTMLDivElement | null>(null)
   const repoOverrideSupported = unsupportedOwner !== ownerKey
-  const supportsBotWorkspaces = hostRules.state === 'ready' ? hostRules.supportsBotWorkspaces : true
+  const supportsBotWorkspaces =
+    PERSONAL_PHASE1_SURFACES.bots &&
+    (hostRules.state === 'ready' ? hostRules.supportsBotWorkspaces : true)
   const policy = repo.workspaceCleanupPolicy
   const entry = getRepositoryWorkspaceCleanupSearchEntry(repo, t)
   const search = getWorkspaceCleanupSettingsSearchParts()

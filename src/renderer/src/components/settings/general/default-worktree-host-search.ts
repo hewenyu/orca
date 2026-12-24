@@ -14,6 +14,7 @@ import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { GENERAL_SETTING_ANCHORS } from './general-setting-anchors'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function hasDefaultWorktreeHostChoice(input: {
   runtimeEnvironments: readonly Pick<PublicKnownRuntimeEnvironment, 'source'>[]
@@ -21,7 +22,7 @@ export function hasDefaultWorktreeHostChoice(input: {
   defaultWorktreeHostId?: GlobalSettings['defaultWorktreeHostId']
 }): boolean {
   // Paired web sessions only target their single connected host; desktop local/SSH hosts are not routable there.
-  if (isWebClientLocation()) {
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch || isWebClientLocation()) {
     return false
   }
   if (normalizeDefaultWorktreeHostId(input.defaultWorktreeHostId) !== null) {

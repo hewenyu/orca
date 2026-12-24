@@ -10,6 +10,7 @@ import { requestPluginPreview } from '@/store/plugins/navigation/plugin-preview-
 import { pluginDisplayNameFromKey } from '../../plugins/list/plugin-display-name'
 import { Button } from '../../ui/button'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 // Why module scope: "Not now" lasts for the session, across tabs and remounts.
 const hiddenThisSession = new Set<string>()
@@ -31,6 +32,7 @@ export function PluginFileTypeSuggestion({
   const [hiddenFileType, setHiddenFileType] = useState<string | null>(null)
   const dismissed = settings?.pluginDismissedFileTypes ?? []
   const active =
+    PERSONAL_PHASE1_SURFACES.plugins &&
     fileType !== null &&
     settings?.pluginSystemEnabled === true &&
     settings.pluginFileTypeSuggestions !== false &&

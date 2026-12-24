@@ -24,6 +24,7 @@ import { getUpdateStatusRowModel } from './update-status-row-model'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { getGeneralUpdatesTitleSearchEntries } from '../general/general-search'
 import { getCheckForUpdatesSearchEntry } from './updates-search'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function GeneralUpdateSettingsSection({
   headerAction
@@ -182,7 +183,9 @@ export function GeneralUpdateSettingsSection({
       )}
       {showUpdateDelay ? <UpdateDelaySetting forceVisible={showAllRows} /> : null}
       {channelSwitcherRevealed ? <ReleaseChannelSection /> : null}
-      <GeneralRemoteServerUpdates forceVisible={showAllRows} />
+      {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? (
+        <GeneralRemoteServerUpdates forceVisible={showAllRows} />
+      ) : null}
     </SettingsGroup>
   )
 }

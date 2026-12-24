@@ -212,7 +212,8 @@ export function getGeneralUpdateSearchEntries(
 ): SettingsSearchEntry[] {
   const includeAutomaticUpdates = options.includeAutomaticUpdates ?? !isWebClientLocation()
   const includeUpdateDelay = options.includeUpdateDelay ?? true
-  const includeRemoteServerUpdates = options.includeRemoteServerUpdates === true
+  const includeRemoteServerUpdates =
+    PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && options.includeRemoteServerUpdates === true
   return [
     ...(includeAutomaticUpdates ? [getAutomaticUpdatesSearchEntry()] : []),
     getCheckForUpdatesSearchEntry(),
@@ -229,22 +230,21 @@ type GeneralPaneSearchOptions = GeneralUpdateSearchOptions & {
 export function getGeneralPaneSearchEntries(
   options: GeneralPaneSearchOptions = {}
 ): SettingsSearchEntry[] {
-  const confirmations = getGeneralConfirmationSearchEntries()
-  const activeConfirmationEntries: SettingsSearchEntry[] = [
-    confirmations.pinned,
-    confirmations.running,
-    confirmations.workspace,
-    ...(PERSONAL_PHASE1_SURFACES.automations ? [confirmations.automation] : []),
-    confirmations.chat,
-    ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? [confirmations.artifact] : [])
-  ]
+  const c = getGeneralConfirmationSearchEntries()
+  const includeDefaultHost =
+    PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
+    !isWebClientLocation() &&
+    options.includeDefaultWorktreeHost !== false
   return [
     ...getGeneralWorkspaceSearchEntries(),
-    ...(isWebClientLocation() || options.includeDefaultWorktreeHost === false
-      ? []
-      : [getDefaultWorktreeHostSearchEntry()]),
+    ...(includeDefaultHost ? [getDefaultWorktreeHostSearchEntry()] : []),
     ...getGeneralNavigationSearchEntries(),
-    ...activeConfirmationEntries,
+    c.pinned,
+    c.running,
+    c.workspace,
+    ...(PERSONAL_PHASE1_SURFACES.automations ? [c.automation] : []),
+    c.chat,
+    ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? [c.artifact] : []),
     ...getGeneralDestinationSearchEntries(),
     ...(options.includeProjectRuntime === false ? [] : getGeneralProjectRuntimeSearchEntries()),
     ...getGeneralEditorSearchEntries(),
@@ -296,10 +296,12 @@ export const getGeneralUpdatesTitleSearchEntries = createLocalizedCatalog(() => 
 export const getGeneralUpdatesHeadingSearchEntries = createLocalizedCatalog(() =>
   getGeneralUpdatesTitleSearchEntries().map((entry) => ({
     ...entry,
-    keywords: [
-      ...(entry.keywords ?? []),
-      ...translateSearchKeyword('settings.general.search.keywords.star', 'star')
-    ]
+    keywords: PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+      ? [
+          ...(entry.keywords ?? []),
+          ...translateSearchKeyword('settings.general.search.keywords.star', 'star')
+        ]
+      : (entry.keywords ?? [])
   }))
 )
 
@@ -309,6 +311,6 @@ export function getGeneralUpdatesCardSearchEntries(
   return [
     ...getGeneralUpdatesHeadingSearchEntries(),
     ...getGeneralUpdateSearchEntries(options),
-    ...getGeneralSupportSearchEntries()
+    ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? getGeneralSupportSearchEntries() : [])
   ]
 }

@@ -2,6 +2,7 @@ import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import type { DeveloperPermissionId } from '../../../../../shared/app-lifecycle/permissions/developer-permissions-types'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export const DEVELOPER_PERMISSIONS_OVERVIEW_ID = 'developer-permissions-overview'
 
@@ -49,10 +50,12 @@ export const getDeveloperPermissionsPaneSearchEntries = createLocalizedCatalog((
       'auto.components.settings.developer.permissions.search.16490ec4cd',
       'Microphone and camera'
     ),
-    description: translate(
-      'auto.components.settings.developer.permissions.search.6eca1636b7',
-      'Allow voice, transcription, webcam, and media capture tools.'
-    ),
+    description: PERSONAL_PHASE1_SURFACES.voiceDictation
+      ? translate(
+          'auto.components.settings.developer.permissions.search.6eca1636b7',
+          'Allow voice, transcription, webcam, and media capture tools.'
+        )
+      : 'Allow audio, webcam, and media capture tools.',
     keywords: [
       ...translateSearchKeyword(
         'auto.components.settings.developer.permissions.search.ed7c12bdb4',
@@ -62,10 +65,12 @@ export const getDeveloperPermissionsPaneSearchEntries = createLocalizedCatalog((
         'auto.components.settings.developer.permissions.search.259b829b84',
         'camera'
       ),
-      ...translateSearchKeyword(
-        'auto.components.settings.developer.permissions.search.af122938a3',
-        'voice'
-      ),
+      ...(PERSONAL_PHASE1_SURFACES.voiceDictation
+        ? translateSearchKeyword(
+            'auto.components.settings.developer.permissions.search.af122938a3',
+            'voice'
+          )
+        : []),
       ...translateSearchKeyword(
         'auto.components.settings.developer.permissions.search.b192432ef0',
         'audio'
@@ -82,10 +87,12 @@ export const getDeveloperPermissionsPaneSearchEntries = createLocalizedCatalog((
         'auto.components.settings.developer.permissions.search.1e6e27b202',
         'ffmpeg'
       ),
-      ...translateSearchKeyword(
-        'auto.components.settings.developer.permissions.search.00e954319e',
-        'whisper'
-      )
+      ...(PERSONAL_PHASE1_SURFACES.voiceDictation
+        ? translateSearchKeyword(
+            'auto.components.settings.developer.permissions.search.00e954319e',
+            'whisper'
+          )
+        : [])
     ]
   },
   {
@@ -111,10 +118,12 @@ export const getDeveloperPermissionsPaneSearchEntries = createLocalizedCatalog((
         'auto.components.settings.developer.permissions.search.0a467b750e',
         'screenshot'
       ),
-      ...translateSearchKeyword(
-        'auto.components.settings.developer.permissions.search.5610022e1e',
-        'automation'
-      ),
+      ...(PERSONAL_PHASE1_SURFACES.automations
+        ? translateSearchKeyword(
+            'auto.components.settings.developer.permissions.search.5610022e1e',
+            'automation'
+          )
+        : []),
       ...translateSearchKeyword(
         'auto.components.settings.developer.permissions.search.7f145a3984',
         'window'

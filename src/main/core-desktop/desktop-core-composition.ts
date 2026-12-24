@@ -45,6 +45,40 @@ import { loadOrchestrationDbClassIfPresent } from '../runtime/orchestration/db/o
 import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 export type { DesktopCoreComposition, DesktopCoreNative, DesktopCorePaths }
 
+const NOOP = (): void => {}
+
+function createDisabledStatsCollector(): StatsCollector {
+  return {
+    onAgentStarted: () => NOOP,
+    getTotalAgentsSpawned: () => 0,
+    record: NOOP,
+    onAgentStart: NOOP,
+    onAgentStop: NOOP,
+    hasCountedPR: () => true,
+    getSummary: () => ({
+      totalAgentsSpawned: 0,
+      totalPRsCreated: 0,
+      totalAgentTimeMs: 0,
+      firstEventAt: null
+    }),
+    flush: NOOP,
+    flushAsync: () => Promise.resolve()
+  } as unknown as StatsCollector
+}
+
+function createDisabledUsageWorktreeHistory(store: Store): UsageWorktreeHistory {
+  return {
+    getRepos: () => store.getRepos(),
+    getFolderWorkspaces: () => store.getFolderWorkspaces?.() ?? [],
+    getProjectGroups: () => store.getProjectGroups?.() ?? [],
+    getAllWorktreeMeta: () => store.getAllWorktreeMeta(),
+    getRememberedWorktreeDisplayNames: () => new Map<string, string>(),
+    whenLoaded: () => Promise.resolve(),
+    flush: () => Promise.resolve(),
+    dispose: NOOP
+  } as unknown as UsageWorktreeHistory
+}
+
 function startCoreObservers(core: DesktopCore, store: Store, deps: DesktopCoreComposition): void {
   const { native, paths } = deps
   core.uninstallRepoMaintenanceIdleGate = installRepoMaintenanceIdleGate({
@@ -83,17 +117,25 @@ function startCoreObservers(core: DesktopCore, store: Store, deps: DesktopCoreCo
   // Hydrate repo count before IPC/window tracking; cohort classification reads it synchronously.
   initCohortClassifier(store)
   initOnboardingCohortClassifier(store)
-  core.stats = new StatsCollector()
-  feedAgentSessionStats(core.stats, agentHookServer)
-  feedPRRefreshStats(core.stats, () => store.getRepos())
-  const usageWorktrees = new UsageWorktreeHistory(
-    store,
-    join(getCanonicalUserDataPath(), 'orca-usage-worktree-history.json')
-  )
-  core.usageWorktreeHistory = usageWorktrees
-  const usage = native.startUsageBackend(usageWorktrees)
-  core.claudeUsage = usage.claudeUsage
-  core.codexUsage = usage.codexUsage
+  if (PERSONAL_PHASE1_SURFACES.statsPage) {
+    core.stats = new StatsCollector()
+    feedAgentSessionStats(core.stats, agentHookServer)
+    feedPRRefreshStats(core.stats, () => store.getRepos())
+    const usageWorktrees = new UsageWorktreeHistory(
+      store,
+      join(getCanonicalUserDataPath(), 'orca-usage-worktree-history.json')
+    )
+    core.usageWorktreeHistory = usageWorktrees
+    const usage = native.startUsageBackend(usageWorktrees)
+    core.claudeUsage = usage.claudeUsage
+    core.codexUsage = usage.codexUsage
+  } else {
+    core.stats = createDisabledStatsCollector()
+    core.usageWorktreeHistory = null
+    const usage = native.startUsageBackend(createDisabledUsageWorktreeHistory(store))
+    core.claudeUsage = usage.claudeUsage
+    core.codexUsage = usage.codexUsage
+  }
 }
 
 /** Composes the desktop application core into `core`, in startup order, over the opened profile Store. */

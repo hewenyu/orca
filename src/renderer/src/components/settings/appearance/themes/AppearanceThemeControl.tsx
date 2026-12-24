@@ -31,6 +31,7 @@ import {
   disambiguatedContentPluginNames,
   disambiguatedPluginContentLabels
 } from '../../../plugins/presentation/plugin-name-disambiguation'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 type BuiltInTheme = GlobalSettings['theme']
 
@@ -61,7 +62,7 @@ function noThemesLabel(t: Translate = translate): string {
 
 /** Desktop only: the web client has no plugin catalog to open. */
 function browseThemesActions(t?: Translate): SettingsSearchableSelectAction[] {
-  return isWebClientLocation()
+  return !PERSONAL_PHASE1_SURFACES.plugins || isWebClientLocation()
     ? []
     : [
         {
@@ -127,7 +128,7 @@ export function AppearanceThemeControl({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {/* Why desktop only: the web client has no plugin catalog to open. */}
-      {isWebClientLocation() ? null : (
+      {!PERSONAL_PHASE1_SURFACES.plugins || isWebClientLocation() ? null : (
         <Button variant="outline" size="sm" onClick={() => requestPluginBrowse('themes')}>
           <Store />
           {browseThemesLabel(t)}
@@ -173,9 +174,14 @@ export function AppearanceThemeSlotSelect({
   updateSettings: (updates: Partial<GlobalSettings>) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const pluginsEnabled = PERSONAL_PHASE1_SURFACES.plugins
   const allThemes = usePluginThemes()
-  const themes = allThemes.filter((theme) => theme.base === base)
-  const catalog = useCatalogAppThemes(base, allThemes, settings.pluginSystemEnabled === true)
+  const themes = pluginsEnabled ? allThemes.filter((theme) => theme.base === base) : []
+  const catalog = useCatalogAppThemes(
+    base,
+    allThemes,
+    pluginsEnabled && settings.pluginSystemEnabled === true
+  )
   const pluginTerminalThemes = usePluginTerminalThemes()
   const selectedId = base === 'dark' ? settings.pluginAppThemeDark : settings.pluginAppThemeLight
   const active = themes.find((theme) => theme.id === selectedId)
@@ -193,12 +199,12 @@ export function AppearanceThemeSlotSelect({
         searchPlaceholder={searchThemesLabel(t)}
         emptyText={noThemesLabel(t)}
         onOpenChange={(open) => {
-          if (open) {
+          if (open && pluginsEnabled) {
             catalog.open()
           }
         }}
         onValueChange={(next) => {
-          if (catalog.pick(next)) {
+          if (pluginsEnabled && catalog.pick(next)) {
             return
           }
           updateSettings(
@@ -230,18 +236,25 @@ export function AppearanceThemeSlotSelect({
               }
             ]
           },
-          ...pluginThemeGroups(themes, labels, t),
-          {
-            key: 'catalog',
-            heading: t('auto.components.settings.AppearanceThemeControl.moreThemes', 'More themes'),
-            options: catalog.themes.map((theme) => ({
-              value: theme.value,
-              label: labels.get(theme.value) ?? theme.label,
-              keywords: [theme.pluginName],
-              disabled: catalog.installing !== null,
-              icon: <ThemeColorSwatch background={theme.background} accent={theme.accent} />
-            }))
-          }
+          ...(pluginsEnabled ? pluginThemeGroups(themes, labels, t) : []),
+          ...(pluginsEnabled
+            ? [
+                {
+                  key: 'catalog',
+                  heading: t(
+                    'auto.components.settings.AppearanceThemeControl.moreThemes',
+                    'More themes'
+                  ),
+                  options: catalog.themes.map((theme) => ({
+                    value: theme.value,
+                    label: labels.get(theme.value) ?? theme.label,
+                    keywords: [theme.pluginName],
+                    disabled: catalog.installing !== null,
+                    icon: <ThemeColorSwatch background={theme.background} accent={theme.accent} />
+                  }))
+                }
+              ]
+            : [])
         ]}
         status={
           catalog.loading ? (
@@ -304,7 +317,9 @@ export function CodeEditorThemeSelect({
   updateSettings: (updates: Partial<GlobalSettings>) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const themes = usePluginThemes()
+  const pluginsEnabled = PERSONAL_PHASE1_SURFACES.plugins
+  const allThemes = usePluginThemes()
+  const themes = pluginsEnabled ? allThemes : []
   const selected = findCodeEditorTheme(
     base === 'dark' ? settings.editorThemeDark : settings.editorThemeLight,
     themes
@@ -349,7 +364,7 @@ export function CodeEditorThemeSelect({
             }
           ]
         },
-        ...pluginThemeGroups(themes, undefined, t)
+        ...(pluginsEnabled ? pluginThemeGroups(themes, undefined, t) : [])
       ]}
     />
   )

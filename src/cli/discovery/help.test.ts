@@ -25,8 +25,24 @@ describe('formatGroupHelp', () => {
         expect(isCommandGroup(COMMAND_SPECS, group), group.join(' ')).toBe(true)
       }
     }
-    expect(formatGroupHelp(COMMAND_SPECS, ['bot', 'look-around'])).toContain('  set ')
-    expect(formatGroupHelp(COMMAND_SPECS, ['bot'])).not.toContain('  look-around set ')
+    expect(formatGroupHelp(COMMAND_SPECS, ['orchestration'])).not.toContain('  worker-retain ')
+    const hiddenOnlySpecs = [
+      {
+        path: ['sample', 'nested', 'set'],
+        hidden: true,
+        summary: 'Hidden nested action',
+        usage: 'orca sample nested set',
+        allowedFlags: []
+      },
+      {
+        path: ['sample', 'list'],
+        summary: 'Visible action',
+        usage: 'orca sample list',
+        allowedFlags: []
+      }
+    ]
+    expect(formatGroupHelp(hiddenOnlySpecs, ['sample', 'nested'])).toContain('  set ')
+    expect(formatGroupHelp(hiddenOnlySpecs, ['sample'])).not.toContain('  nested set ')
   })
 })
 
@@ -76,10 +92,26 @@ describe('formatCommandHelp', () => {
   it('hides Phase 1 stripped flags from help and agent-context while validation still accepts them', () => {
     const sendSpec = findCommandSpec(COMMAND_SPECS, ['orchestration', 'send'])!
     expect(effectiveAllowedFlags(sendSpec)).toEqual(
-      expect.arrayContaining(['environment', 'pairing-code', 'on', 'on-client'])
+      expect.arrayContaining([
+        'environment',
+        'pairing-code',
+        'on',
+        'on-client',
+        'chat',
+        'item',
+        'file'
+      ])
     )
     expect(visibleAllowedFlags(sendSpec)).not.toEqual(
-      expect.arrayContaining(['environment', 'pairing-code', 'on', 'on-client'])
+      expect.arrayContaining([
+        'environment',
+        'pairing-code',
+        'on',
+        'on-client',
+        'chat',
+        'item',
+        'file'
+      ])
     )
 
     const paths = COMMAND_SPECS.map((spec) => spec.path)
@@ -95,6 +127,9 @@ describe('formatCommandHelp', () => {
     expect(sendHelp).not.toContain('--on-client')
     expect(sendHelp).not.toContain('--environment')
     expect(sendHelp).not.toContain('--pairing-code')
+    expect(sendHelp).not.toContain('--chat')
+    expect(sendHelp).not.toContain('--item')
+    expect(sendHelp).not.toContain('--file ')
 
     const repoSetSpec = findCommandSpec(COMMAND_SPECS, ['repo', 'set'])!
     expect(effectiveAllowedFlags(repoSetSpec)).toContain('browser-profile')
@@ -103,19 +138,27 @@ describe('formatCommandHelp', () => {
     const worktreeCreateSpec = findCommandSpec(COMMAND_SPECS, ['worktree', 'create'])!
     expect(visibleAllowedFlags(worktreeCreateSpec)).not.toContain('host')
     expect(visibleAllowedFlags(worktreeCreateSpec)).not.toContain('parent-environment')
+    expect(visibleAllowedFlags(worktreeCreateSpec)).not.toContain('linear-issue')
+    expect(visibleAllowedFlags(worktreeCreateSpec)).not.toContain('reference-site')
 
-    const automationsCreateSpec = findCommandSpec(COMMAND_SPECS, ['automations', 'create'])!
-    expect(visibleAllowedFlags(automationsCreateSpec)).toContain('on')
+    const worktreeSetSpec = findCommandSpec(COMMAND_SPECS, ['worktree', 'set'])!
+    expect(visibleAllowedFlags(worktreeSetSpec)).not.toContain('linear-issue')
 
-    const gmailSearchSpec = findCommandSpec(COMMAND_SPECS, ['gmail', 'search'])!
-    expect(visibleAllowedFlags(gmailSearchSpec)).toContain('page')
-    expect(formatCommandHelp(gmailSearchSpec)).not.toContain('orca tab list')
+    const referenceAddSpec = findCommandSpec(COMMAND_SPECS, ['reference', 'add'])!
+    expect(visibleAllowedFlags(referenceAddSpec)).not.toContain('reference-site')
 
-    const googleSetupStartSpec = findCommandSpec(COMMAND_SPECS, ['bot', 'google-setup', 'start'])!
-    expect(visibleAllowedFlags(googleSetupStartSpec)).not.toContain('page')
-    const googleSetupHelp = formatCommandHelp(googleSetupStartSpec)
-    expect(googleSetupHelp).toContain('Setup path (guide-browser)')
-    expect(googleSetupHelp).not.toContain('edit, diff, or both')
+    const openSpec = findCommandSpec(COMMAND_SPECS, ['open'])!
+    expect(visibleAllowedFlags(openSpec)).not.toContain('bot')
+
+    const pairSpec = findCommandSpec(COMMAND_SPECS, ['pair'])!
+    expect(visibleAllowedFlags(pairSpec)).not.toContain('relay')
+    expect(visibleAllowedFlags(pairSpec)).not.toContain('grant-desktop-control')
+
+    const pairMobileSpec = findCommandSpec(COMMAND_SPECS, ['pair', 'mobile'])!
+    expect(visibleAllowedFlags(pairMobileSpec)).not.toContain('target-host')
+
+    const workerStartSpec = findCommandSpec(COMMAND_SPECS, ['orchestration', 'worker-start'])!
+    expect(visibleAllowedFlags(workerStartSpec)).not.toContain('item')
 
     const projectSetupSpec = findCommandSpec(COMMAND_SPECS, ['project', 'setup-existing-folder'])!
     expect(visibleAllowedFlags(projectSetupSpec)).toContain('host')
@@ -128,6 +171,8 @@ describe('formatCommandHelp', () => {
       expect(entry.flags).not.toContain('include-remote')
       expect(entry.flags).not.toContain('parent-environment')
       expect(entry.flags).not.toContain('browser-profile')
+      expect(entry.flags).not.toContain('linear-issue')
+      expect(entry.flags).not.toContain('reference-site')
     }
   })
 
@@ -145,6 +190,8 @@ describe('formatCommandHelp', () => {
     expect(rootHelp).not.toContain('--environment')
     expect(rootHelp).not.toContain('--browser-profile')
     expect(rootHelp).not.toContain('--parent-environment')
+    expect(rootHelp).not.toContain('orca serve')
+    expect(rootHelp).not.toContain('--linear-issue')
     expect(rootHelp).toContain('orchestration worker-start')
     expect(rootHelp).toContain('orchestration brief')
   })

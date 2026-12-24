@@ -1,5 +1,6 @@
 import { openHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import type { OpenHttpLinkOptions } from '@/lib/browser/navigation/http-link-destinations'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 type ChecksPanelHostedReviewClickEvent = Pick<MouseEvent, 'metaKey' | 'ctrlKey' | 'shiftKey'>
 
@@ -37,7 +38,7 @@ export function resolveChecksPanelHostedReviewModifierDestination(
     | undefined,
   hasWorktree: boolean
 ): ChecksPanelHostedReviewModifierDestination {
-  if (!hasWorktree) {
+  if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser || !hasWorktree) {
     return null
   }
   if (settings?.openLinksInApp === true) {

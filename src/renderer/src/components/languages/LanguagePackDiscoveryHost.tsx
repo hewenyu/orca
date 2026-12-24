@@ -4,6 +4,7 @@ import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { useLanguageReadiness } from '@/i18n/language-readiness'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { selectOnboardingSettled } from '@/store/onboarding/onboarding-settled-gate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 const LazyLanguagePackDiscoveryController = lazyWithRetry(
   () =>
@@ -13,13 +14,24 @@ const LazyLanguagePackDiscoveryController = lazyWithRetry(
   { reloadKey: 'language-pack-discovery-controller' }
 )
 
-export function LanguagePackDiscoveryHost({
-  onboardingKnown,
-  onboardingVisible
-}: {
+type LanguagePackDiscoveryHostProps = {
   onboardingKnown: boolean
   onboardingVisible: boolean
-}): React.JSX.Element | null {
+}
+
+export function LanguagePackDiscoveryHost(
+  props: LanguagePackDiscoveryHostProps
+): React.JSX.Element | null {
+  if (!PERSONAL_PHASE1_SURFACES.plugins) {
+    return null
+  }
+  return <ActiveLanguagePackDiscoveryHost {...props} />
+}
+
+function ActiveLanguagePackDiscoveryHost({
+  onboardingKnown,
+  onboardingVisible
+}: LanguagePackDiscoveryHostProps): React.JSX.Element | null {
   const settingsEligible = useAppStoreKey(
     'settings',
     (settings) =>

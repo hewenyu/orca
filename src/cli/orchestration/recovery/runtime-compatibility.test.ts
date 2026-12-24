@@ -139,9 +139,30 @@ describe('resolveInvokedCliCommand', () => {
     expect(resolveInvokedCliCommand('darwin')).toBe(PERSONAL_BRAND.devCliCommandName)
     expect(resolveInvokedCliCommand('win32')).toBe(PERSONAL_BRAND.devCliCommandName)
   })
+
+  it('ignores an inherited upstream Orca.app ORCA_CLI_COMMAND when running Sunshine', () => {
+    const originalArgv = process.argv
+    try {
+      vi.stubEnv('ORCA_CLI_COMMAND', '/Applications/Orca.app/Contents/Resources/bin/orca')
+      process.argv = ['node', '/Applications/Sunshine.app/Contents/Resources/bin/sunshine']
+      expect(resolveInvokedCliCommand('darwin')).toBe('sunshine')
+
+      process.argv = ['node', '/usr/local/bin/sunshine-dev']
+      expect(resolveInvokedCliCommand('darwin')).toBe('sunshine-dev')
+    } finally {
+      process.argv = originalArgv
+    }
+  })
 })
 
 describe('withInvokedCliCommandInNextStep', () => {
+  it('rewrites orca after Did you mean: and comma separators', () => {
+    vi.stubEnv('ORCA_CLI_COMMAND', '/usr/local/bin/sunshine')
+    expect(
+      withInvokedCliCommandInNextStep('Did you mean: orca worktree list, orca worktree show')
+    ).toBe('Did you mean: sunshine worktree list, sunshine worktree show')
+  })
+
   it.runIf(process.platform === 'linux')(
     'rewrites executable commands without corrupting quoted selectors',
     () => {

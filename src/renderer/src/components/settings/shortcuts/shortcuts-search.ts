@@ -60,6 +60,8 @@ export function getShortcutsPaneSearchEntries(options?: {
   const embeddedBrowserEnabled = PERSONAL_PHASE1_SURFACES.embeddedBrowser
   const externalTaskIntegrationsEnabled = PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
   const voiceDictationEnabled = PERSONAL_PHASE1_SURFACES.voiceDictation
+  const pluginsEnabled = PERSONAL_PHASE1_SURFACES.plugins
+  const botsEnabled = PERSONAL_PHASE1_SURFACES.bots
   const includeManagedBrowser = embeddedBrowserEnabled && options?.includeManagedBrowser !== false
   const includeMobileEmulator = embeddedBrowserEnabled && options?.includeMobileEmulator !== false
   const includeFloatingWorkspace = options?.includeFloatingWorkspace === true
@@ -71,6 +73,8 @@ export function getShortcutsPaneSearchEntries(options?: {
           (embeddedBrowserEnabled || !actionId.startsWith('browser.')) &&
           (externalTaskIntegrationsEnabled || actionId !== 'view.tasks') &&
           (voiceDictationEnabled || actionId !== 'voice.dictation') &&
+          (pluginsEnabled || actionId !== 'view.plugins') &&
+          (botsEnabled || !actionId.startsWith('botItem.')) &&
           (includeManagedBrowser ||
             (actionId !== 'tab.newBrowser' && actionId !== 'tab.newBrowserSplitRight')) &&
           (includeMobileEmulator || actionId !== 'tab.newSimulator') &&

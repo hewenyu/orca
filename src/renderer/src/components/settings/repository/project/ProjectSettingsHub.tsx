@@ -141,10 +141,14 @@ export function ProjectSettingsHub({
         <SettingsNavigationRow
           icon={<Settings2 className="size-4" />}
           title={t('settings.project.hub.general', 'General')}
-          description={t(
-            'settings.project.hub.generalDesc',
-            'Display name, icon, Jira project, and sidebar visibility'
-          )}
+          description={
+            PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+              ? t(
+                  'settings.project.hub.generalDesc',
+                  'Display name, icon, Jira project, and sidebar visibility'
+                )
+              : 'Display name, icon, and sidebar visibility'
+          }
           onClick={() => onOpenSubpage('general')}
         />
         <SettingsNavigationRow
@@ -228,11 +232,19 @@ export function ProjectSettingsHub({
       ) : null}
 
       <SettingsGroup
-        title={t('settings.project.hub.workspaceHostsGroup', 'Workspace & hosts')}
-        description={t(
-          'settings.project.hub.workspaceHostsGroupDesc',
-          'Host-specific checkouts, worktree defaults, and local preferences.'
-        )}
+        title={
+          PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+            ? t('settings.project.hub.workspaceHostsGroup', 'Workspace & hosts')
+            : 'Workspace'
+        }
+        description={
+          PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+            ? t(
+                'settings.project.hub.workspaceHostsGroupDesc',
+                'Host-specific checkouts, worktree defaults, and local preferences.'
+              )
+            : 'Worktree defaults and local preferences.'
+        }
       >
         <SettingsNavigationRow
           icon={<GitFork className="size-4" />}

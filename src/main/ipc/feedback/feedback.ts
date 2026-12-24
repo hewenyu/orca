@@ -17,6 +17,10 @@ import {
   type FeedbackSubmissionType,
   type FeedbackSubmitBody
 } from './feedback-request'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  telemetryAndCloudDiagnosticsDisabledMessage
+} from '../../../shared/personal/phase1-surface-policy'
 
 const FEEDBACK_ATTACHMENT_REQUEST_TIMEOUT_MS = 60_000
 // Content-shaped rejections may still accept small JSON after dropping attachments (corporate filters/body caps).
@@ -174,6 +178,13 @@ async function submitFeedbackWithDiagnosticBundle(
 export async function submitFeedback(
   args: InternalFeedbackSubmitArgs
 ): Promise<FeedbackSubmitResult> {
+  if (!PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics) {
+    return {
+      ok: false,
+      status: null,
+      error: telemetryAndCloudDiagnosticsDisabledMessage()
+    }
+  }
   // Ignore discarded crash-lane images instead of rejecting over unused attachments.
   if (args.submissionType !== 'crash' && args.images !== undefined) {
     const imageError = validateFeedbackImages(args.images)
@@ -216,6 +227,13 @@ export function registerFeedbackHandlers(ipc: IpcHandleRegistrar = ipcMain): voi
     ipcMain.removeHandler('feedback:submit')
   }
   ipc.handle('feedback:submit', (_event, args: FeedbackSubmitArgs) => {
+    if (!PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics) {
+      return {
+        ok: false,
+        status: null,
+        error: telemetryAndCloudDiagnosticsDisabledMessage()
+      }
+    }
     // Validate before typed-array normalization can expand hostile renderer input.
     if (args.images !== undefined) {
       const imageError = validateFeedbackImages(args.images)

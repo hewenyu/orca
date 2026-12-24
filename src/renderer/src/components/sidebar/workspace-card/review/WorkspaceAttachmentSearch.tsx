@@ -33,6 +33,7 @@ import {
 
 import type { WorkspaceAttachmentComposerProps } from './WorkspaceAttachmentComposer'
 import { WorkspaceAttachmentSourceStatus } from './WorkspaceAttachmentSourceStatus'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 export function WorkspaceAttachmentSearch({
   query,
@@ -55,8 +56,12 @@ export function WorkspaceAttachmentSearch({
     () => ({
       github: getWorkspaceAttachmentSourceContext('github', props.repo, props.workspace),
       gitlab: getWorkspaceAttachmentSourceContext('gitlab', props.repo, props.workspace),
-      linear: getWorkspaceAttachmentSourceContext('linear', props.repo, props.workspace),
-      jira: getWorkspaceAttachmentSourceContext('jira', props.repo, props.workspace)
+      linear: PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+        ? getWorkspaceAttachmentSourceContext('linear', props.repo, props.workspace)
+        : null,
+      jira: PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+        ? getWorkspaceAttachmentSourceContext('jira', props.repo, props.workspace)
+        : null
     }),
     [props.repo, props.workspace]
   )
@@ -71,9 +76,9 @@ export function WorkspaceAttachmentSearch({
   }
   const changeMode = useCallback(
     (mode: SmartNameMode): void => {
-      if (mode === 'linear') {
+      if (mode === 'linear' && PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
         onKindChange('linear-issue')
-      } else if (mode === 'jira') {
+      } else if (mode === 'jira' && PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
         onKindChange('jira-issue')
       } else if (mode === 'gitlab') {
         onKindChange(kind === 'gitlab-issue' ? 'gitlab-issue' : 'gitlab-mr')
@@ -131,6 +136,7 @@ export function WorkspaceAttachmentSearch({
   const directValue = direct ? `attachment-direct:${getWorkspaceAttachmentKey(direct)}` : ''
   const ambiguousNumber = /^#?\d+$/.test(query.trim())
   const taskUrlProvider =
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations &&
     /^https?:\/\//i.test(query.trim()) &&
     (parsedDirect?.provider === 'linear' || parsedDirect?.provider === 'jira')
       ? parsedDirect.provider
@@ -307,7 +313,10 @@ export function WorkspaceAttachmentSearch({
             error={props.error ?? scopeError}
             onRetry={onRetry}
           />
-          {/^[#!]?\d+$|^[a-z][a-z0-9]*-\d+$/i.test(query.trim()) ? (
+          {(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+            ? /^[#!]?\d+$|^[a-z][a-z0-9]*-\d+$/i
+            : /^[#!]?\d+$/
+          ).test(query.trim()) ? (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="ghost" size="xs">

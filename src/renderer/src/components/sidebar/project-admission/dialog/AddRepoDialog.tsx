@@ -25,6 +25,7 @@ import { useAddRepoWindowsDriveRefusal } from '../host-selection/use-add-repo-wi
 import { useAddRepoWslHostOffer } from '../host-selection/use-add-repo-wsl-host-offer'
 import { useManageHostsSettingsAction } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 export default React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps) {
   const isOpen = useAppStoreKey('activeModal', (activeModal) =>
@@ -288,7 +289,7 @@ export default React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps)
   const openManageHosts = useManageHostsSettingsAction(hasUnsavedManageHostsDraft, resetState)
   // Refused before the discard question, so an add in flight never asks and then stays.
   const handleManageHosts = (): void => {
-    if (!isBusy) {
+    if (!isBusy && PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
       openManageHosts()
     }
   }
@@ -339,10 +340,12 @@ export default React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps)
         createError={createRepo.createError}
         isCreating={createRepo.isCreating}
         hostSelector={
-          <AddRepoHostSelectorSlot
-            hostSelection={hostSelection}
-            onManageHosts={handleManageHosts}
-          />
+          PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? (
+            <AddRepoHostSelectorSlot
+              hostSelection={hostSelection}
+              onManageHosts={handleManageHosts}
+            />
+          ) : null
         }
         windowsDriveNotice={startStepNotice}
         actionsDisabled={!hostSelection.selectedHostId}

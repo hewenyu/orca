@@ -28,6 +28,7 @@ import { ensureBundledMobileWebBundleCheckedAsync } from '../runtime/rpc/methods
 import { warmGitBashAvailabilityWithin } from '../pty/shell-startup/git-bash'
 import { MACHINE_NAME_PUBLISH_WAIT_MS } from '../runtime/hosts/platform-probe/runtime-machine-name'
 import { WindowAgentSenderDeltaEncoder } from '../../shared/orchestration/mailbox/agent-sender-publication-delta'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
   void ensureBundledMobileWebBundleCheckedAsync().catch(() => {})
@@ -253,7 +254,9 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
 
   replaceHandler('runtime:getBrowserRemoteViewerPages', () => [])
 
-  replaceHandler('runtime:getClientHostedBrowserRows', () => runtime.listClientHostedBrowserRows())
+  replaceHandler('runtime:getClientHostedBrowserRows', () =>
+    PERSONAL_PHASE1_SURFACES.embeddedBrowser ? runtime.listClientHostedBrowserRows() : []
+  )
 
   // Restore desktop dimensions through the mobile display-mode path so subscribers receive resize events.
   replaceHandler('runtime:restoreTerminalFit', (_event, args: { ptyId: string }) =>

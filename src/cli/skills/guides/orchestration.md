@@ -114,10 +114,9 @@ an `agent_readiness` timeout.
   says to — pass `--worktree <selector>` and omit `--repo`; continue a worker
   you started on that work (live, finished, or closed) with `send` rather than
   starting a second one, and never touch unrelated active workspaces. Use a new
-  Git worktree only when the user asks or sharing would conflict (or by default
-  for fresh, unrelated Git code work from a bot):
-  `--worktree new-child --name <short-name>` nests it under yours (bots and
-  multi-repo folder workspaces add `--repo <git-repo>`). For one with no parent,
+  Git worktree only when the user asks or sharing would conflict:
+  `--worktree new-child --name <short-name>` nests it under yours (multi-repo
+  folder workspaces add `--repo <git-repo>`). For one with no parent,
   use `--worktree new-top-level --repo id:<repoId> --name <short-name>`
   (`ORCA repo list --json` gives the id). Load `references/placement-and-remote.md`
   for local workspace placement details. If nothing needs to come back to you
@@ -144,31 +143,17 @@ an `agent_readiness` timeout.
   `dispatch`/`handoff`), not `--type question` (which refuses finished workers);
   the `--subject` becomes the follow-up task title, and the receipt reports
   `follow_up`, `reopened`, or `started_fresh`. Find a finished worker's
-  `dispatch:<dispatch_id>` from `ORCA orchestration worker-list`, its Item link,
-  or a bot's `ORCA bot work list`; if its Item is closed or no longer listed,
-  check `ORCA bot item list --all` then `ORCA bot item show <n>` (do not scan
-  unrelated Items). Only the Layer 1 Leader chat coordinating that Run can send
-  follow-ups to its finished worker; if `send` refuses with `consumer_fenced`
-  (started from another chat) or `dispatch_inactive`, start a new worker in its
-  workspace with `worker-start --worktree <selector>`. In the same chat, `send`
-  without `--item` continues a finished worker even when it belonged to an
-  earlier Item; pass `--item <n>` only for a finished worker that has no Item or
-  already belongs to open Item `<n>` (do not rebind a worker to a different Item
-  — omit `--item`, or reopen its completed Item with
-  `ORCA bot item set <n> --status in-progress`, asking first if your owner
-  canceled it). Only a worker you started counts; unrelated work, an
-  independent/blind review, an explicit fresh start, and parallel work each get
-  a new worker (the same folder alone is not a continuation).
+  `dispatch:<dispatch_id>` from `ORCA orchestration worker-list`. Only the Layer
+  1 Leader chat coordinating that Run can send follow-ups to its finished worker;
+  if `send` refuses with `consumer_fenced` (started from another chat) or
+  `dispatch_inactive`, start a new worker in its workspace with
+  `worker-start --worktree <selector>`. Only a worker you started counts;
+  unrelated work, an independent/blind review, an explicit fresh start, and
+  parallel work each get a new worker (the same folder alone is not a
+  continuation).
   Add `--interrupt` to stop a running worker's current turn and make the message
   the next input. Check the receipt; if the worker couldn't be interrupted, it
   gets normal mail.
-- Bots: status never wakes. A bot's `--type status` to another bot or to its own
-  other chat goes on an item, and the other bot reads it there. To answer a bot
-  waiting on you, use `ORCA orchestration reply --id <message_id>`; to make one
-  act, send `--type question` or `--type handoff`. While that bot waits on your
-  answer to its question or handoff (24 hours, or until its item closes), a
-  status to it is refused: reply to it instead. A reply can follow an earlier
-  acceptance, and each reply wakes the asker.
 
 Never:
 

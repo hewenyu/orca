@@ -5,6 +5,7 @@ import { getSystemCodexHomePath } from '../../codex/configuration/homes/codex-ho
 import { getCodexConfigSyncStatus } from '../../codex/configuration/settings/config-sync-stall'
 import type { CodexConfigSyncStatus } from '../../../shared/agent-accounts/codex/codex-config-sync-types'
 import type { CodexMirroredHomeStatus } from '../../codex-accounts/runtime-home/runtime-home-service-types'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 /** The read-only slice of the runtime home service this channel needs. */
 type CodexMirroredHomeResolver = {
@@ -20,6 +21,13 @@ export function registerCodexConfigSyncHandlers(
   }
   ipc.handle('codexConfigSync:status', async (): Promise<CodexConfigSyncStatus> => {
     const systemHomePath = getSystemCodexHomePath()
+    if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+      return {
+        state: 'synced',
+        reason: null,
+        systemConfigPath: join(systemHomePath, 'config.toml')
+      }
+    }
     const mirrored = await runtimeHome.getMirroredHostHomePathForStatus()
     if (mirrored.kind === 'unavailable') {
       // Return a stall: Settings catches thrown status errors and otherwise displays nothing.

@@ -68,6 +68,40 @@ export function visibleAllowedFlags(spec: CommandSpec): string[] {
       if (SERVE_PAIRING_FLAG_COMMANDS.has(command) && SERVE_PAIRING_FLAGS.has(flag)) {
         return false
       }
+      if (command === 'pair' && (flag === 'relay' || flag === 'grant-desktop-control')) {
+        return false
+      }
+      if (command === 'pair mobile' && flag === 'target-host') {
+        return false
+      }
+    }
+    if (!PERSONAL_PHASE1_SURFACES.bots) {
+      if (command === 'open' && flag === 'bot') {
+        return false
+      }
+      if (
+        command === 'orchestration send' &&
+        (flag === 'chat' || flag === 'item' || flag === 'file')
+      ) {
+        return false
+      }
+      if (command === 'orchestration worker-start' && flag === 'item') {
+        return false
+      }
+    }
+    if (!PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+      if (
+        (command === 'worktree create' || command === 'worktree set') &&
+        flag === 'linear-issue'
+      ) {
+        return false
+      }
+      if (
+        (command === 'worktree create' || command === 'reference add') &&
+        flag === 'reference-site'
+      ) {
+        return false
+      }
     }
     if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
       if (flag === 'browser-profile') {

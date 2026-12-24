@@ -25,10 +25,20 @@ import type { LinearIssueData } from '@/store/slices/linear/linear-issue-read'
 import type { LinearIssueView } from '@/store/slices/linear/linear-issue-read-lifecycle'
 import type { LinearIssue } from '../../../../../shared/linear/issue-types'
 import { localPreflightContextKey } from '../../../runtime/hosts/preflight/local-preflight-context-key'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import type {
   NormalizedWorkItemSourceSearchProps,
   RepoBackedSearchTarget
 } from '../name-field/smart-workspace-name-field-model'
+
+const EMPTY_LINEAR_STATUS = { connected: false, viewer: null }
+
+function repoSourceContext(
+  provider: 'github' | 'gitlab' | 'linear',
+  repo: NormalizedWorkItemSourceSearchProps['repos'][number] | null
+) {
+  return repo ? buildTaskSourceContextFromRepo({ provider, projectId: repo.id, repo }) : null
+}
 
 export function useWorkItemSourceFoundation(props: NormalizedWorkItemSourceSearchProps) {
   const {
@@ -88,29 +98,18 @@ export function useWorkItemSourceFoundation(props: NormalizedWorkItemSourceSearc
         : (repos.find((repo) => repo.id === repoId) ?? null),
     [props.selectedRepo, repoId, repos]
   )
-  const githubSourceContext = useMemo(() => {
-    if (githubSourceContextOverride?.provider === 'github') {
-      return githubSourceContextOverride
-    }
-    return selectedRepo
-      ? buildTaskSourceContextFromRepo({
-          provider: 'github',
-          projectId: selectedRepo.id,
-          repo: selectedRepo
-        })
-      : null
-  }, [githubSourceContextOverride, selectedRepo])
+  const githubSourceContext = useMemo(
+    () =>
+      githubSourceContextOverride?.provider === 'github'
+        ? githubSourceContextOverride
+        : repoSourceContext('github', selectedRepo),
+    [githubSourceContextOverride, selectedRepo]
+  )
   const gitlabSourceContext = useMemo(
     () =>
       props.gitlabSourceContext?.provider === 'gitlab'
         ? props.gitlabSourceContext
-        : selectedRepo
-          ? buildTaskSourceContextFromRepo({
-              provider: 'gitlab',
-              projectId: selectedRepo.id,
-              repo: selectedRepo
-            })
-          : null,
+        : repoSourceContext('gitlab', selectedRepo),
     [props.gitlabSourceContext, selectedRepo]
   )
   const repoBackedSearchTargets = useMemo<RepoBackedSearchTarget[]>(
@@ -125,38 +124,28 @@ export function useWorkItemSourceFoundation(props: NormalizedWorkItemSourceSearc
         githubSourceContext:
           repo.id === selectedRepo?.id && githubSourceContext?.provider === 'github'
             ? githubSourceContext
-            : buildTaskSourceContextFromRepo({
-                provider: 'github',
-                projectId: repo.id,
-                repo
-              }),
+            : repoSourceContext('github', repo),
         gitlabSourceContext:
           repo.id === selectedRepo?.id && gitlabSourceContext?.provider === 'gitlab'
             ? gitlabSourceContext
-            : buildTaskSourceContextFromRepo({
-                provider: 'gitlab',
-                projectId: repo.id,
-                repo
-              })
+            : repoSourceContext('gitlab', repo)
       })),
     [githubSourceContext, gitlabSourceContext, repoBackedSearchRepos, selectedRepo]
   )
+  const externalTasks = PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+  const effectiveJiraSourceContext = externalTasks ? jiraSourceContext : null
   const linearSourceContext = useMemo(
     () =>
-      props.linearSourceContext?.provider === 'linear'
-        ? props.linearSourceContext
-        : selectedRepo
-          ? buildTaskSourceContextFromRepo({
-              provider: 'linear',
-              projectId: selectedRepo.id,
-              repo: selectedRepo
-            })
-          : null,
-    [props.linearSourceContext, selectedRepo]
+      !externalTasks
+        ? null
+        : props.linearSourceContext?.provider === 'linear'
+          ? props.linearSourceContext
+          : repoSourceContext('linear', selectedRepo),
+    [externalTasks, props.linearSourceContext, selectedRepo]
   )
   const state = useWorkItemSourceState(textOnly, value)
   // Why: Linear's status must come from the host the search runs on, not the focused one (#32924).
-  const hasLinearSearchSource = linearSourceContext !== null
+  const hasLinearSearchSource = externalTasks && linearSourceContext !== null
   const linearConnection = useLinearSourceConnection({
     enabled: hasLinearSearchSource && !disabled && !textOnly,
     sourceContext: linearSourceContext
@@ -165,14 +154,18 @@ export function useWorkItemSourceFoundation(props: NormalizedWorkItemSourceSearc
   const defaultStatusCurrent =
     linearStatusContextKey ===
     recomputeOn([providerRuntimeSessionGeneration], () => getProviderRuntimeContextKey(settings))
-  const linearStatus = hasLinearSearchSource
-    ? (linearConnection.status ?? { connected: false, viewer: null })
-    : defaultStatusCurrent
-      ? defaultLinearStatus
-      : { connected: false, viewer: null }
-  const linearStatusChecked = hasLinearSearchSource
-    ? linearConnection.loaded
-    : defaultStatusCurrent && defaultLinearStatusChecked
+  const linearStatus: typeof defaultLinearStatus = !externalTasks
+    ? EMPTY_LINEAR_STATUS
+    : hasLinearSearchSource
+      ? (linearConnection.status ?? EMPTY_LINEAR_STATUS)
+      : defaultStatusCurrent
+        ? defaultLinearStatus
+        : EMPTY_LINEAR_STATUS
+  const linearStatusChecked = !externalTasks
+    ? true
+    : hasLinearSearchSource
+      ? linearConnection.loaded
+      : defaultStatusCurrent && defaultLinearStatusChecked
   const [linearWorkspaceIdOverride, setLinearWorkspaceId] = useComposerSourceScope<
     string | null | undefined
   >(
@@ -186,28 +179,29 @@ export function useWorkItemSourceFoundation(props: NormalizedWorkItemSourceSearc
   const source = linearSourceContext ?? defaultScopeSource(settings)
   const scopeKey = useAppStore(() => getLinearSourceScope(source).contextKey)
   const jiraConnection = useJiraSourceConnection({
-    enabled: !disabled && !textOnly && jiraSourceContext !== null,
-    sourceContext: jiraSourceContext
+    enabled: externalTasks && !disabled && !textOnly && effectiveJiraSourceContext !== null,
+    sourceContext: effectiveJiraSourceContext
   })
-  const jiraConnectionStatus = jiraConnection.status
+  const jiraConnectionStatus = externalTasks ? jiraConnection.status : null
   const jiraSource = useJiraUrlSource({
     value,
     enabled:
+      externalTasks &&
       !disabled &&
       !textOnly &&
       (state.mode === 'smart' || state.mode === 'jira') &&
       !sourceSelected,
-    sourceContext: jiraSourceContext,
+    sourceContext: effectiveJiraSourceContext,
     connection: jiraConnection
   })
-  const jiraSourceConnected = jiraConnectionStatus?.connected === true
+  const jiraSourceConnected = externalTasks && jiraConnectionStatus?.connected === true
   const jiraProject = useJiraComposerProject(
     selectedRepo,
-    jiraSourceContext,
-    !disabled && !textOnly && state.mode === 'jira'
+    effectiveJiraSourceContext,
+    externalTasks && !disabled && !textOnly && state.mode === 'jira'
   )
   const showJiraSiteContext =
-    state.mode === 'jira' && jiraConnectionStatus?.selectedSiteId === 'all'
+    externalTasks && state.mode === 'jira' && jiraConnectionStatus?.selectedSiteId === 'all'
   const jiraStatusId = React.useId()
   const linearStatusId = React.useId()
   const availability = useSmartWorkspaceFieldAvailability({
@@ -227,10 +221,12 @@ export function useWorkItemSourceFoundation(props: NormalizedWorkItemSourceSearc
     jiraSourceConnected
   })
   const linearUrlIntentOwnsInput =
+    externalTasks &&
     parseBoundedSmartWorkspaceLinearIssueUrlIntent(value) !== null &&
     (state.mode === 'smart' || state.mode === 'linear')
   const query = linearUrlIntentOwnsInput ? value : state.debouncedQuery
   const ordinaryLinearQuery =
+    externalTasks &&
     !disabled &&
     !textOnly &&
     !linearUrlIntentOwnsInput &&

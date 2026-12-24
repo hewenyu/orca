@@ -1,6 +1,7 @@
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { WorktreeJumpPaletteController } from '../use-worktree-jump-palette-controller'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function getWorktreeJumpPaletteResultCount(
   controller: WorktreeJumpPaletteController
@@ -25,10 +26,12 @@ export function getWorktreeJumpPaletteEmptyState(
   if (controller.filterActive) {
     return {
       title: t('worktreeJumpPalette.filter.emptyTitle', 'No results match the active filter'),
-      subtitle: t(
-        'worktreeJumpPalette.filter.emptySubtitle',
-        'Clear the filter above, or widen it to more hosts and projects.'
-      )
+      subtitle: PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+        ? t(
+            'worktreeJumpPalette.filter.emptySubtitle',
+            'Clear the filter above, or widen it to more hosts and projects.'
+          )
+        : 'Clear the filter above, or widen it to more projects.'
     }
   }
   if (

@@ -3,6 +3,7 @@ import type { Translate } from '@/i18n/use-translate'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { searchKeywordTranslator } from '../search/settings-search-keywords'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 /** The entries for whether a project is listed: hiding it from the sidebar, or removing it. */
 export function getRepositoryPresenceSearchEntries(
@@ -26,12 +27,20 @@ export function getRepositoryPresenceSearchEntries(
       )
     ]
   }
+  const sidebarDescription =
+    PERSONAL_PHASE1_SURFACES.automations && PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+      ? t(
+          'sidebar.hiddenProjects.settingsDescription',
+          "Hides this host's copy of the project from the sidebar, project pickers and the workspace switcher. Its terminals, agents and automations keep running. On a paired Sunshine server, this hides it for everyone connected to that server."
+        )
+      : PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+        ? "Hides this host's copy of the project from the sidebar, project pickers and the workspace switcher. Its terminals and agents keep running. On a paired Sunshine server, this hides it for everyone connected to that server."
+        : PERSONAL_PHASE1_SURFACES.automations
+          ? 'Hides this project from the sidebar, project pickers and the workspace switcher. Its terminals, agents and automations keep running.'
+          : 'Hides this project from the sidebar, project pickers and the workspace switcher. Its terminals and agents keep running.'
   const sidebarVisibility: SettingsSearchEntry = {
     title: t('sidebar.hiddenProjects.settingsTitle', 'Hide from sidebar'),
-    description: t(
-      'sidebar.hiddenProjects.settingsDescription',
-      "Hides this host's copy of the project from the sidebar, project pickers and the workspace switcher. Its terminals, agents and automations keep running. On a paired Sunshine server, this hides it for everyone connected to that server."
-    ),
+    description: sidebarDescription,
     keywords: [
       repo.displayName,
       ...translateSearchKeyword('sidebar.hiddenProjects.keywordHide', 'hide'),

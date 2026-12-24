@@ -90,6 +90,7 @@ import {
   handleMainProcessPreflightFailure
 } from './main-process-preflight-failure'
 import { ensureWindowsAppDataPath } from './windows-startup/windows-app-data-path'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 export type MainProcessPreflightOptions = {
   focusExistingWindow: (request: { background?: boolean }) => void
@@ -293,8 +294,10 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
     profileUserDataPath,
     getActiveProfileStateLocation(profileUserDataPath)?.profileId
   )
-  // Capture stats/usage paths before app naming can shift userData.
-  initStatsPath()
+  if (PERSONAL_PHASE1_SURFACES.statsPage) {
+    // Capture stats/usage paths before app naming can shift userData.
+    initStatsPath()
+  }
   captureBackendBootstrap()
   // Register preview privileges before ready freezes the table or webviews lose fetch/secure-origin access.
   registerDocPreviewSchemePrivileges(PRIVILEGED_CUSTOM_SCHEMES)

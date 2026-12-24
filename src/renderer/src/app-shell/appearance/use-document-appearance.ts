@@ -32,6 +32,18 @@ import { usePluginFontRegistration } from '../../store/plugins/appearance/plugin
 import { scheduleRuntimeGraphSync } from '../../runtime/sync-runtime-graph/graph-sync-scheduler'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { useReduceVisualEffects } from '@/hooks/theme/use-reduce-visual-effects'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
+
+const useNoopPluginAppearance = (): void => {}
+const useMaybePluginTerminalPaletteRefresh = PERSONAL_PHASE1_SURFACES.plugins
+  ? usePluginTerminalPaletteRefresh
+  : useNoopPluginAppearance
+const useMaybePluginAppThemeSync = PERSONAL_PHASE1_SURFACES.plugins
+  ? usePluginAppThemeSync
+  : useNoopPluginAppearance
+const useMaybePluginFontRegistration = PERSONAL_PHASE1_SURFACES.plugins
+  ? usePluginFontRegistration
+  : useNoopPluginAppearance
 
 export function useDocumentAppearance(): void {
   const {
@@ -51,14 +63,14 @@ export function useDocumentAppearance(): void {
     ),
     pluginThemes
   )
-  usePluginTerminalPaletteRefresh()
-  usePluginAppThemeSync()
+  useMaybePluginTerminalPaletteRefresh()
+  useMaybePluginAppThemeSync()
   useSplitDividerSetting()
   const appFontFamily = useAppStoreKey('settings', (settings) => settings?.appFontFamily)
   const codeFontSmoothing = useAppStoreKey('settings', (settings) => settings?.codeFontSmoothing)
   const editorFontFamily = useAppStoreKey('settings', (settings) => settings?.editorFontFamily)
   usePluginIconThemeActivation(useAppStoreKey('settings', (settings) => settings?.pluginIconTheme))
-  usePluginFontRegistration()
+  useMaybePluginFontRegistration()
   const reduceEffects = useReduceVisualEffects(
     useAppStoreKey('settings', (settings) => settings?.reduceVisualEffects)
   )
@@ -71,7 +83,9 @@ export function useDocumentAppearance(): void {
   }, [surfaceOpacity])
   // Why re-parse: the theme list keeps the registration as received, and a newer host may send
   // a background this build cannot paint; it must drop to no image, never reach CSS.
-  const registeredBackground = pluginTheme?.background
+  const registeredBackground = PERSONAL_PHASE1_SURFACES.plugins
+    ? pluginTheme?.background
+    : undefined
   const themeBackground = useMemo(
     () =>
       registeredBackground === undefined
@@ -128,7 +142,7 @@ export function useDocumentAppearance(): void {
   // cost decode and switch terminals to transparent rendering for nothing.
   const paintsBackground = surfaceOpacity < 1 && !reduceEffects
   useEffect(() => {
-    if (pluginThemesLoaded) {
+    if (PERSONAL_PHASE1_SURFACES.plugins && pluginThemesLoaded) {
       applyThemeBackground(paintsBackground ? themeBackground : null, surfaceOpacity)
     }
   }, [pluginThemesLoaded, paintsBackground, surfaceOpacity, themeBackground])
@@ -139,7 +153,7 @@ export function useDocumentAppearance(): void {
   // Why only while active: each frame costs a decode and a window composite, even unfocused.
   const windowActive = useWindowActive(video !== null)
   useEffect(() => {
-    if (pluginThemesLoaded) {
+    if (PERSONAL_PHASE1_SURFACES.plugins && pluginThemesLoaded) {
       syncThemeBackgroundVideo(video, windowActive)
     }
   }, [pluginThemesLoaded, video, windowActive])

@@ -45,6 +45,7 @@ import { EMPTY_AGENT_OPTIONS, EMPTY_MENU_OPTIONS } from './tab-create-entry-empt
 import type { TabEntryActionClassification } from './tab-create-entry-classifier'
 import type { TabBarCreateEntryProps } from './tab-create-entry-props'
 import { useTranslate } from '@/i18n/use-translate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export default function TabBarCreateEntry(props: TabBarCreateEntryProps): React.JSX.Element {
   return <TabBarCreateEntrySession key={String(props.menuOpen)} {...props} />
@@ -88,7 +89,8 @@ function TabBarCreateEntrySession({
   const fileList = useRuntimeFileListForWorktree({ enabled: menuOpen, worktreeId })
   const rawQueryOversized = isQuickOpenQueryTooLarge(query)
   const forcedSearch = parseForcedSearchQuery(query)
-  const terminalQueryMode = rawQueryOversized || forcedSearch.forced
+  const terminalQueryMode =
+    rawQueryOversized || (PERSONAL_PHASE1_SURFACES.embeddedBrowser && forcedSearch.forced)
   const tabResults = useTabCreateEntrySearchResults({
     enabled: menuOpen && !terminalQueryMode,
     excludedTabId,
@@ -137,7 +139,7 @@ function TabBarCreateEntrySession({
     worktreePath
   })
   const historyRows = useOmniboxBrowserHistory({
-    enabled: menuOpen && !terminalQueryMode,
+    enabled: PERSONAL_PHASE1_SURFACES.embeddedBrowser && menuOpen && !terminalQueryMode,
     query,
     tabResults
   })
@@ -153,7 +155,9 @@ function TabBarCreateEntrySession({
   const hasQuery = query.trim().length > 0
   const parserStatus = useListedDomainParserReady()
   const domainReadiness = recomputeOn([parserStatus], () =>
-    !terminalQueryMode && hasQuery ? getHostClassificationReadiness(query.trim()) : 'ready'
+    PERSONAL_PHASE1_SURFACES.embeddedBrowser && !terminalQueryMode && hasQuery
+      ? getHostClassificationReadiness(query.trim())
+      : 'ready'
   )
   const activeOptions: ActiveOption[] = [
     ...tabResults.map((option) => ({

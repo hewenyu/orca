@@ -6,6 +6,7 @@ import { MOBILE_MCP_SERVER_RPC_METHODS } from './runtime-rpc-mobile-mcp-server-m
 import { MOBILE_ORCA_ACCOUNT_RPC_METHODS } from './runtime-rpc-mobile-orca-account-methods'
 import { MOBILE_PROJECT_RPC_METHODS } from './runtime-rpc-mobile-project-methods'
 import { DEFAULT_SCOPE_HOST_METHODS } from './runtime-rpc-mobile-tracker-methods'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 // Execution-host routes follow the configured target; paired-desktop routes stay with the relaying Mac;
 // default-scope-host routes follow the target, else the Mac's default host. This table also defines mobile allowlisting.
@@ -40,17 +41,25 @@ const taskFileMethods = [
 ] as const
 export const MOBILE_TASK_FILE_METHODS: ReadonlySet<string> = new Set(taskFileMethods)
 
+const prefix = (ns: string, names: string): readonly string[] =>
+  names.split(' ').map((name) => `${ns}.${name}`)
+
 export const EXECUTION_HOST_METHODS = [
-  ...MOBILE_ORCA_ACCOUNT_RPC_METHODS,
+  ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? MOBILE_ORCA_ACCOUNT_RPC_METHODS : []),
   // A relayed phone asks the server itself for its own pairing; the server refuses any other caller.
   'pairing.delegatedMobileDevice.createOffer',
-  'ui.getJiraQuickFilters',
-  'ui.setJiraQuickFilters',
-  'ui.getJiraSavedFilters',
-  'ui.mutateJiraSavedFilters',
-  // Saved agy accounts belong to the host whose chats run agy.
-  'accounts.antigravityList',
-  'accounts.antigravitySelect',
+  ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+    ? [
+        ...prefix(
+          'ui',
+          'getJiraQuickFilters setJiraQuickFilters getJiraSavedFilters mutateJiraSavedFilters'
+        ),
+        'linear.resolveCurrentIssue'
+      ]
+    : []),
+  ...(PERSONAL_PHASE1_SURFACES.aiProviderAccounts
+    ? prefix('accounts', 'antigravityList antigravitySelect')
+    : []),
   'agent.launch',
   'agent.launchReplay',
   // Agent ids, chat records and transcripts live on the host that runs the agent.
@@ -62,15 +71,14 @@ export const EXECUTION_HOST_METHODS = [
   // Read state lives with the host whose worktree.ps reports it.
   'agentActivity.clear',
   'agentActivity.setRead',
-  'agentTeams.prepareLaunch',
-  'agentTeams.tmuxCompat',
-  ...MOBILE_BOT_RPC_METHODS,
-  ...MOBILE_MCP_SERVER_RPC_METHODS,
+  ...(PERSONAL_PHASE1_SURFACES.claudeAgentTeams
+    ? prefix('agentTeams', 'prepareLaunch tmuxCompat')
+    : []),
+  ...(PERSONAL_PHASE1_SURFACES.bots
+    ? [...MOBILE_BOT_RPC_METHODS, ...prefix('connector.slackMirror', 'set post status')]
+    : []),
+  ...(PERSONAL_PHASE1_SURFACES.mcpManagement ? MOBILE_MCP_SERVER_RPC_METHODS : []),
   ...MOBILE_HOST_UPDATE_RPC_METHODS,
-  // A bot chat's Slack thread switch and its posts' Retry, Dismiss and Delete, on the bot's host.
-  'connector.slackMirror.set',
-  'connector.slackMirror.post',
-  'connector.slackMirror.status',
   // Transcripts live on the host that ran the agent, which is also where resume launches it.
   'aiVault.listSessions',
   'aiVault.prepareSessionHandoffPrompt',
@@ -78,39 +86,15 @@ export const EXECUTION_HOST_METHODS = [
   'aiVault.resolveSessionTitles',
   'aiVault.searchSessions',
   'aiVault.searchStatus',
-  'automation.list',
-  'automation.show',
-  'automation.create',
-  'automation.update',
-  'automation.delete',
-  'automation.runNow',
-  'automation.runs',
-  'browser.back',
-  // Gated on browser.certificate-trust.v1; older hosts refuse it here, which the phone treats as unavailable.
-  'browser.certificate.proceed',
-  'browser.dialogAccept',
-  'browser.dialogDismiss',
-  'browser.forward',
-  'browser.goto',
-  'browser.keyboardInsertText',
-  'browser.keypress',
-  'browser.mouseClick',
-  'browser.mouseDown',
-  'browser.mouseMove',
-  'browser.mouseUp',
-  'browser.mouseWheel',
-  // Answers a streamed page's permission, sign-in or open-app prompt on the host that asked; gated on browser.page-prompts.v1.
-  'browser.pagePromptAnswer',
-  // Read-only list so the phone can name a tab's profile and offer the host's profiles for a new tab.
-  'browser.profileList',
-  'browser.reload',
-  'browser.screencast',
-  'browser.screencast.ack',
-  'browser.screencast.unsubscribe',
-  // Gated on browser.mobile-stop.v1; older hosts refuse it here.
-  'browser.stop',
-  'browser.tabCreate',
-  'browser.viewport',
+  ...(PERSONAL_PHASE1_SURFACES.automations
+    ? prefix('automation', 'list show create update delete runNow runs')
+    : []),
+  ...(PERSONAL_PHASE1_SURFACES.embeddedBrowser
+    ? prefix(
+        'browser',
+        'back certificate.proceed dialogAccept dialogDismiss forward goto keyboardInsertText keypress mouseClick mouseDown mouseMove mouseUp mouseWheel pagePromptAnswer profileList reload screencast screencast.ack screencast.unsubscribe stop tabCreate viewport'
+      )
+    : []),
   // Pasted images must land on the host whose terminal reads the path.
   'clipboard.abortImageUpload',
   'clipboard.appendImageUploadChunk',
@@ -225,14 +209,12 @@ export const EXECUTION_HOST_METHODS = [
   'preflight.check',
   'preflight.detectAgents',
   'preflight.installedAgents',
-  'preflight.detectRemoteAgents',
   'preflight.refreshAgents',
   'hostedReview.create',
   'hostedReview.createStacked',
   'hostedReview.detectProvider',
   'hostedReview.forBranch',
   'hostedReview.getCreationEligibility',
-  'linear.resolveCurrentIssue',
   'markdown.readTab',
   'markdown.saveTab',
   'nativeChat.readSession',
@@ -248,11 +230,6 @@ export const EXECUTION_HOST_METHODS = [
   // Read-only: the chat's worker strip. Stop and Clear stay on the desktop (the host refuses a phone).
   'orchestration.workerDockRead',
   'orchestration.workerDockSubscribe',
-  // A paired server's prompt waits on this computer for its person, as on its phone. Released phones'
-  // per-agent server lists get method_not_found and hide; each server's switch is in Settings › Bots.
-  'pairedServerAsks.list',
-  'pairedServerAsks.decide',
-  'pairedServerAsks.servers',
   // The worker's own host keeps it open and owns its countdown; older phones still report typing and viewing.
   'orchestration.workerTerminalUserInput',
   'orchestration.workerChatTouch',
@@ -262,12 +239,13 @@ export const EXECUTION_HOST_METHODS = [
   'settings.getAgentLaunch',
   // The host that owns the workspace scans its skills.
   'skills.discover',
-  // SSH targets belong to the host that holds them; untargeted calls stay the Mac's own, as on the desktop.
-  'ssh.connect',
-  'ssh.getState',
-  'ssh.listRemovedTargetLabels',
-  'ssh.listTargetSummaries',
-  'ssh.listTargets',
+  ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+    ? [
+        'preflight.detectRemoteAgents',
+        ...prefix('pairedServerAsks', 'list decide servers'),
+        ...prefix('ssh', 'connect getState listRemovedTargetLabels listTargetSummaries listTargets')
+      ]
+    : []),
   // A targeted status is the server's own, so a server workspace gates on what that server supports.
   'status.get',
   'session.readTerminalScrollback',
@@ -330,6 +308,8 @@ export const EXECUTION_HOST_METHODS = [
 
 export const MOBILE_RPC_METHOD_ROUTES: ReadonlyMap<string, MobileRpcMethodRoute> = new Map([
   ...PAIRED_DESKTOP_METHODS.map((method) => [method, 'paired-desktop'] as const),
-  ...DEFAULT_SCOPE_HOST_METHODS.map((method) => [method, 'default-scope-host'] as const),
+  ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+    ? DEFAULT_SCOPE_HOST_METHODS.map((method) => [method, 'default-scope-host'] as const)
+    : []),
   ...EXECUTION_HOST_METHODS.map((method) => [method, 'execution-host'] as const)
 ])

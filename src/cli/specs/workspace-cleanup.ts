@@ -1,9 +1,18 @@
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 const HOST_NOTE = 'Runs on this local Orca host.'
 const RULES_UNCHANGED_NOTE =
   'Rules are changed in Orca settings or `orca workspace cleanup rules set`; this command never changes them.'
+const CLEANUP_RULE_NAMES = [
+  ...(PERSONAL_PHASE1_SURFACES.bots ? ['bot-workspaces'] : []),
+  'merged',
+  'unchanged',
+  'inactive',
+  ...(PERSONAL_PHASE1_SURFACES.automations ? ['automation-runs'] : []),
+  'orchestration-workers'
+]
 
 export const WORKSPACE_CLEANUP_COMMAND_SPECS: CommandSpec[] = [
   {
@@ -24,13 +33,15 @@ export const WORKSPACE_CLEANUP_COMMAND_SPECS: CommandSpec[] = [
     booleanFlags: ['on', 'off'],
     notes: [
       HOST_NOTE,
-      'Rules: bot-workspaces, merged, unchanged, inactive, automation-runs, orchestration-workers. Pass exactly one bare --on or --off.',
+      `Rules: ${CLEANUP_RULE_NAMES.join(', ')}. Pass exactly one bare --on or --off.`,
       'Changes only the selected enabled flag; keeps age thresholds, actions, keep-when protections and project overrides. The host requires settings-write permission.',
       'Saving may schedule automatic cleanup under the enabled rules. Saving does not immediately remove a selection, and turning a rule off does not undo removals or cancel an already-running deletion.',
       'Refuses to save if the target host or its cleanup rules changed after reading them, or if a cleanup pass blocks saving. If a request is not saved or times out, read the rules again before retrying.'
     ],
     examples: [
-      'orca workspace cleanup rules set --rule bot-workspaces --off',
+      ...(PERSONAL_PHASE1_SURFACES.bots
+        ? ['orca workspace cleanup rules set --rule bot-workspaces --off']
+        : ['orca workspace cleanup rules set --rule orchestration-workers --off']),
       'orca workspace cleanup rules set --rule merged --on --json'
     ]
   },

@@ -17,6 +17,7 @@ export function unsupportedPersonalAgentMessage(agent?: string | null): string {
 
 export const PERSONAL_PHASE1_SURFACES = {
   mobileRemoteControl: true,
+  mobileEmulator: false,
   remotePairingAndDispatch: false,
   workerToWorkerChat: false,
   nestedLayer3Orchestration: false,
@@ -51,6 +52,9 @@ export const STRIPPED_SETTINGS_SECTION_IDS: ReadonlySet<string> = new Set([
   'shared-links',
   'share-skills',
   'integrations',
+  'integrations-jira',
+  'integrations-linear',
+  'jira',
   'tasks',
   'linear',
   'plugins',
@@ -60,6 +64,9 @@ export const STRIPPED_SETTINGS_SECTION_IDS: ReadonlySet<string> = new Set([
 ])
 
 export function isSettingsSectionStrippedInPhase1(sectionId: string): boolean {
+  if (!PERSONAL_PHASE1_SURFACES.bots && sectionId.startsWith('bot:')) {
+    return true
+  }
   return STRIPPED_SETTINGS_SECTION_IDS.has(sectionId)
 }
 
@@ -70,6 +77,10 @@ export function remoteDispatchDisabledMessage(server?: string | null): string {
 
 export function embeddedBrowserDisabledMessage(): string {
   return 'Embedded Browser is disabled in Sunshine Phase 1.'
+}
+
+export function mobileEmulatorDisabledMessage(): string {
+  return 'Mobile Emulator is disabled in Sunshine.'
 }
 
 export function remotePairingDisabledMessage(): string {

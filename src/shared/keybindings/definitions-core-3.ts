@@ -1,5 +1,12 @@
 import type { KeybindingDefinition } from './types'
 import { platformBindings } from './definitions-support'
+import { PERSONAL_PHASE1_SURFACES } from '../personal/phase1-surface-policy'
+
+const macAndOtherBindings = (darwin: string[], other: string[]) => ({
+  darwin,
+  linux: other,
+  win32: other
+})
 
 export const KEYBINDING_DEFINITION_CORE_3: readonly KeybindingDefinition[] = [
   {
@@ -41,11 +48,7 @@ export const KEYBINDING_DEFINITION_CORE_3: readonly KeybindingDefinition[] = [
     scope: 'browser',
     searchKeywords: ['shortcut', 'browser', 'annotate', 'comment', 'element'],
     // Why: Ctrl+Shift+C is terminal copy on Linux/Windows, including web terminals in the page.
-    defaultBindings: {
-      darwin: ['Mod+Shift+C'],
-      linux: ['Alt+Shift+N'],
-      win32: ['Alt+Shift+N']
-    }
+    defaultBindings: macAndOtherBindings(['Mod+Shift+C'], ['Alt+Shift+N'])
   },
   {
     id: 'editor.find',
@@ -62,11 +65,7 @@ export const KEYBINDING_DEFINITION_CORE_3: readonly KeybindingDefinition[] = [
     scope: 'editor',
     searchKeywords: ['shortcut', 'editor', 'replace', 'find', 'search'],
     // Why: match the source editor's native replace shortcut per platform.
-    defaultBindings: {
-      darwin: ['Mod+Alt+F'],
-      linux: ['Mod+H'],
-      win32: ['Mod+H']
-    }
+    defaultBindings: macAndOtherBindings(['Mod+Alt+F'], ['Mod+H'])
   },
   {
     id: 'editor.save',
@@ -172,11 +171,7 @@ export const KEYBINDING_DEFINITION_CORE_3: readonly KeybindingDefinition[] = [
     group: 'File Explorer',
     scope: 'fileExplorer',
     searchKeywords: ['shortcut', 'file explorer', 'redo'],
-    defaultBindings: {
-      darwin: ['Mod+Shift+Z'],
-      linux: ['Mod+Shift+Z', 'Ctrl+Y'],
-      win32: ['Mod+Shift+Z', 'Ctrl+Y']
-    }
+    defaultBindings: macAndOtherBindings(['Mod+Shift+Z'], ['Mod+Shift+Z', 'Ctrl+Y'])
   },
   {
     id: 'fileExplorer.copyPath',
@@ -184,11 +179,7 @@ export const KEYBINDING_DEFINITION_CORE_3: readonly KeybindingDefinition[] = [
     group: 'File Explorer',
     scope: 'fileExplorer',
     searchKeywords: ['shortcut', 'file explorer', 'copy', 'path'],
-    defaultBindings: {
-      darwin: ['Mod+Alt+C'],
-      linux: ['Alt+Shift+C'],
-      win32: ['Alt+Shift+C']
-    }
+    defaultBindings: macAndOtherBindings(['Mod+Alt+C'], ['Alt+Shift+C'])
   },
   {
     id: 'fileExplorer.copyRelativePath',
@@ -204,11 +195,7 @@ export const KEYBINDING_DEFINITION_CORE_3: readonly KeybindingDefinition[] = [
     group: 'File Explorer',
     scope: 'fileExplorer',
     searchKeywords: ['shortcut', 'file explorer', 'delete', 'remove', 'trash'],
-    defaultBindings: {
-      darwin: ['Mod+Backspace', 'Delete'],
-      linux: ['Delete'],
-      win32: ['Delete']
-    },
+    defaultBindings: macAndOtherBindings(['Mod+Backspace', 'Delete'], ['Delete']),
     allowBareKeybindings: true
   },
   {
@@ -243,7 +230,15 @@ export const KEYBINDING_DEFINITION_CORE_3: readonly KeybindingDefinition[] = [
     title: 'Search this page',
     group: 'Global',
     scope: 'global',
-    searchKeywords: ['shortcut', 'search', 'find', 'filter', 'tasks', 'skills', 'automations'],
+    searchKeywords: [
+      'shortcut',
+      'search',
+      'find',
+      'filter',
+      'skills',
+      ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? ['tasks'] : []),
+      ...(PERSONAL_PHASE1_SURFACES.automations ? ['automations'] : [])
+    ],
     defaultBindings: platformBindings(['Mod+F'])
   },
   {

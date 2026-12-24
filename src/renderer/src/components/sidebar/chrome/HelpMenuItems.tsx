@@ -29,9 +29,9 @@ import { appStoreActions } from '@/store/actions'
 import { PERSONAL_BRAND } from '../../../../../shared/app-lifecycle/identity/personal-brand'
 import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
-const DOCS_URL = 'https://orca.dev/docs'
-const CHANGELOG_URL = 'https://orca.dev/changelog'
 const GITHUB_URL = `https://github.com/${PERSONAL_BRAND.releaseRepo}`
+const DOCS_URL = PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? 'https://orca.dev/docs' : GITHUB_URL
+const CHANGELOG_URL = 'https://orca.dev/changelog'
 const DISCORD_URL = 'https://discord.gg/fzjDKHxv8Q'
 const X_URL = 'https://x.com/orca_build'
 const NO_UPDATE_CHECK_MODIFIERS = {
@@ -186,27 +186,33 @@ export function HelpMenuItems({
         url={DOCS_URL}
         icon={<BookOpen className="size-3.5" />}
       />
-      <ExternalMenuItem
-        label={t('auto.components.sidebar.SidebarSettingsHelpMenu.5f83d86d92', 'Changelog')}
-        url={CHANGELOG_URL}
-        icon={<ScrollText className="size-3.5" />}
-      />
+      {PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? (
+        <ExternalMenuItem
+          label={t('auto.components.sidebar.SidebarSettingsHelpMenu.5f83d86d92', 'Changelog')}
+          url={CHANGELOG_URL}
+          icon={<ScrollText className="size-3.5" />}
+        />
+      ) : null}
       {innerSeparator}
       <ExternalMenuItem
         label={t('auto.components.sidebar.SidebarSettingsHelpMenu.5687ab246a', 'GitHub')}
         url={GITHUB_URL}
         icon={<Github className="size-3.5" />}
       />
-      <DropdownMenuItem onSelect={() => openHelpLink(DISCORD_URL)}>
-        <DiscordIcon className="size-3.5" />
-        {t('auto.components.sidebar.SidebarSettingsHelpMenu.eb9884e55b', 'Discord')}
-        <ExternalLink className="ml-auto size-3 text-muted-foreground" />
-      </DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => openHelpLink(X_URL)}>
-        <XIcon />
-        {t('auto.components.sidebar.SidebarSettingsHelpMenu.c4f8e1b72a', 'X')}
-        <ExternalLink className="ml-auto size-3 text-muted-foreground" />
-      </DropdownMenuItem>
+      {PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? (
+        <>
+          <DropdownMenuItem onSelect={() => openHelpLink(DISCORD_URL)}>
+            <DiscordIcon className="size-3.5" />
+            {t('auto.components.sidebar.SidebarSettingsHelpMenu.eb9884e55b', 'Discord')}
+            <ExternalLink className="ml-auto size-3 text-muted-foreground" />
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => openHelpLink(X_URL)}>
+            <XIcon />
+            {t('auto.components.sidebar.SidebarSettingsHelpMenu.c4f8e1b72a', 'X')}
+            <ExternalLink className="ml-auto size-3 text-muted-foreground" />
+          </DropdownMenuItem>
+        </>
+      ) : null}
       <DropdownMenuSeparator />
       <DropdownMenuItem
         disabled={updateStatus.state === 'checking' || updateStatus.state === 'downloading'}

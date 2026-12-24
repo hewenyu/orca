@@ -13,41 +13,41 @@ import {
 const SCRIPT_DIR = import.meta.dirname
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '../../..', '..')
 
-const CANONICAL_GUIDE_NAMES = [
-  'orca-computer-use',
+const PHASE1_EXCLUDED_SKILLS = new Set([
   'jira-tickets',
   'linear-tickets',
-  'orca-cli',
+  'orca-computer-use',
   'orca-jira',
-  'orca-linear',
-  'orca-per-workspace-env',
-  'orchestration'
-]
+  'orca-linear'
+])
+
+const PHASE1_EXCLUDED_GUIDE_REFERENCES = {
+  'orca-cli': new Set([
+    'artifacts',
+    'automations',
+    'bot-import',
+    'bots',
+    'composio',
+    'google-setup',
+    'google',
+    'items',
+    'skill-sharing',
+    'slack-cards',
+    'slack',
+    'takeover'
+  ])
+}
+
+const CANONICAL_GUIDE_NAMES = ['orca-cli', 'orca-per-workspace-env', 'orchestration']
 
 // Aliases preserve renamed discovery stubs; append ledger entries, never remove them.
-const GUIDE_ALIASES = {
-  'orca-computer-use': skillRenames['orca-computer-use'],
-  'jira-tickets': [],
-  'linear-tickets': [],
-  'orca-cli': [],
-  'orca-jira': [],
-  'orca-linear': [],
-  'orca-per-workspace-env': [],
-  orchestration: []
-}
+const GUIDE_ALIASES = Object.fromEntries(
+  CANONICAL_GUIDE_NAMES.map((name) => [name, skillRenames[name] ?? []])
+)
 
 // Stubbed topics install thin projections but skills get serves full version-matched guides.
 // Only add topics so older full installs can migrate to stubs.
-const STUB_TOPICS = [
-  'orca-computer-use',
-  'jira-tickets',
-  'linear-tickets',
-  'orca-cli',
-  'orca-jira',
-  'orca-linear',
-  'orca-per-workspace-env',
-  'orchestration'
-]
+const STUB_TOPICS = ['orca-cli', 'orca-per-workspace-env', 'orchestration']
 
 function normalizeMarkdown(markdown) {
   return markdown.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
@@ -190,8 +190,10 @@ async function readGuideReferences(repoRoot, guideRoot, guideName) {
       `Guide references must be Markdown files: ${toPosixRelativePath(repoRoot, path.join(referenceRoot, unsupported.name))}`
     )
   }
+  const excludedReferences = PHASE1_EXCLUDED_GUIDE_REFERENCES[guideName]
   return Promise.all(
     entries
+      .filter((entry) => !excludedReferences?.has(entry.name.slice(0, -3)))
       .sort((left, right) => left.name.localeCompare(right.name, 'en'))
       .map(async (entry) => {
         const sourcePath = path.join(referenceRoot, entry.name)
@@ -226,6 +228,7 @@ async function assertStubSourcesMatchTopics(stubRoot) {
     names = (await readdir(stubRoot, { withFileTypes: true }))
       .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
       .map((entry) => entry.name.slice(0, -3))
+      .filter((name) => !PHASE1_EXCLUDED_SKILLS.has(name))
   } catch (error) {
     // Before first stub migration, the stubs directory need not exist.
     if (error.code !== 'ENOENT') {
@@ -258,6 +261,7 @@ async function buildArtifacts(repoRoot = REPO_ROOT) {
   const sourceFiles = (await readdir(guideRoot, { withFileTypes: true }))
     .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
     .map((entry) => entry.name.slice(0, -3))
+    .filter((name) => !PHASE1_EXCLUDED_SKILLS.has(name))
     .sort((left, right) => left.localeCompare(right, 'en'))
   const expectedNames = [...CANONICAL_GUIDE_NAMES].sort((left, right) =>
     left.localeCompare(right, 'en')

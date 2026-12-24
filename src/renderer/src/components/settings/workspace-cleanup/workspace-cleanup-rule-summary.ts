@@ -3,6 +3,7 @@ import {
   WORKSPACE_ARCHIVE_SUPPORTED,
   type WorkspaceCleanupRules
 } from '../../../../../shared/workspace-cleanup/workspace-cleanup-policy'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 /** The rules that are on, in a few words each, for a one-line description. */
 export function formatWorkspaceCleanupRuleSummary(
@@ -10,7 +11,7 @@ export function formatWorkspaceCleanupRuleSummary(
   t: Translate
 ): string {
   const parts: string[] = []
-  if (rules.botWorkspaces.enabled) {
+  if (PERSONAL_PHASE1_SURFACES.bots && rules.botWorkspaces.enabled) {
     parts.push(
       t('components.settings.workspaceCleanup.summary.botWorkspaces', 'Finished bot workspaces')
     )
@@ -28,7 +29,7 @@ export function formatWorkspaceCleanupRuleSummary(
         : t('components.settings.workspaceCleanup.summary.inactive', 'Delete inactive')
     )
   }
-  if (rules.automationRuns.enabled) {
+  if (PERSONAL_PHASE1_SURFACES.automations && rules.automationRuns.enabled) {
     parts.push(
       t('components.settings.workspaceCleanup.summary.automationRuns', 'Automation workspaces')
     )

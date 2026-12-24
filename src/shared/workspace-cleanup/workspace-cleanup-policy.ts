@@ -1,3 +1,5 @@
+import { PERSONAL_PHASE1_SURFACES } from '../personal/phase1-surface-policy'
+
 export const WORKSPACE_CLEANUP_POLICY_MIN_DAYS = 1
 export const WORKSPACE_CLEANUP_POLICY_MAX_DAYS = 3650
 
@@ -69,12 +71,28 @@ export const GENERAL_WORKSPACE_CLEANUP_RULE_KEYS = [
   'orchestrationWorkers'
 ] as const satisfies readonly Exclude<keyof WorkspaceCleanupRules, 'keepWhen' | 'botWorkspaces'>[]
 
+function isWorkspaceCleanupRuleKeySupported(
+  key: (typeof WORKSPACE_CLEANUP_RULE_KEYS)[number]
+): boolean {
+  if (key === 'botWorkspaces') {
+    return PERSONAL_PHASE1_SURFACES.bots
+  }
+  if (key === 'automationRuns') {
+    return PERSONAL_PHASE1_SURFACES.automations
+  }
+  return true
+}
+
 export function hasEnabledWorkspaceCleanupRule(rules: WorkspaceCleanupRules): boolean {
-  return WORKSPACE_CLEANUP_RULE_KEYS.some((key) => rules[key].enabled)
+  return WORKSPACE_CLEANUP_RULE_KEYS.some(
+    (key) => isWorkspaceCleanupRuleKeySupported(key) && rules[key].enabled
+  )
 }
 
 export function hasEnabledGeneralWorkspaceCleanupRule(rules: WorkspaceCleanupRules): boolean {
-  return GENERAL_WORKSPACE_CLEANUP_RULE_KEYS.some((key) => rules[key].enabled)
+  return GENERAL_WORKSPACE_CLEANUP_RULE_KEYS.some(
+    (key) => isWorkspaceCleanupRuleKeySupported(key) && rules[key].enabled
+  )
 }
 
 // Flip when workspace archiving exists.
@@ -82,7 +100,7 @@ export const WORKSPACE_ARCHIVE_SUPPORTED = false
 
 export function getDefaultWorkspaceCleanupRules(): WorkspaceCleanupRules {
   return {
-    botWorkspaces: { enabled: true },
+    botWorkspaces: { enabled: PERSONAL_PHASE1_SURFACES.bots },
     merged: { enabled: false },
     unchanged: { enabled: false, afterDays: 1 },
     inactive: { enabled: false, afterDays: 30, action: 'delete' },

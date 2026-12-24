@@ -1,4 +1,5 @@
 import type { PersistedUIState } from '../orca-profiles/persisted-ui-state-types'
+import { PERSONAL_PHASE1_SURFACES } from '../personal/phase1-surface-policy'
 import type {
   AgentActivityDisplayMode,
   ProjectOrderBy,
@@ -55,8 +56,23 @@ export const WORKSPACE_AGENT_ACTIVITY_LAYOUT_CHOICES = [
   { id: 'full', label: 'Full list' }
 ] as const satisfies readonly WorkspaceViewChoice<AgentActivityDisplayMode>[]
 
-/** "Show properties": one card property per row. */
-export const WORKSPACE_CARD_PROPERTY_CHOICES = [
+function isWorkspaceCardChoiceEnabled(id: WorktreeCardProperty): boolean {
+  if (
+    (id === 'linear-issue' || id === 'jira-issue') &&
+    !PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+  ) {
+    return false
+  }
+  if (id === 'automation' && !PERSONAL_PHASE1_SURFACES.automations) {
+    return false
+  }
+  if (id === 'host' && !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return false
+  }
+  return true
+}
+
+const ALL_WORKSPACE_CARD_PROPERTY_CHOICES = [
   { id: 'issue', label: 'GitHub ticket' },
   { id: 'linear-issue', label: 'Linear issue' },
   { id: 'jira-issue', label: 'Jira issue' },
@@ -68,20 +84,27 @@ export const WORKSPACE_CARD_PROPERTY_CHOICES = [
   { id: 'host', label: 'Host' }
 ] as const satisfies readonly WorkspaceViewChoice<WorktreeCardProperty>[]
 
-/** "Card display" (the experimental card style). */
-export const WORKSPACE_CARD_DISPLAY_CHOICES = [
+/** "Show properties": one card property per row. */
+export const WORKSPACE_CARD_PROPERTY_CHOICES: readonly (typeof ALL_WORKSPACE_CARD_PROPERTY_CHOICES)[number][] =
+  ALL_WORKSPACE_CARD_PROPERTY_CHOICES.filter((choice) => isWorkspaceCardChoiceEnabled(choice.id))
+
+const ALL_WORKSPACE_CARD_DISPLAY_CHOICES = [
   { id: 'issue', label: 'GitHub issues' },
   { id: 'linear-issue', label: 'Linear issues' },
   { id: 'jira-issue', label: 'Jira issues' },
   { id: 'pr', label: 'PR/MR link' },
   { id: 'comment', label: 'Notes' },
   { id: 'automation', label: 'Automation' },
-  { id: 'cli', label: 'Orca CLI' },
+  { id: 'cli', label: 'Sunshine CLI' },
   { id: 'ports', label: 'Ports' },
   { id: 'inline-agents', label: 'Agent statuses' },
   { id: 'host', label: 'Host' },
   { id: 'branch', label: 'Branch name' }
 ] as const satisfies readonly WorkspaceViewChoice<WorktreeCardProperty>[]
+
+/** "Card display" (the experimental card style). */
+export const WORKSPACE_CARD_DISPLAY_CHOICES: readonly (typeof ALL_WORKSPACE_CARD_DISPLAY_CHOICES)[number][] =
+  ALL_WORKSPACE_CARD_DISPLAY_CHOICES.filter((choice) => isWorkspaceCardChoiceEnabled(choice.id))
 
 /** Return "hover" for compact properties, otherwise the shown count or null for none. */
 export function getWorkspaceCardPropertiesValue(
@@ -161,7 +184,7 @@ export type WorkspaceViewOptionContext = {
 }
 
 const SHOWN: Record<WorkspaceViewOptionKey, (context: WorkspaceViewOptionContext) => boolean> = {
-  hosts: (context) => context.hasRemoteHosts,
+  hosts: (context) => PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && context.hasRemoteHosts,
   projects: (context) => context.projectCount > 1,
   groupBy: () => true,
   sortBy: () => true,
@@ -173,11 +196,12 @@ const SHOWN: Record<WorkspaceViewOptionKey, (context: WorkspaceViewOptionContext
   // Why: the exemption only bites while sleeping workspaces are being swept.
   alwaysShowDefaultBranchWorkspace: (context) => context.hideSleepingWorkspaces,
   hideDefaultBranchWorkspace: () => true,
-  hideAutomationGeneratedWorkspaces: () => true,
+  hideAutomationGeneratedWorkspaces: () => PERSONAL_PHASE1_SURFACES.automations,
   hideCliCreatedWorkspaces: () => true,
   // Why the current value: an active filter must stay reachable to turn it off.
   hideWorkspacesFromOtherDevices: (context) =>
-    context.mayHaveServerHosts || context.hideWorkspacesFromOtherDevices,
+    PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
+    (context.mayHaveServerHosts || context.hideWorkspacesFromOtherDevices),
   hideDetachedHeadWorkspaces: () => true
 }
 

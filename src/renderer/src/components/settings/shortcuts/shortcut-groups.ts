@@ -9,6 +9,7 @@ import type {
 import { normalizeDisabledTuiAgents } from '../../../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import { localizeKeybindingDefinition } from './keybinding-title-copy'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export type ShortcutGroup = {
   title: string
@@ -35,7 +36,11 @@ export function groupDefinitions(
   ])
   const groups = new Map<string, KeybindingDefinition[]>()
   for (const definition of [...KEYBINDING_DEFINITIONS, ...additionalDefinitions]) {
-    if (hiddenAgentActionIds.has(definition.id)) {
+    if (
+      hiddenAgentActionIds.has(definition.id) ||
+      (!PERSONAL_PHASE1_SURFACES.plugins && definition.id === 'view.plugins') ||
+      (!PERSONAL_PHASE1_SURFACES.bots && definition.id.startsWith('botItem.'))
+    ) {
       continue
     }
     const localized = localizeKeybindingDefinition(definition)

@@ -2,12 +2,7 @@ import { basename } from 'node:path'
 import { PERSONAL_BRAND } from '../../../shared/app-lifecycle/identity/personal-brand'
 import { RuntimeClientError } from '../../runtime/connection/types'
 
-export type CompatibilityCliCommand =
-  | 'orca'
-  | 'orca-ide'
-  | 'orca-dev'
-  | 'sunshine'
-  | 'sunshine-dev'
+export type CompatibilityCliCommand = 'orca' | 'orca-ide' | 'orca-dev' | 'sunshine' | 'sunshine-dev'
 
 // A packaged launcher and a shared tool process publish ORCA_CLI_COMMAND as their executable's path.
 function compatibilityCommand(raw: string | undefined): CompatibilityCliCommand | undefined {
@@ -99,10 +94,54 @@ export function isDevCliInvocation(env: NodeJS.ProcessEnv = process.env): boolea
   )
 }
 
+function invokedSunshineCommand(
+  argv: readonly string[] = process.argv,
+  execPath: string = process.execPath
+): 'sunshine' | 'sunshine-dev' | undefined {
+  for (const candidate of [argv[1], argv[0], execPath]) {
+    const normalized = (candidate ?? '').trim().replaceAll('\\', '/')
+    if (!normalized) {
+      continue
+    }
+    const name = basename(normalized)
+      .replace(/\.(exe|cmd)$/i, '')
+      .toLowerCase()
+    if (name === 'sunshine-dev') {
+      return 'sunshine-dev'
+    }
+    if (name === 'sunshine') {
+      return 'sunshine'
+    }
+    if (normalized.toLowerCase().includes('/sunshine.app/')) {
+      return isDevCliInvocation() ? 'sunshine-dev' : 'sunshine'
+    }
+  }
+  return undefined
+}
+
+function isUpstreamOrcaCliCommand(raw: string): boolean {
+  const normalized = raw.trim().replaceAll('\\', '/')
+  const lowerPath = normalized.toLowerCase()
+  const name = basename(normalized)
+    .replace(/\.(exe|cmd)$/i, '')
+    .toLowerCase()
+  if (lowerPath.includes('/orca.app/')) {
+    return true
+  }
+  return (
+    (name === 'orca' || name === 'orca-ide' || name === 'orca-dev') &&
+    !lowerPath.includes('/sunshine')
+  )
+}
+
 export function resolveInvokedCliCommand(platform: NodeJS.Platform = process.platform): string {
+  const sunshineFromProcess = invokedSunshineCommand()
   const configured = process.env.ORCA_CLI_COMMAND?.trim()
-  if (configured) {
+  if (configured && !(sunshineFromProcess && isUpstreamOrcaCliCommand(configured))) {
     return basename(configured.replaceAll('\\', '/')).replace(/\.(exe|cmd)$/i, '')
+  }
+  if (sunshineFromProcess) {
+    return sunshineFromProcess
   }
   if (isDevCliInvocation()) {
     return PERSONAL_BRAND.devCliCommandName
@@ -114,7 +153,7 @@ export function resolveInvokedCliCommand(platform: NodeJS.Platform = process.pla
 const CLI_COMMAND_WORD = /(^|[\s`(])orca(?=\s|$)/gm
 // Skip whole quoted flag values (e.g. `--environment 'run orca dev'`) so no alternative rewrites inside them.
 const NEXT_STEP_CLI_COMMAND_SEGMENT =
-  /((?:^|[\s(`])--?[a-zA-Z0-9][-\w]*[=\s](?:'(?:[^']|'\\'')*'|"(?:[^"\\]|\\.)*"))|(^|[`$']\s*|\b(?:Run|run)\s+)orca(?=\s|$)/gm
+  /((?:^|[\s(`])--?[a-zA-Z0-9][-\w]*[=\s](?:'(?:[^']|'\\'')*'|"(?:[^"\\]|\\.)*"))|(^|[`$']\s*|\b(?:Run|run)\s+|Did you mean:\s+|,\s+)orca(?=\s|$)/gm
 
 export function withInvokedCliCommand(text: string): string {
   const command = resolveInvokedCliCommand()

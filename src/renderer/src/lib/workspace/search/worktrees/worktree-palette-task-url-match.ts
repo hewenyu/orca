@@ -34,6 +34,7 @@ import type { PaletteSearchResult } from './worktree-palette-search'
 import { getPaletteWorktreeExecutionHostId } from '../palette-repo-resolution'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 export type CmdJTaskSourceUrl =
   | { provider: 'github'; link: GitHubIssueOrPRLink }
@@ -138,35 +139,31 @@ export function parseCmdJTaskSourceUrl(query: string): CmdJTaskSourceUrl | null 
   if (isWorktreePaletteQueryTooLarge(trimmed) || !trimmed.includes(':')) {
     return null
   }
-
-  const linear = parseLinearIssueUrlIntent(trimmed)
+  const externalTasks = PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+  const linear = externalTasks ? parseLinearIssueUrlIntent(trimmed) : null
   if (linear) {
     return { provider: 'linear', intent: linear }
   }
-
   const github = parseGitHubIssueOrPRLink(trimmed)
   if (github) {
     return { provider: 'github', link: github }
   }
-
   const gitlab = parseGitLabIssueOrMRLink(trimmed)
   if (gitlab) {
     return { provider: 'gitlab', link: gitlab }
   }
-
-  const jira = parseJiraIssueUrl(trimmed)
-  if (jira) {
-    return { provider: 'jira', parsed: jira }
-  }
-
-  return null
+  const jira = externalTasks ? parseJiraIssueUrl(trimmed) : null
+  return jira ? { provider: 'jira', parsed: jira } : null
 }
 
 export function getCmdJTaskUrlCreatePreview(
   intent: CmdJTaskSourceUrl,
   t: Translate = translate
 ): CmdJTaskUrlCreatePreview | null {
-  if (intent.provider === 'linear') {
+  if (
+    intent.provider === 'linear' ||
+    (intent.provider === 'jira' && !PERSONAL_PHASE1_SURFACES.externalTaskIntegrations)
+  ) {
     return null
   }
   if (intent.provider === 'github') {
@@ -304,19 +301,19 @@ export function matchWorktreePaletteTaskUrl(args: {
       : null
   }
   if (intent.provider === 'linear') {
-    return worktreeMatchesLinearUrl(worktree, intent.intent)
+    return PERSONAL_PHASE1_SURFACES.externalTaskIntegrations &&
+      worktreeMatchesLinearUrl(worktree, intent.intent)
       ? buildResult('issue', intent.intent.identifier)
       : null
   }
   if (intent.provider === 'gitlab') {
+    const label = intent.link.type === 'mr' ? 'MR' : 'Issue'
     return worktreeMatchesGitLabUrl(worktree, intent.link, repo, review)
-      ? buildResult(
-          intent.link.type === 'mr' ? 'mr' : 'issue',
-          `${intent.link.type === 'mr' ? 'MR' : 'Issue'} #${intent.link.number}`
-        )
+      ? buildResult(intent.link.type === 'mr' ? 'mr' : 'issue', `${label} #${intent.link.number}`)
       : null
   }
-  return worktreeMatchesJiraUrl(worktree, intent.parsed)
+  return PERSONAL_PHASE1_SURFACES.externalTaskIntegrations &&
+    worktreeMatchesJiraUrl(worktree, intent.parsed)
     ? buildResult('issue', intent.parsed.issueKey)
     : null
 }

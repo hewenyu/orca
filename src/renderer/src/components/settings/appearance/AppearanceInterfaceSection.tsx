@@ -35,6 +35,7 @@ import {
 } from './themes/AppearanceThemeControl'
 import { useIconThemePickerLabels } from './use-appearance-picker-labels'
 import { AppearanceLanguageSetting } from './AppearanceLanguageSetting'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type AppearanceInterfaceSectionProps = {
   settings: GlobalSettings
@@ -186,7 +187,7 @@ export function AppearanceInterfaceSection({
         </SearchableSetting>
       ))}
 
-      {pluginIconThemes.length > 0 ? (
+      {PERSONAL_PHASE1_SURFACES.plugins && pluginIconThemes.length > 0 ? (
         <SearchableSetting
           title={iconThemeTitle}
           description={t(

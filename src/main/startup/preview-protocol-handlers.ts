@@ -2,6 +2,7 @@ import { protocol } from 'electron'
 import { CONNECTOR_AVATAR_SCHEME } from '../../shared/connector-avatar-scheme'
 import { MEDIA_PREVIEW_SCHEME } from '../../shared/file-preview/media-preview-scheme'
 import { JIRA_IMAGE_SCHEME } from '../../shared/jira/jira-attachment-image'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 import type { JiraAttachmentImageReader } from '../jira/attachments/image-protocol'
 
 /** Default-session preview schemes; DOC_PREVIEW_SCHEME registers lazily on first preview grant/attach. */
@@ -10,13 +11,17 @@ export function installPreviewProtocolHandlers(readJiraImage?: JiraAttachmentIma
     const { handleMediaPreviewRequest } = await import('../media/media-preview-protocol')
     return handleMediaPreviewRequest(request)
   })
-  protocol.handle(JIRA_IMAGE_SCHEME, async (request) => {
-    const { handleJiraImageRequest } = await import('../jira/attachments/image-protocol')
-    return handleJiraImageRequest(request, readJiraImage)
-  })
-  protocol.handle(CONNECTOR_AVATAR_SCHEME, async (request) => {
-    const { handleConnectorAvatarRequest } =
-      await import('../connector-avatars/connector-avatar-protocol')
-    return handleConnectorAvatarRequest(request)
-  })
+  if (PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) {
+    protocol.handle(JIRA_IMAGE_SCHEME, async (request) => {
+      const { handleJiraImageRequest } = await import('../jira/attachments/image-protocol')
+      return handleJiraImageRequest(request, readJiraImage)
+    })
+  }
+  if (PERSONAL_PHASE1_SURFACES.bots) {
+    protocol.handle(CONNECTOR_AVATAR_SCHEME, async (request) => {
+      const { handleConnectorAvatarRequest } =
+        await import('../connector-avatars/connector-avatar-protocol')
+      return handleConnectorAvatarRequest(request)
+    })
+  }
 }

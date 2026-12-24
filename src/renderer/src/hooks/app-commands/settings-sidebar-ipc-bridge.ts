@@ -96,16 +96,18 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
     }
   }
 
-  unsubs.push(window.api.ui.onOpenPluginInstallLink?.(openPluginInstallLink) ?? (() => {}))
-  const pendingPluginLink = window.api.ui.consumePendingPluginInstallLink?.()
-  if (pendingPluginLink && typeof pendingPluginLink.then === 'function') {
-    void pendingPluginLink
-      .then((link) => {
-        if (link) {
-          openPluginInstallLink(link)
-        }
-      })
-      .catch(() => {})
+  if (PERSONAL_PHASE1_SURFACES.plugins) {
+    unsubs.push(window.api.ui.onOpenPluginInstallLink?.(openPluginInstallLink) ?? (() => {}))
+    const pendingPluginLink = window.api.ui.consumePendingPluginInstallLink?.()
+    if (pendingPluginLink && typeof pendingPluginLink.then === 'function') {
+      void pendingPluginLink
+        .then((link) => {
+          if (link) {
+            openPluginInstallLink(link)
+          }
+        })
+        .catch(() => {})
+    }
   }
 
   unsubs.push(

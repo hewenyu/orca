@@ -27,6 +27,7 @@ import { KeepLocalMainUpToDateSetting } from './KeepLocalMainUpToDateSetting'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { SettingsRow, SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function shouldShowAutoRenameBranchSetting(
   searchQuery: string,
@@ -130,6 +131,7 @@ export function GitPane({
         displayedGitUsername={displayedGitUsername}
       />
     ) : null,
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations &&
     matchesSettingsSearch(searchQuery, getJiraIssueKeyCasingSearchEntry()) ? (
       <JiraIssueKeyCasingSetting
         key="jira-issue-key-casing"

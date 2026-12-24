@@ -33,6 +33,7 @@ import type { WorktreeIpcContext } from '../worktree-ipc-context'
 import { beginWorkspaceCreateTelemetry } from '../../../workspaces/creation/workspace-create-telemetry'
 import { assertWslMoveRepoWritable } from '../../../wsl/macos-wsl-move-stubs'
 import { applyWorkspaceCreatePluginHook } from '../../../plugins/hooks/workspace-create-plugin-hook'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 import { withProjectWorktreeCreate } from '../../../workspaces/creation/worktree-create-in-flight'
 import { createdWorktreeLifecycleIdentity } from '../../../runtime/workspaces/lifecycle/worktree-lifecycle-event'
 import { OWNERSHIP_CREATED_ELSEWHERE_CHANNEL } from '../../../../shared/window-ownership/window-ownership-contracts'
@@ -112,7 +113,9 @@ export function registerWorktreeCreateHandlers(
         }
         assertWslMoveRepoWritable(store, repo)
         return withProjectWorktreeCreate(repo, async () => {
-          const createArgs = await applyWorkspaceCreatePluginHook(args, repo)
+          const createArgs = PERSONAL_PHASE1_SURFACES.plugins
+            ? await applyWorkspaceCreatePluginHook(args, repo)
+            : args
 
           let result: CreateWorktreeResult
           // Keep failure telemetry in the handler so rejected creates retain their stage.

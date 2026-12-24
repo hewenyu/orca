@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Crown } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
+import { preloadHostModelCatalogSnapshots } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import {
   DEFAULT_AGENT_SLOTS,
@@ -17,6 +18,12 @@ import {
   type PersonalHarnessId
 } from '../../../../../shared/personal/agent-slots'
 import { formatSlotModelLabel } from './slot-model-picker'
+import {
+  LOCAL_HARNESS_CATALOG_TARGET,
+  ORCHESTRATION_ORCA_AGENTS,
+  notifyHarnessModelCatalogSnapshotsUpdated,
+  useHarnessModelCatalogSnapshotVersion
+} from './use-harness-model-catalog'
 import { SlotFormFields, type SlotFormPatch } from './slot-form-fields'
 import { WorkerSlotRow } from './WorkerSlotRow'
 import { AddWorkerInlineForm } from './AddWorkerInlineForm'
@@ -56,6 +63,21 @@ export function OrchestrationRosterEditor({
   const leader = getLeaderSlot(normalized) ?? DEFAULT_AGENT_SLOTS[0]
   const workers = getWorkerSlots(normalized)
   const [expandedWorkerId, setExpandedWorkerId] = useState<string | null>(null)
+  useHarnessModelCatalogSnapshotVersion()
+
+  useEffect(() => {
+    let cancelled = false
+    void preloadHostModelCatalogSnapshots(LOCAL_HARNESS_CATALOG_TARGET, ORCHESTRATION_ORCA_AGENTS, {
+      savedOnly: true
+    }).then(() => {
+      if (!cancelled) {
+        notifyHarnessModelCatalogSnapshotsUpdated()
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const handleUpdateSlot = (slot: NormalizedAgentSlot, patch: SlotFormPatch): void => {
     const candidate: AgentSlotInput = {

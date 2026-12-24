@@ -30,6 +30,7 @@ import {
 } from '../../workspace-status/presentation/use-workspace-board-statuses'
 import type { WorkspaceKanbanDrawerProps } from './WorkspaceKanbanDrawer'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 export default function WorkspaceKanbanDrawerContent({
   leftSidebarStyle,
@@ -106,7 +107,7 @@ export default function WorkspaceKanbanDrawerContent({
   const { columnWidth, isResizingColumn, onColumnResizeStart, onColumnResizeKeyDown } =
     useWorkspaceKanbanColumnResize(workspaceBoardColumnWidth, setWorkspaceBoardColumnWidth)
   const maybeSyncWorkspaceBoardTaskStatuses = useWorkspaceBoardTaskStatusSync({
-    enabled: syncTaskStatusFromWorkspaceBoard,
+    enabled: PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && syncTaskStatusFromWorkspaceBoard,
     worktreesByKey: worktreeByKey,
     workspaceStatuses: offeredStatuses
   })
@@ -247,7 +248,8 @@ export default function WorkspaceKanbanDrawerContent({
         onQueryChange: setQuery,
         onClearQuery: clearQuery,
         workspaceStatuses: localWorkspaceStatuses,
-        syncTaskStatusFromWorkspaceBoard,
+        syncTaskStatusFromWorkspaceBoard:
+          PERSONAL_PHASE1_SURFACES.externalTaskIntegrations && syncTaskStatusFromWorkspaceBoard,
         onSyncTaskStatusFromWorkspaceBoardChange: setSyncTaskStatusFromWorkspaceBoard,
         onRenameStatus: handleRenameStatus,
         onChangeStatusColor: handleChangeStatusColor,

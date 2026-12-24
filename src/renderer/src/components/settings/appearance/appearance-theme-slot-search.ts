@@ -2,6 +2,7 @@ import type { SettingsSearchEntry } from '../search/settings-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export const getThemeEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
   {
@@ -25,10 +26,12 @@ export const getThemeEntries = createLocalizedCatalog((): SettingsSearchEntry[] 
 export const getThemeSlotSearchEntries = createLocalizedCatalog(
   (): Record<'light' | 'dark', SettingsSearchEntry> => {
     const shared = [
-      ...translateSearchKeyword(
-        'auto.components.settings.claudeSubagentNavigation.search.plugin',
-        'plugin'
-      ),
+      ...(PERSONAL_PHASE1_SURFACES.plugins
+        ? translateSearchKeyword(
+            'auto.components.settings.claudeSubagentNavigation.search.plugin',
+            'plugin'
+          )
+        : []),
       ...translateSearchKeyword('auto.components.settings.terminal.search.0ce176909a', 'theme'),
       ...translateSearchKeyword(
         'auto.components.settings.appearance.search.96b4fb0064',

@@ -23,6 +23,9 @@ export function getPortSystemBrowserHint(isMac: boolean = isMacShortcutPlatform(
 }
 
 export function getPortOpenBrowserTooltipLabel(openLabel: string, isMac?: boolean): string {
+  if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+    return openLabel
+  }
   return translate('auto.lib.workspacePortBrowserOpen.tooltip', '{{label}}. {{hint}}', {
     label: openLabel,
     hint: getPortSystemBrowserHint(isMac)

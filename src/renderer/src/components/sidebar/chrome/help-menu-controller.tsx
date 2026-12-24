@@ -4,6 +4,7 @@ import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import { restartOrcaFromUi } from '@/lib/app-restart/restart-orca-from-ui'
 import type * as SidebarFeedbackDialogModule from '../sidebar-feedback/SidebarFeedbackDialog'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 // Keep feedback off the boot graph; menu warming and selection share the same lazy module entry.
 const loadSidebarFeedbackDialog = (): Promise<typeof SidebarFeedbackDialogModule> =>
@@ -77,13 +78,16 @@ export function useHelpMenuController(
   }
 
   const handleMenuOpenChange = (open: boolean): void => {
-    if (open) {
+    if (open && PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics) {
       // Warm while users read the menu so feedback is loaded before selection.
       void loadSidebarFeedbackDialog().catch(() => {})
     }
   }
 
   const handleOpenFeedback = (): void => {
+    if (!PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics) {
+      return
+    }
     setFeedbackDialogMounted(true)
     setFeedbackOpen(true)
   }
@@ -103,7 +107,7 @@ export function useHelpMenuController(
     ),
     dialog: (
       <>
-        {feedbackDialogMounted ? (
+        {PERSONAL_PHASE1_SURFACES.telemetryAndCloudDiagnostics && feedbackDialogMounted ? (
           <React.Suspense fallback={null}>
             <SidebarFeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
           </React.Suspense>

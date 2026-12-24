@@ -41,6 +41,11 @@ import {
   SkillsGetInstallProgressParams
 } from '../../../../../shared/rpc-contract/skills/skills-params'
 import { unavailableWhileWslDistroStopped } from '../../../../skills/discovery/skill-discovery-stopped-wsl-roots'
+import {
+  orcaCloudAccountDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from '../phase1-disabled-rpc-methods'
 
 // A caller naming only the workspace gets its folder from the host, which refuses SSH workspaces like desktop.
 async function withWorkspaceCwd(
@@ -77,90 +82,7 @@ function skillDeleteDependencies(
   }
 }
 
-export const SKILL_METHODS = [
-  defineMethod({
-    name: 'skills.discover',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: SkillsDiscoverParams,
-    handler: async (params, { runtime, clientKind }) => {
-      const result = await unavailableWhileWslDistroStopped(async () => {
-        // Resolve WSL preferences on the executing host; remote clients provide workspace identity, not trusted runtime absence.
-        const resolvedTarget = withBotLinkedSkills(
-          await resolveDiscoveryTarget(await withWorkspaceCwd(params, runtime), runtime, {
-            refuseStoppedWslDistro: true
-          }),
-          runtime.botLinkedSkillsFolderOfHome(params.worktreeId)
-        )
-        return discoverSkillsOnTarget(resolvedTarget, runtime.listRepos(), {
-          providerRootOverrides: await runtime.resolveSkillDiscoveryProviderRoots(resolvedTarget),
-          refresh: params.refresh === true
-        })
-      }, params.sourceKinds)
-      if (params.compact === true) {
-        const [{ resolveReplySnapshot }, { compactSkillDiscoveryReply }] = await Promise.all([
-          import('../../workspace-client-views/content-snapshot-id'),
-          import('./skills-mobile-projection')
-        ])
-        return resolveReplySnapshot(
-          compactSkillDiscoveryReply(result, params.agent),
-          params.afterSnapshotId
-        )
-      }
-      if (clientKind === 'mobile') {
-        const { boundSkillDiscoveryDescriptions } = await import('./skills-mobile-projection')
-        return boundSkillDiscoveryDescriptions(result)
-      }
-      return result
-    }
-  }),
-  defineMethod({
-    name: 'skills.previewDelete',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: SkillDeleteRequestSchema,
-    handler: async (params, { runtime }) =>
-      previewSkillDeleteRequest(
-        params,
-        await resolveDiscoveryTarget(params.target ?? {}, runtime),
-        skillDeleteDependencies(runtime)
-      )
-  }),
-  defineMethod({
-    name: 'skills.delete',
-    permission: 'skills-admin',
-    share: 'not-shared',
-    params: SkillDeleteRequestSchema,
-    handler: async (params, { runtime }) =>
-      runSkillDeleteRequest(
-        params,
-        await resolveDiscoveryTarget(params.target ?? {}, runtime),
-        skillDeleteDependencies(runtime)
-      )
-  }),
-  // The host plans Orca's skills on its own disk; a paired client never sends a WSL target.
-  defineMethod({
-    name: 'skills.planBundledOrca',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: BundledSkillPlanRequestSchema,
-    handler: (params, { runtime }) => runtime.planLocalBundledSkills(params)
-  }),
-  defineMethod({
-    name: 'skills.executeBundledOrca',
-    permission: 'skills-admin',
-    share: 'not-shared',
-    params: BundledSkillExecuteRequestSchema,
-    handler: (params, { runtime }) => runtime.executeLocalBundledSkills(params)
-  }),
-  defineMethod({
-    name: 'skills.autoUpdateBundledOrca',
-    permission: 'skills-admin',
-    share: 'not-shared',
-    params: BundledSkillAutoUpdateRequestSchema,
-    handler: (params, { runtime }) => runtime.autoUpdateLocalBundledSkills(params)
-  }),
-  SKILLS_SHARE_METHOD,
+const RAW_CLOUD_SKILL_METHODS = [
   defineMethod({
     name: 'skills.install',
     permission: 'skills-admin',
@@ -258,4 +180,93 @@ export const SKILL_METHODS = [
     params: SkillUploadCommitRequestSchema,
     handler: (params, { runtime }) => runtime.cancelSkillUpload(params.uploadId)
   })
+]
+
+export const SKILL_METHODS = [
+  defineMethod({
+    name: 'skills.discover',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: SkillsDiscoverParams,
+    handler: async (params, { runtime, clientKind }) => {
+      const result = await unavailableWhileWslDistroStopped(async () => {
+        // Resolve WSL preferences on the executing host; remote clients provide workspace identity, not trusted runtime absence.
+        const resolvedTarget = withBotLinkedSkills(
+          await resolveDiscoveryTarget(await withWorkspaceCwd(params, runtime), runtime, {
+            refuseStoppedWslDistro: true
+          }),
+          runtime.botLinkedSkillsFolderOfHome(params.worktreeId)
+        )
+        return discoverSkillsOnTarget(resolvedTarget, runtime.listRepos(), {
+          providerRootOverrides: await runtime.resolveSkillDiscoveryProviderRoots(resolvedTarget),
+          refresh: params.refresh === true
+        })
+      }, params.sourceKinds)
+      if (params.compact === true) {
+        const [{ resolveReplySnapshot }, { compactSkillDiscoveryReply }] = await Promise.all([
+          import('../../workspace-client-views/content-snapshot-id'),
+          import('./skills-mobile-projection')
+        ])
+        return resolveReplySnapshot(
+          compactSkillDiscoveryReply(result, params.agent),
+          params.afterSnapshotId
+        )
+      }
+      if (clientKind === 'mobile') {
+        const { boundSkillDiscoveryDescriptions } = await import('./skills-mobile-projection')
+        return boundSkillDiscoveryDescriptions(result)
+      }
+      return result
+    }
+  }),
+  defineMethod({
+    name: 'skills.previewDelete',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: SkillDeleteRequestSchema,
+    handler: async (params, { runtime }) =>
+      previewSkillDeleteRequest(
+        params,
+        await resolveDiscoveryTarget(params.target ?? {}, runtime),
+        skillDeleteDependencies(runtime)
+      )
+  }),
+  defineMethod({
+    name: 'skills.delete',
+    permission: 'skills-admin',
+    share: 'not-shared',
+    params: SkillDeleteRequestSchema,
+    handler: async (params, { runtime }) =>
+      runSkillDeleteRequest(
+        params,
+        await resolveDiscoveryTarget(params.target ?? {}, runtime),
+        skillDeleteDependencies(runtime)
+      )
+  }),
+  // The host plans Orca's skills on its own disk; a paired client never sends a WSL target.
+  defineMethod({
+    name: 'skills.planBundledOrca',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: BundledSkillPlanRequestSchema,
+    handler: (params, { runtime }) => runtime.planLocalBundledSkills(params)
+  }),
+  defineMethod({
+    name: 'skills.executeBundledOrca',
+    permission: 'skills-admin',
+    share: 'not-shared',
+    params: BundledSkillExecuteRequestSchema,
+    handler: (params, { runtime }) => runtime.executeLocalBundledSkills(params)
+  }),
+  defineMethod({
+    name: 'skills.autoUpdateBundledOrca',
+    permission: 'skills-admin',
+    share: 'not-shared',
+    params: BundledSkillAutoUpdateRequestSchema,
+    handler: (params, { runtime }) => runtime.autoUpdateLocalBundledSkills(params)
+  }),
+  SKILLS_SHARE_METHOD,
+  ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+    ? RAW_CLOUD_SKILL_METHODS
+    : disableRpcMethods(RAW_CLOUD_SKILL_METHODS, orcaCloudAccountDisabledMessage()))
 ]

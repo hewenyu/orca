@@ -20,6 +20,11 @@ import {
   withEffectiveSharedCodexServersSetting
 } from '../../codex/app-server/shared-servers/codex-shared-server-rollout'
 import { registerSettingsGetSyncHandler } from './settings-get-sync-handler'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE,
+  remotePairingDisabledMessage
+} from '../../../shared/personal/phase1-surface-policy'
 
 const registryRoot = getRuntimeEnvironmentRegistryRoot
 
@@ -155,8 +160,17 @@ export function registerSettingsHandlers(
         throw new Error('Invalid default host for new projects')
       }
       const requestedId = requestedEnvironmentId?.trim() || null
+      if (
+        !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
+        requestedId !== null &&
+        requestedId !== 'local'
+      ) {
+        throw Object.assign(new Error(remotePairingDisabledMessage()), {
+          code: PHASE1_STRIPPED_SURFACE_CODE
+        })
+      }
       let environmentId: string | null = null
-      if (requestedId !== null) {
+      if (requestedId !== null && requestedId !== 'local') {
         const { resolveEnvironment } =
           await import('../../../shared/remote-runtime/host-store/runtime-environment-store')
         environmentId = (await resolveEnvironment(registryRoot(), requestedId)).id

@@ -15,6 +15,7 @@ import { useSmartWorkspaceGithubSearch } from './use-smart-workspace-github-sear
 import { useSmartWorkspaceGitlabSearch } from './use-smart-workspace-gitlab-search'
 import { useWorkItemSourcePresentation } from './use-work-item-source-presentation'
 import { useSmartWorkspaceSecondarySearches } from './use-smart-workspace-secondary-searches'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function useWorkItemSourceSearch({
   jiraSourceContext = null,
@@ -28,9 +29,12 @@ export function useWorkItemSourceSearch({
 }: WorkItemSourceSearchProps) {
   // Why: translate()-based options must refresh on language changes without remounting.
   useUiLanguageRevision()
+  const effectiveJiraSourceContext = PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+    ? jiraSourceContext
+    : null
   const normalizedProps: NormalizedWorkItemSourceSearchProps = {
     ...props,
-    jiraSourceContext,
+    jiraSourceContext: effectiveJiraSourceContext,
     disabled,
     textOnly,
     branchesEnabled,
@@ -62,7 +66,10 @@ export function useWorkItemSourceSearch({
   }, [repoWorktrees, detectedRepoWorktrees])
   const { linearLoading, setLinearUrlLoadingFeedbackQuery } = foundation
   const linearUrlIntent = useMemo(
-    () => parseBoundedSmartWorkspaceLinearIssueUrlIntent(foundation.value),
+    () =>
+      PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+        ? parseBoundedSmartWorkspaceLinearIssueUrlIntent(foundation.value)
+        : null,
     [foundation.value]
   )
   const linearUrlIntentOwnsInput =
@@ -94,20 +101,25 @@ export function useWorkItemSourceSearch({
     foundation.repoBackedSearchTargets.length > 0 &&
     (foundation.mode === 'smart' || foundation.mode === 'github')
   const shouldQueryLinear =
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations &&
     linearQueryWithinLimit &&
     !foundation.jiraSource.intent &&
     !textOnly &&
     foundation.linearAvailable &&
     (foundation.mode === 'smart' || foundation.mode === 'linear')
   const jiraSearchQuery =
-    foundation.mode === 'jira' && !foundation.jiraSource.intent && sourceQueryWithinLimit
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations &&
+    foundation.mode === 'jira' &&
+    !foundation.jiraSource.intent &&
+    sourceQueryWithinLimit
       ? getJiraIssueSearchQuery(foundation.debouncedQuery)
       : null
   const shouldQueryJira =
+    PERSONAL_PHASE1_SURFACES.externalTaskIntegrations &&
     !disabled &&
     !textOnly &&
     foundation.jiraSourceConnected &&
-    jiraSourceContext !== null &&
+    effectiveJiraSourceContext !== null &&
     jiraSearchQuery !== null
 
   useSmartWorkspaceGithubSearch({

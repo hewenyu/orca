@@ -4,6 +4,7 @@ import { subscribeTranslationResourceVersion } from '@/i18n/translation-resource
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import { WORKSPACE_ARCHIVE_SUPPORTED } from '../../../../../shared/workspace-cleanup/workspace-cleanup-policy'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 
@@ -162,10 +163,12 @@ export const getWorkspaceCleanupSettingsSearchParts = createLocalizedCatalog(
           'components.settings.workspaceCleanup.protection.keepIgnoredFiles',
           'Keep workspaces with ignored files'
         ),
-        description: translate(
-          'components.settings.workspaceCleanup.protection.keepIgnoredFilesDescription',
-          'Doesn’t protect finished bot workspaces, node_modules or build output. Deleted .env and local config files can’t be recovered.'
-        ),
+        description: PERSONAL_PHASE1_SURFACES.bots
+          ? translate(
+              'components.settings.workspaceCleanup.protection.keepIgnoredFilesDescription',
+              'Doesn’t protect finished bot workspaces, node_modules or build output. Deleted .env and local config files can’t be recovered.'
+            )
+          : 'Doesn’t protect node_modules or build output. Deleted .env and local config files can’t be recovered.',
         keywords: [
           ...translateSearchKeyword(
             'components.settings.workspaceCleanup.search.protection',
@@ -210,5 +213,17 @@ export function useWorkspaceCleanupSettingsSearchParts(): ReturnType<
 }
 
 export function getWorkspaceCleanupSettingsSearchEntries(): SettingsSearchEntry[] {
-  return Object.values(getWorkspaceCleanupSettingsSearchParts())
+  const parts = getWorkspaceCleanupSettingsSearchParts()
+  return [
+    parts.review,
+    parts.status,
+    ...(PERSONAL_PHASE1_SURFACES.bots ? [parts.botWorkspaces] : []),
+    parts.merged,
+    parts.unchanged,
+    parts.inactive,
+    ...(PERSONAL_PHASE1_SURFACES.automations ? [parts.automationRuns] : []),
+    parts.orchestrationWorkers,
+    parts.keepIgnoredFiles,
+    parts.activity
+  ]
 }

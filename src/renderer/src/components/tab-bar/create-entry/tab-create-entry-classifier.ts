@@ -28,6 +28,7 @@ import {
   classifyHostUrl,
   getHostClassificationReadiness
 } from './tab-create-entry-url-classification'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export type TabEntryOptionsContext = {
   taskMembers?: readonly TaskFolderMemberCheckout[]
@@ -165,7 +166,10 @@ export function getTabEntryOptions(
     ]
   }
 
-  const parsedSearch = parseForcedSearchQuery(query)
+  const browserEnabled = PERSONAL_PHASE1_SURFACES.embeddedBrowser
+  const parsedSearch = browserEnabled
+    ? parseForcedSearchQuery(query)
+    : { forced: false, query: query.trim() }
   const trimmed = parsedSearch.query
   const engine = context.searchEngine ?? DEFAULT_SEARCH_ENGINE
   const search: TabEntryActionClassification = { kind: 'search', engine, query: trimmed }
@@ -190,16 +194,18 @@ export function getTabEntryOptions(
     }
   }
 
-  const explicitUrl = classifyExplicitUrl(trimmed, t)
+  const explicitUrl =
+    browserEnabled || /^file:\/\//i.test(trimmed) ? classifyExplicitUrl(trimmed, t) : null
   if (explicitUrl) {
     return explicitUrl.kind === 'blocked'
       ? [blockedOption('invalid-url', explicitUrl.message)]
       : toOptions([explicitUrl], limit)
   }
 
-  const domainReadiness = getHostClassificationReadiness(trimmed)
+  const domainReadiness = browserEnabled ? getHostClassificationReadiness(trimmed) : 'ready'
   const domainParserUnready = domainReadiness !== 'ready'
-  const hostUrl = domainParserUnready ? null : classifyHostUrl(trimmed, undefined, t)
+  const hostUrl =
+    !browserEnabled || domainParserUnready ? null : classifyHostUrl(trimmed, undefined, t)
   let newFile: TabEntryActionClassification | null = null
   let pathError: unknown = null
   try {
@@ -234,7 +240,7 @@ export function getTabEntryOptions(
     if (pathError) {
       return [invalidPathOption(pathError)]
     }
-    return toOptions([search], limit, fileStatus)
+    return browserEnabled ? toOptions([search], limit, fileStatus) : [fileStatus]
   }
 
   const actionLimit = clampActionLimit(limit)
@@ -264,7 +270,7 @@ export function getTabEntryOptions(
     const options: TabEntryActionClassification[] = [...exactExistingFiles]
     if (hostUrl?.kind === 'host-url') {
       options.push(hostUrl)
-    } else if (!domainParserUnready && !hostUrl && newFile) {
+    } else if (browserEnabled && !domainParserUnready && !hostUrl && newFile) {
       options.push(search)
     }
     options.push(...existingFiles.filter((file) => file.matchKind === 'literal-basename'))
@@ -295,21 +301,29 @@ export function getTabEntryOptions(
       : [invalidPathOption(pathError)]
   }
   if (isLikelyNewFileIntent(trimmed)) {
-    return toOptions([newFile, search, ...existingFiles], actionLimit)
+    return toOptions(
+      browserEnabled ? [newFile, search, ...existingFiles] : [newFile, ...existingFiles],
+      actionLimit
+    )
   }
   // Treat extensionless phrases as search so accidental creation cannot leave an empty file that permanently outranks it.
   if (/\s/.test(trimmed)) {
-    return toOptions([search, ...existingFiles], actionLimit)
+    return toOptions(browserEnabled ? [search, ...existingFiles] : existingFiles, actionLimit)
   }
   // Short Latin tokens match too many filenames to imply file intent; CJK words can be short.
   if (/^[\p{Script=Latin}\p{Nd}]{1,2}$/u.test(trimmed.normalize('NFC'))) {
-    return toOptions([search, ...existingFiles, newFile], actionLimit)
+    return toOptions(
+      browserEnabled ? [search, ...existingFiles, newFile] : [...existingFiles, newFile],
+      actionLimit
+    )
   }
   const literalFiles = existingFiles.filter((file) => file.matchKind === 'literal-basename')
   const fuzzyFiles = existingFiles.filter((file) => file.matchKind === 'fuzzy')
   // Reserve a search slot even when literal filename matches fill the list.
   return toOptions(
-    [...literalFiles.slice(0, Math.max(actionLimit - 1, 1)), search, ...fuzzyFiles, newFile],
+    browserEnabled
+      ? [...literalFiles.slice(0, Math.max(actionLimit - 1, 1)), search, ...fuzzyFiles, newFile]
+      : [...literalFiles, ...fuzzyFiles, newFile],
     actionLimit
   )
 }

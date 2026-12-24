@@ -29,7 +29,12 @@ import type { SkillsFilterState } from './skills-filter'
 import type { SkillsPageView } from './skills-page-view'
 import type { SkillAgentOption } from './skill-agent-filter'
 
-const SOURCE_KINDS: SkillSourceKind[] = ['home', 'repo', 'bundled', 'plugin']
+const SOURCE_KINDS: SkillSourceKind[] = [
+  'home',
+  'repo',
+  'bundled',
+  ...(PERSONAL_PHASE1_SURFACES.plugins ? (['plugin'] as const) : [])
+]
 type SkillView = SkillsFilterState['sourceKind'] | 'shared'
 
 export function SkillsFilterToolbar({

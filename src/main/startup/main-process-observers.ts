@@ -80,22 +80,24 @@ export function initializeMainProcessObservers(store: Store): void {
       ? holdWindowsAwakeWithFallback('An Orca bot is working')
       : holdPowerSaveBlocker('prevent-app-suspension')
   })
-  state.stopDesktopPresenceReporter = startDesktopPresenceReporter({
-    readAway: () => readDesktopAwayState(powerMonitor),
-    listTargets: listCapableSharedControlSockets,
-    subscribePowerEvents: ({ away, back }) => {
-      powerMonitor.on('suspend', away)
-      powerMonitor.on('lock-screen', away)
-      powerMonitor.on('resume', back)
-      powerMonitor.on('unlock-screen', back)
-      return () => {
-        powerMonitor.off('suspend', away)
-        powerMonitor.off('lock-screen', away)
-        powerMonitor.off('resume', back)
-        powerMonitor.off('unlock-screen', back)
+  if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    state.stopDesktopPresenceReporter = startDesktopPresenceReporter({
+      readAway: () => readDesktopAwayState(powerMonitor),
+      listTargets: listCapableSharedControlSockets,
+      subscribePowerEvents: ({ away, back }) => {
+        powerMonitor.on('suspend', away)
+        powerMonitor.on('lock-screen', away)
+        powerMonitor.on('resume', back)
+        powerMonitor.on('unlock-screen', back)
+        return () => {
+          powerMonitor.off('suspend', away)
+          powerMonitor.off('lock-screen', away)
+          powerMonitor.off('resume', back)
+          powerMonitor.off('unlock-screen', back)
+        }
       }
-    }
-  })
+    })
+  }
   if (process.platform === 'linux') {
     // Chromium 156 lazily sends ext_idle_notifier_v1.get_idle_notification(5000) without calling
     // connection_->Flush(); warming up before window creation lets first-window Wayland traffic flush it.
