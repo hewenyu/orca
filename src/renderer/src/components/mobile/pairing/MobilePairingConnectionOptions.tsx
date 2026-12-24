@@ -7,6 +7,7 @@ import { useOrcaProfileAuthStatusRefresh } from '@/components/orca-profiles/use-
 import { cn } from '@/lib/class-names'
 import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
 import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import type { MobileRelayStatus } from '../../../../../shared/remote-runtime/relay/mobile-relay-status'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import { MobilePairingPathOption } from './MobilePairingPathOption'
@@ -60,7 +61,7 @@ export function MobilePairingConnectionOptions({
   const signedIn = authStatus?.state === 'connected'
   const reconnectRequired = authStatus?.state === 'reconnect-required'
   // Unconfigured builds have no Relay sign-in endpoint; mark unavailable instead of offering a dead CTA.
-  const configured = authStatus?.configured !== false
+  const configured = PERSONAL_PHASE1_SURFACES.orcaCloudAccount && authStatus?.configured !== false
   const needsSignIn = value === 'automatic' && !signedIn && configured
   // Availability is a property of the build, not of the current selection.
   const relayUnavailable = relayBlocked || (!signedIn && !configured)

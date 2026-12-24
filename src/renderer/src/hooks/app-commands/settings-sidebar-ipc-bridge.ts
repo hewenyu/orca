@@ -62,7 +62,7 @@ export function toggleFloatingTerminalFromShortcut(): void {
 
 export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): void {
   unsubs.push(window.api.ui.onOpenSettings(openSettingsFromShortcut))
-  if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+  if (PERSONAL_PHASE1_SURFACES.mobileRemoteControl) {
     registerMobilePairingIpcBridge(unsubs)
   }
 
@@ -114,7 +114,7 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
     }) ?? (() => {})
   )
 
-  if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+  if (PERSONAL_PHASE1_SURFACES.mobileRemoteControl) {
     // Lost-registry auth loops need a visible remedy on either end; main throttles this notice once per session.
     unsubs.push(
       subscribeToUnpairedDeviceAuthNotification(window.api.mobile, () => {

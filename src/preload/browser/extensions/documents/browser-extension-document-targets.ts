@@ -25,7 +25,7 @@ export function installBrowserExtensionDocumentTargets(
   const isObject = (value: unknown): value is ApiObject =>
     value !== null && typeof value === 'object'
   const isCallable = (value: unknown): value is ExtensionCallable => typeof value === 'function'
-  const root: { chrome?: unknown; browser?: unknown } = globalThis
+  const root = globalThis as { chrome?: unknown; browser?: unknown }
   const chromeApi = root.chrome
   const runtime = isObject(chromeApi) && isObject(chromeApi.runtime) ? chromeApi.runtime : null
   if (!isObject(chromeApi) || !runtime) {

@@ -30,7 +30,7 @@ The compatibility launcher and CLI target Node 18 and hand off to bundled Node 2
 
   On openSUSE Leap 15 / SLES 15 (default GCC 7 lacks C++20), install `gcc13 gcc13-c++` and export `CC=gcc-13 CXX=g++-13` before running `pnpm install`, `pnpm test`, or `pnpm dev`.
 
-Install `mobile/` dependencies (`pnpm -C mobile install --frozen-lockfile`) only when running full lint jobs that scan `mobile/`.
+Install `mobile/` dependencies (`pnpm -C mobile install --frozen-lockfile`) before building release bundles (`pnpm run build:mobile-web` / `pnpm run build:release`) or running full lint jobs that scan `mobile/`.
 
 ## Dev Profiles and Parallel Instances
 

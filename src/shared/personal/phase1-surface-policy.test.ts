@@ -24,8 +24,9 @@ import {
 } from './phase1-surface-policy'
 
 describe('Phase 1 stripped surface policy', () => {
-  it('marks all Phase 1 stripped surfaces as disabled', () => {
+  it('marks all Phase 1 stripped surfaces as disabled while keeping mobile remote control enabled', () => {
     expect(PERSONAL_PHASE1_SURFACES).toEqual({
+      mobileRemoteControl: true,
       remotePairingAndDispatch: false,
       workerToWorkerChat: false,
       nestedLayer3Orchestration: false,
@@ -58,11 +59,10 @@ describe('Phase 1 stripped surface policy', () => {
     expect(unsupportedPersonalAgentMessage('cursor')).toContain('antigravity')
   })
 
-  it('strips remote, mobile, browser, computer-use, automations, bots, ai accounts, mcp, and cloud sections while keeping core local IDE sections', () => {
+  it('strips remote, emulator, browser, computer-use, automations, bots, ai accounts, mcp, and cloud sections while keeping core local IDE and mobile sections', () => {
     for (const stripped of [
       'servers',
       'ssh',
-      'mobile',
       'mobile-emulator',
       'browser',
       'computer-use',
@@ -84,7 +84,7 @@ describe('Phase 1 stripped surface policy', () => {
     ]) {
       expect(isSettingsSectionStrippedInPhase1(stripped)).toBe(true)
     }
-    for (const kept of ['general', 'agents', 'orchestration', 'git', 'terminal']) {
+    for (const kept of ['general', 'agents', 'orchestration', 'git', 'terminal', 'mobile']) {
       expect(isSettingsSectionStrippedInPhase1(kept)).toBe(false)
     }
   })

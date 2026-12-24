@@ -67,6 +67,10 @@ const {
   createUpdateManifestReleaseInfo
 } = require('./scripts/release/publication/update-manifest-release-info.cjs')
 const {
+  MOBILE_WEB_BUNDLE_DIR,
+  assertMobileWebBundleBuilt
+} = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-mobile-web-bundle.cjs')
+const {
   assertBundledRipgrepInstalled,
   bundledRipgrepExtraResourcesForPlatform,
   bundledRipgrepMacSignIgnore,
@@ -373,7 +377,6 @@ module.exports = {
     // for decoding minified crash traces. The app never loads them (no
     // sourceMappingURL is emitted), and packing them would add ~34MB to app.asar.
     '!out/**/*.map',
-    '!out/mobile-web{,/**/*}',
     '!out/mobile-web-sourcemaps/**',
     // Why: Vite's manifest is only used to project the paired web client.
     '!out/renderer/.vite{,/**/*}',
@@ -463,6 +466,7 @@ module.exports = {
     'out/main/chunks/node-*.js',
     'out/main/chunks/!(*.js)',
     'out/renderer/**',
+    'out/mobile-web/**',
     'resources/**'
   ],
   artifactBuildCompleted: async ({ file, arch, target }) => {
@@ -477,17 +481,18 @@ module.exports = {
   // so a test can point the guard at a scratch bundle instead of needing the repo's out/ built.
   beforePack: (
     context,
-    _unusedMobileWebBundleDir,
+    mobileWebBundleDir = MOBILE_WEB_BUNDLE_DIR,
     ensureWaylandClipboard = ensureBundledWaylandClipboard,
     _unusedOrcadTemplateDir,
     ensureProviderExec = ensureBundledProviderExec
   ) => {
     const targetArch = normalizeElectronArchitecture(context.arch)
-    assertNotDarkBuild([join(__dirname, '..', 'out', 'main')])
+    assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir])
     assertPackagedNativeVariantsInstalled(context.electronPlatformName, context.arch)
     assertBundledRipgrepInstalled(join(__dirname, '..'), context.electronPlatformName, targetArch)
     assertBundledBunAotRuntimeReady(context.electronPlatformName, targetArch)
     assertProcessHostOutputBuilt()
+    assertMobileWebBundleBuilt(mobileWebBundleDir)
     if (context.electronPlatformName === 'linux') {
       ensureWaylandClipboard(context.arch)
     }

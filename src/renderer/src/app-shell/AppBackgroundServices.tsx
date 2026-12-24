@@ -68,7 +68,7 @@ export function AppBackgroundServices(): React.JSX.Element {
   // A browser client lists its phones too, but the server it is paired to publishes for them.
   const desktop = !isPairedWebClientWindow()
   const canPublishAgentList =
-    PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
+    PERSONAL_PHASE1_SURFACES.mobileRemoteControl &&
     desktop &&
     Boolean(window.api.agentStatus?.publishListVerdicts)
   // The list builds on every agent update, so only a desktop with a paired phone pays for it.

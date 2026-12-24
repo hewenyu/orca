@@ -125,7 +125,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       ) : null}
       {activeView === 'activity' ? <ActivityPrototypePage /> : null}
       {activeView === 'space' ? <WorkspaceSpacePage /> : null}
-      {activeView === 'mobile' && PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? (
+      {activeView === 'mobile' && PERSONAL_PHASE1_SURFACES.mobileRemoteControl ? (
         <MobilePage />
       ) : null}
       {PERSONAL_PHASE1_SURFACES.bots ? <BotDialogMounts /> : null}

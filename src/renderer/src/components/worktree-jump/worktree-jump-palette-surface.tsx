@@ -1,9 +1,9 @@
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 import { handlePaletteButtonKeyDown } from '@/components/cmd-j/palette-button-keydown'
 import { ShortcutKeyCombo } from '../ui/ShortcutKeyCombo'
 import { WorktreeJumpPaletteTaskSearchStatus } from './tasks/worktree-jump-palette-task-search-status'
-import { useRef } from 'react'
+import { useRef, type JSX, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
-import type React from 'react'
 import { X } from 'lucide-react'
 import { CommandDialog, CommandEmpty, CommandInput } from '@/components/ui/command'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -40,7 +40,7 @@ export function WorktreeJumpPaletteSurface({
 }: {
   controller: WorktreeJumpPaletteController
   revealResultsNow: () => void
-}): React.JSX.Element {
+}): JSX.Element {
   const t = useTranslate()
   const filterMenuRef = useRef<PaletteFilterMenuHandle>(null)
   const { resultsReady, settingsStatus, visible, includesSettings } = controller
@@ -53,19 +53,28 @@ export function WorktreeJumpPaletteSurface({
   const modKey = navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl'
   const emptyState = getWorktreeJumpPaletteEmptyState(controller, t)
   const resultCount = getWorktreeJumpPaletteResultCount(controller)
-  const showLoadingSkeleton =
-    !resultsReady ||
-    (controller.isLoading &&
-      controller.selectableItems.length === 0 &&
-      !controller.showCreateAction)
   const noLocalResults = controller.selectableItems.length === 0 && !controller.showCreateAction
+  const showLoadingSkeleton = !resultsReady || (controller.isLoading && noLocalResults)
   // Task sources may still answer: say so now instead of implying nothing matched.
   const awaitingTaskResults = resultCount === 0 && controller.taskSearchPending
   const { scoped, botsEnabled } = controller.botScope
   const scopeHintId = 'worktree-jump-palette-bot-scope-hint'
-  const placeholder = scoped
-    ? t('bots.palette.scopedPlaceholder', 'Search bots...')
-    : t('auto.components.WorktreeJumpPalette.4ee378034d', 'Jump to...')
+  const jumpTitle = t('auto.components.WorktreeJumpPalette.4ee378034d', 'Jump to...')
+  const placeholder = scoped ? t('bots.palette.scopedPlaceholder', 'Search bots...') : jumpTitle
+  const description = botsEnabled
+    ? t(
+        'bots.palette.description',
+        'Search bots, chats, terminals, workspaces, tasks, settings, and actions'
+      )
+    : PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
+      ? t(
+          'auto.components.WorktreeJumpPalette.2770f02910',
+          'Search chats, terminals, workspaces, tasks, settings, and actions'
+        )
+      : t(
+          'components.worktreeJump.descriptionLocal',
+          'Search chats, terminals, workspaces, settings, and actions'
+        )
   const paletteDialog = (
     <CommandDialog
       open={controller.visible}
@@ -73,18 +82,8 @@ export function WorktreeJumpPaletteSurface({
       shouldFilter={false}
       onOpenAutoFocus={controller.handleOpenAutoFocus}
       onCloseAutoFocus={controller.handleCloseAutoFocus}
-      title={t('auto.components.WorktreeJumpPalette.4ee378034d', 'Jump to...')}
-      description={
-        botsEnabled
-          ? t(
-              'bots.palette.description',
-              'Search bots, chats, terminals, workspaces, tasks, settings, and actions'
-            )
-          : t(
-              'auto.components.WorktreeJumpPalette.2770f02910',
-              'Search chats, terminals, workspaces, tasks, settings, and actions'
-            )
-      }
+      title={jumpTitle}
+      description={description}
       surface="palette"
       contentClassName="@container/palette top-[min(10%,4rem)] w-[900px] max-w-[96vw] max-h-[min(90vh,calc(100vh-1.5rem))] overflow-hidden"
       commandProps={{
@@ -110,7 +109,7 @@ export function WorktreeJumpPaletteSurface({
             keyboardSelectionReveal.onKeyDown(event)
           }
         },
-        onKeyDownCapture: (event: React.KeyboardEvent) => {
+        onKeyDownCapture: (event: KeyboardEvent) => {
           if (visible && isImeCompositionKeyDown(event)) {
             return
           }

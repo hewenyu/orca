@@ -8,14 +8,11 @@ import type { DocPreviewGrantRequest } from './doc-preview-grant-ipc'
 import type { IpcHandleListener } from './lazy-ipc-handle-group'
 
 vi.mock('electron', () => ({ ipcMain: { handle: () => {}, on: () => {} } }))
-vi.mock('../browser/guest-lifecycle/manager/browser-manager', () => ({
-  browserManager: { getGuestWebContentsId: () => null }
-}))
 vi.mock('../document-preview/doc-preview-protocol', () => ({
   installDocPreviewProtocolHandler: () => {}
 }))
 vi.mock('./renderer-requests/main-renderer-sender-trust', () => ({
-  isTrustedBrowserRenderer: () => true
+  isFullTrustRendererSender: () => true
 }))
 
 const { registerDocPreviewGrantHandlers } = await import('./doc-preview-grant-ipc')

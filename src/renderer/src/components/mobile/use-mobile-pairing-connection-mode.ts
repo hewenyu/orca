@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
 import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../shared/orca-profiles/orca-cloud-team-policy'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 import {
   nextMobilePairingConnectionMode,
   resolveMobilePairingConnectionMode,
@@ -41,5 +42,6 @@ export function useMobilePairingConnectionMode(): [
       })
     )
   }
-  return [relayBlocked ? 'local-only' : connectionMode, setConnectionMode]
+  const relayDisabled = !PERSONAL_PHASE1_SURFACES.orcaCloudAccount || relayBlocked
+  return [relayDisabled ? 'local-only' : connectionMode, setConnectionMode]
 }

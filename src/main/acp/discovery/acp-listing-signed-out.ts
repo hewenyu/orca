@@ -14,5 +14,8 @@ export const signedOutAsUnavailable =
       throw error
     }
     answerSignIn?.(false)
-    throw new AgentModelCatalogUnavailableError({ reason: 'notSignedIn' })
+    throw new AgentModelCatalogUnavailableError({
+      reason: 'notSignedIn',
+      ...(dialect.signInAccount ? { account: dialect.signInAccount } : {})
+    })
   }

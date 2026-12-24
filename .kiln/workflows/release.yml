@@ -2,7 +2,7 @@
 name: release
 on:
   push:
-    tags: ["v*"]
+    tags: ['v*']
 
 concurrency:
   group: release-${{ github.ref_name }}
@@ -13,23 +13,23 @@ jobs:
     runs-on: darwin/arm64
     runtimes: [node, pnpm]
     environment: macos-release
-    inputs: ["**"]
+    inputs: ['**']
     network: true
     cache: false
     resources: { cpu: 6, memory: 10Gi }
     timeout-minutes: 180
     env:
-      ORCA_MAC_RELEASE: "1"
+      ORCA_MAC_RELEASE: '1'
       ORCA_MAC_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
-      ORCA_BACKGROUND_LAUNCH: "1"
-      NODE_OPTIONS: "--max-old-space-size=6144"
+      ORCA_BACKGROUND_LAUNCH: '1'
+      NODE_OPTIONS: '--max-old-space-size=6144'
       RELEASE_TAG: ${{ github.ref_name }}
       ORCA_BUILD_COMMIT: ${{ github.sha }}
-      ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
-      ELECTRON_CUSTOM_DIR: "{{ version }}"
-      ELECTRON_BUILDER_BINARIES_MIRROR: "https://npmmirror.com/mirrors/electron-builder-binaries/"
-      npm_config_manage_package_manager_versions: "false"
+      ELECTRON_MIRROR: 'https://npmmirror.com/mirrors/electron/'
+      ELECTRON_CUSTOM_DIR: '{{ version }}'
+      ELECTRON_BUILDER_BINARIES_MIRROR: 'https://npmmirror.com/mirrors/electron-builder-binaries/'
+      npm_config_manage_package_manager_versions: 'false'
     signing:
       certificates:
         - p12: ${{ secrets.DEVELOPER_ID_P12 }}
@@ -74,6 +74,7 @@ jobs:
             export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
           fi
           bash .github/scripts/install-desktop-dependencies.sh
+          pnpm -C mobile install --frozen-lockfile
       - name: 校验治理门禁、签名环境与 entitlements
         run: |
           export CSC_KEYCHAIN="$KILN_KEYCHAIN"

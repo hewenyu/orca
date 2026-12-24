@@ -1,3 +1,4 @@
+import { PERSONAL_PHASE1_SURFACES } from '../../personal/phase1-surface-policy'
 import { agentSessionSetupFor } from '../lifecycle/launch/agent-session-setup-commands'
 
 export type AgentSessionAccountKind = 'managed' | 'system'
@@ -28,6 +29,17 @@ export function readAgentSessionUnavailable(value: unknown): AgentSessionUnavail
 
 export function agentSessionSignInCopyId(provider: string, account?: AgentSessionAccountKind) {
   const signIn = agentSessionSetupFor(provider)
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    if (signIn?.agent === 'claude') {
+      return 'claudeSystemNotSignedIn'
+    }
+    if (signIn?.agent === 'codex') {
+      return 'codexSystemNotSignedIn'
+    }
+    if (signIn?.agent === 'antigravity') {
+      return 'antigravitySystemNotSignedIn'
+    }
+  }
   return signIn?.agent === 'claude'
     ? account === 'managed'
       ? 'claudeManagedNotSignedIn'

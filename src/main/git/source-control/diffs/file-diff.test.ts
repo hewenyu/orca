@@ -45,6 +45,23 @@ it('shows a file untracked by git rm --cached as added in the unstaged diff', as
   })
 })
 
+it('treats an uncompressed ASCII-only PDF diff as binary instead of raw text', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'orca-git-file-diff-'))
+  repo = dir
+  const git = (args: string[]) => gitExecFileAsync(args, { cwd: dir })
+  await git(['init', '-q'])
+  await writeFile(join(dir, 'doc.pdf'), '%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n')
+  await git(['add', '--', 'doc.pdf'])
+  await commitFixture(git)
+  await writeFile(join(dir, 'doc.pdf'), '%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n')
+
+  expect(await getDiff(dir, 'doc.pdf', false)).toMatchObject({
+    kind: 'binary',
+    originalIsBinary: true,
+    modifiedIsBinary: true
+  })
+})
+
 it('previews a cached LFS image only once the object matches the pointer digest', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'orca-git-file-diff-'))
   repo = dir

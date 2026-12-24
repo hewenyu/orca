@@ -12,6 +12,7 @@ import {
 } from '../../startup/plugin-startup/idle-plugin-inventory'
 import {
   PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE,
   pluginsDisabledMessage
 } from '../../../shared/personal/phase1-surface-policy'
 
@@ -140,23 +141,26 @@ export function registerLazyPluginHandlers(options: LazyPluginHandlersOptions): 
     return loadingPromise
   }
 
-  const channels: readonly string[] = marketplaceServices
-    ? [...CORE_PLUGIN_IPC_CHANNELS, ...PLUGIN_MARKETPLACE_IPC_CHANNELS]
-    : CORE_PLUGIN_IPC_CHANNELS
-
   if (!PERSONAL_PHASE1_SURFACES.plugins) {
-    for (const channel of channels) {
+    const allDisabledChannels = [...CORE_PLUGIN_IPC_CHANNELS, ...PLUGIN_MARKETPLACE_IPC_CHANNELS]
+    for (const channel of allDisabledChannels) {
+      ipcMain.removeHandler?.(channel)
       ipcMain.handle(channel, () => {
         if (
           channel === 'plugins:list' ||
           channel === 'plugins:listMarketplaces' ||
-          channel === 'plugins:listMarketplacePlugins'
+          channel === 'plugins:listMarketplacePlugins' ||
+          channel === 'plugins:getLogs'
         ) {
           return []
         }
         if (
           channel === 'plugins:getInstalledManifest' ||
-          channel === 'plugins:suggestForFileType'
+          channel === 'plugins:suggestForFileType' ||
+          channel === 'plugins:readPanelEntry' ||
+          channel === 'plugins:readCustomEditorEntry' ||
+          channel === 'plugins:readNewFileTemplate' ||
+          channel === 'plugins:getRollbackVersion'
         ) {
           return null
         }
@@ -164,11 +168,17 @@ export function registerLazyPluginHandlers(options: LazyPluginHandlersOptions): 
         if (fast.hit) {
           return fast.value
         }
-        throw new Error(pluginsDisabledMessage())
+        throw Object.assign(new Error(pluginsDisabledMessage()), {
+          code: PHASE1_STRIPPED_SURFACE_CODE
+        })
       })
     }
     return
   }
+
+  const channels: readonly string[] = marketplaceServices
+    ? [...CORE_PLUGIN_IPC_CHANNELS, ...PLUGIN_MARKETPLACE_IPC_CHANNELS]
+    : CORE_PLUGIN_IPC_CHANNELS
 
   const isPluginRuntimeIdle = (): boolean => {
     if (

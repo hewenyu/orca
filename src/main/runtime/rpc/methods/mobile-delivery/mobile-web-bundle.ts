@@ -265,6 +265,7 @@ const RAW_MOBILE_WEB_BUNDLE_METHODS = [
   })
 ]
 
-export const MOBILE_WEB_BUNDLE_METHODS = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
-  ? RAW_MOBILE_WEB_BUNDLE_METHODS
-  : disableRpcMethods(RAW_MOBILE_WEB_BUNDLE_METHODS, remotePairingDisabledMessage())
+export const MOBILE_WEB_BUNDLE_METHODS =
+  PERSONAL_PHASE1_SURFACES.mobileRemoteControl || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+    ? RAW_MOBILE_WEB_BUNDLE_METHODS
+    : disableRpcMethods(RAW_MOBILE_WEB_BUNDLE_METHODS, remotePairingDisabledMessage())

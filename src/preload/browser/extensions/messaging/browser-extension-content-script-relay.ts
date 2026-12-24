@@ -36,7 +36,7 @@ export function installContentScriptRelayFilter(answer?: BrowserExtensionStorage
   const isCallable = (value: unknown): value is ExtensionCallable => typeof value === 'function'
   const isRelayed = (message: unknown): boolean =>
     isObject(message) && (key in message || probeKey in message)
-  const root: { chrome?: unknown; browser?: unknown } = globalThis
+  const root = globalThis as { chrome?: unknown; browser?: unknown }
   const chromeApi = root.chrome
   const runtime = isObject(chromeApi) ? chromeApi.runtime : null
   const native = isObject(runtime) ? runtime.onMessage : null
@@ -203,7 +203,7 @@ export function createContentScriptRelayBridge(
  * Orca's content script runs with).
  */
 export function createContentScriptSyncForward(): BrowserExtensionStorageSyncForward | null {
-  const root: { chrome?: unknown } = globalThis
+  const root = globalThis as { chrome?: unknown }
   const chromeApi = isApiObject(root.chrome) ? root.chrome : null
   const tabs = chromeApi && isApiObject(chromeApi.tabs) ? chromeApi.tabs : null
   const runtime = chromeApi && isApiObject(chromeApi.runtime) ? chromeApi.runtime : null

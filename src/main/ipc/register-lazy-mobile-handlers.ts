@@ -31,7 +31,7 @@ export function registerLazyMobileHandlers(
     consumePendingPairingNotifications: (webContentsId: number) => DesktopPairingNotification[]
   }
 ): void {
-  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+  if (!PERSONAL_PHASE1_SURFACES.mobileRemoteControl) {
     ipcMain.handle('mobile:consumePendingUnpairedDeviceAuthFailure', () => false)
     ipcMain.handle('mobile:consumePendingPairingNotifications', () => [])
     ipcMain.handle('mobile:listNetworkInterfaces', () => ({ interfaces: [] }))

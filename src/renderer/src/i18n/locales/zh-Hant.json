@@ -27016,6 +27016,9 @@
       "web": {
         "pairFromTerminal": "若要將手機與此伺服器配對，請開啟終端機並執行 `orca pair --mobile`。"
       }
+    },
+    "worktreeJump": {
+      "descriptionLocal": "搜尋聊天、終端機、工作區、設定和操作"
     }
   },
   "dashboardPopout": {

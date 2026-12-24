@@ -52,8 +52,14 @@ const RAW_MOBILE_RELAY_HOSTS_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: null,
-    handler: async (_params, ctx) =>
-      (await ctx.mobileRelayHosts?.list(capablePhone(ctx, 'relay-host-list'))) ?? { hosts: [] }
+    handler: async (_params, ctx) => {
+      if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+        return { hosts: [] }
+      }
+      return (
+        (await ctx.mobileRelayHosts?.list(capablePhone(ctx, 'relay-host-list'))) ?? { hosts: [] }
+      )
+    }
   }),
   defineMethod({
     name: MOBILE_RELAY_HOST_WORKTREES_METHOD,
@@ -61,6 +67,9 @@ const RAW_MOBILE_RELAY_HOSTS_METHODS = [
     share: 'not-shared',
     params: MobileRelayHostWorktreesParamsSchema,
     handler: async (params, ctx) => {
+      if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+        return { worktrees: null }
+      }
       const reader = capablePhone(ctx, `relay-host-rows:${params.hostId}`)
       // Why: like worktree.ps, snapshot pollers get coarse activity so server terminal output does not move the id every poll.
       const snapshotPoll = params.afterSnapshotId !== undefined || params.acceptRowDelta === true
@@ -102,6 +111,7 @@ const RAW_MOBILE_RELAY_HOSTS_METHODS = [
   })
 ]
 
-export const MOBILE_RELAY_HOSTS_METHODS = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
-  ? RAW_MOBILE_RELAY_HOSTS_METHODS
-  : disableRpcMethods(RAW_MOBILE_RELAY_HOSTS_METHODS, remotePairingDisabledMessage())
+export const MOBILE_RELAY_HOSTS_METHODS =
+  PERSONAL_PHASE1_SURFACES.mobileRemoteControl || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+    ? RAW_MOBILE_RELAY_HOSTS_METHODS
+    : disableRpcMethods(RAW_MOBILE_RELAY_HOSTS_METHODS, remotePairingDisabledMessage())

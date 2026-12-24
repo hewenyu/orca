@@ -37,6 +37,7 @@ import {
   repairWindowsMobileFirewall,
   type WindowsMobileFirewallEnvironment
 } from '../runtime/rpc/server/pairing/network/windows-mobile-firewall'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 function toRuntimeAccessGrant(
   device: DeviceEntry,
@@ -136,6 +137,9 @@ export function registerMobileHandlers(
   ipc.handle(
     'mobile:getRuntimePairingUrl',
     async (_event, args?: { address?: string; rotate?: boolean; reach?: RuntimePairingReach }) => {
+      if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+        return { available: false as const }
+      }
       const direct = await requestRuntimePairingOffer(
         rpcServer,
         {
@@ -190,6 +194,9 @@ export function registerMobileHandlers(
   })
 
   ipc.handle('mobile:listRuntimeAccessGrants', () => {
+    if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+      return { grants: [] }
+    }
     const registry = rpcServer.getDeviceRegistry()
     if (!registry) {
       return { grants: [] }
@@ -222,6 +229,9 @@ export function registerMobileHandlers(
   })
 
   ipc.handle('mobile:revokeRuntimeAccess', (_event, args: { deviceId: string }) => {
+    if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+      return { revoked: false }
+    }
     const registry = rpcServer.getDeviceRegistry()
     if (!registry) {
       return { revoked: false }

@@ -1,6 +1,7 @@
 import { readFile, stat } from 'node:fs/promises'
 import { isRasterImagePath } from '../../../../shared/file-preview/file-preview-kind'
 import { isBinaryBuffer } from '../../../../shared/file-preview/binary-buffer'
+import { hasBinaryFileExtension } from '../../../../shared/file-preview/binary-file-extensions'
 import { isMissingGitBlobPath } from '../../../../shared/git/diff/git-blob-absence'
 import { readGitCommandFailureStderr } from '../../../../shared/git/commands/git-command-failure-text'
 
@@ -143,7 +144,6 @@ async function readGitBlob(
     maxBuffer: MAX_GIT_SHOW_BYTES
   }
   const selectedConversion = conversion ?? blobConversion(worktreePath, filePath, options)
-  let raw: Buffer | null = null
   const batched = await tryReadGitBlobFromBatchPool({
     worktreePath,
     oid,
@@ -154,9 +154,7 @@ async function readGitBlob(
   if (batched.kind === 'too-large') {
     return TOO_LARGE_BLOB
   }
-  if (batched.kind === 'blob') {
-    raw = batched.buffer
-  }
+  let raw = batched.kind === 'blob' ? batched.buffer : null
   if (raw === null) {
     try {
       // The raw read proves a blob is there: `cat-file --textconv` would print a tree listing.
@@ -165,12 +163,8 @@ async function readGitBlob(
       if (isMaxBufferOverflowError(error)) {
         return TOO_LARGE_BLOB
       }
-      return {
-        content: '',
-        isBinary: false,
-        exists: false,
-        failed: !(await verifyMissingBlobPath(error, worktreePath, gitPath, options, rev))
-      }
+      const failed = !(await verifyMissingBlobPath(error, worktreePath, gitPath, options, rev))
+      return { content: '', isBinary: false, exists: false, failed }
     }
   }
   if (selectedConversion.mode === 'raw') {
@@ -206,7 +200,13 @@ async function readGitBlob(
       ['cat-file', mode === 'checkout' ? '--filters' : '--textconv', '--', spec],
       readOptions
     )
-    return await bufferToBlob(stdout, filePath, options, retainUtf8DiskSignature)
+    return await bufferToBlob(
+      stdout,
+      filePath,
+      options,
+      retainUtf8DiskSignature,
+      mode === 'textconv'
+    )
   } catch (error) {
     if (isMaxBufferOverflowError(error)) {
       return TOO_LARGE_BLOB
@@ -297,11 +297,14 @@ async function bufferToBlob(
   buffer: Buffer,
   filePath: string,
   options: GitDiffEncodingOptions | undefined,
-  retainUtf8DiskSignature = false
+  retainUtf8DiskSignature = false,
+  textconvApplied = false
 ): Promise<GitBlobReadResult> {
-  const isBinary = isBinaryBuffer(buffer)
   // Encode previewable binaries for the renderer.
   const isPreviewableBinary = isImageOrPdfPreviewPath(filePath)
+  const isBinary =
+    isBinaryBuffer(buffer) ||
+    (!textconvApplied && hasBinaryFileExtension(filePath) && !isPreviewableBinary)
   const inspectLegacy =
     options &&
     (options.guessFileEncoding !== false ||
@@ -323,13 +326,10 @@ async function bufferToBlob(
       ...(retainUtf8DiskSignature ? { utf8DiskSignature: () => diskSignatureOfUtf8(buffer) } : {})
     }
   }
-  return {
-    content: isBinary
-      ? isPreviewableBinary
-        ? buffer.toString('base64')
-        : ''
-      : buffer.toString('utf-8'),
-    isBinary,
-    exists: true
-  }
+  const content = isBinary
+    ? isPreviewableBinary
+      ? buffer.toString('base64')
+      : ''
+    : buffer.toString('utf-8')
+  return { content, isBinary, exists: true }
 }

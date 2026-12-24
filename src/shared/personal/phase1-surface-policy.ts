@@ -16,6 +16,7 @@ export function unsupportedPersonalAgentMessage(agent?: string | null): string {
 }
 
 export const PERSONAL_PHASE1_SURFACES = {
+  mobileRemoteControl: true,
   remotePairingAndDispatch: false,
   workerToWorkerChat: false,
   nestedLayer3Orchestration: false,
@@ -38,7 +39,6 @@ export const PERSONAL_PHASE1_SURFACES = {
 export const STRIPPED_SETTINGS_SECTION_IDS: ReadonlySet<string> = new Set([
   'servers',
   'ssh',
-  'mobile',
   'mobile-emulator',
   'browser',
   'computer-use',

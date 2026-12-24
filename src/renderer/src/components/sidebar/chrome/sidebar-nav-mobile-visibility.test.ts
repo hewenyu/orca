@@ -9,9 +9,9 @@ describe('sidebar Mobile item visibility', () => {
     expect(shouldShowMobileButton({})).toBe(false)
   })
 
-  it('follows a saved choice when remote pairing is enabled and stays hidden when stripped', () => {
+  it('follows a saved choice when mobile remote control is enabled and stays hidden when stripped', () => {
     expect(shouldShowMobileButton({ showMobileButton: true })).toBe(
-      PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+      PERSONAL_PHASE1_SURFACES.mobileRemoteControl
     )
     expect(shouldShowMobileButton({ showMobileButton: false })).toBe(false)
   })

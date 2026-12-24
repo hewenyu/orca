@@ -120,6 +120,9 @@ export const COMMAND_SPECS: CommandSpec[] = [
         ...PLUGIN_INSTALL_COMMAND_SPECS
       ]
     : []),
-  ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? PAIR_COMMAND_SPECS : []),
+  ...(PERSONAL_PHASE1_SURFACES.mobileRemoteControl ||
+  PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+    ? PAIR_COMMAND_SPECS
+    : []),
   ...WINDOW_COMMAND_SPECS
 ]

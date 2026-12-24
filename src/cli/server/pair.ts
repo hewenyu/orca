@@ -17,6 +17,11 @@ import {
   type PairingRevokeDeviceResult
 } from '../../shared/remote-runtime/pairing/pairing-device-admin-contract'
 import { escapeTerminalControlCharacters } from '../../shared/terminal/output/terminal-control-character-escape'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE,
+  remotePairingDisabledMessage
+} from '../../shared/personal/phase1-surface-policy'
 
 /** The terminal this runs in, so a link minted from a paired client's terminal goes when that client is revoked. */
 async function callerTerminal(
@@ -87,8 +92,20 @@ function requirePairingOwner(client: RuntimeClient): void {
 export const PAIR_HANDLERS: Record<string, CommandHandler> = {
   pair: async ({ client, flags, json }) => {
     const mobile = flags.get('mobile') === true
+    if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && !mobile) {
+      throw new RuntimeClientError(
+        PHASE1_STRIPPED_SURFACE_CODE,
+        `${remotePairingDisabledMessage()} Use --mobile to pair a phone.`
+      )
+    }
     if (flags.get('relay') === true && !mobile) {
       throw new RuntimeClientError('invalid_argument', '--relay applies only with --mobile')
+    }
+    if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount && flags.get('relay') === true) {
+      throw new RuntimeClientError(
+        PHASE1_STRIPPED_SURFACE_CODE,
+        'Sunshine Relay requires Orca Cloud sign-in, which is disabled in Sunshine. Use LAN or Tailscale pairing without --relay.'
+      )
     }
     if (flags.get('grant-desktop-control') === true && mobile) {
       throw new RuntimeClientError(
@@ -121,6 +138,13 @@ export const PAIR_HANDLERS: Record<string, CommandHandler> = {
       )
     }
     const targetHost = getOptionalStringFlag(flags, 'target-host')?.trim() || undefined
+    if (
+      !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
+      targetHost &&
+      targetHost !== 'local'
+    ) {
+      throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, remotePairingDisabledMessage())
+    }
     const response = await client.call<{ opened: boolean; host: string }>(
       'desktop.openMobilePairing',
       targetHost ? { environmentId: targetHost } : {}

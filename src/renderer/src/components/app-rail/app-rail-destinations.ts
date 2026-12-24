@@ -19,7 +19,7 @@ export const AVAILABLE_APP_RAIL_DESTINATION_IDS: readonly AppRailDestinationId[]
     (id) =>
       (id !== 'tasks' || PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) &&
       (id !== 'automations' || PERSONAL_PHASE1_SURFACES.automations) &&
-      (id !== 'mobile' || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) &&
+      (id !== 'mobile' || PERSONAL_PHASE1_SURFACES.mobileRemoteControl) &&
       (id !== 'artifacts' || PERSONAL_PHASE1_SURFACES.orcaCloudAccount)
   )
 
@@ -83,7 +83,7 @@ export function isRailDestinationShown(
   if (id === 'automations' && !PERSONAL_PHASE1_SURFACES.automations) {
     return false
   }
-  if (id === 'mobile' && !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+  if (id === 'mobile' && !PERSONAL_PHASE1_SURFACES.mobileRemoteControl) {
     return false
   }
   if (id === 'artifacts' && !PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
@@ -111,7 +111,7 @@ export function shownRailDestinationsFromKey(key: string): AppRailDestinationId[
       shown.includes(id) &&
       (id !== 'tasks' || PERSONAL_PHASE1_SURFACES.externalTaskIntegrations) &&
       (id !== 'automations' || PERSONAL_PHASE1_SURFACES.automations) &&
-      (id !== 'mobile' || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) &&
+      (id !== 'mobile' || PERSONAL_PHASE1_SURFACES.mobileRemoteControl) &&
       (id !== 'artifacts' || PERSONAL_PHASE1_SURFACES.orcaCloudAccount)
   )
 }
@@ -126,7 +126,7 @@ export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId 
   if (s.activeView === 'automations' && !PERSONAL_PHASE1_SURFACES.automations) {
     return null
   }
-  if (s.activeView === 'mobile' && !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+  if (s.activeView === 'mobile' && !PERSONAL_PHASE1_SURFACES.mobileRemoteControl) {
     return null
   }
   if (s.activeView === 'artifacts' && !PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
@@ -147,7 +147,7 @@ export function activateRailDestination(id: AppRailDestinationId): void {
   if (id === 'automations' && !PERSONAL_PHASE1_SURFACES.automations) {
     return
   }
-  if (id === 'mobile' && !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+  if (id === 'mobile' && !PERSONAL_PHASE1_SURFACES.mobileRemoteControl) {
     return
   }
   if (id === 'artifacts' && !PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {

@@ -27072,6 +27072,9 @@
       "web": {
         "pairFromTerminal": "To pair a phone with this server, open a terminal and run `orca pair --mobile`."
       }
+    },
+    "worktreeJump": {
+      "descriptionLocal": "Search chats, terminals, workspaces, settings, and actions"
     }
   },
   "dashboardPopout": {

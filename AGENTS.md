@@ -41,5 +41,5 @@ Sunshine (`hewenyu/orca`) is a fork of `stablyai/orca` focused on a strict two-l
 
 - **Cross-Platform (mac/linux/windows):** Read [cross-platform-support.md](docs/agents-md-refs/cross-platform-support.md) before changing platform paths, shells, shortcuts, or native code.
 - **Folder Workspaces:** Never assume every workspace is a git worktree.
-- **Out of Phase 1 scope:** Remote hosts, mobile, worker-to-worker chat, nested Layer 3 orchestration, Embedded Browser, AI provider account management, MCP server management, Orca Cloud sign-in/sharing, and OS Keychain prompts ([architecture](docs/architecture.md)).
+- **Out of Phase 1 scope:** Remote hosts (SSH / cross-machine dispatch), Mobile Emulator, worker-to-worker chat, nested Layer 3 orchestration, Embedded Browser, AI provider account management, MCP server management, Orca Cloud sign-in/sharing, and OS Keychain prompts ([architecture](docs/architecture.md)). Local mobile remote pairing & control is supported.
 - **Git / GitHub:** Read [git-workflow.md](docs/agents-md-refs/git-workflow.md) before changing `git`, `gh`, or source-control code.

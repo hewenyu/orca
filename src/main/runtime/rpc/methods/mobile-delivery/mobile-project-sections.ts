@@ -43,13 +43,15 @@ const RAW_MOBILE_PROJECT_SECTIONS_METHODS = [
       if (!store) {
         return { catalog: snapshot.catalog }
       }
-      const servers = await (mobileRelayHosts
-        ?.projectCatalogs(() => {
-          if (!isLiveSnapshot(readMobileProjectSectionsWithWindow())) {
-            runtime.notifyReposChangedForRemoteClients?.()
-          }
-        })
-        .catch(() => []) ?? Promise.resolve([]))
+      const servers = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+        ? await (mobileRelayHosts
+            ?.projectCatalogs(() => {
+              if (!isLiveSnapshot(readMobileProjectSectionsWithWindow())) {
+                runtime.notifyReposChangedForRemoteClients?.()
+              }
+            })
+            .catch(() => []) ?? Promise.resolve([]))
+        : []
       // If the renderer published while server catalogs were in flight, prefer its authoritative snapshot.
       const latest = readMobileProjectSectionsWithWindow()
       if (isLiveSnapshot(latest)) {
@@ -67,6 +69,7 @@ const RAW_MOBILE_PROJECT_SECTIONS_METHODS = [
   })
 ]
 
-export const MOBILE_PROJECT_SECTIONS_METHODS = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
-  ? RAW_MOBILE_PROJECT_SECTIONS_METHODS
-  : disableRpcMethods(RAW_MOBILE_PROJECT_SECTIONS_METHODS, remotePairingDisabledMessage())
+export const MOBILE_PROJECT_SECTIONS_METHODS =
+  PERSONAL_PHASE1_SURFACES.mobileRemoteControl || PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+    ? RAW_MOBILE_PROJECT_SECTIONS_METHODS
+    : disableRpcMethods(RAW_MOBILE_PROJECT_SECTIONS_METHODS, remotePairingDisabledMessage())

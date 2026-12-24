@@ -31,12 +31,7 @@ const BOT_CLI_ROOT_COMMANDS: ReadonlySet<string> = new Set([
   'webhooks'
 ])
 
-const REMOTE_CLI_ROOT_COMMANDS: ReadonlySet<string> = new Set([
-  'serve',
-  'environment',
-  'host',
-  'pair'
-])
+const REMOTE_CLI_ROOT_COMMANDS: ReadonlySet<string> = new Set(['serve', 'environment', 'host'])
 
 const BROWSER_CLI_ROOT_COMMANDS: ReadonlySet<string> = new Set(['browser', 'emulator', 'open-url'])
 
@@ -61,6 +56,13 @@ export function refuseStrippedCliCommand(commandPath: readonly string[]): void {
     throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, claudeAgentTeamsDisabledMessage())
   }
   if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && REMOTE_CLI_ROOT_COMMANDS.has(root)) {
+    throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, remotePairingDisabledMessage())
+  }
+  if (
+    root === 'pair' &&
+    !PERSONAL_PHASE1_SURFACES.mobileRemoteControl &&
+    !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+  ) {
     throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, remotePairingDisabledMessage())
   }
   if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser && BROWSER_CLI_ROOT_COMMANDS.has(root)) {

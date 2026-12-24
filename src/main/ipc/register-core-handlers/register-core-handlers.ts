@@ -4,6 +4,7 @@ import { app, ipcMain } from 'electron'
 import { registerAppHandlers } from '../app'
 import { registerBunAotRuntimeHandlers } from '../bun-aot-runtime'
 import { registerNonWindowsWslIpcStubs } from './non-windows-wsl-ipc-stubs'
+import { registerPhase1DisabledIpcStubs } from './phase1-disabled-ipc-stubs'
 import { installProjectRuntimeGitRouter } from '../../workspaces/execution-host/project-runtime-git-router'
 import type { Store } from '../../persistence/loading-store/store'
 import { resolveDesktopAuthorizedPath } from '../filesystem/access/local-file-access-resolution'
@@ -152,7 +153,11 @@ export async function registerCoreHandlers(
         })
       )
     }
-    if (pluginService || lifecycleOptions.ensurePluginsInitialized) {
+    if (
+      !PERSONAL_PHASE1_SURFACES.plugins ||
+      pluginService ||
+      lifecycleOptions.ensurePluginsInitialized
+    ) {
       registerLazyPluginHandlers({
         store,
         getPluginService: resolvePluginService,
@@ -162,6 +167,7 @@ export async function registerCoreHandlers(
         onPluginsInitialized: lifecycleOptions.onPluginsInitialized
       })
     }
+    registerPhase1DisabledIpcStubs()
     registerTelemetryHandlers(store)
     const orcaAccount = lifecycleOptions.orcaAccount ?? null
     if (PERSONAL_PHASE1_SURFACES.orcaCloudAccount && !orcaAccount) {

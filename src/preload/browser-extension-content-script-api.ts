@@ -41,7 +41,7 @@ function hasServiceWorker(runtime: { getManifest?: () => { background?: unknown 
   }
 }
 
-const root: ContentScriptRoot = globalThis
+const root = globalThis as ContentScriptRoot
 // Why the guard: every manifest entry lists this file, and entries share one world per frame.
 if (!root.__orcaContentScriptApi && root.chrome) {
   root.__orcaContentScriptApi = true

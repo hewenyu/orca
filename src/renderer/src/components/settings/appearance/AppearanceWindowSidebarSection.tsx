@@ -315,7 +315,7 @@ export function AppearanceWindowSidebarSection({
                 </SearchableSetting>
               ) : null}
 
-              {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? (
+              {PERSONAL_PHASE1_SURFACES.mobileRemoteControl ? (
                 <SearchableSetting
                   title={t(
                     'auto.components.settings.AppearancePane.d2b4ddbea0',

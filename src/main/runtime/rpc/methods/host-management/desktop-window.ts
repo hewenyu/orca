@@ -29,7 +29,17 @@ export const DESKTOP_WINDOW_METHODS = [
     share: 'not-shared',
     params: DesktopOpenMobilePairingParamsSchema,
     handler: ({ environmentId }, ctx) => {
-      if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+      if (
+        !PERSONAL_PHASE1_SURFACES.mobileRemoteControl &&
+        !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+      ) {
+        throwPhase1SurfaceDisabled(remotePairingDisabledMessage())
+      }
+      if (
+        !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
+        environmentId !== undefined &&
+        environmentId !== 'local'
+      ) {
         throwPhase1SurfaceDisabled(remotePairingDisabledMessage())
       }
       if (ctx.callerScope && ctx.callerScope.kind !== 'owner') {

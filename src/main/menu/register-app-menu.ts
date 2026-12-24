@@ -55,27 +55,10 @@ type RegisterAppMenuOptions = AppMenuQuitHandlers & {
 }
 
 function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
-  const {
-    onOpenSettings,
-    onOpenWorktreePalette,
-    onOpenSetupGuide,
-    onOpenFeatureTour,
-    onOpenCrashReport,
-    onBeforeReload,
-    onZoomIn,
-    onZoomOut,
-    onZoomReset,
-    onToggleLeftSidebar,
-    onToggleRightSidebar,
-    onToggleAppearance,
-    getAppearanceState,
-    getKeybindings
-  } = options
-
   const isMac = process.platform === 'darwin'
-  const appearance = getAppearanceState()
+  const appearance = options.getAppearanceState()
   const actionBindings = (actionId: KeybindingActionId): readonly string[] =>
-    getEffectiveKeybindingsForAction(actionId, process.platform, getKeybindings?.())
+    getEffectiveKeybindingsForAction(actionId, process.platform, options.getKeybindings?.())
   const shortcutHint = (label: string, actionId: KeybindingActionId) =>
     appMenuShortcutHint(label, actionBindings(actionId), process.platform)
 
@@ -100,22 +83,22 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
 
   const settingsItem: Electron.MenuItemConstructorOptions = {
     ...shortcutHint(translateMain('menu.settings', 'Settings'), 'app.settings'),
-    click: () => onOpenSettings()
+    click: () => options.onOpenSettings()
   }
 
   const featureTourItem: Electron.MenuItemConstructorOptions = {
     label: translateMain('menu.exploreOrca', 'Explore Sunshine'),
-    click: (_menuItem, window) => onOpenFeatureTour(window)
+    click: (_menuItem, window) => options.onOpenFeatureTour(window)
   }
 
   const setupGuideItem: Electron.MenuItemConstructorOptions = {
     label: translateMain('menu.gettingStarted', 'Getting Started with Sunshine'),
-    click: (_menuItem, window) => onOpenSetupGuide(window)
+    click: (_menuItem, window) => options.onOpenSetupGuide(window)
   }
 
   const crashReportItem: Electron.MenuItemConstructorOptions = {
     label: translateMain('menu.reportCrash', 'Report Crash...'),
-    click: (_menuItem, window) => onOpenCrashReport(window)
+    click: (_menuItem, window) => options.onOpenCrashReport(window)
   }
 
   const macAppMenu: Electron.MenuItemConstructorOptions = {
@@ -194,7 +177,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
     label: translateMain(i18nKey, fallback),
     type: 'checkbox',
     checked: appearance[key],
-    click: () => onToggleAppearance(key)
+    click: () => options.onToggleAppearance(key)
   })
 
   // Electron menus are not reactive; rebuild after appearance settings change.
@@ -207,26 +190,30 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
           translateMain('menu.toggleLeftSidebar', 'Toggle Left Sidebar'),
           'sidebar.left.toggle'
         ),
-        click: () => onToggleLeftSidebar()
+        click: () => options.onToggleLeftSidebar()
       },
       {
         ...shortcutHint(
           translateMain('menu.toggleRightSidebar', 'Toggle Right Sidebar'),
           'sidebar.right.toggle'
         ),
-        click: () => onToggleRightSidebar()
+        click: () => options.onToggleRightSidebar()
       },
       appearanceToggle('statusBarVisible', 'menu.showStatusBar', 'Show Status Bar'),
       { type: 'separator' },
       ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
         ? [appearanceToggle('showTasksButton', 'menu.showTasksButton', 'Show Tasks Button')]
         : []),
-      appearanceToggle(
-        'showAutomationsButton',
-        'menu.showAutomationsButton',
-        'Show Automations Button'
-      ),
-      ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+      ...(PERSONAL_PHASE1_SURFACES.automations
+        ? [
+            appearanceToggle(
+              'showAutomationsButton',
+              'menu.showAutomationsButton',
+              'Show Automations Button'
+            )
+          ]
+        : []),
+      ...(PERSONAL_PHASE1_SURFACES.mobileRemoteControl
         ? [
             appearanceToggle(
               'showMobileButton',
@@ -244,21 +231,21 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
     submenu: [
       ...createAppMenuReloadAndDevToolsItems({
         forceReloadBindings: actionBindings('app.forceReload'),
-        onBeforeReload,
+        onBeforeReload: options.onBeforeReload,
         toggleFocusedPageDevTools: options.toggleFocusedPageDevTools
       }),
       { type: 'separator' },
       {
         ...shortcutHint(translateMain('menu.resetSize', 'Reset Size'), 'zoom.reset'),
-        click: () => onZoomReset()
+        click: () => options.onZoomReset()
       },
       {
         ...shortcutHint(translateMain('menu.zoomIn', 'Zoom In'), 'zoom.in'),
-        click: () => onZoomIn()
+        click: () => options.onZoomIn()
       },
       {
         ...shortcutHint(translateMain('menu.zoomOut', 'Zoom Out'), 'zoom.out'),
-        click: () => onZoomOut()
+        click: () => options.onZoomOut()
       },
       { type: 'separator' },
       {
@@ -267,7 +254,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
           translateMain('menu.openWorktreePalette', 'Open Worktree Palette'),
           'worktree.palette'
         ),
-        click: (_menuItem, window) => onOpenWorktreePalette(window)
+        click: (_menuItem, window) => options.onOpenWorktreePalette(window)
       },
       { type: 'separator' },
       labeledAppMenuRole('togglefullscreen', 'menu.toggleFullScreen', 'Toggle Full Screen'),

@@ -25,7 +25,7 @@ import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
 ): boolean {
-  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+  if (!PERSONAL_PHASE1_SURFACES.mobileRemoteControl) {
     return false
   }
   // Default-off: existing profiles without a choice were migrated to an explicit true on load.

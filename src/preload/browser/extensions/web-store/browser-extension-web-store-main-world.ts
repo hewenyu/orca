@@ -25,7 +25,7 @@ export function installChromeWebStoreApis(
   const isObject = (value: unknown): value is ApiObject =>
     value !== null && typeof value === 'object'
   const isCallable = (value: unknown): value is Callable => typeof value === 'function'
-  const root: { chrome?: unknown } = globalThis
+  const root = globalThis as { chrome?: unknown }
   const define = (target: ApiObject, key: string, value: unknown): void => {
     try {
       Object.defineProperty(target, key, {
