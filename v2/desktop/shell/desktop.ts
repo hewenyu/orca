@@ -42,6 +42,7 @@ export type Surface =
       title: string
       description: string
       action: string
+      danger?: boolean
       run: () => Promise<unknown>
     }
   | { kind: 'title'; title: string; initial: string; save: (text: string) => Promise<unknown> }

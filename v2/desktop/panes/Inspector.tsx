@@ -1,10 +1,11 @@
 /* oxlint-disable react/jsx-no-undef -- If and Each are NSH compiler primitives. */
-import { Scroll, View, computed, token } from 'nsh'
+import { View, computed, token } from 'nsh'
 import { Menu } from 'nsh/desktop'
 import type { Panel } from '../shell/preferences'
 import type { ShellProps } from '../shell/desktop'
 import { switchPanel } from '../shell/menus'
-import { Label, Tool, type Glyph } from '../ui/controls'
+import { Vault } from '../vault/Vault'
+import { Tool, type Glyph } from '../ui/controls'
 import { RightTitle } from '../shell/Rail'
 import { Ports } from '../inspector/Ports'
 import { Checks } from '../review/Checks'
@@ -104,29 +105,11 @@ export function Inspector(props: ShellProps) {
       <If when={app.git() && current() === 'checks'}>
         <Checks app={app} />
       </If>
-      <If when={['files', 'agents', 'vault'].includes(current())}>
-        <If
-          when={current() === 'files'}
-          else={
-            <Scroll class="flex-1" style={{ padding: 10 }}>
-              <Label weight={600}>{names[current()]}</Label>
-              <If when={current() === 'agents'}>
-                <If when={!app.sessions().length}>
-                  <Label size={12} ink="muted-foreground">
-                    No active agents
-                  </Label>
-                </If>
-                <Each of={app.sessions()}>
-                  {(value) => (
-                    <Label>{String(value().agentType ?? value().state ?? 'Agent')}</Label>
-                  )}
-                </Each>
-              </If>
-            </Scroll>
-          }
-        >
-          <Files app={app} />
-        </If>
+      <If when={current() === 'agents' || current() === 'vault'}>
+        <Vault app={app} />
+      </If>
+      <If when={current() === 'files'}>
+        <Files app={app} />
       </If>
     </View>
   )

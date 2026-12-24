@@ -7,6 +7,7 @@ import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { temporaryRuntime } from './live-daemon.mjs'
 import { serveWorkspacePage } from './live-ports.mjs'
+import { vaultFixture } from './live-vault.mjs'
 import { folderFixture } from './live-folders.mjs'
 import { sourceFixture } from './live-source.mjs'
 import { connectDesktop } from './live-session.mjs'
@@ -43,6 +44,9 @@ async function fixture(home, client, file) {
   git('branch', 'maintenance')
   const source = await sourceFixture(home, file, git)
   await client.call('repo.add', { path })
+  if (file.endsWith('/vault.test.tsx')) {
+    return vaultFixture(home, client, path)
+  }
   if (file.endsWith('/folders.test.tsx')) {
     return folderFixture(home, client, git)
   }
@@ -137,16 +141,20 @@ async function verify(file, withProject = false) {
     await host.cleanup()
   }
 }
-await verify('v2/desktop/App.test.tsx')
-await verify('v2/tests/workbench.test.tsx', true)
-await verify('v2/tests/console.test.tsx', true)
-await verify('v2/tests/ports.test.tsx', true)
-await verify('v2/tests/checks.test.tsx')
-await verify('v2/tests/projects.test.tsx', true)
-await verify('v2/tests/folders.test.tsx', true)
-await verify('v2/tests/documents.test.tsx', true)
-await verify('v2/tests/explorer.test.tsx', true)
-await verify('v2/tests/source.test.tsx', true)
-await verify('v2/tests/conflict.test.tsx', true)
-await verify('v2/tests/discard.test.tsx', true)
-await verify('v2/tests/binary-conflict.test.tsx', true)
+if (process.argv.includes('--vault')) {
+  await verify('v2/tests/vault.test.tsx', true)
+} else {
+  await verify('v2/desktop/App.test.tsx')
+  await verify('v2/tests/workbench.test.tsx', true)
+  await verify('v2/tests/console.test.tsx', true)
+  await verify('v2/tests/ports.test.tsx', true)
+  await verify('v2/tests/checks.test.tsx')
+  await verify('v2/tests/projects.test.tsx', true)
+  await verify('v2/tests/folders.test.tsx', true)
+  await verify('v2/tests/documents.test.tsx', true)
+  await verify('v2/tests/explorer.test.tsx', true)
+  await verify('v2/tests/source.test.tsx', true)
+  await verify('v2/tests/conflict.test.tsx', true)
+  await verify('v2/tests/discard.test.tsx', true)
+  await verify('v2/tests/binary-conflict.test.tsx', true)
+}

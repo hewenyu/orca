@@ -36,6 +36,7 @@ export async function pairMobile(offer) {
     'session.get',
     'pairing.listNetworkInterfaces',
     'keybindings.get',
+    'cli.localAgentPaths',
     'agentStatus.getSnapshot'
   ]) {
     const denied = await call(paired, method)

@@ -76,6 +76,7 @@ export function applicationMenu(app: Desktop): MenuItem[] {
           shortcut: 'mod+alt+b',
           onSelect: () => prefs.right.update((v) => !v)
         },
+        { label: 'Agent Session History', onSelect: () => switchPanel(app, 'agents') },
         { label: 'Explorer', shortcut: 'mod+shift+e', onSelect: () => switchPanel(app, 'files') },
         {
           label: 'Source Control',

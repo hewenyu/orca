@@ -36,7 +36,12 @@ export function Confirm(props: ShellProps & { value: Extract<Surface, { kind: 'c
   return (
     <Frame app={app} title={value.title} error={op.error()}>
       <Label lines={8}>{value.description}</Label>
-      <Footer app={app} danger submit={() => op.run(value.run)} label={value.action} />
+      <Footer
+        app={app}
+        danger={value.danger ?? true}
+        submit={() => op.run(value.run)}
+        label={value.action}
+      />
     </Frame>
   )
 }

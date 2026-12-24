@@ -1,3 +1,5 @@
+import { detectLocalTuiAgentCliPresence } from '../../../../agent-hooks/installation/local-agent-cli-presence'
+import { PERSONAL_SUPPORTED_TUI_AGENTS } from '../../../../../shared/personal/phase1-surface-policy'
 import { desktopFileOperation } from '../../../../filesystem/desktop-trash'
 import { resolveFileExplorerPaths } from '../../../files/file-target'
 import { resolveRuntimeAuthorizedPath } from '../../../files/chat-scratch-file-root'
@@ -93,6 +95,15 @@ export const LOCAL_HOST_METHODS = [
       const snapshot = ensureKeys(ctx)
       await reveal(snapshot.path)
       return snapshot
+    }
+  }),
+  defineMethod({
+    name: 'cli.localAgentPaths',
+    ...read,
+    params: null,
+    handler: (_, ctx) => {
+      const settings = desktop(ctx).requireStore().getSettings()
+      return detectLocalTuiAgentCliPresence(PERSONAL_SUPPORTED_TUI_AGENTS, settings)
     }
   }),
   defineMethod({

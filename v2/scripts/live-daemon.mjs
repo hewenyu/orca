@@ -29,6 +29,10 @@ export async function temporaryRuntime(lan = false) {
       {
         env: {
           ...process.env,
+          CODEX_HOME: undefined,
+          CLAUDE_CONFIG_DIR: undefined,
+          AGY_HOME: undefined,
+          GEMINI_CLI_HOME: undefined,
           HOME: home,
           USERPROFILE: home,
           ORCA_USER_DATA: profile,

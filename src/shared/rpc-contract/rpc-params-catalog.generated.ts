@@ -1150,6 +1150,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'catalog.subscribe': null,
   'cli.getInstallStatus': null,
   'cli.install': null,
+  'cli.localAgentPaths': null,
   'cli.remove': null,
   'clipboard.abortImageUpload': AbortImageUpload,
   'clipboard.appendImageUploadChunk': AppendImageUploadChunk,

@@ -30,6 +30,14 @@ export async function verifyHost(client, home, until, failure) {
   await client.call('settings.update', { floatingTerminalEnabled: !previous })
   assert.equal((await client.call('status.get')).floatingWorkspaceEnabled, !previous)
   await client.call('settings.update', { floatingTerminalEnabled: previous })
+  const localAgents = await client.call('cli.localAgentPaths')
+  assert.deepEqual(Object.keys(localAgents).sort(), ['antigravity', 'claude', 'codex'])
+  for (const item of Object.values(localAgents)) {
+    assert.ok(['missing', 'unknown', 'found'].includes(item.state))
+    if (item.state === 'found') {
+      assert.ok(item.executablePath)
+    }
+  }
   const cli = await client.call('cli.getInstallStatus')
   assert.equal(cli.platform, process.platform)
   if (process.platform === 'linux') {
