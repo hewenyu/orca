@@ -15,6 +15,11 @@ import type {
   ScopedExternalManagerListRequest
 } from '../../shared/automations/external/external-automation-scope'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
+import {
+  automationsDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../shared/personal/phase1-surface-policy'
 
 /** Refuse uncaptured owners instead of using the active host; malformed input remains a plain Error, not an ownership conflict. */
 function requireCapturedOwner<T extends { owner?: AutomationOwnerRef | null }>(
@@ -50,6 +55,24 @@ export function registerAutomationHandlers(
   service: Pick<AutomationService, 'externalProbePriority'>,
   ipc: IpcHandleRegistrar
 ): void {
+  if (!PERSONAL_PHASE1_SURFACES.automations) {
+    ipc.handle(
+      'automations:listExternalManagerForOwner',
+      async (): Promise<ExternalAutomationManagerCacheEntry> => ({
+        manager: null,
+        error: automationsDisabledMessage(),
+        updatedAt: Date.now()
+      })
+    )
+    ipc.handle('automations:runExternalActionForOwner', async (): Promise<void> => {
+      throw Object.assign(new Error(automationsDisabledMessage()), {
+        code: PHASE1_STRIPPED_SURFACE_CODE
+      })
+    })
+    ipc.handle('automations:retainExternalScopes', (): void => {})
+    ipc.handle('automations:snapshotWorkspaceName', (): number => 0)
+    return
+  }
   // Cache TTL and probe concurrency need registration-long state, not per-request instances.
   const probeScheduler = new ExternalAutomationProbeScheduler()
   const managerCache = new ExternalAutomationManagerCache()

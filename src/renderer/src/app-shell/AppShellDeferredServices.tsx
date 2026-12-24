@@ -11,6 +11,7 @@ import { useClaudeThemeSyncOffer } from '../components/terminal-pane/provider-no
 import { usePerfNotices } from '../components/perf-notices/use-perf-notices'
 import { useVisibleHostedReviewRefresh } from '../store/slices/hosted-review/refresh/use-visible-hosted-review-refresh'
 import { useProfileStateSaveDelayNotice } from './storage/use-profile-state-save-delay-notice'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 /** Notices and store-reconciling services that tolerate mounting a chunk load after first paint. */
 export default function AppShellDeferredServices(): null {
@@ -24,7 +25,7 @@ export default function AppShellDeferredServices(): null {
   useOsc52ClipboardDefaultOnNotice(persistedUIReady)
   useWindowsTerminalFontWeightNotice(persistedUIReady)
   useTerminalAttentionDeprecationNotice(persistedUIReady)
-  useBrowserClientHostedDownloadNotices()
+  useBrowserClientHostedDownloadNotices(PERSONAL_PHASE1_SURFACES.embeddedBrowser)
   useCodexTerminalServerIsolationNotice()
   useBotFollowUpsChangeNotice()
   useClaudeThemeSyncOffer()

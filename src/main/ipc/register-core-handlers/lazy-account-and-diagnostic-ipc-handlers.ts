@@ -1,5 +1,16 @@
+import { ipcMain } from 'electron'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
+import {
+  aiProviderAccountsDisabledMessage,
+  computerUseDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../../shared/personal/phase1-surface-policy'
+
+function disabledSurfaceError(message: string): Error {
+  return Object.assign(new Error(message), { code: PHASE1_STRIPPED_SURFACE_CODE })
+}
 
 const DIAGNOSTICS_CHANNELS = [
   'diagnostics:getStatus',
@@ -72,45 +83,97 @@ export function registerLazyAccountAndDiagnosticIpcHandlers(rateLimits: RateLimi
     registerDeveloperPermissionHandlers(ipc)
   })
 
-  registerLazyIpcHandleGroup(COMPUTER_USE_PERMISSION_CHANNELS, async (ipc) => {
-    const { registerComputerUsePermissionHandlers } = await import('../computer-use-permissions')
-    registerComputerUsePermissionHandlers(ipc)
-  })
+  if (PERSONAL_PHASE1_SURFACES.computerUse) {
+    registerLazyIpcHandleGroup(COMPUTER_USE_PERMISSION_CHANNELS, async (ipc) => {
+      const { registerComputerUsePermissionHandlers } = await import('../computer-use-permissions')
+      registerComputerUsePermissionHandlers(ipc)
+    })
+  } else {
+    ipcMain.handle('computerUsePermissions:openSetup', (_event, args?: { id?: string }) => ({
+      platform: process.platform,
+      helperAppPath: null,
+      ...(args?.id ? { permissionId: args.id } : {}),
+      openedSettings: false,
+      launchedHelper: false,
+      permissions: [],
+      nextStep: computerUseDisabledMessage()
+    }))
+    ipcMain.handle('computerUsePermissions:getStatus', () => ({
+      platform: process.platform,
+      helperAppPath: null,
+      helperUnavailableReason: computerUseDisabledMessage(),
+      permissions: []
+    }))
+    ipcMain.handle('computerUsePermissions:reset', () => ({
+      platform: process.platform,
+      helperAppPath: null,
+      helperUnavailableReason: computerUseDisabledMessage(),
+      permissions: [],
+      bundleId: null
+    }))
+  }
 
-  registerLazyIpcHandleGroup(OPENCODE_GO_CREDENTIALS_CHANNELS, async (ipc) => {
-    const { registerOpenCodeGoCredentialsHandlers } =
-      await import('../accounts/opencode-go-credentials')
-    registerOpenCodeGoCredentialsHandlers(rateLimits, ipc)
-  })
+  if (PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    registerLazyIpcHandleGroup(OPENCODE_GO_CREDENTIALS_CHANNELS, async (ipc) => {
+      const { registerOpenCodeGoCredentialsHandlers } =
+        await import('../accounts/opencode-go-credentials')
+      registerOpenCodeGoCredentialsHandlers(rateLimits, ipc)
+    })
 
-  registerLazyIpcHandleGroup(MINIMAX_CREDENTIALS_CHANNELS, async (ipc) => {
-    const { registerMiniMaxCredentialsHandlers } = await import('../accounts/minimax-credentials')
-    registerMiniMaxCredentialsHandlers(rateLimits, ipc)
-  })
+    registerLazyIpcHandleGroup(MINIMAX_CREDENTIALS_CHANNELS, async (ipc) => {
+      const { registerMiniMaxCredentialsHandlers } = await import('../accounts/minimax-credentials')
+      registerMiniMaxCredentialsHandlers(rateLimits, ipc)
+    })
 
-  registerLazyIpcHandleGroup(ZCODE_PLAN_CREDENTIALS_CHANNELS, async (ipc) => {
-    const { registerZcodePlanCredentialsHandlers } =
-      await import('../accounts/zcode-plan-credentials')
-    registerZcodePlanCredentialsHandlers(rateLimits, ipc)
-  })
+    registerLazyIpcHandleGroup(ZCODE_PLAN_CREDENTIALS_CHANNELS, async (ipc) => {
+      const { registerZcodePlanCredentialsHandlers } =
+        await import('../accounts/zcode-plan-credentials')
+      registerZcodePlanCredentialsHandlers(rateLimits, ipc)
+    })
 
-  registerLazyIpcHandleGroup(DEEPSEEK_CREDENTIALS_CHANNELS, async (ipc) => {
-    const { registerDeepSeekCredentialsHandlers } = await import('../accounts/deepseek-credentials')
-    registerDeepSeekCredentialsHandlers(rateLimits, ipc)
-  })
+    registerLazyIpcHandleGroup(DEEPSEEK_CREDENTIALS_CHANNELS, async (ipc) => {
+      const { registerDeepSeekCredentialsHandlers } =
+        await import('../accounts/deepseek-credentials')
+      registerDeepSeekCredentialsHandlers(rateLimits, ipc)
+    })
 
-  registerLazyIpcHandleGroup(GROK_ACCOUNT_CHANNELS, async (ipc) => {
-    const { registerGrokAccountHandlers } = await import('../accounts/grok-accounts')
-    registerGrokAccountHandlers(ipc)
-  })
+    registerLazyIpcHandleGroup(GROK_ACCOUNT_CHANNELS, async (ipc) => {
+      const { registerGrokAccountHandlers } = await import('../accounts/grok-accounts')
+      registerGrokAccountHandlers(ipc)
+    })
 
-  registerLazyIpcHandleGroup(CURSOR_ACCOUNT_CHANNELS, async (ipc) => {
-    const { registerCursorAccountHandlers } = await import('../accounts/cursor-accounts')
-    registerCursorAccountHandlers(ipc)
-  })
+    registerLazyIpcHandleGroup(CURSOR_ACCOUNT_CHANNELS, async (ipc) => {
+      const { registerCursorAccountHandlers } = await import('../accounts/cursor-accounts')
+      registerCursorAccountHandlers(ipc)
+    })
 
-  registerLazyIpcHandleGroup(COPILOT_ACCOUNT_CHANNELS, async (ipc) => {
-    const { registerCopilotAccountHandlers } = await import('../accounts/copilot-accounts')
-    registerCopilotAccountHandlers(ipc)
-  })
+    registerLazyIpcHandleGroup(COPILOT_ACCOUNT_CHANNELS, async (ipc) => {
+      const { registerCopilotAccountHandlers } = await import('../accounts/copilot-accounts')
+      registerCopilotAccountHandlers(ipc)
+    })
+  } else {
+    const disabledAccountChannels = [
+      ...OPENCODE_GO_CREDENTIALS_CHANNELS,
+      ...MINIMAX_CREDENTIALS_CHANNELS,
+      ...ZCODE_PLAN_CREDENTIALS_CHANNELS,
+      ...DEEPSEEK_CREDENTIALS_CHANNELS,
+      ...GROK_ACCOUNT_CHANNELS,
+      ...CURSOR_ACCOUNT_CHANNELS,
+      ...COPILOT_ACCOUNT_CHANNELS
+    ]
+    for (const channel of disabledAccountChannels) {
+      ipcMain.handle(channel, () => {
+        if (channel.endsWith(':getStatus')) {
+          return {
+            configured: false,
+            apiKeyConfigured: false,
+            cookieConfigured: false,
+            available: false,
+            disabled: true
+          }
+        }
+        throw disabledSurfaceError(aiProviderAccountsDisabledMessage())
+      })
+    }
+  }
 }

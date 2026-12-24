@@ -96,7 +96,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
   const t = useTranslate()
   const languageReady = useLanguageReadiness((state) => state.ready)
   const { mountedLazyModalIds, shouldMountAddRepoDialog } = useLazyModalMounts()
-  usePrefetchAvatarCapability()
+  usePrefetchAvatarCapability(PERSONAL_PHASE1_SURFACES.bots)
   useLocalAgentCliUpdateCheck()
   const activeView = useAppStoreKey('activeView')
   const activeModal = useAppStoreKey('activeModal')
@@ -290,11 +290,13 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
         </LazyBackgroundService>
         {PERSONAL_PHASE1_SURFACES.mcpManagement ? <McpStaleTerminalsStartupOffer /> : null}
       </OverlayBoundary>
-      {isSecondaryAppWindow() ? (
-        <SecondaryStarNagRunObserver />
-      ) : (
-        <StarNagAgentValueMomentObserver />
-      )}
+      {PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? (
+        isSecondaryAppWindow() ? (
+          <SecondaryStarNagRunObserver />
+        ) : (
+          <StarNagAgentValueMomentObserver />
+        )
+      ) : null}
       <LanguagePackDiscoveryHost
         onboardingKnown={onboardingGate.onboarding !== null}
         onboardingVisible={onboardingGate.shouldRender}
@@ -328,7 +330,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
         ) : null}
         <OrcaYamlTrustDialogHost />
       </Suspense>
-      {hasSshCredentialRequest ? (
+      {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && hasSshCredentialRequest ? (
         <Suspense fallback={null}>
           <ModalBoundary boundaryId="modal.ssh-passphrase" resetKey={activeModal}>
             <SshPassphraseDialog />
@@ -390,7 +392,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
       <OverlayBoundary boundaryId="overlay.skill-freshness-update-dialog">
         <SkillFreshnessUpdateDialogHost />
       </OverlayBoundary>
-      {remoteServerUpdateDialogOpen && (
+      {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && remoteServerUpdateDialogOpen && (
         <Suspense fallback={null}>
           <OverlayBoundary boundaryId="overlay.remote-server-update-dialog">
             <RemoteServerUpdateDialog />

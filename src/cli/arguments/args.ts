@@ -1,9 +1,6 @@
 import { RuntimeClientError } from '../runtime/connection/types'
-import {
-  orcaCloudAccountDisabledMessage,
-  PERSONAL_PHASE1_SURFACES,
-  PHASE1_STRIPPED_SURFACE_CODE
-} from '../../shared/personal/phase1-surface-policy'
+import { refuseStrippedCliCommand } from './phase1-stripped-cli-commands'
+export { refuseStrippedCliCommand }
 import { resolveInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
 import { unknownCommandData, unknownFlagData } from '../discovery/command-suggestion'
 import { specPaths, type CommandSpec } from '../discovery/command-spec'
@@ -238,14 +235,7 @@ export function findCommandSpec(
 export function validateCommandAndFlags(specs: CommandSpec[], parsed: ParsedArgs): void {
   const spec = findCommandSpec(specs, parsed.commandPath)
   if (!spec) {
-    if (
-      !PERSONAL_PHASE1_SURFACES.orcaCloudAccount &&
-      (parsed.commandPath[0] === 'auth' ||
-        parsed.commandPath[0] === 'artifacts' ||
-        (parsed.commandPath[0] === 'skills' && parsed.commandPath[1] === 'share'))
-    ) {
-      throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, orcaCloudAccountDisabledMessage())
-    }
+    refuseStrippedCliCommand(parsed.commandPath)
     const path = parsed.commandPath.join(' ')
     // A real group is not a typo; point at its help instead of unrelated suggestions.
     if (isCommandGroup(specs, parsed.commandPath)) {

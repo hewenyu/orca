@@ -5,6 +5,7 @@ import {
   isCommandGroup,
   normalizeCommandPositionals,
   parseArgs,
+  refuseStrippedCliCommand,
   resolveHelpPath,
   validateCommandAndFlags
 } from './arguments/args'
@@ -65,11 +66,29 @@ export async function runCliMain(
     return
   }
   if (argv[0] === 'agent-teams-tmux') {
+    if (!phase1.PERSONAL_PHASE1_SURFACES.claudeAgentTeams) {
+      const error = new RuntimeClientError(
+        phase1.PHASE1_STRIPPED_SURFACE_CODE,
+        phase1.claudeAgentTeamsDisabledMessage()
+      )
+      reportCliError(error, argv.includes('--json'), { commandPath: ['agent-teams-tmux'] })
+      process.exitCode = cliErrorExitCode(error, ['agent-teams-tmux'])
+      return
+    }
     configureExecutable?.(['agent-teams-tmux'])
     await runAgentTeamsTmuxShim(argv.slice(1))
     return
   }
   if (argv[0] === 'claude-teams') {
+    if (!phase1.PERSONAL_PHASE1_SURFACES.claudeAgentTeams) {
+      const error = new RuntimeClientError(
+        phase1.PHASE1_STRIPPED_SURFACE_CODE,
+        phase1.claudeAgentTeamsDisabledMessage()
+      )
+      reportCliError(error, argv.includes('--json'), { commandPath: ['claude-teams'] })
+      process.exitCode = cliErrorExitCode(error, ['claude-teams'])
+      return
+    }
     if (argv.length === 2 && (argv[1] === '--help' || argv[1] === '-h')) {
       printHelp(COMMAND_SPECS, ['claude-teams'])
       return
@@ -116,6 +135,7 @@ export async function runCliMain(
   let environmentId: string | undefined
 
   try {
+    refuseStrippedCliCommand(parsed.commandPath)
     // Report invalid commands before runtime lookup can mask them with connection errors.
     validateCommandAndFlags(COMMAND_SPECS, parsed)
     if (isInertAntigravityMcpConnect(parsed.commandPath, parsed.flags, process.env)) {

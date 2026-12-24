@@ -26,8 +26,6 @@ if (process.platform !== 'darwin') {
 if (process.env.ORCA_REUSE_MACOS_NATIVE_HELPERS === '1') {
   const repoRoot = path.resolve(import.meta.dirname, '../../../..')
   const cachedOutputs = [
-    'native/computer-use-macos/.build/release/orca-computer-use-macos',
-    'native/computer-use-macos/.build/release/Sunshine Computer Use.app/Contents/MacOS/orca-computer-use-macos',
     'native/keyboard-layout-macos/.build/release/orca-keyboard-layout',
     'native/menu-bar-macos/.build/release/Sunshine Menu Bar.app/Contents/MacOS/orca-menu-bar',
     'native/notification-status-macos/.build/release/orca-notification-status',
@@ -65,7 +63,6 @@ for (const target of [process.stdout, process.stderr]) {
 
 const exitCodes = await Promise.all(
   [
-    'build:computer-macos',
     'build:keyboard-layout-macos',
     'build:notification-status-macos',
     'build:process-footprint-macos',

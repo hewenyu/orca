@@ -45,6 +45,7 @@ import { getGeneralSubPageTitle, type GeneralSubPage } from './general-sub-pages
 import { useOpenInMenuDraft } from './OpenInMenuSetting'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function getDesktopPlatformFromUserAgent(userAgent: string): 'darwin' | 'win32' | 'other' {
   if (userAgent.includes('Mac')) {
@@ -111,7 +112,11 @@ export function GeneralPane(props: GeneralPaneProps): React.JSX.Element {
   )
   const showAbout = !props.subPage && aboutMatches
   useEffect(() => {
-    if (showAbout && !remoteUpdatesRequested.current) {
+    if (
+      PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
+      showAbout &&
+      !remoteUpdatesRequested.current
+    ) {
       remoteUpdatesRequested.current = true
       // Passive check: an options-less check keeps earlier failure details; the server list
       // reports its own check's failure.
@@ -213,7 +218,11 @@ function GeneralRootSettings({
   return (
     <>
       {aboutMatches ? (
-        <GeneralUpdateSettingsSection headerAction={<GeneralSupportStarAction />} />
+        <GeneralUpdateSettingsSection
+          headerAction={
+            PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? <GeneralSupportStarAction /> : undefined
+          }
+        />
       ) : null}
       {showNavigation || showRuntime || showDefaultWorktreeHost ? (
         <SettingsGroup title={t('settings.general.workspaces.title', 'Workspaces')}>

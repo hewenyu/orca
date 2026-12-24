@@ -68,13 +68,12 @@ jobs:
           fi
           cargo --version
           rustc --version
-      - name: 安装桌面端与 mobile-web 依赖
+      - name: 安装桌面端依赖
         run: |
           if [ -d /Applications/Xcode.app/Contents/Developer ]; then
             export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
           fi
           bash .github/scripts/install-desktop-dependencies.sh
-          pnpm --dir mobile install --frozen-lockfile
       - name: 校验治理门禁、签名环境与 entitlements
         run: |
           export CSC_KEYCHAIN="$KILN_KEYCHAIN"
@@ -104,7 +103,6 @@ jobs:
             fi
           done
           pnpm run build:release
-          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-arm64
           if ! node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron; then
             echo "[release] Mirror Electron runtime setup failed; retrying with upstream GitHub..." >&2
             env -u ELECTRON_MIRROR -u ELECTRON_CUSTOM_DIR \

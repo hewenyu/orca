@@ -1,18 +1,18 @@
 ---
 name: orchestration
 description: >-
-  Run work in separate Sunshine Layer 2 worker agents and get their results
-  back under a strict two-layer topology (Layer 1 Sole Dictator -> Layer 2
-  Workers). Use when the user invokes /orchestration, asks for Sunshine workers or
-  supervision (monitor, task DAGs, ask/reply, decision gates), or asks to split,
-  parallelize, or fan out code changes across agents, Agent Slots, worktrees, or
-  branches. Also use when the work needs a specific supported agent
-  (`antigravity`/`agy`, `claude`, `codex`) or its own local Sunshine workspace, or
-  when you are a dispatched Layer 2 worker (a prompt with Task and Dispatch IDs:
-  ask, worker_done). Harness-native internal subagents remain allowed for Layer
-  1 in-workspace research and inside a single Layer 2 worker task. Use
-  `orca-cli` for one-way handoffs with nothing expected back, terminal control,
-  shell commands, and worktree management.
+  Run work in separate Sunshine Layer 2 Frontline Worker agents and get their
+  results back under a strict two-layer topology (Layer 1 Leader -> Layer 2
+  Frontline Workers). Use when the user invokes /orchestration, asks for
+  Sunshine workers or supervision (monitor, task DAGs, ask/reply, decision
+  gates), or asks to split, parallelize, or fan out code changes across agents,
+  Agent Slots, worktrees, or branches. Also use when the work needs a specific
+  supported agent (`antigravity`/`agy`, `claude`, `codex`) or its own local
+  Sunshine workspace, or when you are a dispatched Layer 2 Frontline Worker (a
+  prompt with Task and Dispatch IDs: ask, worker_done). Harness-native internal
+  subagents remain allowed for Layer 1 in-workspace research and inside a single
+  Layer 2 worker task. Use `orca-cli` for one-way handoffs with nothing expected
+  back, terminal control, shell commands, and worktree management.
 ---
 
 # Sunshine Orchestration
@@ -20,7 +20,7 @@ description: >-
 This discovery stub loads the version-matched guide from the Sunshine executable used
 for this session.
 
-Sunshine orchestration is for Layer 1 Dictator -> Layer 2 Worker delegation across Sunshine
+Sunshine orchestration is for Layer 1 Leader -> Layer 2 Frontline Worker delegation across Sunshine
 workspaces and Agent Slots. Never substitute a non-Sunshine subagent tool when the user asked
 for Sunshine orchestration. Harness-native internal subagents remain allowed for Layer 1
 in-workspace research and as black-box internals inside a single Layer 2 worker task.
@@ -56,7 +56,7 @@ ORCA skills get orchestration
 That prints the compact, version-matched guide for the exact binary that will handle your
 next commands. It covers Sunshine's strict two-layer topology, local workspace
 placement, Agent Slots, `.orca/orchestration.json` Create/Dev Mode hot-modify, the
-Layer 1 Dictator loop, and dispatched-worker obligations. For a conditional action gate
+Layer 1 Leader loop, and dispatched-worker obligations. For a conditional action gate
 such as local workspace placement, uncertain release recovery, or expanded DAG work, load
 only the reference that gate names with
 `ORCA skills get orchestration --reference references/<file>.md`

@@ -13,6 +13,7 @@ import { defineLayoutWriteMethod } from '../../layout-write-method'
 import { OrchestrationError } from '../../../orchestration/orchestration-error'
 import { resolveLayer2WorkerCallerDispatch } from '../orchestration/two-layer-caller-guard'
 import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+import { AGENT_TEAMS_METHODS } from './agent-teams-methods'
 import * as depthPolicy from '../../../../../shared/orchestration/workers/nested-worker-depth'
 import {
   navigationTargetsHost,
@@ -292,22 +293,7 @@ export const TERMINAL_LIFECYCLE_METHODS = [
   closeTerminalMethod('terminal.closeTab', 'terminal-tab', (runtime, h) =>
     runtime.closeTerminalTab(h)
   ),
-  defineLayoutWriteMethod({
-    name: 'agentTeams.tmuxCompat',
-    ...notShared('workspace'),
-    params: tp.AgentTeamsTmuxCompat,
-    handler: async (params, { runtime, signal }) => ({
-      tmux: await runtime.handleAgentTeamsTmuxCompat(params, signal)
-    })
-  }),
-  defineMethod({
-    name: 'agentTeams.prepareLaunch',
-    ...notShared('workspace'),
-    params: tp.AgentTeamsPrepareLaunch,
-    handler: async ({ paneKey, env, prepareAuth }, { runtime }) => ({
-      launch: await runtime.prepareClaudeAgentTeamsLeader({ paneKey, baseEnv: env, prepareAuth })
-    })
-  })
+  ...AGENT_TEAMS_METHODS
 ]
 
 // Binding is best effort: a terminal that could not be bound still opens, as it always has.

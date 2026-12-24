@@ -15,6 +15,11 @@ import {
   type BrowserHub
 } from '../../browser/hub/browser-hub-loader'
 import { isTrustedBrowserRenderer } from './browser-renderer-trust'
+import {
+  embeddedBrowserDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE
+} from '../../../shared/personal/phase1-surface-policy'
 
 // The invoke channels registerBrowserHandlers registers; the hub reports drift when it loads.
 const BROWSER_HUB_IPC_CHANNELS = [
@@ -167,6 +172,30 @@ export function registerLazyBrowserHubHandlers(
 
   // A remote default host needs this desktop's import badges even without any browser tabs.
   ipcMain.removeHandler('browser:session:clientRouteImportSources')
+  if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
+    ipcMain.handle('browser:session:clientRouteImportSources', () => ({}))
+    for (const channel of BROWSER_HUB_IPC_CHANNELS) {
+      ipcMain.removeHandler(channel)
+      ipcMain.handle(channel, () => {
+        if (channel === BROWSER_PASSKEY_REQUEST_LIST_CHANNEL) {
+          return []
+        }
+        if (channel === BROWSER_SIGN_IN_IMPORT_OFFER_LIST_CHANNEL) {
+          return []
+        }
+        if (channel === 'browser:session:listProfiles') {
+          return []
+        }
+        if (channel === 'browser:session:getDefaultProfile') {
+          return null
+        }
+        throw Object.assign(new Error(embeddedBrowserDisabledMessage()), {
+          code: PHASE1_STRIPPED_SURFACE_CODE
+        })
+      })
+    }
+    return
+  }
   ipcMain.handle(
     'browser:session:clientRouteImportSources',
     (event, args: { environmentId?: unknown; sshTargetId?: unknown }) => {

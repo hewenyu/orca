@@ -12,6 +12,7 @@ import {
   readBotGroupsOnHost,
   subscribeToBotGroupChanges
 } from './bot-group-catalog-snapshot'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 let watchers = 0
 const requests = new Map<ExecutionHostId, Promise<void>>()
@@ -135,6 +136,7 @@ const subscribeToNothing = (): (() => void) => () => {}
 
 /** Every listed host's groups; while `enabled` is false, none, and nothing is read. */
 export function useBotGroups(enabled = true): readonly BotGroup[] {
-  const read = enabled ? readBotGroups : readNoGroups
-  return useSyncExternalStore(enabled ? watchBotGroups : subscribeToNothing, read, read)
+  const effectiveEnabled = enabled && PERSONAL_PHASE1_SURFACES.bots
+  const read = effectiveEnabled ? readBotGroups : readNoGroups
+  return useSyncExternalStore(effectiveEnabled ? watchBotGroups : subscribeToNothing, read, read)
 }

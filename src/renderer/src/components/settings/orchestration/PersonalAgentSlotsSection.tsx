@@ -1,42 +1,13 @@
-import { useState } from 'react'
-import { Crown, Plus, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Badge } from '@/components/ui/badge'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import {
   DEFAULT_AGENT_SLOTS,
-  PERSONAL_FIRST_BATCH_HARNESSES,
-  PERSONAL_HARNESS_CATALOG,
-  normalizeAgentSlots,
-  removeAgentSlot,
-  safeUpsertAgentSlot,
-  setDictatorSlot,
-  type AgentSlot,
-  type PersonalHarnessId
+  normalizeAgentSlots
 } from '../../../../../shared/personal/agent-slots'
+import { OrchestrationRosterEditor } from './OrchestrationRosterEditor'
 
 type PersonalAgentSlotsSectionProps = {
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => void | Promise<void>
-}
-
-function createNextSlotId(harness: PersonalHarnessId, existing: readonly AgentSlot[]): string {
-  const taken = new Set(existing.map((slot) => slot.id))
-  let index = 1
-  while (taken.has(`${harness}-slot-${index}`)) {
-    index += 1
-  }
-  return `${harness}-slot-${index}`
 }
 
 export function PersonalAgentSlotsSection({
@@ -44,283 +15,26 @@ export function PersonalAgentSlotsSection({
   updateSettings
 }: PersonalAgentSlotsSectionProps): React.JSX.Element {
   const slots = normalizeAgentSlots(settings.personalAgentSlots ?? DEFAULT_AGENT_SLOTS)
-  const [draftHarness, setDraftHarness] = useState<PersonalHarnessId>('claude')
-  const [draftName, setDraftName] = useState('')
-  const [draftModelLabel, setDraftModelLabel] = useState('')
-  const [draftExtraArgs, setDraftExtraArgs] = useState('')
-  const [draftNote, setDraftNote] = useState('')
-  const [nameDrafts, setNameDrafts] = useState<Record<string, string>>({})
-  const [extraArgsDrafts, setExtraArgsDrafts] = useState<Record<string, string>>({})
-
-  const parseExtraArgs = (raw: string): string[] =>
-    raw
-      .trim()
-      .split(/\s+/)
-      .filter((token) => token.length > 0)
-      .slice(0, 32)
-      .map((token) => token.slice(0, 240))
-
-  const saveSlots = (next: AgentSlot[]): void => {
-    void updateSettings({ personalAgentSlots: next })
-  }
-
-  const handleAddSlot = (): void => {
-    const id = createNextSlotId(draftHarness, slots)
-    const trimmedName =
-      draftName.trim() || `${PERSONAL_HARNESS_CATALOG[draftHarness].displayName} (${id})`
-    const extraArgs = parseExtraArgs(draftExtraArgs)
-    const nextSlot: AgentSlot = {
-      id,
-      name: trimmedName.slice(0, 80),
-      harness: draftHarness,
-      launchConfig: {
-        ...(draftModelLabel.trim() ? { modelLabel: draftModelLabel.trim().slice(0, 120) } : {}),
-        ...(extraArgs.length > 0 ? { extraArgs: extraArgs.slice(0, 32) } : {})
-      },
-      preferenceNote: draftNote.trim().slice(0, 2000),
-      isDictator: slots.length === 0
-    }
-    const result = safeUpsertAgentSlot(slots, nextSlot)
-    if (!result.ok) {
-      toast.error(result.error)
-      return
-    }
-    saveSlots(result.slots)
-    setDraftName('')
-    setDraftModelLabel('')
-    setDraftExtraArgs('')
-    setDraftNote('')
-  }
-
-  const handleUpdateSlot = (slot: AgentSlot, patch: Partial<AgentSlot>): void => {
-    const candidate: AgentSlot = { ...slot, ...patch }
-    if (!candidate.name.trim()) {
-      candidate.name = slot.id
-    }
-    if (candidate.name.length > 80) {
-      candidate.name = candidate.name.slice(0, 80)
-    }
-    if (candidate.preferenceNote.length > 2000) {
-      candidate.preferenceNote = candidate.preferenceNote.slice(0, 2000)
-    }
-    if (candidate.launchConfig?.modelLabel && candidate.launchConfig.modelLabel.length > 120) {
-      candidate.launchConfig = {
-        ...candidate.launchConfig,
-        modelLabel: candidate.launchConfig.modelLabel.slice(0, 120)
-      }
-    }
-    const result = safeUpsertAgentSlot(slots, candidate)
-    if (!result.ok) {
-      toast.error(result.error)
-      return
-    }
-    saveSlots(result.slots)
-  }
 
   return (
-    <div className="space-y-4 py-4">
+    <div className="space-y-4">
       <div className="space-y-1">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-medium text-foreground">
-            Agent 槽位与独裁者配置（严格两层拓扑）
-          </h3>
-          <Badge variant="outline">Layer 1 唯一独裁者 → Layer 2 一线节点</Badge>
-        </div>
+        <h2 className="text-base font-semibold text-foreground">
+          全局默认团队（Leader 与一线员工）
+        </h2>
         <p className="text-xs text-muted-foreground">
-          槽位角色与底层工具及模型解耦：同一个工具可以同时运行多个独立实例（例如由 agy
-          独裁者派发另一个 agy 独立做界面审查），并可填写偏好备注。严格两层只禁止 Sunshine 层派生 Layer
-          3 以及一线节点互聊，各工具自带的内部子代理在 Layer 2
-          任务中仍可正常使用；模型与鉴权由各工具后台自行维护。
+          任何未单独配置 <code>.orca/orchestration.json</code>{' '}
+          的项目都会自动继承这里的全局默认团队。打开项目时默认以 Leader
+          作为入口，并自动向其注入一线员工职责清单。
         </p>
       </div>
 
-      <div className="space-y-3">
-        {slots.map((slot) => {
-          const harnessMeta = PERSONAL_HARNESS_CATALOG[slot.harness]
-          return (
-            <div
-              key={slot.id}
-              className="rounded-lg border border-border bg-card/50 p-3.5 space-y-3"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-foreground">{slot.name}</span>
-                  <Badge variant="secondary">{harnessMeta.displayName}</Badge>
-                  <code className="text-xs text-muted-foreground">{slot.id}</code>
-                  {slot.isDictator ? (
-                    <Badge variant="default">
-                      <Crown className="size-3" />
-                      Layer 1 唯一独裁者
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline">Layer 2 一线节点</Badge>
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {!slot.isDictator ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => saveSlots(setDictatorSlot(slots, slot.id))}
-                    >
-                      <Crown className="mr-1 size-3.5" />
-                      设为独裁者
-                    </Button>
-                  ) : null}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={slots.length <= 1}
-                    aria-label={`删除槽位 ${slot.name}`}
-                    onClick={() => saveSlots(removeAgentSlot(slots, slot.id))}
-                  >
-                    <Trash2 className="size-3.5" />
-                  </Button>
-                </div>
-              </div>
-
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                <Input
-                  value={nameDrafts[slot.id] ?? slot.name}
-                  maxLength={80}
-                  placeholder="槽位名称"
-                  onChange={(e) => {
-                    const nextValue = e.target.value
-                    setNameDrafts((prev) => ({ ...prev, [slot.id]: nextValue }))
-                    if (nextValue.trim().length > 0) {
-                      handleUpdateSlot(slot, { name: nextValue })
-                    }
-                  }}
-                  onBlur={(e) => {
-                    const trimmed = e.target.value.trim()
-                    setNameDrafts((prev) => {
-                      const next = { ...prev }
-                      delete next[slot.id]
-                      return next
-                    })
-                    const fallback = trimmed || slot.id
-                    if (fallback !== slot.name) {
-                      handleUpdateSlot(slot, { name: fallback })
-                    }
-                  }}
-                />
-                <Select
-                  value={slot.harness}
-                  onValueChange={(value) =>
-                    handleUpdateSlot(slot, { harness: value as PersonalHarnessId })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PERSONAL_FIRST_BATCH_HARNESSES.map((harnessId) => (
-                      <SelectItem key={harnessId} value={harnessId}>
-                        {PERSONAL_HARNESS_CATALOG[harnessId].displayName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Input
-                  value={slot.launchConfig?.modelLabel ?? ''}
-                  maxLength={120}
-                  placeholder="后台模型/用途备注（可选）"
-                  onChange={(e) =>
-                    handleUpdateSlot(slot, {
-                      launchConfig: {
-                        ...slot.launchConfig,
-                        modelLabel: e.target.value || undefined
-                      }
-                    })
-                  }
-                />
-                <Input
-                  value={extraArgsDrafts[slot.id] ?? slot.launchConfig?.extraArgs?.join(' ') ?? ''}
-                  placeholder="附加启动参数（空格分隔，可选）"
-                  onChange={(e) => {
-                    const raw = e.target.value
-                    setExtraArgsDrafts((prev) => ({ ...prev, [slot.id]: raw }))
-                    const extraArgs = parseExtraArgs(raw)
-                    handleUpdateSlot(slot, {
-                      launchConfig: {
-                        ...slot.launchConfig,
-                        extraArgs: extraArgs.length > 0 ? extraArgs : undefined
-                      }
-                    })
-                  }}
-                  onBlur={() => {
-                    setExtraArgsDrafts((prev) => {
-                      const next = { ...prev }
-                      delete next[slot.id]
-                      return next
-                    })
-                  }}
-                />
-              </div>
-
-              <Textarea
-                rows={2}
-                maxLength={2000}
-                value={slot.preferenceNote}
-                placeholder="偏好备注（说明你希望这个槽位做什么，如“专门做核心实现”“专门做只读对抗审计”“作为独裁者发散沟通并统筹拆单”）"
-                onChange={(e) => handleUpdateSlot(slot, { preferenceNote: e.target.value })}
-              />
-            </div>
-          )
-        })}
-      </div>
-
-      <div className="rounded-lg border border-dashed border-border p-3.5 space-y-2.5">
-        <div className="text-xs font-medium text-foreground">新增 Agent 槽位</div>
-        <div className="grid gap-2 sm:grid-cols-4">
-          <Select
-            value={draftHarness}
-            onValueChange={(value) => setDraftHarness(value as PersonalHarnessId)}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {PERSONAL_FIRST_BATCH_HARNESSES.map((harnessId) => (
-                <SelectItem key={harnessId} value={harnessId}>
-                  {PERSONAL_HARNESS_CATALOG[harnessId].displayName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Input
-            value={draftName}
-            maxLength={80}
-            placeholder="槽位名称（如 Claude 前端执行）"
-            onChange={(e) => setDraftName(e.target.value)}
-          />
-          <Input
-            value={draftModelLabel}
-            maxLength={120}
-            placeholder="后台模型/用途备注（可选）"
-            onChange={(e) => setDraftModelLabel(e.target.value)}
-          />
-          <Input
-            value={draftExtraArgs}
-            placeholder="附加启动参数（可选）"
-            onChange={(e) => setDraftExtraArgs(e.target.value)}
-          />
-        </div>
-        <div className="flex gap-2">
-          <Input
-            value={draftNote}
-            maxLength={2000}
-            placeholder="偏好备注（说明你希望这个槽位做什么）"
-            onChange={(e) => setDraftNote(e.target.value)}
-          />
-          <Button type="button" size="sm" onClick={handleAddSlot}>
-            <Plus className="mr-1 size-4" />
-            添加槽位
-          </Button>
-        </div>
-      </div>
+      <OrchestrationRosterEditor
+        slots={slots}
+        onChange={(nextSlots) => {
+          void updateSettings({ personalAgentSlots: nextSlots })
+        }}
+      />
     </div>
   )
 }

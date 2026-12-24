@@ -3329,7 +3329,11 @@
         "agentsDesc": "Folder trust policy and shared browser profile",
         "sourceControlDesc": "Fork sync, GitHub account, and AI commit settings",
         "contextGroupDescNoMcp": "Code, secrets, and setup hooks provided to workspaces, bots, and sandboxes.",
-        "agentTrust": "Agent trust"
+        "contextGroupDescLocal": "Code, secrets, and setup hooks provided to workspaces and sandboxes.",
+        "agentTrust": "Agent trust",
+        "agentTrustDesc": "Folder trust policy",
+        "orchestration": "团队编排（Leader 与一线员工）",
+        "orchestrationDesc": "为此项目自定义 Leader 与一线员工，或继承全局默认团队"
       },
       "general": {
         "identityDesc": "Name, icon, and project-wide defaults."
@@ -3472,6 +3476,9 @@
     "openIn": {
       "labelRequired": "Enter a menu label to save this app.",
       "commandRequired": "Enter a terminal command to save this app."
+    },
+    "floatingWorkspace": {
+      "descriptionLocal": "Global terminal and markdown tabs."
     }
   },
   "menu": {
@@ -19406,7 +19413,8 @@
                       "2cf795433b": "Start work in multiple repos",
                       "42525ba8a4": "Bring your key repos into Sunshine so you can start agent work without hunting for folders.",
                       "agentSkillsName": "Give agents Sunshine skills",
-                      "agentSkillsDescription": "Install the skills agents use to drive Sunshine's browser, control your computer, and coordinate multi-step work."
+                      "agentSkillsDescription": "Install the skills agents use to drive Sunshine's browser, control your computer, and coordinate multi-step work.",
+                      "agentSkillsDescriptionLocal": "Install the skills agents use to coordinate multi-step work."
                     }
                   }
                 }
@@ -27923,7 +27931,10 @@
       "open": "Open",
       "enableOnAll": "Enable everywhere",
       "wslHostNotRunning": "Not running. Start it to change session search.",
-      "wslHostUnavailable": "Not available right now."
+      "wslHostUnavailable": "Not available right now.",
+      "descriptionLocal": "Search agent conversations and actions on this computer.",
+      "searchDescriptionLocal": "Turn on session search for this computer, or clear search data.",
+      "computersConsentLocal": "This computer indexes its own agent chats locally."
     },
     "dialog": {
       "select": "Select",

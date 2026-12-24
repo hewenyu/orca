@@ -34,6 +34,7 @@ import { useSettingsProjectTree } from './use-settings-project-tree'
 import type { SettingsProjectNavSection } from './SettingsProjectNavRow'
 import { buildSettingsPageNavGroups, buildSettingsPageRows } from './settings-pages'
 import { useActivePageSectionIds } from './use-active-page-section-ids'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 const EMPTY_SECTION_SEARCH_ENTRIES: SettingsSearchEntry[] = []
 
@@ -103,15 +104,17 @@ export function useSettingsNavigationModel(
       )
     }
     if (model.showDesktopOnlySettings) {
-      next.set(
-        'computer-use',
-        getAgentSkillNavInstallStatus({
-          name: COMPUTER_USE_SKILL_NAME,
-          installed: computerUseSkillInstalled,
-          loading: computerUseSkillLoading,
-          plan: applicableSkillPlan
-        })
-      )
+      if (PERSONAL_PHASE1_SURFACES.computerUse) {
+        next.set(
+          'computer-use',
+          getAgentSkillNavInstallStatus({
+            name: COMPUTER_USE_SKILL_NAME,
+            installed: computerUseSkillInstalled,
+            loading: computerUseSkillLoading,
+            plan: applicableSkillPlan
+          })
+        )
+      }
       if (model.settings) {
         next.set(
           'voice',

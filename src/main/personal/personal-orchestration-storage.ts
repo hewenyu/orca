@@ -1,6 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { writeFileAtomically } from '../filesystem/atomic-file-publication'
+import { DEFAULT_AGENT_SLOTS, type AgentSlotInput } from '../../shared/personal/agent-slots'
 import {
   REPO_ORCHESTRATION_DIR,
   REPO_ORCHESTRATION_FILENAME,
@@ -35,7 +36,10 @@ export function resolveRepoOrchestrationConfigPath(repoPath: string): string {
   return join(repoPath, REPO_ORCHESTRATION_DIR, REPO_ORCHESTRATION_FILENAME)
 }
 
-export function readRepoConfigFromDisk(repoPath: string): {
+export function readRepoConfigFromDisk(
+  repoPath: string,
+  globalSlots: readonly AgentSlotInput[] = DEFAULT_AGENT_SLOTS
+): {
   configPath: string
   config: RepoOrchestrationConfig | null
   parseError: string | null
@@ -46,7 +50,7 @@ export function readRepoConfigFromDisk(repoPath: string): {
   }
   try {
     const raw = JSON.parse(readFileSync(configPath, 'utf8'))
-    return { configPath, config: parseRepoOrchestrationConfig(raw), parseError: null }
+    return { configPath, config: parseRepoOrchestrationConfig(raw, globalSlots), parseError: null }
   } catch (error) {
     return {
       configPath,
@@ -59,6 +63,22 @@ export function readRepoConfigFromDisk(repoPath: string): {
 export function writeRepoConfigToDisk(repoPath: string, config: RepoOrchestrationConfig): string {
   const configPath = resolveRepoOrchestrationConfigPath(repoPath)
   mkdirSync(join(repoPath, REPO_ORCHESTRATION_DIR), { recursive: true })
-  writeFileAtomically(configPath, `${JSON.stringify(config, null, 2)}\n`)
+  const onDisk: RepoOrchestrationConfig = {
+    schemaVersion: config.schemaVersion,
+    revision: config.revision,
+    updatedAt: config.updatedAt,
+    slots: config.slots,
+    ...(config.workflow && config.workflow.length > 0 ? { workflow: config.workflow } : {})
+  }
+  writeFileAtomically(configPath, `${JSON.stringify(onDisk, null, 2)}\n`)
   return configPath
+}
+
+export function deleteRepoOrchestrationConfig(repoPath: string): boolean {
+  const configPath = resolveRepoOrchestrationConfigPath(repoPath)
+  if (!existsSync(configPath)) {
+    return false
+  }
+  rmSync(configPath, { force: true })
+  return true
 }

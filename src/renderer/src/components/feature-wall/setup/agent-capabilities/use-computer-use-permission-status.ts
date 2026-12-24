@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 export const COMPUTER_USE_PERMISSION_REFRESH_EVENT = 'orca:refresh-computer-use-permissions'
 
@@ -18,10 +19,11 @@ const CHECKING_STATUS: ComputerUsePermissionSetupStatus = {
 const IDLE_STATUS: ComputerUsePermissionSetupStatus = { ...CHECKING_STATUS, checking: false }
 
 export function useComputerUsePermissionStatus(enabled: boolean): ComputerUsePermissionSetupStatus {
+  const effectiveEnabled = enabled && PERSONAL_PHASE1_SURFACES.computerUse
   const [status, setStatus] = useState<ComputerUsePermissionSetupStatus | null>(null)
 
   useEffect(() => {
-    if (!enabled) {
+    if (!effectiveEnabled) {
       setStatus(null)
       return
     }
@@ -59,7 +61,7 @@ export function useComputerUsePermissionStatus(enabled: boolean): ComputerUsePer
       window.removeEventListener('focus', refresh)
       window.removeEventListener(COMPUTER_USE_PERMISSION_REFRESH_EVENT, refresh)
     }
-  }, [enabled])
+  }, [effectiveEnabled])
 
-  return status ?? (enabled ? CHECKING_STATUS : IDLE_STATUS)
+  return status ?? (effectiveEnabled ? CHECKING_STATUS : IDLE_STATUS)
 }

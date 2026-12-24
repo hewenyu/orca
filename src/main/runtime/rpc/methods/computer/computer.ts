@@ -28,8 +28,13 @@ import {
   ComputerCapabilitiesParams,
   ComputerPermissionsStatusParams
 } from '../../../../../shared/rpc-contract/computer/computer-params'
+import {
+  computerUseDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from '../phase1-disabled-rpc-methods'
 
-export const COMPUTER_METHODS = [
+const RAW_COMPUTER_METHODS = [
   defineMethod({
     name: 'computer.capabilities',
     permission: 'workspace',
@@ -180,3 +185,7 @@ export const COMPUTER_METHODS = [
     }
   })
 ]
+
+export const COMPUTER_METHODS = PERSONAL_PHASE1_SURFACES.computerUse
+  ? RAW_COMPUTER_METHODS
+  : disableRpcMethods(RAW_COMPUTER_METHODS, computerUseDisabledMessage())

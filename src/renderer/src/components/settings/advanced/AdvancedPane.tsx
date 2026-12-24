@@ -33,7 +33,7 @@ export function AdvancedPane({ settings, updateSettings }: AdvancedPaneProps): R
     PERSONAL_PHASE1_SURFACES.orcaCloudAccount &&
     !isWebClientLocation() &&
     isOrcaAccountSelfDeleteAvailable(authStatus)
-  useOrcaProfileAuthStatusRefresh()
+  useOrcaProfileAuthStatusRefresh(PERSONAL_PHASE1_SURFACES.orcaCloudAccount)
   const mountedRef = useMountedRef()
   const http1CompatibilityInitialRef = useRef(Boolean(settings.electronHttp1CompatibilityMode))
   const [http1CompatibilityRelaunching, setHttp1CompatibilityRelaunching] = useState(false)

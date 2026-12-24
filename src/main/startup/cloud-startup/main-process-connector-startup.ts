@@ -25,6 +25,9 @@ import {
  * Created before the window exists, so its sign-in and sign-out hooks always find it.
  */
 export function installMainProcessConnectorCloud(serve: boolean): void {
+  if (!PERSONAL_PHASE1_SURFACES.bots || !PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    return
+  }
   if (isMainProcessCloudFenced() || !state.core.runtime || !state.store) {
     return
   }
@@ -39,9 +42,6 @@ export function installMainProcessConnectorCloud(serve: boolean): void {
     getWorktreeIdForTab: (id) => getLoadedBrowserHub()?.browserManager.getWorktreeIdForTab(id),
     keyStagingDir: join(userDataPath, 'google-setup-keys')
   })
-  if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
-    return
-  }
   let host: ConnectorHost | null = null
   // Now for a profile that loaded the bot subsystems before its runtime; else once they load on demand.
   whenBotSubsystemsLoaded(({ installConnectorHost }) => {
@@ -119,7 +119,7 @@ function connectWhenProxyReady(): void {
 
 // Registered with the relay; like it, the first request waits for the persisted proxy.
 export function connectMainProcessConnectorCloud(): void {
-  if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+  if (!PERSONAL_PHASE1_SURFACES.bots || !PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
     return
   }
   connectAsked = true

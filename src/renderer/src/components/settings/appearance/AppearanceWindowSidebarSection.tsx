@@ -14,6 +14,9 @@ import {
 import { useAvailableStatusBarToggles } from '../../status-bar/composition/use-available-status-bar-toggles'
 import { getLayoutEntries, getFollowSymlinkedDirectoriesEntry } from './appearance-search'
 import {
+  getShowAutomationsButtonEntry,
+  getShowMobileButtonEntry,
+  getShowTasksButtonEntry,
   getSidebarEntries,
   getLeftSidebarAppearanceEntry,
   getShowPinnedWorktreesInGroupsEntry
@@ -73,6 +76,9 @@ export function AppearanceWindowSidebarSection({
   const statusBarUsageFormat = useAppStoreKey('statusBarUsageFormat')
   const setStatusBarUsageFormat = appStoreActions.setStatusBarUsageFormat
   const leftSidebarAppearanceEntry = getLeftSidebarAppearanceEntry()
+  const showTasksButtonEntry = getShowTasksButtonEntry()
+  const showAutomationsButtonEntry = getShowAutomationsButtonEntry()
+  const showMobileButtonEntry = getShowMobileButtonEntry()
   const sidebarEntries = getSidebarEntries()
   const layoutEntries = getLayoutEntries()
   const followSymlinkEntry = getFollowSymlinkedDirectoriesEntry(t)
@@ -265,8 +271,8 @@ export function AppearanceWindowSidebarSection({
 
               <SearchableSetting
                 title={t('auto.components.settings.AppearancePane.e0f9902e18', 'Show Tasks button')}
-                description={sidebarEntries[0]?.description}
-                keywords={sidebarEntries[0]?.keywords}
+                description={showTasksButtonEntry.description}
+                keywords={showTasksButtonEntry.keywords}
               >
                 <SettingsSwitchRow
                   label={t(
@@ -280,27 +286,29 @@ export function AppearanceWindowSidebarSection({
                 />
               </SearchableSetting>
 
-              <SearchableSetting
-                title={t(
-                  'auto.components.settings.AppearancePane.7be0027489',
-                  'Show Automations button'
-                )}
-                description={sidebarEntries[1]?.description}
-                keywords={sidebarEntries[1]?.keywords}
-              >
-                <SettingsSwitchRow
-                  label={t(
+              {PERSONAL_PHASE1_SURFACES.automations ? (
+                <SearchableSetting
+                  title={t(
                     'auto.components.settings.AppearancePane.7be0027489',
                     'Show Automations button'
                   )}
-                  checked={settings.showAutomationsButton !== false}
-                  onChange={() =>
-                    updateSettings({
-                      showAutomationsButton: !(settings.showAutomationsButton !== false)
-                    })
-                  }
-                />
-              </SearchableSetting>
+                  description={showAutomationsButtonEntry.description}
+                  keywords={showAutomationsButtonEntry.keywords}
+                >
+                  <SettingsSwitchRow
+                    label={t(
+                      'auto.components.settings.AppearancePane.7be0027489',
+                      'Show Automations button'
+                    )}
+                    checked={settings.showAutomationsButton !== false}
+                    onChange={() =>
+                      updateSettings({
+                        showAutomationsButton: !(settings.showAutomationsButton !== false)
+                      })
+                    }
+                  />
+                </SearchableSetting>
+              ) : null}
 
               {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? (
                 <SearchableSetting
@@ -308,8 +316,8 @@ export function AppearanceWindowSidebarSection({
                     'auto.components.settings.AppearancePane.d2b4ddbea0',
                     'Show Sunshine Mobile button'
                   )}
-                  description={sidebarEntries[2]?.description}
-                  keywords={sidebarEntries[2]?.keywords}
+                  description={showMobileButtonEntry.description}
+                  keywords={showMobileButtonEntry.keywords}
                 >
                   <SettingsSwitchRow
                     label={t(

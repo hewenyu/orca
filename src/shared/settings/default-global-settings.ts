@@ -21,6 +21,7 @@ import { DEFAULT_SOURCE_CONTROL_GROUP_ORDER } from '../source-control/listing/so
 import { DESKTOP_TERMINAL_SCROLLBACK_ROWS_DEFAULT } from '../terminal/replay/terminal-scrollback-policy'
 import { NESTED_WORKER_MAX_DEPTH_DEFAULT } from '../orchestration/workers/nested-worker-depth'
 import { DEFAULT_AGENT_SLOTS, normalizeAgentSlots } from '../personal/agent-slots'
+import { PERSONAL_PHASE1_SURFACES } from '../personal/phase1-surface-policy'
 import { getDefaultWorkspaceCleanupRules } from '../workspace-cleanup/workspace-cleanup-policy'
 
 export function buildDefaultSettings(args: {
@@ -165,7 +166,7 @@ export function buildDefaultSettings(args: {
     showTitlebarAppName: true,
     linuxTilingWindowMode: false,
     showTasksButton: true,
-    showAutomationsButton: true,
+    showAutomationsButton: PERSONAL_PHASE1_SURFACES.automations,
     artifactsEnabled: true,
     // New profiles only; stored profiles without the key load as false (normalizeLoadedGlobalSettings).
     artifactSharingEnabled: true,

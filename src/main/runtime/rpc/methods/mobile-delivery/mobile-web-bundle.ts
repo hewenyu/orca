@@ -44,6 +44,11 @@ import {
   mobileWebBundleReadBucket
 } from './mobile-web-bundle-read-admission'
 import { encodeMobileWebBundleRange } from './mobile-web-bundle-range-encoding'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  remotePairingDisabledMessage
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from '../phase1-disabled-rpc-methods'
 
 /** Use the code as message: InvalidArgumentError has no data, and clients must branch without matching prose. */
 function bundleError(code: MobileWebBundleErrorCode): InvalidArgumentError {
@@ -206,7 +211,7 @@ async function rawWindowReply(window: VerifiedWindow): Promise<MobileWebBundleCh
   return { ...window.header, dataBase64: window.data.toString('base64') }
 }
 
-export const MOBILE_WEB_BUNDLE_METHODS = [
+const RAW_MOBILE_WEB_BUNDLE_METHODS = [
   defineMethod({
     name: MOBILE_WEB_BUNDLE_MANIFEST_METHOD,
     permission: 'workspace',
@@ -259,3 +264,7 @@ export const MOBILE_WEB_BUNDLE_METHODS = [
     handler: readLocaleCatalog
   })
 ]
+
+export const MOBILE_WEB_BUNDLE_METHODS = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+  ? RAW_MOBILE_WEB_BUNDLE_METHODS
+  : disableRpcMethods(RAW_MOBILE_WEB_BUNDLE_METHODS, remotePairingDisabledMessage())

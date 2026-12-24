@@ -9,6 +9,11 @@ import {
   type ManagedServerActions
 } from '../../../hosts/management/managed-server-actions-registry'
 import { defineMethod } from '../../core'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  remotePairingDisabledMessage
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from '../phase1-disabled-rpc-methods'
 
 // Only desktop main registers actions; report absence like an older host's method_not_found.
 function actions(): ManagedServerActions {
@@ -19,7 +24,7 @@ function actions(): ManagedServerActions {
   return registered
 }
 
-export const MANAGED_SERVER_METHODS = [
+const RAW_MANAGED_SERVER_METHODS = [
   defineMethod({
     name: 'managedServer.status',
     permission: 'workspace',
@@ -90,3 +95,7 @@ export const MANAGED_SERVER_METHODS = [
     handler: ({ selector }) => actions().forget(selector)
   })
 ] as const
+
+export const MANAGED_SERVER_METHODS = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+  ? RAW_MANAGED_SERVER_METHODS
+  : disableRpcMethods(RAW_MANAGED_SERVER_METHODS, remotePairingDisabledMessage())

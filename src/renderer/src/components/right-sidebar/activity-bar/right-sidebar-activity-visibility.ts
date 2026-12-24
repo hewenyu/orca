@@ -1,4 +1,7 @@
 import type { ActivityBarItem } from './activity-bar-buttons'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+
+const BOT_ACTIVITY_TAB_IDS = new Set(['bot-activity', 'bot-connectors', 'bot-chats', 'bot-people'])
 
 type RightSidebarActivityVisibilityState = {
   hasProjectOverview?: boolean
@@ -26,18 +29,21 @@ export function getVisibleRightSidebarActivityItems(
     hasChatWorkers = false
   }: RightSidebarActivityVisibilityState
 ): ActivityBarItem[] {
-  if (isGroupHome) {
+  const allowedItems = PERSONAL_PHASE1_SURFACES.bots
+    ? items
+    : items.filter((item) => !BOT_ACTIVITY_TAB_IDS.has(item.id))
+  if (PERSONAL_PHASE1_SURFACES.bots && isGroupHome) {
     // A group's page keeps its Items; its folder panels are always empty.
-    return items.filter((item) => item.botOnly)
+    return allowedItems.filter((item) => item.botOnly)
   }
-  if (isBot) {
+  if (PERSONAL_PHASE1_SURFACES.bots && isBot) {
     // A bot's own tabs lead; Files comes last.
     return [
-      ...items.filter((item) => item.botOnly || item.botPageOnly),
-      ...items.filter((item) => item.onBotPage)
+      ...allowedItems.filter((item) => item.botOnly || item.botPageOnly),
+      ...allowedItems.filter((item) => item.onBotPage)
     ]
   }
-  return items.filter(
+  return allowedItems.filter(
     (item) =>
       !item.botPageOnly &&
       (item.botOnly

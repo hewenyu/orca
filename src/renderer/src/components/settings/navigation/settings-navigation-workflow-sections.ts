@@ -27,6 +27,10 @@ import {
   TabletSmartphone
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
+import {
+  isSettingsSectionStrippedInPhase1,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
 
 export function buildWorkflowSettingsSections(
   { isWebClient, floatingWorkspaceInSettings, skillsPageAvailable }: SettingsNavigationBuildOptions,
@@ -35,30 +39,38 @@ export function buildWorkflowSettingsSections(
 ): SettingsNavSection[] {
   const showDesktopOnlySettings = !isWebClient
   return [
-    {
-      id: 'automations',
-      title: t('auto.hooks.useSettingsNavigationMetadata.automationsTitle', 'Automations'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.automationsDescription',
-        'Schedule agent work and choose whether Automations appears in the sidebar.'
-      ),
-      icon: CalendarClock,
-      searchEntries: getAutomationsSettingsSearchEntries(),
-      group: 'workflows'
-    },
-    {
-      id: 'artifacts',
-      title: t('auto.hooks.useSettingsNavigationMetadata.artifactsTitle', 'Artifacts'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.artifactsDescription',
-        'Share HTML and Markdown files with your team and manage their public links.'
-      ),
-      icon: Files,
-      searchEntries: getArtifactsSettingsSearchEntries(),
-      group: 'workflows',
-      badge: t('auto.hooks.useSettingsNavigationMetadata.40d80bad8a', 'Beta')
-    },
-    ...(skillsPageAvailable
+    ...(!isSettingsSectionStrippedInPhase1('automations')
+      ? [
+          {
+            id: 'automations',
+            title: t('auto.hooks.useSettingsNavigationMetadata.automationsTitle', 'Automations'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.automationsDescription',
+              'Schedule agent work and choose whether Automations appears in the sidebar.'
+            ),
+            icon: CalendarClock,
+            searchEntries: getAutomationsSettingsSearchEntries(),
+            group: 'workflows' as const
+          }
+        ]
+      : []),
+    ...(!isSettingsSectionStrippedInPhase1('artifacts')
+      ? [
+          {
+            id: 'artifacts',
+            title: t('auto.hooks.useSettingsNavigationMetadata.artifactsTitle', 'Artifacts'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.artifactsDescription',
+              'Share HTML and Markdown files with your team and manage their public links.'
+            ),
+            icon: Files,
+            searchEntries: getArtifactsSettingsSearchEntries(),
+            group: 'workflows' as const,
+            badge: t('auto.hooks.useSettingsNavigationMetadata.40d80bad8a', 'Beta')
+          }
+        ]
+      : []),
+    ...(skillsPageAvailable && !isSettingsSectionStrippedInPhase1('share-skills')
       ? [
           {
             id: 'share-skills',
@@ -77,7 +89,7 @@ export function buildWorkflowSettingsSections(
       : []),
     // Bots run on this computer, so their links are managed here, beside skill links.
     // Skill links show without bots; the pane explains bot links when bots are off.
-    ...(!isWebClient
+    ...(!isWebClient && !isSettingsSectionStrippedInPhase1('shared-links')
       ? [
           {
             id: 'shared-links',
@@ -103,18 +115,28 @@ export function buildWorkflowSettingsSections(
     {
       id: 'session-history',
       title: t('sessionHistory.settings.title', 'Agent Session Search'),
-      description: t(
-        'sessionHistory.settings.description',
-        'Search agent conversations and actions here and on paired servers.'
-      ),
+      description: PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+        ? t(
+            'sessionHistory.settings.description',
+            'Search agent conversations and actions here and on paired servers.'
+          )
+        : t(
+            'sessionHistory.settings.descriptionLocal',
+            'Search agent conversations and actions on this computer.'
+          ),
       icon: History,
       searchEntries: [
         {
           title: t('sessionHistory.settings.indexComputers', 'Search inside sessions'),
-          description: t(
-            'sessionHistory.settings.searchDescription',
-            'Turn on session search for this computer and paired servers, or clear search data.'
-          )
+          description: PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+            ? t(
+                'sessionHistory.settings.searchDescription',
+                'Turn on session search for this computer and paired servers, or clear search data.'
+              )
+            : t(
+                'sessionHistory.settings.searchDescriptionLocal',
+                'Turn on session search for this computer, or clear search data.'
+              )
         }
       ],
       group: 'workflows'
@@ -168,7 +190,7 @@ export function buildWorkflowSettingsSections(
       searchEntries: getQuickCommandsPaneSearchEntries(),
       group: 'workflows'
     },
-    ...(showDesktopOnlySettings
+    ...(showDesktopOnlySettings && !isSettingsSectionStrippedInPhase1('browser')
       ? [
           {
             id: 'browser',
@@ -179,11 +201,11 @@ export function buildWorkflowSettingsSections(
             ),
             icon: Globe,
             searchEntries: getBrowserPaneCombinedSearchEntries(),
-            group: 'workflows'
+            group: 'workflows' as const
           }
         ]
       : []),
-    ...(showDesktopOnlySettings
+    ...(showDesktopOnlySettings && !isSettingsSectionStrippedInPhase1('mobile-emulator')
       ? [
           {
             id: 'mobile-emulator',
@@ -194,7 +216,7 @@ export function buildWorkflowSettingsSections(
             ),
             icon: TabletSmartphone,
             searchEntries: getMobileEmulatorSearchEntries(),
-            group: 'workflows'
+            group: 'workflows' as const
           }
         ]
       : []),
@@ -204,13 +226,18 @@ export function buildWorkflowSettingsSections(
             id: 'floating-workspace',
             title: t('auto.hooks.useSettingsNavigationMetadata.65b19f5bde', 'Floating Workspace'),
             // Web settings never carry the cohort, so this section only exists on desktop.
-            description: t(
-              'auto.hooks.useSettingsNavigationMetadata.2d0659f6f0',
-              'Global terminal, browser, and markdown tabs.'
-            ),
+            description: PERSONAL_PHASE1_SURFACES.embeddedBrowser
+              ? t(
+                  'auto.hooks.useSettingsNavigationMetadata.2d0659f6f0',
+                  'Global terminal, browser, and markdown tabs.'
+                )
+              : t(
+                  'settings.floatingWorkspace.descriptionLocal',
+                  'Global terminal and markdown tabs.'
+                ),
             icon: PanelsTopLeft,
             searchEntries: getFloatingWorkspaceSearchEntries({
-              includeBrowser: showDesktopOnlySettings
+              includeBrowser: showDesktopOnlySettings && PERSONAL_PHASE1_SURFACES.embeddedBrowser
             }),
             group: 'workflows' as const
           }

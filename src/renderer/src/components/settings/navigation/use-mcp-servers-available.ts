@@ -1,5 +1,6 @@
 import { useStructuredAgentSessionHostCapabilityState } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
 import { MCP_SERVERS_RUNTIME_CAPABILITY } from '../../../../../shared/mcp-servers/mcp-servers'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 const LOCAL: RuntimeClientTarget = { kind: 'local' }
@@ -10,16 +11,21 @@ const LOCAL: RuntimeClientTarget = { kind: 'local' }
  */
 export function useMcpServersAvailable(
   defaultHost: RuntimeClientTarget,
-  pickedHost?: RuntimeClientTarget
+  pickedHost?: RuntimeClientTarget,
+  enabled = true
 ): boolean {
-  const local = useStructuredAgentSessionHostCapabilityState(LOCAL, MCP_SERVERS_RUNTIME_CAPABILITY)
+  const active = enabled && PERSONAL_PHASE1_SURFACES.mcpManagement
+  const local = useStructuredAgentSessionHostCapabilityState(
+    active ? LOCAL : null,
+    MCP_SERVERS_RUNTIME_CAPABILITY
+  )
   const host = useStructuredAgentSessionHostCapabilityState(
-    defaultHost.kind === 'environment' ? defaultHost : null,
+    active && defaultHost.kind === 'environment' ? defaultHost : null,
     MCP_SERVERS_RUNTIME_CAPABILITY
   )
   const picked = useStructuredAgentSessionHostCapabilityState(
-    pickedHost?.kind === 'environment' ? pickedHost : null,
+    active && pickedHost?.kind === 'environment' ? pickedHost : null,
     MCP_SERVERS_RUNTIME_CAPABILITY
   )
-  return local === 'supported' || host === 'supported' || picked === 'supported'
+  return active && (local === 'supported' || host === 'supported' || picked === 'supported')
 }

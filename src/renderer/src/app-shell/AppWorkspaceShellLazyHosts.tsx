@@ -41,6 +41,7 @@ import {
 } from '@/components/right-sidebar/RightSidebarPanelLoadingState'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import { useGitHubInstallMountWanted } from '@/lib/bot-github-install-presence'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 const HandToBotFlow = lazy(() =>
   import('../components/bots/hand-to-bot/HandToBotFlow').then((module) => ({
@@ -88,6 +89,9 @@ function HandToBotMount(): React.JSX.Element | null {
 
 /** Share the exact eager pending page and loading cue with fixtures so cold shared-bot opens never cover the page with a blank layer. */
 export function SharedBotPendingPageHost(): React.JSX.Element | null {
+  if (!PERSONAL_PHASE1_SURFACES.bots) {
+    return null
+  }
   return <SharedBotPendingPage />
 }
 
@@ -106,10 +110,11 @@ export function RightSidebarLoadingFallback({
 }): React.JSX.Element {
   const t = useTranslate()
   const savedWidth = useAppStoreKey('rightSidebarWidth')
-  const bot = useRightSidebarActivityBot(true)
+  const bot = useRightSidebarActivityBot(PERSONAL_PHASE1_SURFACES.bots)
   const items = useRightSidebarActivityItems({ rightSidebarOpen: true, bot })
   const { effectiveTab } = useRightSidebarTabSelection(items)
-  const pendingBot = useSharedBotPendingBot()
+  const rawPendingBot = useSharedBotPendingBot()
+  const pendingBot = PERSONAL_PHASE1_SURFACES.bots ? rawPendingBot : null
   const creatingWorktree = useAppStoreFields(
     ['activeView', 'activePendingCreationId', 'pendingWorktreeCreations'],
     selectWorktreeCreationSurfaceShown

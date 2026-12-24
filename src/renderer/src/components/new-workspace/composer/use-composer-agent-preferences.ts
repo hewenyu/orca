@@ -2,12 +2,18 @@ import { useCallback } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { appStoreActions } from '@/store/actions'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { mutateHostAgentLaunchSettings } from '@/runtime/agent-launch-settings/agent-launch-settings-transport'
 import type { useAgentMenuObservation } from '@/components/agent/launch-menu/use-new-tab-agent-menu-rows'
 import { parseExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { buildDefaultAgentSettingsUpdate } from '../../../../../shared/agent-launch/choices/default-agent-settings'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
+import type { ProjectDefaultLeaderLaunch } from '../../../../../shared/personal/repo-orchestration-config'
+import {
+  resolveRepoPathForProjectSelection,
+  useProjectDefaultLeaderLaunch
+} from '@/lib/personal/project-default-leader'
 import type { NewWorkspaceComposerCardProps } from './new-workspace-composer-card-props'
 
 type Observation = Pick<
@@ -18,13 +24,21 @@ type Observation = Pick<
 /** The rows' host default and list govern picks; until a paired server states them, this computer's apply. Set as default saves to the same place. */
 export function useComposerAgentPreferences(
   observation: Observation,
-  settings: GlobalSettings | null
+  settings: GlobalSettings | null,
+  projectTarget?: { repoId?: string | null; projectGroupId?: string | null }
 ): Pick<
   NewWorkspaceComposerCardProps,
   'defaultTuiAgent' | 'disabledTuiAgents' | 'onSetDefaultAgent'
-> {
+> & {
+  effectiveDefaultTuiAgent: GlobalSettings['defaultTuiAgent']
+  projectDefaultLeader: ProjectDefaultLeaderLaunch
+} {
   const { model, preferencesInherited } = observation
   const preferences = preferencesInherited ? settings : observation.preferences
+  const selectedProjectPath = useAppStoreFields(['repos', 'projectGroups'] as const, (state) =>
+    projectTarget ? resolveRepoPathForProjectSelection(state, projectTarget) : null
+  )
+  const projectDefaultLeader = useProjectDefaultLeaderLaunch(selectedProjectPath)
   const context = model.state === 'settled' ? model.pickerContext : undefined
   const host = preferencesInherited ? null : parseExecutionHostId(context?.executionHostId)
   const environmentId = host?.kind === 'runtime' ? host.environmentId : undefined
@@ -57,6 +71,8 @@ export function useComposerAgentPreferences(
   )
   return {
     defaultTuiAgent: preferences?.defaultTuiAgent,
+    effectiveDefaultTuiAgent: preferences?.defaultTuiAgent ?? projectDefaultLeader.agent,
+    projectDefaultLeader,
     disabledTuiAgents: preferences?.disabledTuiAgents,
     onSetDefaultAgent
   }

@@ -11,7 +11,11 @@ import { botShareScopeOf } from '../../../bots/team-share/bot-share-chats'
 import { callerHomeOf } from './bots-caller-home'
 import { OrchestrationError } from '../../orchestration/orchestration-error'
 import { resolveLayer2WorkerCallerDispatch } from './orchestration/two-layer-caller-guard'
-import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
+import {
+  botsDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from './phase1-disabled-rpc-methods'
 import {
   NESTED_WORKER_DEPTH_EXCEEDED_CODE,
   NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS,
@@ -72,7 +76,7 @@ export async function sendOfferKickoff(runtime: RpcContext['runtime'], bot: Bot)
   }
 }
 
-export const BOT_KICKOFF_METHODS = [
+const RAW_BOT_KICKOFF_METHODS = [
   defineMethod({
     name: 'bots.chat.open',
     permission: 'workspace',
@@ -131,3 +135,7 @@ export const BOT_KICKOFF_METHODS = [
     }
   })
 ]
+
+export const BOT_KICKOFF_METHODS = PERSONAL_PHASE1_SURFACES.bots
+  ? RAW_BOT_KICKOFF_METHODS
+  : disableRpcMethods(RAW_BOT_KICKOFF_METHODS, botsDisabledMessage())

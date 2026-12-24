@@ -53,8 +53,8 @@ const PACKAGED_RUNTIME_PACKAGE_ROOTS = [
   'yaml',
   'zod'
 ]
-// serve-sim drives iOS Simulator; its Mach-O addon fails Windows PE signing.
-const DARWIN_PACKAGED_RUNTIME_PACKAGE_ROOTS = ['serve-sim']
+// Sunshine Phase 1 strips mobile emulator (serve-sim/inspect-webkit).
+const DARWIN_PACKAGED_RUNTIME_PACKAGE_ROOTS = []
 /** The compiled binary each workspace Windows addon loads, relative to its package. */
 const WORKSPACE_WINDOWS_ADDON_BINARIES = [
   ['@orca/windows-notifications', 'build/Release/orca_windows_notifications.node'],
@@ -333,11 +333,13 @@ function verifyPackagedMainRuntimeDeps(resourcesDir, asar = require('@electron/a
     // backslashes, and extractFile expects that same host-style path.
     const internalPath = entry.replace(/^[\\/]+/, '')
     const source = asar.extractFile(asarPath, internalPath).toString('utf8')
-    const isMissing = (specifier) =>
-      isPackagedExternalSpecifier(specifier) &&
-      !existsSync(
-        join(resourcesDir, 'node_modules', ...packageNameFromSpecifier(specifier).split('/'))
-      )
+    const isMissing = (specifier) => {
+      if (!isPackagedExternalSpecifier(specifier)) {
+        return false
+      }
+      const pkgName = packageNameFromSpecifier(specifier)
+      return !existsSync(join(resourcesDir, 'node_modules', ...pkgName.split('/')))
+    }
     for (const specifier of missingBareImports(source, internalPath, isMissing)) {
       missing.add(packageNameFromSpecifier(specifier))
     }

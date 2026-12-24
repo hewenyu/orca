@@ -81,7 +81,8 @@ export function useSetupGuideProgress(
     readSetupScriptProbeCache,
     readSetupScriptProbeCache
   )
-  const computerUseBlocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.computerUse)
+  const teamComputerUseBlocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.computerUse)
+  const computerUseBlocked = !PERSONAL_PHASE1_SURFACES.computerUse || teamComputerUseBlocked
   const teamBrowserUseBlocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.browserUse)
   const browserUseBlocked = !PERSONAL_PHASE1_SURFACES.embeddedBrowser || teamBrowserUseBlocked
   const skillOptions = {
@@ -256,12 +257,9 @@ export function useSetupGuideProgress(
     if (PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
       return progress
     }
-    const browserWasDone = progress.stepDone.browser
     return {
       ...progress,
-      stepDone: { ...progress.stepDone, browser: true },
-      coreDoneCount: Math.max(0, progress.coreDoneCount - (browserWasDone ? 1 : 0)),
-      coreTotal: Math.max(0, progress.coreTotal - 1)
+      stepDone: { ...progress.stepDone, browser: true }
     }
   }, [progress])
 }

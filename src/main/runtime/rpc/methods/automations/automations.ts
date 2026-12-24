@@ -34,7 +34,11 @@ import {
 } from '../../../../persistence/moving-wsl-projects/quiescence/wsl-move-host-held-automations'
 import { OrchestrationError } from '../../../orchestration/orchestration-error'
 import { resolveLayer2WorkerCallerDispatch } from '../orchestration/two-layer-caller-guard'
-import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+import {
+  automationsDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from '../phase1-disabled-rpc-methods'
 import {
   NESTED_WORKER_DEPTH_EXCEEDED_CODE,
   NESTED_WORKER_DEPTH_EXCEEDED_NEXT_STEPS,
@@ -90,7 +94,7 @@ function refuseFromLookAround(callerSessionId: string | undefined, context: RpcC
   }
 }
 
-export const AUTOMATION_METHODS = [
+const RAW_AUTOMATION_METHODS = [
   defineMethod({
     name: 'automation.list',
     permission: 'workspace',
@@ -294,3 +298,7 @@ export const AUTOMATION_METHODS = [
     }
   })
 ]
+
+export const AUTOMATION_METHODS = PERSONAL_PHASE1_SURFACES.automations
+  ? RAW_AUTOMATION_METHODS
+  : disableRpcMethods(RAW_AUTOMATION_METHODS, automationsDisabledMessage())

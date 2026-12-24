@@ -10,6 +10,7 @@ import type {
 } from '../../../../../shared/browser/guest-lifecycle/browser-guest-events'
 import { formatBrowserRemoteDownloadMessage } from './browser-download-destination-toast'
 import { formatByteCount } from './browser-notices'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 /** One toast per download, so progress, completion and failure replace each other in place. */
 export function browserDownloadToastId(downloadId: string): string {
@@ -32,8 +33,12 @@ function downloadInProgressToast(downloadId: string) {
 }
 
 /** Observe at app scope: downloads land remotely and outlive their panes, so missing completion would leave an unclosable loading toast. */
-export function useBrowserClientHostedDownloadNotices(): void {
+export function useBrowserClientHostedDownloadNotices(enabled = true): void {
+  const effectiveEnabled = enabled && PERSONAL_PHASE1_SURFACES.embeddedBrowser
   useEffect(() => {
+    if (!effectiveEnabled) {
+      return
+    }
     // Claimed at request time: the finish can arrive after the page's handle is gone.
     const filenames = new Map<string, string>()
     const releaseRequested = window.api.browser.onDownloadRequested(
@@ -78,7 +83,7 @@ export function useBrowserClientHostedDownloadNotices(): void {
       releaseProgress()
       releaseFinished()
     }
-  }, [])
+  }, [effectiveEnabled])
 }
 
 /** "Downloading report.pdf… 2.1 MB / 8 MB", falling back to the plain line when size is unknown. */

@@ -44,6 +44,10 @@ import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data
 import { mainProcessState as state } from './main-process-state'
 import { runAfterFirstWindowShown } from './main-window/first-window-deferral'
 import { initializeSyntheticTitleRuntime } from './main-window/synthetic-title-runtime'
+import {
+  aiProviderAccountsDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../shared/personal/phase1-surface-policy'
 
 const TELEMETRY_CLIENT_START_FALLBACK_MS = 15_000
 
@@ -257,6 +261,33 @@ export function startUsageBackend(usageWorktrees: UsageWorktreeHistory): {
   claudeUsage: AutomationUsageClient
   codexUsage: AutomationUsageClient
 } {
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
+    state.backend = null
+    const disabledClient = (provider: 'claude' | 'codex'): AutomationUsageClient => ({
+      getAutomationRunUsage: async () => ({
+        status: 'unavailable',
+        provider,
+        model: null,
+        inputTokens: null,
+        outputTokens: null,
+        cacheReadTokens: null,
+        cacheWriteTokens: null,
+        reasoningOutputTokens: null,
+        totalTokens: null,
+        estimatedCostUsd: null,
+        estimatedCostSource: null,
+        providerSessionId: null,
+        attribution: null,
+        collectedAt: Date.now(),
+        unavailableReason: 'usage_not_enabled',
+        unavailableMessage: aiProviderAccountsDisabledMessage()
+      })
+    })
+    return {
+      claudeUsage: disabledClient('claude'),
+      codexUsage: disabledClient('codex')
+    }
+  }
   // Main owns the core here, serve mode included: never a runtime child, whatever the env switch says.
   const backend = new BackendSupervisor(usageWorktrees, { role: 'usage' })
   state.backend = backend

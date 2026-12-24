@@ -4,6 +4,10 @@ import {
   PERSONAL_SUPPORTED_TUI_AGENTS,
   PHASE1_STRIPPED_SURFACE_CODE,
   aiProviderAccountsDisabledMessage,
+  automationsDisabledMessage,
+  botsDisabledMessage,
+  claudeAgentTeamsDisabledMessage,
+  computerUseDisabledMessage,
   embeddedBrowserDisabledMessage,
   isSettingsSectionStrippedInPhase1,
   isSupportedPersonalTuiAgent,
@@ -24,7 +28,11 @@ describe('Phase 1 stripped surface policy', () => {
       aiProviderAccounts: false,
       mcpManagement: false,
       orcaCloudAccount: false,
-      osKeychainIntegration: false
+      osKeychainIntegration: false,
+      computerUse: false,
+      automations: false,
+      bots: false,
+      claudeAgentTeams: false
     })
     expect(PHASE1_STRIPPED_SURFACE_CODE).toBe('phase1_surface_disabled')
   })
@@ -40,13 +48,16 @@ describe('Phase 1 stripped surface policy', () => {
     expect(unsupportedPersonalAgentMessage('cursor')).toContain('antigravity')
   })
 
-  it('strips remote, mobile, browser, ai accounts, mcp, and cloud sections while keeping core local IDE sections', () => {
+  it('strips remote, mobile, browser, computer-use, automations, bots, ai accounts, mcp, and cloud sections while keeping core local IDE sections', () => {
     for (const stripped of [
       'servers',
       'ssh',
       'mobile',
       'mobile-emulator',
       'browser',
+      'computer-use',
+      'automations',
+      'bots',
       'accounts',
       'mcp-servers',
       'orca-account',
@@ -56,7 +67,7 @@ describe('Phase 1 stripped surface policy', () => {
     ]) {
       expect(isSettingsSectionStrippedInPhase1(stripped)).toBe(true)
     }
-    for (const kept of ['general', 'agents', 'orchestration', 'stats', 'computer-use']) {
+    for (const kept of ['general', 'agents', 'orchestration', 'stats']) {
       expect(isSettingsSectionStrippedInPhase1(kept)).toBe(false)
     }
   })
@@ -68,5 +79,9 @@ describe('Phase 1 stripped surface policy', () => {
     expect(aiProviderAccountsDisabledMessage()).toContain('AI Provider Account Management')
     expect(mcpManagementDisabledMessage()).toContain('MCP server management')
     expect(orcaCloudAccountDisabledMessage()).toContain('Orca Cloud')
+    expect(computerUseDisabledMessage()).toContain('Computer Use')
+    expect(automationsDisabledMessage()).toContain('Automations')
+    expect(botsDisabledMessage()).toContain('Bots')
+    expect(claudeAgentTeamsDisabledMessage()).toContain('Claude Agent Teams')
   })
 })

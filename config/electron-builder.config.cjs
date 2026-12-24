@@ -69,20 +69,8 @@ const {
   createUpdateManifestReleaseInfo
 } = require('./scripts/release/publication/update-manifest-release-info.cjs')
 const {
-  MOBILE_WEB_BUNDLE_DIR,
-  assertMobileWebBundleBuilt
-} = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-mobile-web-bundle.cjs')
-const {
-  verifyPackagedPluginResources,
-  verifyPackagedPluginTypings
-} = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-plugin-resources.cjs')
-const {
-  assertPackagedServeSelectionEntry,
-  assertPackagedWebClient
-} = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-serve-payload.cjs')
-const {
   assertBundledRipgrepInstalled,
-  bundledRipgrepExtraResources,
+  bundledRipgrepExtraResourcesForPlatform,
   bundledRipgrepMacSignIgnore,
   finalizePackagedRipgrep
 } = require('./bundled-ripgrep-resources.cjs')
@@ -96,16 +84,16 @@ const {
   verifyPackagedWindowsNodePty
 } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-node-pty-job-ownership.cjs')
 const {
+  verifyPackagedPluginResources,
+  verifyPackagedPluginTypings
+} = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-plugin-resources.cjs')
+const {
+  assertPackagedServeSelectionEntry,
+  assertPackagedWebClient
+} = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-serve-payload.cjs')
+const {
   assertPackagedWindowsRegistryAddon
 } = require('./scripts/native-build/windows/windows-registry-contract.cjs')
-const {
-  assertOrcadTemplateBuilt,
-  finalizePackagedOrcadTemplate,
-  orcadTemplateExtraResource,
-  orcadTemplateNodeModulesExtraResource,
-  orcadTemplateMacEntitlements,
-  orcadTemplateMacSignIgnore
-} = require('./scripts/orcad-distribution/template/packaged-orcad-template.cjs')
 const {
   verifySkillsCliRuntime
 } = require('./scripts/runtime-verification/skills-cli/verify-skills-cli-runtime.cjs')
@@ -220,20 +208,10 @@ const skillFreshnessResources = {
   from: 'resources/skills',
   to: 'skills'
 }
-// The bundled agent-browser binary finds its version-matched catalog via the nearest skills/ above it (Resources/).
-const agentBrowserSkillResources = [
-  { from: 'node_modules/agent-browser/skills/agent-browser', to: 'skills/agent-browser' },
-  { from: 'node_modules/agent-browser/skill-data', to: 'skill-data' }
-]
 // Native agents load plugins by path and cannot read inside app.asar.
 const nativeChatVisualsResource = {
   from: 'resources/native-chat-visuals',
   to: 'native-chat-visuals'
-}
-// SSH deploy resolves process.resourcesPath/relay; extraResources keeps bundles on real disk.
-const relayExtraResource = {
-  from: 'out/relay',
-  to: 'relay'
 }
 // Bootstrap verifies/publishes immutable plugin bytes from ordinary directories.
 const bundledPluginResources = {
@@ -283,14 +261,9 @@ const commonExtraResources = [
     to: 'bin',
     filter: ['journal-file-lock', 'journal-file-lock.exe']
   },
-  relayExtraResource,
-  orcadTemplateExtraResource,
-  orcadTemplateNodeModulesExtraResource,
-  ...bundledRipgrepExtraResources,
   bundledPluginResources,
   pluginAuthorTypingsResources,
   skillFreshnessResources,
-  ...agentBrowserSkillResources,
   nativeChatVisualsResource,
   emojiShortcodeDatasetResource
 ]
@@ -419,6 +392,7 @@ module.exports = {
     // for decoding minified crash traces. The app never loads them (no
     // sourceMappingURL is emitted), and packing them would add ~34MB to app.asar.
     '!out/**/*.map',
+    '!out/mobile-web{,/**/*}',
     '!out/mobile-web-sourcemaps/**',
     // Why: Vite's manifest is only used to project the paired web client.
     '!out/renderer/.vite{,/**/*}',
@@ -471,13 +445,7 @@ module.exports = {
     'out/main/codex/**',
     // The CLI loads the socket-dir check; tsc-emitted output also needs its mode constants beside it.
     'out/main/daemon/endpoint/publication/daemon-{socket-endpoint-path,private-file-modes}.js',
-    'out/main/copilot/**',
-    'out/main/cursor/**',
-    'out/main/droid/**',
-    'out/main/gemini/**',
     'out/main/gitlab/projects/project-ref-parser.js',
-    'out/main/grok/**',
-    'out/main/hermes/**',
     'out/main/filesystem/asar-transparent-fs.js',
     'out/main/filesystem/macos-tree-clone.js',
     'out/main/orca-profiles/profile-index-store.js',
@@ -495,22 +463,17 @@ module.exports = {
     'out/main/startup/network-compatibility/http1-compatibility-marker.js',
     // `orca agent hooks` gives main hook code an app environment in the CLI process.
     'out/main/backend/node-service-environment.js',
-    'out/main/mcp-servers/agent-files/mcp-connect-bridge.js',
     'out/main/daemon-entry.js',
     'out/main/daemon-relay-entry.js',
     'out/main/session-scanner-service-entry.js',
     'out/main/wsl-transcript-fs-process-entry.js',
     'out/main/foreign-sqlite-reader-entry.js',
     'out/main/agent-identity-worker-entry.js',
-    'out/main/imessage-worker-entry.js',
-    'out/main/bots-db-worker-entry.js',
     'out/main/orchestration-reader-entry.js',
     'out/main/session-search-worker-entry.js',
     'out/main/journal-sql-worker-entry.js',
     'out/main/journal-sql-reader-entry.js',
     'out/main/plugin-host-entry.js',
-    'out/main/browser-extension-native-host-supervisor-entry.js',
-    'out/main/computer-sidecar.js',
     'out/main/parcel-watcher-process-entry.js',
     'out/main/orcad/orcad-local-serve-selection-entry.js',
     'out/main/orcad/instance-lock/orcad-stale-lock-reclaim.js',
@@ -520,7 +483,6 @@ module.exports = {
     'out/main/chunks/node-*.js',
     'out/main/chunks/!(*.js)',
     'out/renderer/**',
-    'out/mobile-web/**',
     'resources/**'
   ],
   artifactBuildCompleted: async ({ file, arch, target }) => {
@@ -535,22 +497,17 @@ module.exports = {
   // so a test can point the guard at a scratch bundle instead of needing the repo's out/ built.
   beforePack: (
     context,
-    mobileWebBundleDir = MOBILE_WEB_BUNDLE_DIR,
+    _unusedMobileWebBundleDir,
     ensureWaylandClipboard = ensureBundledWaylandClipboard,
-    orcadTemplateDir = join(__dirname, '..', orcadTemplateExtraResource.from),
+    _unusedOrcadTemplateDir,
     ensureProviderExec = ensureBundledProviderExec
   ) => {
-    // The template is the server every SSH host gets, so a dark test template must never ship.
-    assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir, orcadTemplateDir])
+    const targetArch = normalizeElectronArchitecture(context.arch)
+    assertNotDarkBuild([join(__dirname, '..', 'out', 'main')])
     assertPackagedNativeVariantsInstalled(context.electronPlatformName, context.arch)
-    assertBundledRipgrepInstalled()
-    assertBundledBunAotRuntimeReady(
-      context.electronPlatformName,
-      normalizeElectronArchitecture(context.arch)
-    )
+    assertBundledRipgrepInstalled(join(__dirname, '..'), context.electronPlatformName, targetArch)
+    assertBundledBunAotRuntimeReady(context.electronPlatformName, targetArch)
     assertProcessHostOutputBuilt()
-    assertOrcadTemplateBuilt()
-    assertMobileWebBundleBuilt(mobileWebBundleDir)
     if (context.electronPlatformName === 'linux') {
       ensureWaylandClipboard(context.arch)
     }
@@ -802,50 +759,11 @@ module.exports = {
     verifyPackagedPluginTypings(resourcesDir)
     assertPackagedWebClient(resourcesDir)
     assertPackagedServeSelectionEntry(resourcesDir)
-    finalizePackagedRipgrep(resourcesDir)
-    const agentBrowserDrivers = readdirSync(resourcesDir).filter((filename) =>
-      filename.startsWith('agent-browser-')
-    )
-    // Each driver now comes from its own optional package, which a host-only install skips.
-    if (agentBrowserDrivers.length === 0) {
-      throw new Error(
-        `No agent-browser driver in ${resourcesDir}; install with --cpu/--os for the target`
-      )
-    }
-    for (const filename of agentBrowserDrivers) {
-      // Upstream executable bits vary (notably darwin-x64); restore them so packaged execFile works.
-      chmodSync(join(resourcesDir, filename), 0o755)
-      // The orcad template hashes this exact file next, so app signing must not rewrite it later.
-      if (context.electronPlatformName === 'darwin') {
-        await signMacStandaloneHelper(
-          join(resourcesDir, filename),
-          filename,
-          context.packager,
-          resolve(__dirname, '../resources/build/entitlements.mac.plist')
-        )
-      }
-    }
-    const { signedDarwinRipgrep } = await finalizePackagedOrcadTemplate(resourcesDir, {
-      platform: context.electronPlatformName,
-      version: context.packager.appInfo.version,
-      signMacBinary: (path) =>
-        signMacStandaloneHelper(
-          path,
-          'orcad template binary',
-          context.packager,
-          orcadTemplateMacEntitlements(
-            path,
-            resolve(__dirname, '../resources/build/entitlements.mac.plist')
-          )
-        )
-    })
-    // Local builds without an orcad template still need signed darwin ripgrep (ignored by outer app signIgnore).
-    if (context.electronPlatformName === 'darwin' && !signedDarwinRipgrep) {
-      for (const rgArch of ['darwin-x64', 'darwin-arm64']) {
-        const rgPath = join(resourcesDir, 'ripgrep', rgArch, 'rg')
-        if (existsSync(rgPath)) {
-          await signMacStandaloneHelper(rgPath, `ripgrep-${rgArch}`, context.packager)
-        }
+    finalizePackagedRipgrep(resourcesDir, context.electronPlatformName, packagedArch)
+    if (context.electronPlatformName === 'darwin') {
+      const rgPath = join(resourcesDir, 'ripgrep', `darwin-${packagedArch}`, 'rg')
+      if (existsSync(rgPath)) {
+        await signMacStandaloneHelper(rgPath, `ripgrep-darwin-${packagedArch}`, context.packager)
       }
     }
     chmodUnixCliLaunchers(resourcesDir, context.electronPlatformName)
@@ -875,7 +793,6 @@ module.exports = {
       await signMacStandaloneHelper(packagedTerminalHostBin, 'orca terminal host', context.packager)
       // Strip unreachable foreign CPU slices from host-macOS fat binaries before signing.
       thinMacFatResourceBinaries(resourcesDir, macSliceArch(context.arch, 'macOS binary thinning'))
-      await signMacComputerUseHelper(join(resourcesDir, 'Sunshine Computer Use.app'), context.packager)
       const menuBarApp = join(resourcesDir, 'Sunshine Menu Bar.app')
       if (!existsSync(join(menuBarApp, 'Contents', 'MacOS', 'orca-menu-bar'))) {
         throw new Error('Missing Sunshine Menu Bar helper app')
@@ -945,6 +862,7 @@ module.exports = {
     ...(windowsPublisherNames.length === 0 ? { verifyUpdateCodeSignature: false } : {}),
     extraResources: [
       ...commonExtraResources,
+      ...bundledRipgrepExtraResourcesForPlatform('win32'),
       ...createPlatformRustHelperResources('win32'),
       ...windowsRuntimeResources,
       {
@@ -964,14 +882,6 @@ module.exports = {
       {
         from: 'native/windows-agent-hook/.build/orca-agent-hook.exe',
         to: 'bin/orca-agent-hook.exe'
-      },
-      {
-        from: 'node_modules/@agent-browser/cli-win32-x64-msvc/bin/agent-browser.exe',
-        to: 'agent-browser-win32-x64.exe'
-      },
-      {
-        from: 'native/computer-use-windows/runtime.ps1',
-        to: 'computer-use-windows/runtime.ps1'
       },
       featureWallResources
     ]
@@ -1016,13 +926,8 @@ module.exports = {
     signIgnore: [
       ...bundledRipgrepMacSignIgnore,
       ...BUNDLED_BUN_AOT_MAC_SIGN_IGNORE,
-      ...orcadTemplateMacSignIgnore,
-      // afterPack signs it before the orcad template hashes it.
-      '/Contents/Resources/agent-browser-darwin-[^/]+$',
       // afterPack signs this permission-free nested app before sealing the outer bundle.
       '/Contents/Resources/Sunshine Menu Bar\\.app(?:/|$)',
-      // afterPack signs these with their own entitlements; osx-sign would replace them with entitlementsInherit (#27320).
-      '/Contents/Resources/Sunshine Computer Use\\.app(?:/|$)',
       '/Contents/MacOS/orca-(notification-status|keyboard-layout|process-footprint|socket-owner|provider-exec)$',
       ...macTerminalHostSignIgnore
     ],
@@ -1033,20 +938,13 @@ module.exports = {
     notarize: isMacRelease,
     extraResources: [
       ...commonExtraResources,
+      ...bundledRipgrepExtraResourcesForPlatform('darwin'),
       worktreeCowCloneExtraResource,
       ...createPlatformRustHelperResources('darwin'),
       ...createPackagedRuntimeNodeModuleResources('darwin'),
       {
         from: 'resources/darwin/bin/orca',
         to: 'bin/orca'
-      },
-      {
-        from: 'node_modules/@agent-browser/cli-darwin-${arch}/bin/agent-browser',
-        to: 'agent-browser-darwin-${arch}'
-      },
-      {
-        from: 'native/computer-use-macos/.build/release/Sunshine Computer Use.app',
-        to: 'Sunshine Computer Use.app'
       },
       {
         from: 'native/menu-bar-macos/.build/release/Sunshine Menu Bar.app',
@@ -1118,6 +1016,7 @@ module.exports = {
     },
     extraResources: [
       ...commonExtraResources,
+      ...bundledRipgrepExtraResourcesForPlatform('linux'),
       worktreeCowCloneExtraResource,
       ...createPlatformRustHelperResources('linux'),
       ...createPackagedRuntimeNodeModuleResources('linux'),
@@ -1132,14 +1031,6 @@ module.exports = {
       {
         from: 'resources/linux/bin/orca-ide',
         to: 'bin/orca-ide'
-      },
-      {
-        from: 'node_modules/@agent-browser/cli-linux-${arch}-gnu/bin/agent-browser',
-        to: 'agent-browser-linux-${arch}'
-      },
-      {
-        from: 'native/computer-use-linux/runtime.py',
-        to: 'computer-use-linux/runtime.py'
       },
       {
         from: 'native/linux-launcher-badge/launcher-badge.py',
@@ -1258,48 +1149,6 @@ function stripGroupWorldWritePermissions(rootDir) {
       }
     }
   }
-}
-
-async function signMacComputerUseHelper(helperAppPath, packager) {
-  if (!existsSync(helperAppPath)) {
-    if (isMacRelease) {
-      throw new Error(`Missing Sunshine Computer Use helper app at ${helperAppPath}`)
-    }
-    return
-  }
-  const codeSigningInfo =
-    isMacRelease && packager?.codeSigningInfo?.value ? await packager.codeSigningInfo.value : null
-  const keychainFile = resolveMacKeychainPath(codeSigningInfo?.keychainFile, process.env, {
-    isMacRelease
-  })
-  const explicitIdentity = isMacRelease
-    ? (process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ?? process.env.CSC_NAME ?? '')
-    : (process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ?? process.env.ORCA_LOCAL_SIGN_IDENTITY ?? '')
-  const identity = resolveMacSigningIdentity({
-    explicitIdentity,
-    keychainFile,
-    isMacRelease,
-    expectedTeamId: isMacRelease ? ORCA_MAC_TEAM_ID : ''
-  })
-  // Why: TCC grants attach to this nested app's code identity. Sign it before
-  // the outer app bundle is sealed so production builds preserve that identity.
-  execFileSync(
-    'codesign',
-    buildMacCodesignArgs({
-      identity,
-      targetPath: helperAppPath,
-      isMacRelease,
-      keychainFile,
-      entitlements: isMacRelease
-        ? resolve(__dirname, '../resources/build/entitlements.computer-use.mac.plist')
-        : null,
-      deep: true
-    }),
-    { stdio: 'inherit' }
-  )
-  execFileSync('codesign', ['--verify', '--deep', '--strict', helperAppPath], {
-    stdio: 'inherit'
-  })
 }
 
 // electron-builder `Arch` enum: x64=1, arm64=3. A universal (4) slice has no single arch.

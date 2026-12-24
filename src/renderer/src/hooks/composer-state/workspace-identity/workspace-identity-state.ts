@@ -38,6 +38,10 @@ import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { useAgentMenuLaunchFacts } from '@/components/agent/launch-menu/agent-menu-launch-facts'
 import { useHostAgentMenuSettings } from '@/runtime/agent-launch-settings/use-host-agent-launch-preferences'
 import { appStoreActions } from '@/store/actions'
+import {
+  resolveRepoPathForProjectSelection,
+  useProjectDefaultLeaderLaunch
+} from '@/lib/personal/project-default-leader'
 
 /** Older drafts lack naming intent; restore baseBranch as the branch pick it represented when saved. */
 export function resolveDraftBaseBranchNamesWorkspace(args: {
@@ -181,12 +185,19 @@ export function useWorkspaceIdentityState(input: WorkspaceIdentityStateInput) {
     [disabledTuiAgents]
   )
 
+  const selectedProjectPath = useAppStoreFields(['repos', 'projectGroups'] as const, (state) =>
+    resolveRepoPathForProjectSelection(state, { repoId: agentLaunchWorkspace?.repoId })
+  )
+  const projectDefaultLeader = useProjectDefaultLeaderLaunch(selectedProjectPath)
+
   const fallbackDefaultAgent: TuiAgent =
     settings?.defaultTuiAgent &&
     settings.defaultTuiAgent !== 'blank' &&
     isTuiAgentEnabled(settings.defaultTuiAgent, disabledTuiAgents)
       ? settings.defaultTuiAgent
-      : (enabledCatalogAgents[0] ?? 'claude')
+      : isTuiAgentEnabled(projectDefaultLeader.agent, disabledTuiAgents)
+        ? projectDefaultLeader.agent
+        : (enabledCatalogAgents[0] ?? 'claude')
 
   const [tuiAgent, setTuiAgent] = useState<TuiAgent>(
     persistDraft ? (newWorkspaceDraft?.agent ?? fallbackDefaultAgent) : fallbackDefaultAgent

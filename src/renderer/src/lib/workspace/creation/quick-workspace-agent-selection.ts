@@ -14,6 +14,9 @@ import {
   WORKTREE_CREATE_AGENT_OPTIONS_RUNTIME_CAPABILITY
 } from '../../../../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
 import type { ProspectiveWorkspace } from '@/lib/agent-session/launch/routing/agent-launch-route-input'
+import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
+import type { ProjectDefaultLeaderLaunch } from '../../../../../shared/personal/repo-orchestration-config'
+import { mergeProjectLeaderLaunchInputs } from '@/lib/personal/project-default-leader'
 
 export type ComposerFolderTarget = 'project-group' | 'folder-repo' | null
 
@@ -74,21 +77,32 @@ export function composerLaunchWorkspace(props: {
 export function quickWorkspacePickerInputs(
   draft: AgentPickerDraft | undefined,
   entry: AgentPickerEntry | undefined,
-  executionHostId: ExecutionHostId | undefined
+  executionHostId: ExecutionHostId | undefined,
+  leaderContext?: {
+    quickAgent: TuiAgent | null
+    leaderLaunch: ProjectDefaultLeaderLaunch
+  }
 ) {
-  if (!draft) {
-    return {}
-  }
-  const legacyDraft =
-    draft.surface === 'terminal' && draft.arguments === undefined && entry && !entry.defaultsPending
-      ? { ...draft, arguments: entry.arguments ?? null }
-      : draft
-  return {
-    launchInputs: agentPickerFreshLaunchInputs(
-      draft,
-      { surface: draft.surface, executionHostId },
-      entry
-    ),
-    legacyLaunchInputs: agentPickerLaunchInputs(legacyDraft, entry)
-  }
+  const baseInputs = draft
+    ? (() => {
+        const legacyDraft =
+          draft.surface === 'terminal' &&
+          draft.arguments === undefined &&
+          entry &&
+          !entry.defaultsPending
+            ? { ...draft, arguments: entry.arguments ?? null }
+            : draft
+        return {
+          launchInputs: agentPickerFreshLaunchInputs(
+            draft,
+            { surface: draft.surface, executionHostId },
+            entry
+          ),
+          legacyLaunchInputs: agentPickerLaunchInputs(legacyDraft, entry)
+        }
+      })()
+    : {}
+  return leaderContext
+    ? mergeProjectLeaderLaunchInputs({ ...baseInputs, ...leaderContext })
+    : baseInputs
 }

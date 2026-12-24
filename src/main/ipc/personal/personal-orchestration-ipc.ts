@@ -3,7 +3,8 @@ import { BrowserWindow, ipcMain } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
 import {
   personalOrchestrationService,
-  type SaveRepoConfigDraft
+  type SaveRepoConfigDraft,
+  type SaveRepoSlotsInput
 } from '../../personal/personal-orchestration-service'
 import type { PersonalWorkMode } from '../../../shared/personal/personal-mode-state'
 
@@ -11,11 +12,17 @@ let unsubscribeBroadcast: (() => void) | null = null
 
 function assertRegisteredRepoPath(store: Store, rawRepoPath: string): string {
   const candidate = resolve(rawRepoPath)
-  const matched = store.getRepos().find((repo) => resolve(repo.path) === candidate)
-  if (!matched) {
-    throw new Error(`Unauthorized repository path for Sunshine orchestration: ${candidate}`)
+  const matchedRepo = store.getRepos().find((repo) => resolve(repo.path) === candidate)
+  if (matchedRepo) {
+    return matchedRepo.path
   }
-  return matched.path
+  const matchedFolder = store
+    .getFolderWorkspaces?.()
+    .find((folder) => resolve(folder.folderPath) === candidate)
+  if (matchedFolder) {
+    return matchedFolder.folderPath
+  }
+  throw new Error(`Unauthorized repository path for Sunshine orchestration: ${candidate}`)
 }
 
 export function registerPersonalOrchestrationHandlers(store: Store): void {
@@ -37,6 +44,11 @@ export function registerPersonalOrchestrationHandlers(store: Store): void {
       getSlots()
     )
   )
+
+  ipcMain.handle('personal:getEffectiveRoster', (_event, args: { repoPath?: string | null }) => {
+    const repoPath = args?.repoPath ? assertRegisteredRepoPath(store, args.repoPath) : null
+    return personalOrchestrationService.getEffectiveRoster(repoPath, getSlots())
+  })
 
   ipcMain.handle('personal:setMode', (_event, args: { repoPath: string; mode: PersonalWorkMode }) =>
     personalOrchestrationService.setMode(
@@ -61,6 +73,23 @@ export function registerPersonalOrchestrationHandlers(store: Store): void {
         args.draft,
         getSlots()
       )
+  )
+
+  ipcMain.handle(
+    'personal:saveRepoSlots',
+    (_event, args: { repoPath: string } & SaveRepoSlotsInput) =>
+      personalOrchestrationService.saveRepoSlots(
+        assertRegisteredRepoPath(store, args.repoPath),
+        { slots: args.slots, ...(args.workflow ? { workflow: args.workflow } : {}) },
+        getSlots()
+      )
+  )
+
+  ipcMain.handle('personal:resetRepoConfig', (_event, args: { repoPath: string }) =>
+    personalOrchestrationService.resetRepoConfig(
+      assertRegisteredRepoPath(store, args.repoPath),
+      getSlots()
+    )
   )
 
   ipcMain.handle('personal:startDevRun', (_event, args: { repoPath: string; runId: string }) =>

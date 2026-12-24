@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { COMPUTER_USE_PERMISSION_REFRESH_EVENT } from '../feature-wall/setup/agent-capabilities/use-computer-use-permission-status'
 import { getComputerUsePermissionSetupState } from './setup-guide-progress-readiness'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 export function useSetupGuideComputerUsePermissions(enabled: boolean): {
   ready: boolean
   checked: boolean
   unavailable: boolean
 } {
+  const effectiveEnabled = enabled && PERSONAL_PHASE1_SURFACES.computerUse
   const [ready, setReady] = useState(false)
   const [checked, setChecked] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
@@ -23,7 +25,7 @@ export function useSetupGuideComputerUsePermissions(enabled: boolean): {
   }, [])
 
   useEffect(() => {
-    if (!enabled) {
+    if (!effectiveEnabled) {
       // Unavailable steps must clear stale permission state before readiness is derived.
       setChecked(false)
       setReady(false)
@@ -53,7 +55,7 @@ export function useSetupGuideComputerUsePermissions(enabled: boolean): {
       window.removeEventListener(COMPUTER_USE_PERMISSION_REFRESH_EVENT, refresh)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
-  }, [enabled, readPermissions])
+  }, [effectiveEnabled, readPermissions])
 
   return { ready, checked, unavailable }
 }

@@ -184,7 +184,7 @@ function App(): React.JSX.Element {
         ) : (
           <>
             <ConfirmationDialogProvider>
-              {desktop && <BrowserPagePrompts />}
+              {desktop && PERSONAL_PHASE1_SURFACES.embeddedBrowser && <BrowserPagePrompts />}
               <AddToChatPointMenuHost />
               <LinkRoutingPreferenceDialogProvider>
                 <AppBackgroundServices />
@@ -204,11 +204,15 @@ function App(): React.JSX.Element {
                   floatingWorkspace={floatingWorkspace}
                   onboardingGate={onboardingGate}
                 />
-                {desktop && <BrowserWebAuthnAccountDialog />}
-                {desktop && <BrowserExtensionInstallDialog />}
+                {desktop && PERSONAL_PHASE1_SURFACES.embeddedBrowser && (
+                  <BrowserWebAuthnAccountDialog />
+                )}
+                {desktop && PERSONAL_PHASE1_SURFACES.embeddedBrowser && (
+                  <BrowserExtensionInstallDialog />
+                )}
               </LinkRoutingPreferenceDialogProvider>
             </ConfirmationDialogProvider>
-            <PlainSshTerminalPanels />
+            {PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? <PlainSshTerminalPanels /> : null}
             <PluginShotReplayMount />
             <PluginUpdateReviewHost />
           </>
@@ -225,7 +229,7 @@ function App(): React.JSX.Element {
           </LazyBackgroundService>
           {/* One account-link confirm at a time, over whatever screen the owner is on. */}
           <WorktreeBaseFallbackDialog />
-          <BotFollowUpsChangeDialog />
+          {PERSONAL_PHASE1_SURFACES.bots ? <BotFollowUpsChangeDialog /> : null}
           {PERSONAL_PHASE1_SURFACES.aiProviderAccounts ? (
             <>
               <AccountSwitchDialog agent="claude" />

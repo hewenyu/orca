@@ -21,7 +21,10 @@ import {
   cancelPendingSettingsTargetFocus,
   holdSettingsTargetFocusRequest
 } from '../navigation/settings-target-focus'
-import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+import {
+  isSettingsSectionStrippedInPhase1,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
 
 export function useSettingsPageEffects(
   model: SettingsStoreModel,
@@ -134,10 +137,7 @@ export function useSettingsPageEffects(
     if (!settings || !settingsNavigationTarget) {
       return
     }
-    if (
-      !PERSONAL_PHASE1_SURFACES.mcpManagement &&
-      settingsNavigationTarget.pane === 'mcp-servers'
-    ) {
+    if (isSettingsSectionStrippedInPhase1(settingsNavigationTarget.pane)) {
       clearSettingsTarget()
       return
     }

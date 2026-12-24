@@ -39,6 +39,7 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { isWslHostRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { wslHostSessionSearchConnection } from './session-search-wsl-hosts'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function SessionHistorySettingsPane({
   settings,
@@ -79,7 +80,10 @@ export function SessionHistorySettingsPane({
     }
   }, [])
 
-  const servers = isWebClient ? [] : [...environments, ...wslHosts]
+  const servers =
+    isWebClient || !PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+      ? []
+      : [...environments, ...wslHosts]
   const localEntry: SessionSearchComputerEntry = {
     id: LOCAL_EXECUTION_HOST_ID,
     name: translateLocalExecutionHostLabel(getLocalExecutionHostLabel()),
@@ -199,10 +203,15 @@ export function SessionHistorySettingsPane({
                 'sessionHistory.settings.webUnsupported',
                 'Turn on session search from the Sunshine desktop app on that computer.'
               )
-            : t(
-                'sessionHistory.settings.computersConsent',
-                'Each computer indexes its own agent chats. Authenticated paired devices can receive results.'
-              )}
+            : PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+              ? t(
+                  'sessionHistory.settings.computersConsent',
+                  'Each computer indexes its own agent chats. Authenticated paired devices can receive results.'
+                )
+              : t(
+                  'sessionHistory.settings.computersConsentLocal',
+                  'This computer indexes its own agent chats locally.'
+                )}
         </p>
       </div>
       {enableableServers.length === 0 ? null : (

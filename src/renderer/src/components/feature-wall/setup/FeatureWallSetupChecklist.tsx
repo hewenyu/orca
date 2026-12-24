@@ -39,6 +39,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { getLocalizedFeatureWallSetupChecklistCopy } from './feature-wall-setup-checklist-localized-copy'
 import { appStoreActions } from '@/store/actions'
 import type { SettingsHostScope } from '../../settings/host-scope/settings-host-scope'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type FeatureWallSetupChecklistLayout = 'modal' | 'embedded'
 
@@ -158,7 +159,7 @@ function SelectedStepAction(props: FeatureWallSetupChecklistProps): React.JSX.El
     return <WorkspacesAction done={activeDone} />
   }
   if (activeStep.id === 'browser') {
-    return <BrowserAction done={activeDone} />
+    return PERSONAL_PHASE1_SURFACES.embeddedBrowser ? <BrowserAction done={activeDone} /> : null
   }
   if (activeStep.id === 'task-sources') {
     return <TaskSourcesAction hostScope={props.hostScope} />
@@ -193,7 +194,7 @@ function SelectedStepVisual(props: { stepId: FeatureWallSetupStepId }): React.JS
     return <SetupMultipleReposVisual />
   }
   if (props.stepId === 'browser') {
-    return <SetupBrowserVisual />
+    return PERSONAL_PHASE1_SURFACES.embeddedBrowser ? <SetupBrowserVisual /> : null
   }
   return null
 }

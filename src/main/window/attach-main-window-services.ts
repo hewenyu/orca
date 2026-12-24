@@ -54,7 +54,10 @@ import { installPluginDesktopFrameServices } from '../plugins/panels/desktop-act
 import { hasFullTrustWindow, isFullTrustWindowSender } from './app-window-registry'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import { registerAppReloadHandler } from './app-reload-ipc'
-import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
+import {
+  isSupportedPersonalTuiAgent,
+  PERSONAL_PHASE1_SURFACES
+} from '../../shared/personal/phase1-surface-policy'
 
 let tccPromptHandlerTokenCounter = 0
 let activeTccPromptHandlerToken: number | null = null
@@ -148,7 +151,7 @@ export async function attachMainWindowServices(
       }
     })
   })
-  if (!openCodeConfigDirGcScheduled) {
+  if (isSupportedPersonalTuiAgent('opencode') && !openCodeConfigDirGcScheduled) {
     openCodeConfigDirGcScheduled = true
     // Defer loading opencode hook service until the 3-minute overlay GC delay actually elapses.
     const openCodeGcTimer = setTimeout(() => {

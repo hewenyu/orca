@@ -46,6 +46,7 @@ import { AGENT_CAPABILITY_SETUP_ROWS } from './agent-capability-setup-rows'
 import { track } from '@/diagnostics/telemetry/telemetry'
 import { useSettledInstallButtonAction } from './use-settled-install-button-action'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
 
 type AgentCapabilitiesSetupActionProps = {
   onOrchestrationSkillInstalledChange: (installed: boolean) => void
@@ -65,8 +66,10 @@ function AgentCapabilitiesSetupForRuntime(
   }
 ): React.JSX.Element {
   const { onBrowserUseSkillInstalledChange, onOrchestrationSkillInstalledChange } = props
-  const computerUseBlocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.computerUse)
-  const browserUseBlocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.browserUse)
+  const teamComputerUseBlocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.computerUse)
+  const teamBrowserUseBlocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.browserUse)
+  const computerUseBlocked = !PERSONAL_PHASE1_SURFACES.computerUse || teamComputerUseBlocked
+  const browserUseBlocked = !PERSONAL_PHASE1_SURFACES.embeddedBrowser || teamBrowserUseBlocked
   const { readiness, installStatus } = useAgentCapabilitySetupStatus(
     computerUseBlocked,
     browserUseBlocked

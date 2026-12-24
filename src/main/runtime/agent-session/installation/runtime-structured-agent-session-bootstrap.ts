@@ -22,7 +22,11 @@ import {
   structuredWorkerOpenTaskTitle,
   structuredWorkerOwesWork
 } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-custody'
-import { resolveStructuredWorkerIdentityForRoot } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
+import {
+  resolveStructuredWorkerIdentityForRoot,
+  resolveStructuredWorkerIdentityForSession
+} from '../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
+import { resolveLeaderSessionInstructions } from '../../../personal/leader-session-instructions'
 import { structuredAgentSettingGates } from '../launch/structured-agent-setting-gates'
 import { structuredChatWorkspaceTrustDecision } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
 import { claudeCliFlagSupport } from '../../../claude/cli-capabilities/claude-cli-flag-support'
@@ -147,6 +151,10 @@ export async function ensureRuntimeStructuredAgentSessionHost(
         logger
       )
     )
+    const botSessionHostDeps = context.botStructuredSessionHostDeps(
+      () => context.requireStore(),
+      botStructuredSessionWiring
+    )
     return {
       legacySessionTabIds: context.legacySessionTabIds,
       teammateHomeBots: context.teammateHomeBots,
@@ -154,10 +162,30 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       claimKeyId: context.claimKeyId,
       logger,
       ...context.structuredAgentCatalogDependencies(),
-      ...context.botStructuredSessionHostDeps(
-        () => context.requireStore(),
-        botStructuredSessionWiring
-      ),
+      ...botSessionHostDeps,
+      resolveSessionInstructions: async (record, launchDirectory, linkedSkills, eachStart) => {
+        const baseInstructions =
+          (await botSessionHostDeps.resolveSessionInstructions?.(
+            record,
+            launchDirectory,
+            linkedSkills,
+            eachStart
+          )) ?? null
+        const db = context.getOrchestrationDbIfAvailable() ?? context.getExistingOrchestrationDb()
+        const isLayer2Worker =
+          resolveStructuredWorkerIdentityForSession(record.sessionId, db) !== null ||
+          isStructuredWorkerChat(db, record) ||
+          structuredChatHasActiveDispatch(db, record.sessionId)
+        return resolveLeaderSessionInstructions({
+          record,
+          launchDirectory,
+          baseInstructions,
+          isLayer2Worker,
+          isBotHome: botSessionHostDeps.isBotHome?.(record.location.workspaceId) === true,
+          isReadOnly: (botSessionHostDeps.readOnlySession?.(record.sessionId) ?? null) !== null,
+          store: context.requireStore()
+        })
+      },
       claudeCliFlags: claudeCliFlagSupport,
       usageLimitAutoContinue: context.usageLimitAutoContinueHostDeps(),
       isWorkspaceGone: (workspaceId, hostId) =>

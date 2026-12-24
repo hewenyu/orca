@@ -34,14 +34,14 @@ export type OnboardingFeatureSetupSelection = Record<OnboardingFeatureSetupId, b
 
 export const DEFAULT_ONBOARDING_FEATURE_SETUP_SELECTION: OnboardingFeatureSetupSelection = {
   browserUse: PERSONAL_PHASE1_SURFACES.embeddedBrowser,
-  computerUse: true,
+  computerUse: PERSONAL_PHASE1_SURFACES.computerUse,
   orchestration: true,
   linearTickets: false
 }
 
 export const ONBOARDING_FEATURE_SETUP_IDS: readonly OnboardingFeatureSetupId[] = [
   ...(PERSONAL_PHASE1_SURFACES.embeddedBrowser ? (['browserUse'] as const) : []),
-  'computerUse',
+  ...(PERSONAL_PHASE1_SURFACES.computerUse ? (['computerUse'] as const) : []),
   'orchestration',
   'linearTickets'
 ]
@@ -112,7 +112,7 @@ export function onboardingFeatureSetupTelemetryFeature(
 // Why: Linear ticket setup is a recommended add-on, not onboarding progress.
 const ONBOARDING_PROGRESS_FEATURE_SETUP_IDS: readonly OnboardingFeatureSetupId[] = [
   ...(PERSONAL_PHASE1_SURFACES.embeddedBrowser ? (['browserUse'] as const) : []),
-  'computerUse',
+  ...(PERSONAL_PHASE1_SURFACES.computerUse ? (['computerUse'] as const) : []),
   'orchestration'
 ]
 
@@ -195,8 +195,11 @@ export async function runOnboardingFeatureSetup(
   explicitDeps?: OnboardingFeatureSetupDeps
 ): Promise<OnboardingFeatureSetupResult> {
   const deps = explicitDeps ?? createOnboardingFeatureSetupDeps()
-  const effectiveSelection: OnboardingFeatureSetupSelection =
-    PERSONAL_PHASE1_SURFACES.embeddedBrowser ? selection : { ...selection, browserUse: false }
+  const effectiveSelection: OnboardingFeatureSetupSelection = {
+    ...selection,
+    browserUse: PERSONAL_PHASE1_SURFACES.embeddedBrowser && selection.browserUse,
+    computerUse: PERSONAL_PHASE1_SURFACES.computerUse && selection.computerUse
+  }
   const selectedIds = selectedOnboardingFeatureSetupIds(effectiveSelection)
   const warnings: OnboardingFeatureSetupWarning[] = []
   const skillNames = onboardingFeatureSetupSkillNames(effectiveSelection)

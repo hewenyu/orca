@@ -1,0 +1,78 @@
+import { RuntimeClientError } from '../runtime/connection/types'
+import {
+  aiProviderAccountsDisabledMessage,
+  automationsDisabledMessage,
+  botsDisabledMessage,
+  claudeAgentTeamsDisabledMessage,
+  computerUseDisabledMessage,
+  embeddedBrowserDisabledMessage,
+  mcpManagementDisabledMessage,
+  orcaCloudAccountDisabledMessage,
+  PERSONAL_PHASE1_SURFACES,
+  PHASE1_STRIPPED_SURFACE_CODE,
+  remotePairingDisabledMessage
+} from '../../shared/personal/phase1-surface-policy'
+
+const BOT_CLI_ROOT_COMMANDS: ReadonlySet<string> = new Set([
+  'bot',
+  'chat',
+  'slack',
+  'lark',
+  'google',
+  'gmail',
+  'calendar',
+  'contacts',
+  'drive',
+  'docs',
+  'sheets',
+  'webhooks'
+])
+
+const REMOTE_CLI_ROOT_COMMANDS: ReadonlySet<string> = new Set([
+  'serve',
+  'environment',
+  'host',
+  'pair'
+])
+
+const BROWSER_CLI_ROOT_COMMANDS: ReadonlySet<string> = new Set(['browser', 'emulator', 'open-url'])
+
+export function refuseStrippedCliCommand(commandPath: readonly string[]): void {
+  const root = commandPath[0]
+  if (!root) {
+    return
+  }
+  if (!PERSONAL_PHASE1_SURFACES.computerUse && root === 'computer') {
+    throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, computerUseDisabledMessage())
+  }
+  if (!PERSONAL_PHASE1_SURFACES.automations && root === 'automations') {
+    throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, automationsDisabledMessage())
+  }
+  if (!PERSONAL_PHASE1_SURFACES.bots && BOT_CLI_ROOT_COMMANDS.has(root)) {
+    throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, botsDisabledMessage())
+  }
+  if (
+    !PERSONAL_PHASE1_SURFACES.claudeAgentTeams &&
+    (root === 'claude-teams' || root === 'agent-teams-tmux')
+  ) {
+    throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, claudeAgentTeamsDisabledMessage())
+  }
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch && REMOTE_CLI_ROOT_COMMANDS.has(root)) {
+    throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, remotePairingDisabledMessage())
+  }
+  if (!PERSONAL_PHASE1_SURFACES.embeddedBrowser && BROWSER_CLI_ROOT_COMMANDS.has(root)) {
+    throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, embeddedBrowserDisabledMessage())
+  }
+  if (!PERSONAL_PHASE1_SURFACES.aiProviderAccounts && root === 'account') {
+    throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, aiProviderAccountsDisabledMessage())
+  }
+  if (!PERSONAL_PHASE1_SURFACES.mcpManagement && root === 'mcp') {
+    throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, mcpManagementDisabledMessage())
+  }
+  if (
+    !PERSONAL_PHASE1_SURFACES.orcaCloudAccount &&
+    (root === 'auth' || root === 'artifacts' || (root === 'skills' && commandPath[1] === 'share'))
+  ) {
+    throw new RuntimeClientError(PHASE1_STRIPPED_SURFACE_CODE, orcaCloudAccountDisabledMessage())
+  }
+}

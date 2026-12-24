@@ -22,6 +22,7 @@ import {
 } from '../../session-search/session-search-status'
 import { useSessionSearchStatus } from '../../session-search/use-session-search-status'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function SessionHistoryServerRow({
   environment,
@@ -103,6 +104,9 @@ export function SessionHistoryServerRow({
   }
 
   function openServerSettings(): void {
+    if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+      return
+    }
     openSettingsPage()
     openSettingsTarget({ pane: 'servers', repoId: null, sectionId: environment.id })
   }
@@ -121,10 +125,14 @@ export function SessionHistoryServerRow({
         checked={false}
         disabled
         status={t('sessionHistory.settings.serverTooOld', 'Needs a newer version of Sunshine.')}
-        action={{
-          label: t('sessionHistory.settings.updateServer', 'Update server'),
-          onClick: openServerSettings
-        }}
+        {...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+          ? {
+              action: {
+                label: t('sessionHistory.settings.updateServer', 'Update server'),
+                onClick: openServerSettings
+              }
+            }
+          : {})}
       />
     )
   }

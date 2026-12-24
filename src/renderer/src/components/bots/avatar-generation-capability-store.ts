@@ -92,8 +92,11 @@ function detectedAgentsKey(ids: readonly string[] | null): string | null {
 
 /** Checks once startup settles, so the first picture picker opened already knows the answer,
  *  and again whenever the launcher detects a different set of installed agents. */
-export function usePrefetchAvatarCapability(): void {
+export function usePrefetchAvatarCapability(enabled = true): void {
   useEffect(() => {
+    if (!enabled) {
+      return
+    }
     const cancel = scheduleAfterInputQuiet(refreshAvatarCapability, {
       delayMs: 3_000,
       quietMs: 500,
@@ -122,5 +125,5 @@ export function usePrefetchAvatarCapability(): void {
       cancel()
       unsubscribe()
     }
-  }, [])
+  }, [enabled])
 }

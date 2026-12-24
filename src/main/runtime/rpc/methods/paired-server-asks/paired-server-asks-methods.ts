@@ -26,6 +26,11 @@ import {
   type PairedServerListItem
 } from '../../../../../shared/rpc-contract/paired-server-asks-params'
 import { pairedServerLabel } from '../../../orchestration/federation/paired-server-asks/paired-server-display-name'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  remotePairingDisabledMessage
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from '../phase1-disabled-rpc-methods'
 
 function requirePerson(ctx: RpcContext, what: string): void {
   if (!isPersonCaller(ctx)) {
@@ -94,7 +99,7 @@ async function pairedServerItem(
   }
 }
 
-export const PAIRED_SERVER_ASKS_METHODS = [
+const RAW_PAIRED_SERVER_ASKS_METHODS = [
   defineMethod({
     name: 'pairedServerAsks.list',
     permission: 'workspace',
@@ -189,3 +194,7 @@ export const PAIRED_SERVER_ASKS_METHODS = [
     }
   })
 ]
+
+export const PAIRED_SERVER_ASKS_METHODS = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+  ? RAW_PAIRED_SERVER_ASKS_METHODS
+  : disableRpcMethods(RAW_PAIRED_SERVER_ASKS_METHODS, remotePairingDisabledMessage())

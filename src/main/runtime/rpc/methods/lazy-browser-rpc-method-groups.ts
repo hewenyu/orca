@@ -1,4 +1,9 @@
 import { prefixRpcMethodGroup, type LazyRpcMethodGroup } from '../lazy-rpc-method-group'
+import {
+  embeddedBrowserDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from './phase1-disabled-rpc-methods'
 
 export const LAZY_BROWSER_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   prefixRpcMethodGroup(
@@ -25,7 +30,7 @@ export const LAZY_BROWSER_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
         import('./browser/browser-client-file-channel'),
         import('./browser/browser-network-tunnel')
       ])
-      return [
+      const methods = [
         ...BROWSER_CORE_METHODS,
         ...BROWSER_IDENTITY_METHODS,
         ...BROWSER_SCREENCAST_METHODS,
@@ -36,6 +41,9 @@ export const LAZY_BROWSER_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
         ...BROWSER_CLIENT_FILE_CHANNEL_METHODS,
         ...BROWSER_NETWORK_TUNNEL_METHODS
       ]
+      return PERSONAL_PHASE1_SURFACES.embeddedBrowser
+        ? methods
+        : disableRpcMethods(methods, embeddedBrowserDisabledMessage())
     },
     {
       exactNames: ['network.browserTunnel'],

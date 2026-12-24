@@ -9,6 +9,7 @@ import {
   type RightSidebarActivityItems
 } from './use-right-sidebar-activity-items'
 import { initialBadges, RightSidebarBotBadgeSource } from './right-sidebar-bot-badge-source-lazy'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 /** The loaded sidebar's tabs, badged with the shown bot's Needs you and connectors to finish.
  *  Render `botBadgeSource` once inside the sidebar so the counts follow the shown bot. */
@@ -32,16 +33,17 @@ export function useRightSidebarBotActivityItems({
   const botBadges = reported?.visit === visit ? reported.badges : visit.initial
   const items = useRightSidebarActivityItems({ rightSidebarOpen, bot, botBadges })
   // A failed load retries on the next shown bot instead of leaving the badges at 0 for the session.
-  const botBadgeSource = bot ? (
-    <LazyBackgroundService boundaryId="right-sidebar.bot-badges" resetKey={botRefKey(bot)}>
-      <RightSidebarBotBadgeSource.WithFallback
-        recoveryEnabled={false}
-        fallback={null}
-        bot={bot}
-        displayed={botBadges}
-        onBadges={onBadges}
-      />
-    </LazyBackgroundService>
-  ) : null
+  const botBadgeSource =
+    PERSONAL_PHASE1_SURFACES.bots && bot ? (
+      <LazyBackgroundService boundaryId="right-sidebar.bot-badges" resetKey={botRefKey(bot)}>
+        <RightSidebarBotBadgeSource.WithFallback
+          recoveryEnabled={false}
+          fallback={null}
+          bot={bot}
+          displayed={botBadges}
+          onBadges={onBadges}
+        />
+      </LazyBackgroundService>
+    ) : null
   return { ...items, botBadgeSource }
 }

@@ -108,13 +108,9 @@ export function OrchestrationPane({
       forceVisible
       className="space-y-10"
     >
-      <SettingsGroup>
-        <PersonalAgentSlotsSection settings={settings} updateSettings={updateSettings} />
-      </SettingsGroup>
+      <PersonalAgentSlotsSection settings={settings} updateSettings={updateSettings} />
 
-      <SettingsGroup>
-        <PersonalModeControlPanel />
-      </SettingsGroup>
+      <PersonalModeControlPanel />
 
       <SettingsGroup>
         <div className="py-4">

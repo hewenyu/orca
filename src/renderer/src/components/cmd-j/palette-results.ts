@@ -20,6 +20,7 @@ import {
   paletteResultQualityClassRank,
   type PaletteResultQualityClass
 } from '../../../../shared/palette-match/match-quality'
+import { isSettingsSectionStrippedInPhase1 } from '../../../../shared/personal/phase1-surface-policy'
 
 export type CmdJSettingsResult = {
   id: string
@@ -74,7 +75,7 @@ export function bestCmdJPaletteSectionQualityClass(
   return best
 }
 
-const SETTINGS_ALIASES: Record<string, string[]> = {
+const RAW_SETTINGS_ALIASES: Record<string, string[]> = {
   browser: ['browser settings'],
   terminal: ['terminal settings'],
   ssh: ['ssh'],
@@ -91,6 +92,12 @@ const SETTINGS_ALIASES: Record<string, string[]> = {
   stats: ['usage'],
   privacy: ['telemetry']
 }
+
+const SETTINGS_ALIASES: Record<string, string[]> = Object.fromEntries(
+  Object.entries(RAW_SETTINGS_ALIASES).filter(
+    ([sectionId]) => !isSettingsSectionStrippedInPhase1(sectionId)
+  )
+)
 
 export const CMD_J_PALETTE_QUERY_MAX_BYTES = 2 * 1024
 

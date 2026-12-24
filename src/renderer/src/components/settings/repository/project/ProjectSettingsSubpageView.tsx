@@ -40,6 +40,7 @@ import {
 import { ProjectSecretsSection } from './ProjectSecretsSection'
 import type { ProjectSettingsSubpage } from './ProjectSettingsHub'
 import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phase1-surface-policy'
+import { PersonalModeControlPanel } from '../../orchestration/PersonalModeControlPanel'
 
 type ProjectSettingsSubpageViewProps = {
   subpage: ProjectSettingsSubpage
@@ -122,6 +123,9 @@ export function ProjectSettingsSubpageView(
           />
         </>
       )
+      break
+    case 'orchestration':
+      content = <PersonalModeControlPanel lockedRepoPath={repo.path} />
       break
     case 'members':
       content = (

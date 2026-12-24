@@ -24,6 +24,11 @@ import {
   WorktreeParam
 } from '../../../../../shared/rpc-contract/emulator/emulator-params'
 import { emulatorViewerOf } from '../../../emulator/emulator-viewers'
+import {
+  embeddedBrowserDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from '../phase1-disabled-rpc-methods'
 
 const InstallParams = lazyZodSchema(() =>
   z.object({
@@ -37,7 +42,7 @@ const InstallParams = lazyZodSchema(() =>
   })
 )
 
-export const EMULATOR_METHODS = [
+const RAW_EMULATOR_METHODS = [
   defineMethod({
     name: 'emulator.list',
     permission: 'workspace',
@@ -192,3 +197,7 @@ export const EMULATOR_METHODS = [
     handler: async (params, { runtime }) => runtime.emulatorUnregisterActive(params)
   })
 ]
+
+export const EMULATOR_METHODS = PERSONAL_PHASE1_SURFACES.embeddedBrowser
+  ? RAW_EMULATOR_METHODS
+  : disableRpcMethods(RAW_EMULATOR_METHODS, embeddedBrowserDisabledMessage())

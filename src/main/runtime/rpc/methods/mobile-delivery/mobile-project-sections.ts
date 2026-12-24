@@ -7,8 +7,13 @@ import {
   readCachedSidebarProjectCatalog,
   readSidebarProjectCatalog
 } from '../../../sidebar-inputs/catalog/sidebar-project-catalog'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  remotePairingDisabledMessage
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from '../phase1-disabled-rpc-methods'
 
-export const MOBILE_PROJECT_SECTIONS_METHODS = [
+const RAW_MOBILE_PROJECT_SECTIONS_METHODS = [
   defineMethod({
     name: MOBILE_PROJECT_SECTIONS_METHOD,
     permission: 'workspace',
@@ -61,3 +66,7 @@ export const MOBILE_PROJECT_SECTIONS_METHODS = [
     }
   })
 ]
+
+export const MOBILE_PROJECT_SECTIONS_METHODS = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+  ? RAW_MOBILE_PROJECT_SECTIONS_METHODS
+  : disableRpcMethods(RAW_MOBILE_PROJECT_SECTIONS_METHODS, remotePairingDisabledMessage())

@@ -12,6 +12,7 @@ import {
 import type { Translate } from '@/i18n/use-translate'
 import { AgentSessionHistoryIcon } from './agent-session-history-icon'
 import type { ActivityBarItem } from './activity-bar-buttons'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export function getDefaultRightSidebarActivityItems({
   t,
@@ -48,58 +49,64 @@ export function getDefaultRightSidebarActivityItems({
       onBotPage: true,
       labeledTab: isBot
     },
-    {
-      id: 'bot-activity',
-      icon: showsHomeTab ? House : Activity,
-      title: showsHomeTab ? t('bots.items.tab', 'Home') : t('bots.activity.title', 'Activity'),
-      shortcut: '',
-      botOnly: true,
-      labeledTab: showsHomeTab,
-      ...(needsYou > 0
-        ? {
-            count: needsYou,
-            countLabel: t('bots.connectors.needYou', '{{count}} need you', {
-              count: needsYou,
-              defaultValue_one: '{{count}} needs you'
-            })
-          }
-        : {})
-    },
-    {
-      id: 'bot-connectors',
-      icon: Plug,
-      title: t('bots.connectors.tab', 'Connectors'),
-      shortcut: '',
-      botPageOnly: true,
-      labeledTab: isBot,
-      ...(connectorsNeedingOwner > 0
-        ? {
-            count: connectorsNeedingOwner,
-            countLabel: t('bots.connectors.needYou', '{{count}} need you', {
-              count: connectorsNeedingOwner,
-              defaultValue_one: '{{count}} needs you'
-            })
-          }
-        : {})
-    },
-    {
-      id: 'bot-chats',
-      icon: MessagesSquare,
-      title: t('bots.chats.title', 'Chats'),
-      shortcut: '',
-      botPageOnly: true,
-      labeledTab: isBot
-    },
-    ...(showsPeopleTab
+    ...(PERSONAL_PHASE1_SURFACES.bots
       ? [
           {
-            id: 'bot-people' as const,
-            icon: Users,
-            title: t('bots.people.tab', 'People'),
+            id: 'bot-activity' as const,
+            icon: showsHomeTab ? House : Activity,
+            title: showsHomeTab
+              ? t('bots.items.tab', 'Home')
+              : t('bots.activity.title', 'Activity'),
+            shortcut: '',
+            botOnly: true,
+            labeledTab: showsHomeTab,
+            ...(needsYou > 0
+              ? {
+                  count: needsYou,
+                  countLabel: t('bots.connectors.needYou', '{{count}} need you', {
+                    count: needsYou,
+                    defaultValue_one: '{{count}} needs you'
+                  })
+                }
+              : {})
+          },
+          {
+            id: 'bot-connectors' as const,
+            icon: Plug,
+            title: t('bots.connectors.tab', 'Connectors'),
+            shortcut: '',
+            botPageOnly: true,
+            labeledTab: isBot,
+            ...(connectorsNeedingOwner > 0
+              ? {
+                  count: connectorsNeedingOwner,
+                  countLabel: t('bots.connectors.needYou', '{{count}} need you', {
+                    count: connectorsNeedingOwner,
+                    defaultValue_one: '{{count}} needs you'
+                  })
+                }
+              : {})
+          },
+          {
+            id: 'bot-chats' as const,
+            icon: MessagesSquare,
+            title: t('bots.chats.title', 'Chats'),
             shortcut: '',
             botPageOnly: true,
             labeledTab: isBot
-          }
+          },
+          ...(showsPeopleTab
+            ? [
+                {
+                  id: 'bot-people' as const,
+                  icon: Users,
+                  title: t('bots.people.tab', 'People'),
+                  shortcut: '',
+                  botPageOnly: true,
+                  labeledTab: isBot
+                }
+              ]
+            : [])
         ]
       : []),
     {

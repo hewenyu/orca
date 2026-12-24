@@ -5,14 +5,12 @@ import { useEffect, useRef } from 'react'
 import { restoreLocalStructuredChatsAtStartup } from '@/runtime/native-chat/local-sessions/local-structured-chats'
 import { syncZoomCSSVar } from '@/app-shell/chrome/ui-zoom'
 import { recoverStrandedEditorDrafts } from '@/components/editor/model-lifetime/retention/stranded-editor-draft-recovery'
-import { installCodexDetachedPaneRestartExecutor } from '@/components/terminal-pane/account-restart/detached/codex-detached-pane-restart-scheduler'
 import { useAppStore } from '../../store/index'
 import { hydrateStartupSessionStores, loadWorkspaceLayoutStreams } from './startup-session-stores'
 import { useStartupActions } from './use-app-startup-actions'
 import { waitForNativeChatDraftsAtStartup } from '../../components/native-chat/drafts/native-chat-draft-startup'
 import { createStartupWorktreeBatch } from '../../store/slices/worktrees/listing/worktree-refresh-pool'
 import { WORKTREE_REFRESH_CONCURRENCY } from '../../store/slices/worktrees/listing/worktree-slice-constants'
-import { sweepRestoredCodexPanesForStaleAccounts } from '../../lib/agent-session/accounts/codex/codex-stale-pane-sweep'
 import { fetchWorkspaceSessionWithRuntimeHostOwners } from '../../lib/workspace/persistence/workspace-session-host-hydration'
 import { collectWorktreeHydrationRepoIdsFromSession } from '../../lib/workspace/persistence/workspace-session-hydration-keys'
 import { hydratePersistedUIAfterStartupRead } from './startup-ui-hydration'
@@ -32,10 +30,15 @@ import { probeTerminalProviderGoneSessions } from '../../components/terminal/pro
 import {
   getRepoExecutionHostId,
   isOwnedSshTargetId,
-  LOCAL_EXECUTION_HOST_ID,
   parseExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import { listRuntimeSessionHostsForStartup } from './startup-runtime-session-hosts'
+import {
+  fetchOrcaProfilesIfEnabled,
+  fetchStartupBrowserSessionProfilesIfEnabled,
+  installCodexDetachedPaneRestartExecutorIfEnabled,
+  sweepRestoredCodexPanesIfEnabled
+} from './startup-phase1-guards'
 import { mapWithConcurrency } from '../../../../shared/concurrency/map-with-concurrency'
 import { wslMovedSessionReadApi } from '../../store/repos/wsl-moved-local-session-rows'
 import { ensureLocalRuntimeCapabilities } from '../../runtime/hosts/capabilities/local-runtime-capabilities'
@@ -56,7 +59,7 @@ export function useAppStartupHydration(onOnboardingLoaded: (state: OnboardingSta
     onOnboardingLoadedRef.current = onOnboardingLoaded
   }, [onOnboardingLoaded])
 
-  useEffect(() => installCodexDetachedPaneRestartExecutor(), [])
+  useEffect(installCodexDetachedPaneRestartExecutorIfEnabled, [])
 
   useEffect(() => {
     // Ask static capabilities before gated session sync; "not asked" reads unsupported and would turn early creates into bare terminals (#19154).
@@ -73,8 +76,7 @@ export function useAppStartupHydration(onOnboardingLoaded: (state: OnboardingSta
       const startupStartedAt = performance.now()
       logRendererStartupDiagnostic('startup-chain-start')
       try {
-        // Profiles need no synchronous read here; overlap their IPC with settings.
-        void actions.fetchOrcaProfiles()
+        fetchOrcaProfilesIfEnabled(actions.fetchOrcaProfiles)
         // Publish local settings first; a remote owner’s defaults can wait a full connect timeout.
         const settingsPromise = timeRendererStartupStep('fetch-settings', () =>
           actions.fetchSettings({ deferOwnerWorktreeVisibilityDefaults: true })
@@ -95,7 +97,6 @@ export function useAppStartupHydration(onOnboardingLoaded: (state: OnboardingSta
         onboardingPromise.catch(() => {})
         // Hydrate saved view settings before catalog/session work so first paint reflects them.
         const persistedUIPromise = timeRendererStartupStep('ui-get', () => window.api.ui.get())
-        // Runtime session hosts need no UI or repo state; overlap their IPC and handle rejection until the later await.
         const runtimeHostsPromise = timeRendererStartupStep(
           'list-runtime-session-hosts',
           listRuntimeSessionHostsForStartup
@@ -226,13 +227,7 @@ export function useAppStartupHydration(onOnboardingLoaded: (state: OnboardingSta
             actions.seedActiveWorktreeLastVisitedIfMissing()
           })
           // Browser profiles can take a 15s runtime RPC and do not gate restoration. Start here without awaiting; the action handles its own failure.
-          if (PERSONAL_PHASE1_SURFACES.embeddedBrowser) {
-            void timeRendererStartupStep('fetch-browser-session-profiles', () =>
-              actions.fetchBrowserSessionProfiles()
-            ).catch(() => {})
-            // Why: local and SSH tabs use this desktop's profiles even when Settings shows a paired server.
-            void actions.fetchBrowserSessionProfiles(LOCAL_EXECUTION_HOST_ID)
-          }
+          fetchStartupBrowserSessionProfilesIfEnabled(actions.fetchBrowserSessionProfiles)
           const onboardingState = await onboardingPromise
           if (!cancelled) {
             onOnboardingLoadedRef.current(onboardingState)
@@ -289,8 +284,7 @@ export function useAppStartupHydration(onOnboardingLoaded: (state: OnboardingSta
           if (cancelled) {
             return
           }
-          // After reconnect publishes PTY IDs, re-offer stale Codex accounts even for tabs that never mount.
-          sweepRestoredCodexPanesForStaleAccounts(useAppStore.getState())
+          sweepRestoredCodexPanesIfEnabled(useAppStore.getState())
           syncZoomCSSVar()
           // Unlock writes only after all hydration/dependent steps succeed; never save partially restored state (#1158).
           actions.setHydrationSucceeded(true)

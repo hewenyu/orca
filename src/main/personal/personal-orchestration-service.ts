@@ -1,16 +1,13 @@
 import {
   DEFAULT_AGENT_SLOTS,
   normalizeAgentSlots,
-  type AgentSlot
+  type AgentSlotInput
 } from '../../shared/personal/agent-slots'
 import {
-  bumpRepoOrchestrationRevision,
-  createStarterRepoOrchestrationConfig,
   validateRepoConfigAgainstSlots,
-  type RepoOrchestrationConfig
+  type EffectiveOrchestrationRoster
 } from '../../shared/personal/repo-orchestration-config'
 import {
-  buildDictatorModePrompt,
   cancelInFlightWorkerBaton,
   completeWorkerBatonReturn,
   createInitialPersonalRepoModeState,
@@ -23,38 +20,29 @@ import {
   type PersonalWorkMode
 } from '../../shared/personal/personal-mode-state'
 import {
+  buildLeaderPromptForPath,
+  buildPersonalRepoSnapshot,
+  initRepoConfigOnDisk,
+  resetRepoModeState,
+  resolveEffectiveRosterForPath,
+  saveRepoConfigOnDisk,
+  type PersonalRepoOrchestrationSnapshot,
+  type SaveRepoConfigDraft,
+  type SaveRepoSlotsInput
+} from './personal-orchestration-snapshot'
+import {
   canonicalizeRepoPath,
+  deleteRepoOrchestrationConfig,
   normalizeRepoPath,
   readRepoConfigFromDisk,
-  resolveRepoOrchestrationConfigPath,
-  writeRepoConfigToDisk
+  resolveRepoOrchestrationConfigPath
 } from './personal-orchestration-storage'
 
-export { resolveRepoOrchestrationConfigPath }
-
-export type PersonalRepoOrchestrationSnapshot = {
-  repoPath: string
-  configPath: string
-  config: RepoOrchestrationConfig | null
-  parseError: string | null
-  rosterIssues: string[]
-  state: PersonalRepoModeState
-  dictatorPrompt: string
-}
-
-export type SaveRepoConfigDraft = Omit<
-  RepoOrchestrationConfig,
-  'schemaVersion' | 'revision' | 'updatedAt'
->
-
-function invokeListenerSafely(
-  listener: (repoPath: string, state: PersonalRepoModeState) => void,
-  repoPath: string,
-  state: PersonalRepoModeState
-): void {
-  try {
-    listener(repoPath, state)
-  } catch {}
+export {
+  resolveRepoOrchestrationConfigPath,
+  type PersonalRepoOrchestrationSnapshot,
+  type SaveRepoConfigDraft,
+  type SaveRepoSlotsInput
 }
 
 export class PersonalOrchestrationService {
@@ -64,15 +52,17 @@ export class PersonalOrchestrationService {
 
   onStateChanged(listener: (repoPath: string, state: PersonalRepoModeState) => void): () => void {
     this.listeners.add(listener)
-    return () => {
-      this.listeners.delete(listener)
-    }
+    return () => void this.listeners.delete(listener)
   }
 
-  private emitStateChanged(repoPath: string, state: PersonalRepoModeState): void {
+  private commitState(repoPath: string, state: PersonalRepoModeState): PersonalRepoModeState {
+    this.statesByRepo.set(repoPath, state)
     for (const listener of this.listeners) {
-      invokeListenerSafely(listener, repoPath, state)
+      try {
+        listener(repoPath, state)
+      } catch {}
     }
+    return state
   }
 
   private ensureState(repoPath: string, diskRevision: number): PersonalRepoModeState {
@@ -90,116 +80,160 @@ export class PersonalOrchestrationService {
     return existing
   }
 
+  private loadRepo(rawRepoPath: string, slotsInput?: readonly AgentSlotInput[]) {
+    const repoPath = normalizeRepoPath(rawRepoPath)
+    const globalSlots = normalizeAgentSlots(slotsInput ?? DEFAULT_AGENT_SLOTS)
+    return { repoPath, globalSlots, ...readRepoConfigFromDisk(repoPath, globalSlots) }
+  }
+
   private buildSnapshot(
     repoPath: string,
-    slotsInput: readonly AgentSlot[] | undefined
+    slotsInput?: readonly AgentSlotInput[]
   ): PersonalRepoOrchestrationSnapshot {
-    const slots = normalizeAgentSlots(slotsInput ?? DEFAULT_AGENT_SLOTS)
-    const { configPath, config, parseError } = readRepoConfigFromDisk(repoPath)
-    const state = this.ensureState(repoPath, config?.revision ?? 0)
-    const rosterIssues = config ? validateRepoConfigAgainstSlots(config, slots) : []
-    const dictatorPrompt = buildDictatorModePrompt({ repoPath, state, slots, repoConfig: config })
-    return { repoPath, configPath, config, parseError, rosterIssues, state, dictatorPrompt }
+    const globalSlots = normalizeAgentSlots(slotsInput ?? DEFAULT_AGENT_SLOTS)
+    const { config } = readRepoConfigFromDisk(repoPath, globalSlots)
+    return buildPersonalRepoSnapshot(
+      repoPath,
+      this.ensureState(repoPath, config?.revision ?? 0),
+      globalSlots
+    )
+  }
+
+  private clearInFlight(state: PersonalRepoModeState): void {
+    for (const id of state.activeDevRun?.inFlightWorkerDispatchIds ?? []) {
+      this.repoByInFlightDispatch.delete(id)
+    }
+  }
+
+  private trackIfInFlight(
+    repoPath: string,
+    dispatchId: string,
+    state: PersonalRepoModeState
+  ): void {
+    if (state.activeDevRun?.inFlightWorkerDispatchIds.includes(dispatchId)) {
+      this.repoByInFlightDispatch.set(dispatchId, repoPath)
+    }
   }
 
   getRepoSnapshot(
     rawRepoPath: string,
-    slotsInput?: readonly AgentSlot[]
+    slotsInput?: readonly AgentSlotInput[]
   ): PersonalRepoOrchestrationSnapshot {
     return this.buildSnapshot(normalizeRepoPath(rawRepoPath), slotsInput)
+  }
+
+  getEffectiveRoster(
+    rawRepoPath: string | null | undefined,
+    slotsInput?: readonly AgentSlotInput[]
+  ): EffectiveOrchestrationRoster {
+    return resolveEffectiveRosterForPath(
+      rawRepoPath?.trim() ? canonicalizeRepoPath(rawRepoPath) : '',
+      slotsInput
+    )
+  }
+
+  getLeaderPromptForRepo(
+    rawRepoPath: string | null | undefined,
+    slotsInput?: readonly AgentSlotInput[]
+  ): string {
+    return buildLeaderPromptForPath(
+      rawRepoPath?.trim() ? canonicalizeRepoPath(rawRepoPath) : '',
+      (repoPath, revision) => this.ensureState(repoPath, revision),
+      slotsInput
+    )
   }
 
   setMode(
     rawRepoPath: string,
     mode: PersonalWorkMode,
-    slotsInput?: readonly AgentSlot[]
+    slotsInput?: readonly AgentSlotInput[]
   ): PersonalRepoOrchestrationSnapshot {
-    const repoPath = normalizeRepoPath(rawRepoPath)
-    const { config } = readRepoConfigFromDisk(repoPath)
-    const next = switchPersonalMode(this.ensureState(repoPath, config?.revision ?? 0), mode)
-    this.statesByRepo.set(repoPath, next)
-    this.emitStateChanged(repoPath, next)
-    return this.buildSnapshot(repoPath, slotsInput)
+    const { repoPath, globalSlots, config } = this.loadRepo(rawRepoPath, slotsInput)
+    this.commitState(
+      repoPath,
+      switchPersonalMode(this.ensureState(repoPath, config?.revision ?? 0), mode)
+    )
+    return this.buildSnapshot(repoPath, globalSlots)
   }
 
   initRepoConfig(
     rawRepoPath: string,
-    slotsInput?: readonly AgentSlot[]
+    slotsInput?: readonly AgentSlotInput[]
   ): PersonalRepoOrchestrationSnapshot {
     const repoPath = normalizeRepoPath(rawRepoPath)
-    const slots = normalizeAgentSlots(slotsInput ?? DEFAULT_AGENT_SLOTS)
-    const { config: existing, configPath, parseError } = readRepoConfigFromDisk(repoPath)
-    if (parseError) {
-      throw new Error(
-        `Refusing to overwrite malformed ${configPath}: ${parseError}. Fix or save a valid config explicitly.`
-      )
-    }
-    const nextConfig = existing ?? createStarterRepoOrchestrationConfig(slots)
-    writeRepoConfigToDisk(repoPath, nextConfig)
-    const nextState = notifyRepoConfigSaved(
-      this.ensureState(repoPath, nextConfig.revision),
-      nextConfig.revision
+    const globalSlots = normalizeAgentSlots(slotsInput ?? DEFAULT_AGENT_SLOTS)
+    const nextConfig = initRepoConfigOnDisk(repoPath, globalSlots)
+    this.commitState(
+      repoPath,
+      notifyRepoConfigSaved(this.ensureState(repoPath, nextConfig.revision), nextConfig.revision)
     )
-    this.statesByRepo.set(repoPath, nextState)
-    this.emitStateChanged(repoPath, nextState)
-    return this.buildSnapshot(repoPath, slots)
+    return this.buildSnapshot(repoPath, globalSlots)
   }
 
   saveRepoConfig(
     rawRepoPath: string,
     draft: SaveRepoConfigDraft,
-    slotsInput?: readonly AgentSlot[]
+    slotsInput?: readonly AgentSlotInput[]
+  ): PersonalRepoOrchestrationSnapshot {
+    const { repoPath, globalSlots, config: existing } = this.loadRepo(rawRepoPath, slotsInput)
+    const current = this.ensureState(repoPath, existing?.revision ?? 0)
+    const nextConfig = saveRepoConfigOnDisk(
+      repoPath,
+      draft,
+      existing,
+      current.latestConfigRevision,
+      globalSlots
+    )
+    this.commitState(repoPath, notifyRepoConfigSaved(current, nextConfig.revision))
+    return this.buildSnapshot(repoPath, globalSlots)
+  }
+
+  saveRepoSlots(
+    rawRepoPath: string,
+    input: SaveRepoSlotsInput,
+    slotsInput?: readonly AgentSlotInput[]
+  ): PersonalRepoOrchestrationSnapshot {
+    return this.saveRepoConfig(
+      rawRepoPath,
+      {
+        slots: normalizeAgentSlots(input.slots),
+        ...(input.workflow ? { workflow: input.workflow } : {})
+      },
+      slotsInput
+    )
+  }
+
+  resetRepoConfig(
+    rawRepoPath: string,
+    slotsInput?: readonly AgentSlotInput[]
   ): PersonalRepoOrchestrationSnapshot {
     const repoPath = normalizeRepoPath(rawRepoPath)
-    const slots = normalizeAgentSlots(slotsInput ?? DEFAULT_AGENT_SLOTS)
-    const { config: existing } = readRepoConfigFromDisk(repoPath)
-    const current = this.ensureState(repoPath, existing?.revision ?? 0)
-    const nextConfig = bumpRepoOrchestrationRevision(
-      existing,
-      draft,
-      new Date().toISOString(),
-      current.latestConfigRevision
-    )
-    const rosterIssues = validateRepoConfigAgainstSlots(nextConfig, slots)
-    if (rosterIssues.length > 0) {
-      throw new Error(`Invalid roster binding: ${rosterIssues.join(' ')}`)
-    }
-    writeRepoConfigToDisk(repoPath, nextConfig)
-    const nextState = notifyRepoConfigSaved(current, nextConfig.revision)
-    this.statesByRepo.set(repoPath, nextState)
-    this.emitStateChanged(repoPath, nextState)
-    return this.buildSnapshot(repoPath, slots)
+    const globalSlots = normalizeAgentSlots(slotsInput ?? DEFAULT_AGENT_SLOTS)
+    deleteRepoOrchestrationConfig(repoPath)
+    this.commitState(repoPath, resetRepoModeState(repoPath, this.statesByRepo.get(repoPath)))
+    return this.buildSnapshot(repoPath, globalSlots)
   }
 
   startDevRun(
     rawRepoPath: string,
     runId: string,
-    slotsInput?: readonly AgentSlot[]
+    slotsInput?: readonly AgentSlotInput[]
   ): PersonalRepoOrchestrationSnapshot {
-    const repoPath = normalizeRepoPath(rawRepoPath)
-    const slots = normalizeAgentSlots(slotsInput ?? DEFAULT_AGENT_SLOTS)
-    const { config, parseError } = readRepoConfigFromDisk(repoPath)
-    if (!config) {
-      throw new Error(
-        parseError
-          ? `Invalid .orca/orchestration.json: ${parseError}`
-          : 'Create and save .orca/orchestration.json in Create Mode before starting Dev Mode.'
-      )
+    const { repoPath, globalSlots, config, parseError } = this.loadRepo(rawRepoPath, slotsInput)
+    if (parseError) {
+      throw new Error(`Invalid .orca/orchestration.json: ${parseError}`)
     }
-    const rosterIssues = validateRepoConfigAgainstSlots(config, slots)
+    const rosterIssues = config ? validateRepoConfigAgainstSlots(config, globalSlots) : []
     if (rosterIssues.length > 0) {
       throw new Error(
-        `Cannot start Dev Mode with mismatched Agent Slots: ${rosterIssues.join(' ')}`
+        `Cannot start Dev Mode with invalid project config: ${rosterIssues.join(' ')}`
       )
     }
-    const current = this.ensureState(repoPath, config.revision)
-    for (const id of current.activeDevRun?.inFlightWorkerDispatchIds ?? []) {
-      this.repoByInFlightDispatch.delete(id)
-    }
-    const nextState = startDevModeRun(current, runId, config.revision)
-    this.statesByRepo.set(repoPath, nextState)
-    this.emitStateChanged(repoPath, nextState)
-    return this.buildSnapshot(repoPath, slots)
+    const revision = config?.revision ?? 0
+    const current = this.ensureState(repoPath, revision)
+    this.clearInFlight(current)
+    this.commitState(repoPath, startDevModeRun(current, runId, revision))
+    return this.buildSnapshot(repoPath, globalSlots)
   }
 
   recordBatonDispatchedIfActive(rawRepoPath: string, dispatchId: string): boolean {
@@ -208,12 +242,11 @@ export class PersonalOrchestrationService {
     if (!current?.activeDevRun) {
       return false
     }
-    const nextState = recordWorkerBatonDispatched(current, dispatchId)
-    this.statesByRepo.set(repoPath, nextState)
-    if (nextState.activeDevRun?.inFlightWorkerDispatchIds.includes(dispatchId)) {
-      this.repoByInFlightDispatch.set(dispatchId, repoPath)
-    }
-    this.emitStateChanged(repoPath, nextState)
+    this.trackIfInFlight(
+      repoPath,
+      dispatchId,
+      this.commitState(repoPath, recordWorkerBatonDispatched(current, dispatchId))
+    )
     return true
   }
 
@@ -227,10 +260,10 @@ export class PersonalOrchestrationService {
       return false
     }
     const { config } = readRepoConfigFromDisk(repoPath)
-    const synced = this.ensureState(repoPath, config?.revision ?? 0)
-    const nextState = cancelInFlightWorkerBaton(synced, dispatchId)
-    this.statesByRepo.set(repoPath, nextState)
-    this.emitStateChanged(repoPath, nextState)
+    this.commitState(
+      repoPath,
+      cancelInFlightWorkerBaton(this.ensureState(repoPath, config?.revision ?? 0), dispatchId)
+    )
     return true
   }
 
@@ -238,21 +271,19 @@ export class PersonalOrchestrationService {
     rawRepoPath: string,
     dispatchId: string,
     stepIndex?: number,
-    slotsInput?: readonly AgentSlot[]
+    slotsInput?: readonly AgentSlotInput[]
   ): PersonalRepoOrchestrationSnapshot {
-    const repoPath = normalizeRepoPath(rawRepoPath)
-    const { config } = readRepoConfigFromDisk(repoPath)
-    const nextState = recordWorkerBatonDispatched(
-      this.ensureState(repoPath, config?.revision ?? 0),
-      dispatchId,
-      stepIndex
+    const { repoPath, globalSlots, config } = this.loadRepo(rawRepoPath, slotsInput)
+    const nextState = this.commitState(
+      repoPath,
+      recordWorkerBatonDispatched(
+        this.ensureState(repoPath, config?.revision ?? 0),
+        dispatchId,
+        stepIndex
+      )
     )
-    this.statesByRepo.set(repoPath, nextState)
-    if (nextState.activeDevRun?.inFlightWorkerDispatchIds.includes(dispatchId)) {
-      this.repoByInFlightDispatch.set(dispatchId, repoPath)
-    }
-    this.emitStateChanged(repoPath, nextState)
-    return this.buildSnapshot(repoPath, slotsInput)
+    this.trackIfInFlight(repoPath, dispatchId, nextState)
+    return this.buildSnapshot(repoPath, globalSlots)
   }
 
   notifyWorkerBatonReturned(dispatchId: string): {
@@ -269,25 +300,19 @@ export class PersonalOrchestrationService {
       this.ensureState(repoPath, config?.revision ?? 0),
       dispatchId
     )
-    this.statesByRepo.set(repoPath, result.state)
-    this.emitStateChanged(repoPath, result.state)
+    this.commitState(repoPath, result.state)
     return { repoPath, hotReloadedToRevision: result.hotReloadedToRevision }
   }
 
   finishDevRun(
     rawRepoPath: string,
-    slotsInput?: readonly AgentSlot[]
+    slotsInput?: readonly AgentSlotInput[]
   ): PersonalRepoOrchestrationSnapshot {
-    const repoPath = normalizeRepoPath(rawRepoPath)
-    const { config } = readRepoConfigFromDisk(repoPath)
+    const { repoPath, globalSlots, config } = this.loadRepo(rawRepoPath, slotsInput)
     const current = this.ensureState(repoPath, config?.revision ?? 0)
-    for (const id of current.activeDevRun?.inFlightWorkerDispatchIds ?? []) {
-      this.repoByInFlightDispatch.delete(id)
-    }
-    const nextState = finishDevModeRun(current)
-    this.statesByRepo.set(repoPath, nextState)
-    this.emitStateChanged(repoPath, nextState)
-    return this.buildSnapshot(repoPath, slotsInput)
+    this.clearInFlight(current)
+    this.commitState(repoPath, finishDevModeRun(current))
+    return this.buildSnapshot(repoPath, globalSlots)
   }
 }
 

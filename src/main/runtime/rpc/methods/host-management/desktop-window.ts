@@ -7,6 +7,11 @@ import {
   requestBackgroundWindowOpen,
   requestMobilePairingUiOpen
 } from '../../../../window/activation/background-window-open'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  remotePairingDisabledMessage
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { throwPhase1SurfaceDisabled } from '../phase1-disabled-rpc-methods'
 
 export const DESKTOP_WINDOW_METHODS = [
   // `orca open` asks the running app instead of relaunching it, which would hand it the foreground.
@@ -24,6 +29,9 @@ export const DESKTOP_WINDOW_METHODS = [
     share: 'not-shared',
     params: DesktopOpenMobilePairingParamsSchema,
     handler: ({ environmentId }, ctx) => {
+      if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+        throwPhase1SurfaceDisabled(remotePairingDisabledMessage())
+      }
       if (ctx.callerScope && ctx.callerScope.kind !== 'owner') {
         throw new Error('desktop_owner_required')
       }

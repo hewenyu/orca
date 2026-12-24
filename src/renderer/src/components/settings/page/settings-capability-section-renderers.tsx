@@ -15,7 +15,10 @@ import { wslHostDistroForTarget } from '@/runtime/provider-accounts/ownership/ws
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { getSettingsHostServerName, type SettingsRenderContext } from './settings-render-context'
-import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+import {
+  isSettingsSectionStrippedInPhase1,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
 
 export function renderAgentsSettingsSection(
   context: SettingsRenderContext,
@@ -222,17 +225,19 @@ export function renderDesktopCapabilitySettingsSections(
   const serverName = getSettingsHostServerName(model, t)
   return model.showDesktopOnlySettings ? (
     <>
-      <SettingsSection
-        id="computer-use"
-        title={t('auto.components.settings.Settings.3f3e11cb5d', 'Computer use')}
-        description={t(
-          'auto.components.settings.Settings.7118953f14',
-          'Enable agents to control any app on your computer.'
-        )}
-        searchEntries={navigation.getSectionSearchEntries('computer-use')}
-      >
-        {view.isSectionMounted('computer-use') ? <ComputerUsePane /> : null}
-      </SettingsSection>
+      {!isSettingsSectionStrippedInPhase1('computer-use') ? (
+        <SettingsSection
+          id="computer-use"
+          title={t('auto.components.settings.Settings.3f3e11cb5d', 'Computer use')}
+          description={t(
+            'auto.components.settings.Settings.7118953f14',
+            'Enable agents to control any app on your computer.'
+          )}
+          searchEntries={navigation.getSectionSearchEntries('computer-use')}
+        >
+          {view.isSectionMounted('computer-use') ? <ComputerUsePane /> : null}
+        </SettingsSection>
+      ) : null}
 
       <SettingsSection
         id="voice"

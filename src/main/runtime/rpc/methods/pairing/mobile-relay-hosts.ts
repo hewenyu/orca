@@ -11,6 +11,11 @@ import {
 } from '../../../../../shared/remote-runtime/relay/mobile-relay-hosts-contract'
 import { MOBILE_RELAY_HOST_ROWS_CHANGED_EVENT_RUNTIME_CAPABILITY } from '../../../../../shared/remote-runtime/relay/mobile-desktop-relay-contract'
 import type { RelayPhoneReader } from '../../../mobile-desktop-relay/mobile-relay-host-rows-announcer'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  remotePairingDisabledMessage
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from '../phase1-disabled-rpc-methods'
 
 // Per relayed server, so a phone's re-read after one row changed hashes that row, not the whole server.
 const rowHashesByServer = new Map<string, WorktreeCatalogRowHashes>()
@@ -41,7 +46,7 @@ function capablePhone(ctx: RpcContext, key: string): RelayPhoneReader | undefine
     : undefined
 }
 
-export const MOBILE_RELAY_HOSTS_METHODS = [
+const RAW_MOBILE_RELAY_HOSTS_METHODS = [
   defineMethod({
     name: MOBILE_RELAY_HOSTS_LIST_METHOD,
     permission: 'workspace',
@@ -96,3 +101,7 @@ export const MOBILE_RELAY_HOSTS_METHODS = [
     }
   })
 ]
+
+export const MOBILE_RELAY_HOSTS_METHODS = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+  ? RAW_MOBILE_RELAY_HOSTS_METHODS
+  : disableRpcMethods(RAW_MOBILE_RELAY_HOSTS_METHODS, remotePairingDisabledMessage())

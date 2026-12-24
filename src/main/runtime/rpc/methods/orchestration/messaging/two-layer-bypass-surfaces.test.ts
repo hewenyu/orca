@@ -84,14 +84,24 @@ describe('two-layer bypass surfaces and orchestration controls', () => {
         rrule: 'FREQ=DAILY;INTERVAL=1',
         dtstart: Date.now()
       },
-      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+      PHASE1_STRIPPED_SURFACE_CODE
     )
     await expectBlocked(
       'automation.update',
       { id: 'auto_1', updates: { name: 'changed' } },
-      NESTED_WORKER_DEPTH_EXCEEDED_CODE
+      PHASE1_STRIPPED_SURFACE_CODE
     )
-    await expectBlocked('automation.runNow', { id: 'auto_1' }, NESTED_WORKER_DEPTH_EXCEEDED_CODE)
+    await expectBlocked('automation.runNow', { id: 'auto_1' }, PHASE1_STRIPPED_SURFACE_CODE)
+    await expectBlocked(
+      'agentTeams.prepareLaunch',
+      { paneKey: WORKER_A_PANE, env: {} },
+      PHASE1_STRIPPED_SURFACE_CODE
+    )
+    await expectBlocked(
+      'agentTeams.tmuxCompat',
+      { teamId: 'team_1', token: 'tok_1', envPane: '%1', cwd: '/tmp', argv: ['split-window'] },
+      PHASE1_STRIPPED_SURFACE_CODE
+    )
     await expectBlocked(
       'terminal.create',
       { worktree: 'id:wt_1', launchAgent: 'claude' },
@@ -179,8 +189,8 @@ describe('two-layer bypass surfaces and orchestration controls', () => {
       },
       TWO_LAYER_TOPOLOGY_VIOLATION_CODE
     )
-    await expectBlocked('bots.kickoff.retry', { botId: 'bot_1' }, NESTED_WORKER_DEPTH_EXCEEDED_CODE)
-    await expectBlocked('bots.chat.open', { botId: 'bot_1' }, NESTED_WORKER_DEPTH_EXCEEDED_CODE)
+    await expectBlocked('bots.kickoff.retry', { botId: 'bot_1' }, PHASE1_STRIPPED_SURFACE_CODE)
+    await expectBlocked('bots.chat.open', { botId: 'bot_1' }, PHASE1_STRIPPED_SURFACE_CODE)
   })
 
   it('strips remote ask attachment delivery in Phase 1', async () => {

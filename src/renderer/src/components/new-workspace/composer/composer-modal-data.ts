@@ -10,6 +10,7 @@ import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-ag
 import type { WorkspaceSource as WorkspaceCreateTelemetrySource } from '../../../../../shared/workspace/creation/workspace-source'
 import type { WorkspaceStatus } from '../../../../../shared/worktree/types'
 import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
+import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { WorkspaceCreationTargetHint } from '@/lib/workspace/creation/project-host-workspace-target'
 
 export type ComposerModalData = {
@@ -66,4 +67,37 @@ export function hasComposerModalUnsavedDraft(
     Boolean(cardProps.sparseSelectedPresetId) ||
     Boolean(pickerDraft?.pendingArguments?.trim() || pickerDraft?.arguments?.trim())
   )
+}
+
+export function buildComposerRecoverySnapshot(
+  modalData: ComposerModalData,
+  cardProps: {
+    name: string
+    note: string
+    repoId?: string
+    baseBranch?: string
+    selectedProjectId?: string | null
+    selectedRepoExecutionHostId?: ExecutionHostId | null
+    selectedProjectHostSetupId?: string | null
+    linkedWorkItem?: LinkedWorkItemSummary | null
+  },
+  quickAgentPick: Omit<NonNullable<ComposerModalData['recovery']>, 'note'>,
+  quickAgent: TuiAgent | null
+): ComposerModalData {
+  return {
+    ...modalData,
+    prefilledName: cardProps.name,
+    initialRepoId: cardProps.repoId,
+    initialBaseBranch: cardProps.baseBranch,
+    initialWorkspaceTarget:
+      cardProps.selectedProjectId && cardProps.selectedRepoExecutionHostId
+        ? {
+            projectId: cardProps.selectedProjectId,
+            hostId: cardProps.selectedRepoExecutionHostId,
+            projectHostSetupId: cardProps.selectedProjectHostSetupId ?? null
+          }
+        : modalData.initialWorkspaceTarget,
+    linkedWorkItem: cardProps.linkedWorkItem,
+    recovery: { ...quickAgentPick, agent: quickAgent, note: cardProps.note }
+  }
 }

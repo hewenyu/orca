@@ -19,12 +19,18 @@ import { getSettingsHostServerName, type SettingsRenderContext } from './setting
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { WorkspaceCleanupSettingsPane } from '../workspace-cleanup/WorkspaceCleanupSettingsPane'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
-import { isSettingsSectionStrippedInPhase1 } from '../../../../../shared/personal/phase1-surface-policy'
+import {
+  isSettingsSectionStrippedInPhase1,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
 
 export function renderOrcaAccountSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element | null {
+  if (isSettingsSectionStrippedInPhase1('orca-account')) {
+    return null
+  }
   const { model, navigation, view } = context
   const serverName = getSettingsHostServerName(model, t)
   return model.showDesktopOnlySettings ? (
@@ -196,7 +202,10 @@ export function renderMobileSettingsSection(
 export function renderAutomationsSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
+  if (isSettingsSectionStrippedInPhase1('automations')) {
+    return null
+  }
   const { model, navigation, view } = context
   return (
     <SettingsSection
@@ -218,7 +227,10 @@ export function renderAutomationsSettingsSection(
 export function renderArtifactsSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
+  if (isSettingsSectionStrippedInPhase1('artifacts')) {
+    return null
+  }
   const { model, navigation, view } = context
   return (
     <SettingsSection
@@ -246,6 +258,9 @@ export function renderShareSkillsSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element | null {
+  if (isSettingsSectionStrippedInPhase1('share-skills')) {
+    return null
+  }
   const { navigation, view } = context
   if (!navigation.navSections.some((section) => section.id === 'share-skills')) {
     return null
@@ -272,6 +287,9 @@ export function renderSharedLinksSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element | null {
+  if (isSettingsSectionStrippedInPhase1('shared-links')) {
+    return null
+  }
   const { navigation, view } = context
   if (!navigation.navSections.some((section) => section.id === 'shared-links')) {
     return null
@@ -297,10 +315,17 @@ export function renderSessionHistorySettingsSection(
     <SettingsSection
       id="session-history"
       title={t('sessionHistory.settings.title', 'Agent Session Search')}
-      description={t(
-        'sessionHistory.settings.description',
-        'Search agent conversations and actions here and on paired servers.'
-      )}
+      description={
+        PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+          ? t(
+              'sessionHistory.settings.description',
+              'Search agent conversations and actions here and on paired servers.'
+            )
+          : t(
+              'sessionHistory.settings.descriptionLocal',
+              'Search agent conversations and actions on this computer.'
+            )
+      }
       searchEntries={navigation.getSectionSearchEntries('session-history')}
     >
       {view.isSectionMounted('session-history') ? (

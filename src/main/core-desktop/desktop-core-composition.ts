@@ -228,7 +228,9 @@ export async function composeDesktopCore(
   // Serve answers phones and paired desktops at once; a desktop profile without them loads them on demand.
   // Restart recovery reads an existing orchestration database synchronously during construction.
   await Promise.all([
-    loadBotSubsystemsForProfile(store, native.isServeMode()),
+    PERSONAL_PHASE1_SURFACES.bots
+      ? loadBotSubsystemsForProfile(store, native.isServeMode())
+      : Promise.resolve(),
     loadOrchestrationDbClassIfPresent(store)
   ])
   const runtime = initializeMainProcessRuntime(core, {
@@ -241,7 +243,7 @@ export async function composeDesktopCore(
     awaitLocalPtyProviderStartup: deps.awaitLocalPtyProviderStartup,
     registerCleanup: deps.registerCleanup
   })
-  await loadStoredBotGroups(runtime)
+  await (PERSONAL_PHASE1_SURFACES.bots ? loadStoredBotGroups(runtime) : Promise.resolve())
   if (!native.isServeMode()) {
     // Converted only by the desktop quit.
     runtime.allowOrchestrationDbConversion()

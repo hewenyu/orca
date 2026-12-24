@@ -1,5 +1,12 @@
-import { formatAgentSlotsBriefForDictator, type AgentSlot } from './agent-slots'
-import type { RepoOrchestrationConfig } from './repo-orchestration-config'
+import type { AgentSlotInput } from './agent-slots'
+import {
+  formatOrchestrationRosterForLeader,
+  resolveEffectiveOrchestrationRoster,
+  type EffectiveOrchestrationRoster,
+  type RepoOrchestrationConfig
+} from './repo-orchestration-config'
+
+export { formatOrchestrationRosterForLeader }
 
 export type PersonalWorkMode = 'create' | 'dev'
 
@@ -49,18 +56,16 @@ export function switchPersonalMode(
 export function startDevModeRun(
   state: PersonalRepoModeState,
   runId: string,
-  configRevision: number
+  configRevision = 0
 ): PersonalRepoModeState {
-  if (configRevision < 1) {
-    throw new Error('Cannot start Dev Mode without a saved .orca/orchestration.json config.')
-  }
+  const normalizedRevision = Math.max(0, Math.trunc(configRevision))
   return {
     ...state,
     mode: 'dev',
-    latestConfigRevision: Math.max(state.latestConfigRevision, configRevision),
+    latestConfigRevision: Math.max(state.latestConfigRevision, normalizedRevision),
     activeDevRun: {
       runId,
-      appliedRevision: configRevision,
+      appliedRevision: normalizedRevision,
       currentStepIndex: 0,
       inFlightWorkerDispatchIds: [],
       waveHasCompletedReturn: false,
@@ -196,78 +201,82 @@ export function finishDevModeRun(state: PersonalRepoModeState): PersonalRepoMode
   }
 }
 
-export function buildDictatorModePrompt(args: {
+export type BuildLeaderContextPromptInput = {
   repoPath: string
   state: PersonalRepoModeState
-  slots: readonly AgentSlot[]
-  repoConfig: RepoOrchestrationConfig | null
-}): string {
-  const { repoPath, state, slots, repoConfig } = args
+  effectiveRoster: EffectiveOrchestrationRoster
+}
+
+export function buildLeaderContextPrompt(args: BuildLeaderContextPromptInput): string {
+  const { repoPath, state, effectiveRoster } = args
+  const rosterSourceSummary =
+    effectiveRoster.source === 'project'
+      ? `项目专属配置 (\`.orca/orchestration.json\` rev ${effectiveRoster.revision})`
+      : '全局默认团队配置（当前项目未创建 `.orca/orchestration.json` 覆盖）'
+
   const sections: string[] = [
-    '# Sunshine — Layer 1 Dictator Context',
-    `- Target repository: \`${repoPath}\``,
-    `- Active mode: **${state.mode === 'create' ? 'Create Mode (创造模式)' : 'Dev Mode (开发模式)'}**`,
-    '- Topology law: You are the sole Layer 1 Dictator. Only Layer 1 may dispatch Layer 2 workers via Orca; Layer 2 workers cannot use Orca to spawn Layer 3 workers or chat with each other. Each Layer 2 harness may still use its own native internal subagents as a black-box single-node implementation while remaining solely responsible for its deliverable.',
-    '- Same-harness multi-instance law: Roles are decoupled from underlying harnesses/models. You may dispatch independent Layer 2 worker instances on the same harness/model (e.g. Dictator agy dispatching Aesthetic agy) with completely isolated sessions, role contexts, and runtime state.',
+    '# Sunshine — Leader 编排上下文（两层团队模式）',
+    `- 目标项目: \`${repoPath}\``,
+    `- 当前工作模式: **${state.mode === 'create' ? 'Create Mode (创造模式)' : 'Dev Mode (开发模式)'}**`,
+    `- 生效团队来源: ${rosterSourceSummary}`,
+    '- 两层架构规则: 你是当前项目唯一的 **Layer 1 Leader**。只有 Leader 可以通过 Sunshine 编排向 **一线员工 (Layer 2)** 派发任务；一线员工可以使用各自工具内置的子代理独立完成任务，但禁止通过 Sunshine 派生 Layer 3 员工，也禁止与其他一线员工直接对话。',
+    '- 同工具多实例: 角色与底层工具解耦，你可以按需向同一工具派生多个相互隔离的一线员工实例（例如由 agy Leader 派生独立的 agy 实例做界面评审）。',
     '',
-    formatAgentSlotsBriefForDictator(slots)
+    formatOrchestrationRosterForLeader(effectiveRoster)
   ]
 
   if (state.mode === 'create') {
     sections.push(
       '',
-      '## Create Mode Responsibilities',
-      '- Collaborate directly with the human user for brainstorming, dynamic exploration, and customizing this repository’s two-layer organization and workflow.',
-      '- Inspect the target repository and match work to Layer 2 slots using the user preference notes above.',
-      '- Persist the finalized two-layer organization and workflow to `.orca/orchestration.json` inside the target repository so it evolves in Git.',
+      '## 创造模式职责（Create Mode）',
+      '- 与用户直接沟通需求、发散方案、探索代码，并根据项目特点随时调整本项目的 Leader 与一线员工分工。',
+      '- 未创建项目级 `.orca/orchestration.json` 时，项目自动沿用全局默认团队配置；如需为本项目定制专属 Leader、模型或一线员工，可将配置保存到 `.orca/orchestration.json`（覆盖全局默认）。',
       state.activeDevRun && state.activeDevRun.inFlightWorkerDispatchIds.length > 0
-        ? `- **Mid-run hot-modify active:** In-flight Layer 2 worker(s) ${state.activeDevRun.inFlightWorkerDispatchIds.map((id) => `\`${id}\``).join(', ')} are still finishing the current wave (rev ${state.activeDevRun.appliedRevision}). Do NOT kill them; saving \`.orca/orchestration.json\` queues the new revision to take effect automatically once all in-flight workers return.`
-        : '- Saving `.orca/orchestration.json` takes effect immediately for Dev Mode.'
+        ? `- **运行中热更新保护:** 当前仍有运行中的一线员工任务 ${state.activeDevRun.inFlightWorkerDispatchIds.map((id) => `\`${id}\``).join(', ')}（rev ${state.activeDevRun.appliedRevision}）。请勿中断它们；保存 \`.orca/orchestration.json\` 会在当前批次全部返回后自动生效。`
+        : '- 团队配置变更保存后会立即生效，无需重启。'
     )
   } else {
     sections.push(
       '',
-      '## Dev Mode Responsibilities (Dictator-Supervised Execution)',
-      '- Execute the workflow defined in `.orca/orchestration.json`.',
-      '- **Mandatory per-step dictator review:** Personally inspect every Layer 2 worker’s deliverable before dispatching the next baton. Escalate to the human user only on final close-out or genuine blockers.'
+      '## 开发模式职责（Dev Mode — Leader 统筹与逐棒验收）',
+      '- 根据下方一线员工的工具、模型与职责自由拆解任务并派发，无需等待固定模板；若项目配置了参考步骤，可作为执行脉络。',
+      '- **逐棒验收:** 每次一线员工返回结果后，由你亲自核查产出并决定下一棒派发或收口；仅在真正阻塞或最终交付时向用户汇报。'
     )
     if (state.activeDevRun) {
       sections.push(
-        `- Active Dev Run: \`${state.activeDevRun.runId}\` (applied rev ${state.activeDevRun.appliedRevision}, step index ${state.activeDevRun.currentStepIndex}, awaitingDictatorReview=${state.activeDevRun.awaitingDictatorReview})`
+        `- 当前 Dev Run: \`${state.activeDevRun.runId}\` (applied rev ${state.activeDevRun.appliedRevision}, step index ${state.activeDevRun.currentStepIndex}, awaitingLeaderReview=${state.activeDevRun.awaitingDictatorReview})`
       )
       if (state.pendingHotReload) {
         const inFlightList = state.activeDevRun.inFlightWorkerDispatchIds
           .map((id) => `\`${id}\``)
           .join(', ')
         sections.push(
-          `- **Pending hot-reload:** rev ${state.latestConfigRevision} is queued and will activate automatically once all in-flight workers (${inFlightList}) return.`
+          `- **待生效热更新:** 新配置 rev ${state.latestConfigRevision} 已排队，将在当前运行中的一线员工任务 (${inFlightList}) 全部返回后自动生效。`
         )
       }
     }
   }
 
-  if (repoConfig) {
-    sections.push(
-      '',
-      `## Repository Organization & Workflow (\`.orca/orchestration.json\` rev ${repoConfig.revision})`,
-      `- Dictator slot: \`${repoConfig.dictatorSlotId}\``,
-      '- Layer 2 role bindings:',
-      ...repoConfig.workerBindings.map(
-        (b) => `  - \`${b.roleId}\` → slot \`${b.slotId}\`: ${b.responsibility}`
-      ),
-      '- Workflow batons:',
-      ...repoConfig.workflow.map(
-        (step, idx) =>
-          `  ${idx + 1}. \`${step.stepId}\` (${step.title}) — role \`${step.roleId}\` | Goal: ${step.objective} | Dictator acceptance: ${step.dictatorAcceptanceCriteria}`
-      )
-    )
-  } else {
-    sections.push(
-      '',
-      '## Repository Organization & Workflow',
-      '- No `.orca/orchestration.json` exists in this repository yet. Author and save it in Create Mode before entering Dev Mode.'
-    )
-  }
-
   return sections.join('\n')
+}
+
+export function buildDictatorModePrompt(
+  args:
+    | BuildLeaderContextPromptInput
+    | {
+        repoPath: string
+        state: PersonalRepoModeState
+        slots: readonly AgentSlotInput[]
+        repoConfig: RepoOrchestrationConfig | null
+      }
+): string {
+  if ('effectiveRoster' in args) {
+    return buildLeaderContextPrompt(args)
+  }
+  const effectiveRoster = resolveEffectiveOrchestrationRoster(args.repoConfig, args.slots)
+  return buildLeaderContextPrompt({
+    repoPath: args.repoPath,
+    state: args.state,
+    effectiveRoster
+  })
 }

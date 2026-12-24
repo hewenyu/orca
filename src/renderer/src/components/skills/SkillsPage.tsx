@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Share2, Trash2 } from 'lucide-react'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { discoverSkillsForRuntimeTarget } from '@/runtime/skills/configuration/runtime-skills-client'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { useActiveSkillDiscoveryRuntimeTarget } from '@/hooks/skills/discovery/use-active-skill-discovery-runtime-target'
@@ -33,6 +32,7 @@ import { countSkillsBySource, filterSkills, type SkillsFilterState } from './cat
 import { skillAgentByRootPath, skillAgentOptions } from './catalog/skill-agent-filter'
 import { SkillSharedLinksView } from './sharing/SkillSharedLinksView'
 import { useOwnedSkillShares } from './sharing/use-owned-skill-shares'
+import { usePendingSkillsShareRoutes } from './sharing/use-pending-skills-share-routes'
 import type { SkillsPageView } from './catalog/skills-page-view'
 import { useSkillsPageKeyboardNavigation } from './catalog/use-skills-page-keyboard-navigation'
 import { useTranslate } from '@/i18n/use-translate'
@@ -57,13 +57,10 @@ import { shareSelectionActionLabel } from './presentation/skill-display-labels'
 import { SkillDeleteResultBand } from './deletion/SkillDeleteResultBand'
 import { useSkillDeleteFlow } from './deletion/use-skill-delete-flow'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 const EMPTY_SKILLS: DiscoveredSkill[] = []
-const NO_FILTERS: SkillsFilterState = {
-  query: '',
-  sourceKind: 'all',
-  agent: 'all'
-}
+const NO_FILTERS: SkillsFilterState = { query: '', sourceKind: 'all', agent: 'all' }
 
 type SkillScanState = {
   runtimeTarget: RuntimeClientTarget
@@ -74,10 +71,6 @@ type SkillScanState = {
 export default function SkillsPage(): React.JSX.Element {
   const t = useTranslate()
   const closeSkillsPage = appStoreActions.closeSkillsPage
-  const pendingSkillShareId = useAppStoreKey('pendingSkillShareId')
-  const clearPendingSkillShare = appStoreActions.clearPendingSkillShare
-  const pendingSkillsSharedView = useAppStoreKey('pendingSkillsSharedView')
-  const clearPendingSkillsSharedView = appStoreActions.clearPendingSkillsSharedView
   const runtimeTarget = useActiveSkillDiscoveryRuntimeTarget()
   const hostLabel = useSkillDiscoveryHostLabel(runtimeTarget)
   const [scanState, setScanState] = useState<SkillScanState | null>(null)
@@ -94,7 +87,7 @@ export default function SkillsPage(): React.JSX.Element {
   const [managementOpen, setManagementOpen] = useState(false)
   const [filters, setFilters] = useState<SkillsFilterState>(NO_FILTERS)
   const [view, setView] = useState<SkillsPageView>('skills')
-  const ownedShares = useOwnedSkillShares()
+  const ownedShares = useOwnedSkillShares(PERSONAL_PHASE1_SURFACES.orcaCloudAccount)
   const mountedRef = useMountedRef()
   const scanGenerationRef = useRef(0)
   // Keep selection mode in a ref so changing modes cannot trigger discovery; mode changes already clear selection.
@@ -157,22 +150,18 @@ export default function SkillsPage(): React.JSX.Element {
     return () => window.removeEventListener(INSTALLED_AGENT_SKILLS_CHANGED_EVENT, refresh)
   }, [loadSkills])
 
-  useEffect(() => {
-    if (pendingSkillsSharedView) {
-      setView('shared')
-      setFilters(NO_FILTERS)
-      clearPendingSkillsSharedView()
-    }
-  }, [clearPendingSkillsSharedView, pendingSkillsSharedView])
-
-  useEffect(() => {
-    if (!pendingSkillShareId) {
-      return
-    }
-    setInstallLink(`https://app.orca.dev/skills/share/${pendingSkillShareId}`)
+  const openPendingSharedView = useCallback(() => {
+    setView('shared')
+    setFilters(NO_FILTERS)
+  }, [])
+  const openPendingInstallLink = useCallback((link: string) => {
+    setInstallLink(link)
     setInstallOpen(true)
-    clearPendingSkillShare()
-  }, [clearPendingSkillShare, pendingSkillShareId])
+  }, [])
+  usePendingSkillsShareRoutes({
+    onOpenSharedView: openPendingSharedView,
+    onOpenInstallLink: openPendingInstallLink
+  })
 
   const exitSelection = useCallback((): void => {
     setSelectionMode(null)
@@ -193,8 +182,10 @@ export default function SkillsPage(): React.JSX.Element {
   }, [])
 
   const openSharedLinks = useCallback((): void => {
-    setView('shared')
-    setFilters((current) => ({ ...NO_FILTERS, sourceKind: current.sourceKind }))
+    if (PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+      setView('shared')
+      setFilters((current) => ({ ...NO_FILTERS, sourceKind: current.sourceKind }))
+    }
   }, [])
 
   useSkillsPageKeyboardNavigation({
@@ -229,8 +220,10 @@ export default function SkillsPage(): React.JSX.Element {
       ? addDeletableSkillResults(current, skills, results)
       : addShareableSkillResults(current, skills, results, local)
   const openInstallDialog = (): void => {
-    setInstallLink('')
-    setInstallOpen(true)
+    if (PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+      setInstallLink('')
+      setInstallOpen(true)
+    }
   }
 
   const closeShare = (): void => {
@@ -257,8 +250,10 @@ export default function SkillsPage(): React.JSX.Element {
   }
   const refresh = view === 'shared' ? ownedShares.refresh : refreshSkills
   const startSelection = (mode: 'share' | 'delete'): void => {
-    setSelectionMode(mode)
-    setSelectedSkillIds(new Set())
+    if (mode !== 'share' || PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+      setSelectionMode(mode)
+      setSelectedSkillIds(new Set())
+    }
   }
 
   return (
@@ -352,13 +347,13 @@ export default function SkillsPage(): React.JSX.Element {
         <SkillDeleteResultBand result={deleteFlow.result} onDismiss={deleteFlow.dismissResult} />
       ) : null}
 
-      {view === 'skills' && hostLabel && !local ? (
+      {PERSONAL_PHASE1_SURFACES.orcaCloudAccount && view === 'skills' && hostLabel && !local ? (
         <SkillsRemoteShareNotice hostLabel={hostLabel} />
       ) : null}
 
       <RailPageScroll as="section" className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto">
         <div className="py-2" data-skills-page-list="true">
-          {view === 'shared' ? (
+          {PERSONAL_PHASE1_SURFACES.orcaCloudAccount && view === 'shared' ? (
             <div className="rail-page-row-gutter">
               <SkillSharedLinksView query={filters.query} shares={ownedShares} />
             </div>

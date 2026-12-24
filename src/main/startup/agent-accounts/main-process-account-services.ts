@@ -82,11 +82,13 @@ export async function initializeMainProcessAccountServices(
   } else {
     core.orcaAccount = null
   }
-  installGoogleConnect(async () => {
-    const { GoogleConnect } = await import('../../google/google-connect')
-    return new GoogleConnect({ openBrowser: openExternal })
-  })
-  setBotToolSignInBrowser(openExternal)
+  if (PERSONAL_PHASE1_SURFACES.bots) {
+    installGoogleConnect(async () => {
+      const { GoogleConnect } = await import('../../google/google-connect')
+      return new GoogleConnect({ openBrowser: openExternal })
+    })
+    setBotToolSignInBrowser(openExternal)
+  }
   if (PERSONAL_PHASE1_SURFACES.aiProviderAccounts) {
     // Defer shared-home migration; compatibility launches re-arm non-destructive scans for new rollouts (#4444, #8612, #12480).
     core.codexSessionMigration.scheduleInitialRun()

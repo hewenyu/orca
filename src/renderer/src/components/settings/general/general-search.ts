@@ -1,4 +1,5 @@
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { getGeneralConfirmationSearchEntries } from './general-confirmations-search'
 import { getGeneralSubPageTitle } from './general-sub-pages'
 import { GENERAL_SETTING_ANCHORS, generalSetting } from './general-setting-anchors'
@@ -228,19 +229,28 @@ type GeneralPaneSearchOptions = GeneralUpdateSearchOptions & {
 export function getGeneralPaneSearchEntries(
   options: GeneralPaneSearchOptions = {}
 ): SettingsSearchEntry[] {
+  const confirmations = getGeneralConfirmationSearchEntries()
+  const activeConfirmationEntries: SettingsSearchEntry[] = [
+    confirmations.pinned,
+    confirmations.running,
+    confirmations.workspace,
+    ...(PERSONAL_PHASE1_SURFACES.automations ? [confirmations.automation] : []),
+    confirmations.chat,
+    ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? [confirmations.artifact] : [])
+  ]
   return [
     ...getGeneralWorkspaceSearchEntries(),
     ...(isWebClientLocation() || options.includeDefaultWorktreeHost === false
       ? []
       : [getDefaultWorktreeHostSearchEntry()]),
     ...getGeneralNavigationSearchEntries(),
-    ...Object.values(getGeneralConfirmationSearchEntries()),
+    ...activeConfirmationEntries,
     ...getGeneralDestinationSearchEntries(),
     ...(options.includeProjectRuntime === false ? [] : getGeneralProjectRuntimeSearchEntries()),
     ...getGeneralEditorSearchEntries(),
     ...getGeneralCliSearchEntries(),
     ...getGeneralUpdateSearchEntries(options),
-    ...getGeneralSupportSearchEntries()
+    ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount ? getGeneralSupportSearchEntries() : [])
   ]
 }
 

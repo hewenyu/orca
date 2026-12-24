@@ -18,6 +18,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type FloatingWorkspacePaneProps = {
   settings: GlobalSettings
@@ -44,7 +45,7 @@ export function FloatingWorkspacePane({
 }: FloatingWorkspacePaneProps): React.JSX.Element | null {
   const t = useTranslate()
   const searchQuery = useAppStoreKey('settingsSearchQuery')
-  const includeBrowser = !isWebClientLocation()
+  const includeBrowser = !isWebClientLocation() && PERSONAL_PHASE1_SURFACES.embeddedBrowser
   // Pass the component's translator so a language change re-renders the reason.
   const unavailableReason = floatingWorkspaceUnavailableReason(t)
   const [resolvedFloatingWorkspacePath, setResolvedFloatingWorkspacePath] = useState('')

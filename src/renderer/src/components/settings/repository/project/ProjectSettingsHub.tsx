@@ -7,7 +7,8 @@ import {
   Plug,
   Settings2,
   ShieldCheck,
-  Terminal
+  Terminal,
+  Workflow
 } from 'lucide-react'
 import type { Project } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -20,6 +21,7 @@ import { PERSONAL_PHASE1_SURFACES } from '../../../../../../shared/personal/phas
 
 export type ProjectSettingsSubpage =
   | 'general'
+  | 'orchestration'
   | 'members'
   | 'secrets'
   | 'hooks'
@@ -47,6 +49,9 @@ export function resolveProjectSubPage(
   if (sectionId.endsWith('-icon')) {
     return 'general'
   }
+  if (sectionId.includes('orchestration')) {
+    return 'orchestration'
+  }
   if (sectionId.includes('mcp')) {
     return PERSONAL_PHASE1_SURFACES.mcpManagement ? 'mcp' : null
   }
@@ -57,6 +62,8 @@ export function getProjectSubPageTitle(subpage: ProjectSettingsSubpage, t: Trans
   switch (subpage) {
     case 'general':
       return t('settings.project.hub.general', 'General')
+    case 'orchestration':
+      return t('settings.project.hub.orchestration', '团队编排（Leader 与一线员工）')
     case 'members':
       return t('settings.project.hub.members', 'Repositories & folders')
     case 'secrets':
@@ -68,7 +75,9 @@ export function getProjectSubPageTitle(subpage: ProjectSettingsSubpage, t: Trans
     case 'hosts':
       return t('settings.project.hub.hosts', 'Hosts & runtime')
     case 'agents':
-      return t('settings.project.hub.agents', 'Agent trust & browser')
+      return PERSONAL_PHASE1_SURFACES.embeddedBrowser
+        ? t('settings.project.hub.agents', 'Agent trust & browser')
+        : t('settings.project.hub.agentTrust', 'Agent trust')
     case 'mcp':
       return t('settings.project.hub.mcp', 'MCP servers')
     case 'source-control':
@@ -138,6 +147,15 @@ export function ProjectSettingsHub({
           )}
           onClick={() => onOpenSubpage('general')}
         />
+        <SettingsNavigationRow
+          icon={<Workflow className="size-4" />}
+          title={t('settings.project.hub.orchestration', '团队编排（Leader 与一线员工）')}
+          description={t(
+            'settings.project.hub.orchestrationDesc',
+            '为此项目自定义 Leader 与一线员工，或继承全局默认团队'
+          )}
+          onClick={() => onOpenSubpage('orchestration')}
+        />
       </SettingsGroup>
 
       {hasContextRows ? (
@@ -149,10 +167,15 @@ export function ProjectSettingsHub({
                   'settings.project.hub.contextGroupDesc',
                   'Code, secrets, MCP servers, and setup hooks provided to workspaces, bots, and sandboxes.'
                 )
-              : t(
-                  'settings.project.hub.contextGroupDescNoMcp',
-                  'Code, secrets, and setup hooks provided to workspaces, bots, and sandboxes.'
-                )
+              : PERSONAL_PHASE1_SURFACES.bots
+                ? t(
+                    'settings.project.hub.contextGroupDescNoMcp',
+                    'Code, secrets, and setup hooks provided to workspaces, bots, and sandboxes.'
+                  )
+                : t(
+                    'settings.project.hub.contextGroupDescLocal',
+                    'Code, secrets, and setup hooks provided to workspaces and sandboxes.'
+                  )
           }
         >
           {project ? (
@@ -233,11 +256,19 @@ export function ProjectSettingsHub({
         ) : null}
         <SettingsNavigationRow
           icon={<ShieldCheck className="size-4" />}
-          title={t('settings.project.hub.agents', 'Agent trust & browser')}
-          description={t(
-            'settings.project.hub.agentsDesc',
-            'Folder trust policy and shared browser profile'
-          )}
+          title={
+            PERSONAL_PHASE1_SURFACES.embeddedBrowser
+              ? t('settings.project.hub.agents', 'Agent trust & browser')
+              : t('settings.project.hub.agentTrust', 'Agent trust')
+          }
+          description={
+            PERSONAL_PHASE1_SURFACES.embeddedBrowser
+              ? t(
+                  'settings.project.hub.agentsDesc',
+                  'Folder trust policy and shared browser profile'
+                )
+              : t('settings.project.hub.agentTrustDesc', 'Folder trust policy')
+          }
           onClick={() => onOpenSubpage('agents')}
         />
         {!isFolder ? (

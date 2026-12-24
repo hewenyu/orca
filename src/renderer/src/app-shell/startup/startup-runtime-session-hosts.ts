@@ -5,6 +5,7 @@ import {
 } from '../../../../shared/execution-host/execution-host'
 import { getRuntimeSshAccess } from '../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { isPairedWebClientWindow } from '../chrome/desktop-window-chrome'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 async function listPairedRuntimeEnvironmentsForStartup() {
   try {
@@ -28,11 +29,24 @@ async function listSharedWorkspaceHostEnvironmentIdsForStartup(): Promise<string
   }
 }
 
-export async function listRuntimeSessionHostsForStartup(): Promise<{
+export type StartupRuntimeSessionHosts = {
   hostIds: ExecutionHostId[]
   sshHostIdByRuntimeHostId: Map<ExecutionHostId, ExecutionHostId>
   registeredEnvironmentIds?: ReadonlySet<string>
-}> {
+}
+
+export function emptyStartupRuntimeHosts(): StartupRuntimeSessionHosts {
+  return {
+    hostIds: [],
+    sshHostIdByRuntimeHostId: new Map(),
+    registeredEnvironmentIds: new Set<string>()
+  }
+}
+
+export async function listRuntimeSessionHostsForStartup(): Promise<StartupRuntimeSessionHosts> {
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    return emptyStartupRuntimeHosts()
+  }
   const sshHostIdByRuntimeHostId = new Map<ExecutionHostId, ExecutionHostId>()
   const hostIds = new Set<ExecutionHostId>()
   const [environments, sharedEnvironmentIds] = await Promise.all([

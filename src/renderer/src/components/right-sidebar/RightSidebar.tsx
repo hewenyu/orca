@@ -59,6 +59,7 @@ import { useRightSidebarTabRouting } from './activity-bar/use-right-sidebar-tab-
 import { useRightSidebarPanelWidth } from './layout/use-right-sidebar-panel-width'
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 const RIGHT_SIDEBAR_POINTER_SENSOR_OPTIONS = { activationConstraint: { distance: 5 } }
 
@@ -86,7 +87,8 @@ function RightSidebarInner(): React.JSX.Element {
   const toggleRightSidebar = appStoreActions.toggleRightSidebar
   // Creation keeps the prior worktree active until handoff, so its panels would show that worktree.
   const creatingWorktree = useAppStore(selectWorktreeCreationSurfaceShown)
-  const pendingBot = useSharedBotPendingBot()
+  const rawPendingBot = useSharedBotPendingBot()
+  const pendingBot = PERSONAL_PHASE1_SURFACES.bots ? rawPendingBot : null
   const checksStatus = useAppStore((s) =>
     s.rightSidebarOpen && !creatingWorktree ? getActiveChecksStatus(s) : null
   )
@@ -416,7 +418,7 @@ function RightSidebarInner(): React.JSX.Element {
             />
           </ContextMenu>
         )}
-        {botBadgeSource}
+        {PERSONAL_PHASE1_SURFACES.bots ? botBadgeSource : null}
       </div>
     </DndContext>
   )

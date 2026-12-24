@@ -1,5 +1,6 @@
 // Settings › Bots › Enable bots: on unless turned off, so a profile saved before the setting has bots.
 import type { GlobalSettings } from './settings/global-settings-types'
+import { PERSONAL_PHASE1_SURFACES } from './personal/phase1-surface-policy'
 
 export const BOTS_DISABLED_CODE = 'bots_disabled'
 
@@ -18,5 +19,8 @@ export class BotsDisabledError extends Error {
 export function isBotsEnabled(
   settings: Pick<GlobalSettings, 'botsEnabled'> | null | undefined
 ): boolean {
+  if (!PERSONAL_PHASE1_SURFACES.bots) {
+    return false
+  }
   return settings?.botsEnabled !== false
 }

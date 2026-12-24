@@ -1,90 +1,118 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Copy, Flame, Play, RefreshCw, Save, Sparkles, Square } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Textarea } from '@/components/ui/textarea'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { PersonalRepoOrchestrationSnapshot } from '../../../../../preload/api/personal/personal-orchestration-bridge'
 import type { PersonalWorkMode } from '../../../../../shared/personal/personal-mode-state'
-import { RepoOrchestrationConfigSchema } from '../../../../../shared/personal/repo-orchestration-config'
+import type { NormalizedAgentSlot } from '../../../../../shared/personal/agent-slots'
+import { InheritedRosterSummary } from './InheritedRosterSummary'
+import { ProjectModeStatusGroup, type ProjectTargetOption } from './ProjectModeStatusGroup'
+import { ProjectOverrideRosterSection } from './ProjectOverrideRosterSection'
 
-function serializeDraft(snapshot: PersonalRepoOrchestrationSnapshot): string {
-  if (!snapshot.config) {
-    return ''
-  }
-  return JSON.stringify(
-    {
-      dictatorSlotId: snapshot.config.dictatorSlotId,
-      workerBindings: snapshot.config.workerBindings,
-      workflow: snapshot.config.workflow
-    },
-    null,
-    2
-  )
+type PersonalModeControlPanelProps = {
+  /** Locks the panel to a specific project/repo path (used inside Project Settings). */
+  lockedRepoPath?: string
 }
 
-export function PersonalModeControlPanel(): React.JSX.Element {
+export function PersonalModeControlPanel({
+  lockedRepoPath
+}: PersonalModeControlPanelProps): React.JSX.Element {
   const repos = useAppStoreKey('repos')
-  const [selectedRepoPath, setSelectedRepoPath] = useState<string>('')
-  const [snapshot, setSnapshot] = useState<PersonalRepoOrchestrationSnapshot | null>(null)
-  const [editorText, setEditorText] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const lastSavedTextRef = useRef('')
-  const editorTextRef = useRef('')
-  const canonicalRepoPathRef = useRef('')
-  editorTextRef.current = editorText
+  const folderWorkspaces = useAppStoreKey('folderWorkspaces')
+  const personalAgentSlots = useAppStoreKey('settings', (state) => state?.personalAgentSlots)
 
-  const effectiveRepoPath = selectedRepoPath || repos[0]?.path || ''
-  const isDirty = editorText !== lastSavedTextRef.current
+  const projectOptions = useMemo<ProjectTargetOption[]>(() => {
+    const byPath = new Map<string, ProjectTargetOption>()
+    for (const repo of repos) {
+      if (repo.path && !byPath.has(repo.path)) {
+        byPath.set(repo.path, { path: repo.path, label: repo.displayName || repo.path })
+      }
+    }
+    for (const folder of folderWorkspaces) {
+      if (folder.folderPath && !byPath.has(folder.folderPath)) {
+        byPath.set(folder.folderPath, {
+          path: folder.folderPath,
+          label: folder.name || folder.folderPath
+        })
+      }
+    }
+    return [...byPath.values()]
+  }, [repos, folderWorkspaces])
+
+  const [selectedRepoPath, setSelectedRepoPath] = useState('')
+  const [loaded, setLoaded] = useState<{
+    registeredRepoPath: string
+    snapshot: PersonalRepoOrchestrationSnapshot
+  } | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [mutating, setMutating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const canonicalRepoPathRef = useRef('')
+  const activeRequestRepoRef = useRef('')
+  const loadSeqRef = useRef(0)
+
+  const snapshot = loaded?.snapshot ?? null
+  const loadedRegisteredRepoPath = loaded?.registeredRepoPath ?? null
+  const effectiveRepoPath = lockedRepoPath || selectedRepoPath || projectOptions[0]?.path || ''
 
   const applySnapshot = useCallback(
-    (next: PersonalRepoOrchestrationSnapshot, preserveDirtyDraft: boolean): void => {
+    (registeredRepoPath: string, next: PersonalRepoOrchestrationSnapshot): void => {
       canonicalRepoPathRef.current = next.repoPath
-      setSnapshot(next)
-      const nextSerialized = serializeDraft(next)
-      const dirtyNow = editorTextRef.current !== lastSavedTextRef.current
-      if (!preserveDirtyDraft || !dirtyNow) {
-        setEditorText(nextSerialized)
-        lastSavedTextRef.current = nextSerialized
-      }
+      setLoaded({ registeredRepoPath, snapshot: next })
     },
     []
   )
 
   const loadSnapshot = useCallback(
-    async (repoPath: string, options: { preserveDirtyDraft?: boolean } = {}): Promise<void> => {
+    async (repoPath: string): Promise<void> => {
       if (!repoPath || !window.api?.personal) {
         return
       }
+      const seq = ++loadSeqRef.current
       setLoading(true)
       setError(null)
       try {
         const next = await window.api.personal.getRepoSnapshot({ repoPath })
-        applySnapshot(next, options.preserveDirtyDraft ?? false)
+        if (seq !== loadSeqRef.current || activeRequestRepoRef.current !== repoPath) {
+          return
+        }
+        applySnapshot(repoPath, next)
       } catch (err) {
+        if (seq !== loadSeqRef.current || activeRequestRepoRef.current !== repoPath) {
+          return
+        }
+        canonicalRepoPathRef.current = ''
+        setLoaded(null)
         setError(err instanceof Error ? err.message : String(err))
       } finally {
-        setLoading(false)
+        if (seq === loadSeqRef.current) {
+          setLoading(false)
+        }
       }
     },
     [applySnapshot]
   )
 
   useEffect(() => {
+    activeRequestRepoRef.current = effectiveRepoPath
     canonicalRepoPathRef.current = ''
+    setLoaded(null)
+    setError(null)
     if (effectiveRepoPath) {
       void loadSnapshot(effectiveRepoPath)
     }
   }, [effectiveRepoPath, loadSnapshot])
+
+  const prevGlobalSlotsRef = useRef(personalAgentSlots)
+
+  useEffect(() => {
+    if (prevGlobalSlotsRef.current === personalAgentSlots) {
+      return
+    }
+    prevGlobalSlotsRef.current = personalAgentSlots
+    if (effectiveRepoPath) {
+      void loadSnapshot(effectiveRepoPath)
+    }
+  }, [personalAgentSlots, effectiveRepoPath, loadSnapshot])
 
   useEffect(() => {
     if (!window.api?.personal || !effectiveRepoPath) {
@@ -92,290 +120,165 @@ export function PersonalModeControlPanel(): React.JSX.Element {
     }
     return window.api.personal.onRepoStateChanged(({ repoPath }) => {
       if (repoPath === effectiveRepoPath || repoPath === canonicalRepoPathRef.current) {
-        void loadSnapshot(effectiveRepoPath, { preserveDirtyDraft: true })
+        void loadSnapshot(effectiveRepoPath)
       }
     })
   }, [effectiveRepoPath, loadSnapshot])
 
-  const handleModeChange = async (mode: PersonalWorkMode): Promise<void> => {
-    if (!effectiveRepoPath || !window.api?.personal) {
-      return
-    }
+  const runMutation = async (
+    targetRepoPath: string,
+    task: () => Promise<PersonalRepoOrchestrationSnapshot>,
+    onSuccess: (next: PersonalRepoOrchestrationSnapshot) => void
+  ): Promise<void> => {
+    const seq = ++loadSeqRef.current
+    setMutating(true)
     try {
-      const next = await window.api.personal.setMode({ repoPath: effectiveRepoPath, mode })
-      applySnapshot(next, true)
-      toast.success(
-        mode === 'create' ? '已切换至创造模式（Create Mode）' : '已切换至开发模式（Dev Mode）'
-      )
+      const next = await task()
+      if (seq !== loadSeqRef.current || activeRequestRepoRef.current !== targetRepoPath) {
+        return
+      }
+      applySnapshot(targetRepoPath, next)
+      onSuccess(next)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err))
+    } finally {
+      setMutating(false)
     }
   }
 
-  const handleInitConfig = async (): Promise<void> => {
-    if (!effectiveRepoPath || !window.api?.personal) {
+  const handleModeChange = (mode: PersonalWorkMode): void => {
+    const targetRepoPath = loadedRegisteredRepoPath
+    if (!targetRepoPath || !window.api?.personal) {
       return
     }
-    try {
-      const next = await window.api.personal.initRepoConfig({ repoPath: effectiveRepoPath })
-      applySnapshot(next, false)
-      toast.success('已在目标仓库创建 .orca/orchestration.json')
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err))
-    }
+    void runMutation(
+      targetRepoPath,
+      () => window.api.personal.setMode({ repoPath: targetRepoPath, mode }),
+      () =>
+        toast.success(
+          mode === 'create' ? '已切换至创造模式（Create Mode）' : '已切换至开发模式（Dev Mode）'
+        )
+    )
   }
 
-  const handleSaveConfig = async (): Promise<void> => {
-    if (!effectiveRepoPath || !window.api?.personal) {
+  const handleCustomizeProject = (): void => {
+    const targetRepoPath = loadedRegisteredRepoPath
+    if (!targetRepoPath || !window.api?.personal) {
       return
     }
-    try {
-      const parsed = JSON.parse(editorText)
-      RepoOrchestrationConfigSchema.parse({
-        schemaVersion: 1,
-        revision: (snapshot?.config?.revision ?? 0) + 1,
-        updatedAt: new Date().toISOString(),
-        ...parsed
-      })
-      const next = await window.api.personal.saveRepoConfig({
-        repoPath: effectiveRepoPath,
-        draft: parsed
-      })
-      applySnapshot(next, false)
-      toast.success(
-        next.state.pendingHotReload
-          ? `已保存 rev ${next.config?.revision}（正在运行的一线节点不会被中断；等当前批次全部完成后，新配置会自动生效）`
-          : `已保存 .orca/orchestration.json（rev ${next.config?.revision}）`
-      )
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err))
-    }
+    void runMutation(
+      targetRepoPath,
+      () => window.api.personal.initRepoConfig({ repoPath: targetRepoPath }),
+      () => toast.success('已为此项目创建自定义团队配置（.orca/orchestration.json）')
+    )
   }
 
-  const handleStartDevRun = async (): Promise<void> => {
-    if (!effectiveRepoPath || !window.api?.personal) {
+  const handleSaveProjectSlots = (nextSlots: NormalizedAgentSlot[]): void => {
+    const targetRepoPath = loadedRegisteredRepoPath
+    if (!targetRepoPath || !snapshot || !window.api?.personal) {
       return
     }
-    try {
-      const next = await window.api.personal.startDevRun({
-        repoPath: effectiveRepoPath,
-        runId: `dev_${Date.now()}`
-      })
-      applySnapshot(next, true)
-      toast.success('已启动开发模式 Run（由独裁者统筹执行）')
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err))
-    }
+    void runMutation(
+      targetRepoPath,
+      () =>
+        window.api.personal.saveRepoSlots({
+          repoPath: targetRepoPath,
+          slots: nextSlots,
+          ...(snapshot.config?.workflow ? { workflow: snapshot.config.workflow } : {})
+        }),
+      (next) => {
+        toast.success(
+          next.state.pendingHotReload
+            ? `已保存项目团队配置 rev ${next.config?.revision}（运行中的一线员工不会中断，当前批次完成后自动生效）`
+            : `已保存项目团队配置（rev ${next.config?.revision}）`
+        )
+      }
+    )
   }
 
-  const handleFinishDevRun = async (): Promise<void> => {
-    if (!effectiveRepoPath || !window.api?.personal) {
+  const handleResetToGlobal = (): void => {
+    const targetRepoPath = loadedRegisteredRepoPath
+    if (!targetRepoPath || !window.api?.personal) {
       return
     }
-    try {
-      const next = await window.api.personal.finishDevRun({ repoPath: effectiveRepoPath })
-      applySnapshot(next, true)
-      toast.success('已结束当前开发模式 Run')
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err))
-    }
+    void runMutation(
+      targetRepoPath,
+      () => window.api.personal.resetRepoConfig({ repoPath: targetRepoPath }),
+      () => toast.success('已移除项目自定义配置，恢复继承全局默认团队')
+    )
   }
 
-  const handleCopyPrompt = async (): Promise<void> => {
-    if (!snapshot?.dictatorPrompt) {
+  const handleStartDevRun = (): void => {
+    const targetRepoPath = loadedRegisteredRepoPath
+    if (!targetRepoPath || !window.api?.personal) {
       return
     }
-    await navigator.clipboard.writeText(snapshot.dictatorPrompt)
-    toast.success('已复制独裁者上下文提示词（含槽位偏好与 .orca/ 流程）')
+    void runMutation(
+      targetRepoPath,
+      () =>
+        window.api.personal.startDevRun({
+          repoPath: targetRepoPath,
+          runId: `dev_${Date.now()}`
+        }),
+      () => toast.success('已启动开发模式 Run（由 Leader 统筹派活与验收）')
+    )
+  }
+
+  const handleFinishDevRun = (): void => {
+    const targetRepoPath = loadedRegisteredRepoPath
+    if (!targetRepoPath || !window.api?.personal) {
+      return
+    }
+    void runMutation(
+      targetRepoPath,
+      () => window.api.personal.finishDevRun({ repoPath: targetRepoPath }),
+      () => toast.success('已结束当前开发模式 Run')
+    )
+  }
+
+  const handleCopyPrompt = (): void => {
+    const prompt = snapshot?.leaderPrompt || snapshot?.dictatorPrompt
+    if (!prompt) {
+      return
+    }
+    void navigator.clipboard
+      .writeText(prompt)
+      .then(() => toast.success('已复制 Leader 上下文（打开 Leader 对话时也会自动注入）'))
   }
 
   return (
-    <div className="space-y-4 py-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-1">
-          <h3 className="text-sm font-medium text-foreground">
-            创造模式 / 开发模式与仓库内 <code>.orca/</code> 编排配置
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            创造模式用于发散讨论和定制工作流，配置会保存到目标仓库的{' '}
-            <code>.orca/orchestration.json</code>
-            ；开发模式读取这份配置，由独裁者统筹一线节点并分批验收。正在运行的一线节点不会被中断；等当前批次全部完成后，新配置会自动生效。
-          </p>
-        </div>
-        {snapshot ? (
-          <div className="flex items-center gap-1.5">
-            <Badge variant={snapshot.state.mode === 'create' ? 'default' : 'secondary'}>
-              {snapshot.state.mode === 'create' ? '创造模式' : '开发模式'}
-            </Badge>
-            {snapshot.state.pendingHotReload ? (
-              <Badge variant="destructive">
-                <Flame className="size-3" />
-                新配置待切换 (rev {snapshot.state.latestConfigRevision})
-              </Badge>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+    <div className="space-y-6">
+      <ProjectModeStatusGroup
+        lockedRepoPath={lockedRepoPath}
+        projectOptions={projectOptions}
+        effectiveRepoPath={effectiveRepoPath}
+        snapshot={snapshot}
+        loading={loading}
+        mutating={mutating}
+        error={error}
+        onSelectRepoPath={setSelectedRepoPath}
+        onModeChange={handleModeChange}
+        onStartDevRun={handleStartDevRun}
+        onFinishDevRun={handleFinishDevRun}
+        onCopyPrompt={handleCopyPrompt}
+        onRefresh={() => void loadSnapshot(effectiveRepoPath)}
+      />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Select
-          value={effectiveRepoPath}
-          onValueChange={setSelectedRepoPath}
-          disabled={repos.length === 0}
-        >
-          <SelectTrigger className="min-w-[240px]">
-            <SelectValue placeholder="请先添加本地项目仓库" />
-          </SelectTrigger>
-          <SelectContent>
-            {repos.map((repo) => (
-              <SelectItem key={repo.id} value={repo.path}>
-                {repo.displayName} ({repo.path})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button
-          type="button"
-          size="sm"
-          variant={snapshot?.state.mode === 'create' ? 'default' : 'outline'}
-          disabled={!effectiveRepoPath}
-          onClick={() => void handleModeChange('create')}
-        >
-          <Sparkles className="mr-1 size-3.5" />
-          创造模式
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={snapshot?.state.mode === 'dev' ? 'default' : 'outline'}
-          disabled={!effectiveRepoPath}
-          onClick={() => void handleModeChange('dev')}
-        >
-          <Play className="mr-1 size-3.5" />
-          开发模式
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={!effectiveRepoPath || loading}
-          onClick={() => void loadSnapshot(effectiveRepoPath)}
-        >
-          <RefreshCw className="mr-1 size-3.5" />
-          刷新
-        </Button>
-      </div>
-
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
-      {snapshot?.parseError ? (
-        <p className="text-xs text-destructive">
-          解析 <code>.orca/orchestration.json</code> 失败：{snapshot.parseError}
-        </p>
-      ) : null}
-      {snapshot && snapshot.rosterIssues.length > 0 ? (
-        <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive space-y-1">
-          {snapshot.rosterIssues.map((issue) => (
-            <div key={issue}>{issue}</div>
-          ))}
-        </div>
+      {snapshot && !snapshot.hasProjectOverride ? (
+        <InheritedRosterSummary
+          roster={snapshot.effectiveRoster}
+          busy={mutating}
+          onCustomize={handleCustomizeProject}
+        />
       ) : null}
 
-      {snapshot ? (
-        <div className="space-y-3 rounded-lg border border-border bg-card/50 p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span>
-              配置文件：<code>{snapshot.configPath}</code>
-              {snapshot.config ? `（rev ${snapshot.config.revision}）` : '（尚未初始化）'}
-              {isDirty ? ' · 未保存草稿' : ''}
-            </span>
-            <div className="flex items-center gap-1.5">
-              {!snapshot.config && !snapshot.parseError ? (
-                <Button type="button" size="sm" onClick={() => void handleInitConfig()}>
-                  初始化 .orca/orchestration.json
-                </Button>
-              ) : null}
-              {snapshot.config && !snapshot.state.activeDevRun ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={snapshot.rosterIssues.length > 0}
-                  onClick={() => void handleStartDevRun()}
-                >
-                  <Play className="mr-1 size-3.5" />
-                  启动开发 Run
-                </Button>
-              ) : null}
-              {snapshot.state.activeDevRun ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void handleFinishDevRun()}
-                >
-                  <Square className="mr-1 size-3.5" />
-                  结束 Run ({snapshot.state.activeDevRun.runId})
-                </Button>
-              ) : null}
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => void handleCopyPrompt()}
-              >
-                <Copy className="mr-1 size-3.5" />
-                复制独裁者上下文
-              </Button>
-            </div>
-          </div>
-
-          {snapshot.state.activeDevRun
-            ? (() => {
-                const run = snapshot.state.activeDevRun
-                const inFlightIds = run.inFlightWorkerDispatchIds
-                return (
-                  <div className="rounded-md bg-muted/60 px-3 py-2 text-xs text-foreground space-y-1.5">
-                    <div>
-                      当前 Run：<code>{run.runId}</code> · 生效版本 rev {run.appliedRevision} ·
-                      当前步骤序号 {run.currentStepIndex + 1} ·{' '}
-                      {inFlightIds.length > 0
-                        ? `运行中：${inFlightIds.length} 个一线节点`
-                        : run.awaitingDictatorReview
-                          ? '等待独裁者验收并派发下一批'
-                          : '待派发'}
-                    </div>
-                    {inFlightIds.length > 0 ? (
-                      <div className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
-                        <span>运行中的任务（{inFlightIds.length}）：</span>
-                        {inFlightIds.map((dispatchId) => (
-                          <Badge key={dispatchId} variant="secondary">
-                            <code>{dispatchId}</code>
-                          </Badge>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                )
-              })()
-            : null}
-
-          {snapshot.config || snapshot.parseError ? (
-            <div className="space-y-2">
-              <Textarea
-                variant="code"
-                rows={12}
-                value={editorText}
-                onChange={(e) => setEditorText(e.target.value)}
-              />
-              <div className="flex justify-end">
-                <Button type="button" size="sm" onClick={() => void handleSaveConfig()}>
-                  <Save className="mr-1 size-3.5" />
-                  保存到 .orca/orchestration.json
-                </Button>
-              </div>
-            </div>
-          ) : null}
-        </div>
+      {snapshot && snapshot.hasProjectOverride ? (
+        <ProjectOverrideRosterSection
+          snapshot={snapshot}
+          busy={mutating}
+          onSaveSlots={handleSaveProjectSlots}
+          onResetToGlobal={handleResetToGlobal}
+        />
       ) : null}
     </div>
   )

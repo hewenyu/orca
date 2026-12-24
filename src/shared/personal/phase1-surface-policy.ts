@@ -23,7 +23,11 @@ export const PERSONAL_PHASE1_SURFACES = {
   aiProviderAccounts: false,
   mcpManagement: false,
   orcaCloudAccount: false,
-  osKeychainIntegration: false
+  osKeychainIntegration: false,
+  computerUse: false,
+  automations: false,
+  bots: false,
+  claudeAgentTeams: false
 } as const
 
 export const STRIPPED_SETTINGS_SECTION_IDS: ReadonlySet<string> = new Set([
@@ -32,6 +36,9 @@ export const STRIPPED_SETTINGS_SECTION_IDS: ReadonlySet<string> = new Set([
   'mobile',
   'mobile-emulator',
   'browser',
+  'computer-use',
+  'automations',
+  'bots',
   'accounts',
   'mcp-servers',
   'orca-account',
@@ -67,4 +74,20 @@ export function mcpManagementDisabledMessage(): string {
 
 export function orcaCloudAccountDisabledMessage(): string {
   return 'Orca Cloud sign-in and cloud sharing are disabled in Sunshine. All workspace and orchestration data stays local.'
+}
+
+export function computerUseDisabledMessage(): string {
+  return 'Computer Use is disabled in Sunshine.'
+}
+
+export function automationsDisabledMessage(): string {
+  return 'Automations are disabled in Sunshine.'
+}
+
+export function botsDisabledMessage(): string {
+  return 'Bots, Bot Group Rooms, and external Bot connectors are disabled in Sunshine.'
+}
+
+export function claudeAgentTeamsDisabledMessage(): string {
+  return 'Claude Agent Teams tmux spawning is disabled in Sunshine to preserve strict two-layer orchestration.'
 }

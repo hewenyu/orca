@@ -8,6 +8,7 @@ import { REPO_COMMAND_SPECS } from './repo'
 import { TERMINAL_SEND_COMMAND_SPEC } from './terminal-send'
 import { TERMINAL_CLOSE_COMMAND_SPEC } from './terminal-close'
 import { TERMINAL_SET_PANE_TITLE_COMMAND_SPEC } from './terminal-set-pane-title'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 export const CORE_COMMAND_SPECS: CommandSpec[] = [
   {
@@ -28,7 +29,7 @@ export const CORE_COMMAND_SPECS: CommandSpec[] = [
       'orca open --new-window --bot layout-owner'
     ]
   },
-  ...SERVE_COMMAND_SPECS,
+  ...(PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? SERVE_COMMAND_SPECS : []),
   {
     path: ['status'],
     summary: 'Show app/runtime/graph readiness',
@@ -39,18 +40,22 @@ export const CORE_COMMAND_SPECS: CommandSpec[] = [
     ],
     examples: ['orca status', 'orca status --json']
   },
-  {
-    path: ['claude-teams'],
-    argumentMode: 'passthrough',
-    summary: 'Start Claude Code Agent Teams in the current Orca terminal',
-    usage: 'orca claude-teams [claude args...]',
-    allowedFlags: [...GLOBAL_FLAGS],
-    notes: [
-      'Passes all following arguments through to Claude Code after enabling Agent Teams native panes.',
-      'Must be run from inside an Orca terminal. Starts Claude Code Agent Teams in the current pane and opens teammates as native Orca splits.'
-    ],
-    examples: ['orca claude-teams', 'orca claude-teams --resume <session-id>']
-  },
+  ...(PERSONAL_PHASE1_SURFACES.claudeAgentTeams
+    ? [
+        {
+          path: ['claude-teams'],
+          argumentMode: 'passthrough' as const,
+          summary: 'Start Claude Code Agent Teams in the current Orca terminal',
+          usage: 'orca claude-teams [claude args...]',
+          allowedFlags: [...GLOBAL_FLAGS],
+          notes: [
+            'Passes all following arguments through to Claude Code after enabling Agent Teams native panes.',
+            'Must be run from inside an Orca terminal. Starts Claude Code Agent Teams in the current pane and opens teammates as native Orca splits.'
+          ],
+          examples: ['orca claude-teams', 'orca claude-teams --resume <session-id>']
+        }
+      ]
+    : []),
   ...REPO_COMMAND_SPECS,
   {
     path: ['worktree', 'list'],

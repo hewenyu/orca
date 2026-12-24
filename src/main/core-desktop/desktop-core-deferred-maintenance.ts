@@ -48,15 +48,23 @@ export function registerDeferredDesktopCoreServices(
   })
   registerWorkspaceCleanupRunnerLoader(runtime, cleanupRunner.ensure)
 
-  const ensureStarNag = memoizeSuccessfulLoad(() =>
-    import('../star-nag/service').then(({ StarNagService }) => {
-      const starNag = new StarNagService(store, core.stats!)
-      core.starNag = starNag
-      starNag.start()
-      return starNag
-    })
-  )
+  const ensureStarNag = PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+    ? memoizeSuccessfulLoad(() =>
+        import('../star-nag/service').then(({ StarNagService }) => {
+          const starNag = new StarNagService(store, core.stats!)
+          core.starNag = starNag
+          starNag.start()
+          return starNag
+        })
+      )
+    : null
   registerLazyIpcHandleGroup(STAR_NAG_IPC_CHANNELS, async (ipc) => {
+    if (!ensureStarNag) {
+      for (const channel of STAR_NAG_IPC_CHANNELS) {
+        ipc.handle(channel, () => null)
+      }
+      return
+    }
     const starNag = await ensureStarNag()
     starNag.registerIpcHandlers(ipc)
   })
@@ -72,9 +80,11 @@ export function registerDeferredDesktopCoreServices(
         .catch((error: unknown) =>
           console.warn('[workspace-cleanup] deferred startup failed:', error)
         ),
-      ensureStarNag().catch((error: unknown) =>
-        console.warn('[star-nag] deferred startup failed:', error)
-      )
+      ensureStarNag
+        ? ensureStarNag().catch((error: unknown) =>
+            console.warn('[star-nag] deferred startup failed:', error)
+          )
+        : Promise.resolve(null)
     ])
     if (!isQuitting()) {
       scheduleStalePluginGitTempSweep()
@@ -134,7 +144,7 @@ export function scheduleDeferredMaintenance(
     })
   }
   // Suspended permission probes left by older builds hold LaunchServices slots until every app launch hangs.
-  if (process.platform === 'darwin') {
+  if (process.platform === 'darwin' && PERSONAL_PHASE1_SURFACES.computerUse) {
     afterFirstWindow(() => {
       void import('../computer/macos-permissions/macos-permission-status-leftover-reap')
         .then(({ reapLeftoverMacOSPermissionStatusHelpers }) =>

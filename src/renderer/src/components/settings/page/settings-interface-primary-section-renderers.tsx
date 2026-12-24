@@ -9,7 +9,10 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsRenderContext } from './settings-render-context'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
-import { isSettingsSectionStrippedInPhase1 } from '../../../../../shared/personal/phase1-surface-policy'
+import {
+  isSettingsSectionStrippedInPhase1,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
 
 export function renderTerminalSettingsSection(
   context: SettingsRenderContext,
@@ -140,10 +143,14 @@ export function renderFloatingWorkspaceSettingsSection(
     <SettingsSection
       id="floating-workspace"
       title={t('auto.components.settings.Settings.c2bb9fc528', 'Floating workspace')}
-      description={t(
-        'auto.components.settings.Settings.3d9adfe6a5',
-        'Global terminal, browser, and markdown tabs.'
-      )}
+      description={
+        PERSONAL_PHASE1_SURFACES.embeddedBrowser
+          ? t(
+              'auto.components.settings.Settings.3d9adfe6a5',
+              'Global terminal, browser, and markdown tabs.'
+            )
+          : t('settings.floatingWorkspace.descriptionLocal', 'Global terminal and markdown tabs.')
+      }
       searchEntries={navigation.getSectionSearchEntries('floating-workspace')}
     >
       {view.isSectionMounted('floating-workspace') ? (

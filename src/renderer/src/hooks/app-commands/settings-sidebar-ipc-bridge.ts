@@ -20,6 +20,7 @@ import { emitProviderAccountOrderChanged } from '@/lib/provider-account-order-wi
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { registerMobilePairingIpcBridge } from '@/components/settings/mobile/pairing/mobile-qr-auto-generate'
 import { createLazyEventBridge } from '@/hooks/ipc-events/lazy-event-bridge'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 export function openSettingsFromShortcut(): void {
   useAppStore.getState().openSettingsPage()
@@ -65,13 +66,8 @@ export function toggleFloatingTerminalFromShortcut(): void {
 
 export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): void {
   unsubs.push(window.api.ui.onOpenSettings(openSettingsFromShortcut))
-  registerMobilePairingIpcBridge(unsubs)
-
-  const openSkillShare = (shareId: string): void =>
-    openSkillsAfterSettings(unsubs, () => appStoreActions.openSkillShare(shareId))
-  const unsubscribeOpenSkillShare = window.api.ui.onOpenSkillShare?.(openSkillShare)
-  if (unsubscribeOpenSkillShare) {
-    unsubs.push(unsubscribeOpenSkillShare)
+  if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    registerMobilePairingIpcBridge(unsubs)
   }
 
   // Why: a tray "Settings…" click can fire before this attaches; consume any queued intent (?. guards stale preload).
@@ -84,15 +80,24 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
     })
     .catch(() => {})
 
-  const pendingSkillShare = window.api.ui.consumePendingSkillShare?.()
-  if (pendingSkillShare && typeof pendingSkillShare.then === 'function') {
-    void pendingSkillShare
-      .then((shareId) => {
-        if (shareId) {
-          openSkillShare(shareId)
-        }
-      })
-      .catch(() => {})
+  if (PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    const openSkillShare = (shareId: string): void =>
+      openSkillsAfterSettings(unsubs, () => appStoreActions.openSkillShare(shareId))
+    const unsubscribeOpenSkillShare = window.api.ui.onOpenSkillShare?.(openSkillShare)
+    if (unsubscribeOpenSkillShare) {
+      unsubs.push(unsubscribeOpenSkillShare)
+    }
+
+    const pendingSkillShare = window.api.ui.consumePendingSkillShare?.()
+    if (pendingSkillShare && typeof pendingSkillShare.then === 'function') {
+      void pendingSkillShare
+        .then((shareId) => {
+          if (shareId) {
+            openSkillShare(shareId)
+          }
+        })
+        .catch(() => {})
+    }
   }
 
   unsubs.push(window.api.ui.onOpenPluginInstallLink?.(openPluginInstallLink) ?? (() => {}))
@@ -113,53 +118,55 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
     }) ?? (() => {})
   )
 
-  // Lost-registry auth loops need a visible remedy on either end; main throttles this notice once per session.
-  unsubs.push(
-    subscribeToUnpairedDeviceAuthNotification(window.api.mobile, () => {
-      toast.warning(
-        translate(
-          'auto.hooks.useIpcEvents.ef223fbb6b',
-          'A device tried to connect but is not paired'
-        ),
-        {
-          id: 'unpaired-device-auth-failure',
-          description: translate(
-            'auto.hooks.useIpcEvents.11992d0337',
-            'If this was your phone or another Sunshine client, re-pair it from Settings → Mobile.'
+  if (PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    // Lost-registry auth loops need a visible remedy on either end; main throttles this notice once per session.
+    unsubs.push(
+      subscribeToUnpairedDeviceAuthNotification(window.api.mobile, () => {
+        toast.warning(
+          translate(
+            'auto.hooks.useIpcEvents.ef223fbb6b',
+            'A device tried to connect but is not paired'
           ),
-          // Why: main emits this recovery path once per session, so it must remain visible until acted on or dismissed.
-          duration: Infinity,
-          action: {
-            label: translate('auto.hooks.useIpcEvents.6573cfe955', 'Open Mobile Settings'),
-            onClick: () => {
-              const store = useAppStore.getState()
-              store.openSettingsTarget({ pane: 'mobile', repoId: null })
-              store.openSettingsPage()
+          {
+            id: 'unpaired-device-auth-failure',
+            description: translate(
+              'auto.hooks.useIpcEvents.11992d0337',
+              'If this was your phone or another Sunshine client, re-pair it from Settings → Mobile.'
+            ),
+            // Why: main emits this recovery path once per session, so it must remain visible until acted on or dismissed.
+            duration: Infinity,
+            action: {
+              label: translate('auto.hooks.useIpcEvents.6573cfe955', 'Open Mobile Settings'),
+              onClick: () => {
+                const store = useAppStore.getState()
+                store.openSettingsTarget({ pane: 'mobile', repoId: null })
+                store.openSettingsPage()
+              }
             }
           }
-        }
-      )
-    })
-  )
-
-  // The toast card loads with the first notice; main already handed each over, so none is dropped.
-  const pairingToast = createLazyEventBridge(
-    () => import('../../components/mobile/pairing/DesktopPairingNotificationToast'),
-    'desktop-pairing-notification-toast'
-  )
-  unsubs.push(
-    subscribeToDesktopPairingNotifications(window.api.mobile, (notification) =>
-      pairingToast.runConsumed(({ showDesktopPairingNotificationToast }) => {
-        const store = useAppStore.getState()
-        showDesktopPairingNotificationToast(notification, {
-          openSettingsPage: store.openSettingsPage,
-          openSettingsTarget: store.openSettingsTarget,
-          revokeDevice: window.api.mobile.revokeDevice,
-          revokeRuntimeAccess: window.api.mobile.revokeRuntimeAccess
-        })
+        )
       })
     )
-  )
+
+    // The toast card loads with the first notice; main already handed each over, so none is dropped.
+    const pairingToast = createLazyEventBridge(
+      () => import('../../components/mobile/pairing/DesktopPairingNotificationToast'),
+      'desktop-pairing-notification-toast'
+    )
+    unsubs.push(
+      subscribeToDesktopPairingNotifications(window.api.mobile, (notification) =>
+        pairingToast.runConsumed(({ showDesktopPairingNotificationToast }) => {
+          const store = useAppStore.getState()
+          showDesktopPairingNotificationToast(notification, {
+            openSettingsPage: store.openSettingsPage,
+            openSettingsTarget: store.openSettingsTarget,
+            revokeDevice: window.api.mobile.revokeDevice,
+            revokeRuntimeAccess: window.api.mobile.revokeRuntimeAccess
+          })
+        })
+      )
+    )
+  }
 
   unsubs.push(
     window.api.ui.onOpenFeatureTour(() => {

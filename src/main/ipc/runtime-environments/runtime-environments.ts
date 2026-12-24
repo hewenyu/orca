@@ -56,6 +56,7 @@ import { publishRuntimeEnvironmentCatalogChanged } from './catalog/runtime-envir
 import { isGatedOffWslHost } from '../../wsl/host-lifecycle/wsl-host-gate'
 import { resetDesktopBrowserBridgeEnvironment } from '../browser/desktop-browser-bridge-reconcile'
 import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
+import { registerDisabledRuntimeEnvironmentHandlers } from './runtime-environment-phase1-disabled'
 
 const remoteRuntimeSubscriptions = new Map<string, RetainedRemoteRuntimeSubscription>()
 const getUserDataPath = getRuntimeEnvironmentRegistryRoot
@@ -291,6 +292,10 @@ export async function registerRuntimeEnvironmentHandlers(
     ipcMain.removeHandler(channel)
   }
   ipcMain.removeAllListeners('runtimeEnvironments:subscriptionBinary')
+  if (!PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch) {
+    registerDisabledRuntimeEnvironmentHandlers()
+    return
+  }
   registerRuntimeEnvironmentConnectivityHandlers({
     store,
     getUserDataPath,

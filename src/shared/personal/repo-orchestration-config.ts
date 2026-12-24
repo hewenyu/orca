@@ -1,70 +1,63 @@
 import { z } from 'zod'
+import type { TuiAgent } from '../agent-launch/catalog/tui-agent'
 import {
+  AgentSlotSchema,
   DEFAULT_AGENT_SLOTS,
-  getDictatorSlot,
+  cloneAgentSlot,
+  getLeaderSlot,
   getWorkerSlots,
   normalizeAgentSlots,
-  type AgentSlot
+  toOrcaAgentId,
+  type AgentSlotInput,
+  type NormalizedAgentSlot,
+  type PersonalHarnessId
 } from './agent-slots'
+import { formatOrchestrationRosterForLeader } from './leader-roster-brief'
+export { formatOrchestrationRosterForLeader }
+import {
+  REPO_ORCHESTRATION_LEGACY_SCHEMA_VERSION,
+  RepoOrchestrationConfigV1Schema,
+  RepoWorkflowStepSchema,
+  WorkerRoleBindingSchema,
+  WorkflowBatonStepSchema,
+  upgradeLegacyV1RepoConfig,
+  type RepoOrchestrationConfigV1,
+  type RepoWorkflowStep,
+  type WorkerRoleBinding,
+  type WorkflowBatonStep
+} from './repo-orchestration-legacy-v1'
+
+export {
+  REPO_ORCHESTRATION_LEGACY_SCHEMA_VERSION,
+  RepoOrchestrationConfigV1Schema,
+  RepoWorkflowStepSchema,
+  WorkerRoleBindingSchema,
+  WorkflowBatonStepSchema,
+  upgradeLegacyV1RepoConfig,
+  type RepoOrchestrationConfigV1,
+  type RepoWorkflowStep,
+  type WorkerRoleBinding,
+  type WorkflowBatonStep
+}
 
 export const REPO_ORCHESTRATION_DIR = '.orca'
 export const REPO_ORCHESTRATION_FILENAME = 'orchestration.json'
-export const REPO_ORCHESTRATION_SCHEMA_VERSION = 1
+export const REPO_ORCHESTRATION_SCHEMA_VERSION = 2 as const
 
-export const WorkerRoleBindingSchema = z.object({
-  roleId: z
-    .string()
-    .trim()
-    .min(1)
-    .max(64)
-    .regex(/^[a-zA-Z0-9._-]+$/),
-  slotId: z.string().trim().min(1).max(64),
-  responsibility: z.string().trim().min(1).max(1000)
-})
-
-export type WorkerRoleBinding = z.infer<typeof WorkerRoleBindingSchema>
-
-export const WorkflowBatonStepSchema = z.object({
-  stepId: z
-    .string()
-    .trim()
-    .min(1)
-    .max(64)
-    .regex(/^[a-zA-Z0-9._-]+$/),
-  title: z.string().trim().min(1).max(120),
-  roleId: z.string().trim().min(1).max(64),
-  objective: z.string().trim().min(1).max(2000),
-  dictatorAcceptanceCriteria: z.string().trim().min(1).max(1000)
-})
-
-export type WorkflowBatonStep = z.infer<typeof WorkflowBatonStepSchema>
-
-export const RepoOrchestrationConfigSchema = z
+export const RepoOrchestrationConfigV2Schema = z
   .object({
     schemaVersion: z.literal(REPO_ORCHESTRATION_SCHEMA_VERSION),
     revision: z.number().int().min(1),
     updatedAt: z.string().min(1),
-    dictatorSlotId: z.string().trim().min(1).max(64),
-    workerBindings: z.array(WorkerRoleBindingSchema).min(1).max(32),
-    workflow: z.array(WorkflowBatonStepSchema).min(1).max(64)
+    slots: z.array(AgentSlotSchema).min(1).max(64),
+    workflow: z.array(RepoWorkflowStepSchema).max(64).optional(),
+    dictatorSlotId: z.string().trim().min(1).max(64).optional(),
+    workerBindings: z.array(WorkerRoleBindingSchema).max(32).optional()
   })
   .superRefine((config, ctx) => {
-    const roleIds = new Set<string>()
-    for (let i = 0; i < config.workerBindings.length; i++) {
-      const binding = config.workerBindings[i]
-      if (roleIds.has(binding.roleId)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['workerBindings', i, 'roleId'],
-          message: `Duplicate Layer 2 roleId "${binding.roleId}".`
-        })
-      }
-      roleIds.add(binding.roleId)
-    }
-
     const stepIds = new Set<string>()
-    for (let i = 0; i < config.workflow.length; i++) {
-      const step = config.workflow[i]
+    for (let i = 0; i < (config.workflow ?? []).length; i++) {
+      const step = config.workflow![i]
       if (stepIds.has(step.stepId)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -73,121 +66,218 @@ export const RepoOrchestrationConfigSchema = z
         })
       }
       stepIds.add(step.stepId)
-      if (!roleIds.has(step.roleId)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['workflow', i, 'roleId'],
-          message: `Workflow step "${step.stepId}" references unknown Layer 2 roleId "${step.roleId}".`
-        })
-      }
     }
   })
 
-export type RepoOrchestrationConfig = z.infer<typeof RepoOrchestrationConfigSchema>
+export const RepoOrchestrationConfigSchema = z.union([
+  RepoOrchestrationConfigV2Schema,
+  RepoOrchestrationConfigV1Schema
+])
 
-export function parseRepoOrchestrationConfig(raw: unknown): RepoOrchestrationConfig {
-  return RepoOrchestrationConfigSchema.parse(raw)
+export type RepoOrchestrationConfig = {
+  schemaVersion: typeof REPO_ORCHESTRATION_SCHEMA_VERSION
+  revision: number
+  updatedAt: string
+  slots: NormalizedAgentSlot[]
+  workflow?: RepoWorkflowStep[]
+  /** @deprecated Legacy v1 compatibility field; v2 persists `slots` directly. */
+  dictatorSlotId?: string
+  /** @deprecated Legacy v1 compatibility field; v2 persists `slots` directly. */
+  workerBindings?: WorkerRoleBinding[]
 }
 
-export function createStarterRepoOrchestrationConfig(
-  slotsInput: readonly AgentSlot[] = DEFAULT_AGENT_SLOTS,
+export type EffectiveOrchestrationRoster = {
+  source: 'project' | 'global'
+  slots: NormalizedAgentSlot[]
+  leader: NormalizedAgentSlot
+  workers: NormalizedAgentSlot[]
+  revision: number
+  workflow: RepoWorkflowStep[]
+}
+
+export type ProjectDefaultLeaderLaunch = {
+  source: 'project' | 'global'
+  slotId: string
+  name: string
+  harness: PersonalHarnessId
+  agent: Extract<TuiAgent, 'antigravity' | 'claude' | 'codex'>
+  model?: string
+  profileName?: string
+  extraArgs?: string[]
+}
+
+export function parseRepoOrchestrationConfig(
+  raw: unknown,
+  globalSlotsInput: readonly AgentSlotInput[] = DEFAULT_AGENT_SLOTS
+): RepoOrchestrationConfig {
+  const parsed = RepoOrchestrationConfigSchema.parse(raw)
+  if (parsed.schemaVersion === REPO_ORCHESTRATION_LEGACY_SCHEMA_VERSION) {
+    return upgradeLegacyV1RepoConfig(parsed, globalSlotsInput)
+  }
+  const normalizedSlots = normalizeAgentSlots(parsed.slots)
+  const workflow = parsed.workflow?.map((step) => {
+    const acceptance = step.acceptanceCriteria ?? step.dictatorAcceptanceCriteria
+    return {
+      stepId: step.stepId,
+      title: step.title,
+      ...(step.slotId ? { slotId: step.slotId } : {}),
+      ...(step.roleId ? { roleId: step.roleId } : {}),
+      objective: step.objective,
+      ...(acceptance ? { acceptanceCriteria: acceptance } : {})
+    }
+  })
+  return {
+    schemaVersion: REPO_ORCHESTRATION_SCHEMA_VERSION,
+    revision: parsed.revision,
+    updatedAt: parsed.updatedAt,
+    slots: normalizedSlots,
+    ...(workflow && workflow.length > 0 ? { workflow } : {})
+  }
+}
+
+export function createDefaultRepoOrchestrationConfig(
+  globalSlotsInput: readonly AgentSlotInput[] = DEFAULT_AGENT_SLOTS,
   nowIso: string = new Date().toISOString()
 ): RepoOrchestrationConfig {
-  const slots = normalizeAgentSlots(slotsInput)
-  const dictator = getDictatorSlot(slots) ?? DEFAULT_AGENT_SLOTS[0]
-  const workers = getWorkerSlots(slots)
-  const primaryWorker = workers[0] ?? dictator
-  const auditWorker = workers[1] ?? primaryWorker
-
-  const workerBindings: WorkerRoleBinding[] = [
-    {
-      roleId: 'implementer',
-      slotId: primaryWorker.id,
-      responsibility:
-        primaryWorker.preferenceNote ||
-        'Implement vertical slices and run narrow local verification.'
-    }
-  ]
-
-  if (auditWorker.id !== primaryWorker.id) {
-    workerBindings.push({
-      roleId: 'auditor',
-      slotId: auditWorker.id,
-      responsibility:
-        auditWorker.preferenceNote ||
-        'Perform read-only adversarial audit and regression verification.'
-    })
-  }
-
-  const workflow: WorkflowBatonStep[] = [
-    {
-      stepId: 'implement-slice',
-      title: '实现垂直切片',
-      roleId: 'implementer',
-      objective: '按独裁者拆分的目标完成代码实现与最小必要本地验证，不越权派生下级 Worker。',
-      dictatorAcceptanceCriteria: '代码改动聚焦当前切片、关键路径实测通过且符合仓库规范。'
-    },
-    {
-      stepId: 'adversarial-audit',
-      title: '只读对抗审计',
-      roleId: workerBindings.some((b) => b.roleId === 'auditor') ? 'auditor' : 'implementer',
-      objective: '以只读方式复核 diff、边界条件、并发/状态机不变量与回归风险，并给出明确结论。',
-      dictatorAcceptanceCriteria: '所有 BLOCKER/MAJOR 缺陷已关闭并获得明确 APPROVE。'
-    }
-  ]
-
+  const slots = normalizeAgentSlots(globalSlotsInput).map(cloneAgentSlot)
   return parseRepoOrchestrationConfig({
     schemaVersion: REPO_ORCHESTRATION_SCHEMA_VERSION,
     revision: 1,
     updatedAt: nowIso,
-    dictatorSlotId: dictator.id,
-    workerBindings,
-    workflow
+    slots
   })
+}
+
+export const createStarterRepoOrchestrationConfig = createDefaultRepoOrchestrationConfig
+
+export function resolveEffectiveOrchestrationRoster(
+  projectConfig: RepoOrchestrationConfig | null,
+  globalSlotsInput: readonly AgentSlotInput[] = DEFAULT_AGENT_SLOTS
+): EffectiveOrchestrationRoster {
+  const slots = normalizeAgentSlots(projectConfig ? projectConfig.slots : globalSlotsInput)
+  const leader = getLeaderSlot(slots) ?? DEFAULT_AGENT_SLOTS[0]
+  const workers = getWorkerSlots(slots)
+  return projectConfig
+    ? {
+        source: 'project',
+        slots,
+        leader,
+        workers,
+        revision: projectConfig.revision,
+        workflow: projectConfig.workflow ?? []
+      }
+    : { source: 'global', slots, leader, workers, revision: 0, workflow: [] }
+}
+
+export function resolveProjectDefaultLeaderLaunch(
+  roster: EffectiveOrchestrationRoster
+): ProjectDefaultLeaderLaunch {
+  const { leader } = roster
+  const model = leader.launchConfig?.model?.trim() || undefined
+  const profileName = leader.launchConfig?.profileName?.trim() || undefined
+  const extraArgs = leader.launchConfig?.extraArgs?.length
+    ? [...leader.launchConfig.extraArgs]
+    : undefined
+  return {
+    source: roster.source,
+    slotId: leader.id,
+    name: leader.name,
+    harness: leader.harness,
+    agent: toOrcaAgentId(leader.harness),
+    ...(model ? { model } : {}),
+    ...(profileName ? { profileName } : {}),
+    ...(extraArgs ? { extraArgs } : {})
+  }
 }
 
 export function validateRepoConfigAgainstSlots(
   config: RepoOrchestrationConfig,
-  slotsInput: readonly AgentSlot[]
+  _globalSlotsInput?: readonly AgentSlotInput[]
 ): string[] {
-  const slots = normalizeAgentSlots(slotsInput)
-  const slotById = new Map(slots.map((slot) => [slot.id, slot]))
-  const activeDictator = getDictatorSlot(slots)
+  const slotIds = new Set(config.slots.map((slot) => slot.id))
   const issues: string[] = []
-
-  const configuredDictator = slotById.get(config.dictatorSlotId)
-  if (!configuredDictator) {
-    issues.push(
-      `Repo dictatorSlotId "${config.dictatorSlotId}" does not match any configured Agent Slot.`
-    )
-  } else if (activeDictator && activeDictator.id !== config.dictatorSlotId) {
-    issues.push(
-      `Repo dictatorSlotId "${config.dictatorSlotId}" conflicts with active global Layer 1 Dictator "${activeDictator.id}".`
-    )
-  }
-
-  for (const binding of config.workerBindings) {
-    if (!slotById.has(binding.slotId)) {
+  for (const step of config.workflow ?? []) {
+    if (step.slotId && !slotIds.has(step.slotId)) {
       issues.push(
-        `Layer 2 role "${binding.roleId}" references missing Agent Slot "${binding.slotId}".`
+        `Workflow step "${step.stepId}" references missing project Agent Slot "${step.slotId}".`
       )
     }
   }
-
   return issues
 }
 
+export type RepoOrchestrationConfigDraft =
+  | { slots: readonly AgentSlotInput[]; workflow?: readonly RepoWorkflowStep[] }
+  | {
+      slots?: readonly AgentSlotInput[]
+      dictatorSlotId?: string
+      workerBindings?: readonly WorkerRoleBinding[]
+      workflow?: readonly RepoWorkflowStep[]
+    }
+
 export function bumpRepoOrchestrationRevision(
   previous: RepoOrchestrationConfig | null,
-  nextDraft: Omit<RepoOrchestrationConfig, 'schemaVersion' | 'revision' | 'updatedAt'>,
+  nextDraft: RepoOrchestrationConfigDraft,
   nowIso: string = new Date().toISOString(),
-  minBaseRevision = 0
+  minBaseRevision = 0,
+  globalSlotsInput: readonly AgentSlotInput[] = DEFAULT_AGENT_SLOTS
 ): RepoOrchestrationConfig {
-  const baseRevision = Math.max(previous?.revision ?? 0, minBaseRevision)
-  return parseRepoOrchestrationConfig({
-    ...nextDraft,
-    schemaVersion: REPO_ORCHESTRATION_SCHEMA_VERSION,
-    revision: baseRevision + 1,
-    updatedAt: nowIso
-  })
+  const nextRevision = Math.max(previous?.revision ?? 0, minBaseRevision) + 1
+  if ('slots' in nextDraft && Array.isArray(nextDraft.slots) && nextDraft.slots.length > 0) {
+    return parseRepoOrchestrationConfig(
+      {
+        schemaVersion: REPO_ORCHESTRATION_SCHEMA_VERSION,
+        revision: nextRevision,
+        updatedAt: nowIso,
+        slots: nextDraft.slots,
+        ...(nextDraft.workflow && nextDraft.workflow.length > 0
+          ? { workflow: nextDraft.workflow }
+          : {})
+      },
+      globalSlotsInput
+    )
+  }
+  if (
+    'dictatorSlotId' in nextDraft &&
+    nextDraft.dictatorSlotId &&
+    'workerBindings' in nextDraft &&
+    Array.isArray(nextDraft.workerBindings) &&
+    nextDraft.workerBindings.length > 0
+  ) {
+    const workflow =
+      nextDraft.workflow && nextDraft.workflow.length > 0
+        ? nextDraft.workflow
+        : [
+            {
+              stepId: 'default-step',
+              title: '执行任务',
+              roleId: nextDraft.workerBindings[0].roleId,
+              objective: nextDraft.workerBindings[0].responsibility,
+              dictatorAcceptanceCriteria: 'Leader 验收通过'
+            }
+          ]
+    return parseRepoOrchestrationConfig(
+      {
+        schemaVersion: REPO_ORCHESTRATION_LEGACY_SCHEMA_VERSION,
+        revision: nextRevision,
+        updatedAt: nowIso,
+        dictatorSlotId: nextDraft.dictatorSlotId,
+        workerBindings: nextDraft.workerBindings,
+        workflow
+      },
+      globalSlotsInput
+    )
+  }
+  const preservedSlots = previous?.slots ?? normalizeAgentSlots(globalSlotsInput)
+  const preservedWorkflow = nextDraft.workflow ?? previous?.workflow
+  return parseRepoOrchestrationConfig(
+    {
+      schemaVersion: REPO_ORCHESTRATION_SCHEMA_VERSION,
+      revision: nextRevision,
+      updatedAt: nowIso,
+      slots: preservedSlots,
+      ...(preservedWorkflow && preservedWorkflow.length > 0 ? { workflow: preservedWorkflow } : {})
+    },
+    globalSlotsInput
+  )
 }

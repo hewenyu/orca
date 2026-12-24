@@ -1,6 +1,7 @@
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { getGeneralConfirmationSearchEntries } from './general-confirmations-search'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
@@ -40,23 +41,33 @@ export function GeneralConfirmationsSection({
       onChange: () =>
         updateSettings({ skipDeleteWorktreeConfirm: !settings.skipDeleteWorktreeConfirm })
     },
-    {
-      ...entries.automation,
-      checked: !settings.skipDeleteAutomationConfirm,
-      onChange: () =>
-        updateSettings({ skipDeleteAutomationConfirm: !settings.skipDeleteAutomationConfirm })
-    },
+    ...(PERSONAL_PHASE1_SURFACES.automations
+      ? [
+          {
+            ...entries.automation,
+            checked: !settings.skipDeleteAutomationConfirm,
+            onChange: () =>
+              updateSettings({
+                skipDeleteAutomationConfirm: !settings.skipDeleteAutomationConfirm
+              })
+          }
+        ]
+      : []),
     {
       ...entries.chat,
       checked: !settings.skipDeleteChatConfirm,
       onChange: () => updateSettings({ skipDeleteChatConfirm: !settings.skipDeleteChatConfirm })
     },
-    {
-      ...entries.artifact,
-      checked: !settings.skipDeleteArtifactConfirm,
-      onChange: () =>
-        updateSettings({ skipDeleteArtifactConfirm: !settings.skipDeleteArtifactConfirm })
-    }
+    ...(PERSONAL_PHASE1_SURFACES.orcaCloudAccount
+      ? [
+          {
+            ...entries.artifact,
+            checked: !settings.skipDeleteArtifactConfirm,
+            onChange: () =>
+              updateSettings({ skipDeleteArtifactConfirm: !settings.skipDeleteArtifactConfirm })
+          }
+        ]
+      : [])
   ].filter((row) => matchesSettingsSearch(query, row))
   if (rows.length === 0) {
     return null

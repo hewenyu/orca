@@ -4,6 +4,7 @@ import type {
 } from '../../../../../shared/feature-education/explore/feature-wall-setup-steps'
 import { translate } from '@/i18n/i18n'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type LocalizedFeatureWallSetupChecklistCopy = Pick<FeatureWallSetupStep, 'name' | 'description'>
 
@@ -54,10 +55,16 @@ const getLocalizedFeatureWallSetupChecklistCopyById = createLocalizedCatalog(
         'auto.components.feature.wall.feature.wall.setup.checklist.localized.copy.agentSkillsName',
         'Give agents Sunshine skills'
       ),
-      description: translate(
-        'auto.components.feature.wall.feature.wall.setup.checklist.localized.copy.agentSkillsDescription',
-        "Install the skills agents use to drive Sunshine's browser, control your computer, and coordinate multi-step work."
-      )
+      description:
+        PERSONAL_PHASE1_SURFACES.embeddedBrowser || PERSONAL_PHASE1_SURFACES.computerUse
+          ? translate(
+              'auto.components.feature.wall.feature.wall.setup.checklist.localized.copy.agentSkillsDescription',
+              "Install the skills agents use to drive Sunshine's browser, control your computer, and coordinate multi-step work."
+            )
+          : translate(
+              'auto.components.feature.wall.feature.wall.setup.checklist.localized.copy.agentSkillsDescriptionLocal',
+              'Install the skills agents use to coordinate multi-step work.'
+            )
     },
     'task-sources': {
       name: translate(

@@ -10,6 +10,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { BROWSER_TERMINAL_LINK_ACTIONS_SETTINGS_TARGET_ID } from '@/components/settings/navigation/settings-navigation-types'
 import type { LinkAction, LinkActionRequest } from './link-action-request'
 import { appStoreActions } from '@/store/actions'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 type LinkActionPopoverProps<TRequest extends LinkActionRequest> = {
   request: TRequest | null
@@ -212,7 +213,7 @@ export function LinkActionPopover<TRequest extends LinkActionRequest>({
                 </TooltipContent>
               </Tooltip>
             ) : null}
-            {onOpenSettings !== null ? (
+            {PERSONAL_PHASE1_SURFACES.embeddedBrowser && onOpenSettings !== null ? (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button

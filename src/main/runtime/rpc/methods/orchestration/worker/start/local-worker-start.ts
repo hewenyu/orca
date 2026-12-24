@@ -38,26 +38,49 @@ import {
 import { rebindReusedStructuredWorker } from '../../structured-workers/orchestration-structured-worker-session'
 import { placedWorkerParty } from '../follow-up/worker-follow-up-placement'
 import { personalOrchestrationService } from '../../../../../../personal/personal-orchestration-service'
+import {
+  resolveLocalWorkerSlotStart,
+  resolveWorkerTargetRepoPath
+} from '../../../../../../personal/worker-slot-launch'
 
 export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<unknown> {
   const { runtime, db, coordinator, callerSession, orchestrationMutation, followUp } = args
   const recordStart = await prepareWorkerStartCard(runtime, callerSession)
   // `--terminal` names a party: a chat by its `/clear` root address, as its Dispatch does.
   const terminal = args.params.terminal && resolveDispatchAssigneeParty(args.params.terminal, db)
-  const params = terminal ? { ...args.params, terminal: terminal.address } : args.params
+  const baseParams = terminal ? { ...args.params, terminal: terminal.address } : args.params
   const chat = terminal ? chatAssigneeOf(terminal) : null
   const requestedWorktree =
-    params.worktree ?? (await explicitWorkerWorkspace(runtime, db, terminal))
+    baseParams.worktree ?? (await explicitWorkerWorkspace(runtime, db, terminal))
   const createsWorktree = requestedWorktree === 'new-child' || requestedWorktree === 'new-top-level'
   const creationTargetFor = (callerWorktreeId: string) =>
-    resolveWorkerWorktreeCreationTarget({ runtime, requestedWorktree, callerWorktreeId, ...params })
+    resolveWorkerWorktreeCreationTarget({
+      runtime,
+      requestedWorktree,
+      callerWorktreeId,
+      ...baseParams
+    })
   const coordinatorWorktreeId = await refuseUnmatchedWorkerSelector(
-    { flag: '--from', value: params.from },
-    () => resolveDispatchCallerWorktreeId(runtime, params.from, callerSession)
+    { flag: '--from', value: baseParams.from },
+    () => resolveDispatchCallerWorktreeId(runtime, baseParams.from, callerSession)
   )
   const existingWorktree =
     requestedWorktree === 'current' ? `id:${coordinatorWorktreeId}` : requestedWorktree
   const targetLabel = workerStartTargetLabel({ ...args.params, createsWorktree, requestedWorktree })
+  const resolveExisting = (target?: Awaited<ReturnType<typeof creationTargetFor>>) =>
+    refuseUnmatchedWorkerSelector(targetLabel, () =>
+      resolveExistingWorkerWorkspace(runtime, target, existingWorktree)
+    )
+  const slot = await resolveLocalWorkerSlotStart({
+    params: baseParams,
+    createsWorktree,
+    runtime,
+    resolveCreationTarget: () => creationTargetFor(coordinatorWorktreeId),
+    resolveExistingWorktree: () => resolveExisting()
+  })
+  const { params } = slot
+  const getCreationTarget = async () =>
+    slot.creationTarget ?? (await creationTargetFor(coordinatorWorktreeId))
   const resolvedLaunch = await resolveLocalWorkerStartLaunch({
     params,
     createsWorktree,
@@ -67,17 +90,12 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<u
     runtime,
     resolveTarget: async () =>
       createsWorktree
-        ? { repo: (await creationTargetFor(coordinatorWorktreeId)).repoSelector }
+        ? { repo: (await getCreationTarget()).repoSelector }
         : { worktree: existingWorktree }
   })
   const { agent } = resolvedLaunch
-  const creationTarget = createsWorktree
-    ? await creationTargetFor(coordinatorWorktreeId)
-    : undefined
-  let resolvedWorktree: { id: string; repoId: string } | undefined =
-    await refuseUnmatchedWorkerSelector(targetLabel, () =>
-      resolveExistingWorkerWorkspace(runtime, creationTarget, existingWorktree)
-    )
+  const creationTarget = createsWorktree ? await getCreationTarget() : undefined
+  let resolvedWorktree = slot.worktree ?? (await resolveExisting(creationTarget))
   if (terminal) {
     await assertExplicitWorkerUsable({
       runtime,
@@ -103,16 +121,11 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<u
   if (followUp?.retainedChat) {
     await runtime.ensureStructuredAgentSessionHost()
   }
-  let activeTargetRepoPath = resolvedWorktree?.repoId
-    ? runtime.listRepos().find((repo) => repo.id === resolvedWorktree?.repoId)?.path
-    : undefined
-  if (!activeTargetRepoPath && creationTarget?.repoSelector) {
-    const selector = creationTarget.repoSelector
-    const directId = selector.startsWith('id:') ? selector.slice('id:'.length) : selector
-    activeTargetRepoPath =
-      runtime.listRepos().find((repo) => repo.id === directId)?.path ??
-      (await runtime.showRepo(selector).catch(() => undefined))?.path
-  }
+  const activeTargetRepoPath = await resolveWorkerTargetRepoPath(
+    runtime,
+    resolvedWorktree,
+    creationTarget?.repoSelector
+  )
   const { run, started, retained, effects } = createLocalWorkerStartDispatch(args, {
     params,
     requestedWorktree,

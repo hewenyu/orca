@@ -34,6 +34,7 @@ export const WorkerStartParams = lazyZodSchema(() =>
       comment: OptionalString,
       setup: z.enum(['run', 'skip', 'inherit']).optional(),
       terminal: OptionalString,
+      slotId: OptionalString,
       agent: OptionalString,
       model: OptionalWorkerLaunchPreference,
       effort: OptionalWorkerLaunchPreference,

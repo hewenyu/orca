@@ -32,6 +32,7 @@ import {
   ServerHookTranscriptPrefetch,
   type PrefetchedHookScope
 } from './server-hook-transcript-prefetch'
+import { applyClaudeBackgroundEvidence, isHookSourceEnabled } from './claude-background-evidence'
 
 export abstract class AgentHookServerIngestNormalization extends AgentHookServerHookRowFiling {
   protected readonly hookTranscriptPrefetch = new ServerHookTranscriptPrefetch()
@@ -48,6 +49,9 @@ export abstract class AgentHookServerIngestNormalization extends AgentHookServer
     body: unknown,
     answerBy?: number
   ): Promise<unknown> | undefined {
+    if (!isHookSourceEnabled(source)) {
+      return undefined
+    }
     const challenges = this.undecidedOwnerChallenges
     let challenged: string | undefined
     const read = this.readHookRootEvidence
@@ -111,16 +115,7 @@ export abstract class AgentHookServerIngestNormalization extends AgentHookServer
     runningTasks: readonly string[] | undefined,
     hasActiveCron: boolean
   ): void {
-    if (runningTasks) {
-      this.state.claudeRunningNonAgentTasksByPaneKey.set(paneKey, runningTasks)
-    } else {
-      this.state.claudeRunningNonAgentTasksByPaneKey.delete(paneKey)
-    }
-    if (hasActiveCron) {
-      this.state.claudeActiveSessionCronPaneKeys.add(paneKey)
-    } else {
-      this.state.claudeActiveSessionCronPaneKeys.delete(paneKey)
-    }
+    applyClaudeBackgroundEvidence(this.state, paneKey, runningTasks, hasActiveCron)
   }
 
   /** Never scans a transcript on the event loop: a skipped Stop-text read comes back as a path. */
@@ -129,6 +124,9 @@ export abstract class AgentHookServerIngestNormalization extends AgentHookServer
     body: unknown,
     isReplay = false
   ): NormalizedLocalHook {
+    if (!isHookSourceEnabled(source)) {
+      return { event: null }
+    }
     const { value, skipped } = withStopTranscriptReadsSkipped(() =>
       this.normalizeLocalHookPayloadNow(source, body, isReplay)
     )
@@ -199,6 +197,9 @@ export abstract class AgentHookServerIngestNormalization extends AgentHookServer
     source: AgentHookSource,
     aliasedBody: unknown
   ): NormalizedLocalHook['event'] {
+    if (!isHookSourceEnabled(source)) {
+      return null
+    }
     const normalized = this.normalizeLocalHookPayload(source, aliasedBody)
     if (source === 'muse' && !normalized.event) {
       this.rearmIgnoredMuseHook(aliasedBody)
@@ -251,7 +252,7 @@ export abstract class AgentHookServerIngestNormalization extends AgentHookServer
 
   // Spool records are durable replay evidence, not a live observation.
   protected ingestSpoolRecord(record: SpoolRecord, answerBy?: number): Promise<void> | void {
-    if (!isAgentHookSource(record.source)) {
+    if (!isAgentHookSource(record.source) || !isHookSourceEnabled(record.source)) {
       return
     }
     const token = this.token
@@ -283,7 +284,7 @@ export abstract class AgentHookServerIngestNormalization extends AgentHookServer
   }
 
   private applySpoolHook(record: SpoolRecord, body: unknown): void {
-    if (!isAgentHookSource(record.source)) {
+    if (!isAgentHookSource(record.source) || !isHookSourceEnabled(record.source)) {
       return
     }
     const normalized = this.normalizeLocalHookPayload(record.source, body, true)

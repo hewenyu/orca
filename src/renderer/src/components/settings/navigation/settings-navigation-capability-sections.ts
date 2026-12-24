@@ -29,7 +29,10 @@ import {
   UserCog
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
-import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
+import {
+  isSettingsSectionStrippedInPhase1,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
 
 export function buildCapabilitySettingsSections(
   {
@@ -124,7 +127,7 @@ export function buildCapabilitySettingsSections(
           }
         ]
       : []),
-    ...(showDesktopOnlySettings
+    ...(showDesktopOnlySettings && !isSettingsSectionStrippedInPhase1('computer-use')
       ? [
           {
             id: 'computer-use',
@@ -135,8 +138,12 @@ export function buildCapabilitySettingsSections(
             ),
             icon: MousePointerClick,
             searchEntries: getComputerUsePaneSearchEntries(),
-            group: 'capabilities'
-          },
+            group: 'capabilities' as const
+          }
+        ]
+      : []),
+    ...(showDesktopOnlySettings
+      ? [
           {
             id: 'voice',
             title: t('auto.hooks.useSettingsNavigationMetadata.6a50cdcd7c', 'Voice'),
@@ -146,7 +153,7 @@ export function buildCapabilitySettingsSections(
             ),
             icon: Mic,
             searchEntries: getVoicePaneSearchEntries(),
-            group: 'capabilities'
+            group: 'capabilities' as const
           }
         ]
       : [])

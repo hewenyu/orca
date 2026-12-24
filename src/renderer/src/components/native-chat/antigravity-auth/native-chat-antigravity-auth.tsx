@@ -30,6 +30,7 @@ import type { AntigravityChatAuthConfig } from '../../../../../shared/agent-acco
 import type { AntigravityChatAuthDetection } from '../../../../../shared/rpc-contract/accounts/antigravity-accounts-params'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { ANTIGRAVITY_CHAT_KEY_AND_ADC_AUTH_RUNTIME_CAPABILITY } from '../../../../../shared/remote-runtime/protocol/account-runtime-capabilities'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type Method = AntigravityChatAuthConfig['method']
 /** Gemini Enterprise needs a project and location, which only Settings collects. */
@@ -135,7 +136,7 @@ export function NativeChatAntigravityAuthProvider({
   const ownLogin = target?.ownLogin === true
   const t = useTranslate()
   // Callers rebuild the target each render; one per host keeps the context value steady.
-  const shown = hostProp !== null
+  const shown = PERSONAL_PHASE1_SURFACES.aiProviderAccounts && hostProp !== null
   const environmentId = hostProp?.kind === 'environment' ? hostProp.environmentId : null
   const host = useMemo(
     (): RuntimeClientTarget | null =>

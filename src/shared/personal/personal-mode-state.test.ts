@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_AGENT_SLOTS } from './agent-slots'
-import { createStarterRepoOrchestrationConfig } from './repo-orchestration-config'
+import { DEFAULT_AGENT_SLOTS, upsertAgentSlot } from './agent-slots'
 import {
-  buildDictatorModePrompt,
+  createDefaultRepoOrchestrationConfig,
+  resolveEffectiveOrchestrationRoster
+} from './repo-orchestration-config'
+import {
+  buildLeaderContextPrompt,
   cancelInFlightWorkerBaton,
   completeWorkerBatonReturn,
   createInitialPersonalRepoModeState,
@@ -12,7 +15,28 @@ import {
   switchPersonalMode
 } from './personal-mode-state'
 
-describe('Create/Dev dual mode and handoff-boundary hot modification', () => {
+describe('Create/Dev dual mode, global-default Dev runs, and handoff-boundary hot modification', () => {
+  it('allows starting Dev Mode directly with global default roster (configRevision = 0)', () => {
+    const initial = createInitialPersonalRepoModeState('/repo/no-override', 0)
+    const dev = startDevModeRun(initial, 'run_global_1', 0)
+    expect(dev.mode).toBe('dev')
+    expect(dev.activeDevRun?.runId).toBe('run_global_1')
+    expect(dev.activeDevRun?.appliedRevision).toBe(0)
+
+    const effectiveRoster = resolveEffectiveOrchestrationRoster(null, DEFAULT_AGENT_SLOTS)
+    const prompt = buildLeaderContextPrompt({
+      repoPath: '/repo/no-override',
+      state: dev,
+      effectiveRoster
+    })
+    expect(prompt).toContain('全局默认团队配置')
+    expect(prompt).toContain('Dev Mode (开发模式)')
+    expect(prompt).toContain('agy-leader')
+    expect(prompt).toContain('claude-engineer')
+    expect(prompt).toContain('codex-auditor')
+    expect(prompt).not.toContain('独裁者')
+  })
+
   it('never kills an in-flight Layer 2 worker when switching to Create Mode and editing .orca/; activates the new revision on baton return', () => {
     let state = createInitialPersonalRepoModeState('/repo/app', 1)
     state = startDevModeRun(state, 'run_dev_1', 1)
@@ -53,36 +77,44 @@ describe('Create/Dev dual mode and handoff-boundary hot modification', () => {
     expect(state.pendingHotReload).toBe(false)
   })
 
-  it('builds mode-aware Dictator prompts containing slot preferences, repo workflow, and hot-reload state', () => {
-    const config = createStarterRepoOrchestrationConfig(
-      DEFAULT_AGENT_SLOTS,
-      '2026-12-21T00:00:00.000Z'
-    )
+  it('builds mode-aware Leader prompts with worker models, responsibilities, source, and hot-reload state', () => {
+    const customSlots = upsertAgentSlot(DEFAULT_AGENT_SLOTS, {
+      id: 'claude-engineer',
+      name: '前端主程员工',
+      harness: 'claude',
+      role: 'worker',
+      launchConfig: { model: 'sonnet' },
+      responsibilities: '负责 React 与 Tailwind 界面交付'
+    })
+    const config = createDefaultRepoOrchestrationConfig(customSlots, '2026-12-23T00:00:00.000Z')
+    const effectiveRoster = resolveEffectiveOrchestrationRoster(config, DEFAULT_AGENT_SLOTS)
+
     let state = createInitialPersonalRepoModeState('/repo/app', 1)
     state = startDevModeRun(state, 'run_dev_3', 1)
     state = recordWorkerBatonDispatched(state, 'ctx_baton_9', 0)
     state = notifyRepoConfigSaved(state, 2)
 
-    const devPrompt = buildDictatorModePrompt({
+    const devPrompt = buildLeaderContextPrompt({
       repoPath: '/repo/app',
       state,
-      slots: DEFAULT_AGENT_SLOTS,
-      repoConfig: config
+      effectiveRoster
     })
     expect(devPrompt).toContain('Dev Mode (开发模式)')
-    expect(devPrompt).toContain('Pending hot-reload')
+    expect(devPrompt).toContain('项目专属配置')
+    expect(devPrompt).toContain('待生效热更新')
     expect(devPrompt).toContain('ctx_baton_9')
-    expect(devPrompt).toContain('claude-executor')
+    expect(devPrompt).toContain('前端主程员工')
+    expect(devPrompt).toContain('--model sonnet')
+    expect(devPrompt).toContain('负责 React 与 Tailwind 界面交付')
     expect(devPrompt).toContain('codex-auditor')
 
-    const createPrompt = buildDictatorModePrompt({
+    const createPrompt = buildLeaderContextPrompt({
       repoPath: '/repo/app',
       state: switchPersonalMode(state, 'create'),
-      slots: DEFAULT_AGENT_SLOTS,
-      repoConfig: config
+      effectiveRoster
     })
     expect(createPrompt).toContain('Create Mode (创造模式)')
-    expect(createPrompt).toContain('Do NOT kill them')
+    expect(createPrompt).toContain('请勿中断它们')
   })
 
   it('advances stepIndex, sets awaitingDictatorReview, and hot-reloads only when a concurrent wave fully drains', () => {

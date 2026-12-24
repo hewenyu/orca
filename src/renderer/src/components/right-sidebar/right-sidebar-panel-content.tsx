@@ -7,6 +7,7 @@ import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chro
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
 import { FileExplorer, rightSidebarPanelLoaders } from './right-sidebar-panel-loaders'
 import { RightSidebarPanelLoadingState } from './RightSidebarPanelLoadingState'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 const LinkedFolderList = lazy(() => import('./file-explorer/panel/LinkedFolderList'))
 const FolderWorkspaceSourceControl = lazy(rightSidebarPanelLoaders.folderSourceControl)
@@ -128,10 +129,18 @@ export function RightSidebarPanelContent({
           isVisible={rightSidebarOpen && effectiveTab === 'pr-checks'}
         />
       )}
-      {effectiveTab === 'bot-activity' && <BotActivityPanel.WithFallback {...loading} />}
-      {effectiveTab === 'bot-connectors' && <BotConnectorsPanel.WithFallback {...loading} />}
-      {effectiveTab === 'bot-chats' && <BotChatsPanel.WithFallback {...loading} />}
-      {effectiveTab === 'bot-people' && <BotPeoplePanel.WithFallback {...loading} />}
+      {PERSONAL_PHASE1_SURFACES.bots && effectiveTab === 'bot-activity' && (
+        <BotActivityPanel.WithFallback {...loading} />
+      )}
+      {PERSONAL_PHASE1_SURFACES.bots && effectiveTab === 'bot-connectors' && (
+        <BotConnectorsPanel.WithFallback {...loading} />
+      )}
+      {PERSONAL_PHASE1_SURFACES.bots && effectiveTab === 'bot-chats' && (
+        <BotChatsPanel.WithFallback {...loading} />
+      )}
+      {PERSONAL_PHASE1_SURFACES.bots && effectiveTab === 'bot-people' && (
+        <BotPeoplePanel.WithFallback {...loading} />
+      )}
       {/* Plugin panels render in RetainedPluginPanels, which can keep one alive while hidden. */}
     </div>
   )

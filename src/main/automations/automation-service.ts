@@ -44,12 +44,11 @@ import {
 } from './automation-trigger-runs'
 import { runDueAutomations } from './automation-due-runs'
 import type { AutomationServiceOptions } from './automation-service-options'
+import { PERSONAL_PHASE1_SURFACES } from '../../shared/personal/phase1-surface-policy'
 
 const DEFAULT_TICK_MS = 60 * 1000
 
 export class AutomationService {
-  private readonly opts: AutomationServiceOptions
-  private readonly store: Store
   private readonly tickMs: number
   private timer: ReturnType<typeof setInterval> | null = null
   private readonly duePasses = createCoalescingKeyedRunner<void>()
@@ -71,9 +70,10 @@ export class AutomationService {
   externalProbePriority: (<T>(run: () => T) => T) | null = null
   readonly wakeGate = new AutomationWakeGate()
 
-  constructor(store: Store, opts: AutomationServiceOptions = {}) {
-    this.opts = opts
-    this.store = store
+  constructor(
+    private readonly store: Store,
+    private readonly opts: AutomationServiceOptions = {}
+  ) {
     this.tickMs = opts.tickMs ?? DEFAULT_TICK_MS
     this.allowRemoteHostScheduling = opts.allowRemoteHostScheduling ?? false
     this.runs = createAutomationRunWriter(store, opts.onAutomationsChanged ?? null)
@@ -94,7 +94,7 @@ export class AutomationService {
   }
 
   start(): void {
-    if (this.timer) {
+    if (!PERSONAL_PHASE1_SURFACES.automations || this.timer) {
       return
     }
     this.stopped = false

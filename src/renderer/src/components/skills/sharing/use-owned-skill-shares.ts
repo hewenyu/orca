@@ -25,15 +25,16 @@ export type OwnedSkillShares = {
   revoke: (share: SkillCloudOwnedShare) => Promise<void>
 }
 
-export function useOwnedSkillShares(): OwnedSkillShares {
+export function useOwnedSkillShares(enabled = true): OwnedSkillShares {
+  const effectiveEnabled = enabled && PERSONAL_PHASE1_SURFACES.orcaCloudAccount
   const [shares, setShares] = useState<SkillCloudOwnedShare[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState<boolean>(effectiveEnabled)
   const [busyShareId, setBusyShareId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const generation = useRef(0)
 
   const load = useCallback(async (): Promise<void> => {
-    if (!PERSONAL_PHASE1_SURFACES.orcaCloudAccount) {
+    if (!effectiveEnabled) {
       setShares([])
       setError(null)
       setLoading(false)
@@ -61,7 +62,7 @@ export function useOwnedSkillShares(): OwnedSkillShares {
         setLoading(false)
       }
     }
-  }, [])
+  }, [effectiveEnabled])
 
   useEffect(() => {
     void load()

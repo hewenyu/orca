@@ -1,3 +1,5 @@
+import { PERSONAL_PHASE1_SURFACES } from '../../personal/phase1-surface-policy'
+
 export type FeatureWallSetupStepId =
   | 'default-agent'
   | 'add-two-repos'
@@ -30,13 +32,17 @@ export const FEATURE_WALL_SETUP_STEPS: readonly FeatureWallSetupStep[] = [
     description:
       'Work in 2 different worktrees at once. Each one is isolated (even in the same project). Perfect for working on 2 features at once.'
   },
-  {
-    id: 'browser',
-    name: "Use Orca's browser",
-    subtitle: "Use Orca's browser",
-    description:
-      'Browse your web app without leaving Orca. Grab any element and send its exact source and styles to an agent with one click.'
-  },
+  ...(PERSONAL_PHASE1_SURFACES.embeddedBrowser
+    ? [
+        {
+          id: 'browser' as const,
+          name: "Use Orca's browser",
+          subtitle: "Use Orca's browser",
+          description:
+            'Browse your web app without leaving Orca. Grab any element and send its exact source and styles to an agent with one click.'
+        }
+      ]
+    : []),
   {
     id: 'notifications',
     name: 'Turn on notifications',
@@ -54,7 +60,9 @@ export const FEATURE_WALL_SETUP_STEPS: readonly FeatureWallSetupStep[] = [
     name: 'Give agents Orca skills',
     subtitle: 'Give agents Orca skills',
     description:
-      "Install the skills agents use to drive Orca's browser, control your computer, and coordinate multi-step work."
+      PERSONAL_PHASE1_SURFACES.embeddedBrowser || PERSONAL_PHASE1_SURFACES.computerUse
+        ? "Install the skills agents use to drive Orca's browser, control your computer, and coordinate multi-step work."
+        : 'Install the skills agents use to coordinate multi-step work.'
   },
   {
     id: 'task-sources',

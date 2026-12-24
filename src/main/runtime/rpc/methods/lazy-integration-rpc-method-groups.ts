@@ -1,6 +1,12 @@
 import { prefixRpcMethodGroup, type LazyRpcMethodGroup } from '../lazy-rpc-method-group'
 import { loadBotSubsystems } from '../../construction/bot-subsystems-slot'
 import { loadOrchestrationDbClass } from '../../orchestration/db/orchestration-db-class'
+import {
+  botsDisabledMessage,
+  mcpManagementDisabledMessage,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from './phase1-disabled-rpc-methods'
 
 // The sidebar reads these inventories before any bot, connector or webhook is used.
 const inventory = prefixRpcMethodGroup(
@@ -12,10 +18,15 @@ const inventory = prefixRpcMethodGroup(
       import('./bots-access'),
       import('./mcp-stale-sessions')
     ])
-    return [
+    const botMethods = [
       bots.BOT_LIST_METHOD,
       ...groups.BOT_GROUP_METHODS,
-      ...access.BOT_ACCESS_METHODS,
+      ...access.BOT_ACCESS_METHODS
+    ]
+    return [
+      ...(PERSONAL_PHASE1_SURFACES.bots
+        ? botMethods
+        : disableRpcMethods(botMethods, botsDisabledMessage())),
       sessions.MCP_STALE_SESSIONS_METHOD
     ]
   },
@@ -27,6 +38,18 @@ export const LAZY_INTEGRATION_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] =
   prefixRpcMethodGroup(
     ['bots.', 'botShare.', 'sharedBots.', 'mcpServers.', 'webhooks.'],
     async () => {
+      if (!PERSONAL_PHASE1_SURFACES.bots) {
+        const { BOT_RPC_METHODS } = await import('./bot-rpc-methods')
+        const remaining = BOT_RPC_METHODS.filter((method) => !inventory.matches(method.name))
+        const mcpMethods = remaining.filter((method) => method.name.startsWith('mcpServers.'))
+        const botMethods = remaining.filter((method) => !method.name.startsWith('mcpServers.'))
+        return [
+          ...disableRpcMethods(botMethods, botsDisabledMessage()),
+          ...(PERSONAL_PHASE1_SURFACES.mcpManagement
+            ? mcpMethods
+            : disableRpcMethods(mcpMethods, mcpManagementDisabledMessage()))
+        ]
+      }
       // Bot writes may create the orchestration DB synchronously; connector hosts install with bot subsystems.
       const [{ BOT_RPC_METHODS }] = await Promise.all([
         import('./bot-rpc-methods'),
@@ -38,6 +61,16 @@ export const LAZY_INTEGRATION_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] =
     { exactNames: ['worktree.releaseBotHome'] }
   ),
   prefixRpcMethodGroup(['connector.'], async () => {
+    if (!PERSONAL_PHASE1_SURFACES.bots) {
+      const [{ CONNECTOR_METHODS }, { CONNECTOR_SLACK_MIRROR_METHODS }] = await Promise.all([
+        import('./connectors/connector'),
+        import('./connectors/connector-slack-mirror')
+      ])
+      return disableRpcMethods(
+        [...CONNECTOR_METHODS, ...CONNECTOR_SLACK_MIRROR_METHODS],
+        botsDisabledMessage()
+      )
+    }
     const [{ CONNECTOR_METHODS }, { CONNECTOR_SLACK_MIRROR_METHODS }] = await Promise.all([
       import('./connectors/connector'),
       import('./connectors/connector-slack-mirror'),
@@ -58,12 +91,15 @@ export const LAZY_INTEGRATION_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] =
       import('./google-files'),
       import('./google-write')
     ])
-    return [
+    const methods = [
       ...GOOGLE_METHODS,
       ...GOOGLE_READ_METHODS,
       ...GOOGLE_FILES_METHODS,
       ...GOOGLE_WRITE_METHODS
     ]
+    return PERSONAL_PHASE1_SURFACES.bots
+      ? methods
+      : disableRpcMethods(methods, botsDisabledMessage())
   }),
   prefixRpcMethodGroup(
     ['emulator.'],

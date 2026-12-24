@@ -104,8 +104,11 @@ function selectLocalMachineLabel(settings: AppState['settings'], localHostname?:
 }
 
 /** `withLabels` false skips the label selectors, for an always-mounted caller that needs only ids. */
-export function useUsageMachine(withLabels = true): UsageMachineView {
+export function useUsageMachine(withLabels = true, enabled = true): UsageMachineView {
   const pickedHostId = useAppStoreFields(['usageMachine', 'runtimeEnvironments'], (s) => {
+    if (!enabled) {
+      return null
+    }
     const saved = s.usageMachine
     if (!saved || saved === LOCAL_EXECUTION_HOST_ID) {
       return saved
@@ -118,6 +121,9 @@ export function useUsageMachine(withLabels = true): UsageMachineView {
       : null
   })
   const followHostId = useAppStore((s) => {
+    if (!enabled) {
+      return null
+    }
     const hostId = visibleAccountHostId(s)
     // Why: no focused workspace means this computer, as useActiveAccountOwner's fallback.
     if (hostId === undefined) {
@@ -125,25 +131,32 @@ export function useUsageMachine(withLabels = true): UsageMachineView {
     }
     return hostId && !isUnresolvedOwnerHostId(hostId) ? hostId : null
   })
-  const shownHostId = pickedHostId ?? followHostId
-  const hasOtherMachines = useAppStoreKey(
+  const shownHostId = enabled ? (pickedHostId ?? followHostId) : null
+  const hasOtherMachines = useAppStoreKeyWhen(
+    enabled,
     'runtimeEnvironments',
-    (runtimeEnvironments) => runtimeEnvironments.length > 0
+    (runtimeEnvironments) => runtimeEnvironments.length > 0,
+    false
   )
-  const needsHostname = useAppStoreKey(
+  const needsHostname = useAppStoreKeyWhen(
+    enabled && withLabels,
     'settings',
     (settings) =>
-      withLabels &&
       (hasOtherMachines || pickedHostId !== null) &&
       !settings?.machineName?.trim() &&
-      !getHostSettingOverride(settings, LOCAL_EXECUTION_HOST_ID, 'displayLabel')
+      !getHostSettingOverride(settings, LOCAL_EXECUTION_HOST_ID, 'displayLabel'),
+    false
   )
-  const localHostname = useLocalHostname(needsHostname)
+  const localHostname = useLocalHostname(enabled && needsHostname)
   const followLabel = useAppStore((s) =>
-    withLabels && followHostId ? selectUsageMachineLabel(s, followHostId, localHostname) : null
+    enabled && withLabels && followHostId
+      ? selectUsageMachineLabel(s, followHostId, localHostname)
+      : null
   )
   const shownLabel = useAppStore((s) =>
-    withLabels && shownHostId ? selectUsageMachineLabel(s, shownHostId, localHostname) : null
+    enabled && withLabels && shownHostId
+      ? selectUsageMachineLabel(s, shownHostId, localHostname)
+      : null
   )
   return useMemo(
     () => ({ pickedHostId, followHostId, followLabel, shownHostId, shownLabel, hasOtherMachines }),

@@ -41,6 +41,7 @@ import type { Bot } from '../../../../../shared/bot-types'
 import { usePublishedBotsNeedsYou } from '../../bots/bot-needs-you-published'
 import { useBotGroupMembers } from '../../bots/use-bot-group-members'
 import { useCanViewTeammates } from '@/runtime/teammate-view/teammate-view-owner'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 export type RightSidebarActivityItems = {
   visibleItems: ActivityBarItem[]
@@ -68,10 +69,13 @@ const selectOwnerWorktreeId = (s: Pick<AppState, (typeof OWNER_FIELDS)[number]>)
 /** The bot whose page the right sidebar shows; null while the sidebar is closed. */
 export function useRightSidebarActivityBot(rightSidebarOpen: boolean): Bot | null {
   const ownerId = useAppStoreFields(OWNER_FIELDS, selectOwnerWorktreeId)
-  const shownOwnerId = rightSidebarOpen ? ownerId : null
+  const shownOwnerId = rightSidebarOpen && PERSONAL_PHASE1_SURFACES.bots ? ownerId : null
   const physicalOwnerId = shownOwnerId ? physicalWorkspaceOf(shownOwnerId) : null
   const isFolderWorkspace = parseWorkspaceKey(physicalOwnerId ?? '')?.type === 'folder'
-  return useBotForWorkspace(isFolderWorkspace ? physicalOwnerId : null)
+  const bot = useBotForWorkspace(
+    PERSONAL_PHASE1_SURFACES.bots && isFolderWorkspace ? physicalOwnerId : null
+  )
+  return PERSONAL_PHASE1_SURFACES.bots ? bot : null
 }
 
 export function useRightSidebarActivityItems({
@@ -107,16 +111,19 @@ export function useRightSidebarActivityItems({
   const isFolder =
     isFolderWorkspace || (activeRepo ? isFolderRepo(activeRepo) && !hasMultiRepoGitMembers : false)
   const hasProjectOverview = !!useOriginalFolderProject(activeRepo, activeWorktree)
-  const isBot = bot !== null
-  const group = useBotGroupForWorkspace(isFolderWorkspace ? physicalActiveWorktreeId : null)
-  const isGroupHome = group !== null
-  const groupMembers = useBotGroupMembers(group)
+  const isBot = PERSONAL_PHASE1_SURFACES.bots && bot !== null
+  const group = useBotGroupForWorkspace(
+    PERSONAL_PHASE1_SURFACES.bots && isFolderWorkspace ? physicalActiveWorktreeId : null
+  )
+  const isGroupHome = PERSONAL_PHASE1_SURFACES.bots && group !== null
+  const groupMembers = useBotGroupMembers(PERSONAL_PHASE1_SURFACES.bots ? group : null)
   // A bot's first tab is Home: its badge counts Orca's asks and items in Needs you. A group's counts
   // its members' as their own tabs do, published by its open panel.
   const groupNeedsYou = usePublishedBotsNeedsYou(groupMembers)
   const needsYou = isGroupHome ? groupNeedsYou : botBadges.needsYou
   const showsHomeTab = isBot || isGroupHome
-  const showsPeopleTab = useCanViewTeammates(bot)
+  const canViewTeammates = useCanViewTeammates(PERSONAL_PHASE1_SURFACES.bots ? bot : null)
+  const showsPeopleTab = PERSONAL_PHASE1_SURFACES.bots && canViewTeammates
   const connectorsNeedingOwner = botBadges.connectorsNeedingOwner
   // Creation shows neither the prior chat's workers nor polls for them.
   const hasChatWorkers =

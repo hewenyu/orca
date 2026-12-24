@@ -31,6 +31,11 @@ import {
   SshTargetAdd,
   SshTargetUpdate
 } from '../../../../../shared/rpc-contract/ssh/ssh-params'
+import {
+  PERSONAL_PHASE1_SURFACES,
+  remotePairingDisabledMessage
+} from '../../../../../shared/personal/phase1-surface-policy'
+import { disableRpcMethods } from '../phase1-disabled-rpc-methods'
 
 // Keep generation optional so older server rows still key by target id.
 function toSshTargetSummary(
@@ -91,7 +96,7 @@ function toSshEditableTarget(target: SshTargetRecord): SshEditableTarget {
   }
 }
 
-export const SSH_METHODS = [
+const RAW_SSH_METHODS = [
   defineMethod({
     name: 'ssh.getState',
     permission: 'workspace',
@@ -206,3 +211,7 @@ export const SSH_METHODS = [
     }
   })
 ]
+
+export const SSH_METHODS = PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+  ? RAW_SSH_METHODS
+  : disableRpcMethods(RAW_SSH_METHODS, remotePairingDisabledMessage())

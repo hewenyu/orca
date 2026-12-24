@@ -15,6 +15,7 @@ import {
 } from '../../bots/settings-view/bot-settings-place'
 import { BotsSettingsPane } from './BotsSettingsPane'
 import { BOTS_SETTINGS_SECTION_ID, botIdFromSettingsSectionId } from './bot-settings-section-ids'
+import { isSettingsSectionStrippedInPhase1 } from '../../../../../shared/personal/phase1-surface-policy'
 
 /** Settings › Bots, its list of computers and their bots. */
 function showBotsList(): void {
@@ -46,6 +47,9 @@ function BotSettingsSectionBody({ botId }: { botId: string }): React.JSX.Element
 }
 
 export function renderBotsSettingsSections(context: SettingsRenderContext): React.ReactNode {
+  if (isSettingsSectionStrippedInPhase1(BOTS_SETTINGS_SECTION_ID)) {
+    return null
+  }
   const { model, navigation, view } = context
   return navigation.navSections.map((section) => {
     if (section.id === BOTS_SETTINGS_SECTION_ID) {

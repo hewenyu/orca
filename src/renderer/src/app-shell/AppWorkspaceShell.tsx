@@ -119,16 +119,20 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
     <>
       {activeView === 'settings' ? <Settings /> : null}
       {activeView === 'skills' ? <SkillsPageRoute /> : null}
-      {activeView === 'artifacts' ? <ArtifactsPage /> : null}
+      {PERSONAL_PHASE1_SURFACES.orcaCloudAccount && activeView === 'artifacts' ? (
+        <ArtifactsPage />
+      ) : null}
       {activeView === 'tasks' ? <TaskPage /> : null}
-      {activeView === 'automations' ? <AutomationsPage /> : null}
+      {PERSONAL_PHASE1_SURFACES.automations && activeView === 'automations' ? (
+        <AutomationsPage />
+      ) : null}
       {activeView === 'activity' ? <ActivityPrototypePage /> : null}
       {activeView === 'space' ? <WorkspaceSpacePage /> : null}
       {activeView === 'mobile' && PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch ? (
         <MobilePage />
       ) : null}
       {activeView === 'plugins' ? <PluginsPage /> : null}
-      <BotDialogMounts />
+      {PERSONAL_PHASE1_SURFACES.bots ? <BotDialogMounts /> : null}
       {activeView === 'terminal' && creationLayoutActive && activePendingCreationId ? (
         <PendingCreationSurface
           creationId={activePendingCreationId}
@@ -310,7 +314,7 @@ export function AppWorkspaceShell(props: {
                       <ActivePage layout={layout} />
                     </RecoverableRenderErrorBoundary>
                   </Suspense>
-                  <SharedBotPendingPageHost />
+                  {PERSONAL_PHASE1_SURFACES.bots ? <SharedBotPendingPageHost /> : null}
                 </div>
               </div>
             </div>

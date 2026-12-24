@@ -35,6 +35,9 @@ export function shouldShowMobileButton(
 export function shouldShowAutomationsButton(
   settings: Partial<Pick<GlobalSettings, 'showAutomationsButton'>> | null | undefined
 ): boolean {
+  if (!PERSONAL_PHASE1_SURFACES.automations) {
+    return false
+  }
   return settings?.showAutomationsButton !== false
 }
 
@@ -252,7 +255,7 @@ const SidebarNav = React.memo(function SidebarNav({
               <HideSidebarMenu onHide={hideSkillsButton} />
             </ContextMenu>
           ) : null}
-          {showAutomationsButton && !appRailVisible ? (
+          {PERSONAL_PHASE1_SURFACES.automations && showAutomationsButton && !appRailVisible ? (
             <ContextMenu>
               <ContextMenuTrigger asChild>
                 <button

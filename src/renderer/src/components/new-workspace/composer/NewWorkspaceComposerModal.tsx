@@ -1,5 +1,9 @@
 import { dismissVisibleSparsePresetEditor } from '@/components/sparse/sparse-preset-draft'
-import { hasComposerModalUnsavedDraft, type ComposerModalData } from './composer-modal-data'
+import {
+  buildComposerRecoverySnapshot,
+  hasComposerModalUnsavedDraft,
+  type ComposerModalData
+} from './composer-modal-data'
 import { toast } from 'sonner'
 import {
   formatWorkspaceCreateError,
@@ -182,10 +186,14 @@ function QuickTabBody({
     cardProps.agentRows?.detectionTarget
   )
   const { disabledTuiAgents: hostDisabled } = observation.preferences
-  const agentPreferences = useComposerAgentPreferences(observation, settings)
+  const { effectiveDefaultTuiAgent, projectDefaultLeader, ...agentPreferences } =
+    useComposerAgentPreferences(observation, settings, {
+      repoId: cardProps.repoId,
+      projectGroupId: cardProps.selectedProjectId
+    })
   // Pending discovery preserves the existing catalog fallback; current facts settle the default.
   const preferredQuickAgent = pickQuickWorkspaceAgent(
-    agentPreferences.defaultTuiAgent,
+    effectiveDefaultTuiAgent,
     cardProps.detectedAgentIds,
     agentPreferences.disabledTuiAgents,
     offeredAgentIds,
@@ -244,22 +252,12 @@ function QuickTabBody({
         if (isSubmissionCancelled()) {
           return
         }
-        const snapshot = {
-          ...modalData,
-          prefilledName: cardProps.name,
-          initialRepoId: cardProps.repoId,
-          initialBaseBranch: cardProps.baseBranch,
-          initialWorkspaceTarget:
-            cardProps.selectedProjectId && cardProps.selectedRepoExecutionHostId
-              ? {
-                  projectId: cardProps.selectedProjectId,
-                  hostId: cardProps.selectedRepoExecutionHostId,
-                  projectHostSetupId: cardProps.selectedProjectHostSetupId ?? null
-                }
-              : modalData.initialWorkspaceTarget,
-          linkedWorkItem: cardProps.linkedWorkItem,
-          recovery: { ...quickAgentPick, agent: quickAgent, note: cardProps.note }
-        }
+        const snapshot = buildComposerRecoverySnapshot(
+          modalData,
+          cardProps,
+          quickAgentPick,
+          quickAgent
+        )
         toast.error(getWorkspaceCreateErrorToastMessage(formatWorkspaceCreateError(error)), {
           action: {
             label: translate('auto.lib.composerCreateHandoff.reopen', 'Reopen'),
@@ -274,7 +272,8 @@ function QuickTabBody({
       ...quickWorkspacePickerInputs(
         pickerDraft,
         quickAgentPick.entry,
-        launchSelection.choice?.executionHostId
+        launchSelection.choice?.executionHostId,
+        { quickAgent, leaderLaunch: projectDefaultLeader }
       )
     })
   }, [
@@ -284,6 +283,7 @@ function QuickTabBody({
     submitQuick,
     pickerDraft,
     quickAgentPick,
+    projectDefaultLeader,
     isSubmissionCancelled,
     modalData,
     cardProps

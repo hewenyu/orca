@@ -9,6 +9,7 @@ import { loadOrchestrationDbClass } from '../../orchestration/db/orchestration-d
 import { LAZY_BROWSER_RPC_METHOD_GROUPS } from './lazy-browser-rpc-method-groups'
 import { LAZY_HOST_RPC_METHOD_GROUPS } from './lazy-host-rpc-method-groups'
 import { LAZY_INTEGRATION_RPC_METHOD_GROUPS } from './lazy-integration-rpc-method-groups'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../shared/personal/phase1-surface-policy'
 
 export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   ...LAZY_INTEGRATION_RPC_METHOD_GROUPS,
@@ -126,7 +127,9 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   group(['pairedServerAsks.'], async () => {
     const [{ PAIRED_SERVER_ASKS_METHODS }] = await Promise.all([
       import('./paired-server-asks/paired-server-asks-methods'),
-      loadOrchestrationDbClass()
+      PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch
+        ? loadOrchestrationDbClass()
+        : Promise.resolve()
     ])
     return PAIRED_SERVER_ASKS_METHODS
   }),

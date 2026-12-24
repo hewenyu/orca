@@ -11,6 +11,7 @@ import { usePairedMobileDevices } from '../components/mobile/paired-mobile-devic
 import { useBotsEnabled, useHasListedBot, useHasSyncedConnectorBot } from '../lib/bot-catalog'
 import { isPairedWebClientWindow } from './chrome/desktop-window-chrome'
 import { RightSidebarBotBadgeSource } from '../components/right-sidebar/activity-bar/right-sidebar-bot-badge-source-lazy'
+import { PERSONAL_PHASE1_SURFACES } from '../../../shared/personal/phase1-surface-policy'
 
 const DashboardPopoutBridge = lazy(
   () => import('../components/dashboard/popout-bridge/DashboardPopoutBridge')
@@ -67,11 +68,15 @@ export function AppBackgroundServices(): React.JSX.Element {
   )
   // A browser client lists its phones too, but the server it is paired to publishes for them.
   const desktop = !isPairedWebClientWindow()
-  const canPublishAgentList = desktop && Boolean(window.api.agentStatus?.publishListVerdicts)
+  const canPublishAgentList =
+    PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch &&
+    desktop &&
+    Boolean(window.api.agentStatus?.publishListVerdicts)
   // The list builds on every agent update, so only a desktop with a paired phone pays for it.
   const { hasPairedDevice } = usePairedMobileDevices({ enabled: canPublishAgentList })
   // A Slack-linked bot's colored or dressed mascot is drawn here, from the bots list once anything loads it.
-  const botsEnabled = useBotsEnabled()
+  const rawBotsEnabled = useBotsEnabled()
+  const botsEnabled = PERSONAL_PHASE1_SURFACES.bots && rawBotsEnabled
   // Bots with no synced connector have no icon to draw, so the publisher stays unloaded until one is listed.
   const hasSyncedBot = useHasSyncedConnectorBot(botsEnabled)
   const hasListedBot = useHasListedBot(botsEnabled)
@@ -103,7 +108,7 @@ export function AppBackgroundServices(): React.JSX.Element {
           <MacosTccPromptNoticeHost />
         </LazyBackgroundService>
       ) : null}
-      <RemoteHostBrowserControlNoticeHost />
+      {PERSONAL_PHASE1_SURFACES.embeddedBrowser ? <RemoteHostBrowserControlNoticeHost /> : null}
       {/* Keep agent-status retention subscriptions out of the App render tree. */}
       <AiVaultTabTitleSyncGate />
       <TerminalSessionNameSyncGate />
@@ -118,7 +123,7 @@ export function AppBackgroundServices(): React.JSX.Element {
           <AgentHibernationGate />
         </LazyBackgroundService>
       ) : null}
-      {botsEnabled && hasSyncedBot ? (
+      {PERSONAL_PHASE1_SURFACES.bots && botsEnabled && hasSyncedBot ? (
         <LazyBackgroundService boundaryId="app.background.bot-slack-icons-publisher">
           <BotSlackIconsPublisher />
         </LazyBackgroundService>

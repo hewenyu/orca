@@ -43,6 +43,10 @@ import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/h
 import { useTranslate } from '@/i18n/use-translate'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import { buildSettingsNavigationMetadata } from './build-settings-navigation-metadata'
+import {
+  isSupportedPersonalTuiAgent,
+  PERSONAL_PHASE1_SURFACES
+} from '../../../../../shared/personal/phase1-surface-policy'
 
 export { buildSettingsNavigationMetadata }
 
@@ -90,7 +94,9 @@ export function useSettingsNavigationMetadata(
   const accountSelfDeleteAvailable = useAppStoreKey(
     'orcaProfileAuthStatus',
     (orcaProfileAuthStatus) =>
-      !isWebClient && isOrcaAccountSelfDeleteAvailable(orcaProfileAuthStatus)
+      PERSONAL_PHASE1_SURFACES.orcaCloudAccount &&
+      !isWebClient &&
+      isOrcaAccountSelfDeleteAvailable(orcaProfileAuthStatus)
   )
   const defaultWorktreeHostAvailable = useAppStoreFields(
     ['runtimeEnvironments', 'sshTargetLabels', 'settings'],
@@ -105,12 +111,14 @@ export function useSettingsNavigationMetadata(
   const runtimeTarget = defaultScopeHost(settings)
   const promptCacheTimerEnabled = settings?.promptCacheTimerEnabled === true
   const showZcodeCliSetup = useAppStoreKey('runtimeEnvironments', (fieldValue) =>
-    isZcodeCliSetupVisible({
-      isWebClient,
-      pickedHost,
-      defaultHost: runtimeTarget,
-      runtimeEnvironments: fieldValue
-    })
+    isSupportedPersonalTuiAgent('zcode')
+      ? isZcodeCliSetupVisible({
+          isWebClient,
+          pickedHost,
+          defaultHost: runtimeTarget,
+          runtimeEnvironments: fieldValue
+        })
+      : false
   )
   const showLocalNotifications = isLocalNotificationsPaneVisible({
     isWebClient,
@@ -129,7 +137,8 @@ export function useSettingsNavigationMetadata(
   )
   const mcpServersAvailable = useMcpServersAvailable(
     isWebClient ? { kind: 'local' } : runtimeTarget,
-    isWebClient ? undefined : pickedHost
+    isWebClient ? undefined : pickedHost,
+    PERSONAL_PHASE1_SURFACES.mcpManagement
   )
   const { isLocalWindowsHost, isWindowsTerminalHost } = useSettingsNavigationWindowsHost({
     isWindows,

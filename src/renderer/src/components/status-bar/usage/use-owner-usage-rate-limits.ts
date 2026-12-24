@@ -26,7 +26,7 @@ import type { ExplicitUsageRefreshProvider } from '../../../../../shared/rpc-con
 import { hasRuntimeRpcErrorCode } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { useAppStore } from '../../../store/index'
-import { useAppStoreKey, useAppStoreKeyWhen } from '@/store/use-app-store-keys'
+import { useAppStoreKeyWhen } from '@/store/use-app-store-keys'
 import {
   isOwnerReturnToLocal,
   resolveOwnerUsageRateLimits,
@@ -125,17 +125,24 @@ export type OwnerUsageRateLimits = {
 /** Read provider usage from the focused workspace’s account owner (or a picked machine's), including that host’s own remote snapshot. */
 export function useOwnerUsageRateLimits(
   local: RateLimitState,
-  overrideHostId: ExecutionHostId | null = null
+  overrideHostId: ExecutionHostId | null = null,
+  enabled = true
 ): OwnerUsageRateLimits {
   // Why: route by the focused workspace's owner, never by the Active Server setting.
   const owner = useActiveAccountOwner(LOCAL_TARGET, overrideHostId)
   const visibleHostLabel = useAppStore((s) => {
+    if (!enabled) {
+      return null
+    }
     const host = overrideHostId ?? visibleAccountHostId(s)
     return host ? selectExecutionHostDisplayLabel(s, host) : null
   })
   const previousOwner = useRef(owner)
 
   useEffect(() => {
+    if (!enabled) {
+      return
+    }
     const returnedToLocal = isOwnerReturnToLocal(previousOwner.current, owner)
     previousOwner.current = owner
     if (returnedToLocal) {
@@ -143,13 +150,14 @@ export function useOwnerUsageRateLimits(
         .refreshOnOwnerReturn()
         .catch((error) => console.warn('[usage] owner-return refresh failed', error))
     }
-  }, [owner])
+  }, [enabled, owner])
 
-  return useAccountOwnerUsage(owner, local, visibleHostLabel)
+  return useAccountOwnerUsage(owner, local, visibleHostLabel, { enabled })
 }
 
 export type AccountOwnerUsageOptions = {
   includeAntigravity?: boolean
+  enabled?: boolean
 }
 
 /** One owner's usage: this device's store, a host's accounts stream, or a WSL host's distro read; null shows unavailable. */
@@ -159,15 +167,18 @@ export function useAccountOwnerUsage(
   hostLabel: string | null = null,
   options?: AccountOwnerUsageOptions
 ): OwnerUsageRateLimits {
+  const enabled = options?.enabled !== false
   const t = useTranslate()
   const languageRevision = useUiLanguageRevision()
-  const wslDistro = owner?.wslHostDistro ?? null
-  const unavailable = owner === null
-  const ownerId = owner && !wslDistro ? runtimeTargetEnvironmentId(owner.target) : null
-  const ownerName = useAppStoreKey(
+  const wslDistro = enabled ? (owner?.wslHostDistro ?? null) : null
+  const unavailable = enabled && owner === null
+  const ownerId = enabled && owner && !wslDistro ? runtimeTargetEnvironmentId(owner.target) : null
+  const ownerName = useAppStoreKeyWhen(
+    enabled && ownerId !== null,
     'runtimeEnvironments',
     (runtimeEnvironments) =>
-      runtimeEnvironments.find((environment) => environment.id === ownerId)?.name ?? null
+      runtimeEnvironments.find((environment) => environment.id === ownerId)?.name ?? null,
+    null
   )
   const subscribe = useCallback(
     (listener: () => void) =>
@@ -179,7 +190,7 @@ export function useAccountOwnerUsage(
   const ownedSnapshot = owned?.snapshot
   const ownedFailure = owned?.failure
   const localPausedAccounts = useAppStoreKeyWhen(
-    owner?.target.kind === 'local' && !wslDistro,
+    enabled && owner?.target.kind === 'local' && !wslDistro,
     'settings',
     (settings) =>
       settings?.automaticAccountSwitching === true ? settings.pausedAccounts : undefined,
@@ -267,18 +278,23 @@ export function useAccountOwnerUsage(
     [local, ownerState, t]
   )
   const authFailureAccount = rateLimits.codex?.usageMetadata?.authFailureAccount
-  const localActiveCodexId = useAppStoreKey('settings', (settings) => {
-    if (ownerId || !authFailureAccount || !settings) {
-      return null
-    }
-    return getCodexStatusActiveId(
-      {
-        activeAccountId: settings.activeCodexManagedAccountId ?? null,
-        activeAccountIdsByRuntime: settings.activeCodexManagedAccountIdsByRuntime
-      },
-      authFailureAccount
-    )
-  })
+  const localActiveCodexId = useAppStoreKeyWhen(
+    enabled && !ownerId && Boolean(authFailureAccount),
+    'settings',
+    (settings) => {
+      if (ownerId || !authFailureAccount || !settings) {
+        return null
+      }
+      return getCodexStatusActiveId(
+        {
+          activeAccountId: settings.activeCodexManagedAccountId ?? null,
+          activeAccountIdsByRuntime: settings.activeCodexManagedAccountIdsByRuntime
+        },
+        authFailureAccount
+      )
+    },
+    null
+  )
   const hostCodexAccounts = ownedSnapshot?.codex
   const scopedRateLimits = useMemo(() => {
     if (!rateLimits.codex || !authFailureAccount) {
