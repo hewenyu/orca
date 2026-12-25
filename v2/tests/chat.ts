@@ -1,7 +1,7 @@
 import { open } from 'nsh/test'
 import { requireTestHome } from './isolated'
 
-export async function startChat(agent: 'Claude' | 'Codex') {
+export async function startChat(agent: 'Claude' | 'Codex' | 'Antigravity') {
   requireTestHome()
   const app = await open('../desktop/App.tsx', { width: 1440, height: 900, network: 'live' })
   const wait = (id: string) => app.waitFor(`id:${id}`, { timeout: 18000 })

@@ -1,3 +1,4 @@
+import { testEnvironment } from './live-daemon.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
@@ -47,7 +48,7 @@ export async function verifyHost(client, home, until, failure) {
     assert.equal(installed.state, 'installed')
     assert.equal(await realpath(installed.commandPath), await realpath(installed.launcherPath))
     execFileSync(installed.commandPath, ['--help'], {
-      env: { ...process.env, HOME: home },
+      env: testEnvironment(home),
       timeout: 10000
     })
     assert.equal((await client.call('cli.remove')).state, 'not_installed')

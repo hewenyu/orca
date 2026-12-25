@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import { copyFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { temporaryRuntime } from './live-daemon.mjs'
+import { temporaryRuntime, testEnvironment } from './live-daemon.mjs'
 
 const host = await temporaryRuntime()
 const { home } = host
@@ -31,8 +31,7 @@ try {
     {
       cwd: home,
       env: {
-        ...process.env,
-        HOME: home,
+        ...testEnvironment(home),
         PATH: `${root}/v2/bin:${process.env.PATH}`,
         ORCA_BACKGROUND_LAUNCH: '1'
       },

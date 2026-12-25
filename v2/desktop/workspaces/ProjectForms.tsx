@@ -42,6 +42,9 @@ export function AddProject(props: ShellProps) {
   )
 }
 async function added(app: Desktop, result: unknown) {
+  if (record(result) && typeof result.error === 'string' && result.error.trim()) {
+    throw new Error(result.error)
+  }
   if (!record(result) || !record(result.repo) || typeof result.repo.id !== 'string') {
     throw new Error('Project was not returned by the host.')
   }

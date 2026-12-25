@@ -5,9 +5,10 @@ import { existsSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { temporaryRuntime } from './live-daemon.mjs'
+import { temporaryRuntime, testEnvironment } from './live-daemon.mjs'
 import { serveWorkspacePage } from './live-ports.mjs'
-import { chatEnvironment, chatFixture, mailFixture } from './live-chat.mjs'
+import { chatFixture, mailFixture } from './live-chat.mjs'
+import { clients, localInference } from './live-inference.mjs'
 import { vaultFixture } from './live-vault.mjs'
 import { folderFixture } from './live-folders.mjs'
 import { sourceFixture } from './live-source.mjs'
@@ -29,7 +30,7 @@ async function fixture(home, client, file) {
   const git = (...args) =>
     execFileSync('git', args, {
       cwd: path,
-      env: { ...process.env, HOME: home, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' }
+      env: testEnvironment(home)
     })
   git('init', '-qb', 'main')
   git('add', '.')
@@ -63,17 +64,25 @@ async function fixture(home, client, file) {
   return source
 }
 
-async function verify(file, withProject = false) {
-  const environment = process.argv.includes('--chat') ? chatEnvironment() : process.env
-  const host = await temporaryRuntime(false, environment)
+async function verify(file, withProject = false, agent) {
+  const model = agent && localInference(agent)
+  const host = await temporaryRuntime(false, model?.env)
   const { home } = host
   let client
   let source
   let listener
   try {
     if (withProject) {
+      if (file.endsWith('/projects.test.tsx')) {
+        await writeFile(
+          join(home, '.gitconfig'),
+          '[user]\nname = Sunshine\nemail = test@example.invalid\n'
+        )
+      }
+      await model?.setup(home)
       const { url, headers } = await host.start()
       client = await connectDesktop(url, headers)
+      await model?.check(client)
       source = await fixture(home, client, file)
       if (file.endsWith('/ports.test.tsx')) {
         listener = await serveWorkspacePage(home, client)
@@ -81,22 +90,26 @@ async function verify(file, withProject = false) {
     }
     const child = spawn(
       'xvfb-run',
-      ['-a', '-s', '-screen 0 1600x1000x24', 'nsh', 'test', '--target', 'linux', join(root, file)],
+      [
+        '-a',
+        '-s',
+        '-screen 0 1600x1000x24',
+        'nsh',
+        'test',
+        '--target',
+        'linux',
+        ...(model ? ['--filter', agent] : []),
+        join(root, file)
+      ],
       {
         cwd: home,
         env: {
-          ...environment,
-          HOME: home,
-          USERPROFILE: home,
-          XDG_CONFIG_HOME: home,
-          XDG_DATA_HOME: home,
-          XDG_CACHE_HOME: home,
-          ORCA_BACKGROUND_LAUNCH: '1',
+          ...testEnvironment(home),
           ORCA_USER_DATA: host.profile,
           PATH: `${root}/v2/bin:${process.env.PATH}`
         },
         stdio: 'inherit',
-        timeout: 90000
+        timeout: model ? 930000 : 90000
       }
     )
     const exit = once(child, 'exit')
@@ -134,6 +147,7 @@ async function verify(file, withProject = false) {
       console.log('PASS GTK saved the expected content and preserved external edits')
     }
     await source?.verify()
+    await model?.verify(client)
     await listener?.verify()
     if (file.endsWith('/console.test.tsx')) {
       assert.deepEqual(
@@ -152,7 +166,12 @@ async function verify(file, withProject = false) {
     await host.cleanup()
   }
 }
-if (process.argv.includes('--chat')) {
+if (process.argv.includes('--local-model')) {
+  const selected = process.argv[process.argv.indexOf('--local-model') + 1]
+  for (const agent of selected ? [selected] : clients) {
+    await verify('v2/tests/chat-inference.test.tsx', true, agent)
+  }
+} else if (process.argv.includes('--chat')) {
   await verify('v2/tests/chat.test.tsx', true)
   await verify('v2/tests/chat-stop.test.tsx', true)
   await verify('v2/tests/chat-history.test.tsx', true)

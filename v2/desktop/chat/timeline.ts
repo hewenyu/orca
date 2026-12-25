@@ -40,7 +40,8 @@ import { record } from '../shell/records'
 export function timeline(
   { app, agent }: SessionProps,
   stream: ReturnType<typeof journal>,
-  menu: ReturnType<typeof selection>
+  menu: ReturnType<typeof selection>,
+  working: () => boolean
 ) {
   const { state } = stream
   const features = signal(new Set<string>())
@@ -101,8 +102,8 @@ export function timeline(
         {
           message,
           inSubagentSection: !byId.has(message.id),
-          turnWorking: !!key && key === liveTurnKey,
-          inLatestTurn: !!key && key === last
+          turnWorking: working() && (key === undefined || key === liveTurnKey),
+          inLatestTurn: key !== undefined && key === last
         },
         forkInfo()
       )

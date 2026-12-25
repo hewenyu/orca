@@ -15,6 +15,7 @@ import { ToolCard } from './ToolCard'
 import { Mail } from './workers/Mail'
 import { TaskList } from './TaskList'
 import { TurnChanges } from './TurnChanges'
+import { ChatNotice } from './ChatNotice'
 
 type RowProps = ChatProps & { row: NativeChatMessage; child?: boolean }
 export function AgentLine(props: ChatProps & { agent: NativeChatSubagentEntry }) {
@@ -155,23 +156,12 @@ function Message(props: RowProps) {
                       />
                     }
                   >
-                    <View class="flex-row" style={{ gap: 7 }}>
-                      <View style={{ paddingTop: 2 }}>
-                        <Icon
-                          name={warning() ? 'TriangleAlert' : 'Info'}
-                          ink={warning() ? 'notice' : 'muted-foreground'}
-                          size={14}
-                        />
-                      </View>
-                      <Label
-                        size={warning() ? 13 : 12}
-                        grow
-                        lines={8}
-                        ink={warning() ? 'foreground' : 'muted-foreground'}
-                      >
-                        {line().text}
-                      </Label>
-                    </View>
+                    <ChatNotice
+                      chat={chat}
+                      row={props.row}
+                      text={line().text ?? ''}
+                      warning={warning()}
+                    />
                   </If>
                 </If>
                 <If when={line().image}>

@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import WebSocket from 'ws'
 import { verifyHost, verifyProject } from './live-host.mjs'
 import { pairMobile } from './live-mobile.mjs'
-import { temporaryRuntime } from './live-daemon.mjs'
+import { temporaryRuntime, testEnvironment } from './live-daemon.mjs'
 import { connectDesktop, verifySession, verifyBackpressure } from './live-session.mjs'
 import { terminalMultiplex } from '../desktop/terminal.ts'
 import { TerminalStreamOpcode as Op } from '../../src/shared/terminal/stream/terminal-stream-protocol.ts'
@@ -87,7 +87,7 @@ async function run() {
   const git = (...args) =>
     execFileSync('git', args, {
       cwd: repoPath,
-      env: { ...process.env, HOME: home, GIT_CONFIG_NOSYSTEM: '1' }
+      env: testEnvironment(home)
     })
   git('init', '-q')
   git(
@@ -252,7 +252,7 @@ async function run() {
           join(import.meta.dirname, '../tests/terminal.test.tsx')
         ],
         {
-          env: { ...process.env, HOME: home, ORCA_BACKGROUND_LAUNCH: '1' },
+          env: testEnvironment(home),
           timeout: 70000,
           stdio: 'inherit'
         }

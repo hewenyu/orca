@@ -1,4 +1,4 @@
-import { requireTestHome } from './isolated'
+import { requireTestHome, verifyTerminalPath } from './isolated'
 import { expect, open, test } from 'nsh/test'
 
 test('real layout subscriptions survive GTK navigation, splits, panel changes and search', async () => {
@@ -12,7 +12,7 @@ test('real layout subscriptions survive GTK navigation, splits, panel changes an
   await loaded('workspace-main')
   await press('workspace-main')
   await loaded('file-README.md')
-  await app.waitUntil(() => app.texts().some((t) => t.includes('~/Sunshine')), { timeout: 10000 })
+  await verifyTerminalPath(app, 'Sunshine')
   await shot('git')
   await press('rail-handle')
   await app.hover('id:rail-edge')

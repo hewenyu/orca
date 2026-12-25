@@ -1,4 +1,4 @@
-import { requireTestHome } from '../tests/isolated'
+import { requireTestHome, verifyTerminalPath } from '../tests/isolated'
 import { open, test, expect } from 'nsh/test'
 
 test('starts the desktop, receiving layout, catalog, settings and terminal frames on one connection', async () => {
@@ -8,7 +8,5 @@ test('starts the desktop, receiving layout, catalog, settings and terminal frame
   expect(app.shows('id:status-bar')).toBe(true)
   await app.waitFor('id:terminal', { timeout: 15000 })
   expect(app.texts()).toContain('My Workspace')
-  await app.waitUntil(() => app.texts().some((t) => t.includes('~/orca/projects/Home')), {
-    timeout: 10000
-  })
+  await verifyTerminalPath(app, 'orca/projects/Home')
 })

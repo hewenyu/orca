@@ -30,11 +30,11 @@ The compatibility launcher and CLI target Node 18 and hand off to bundled Node 2
 
   On openSUSE Leap 15 / SLES 15 (default GCC 7 lacks C++20), install `gcc13 gcc13-c++` and export `CC=gcc-13 CXX=g++-13` before running `pnpm install`, `pnpm test`, or `pnpm dev`.
 
-Install `mobile/` dependencies (`pnpm -C mobile install --frozen-lockfile`) before building release bundles (`pnpm run build:mobile-web` / `pnpm run build:release`) or running full lint jobs that scan `mobile/`.
+Run `pnpm -C mobile install --frozen-lockfile` before `build:mobile-web`, `build:release` or linting `mobile/`.
 
 ### NSH desktop integration (Linux)
 
-Use Node 24, Rust, GTK 4, WebKitGTK 6 and NSH 0.6.1. After both installs, run from the repository root.
+Install Rust, GTK 4, WebKitGTK 6 and NSH 0.6.1. From the repository root, run
 
 ```sh
 pnpm build:mobile-web && pnpm build:orcad
@@ -42,7 +42,7 @@ nsh check v2/desktop && nsh build v2/desktop
 v2/bin/sunshine
 ```
 
-The desktop starts and reconnects to its daemon on IPv4 loopback via `~/.sunshine-v2/orca-runtime.json`. For mobile pairing, start `v2/bin/sunshine-headless-daemon --lan` first.
+The desktop starts its loopback daemon via `~/.sunshine-v2/orca-runtime.json`. For pairing, start `v2/bin/sunshine-headless-daemon --lan` first.
 
 F10 toggles menus. Isolated Xvfb checks save screenshots in `out/nsh-linux/`. Use `verify-local.mjs --lan` for encrypted pairing.
 
@@ -53,11 +53,11 @@ node --import tsx v2/scripts/verify-local.mjs --gtk
 node --import tsx v2/scripts/verify-reconnect.mjs
 ```
 
-With `claude` and `codex` on `PATH`, add `--chat` to `verify-workbench.mjs` for signed-out chats or `--vault` for Claude history.
+With the CLIs on `PATH`, append `--chat` (signed out), `--vault` (Claude history) or `--local-model [codex|claude|antigravity]` to `verify-workbench.mjs`. For [local inference](../v2/scripts/live-inference.mjs), set `SUNSHINE_TEST_LLM_PORT`, `SUNSHINE_TEST_LLM_MODEL` and optionally `SUNSHINE_TEST_LLM_KEY` for a compatible loopback server.
 
 ## Dev Profiles and Parallel Instances
 
-Always pass `ORCA_BACKGROUND_LAUNCH=1` for agent-launched dev runs and tests so windows never steal desktop focus.
+Set `ORCA_BACKGROUND_LAUNCH=1` for agent-launched runs and tests to preserve desktop focus.
 
 `pnpm dev` in a linked Git worktree uses an isolated `sunshine-dev-wt` profile, renderer port (from 15200), and CDP port (from 9333). The main checkout uses the shared `sunshine-dev` profile and exposes the `sunshine-dev` dev CLI shim. Startup prints an `ORCA_DEV_INSTANCE` line and writes `out/dev-instance.json`.
 

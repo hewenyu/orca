@@ -1,4 +1,4 @@
-import { requireTestHome } from './isolated'
+import { requireTestHome, verifyTerminalPath } from './isolated'
 import { expect, open, test } from 'nsh/test'
 
 test('search scrollback, restore input and dispatch a saved command into its original group', async () => {
@@ -16,7 +16,8 @@ test('search scrollback, restore input and dispatch a saved command into its ori
   }
   await loaded('terminal')
   await press('workspace-main')
-  await app.waitUntil(() => app.texts().some((s) => s.includes('~/Sunshine')), { timeout: 10000 })
+  await loaded('file-README.md')
+  await verifyTerminalPath(app, 'Sunshine')
   await press('pane-actions')
   await app.chooseMenuItem('Split group right')
   await app.waitUntil(() => app.count('id:dock-group') === 2 && app.count('id:terminal') === 2, {

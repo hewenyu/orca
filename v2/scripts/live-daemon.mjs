@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { devNull, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
@@ -13,7 +13,35 @@ import {
 } from '../../src/main/daemon/launch/daemon-spawner.ts'
 import { DaemonClient } from '../../src/main/daemon/transport/client/daemon-client.ts'
 
-export async function temporaryRuntime(lan = false, environment = process.env) {
+// Git routing, provider credentials, login helpers and D-Bus must stay outside the fixtures.
+export function testEnvironment(home) {
+  const keep = [
+    'PATH',
+    'LD_LIBRARY_PATH',
+    'XDG_DATA_DIRS',
+    'NSH_TSC',
+    'LANG',
+    'LC_ALL',
+    'GSETTINGS_SCHEMA_DIR',
+    'CI'
+  ]
+  return {
+    ...Object.fromEntries(keep.map((key) => [key, process.env[key]])),
+    ...(home && {
+      HOME: home,
+      USERPROFILE: home,
+      XDG_CONFIG_HOME: home,
+      XDG_CACHE_HOME: home,
+      XDG_DATA_HOME: home
+    }),
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: devNull,
+    ORCA_BACKGROUND_LAUNCH: '1',
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
+  }
+}
+
+export async function temporaryRuntime(lan = false, environment = testEnvironment()) {
   const home = await mkdtemp(join(tmpdir(), 'sunshine-live-'))
   const profile = join(home, '.sunshine-v2')
 
@@ -35,6 +63,7 @@ export async function temporaryRuntime(lan = false, environment = process.env) {
           GEMINI_CLI_HOME: undefined,
           HOME: home,
           USERPROFILE: home,
+          GIT_CONFIG_GLOBAL: join(home, '.gitconfig'),
           ORCA_USER_DATA: profile,
           XDG_CACHE_HOME: home,
           XDG_DATA_HOME: home,

@@ -1,4 +1,5 @@
 import { trackRewind } from './rewind'
+import { runningStructuredAgentSessionTurnId } from '../../../src/shared/agent-session/view/structured-agent-session-live-turn'
 import { controller } from './workers/controller'
 import { requests } from './requests'
 import { turnDetails } from './turns'
@@ -40,9 +41,11 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
   const sending = () => drafts.sending().has(sessionId)
   const reset = trackRewind(app, sessionId, stream)
   const ready = () => !reset.pending() && state().status === 'ready' && state().fence !== null
-  const working = () => state().working ?? state().latestTurn?.turn.state === 'running'
+  const working = computed(
+    () => state().working ?? runningStructuredAgentSessionTurnId(state()) !== null
+  )
   const props = { app, sessionId, agent, group }
-  const rows = timeline(props, stream, menu)
+  const rows = timeline(props, stream, menu, working)
   const workers = controller(props, ready)
   const prompts = requests({ ...props, workspace, ready, stream, rows })
   const turns = turnDetails(rows, stream, app.catalog.active()?.path)

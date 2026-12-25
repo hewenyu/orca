@@ -1,4 +1,4 @@
-import { requireTestHome } from './isolated'
+import { requireTestHome, verifyTerminalPath } from './isolated'
 import { expect, open, test } from 'nsh/test'
 test('GTK restores the same workspace and its PTY through a daemon restart', async () => {
   requireTestHome()
@@ -12,9 +12,7 @@ test('GTK restores the same workspace and its PTY through a daemon restart', asy
       .find((t) => t.startsWith('PID '))
       ?.split(' ')[1]
     await app.press('id:close-surface')
-    await app.waitUntil(() => app.texts().some((t) => t.includes('~/orca/projects/Home')), {
-      timeout: 15000
-    })
+    await verifyTerminalPath(app, 'orca/projects/Home', terminalCount > 1)
     expect(app.shows('id:workspace-My Workspace')).toBe(true)
     expect(app.count('id:terminal')).toBe(terminalCount)
     expect(app.shows(`id:runtime-${pid}`)).toBe(true)

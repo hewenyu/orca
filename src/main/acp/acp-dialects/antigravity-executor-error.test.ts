@@ -293,6 +293,8 @@ describe('Antigravity failed-turn row for a Google API error', () => {
 
   it.each([
     '\n⚠ NOT_FOUND (code 404): Requested entity was not found.\n',
+    '\n⚠ File Not Found\n',
+    '\r\n⚠ File Not Found\r\n',
     '\n⚠ There was a network issue connecting to the server, please try again.\n',
     '\n⚠ INVALID_ARGUMENT (code 400): * GenerateContentRequest.tools[0].function_declarations[0].parameters: invalid schema\n',
     '\n⚠ INVALID_ARGUMENT (code 400): * GenerateContentRequest.tools[0]: bad\n* GenerateContentRequest.tools[1]: missing\n',
@@ -382,6 +384,9 @@ describe('Antigravity failed-turn row for a Google API error', () => {
     '⚠ request failed with empty body (code 502)',
     '⚠ request failed with status 503: Service Unavailable',
     '⚠ There was a network issue connecting to the server, please try again.',
+    '⚠ File Not Found',
+    '\n⚠ File Not Found\n\nThis is what the server returned.\n',
+    '\n⚠ File Not Found in the repository\n',
     '⚠ NOT_FOUND (code 404): Requested entity was not found.\n\nThis happens when the model handle expires.',
     '\n⚠ NOT_FOUND (code 404): Requested entity was not found.\n\nThis happens when the model handle expires.\n',
     '⚠ agent executor error: timeout\n\nHere is how we handle that error in tests.',

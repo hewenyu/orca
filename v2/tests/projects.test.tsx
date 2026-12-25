@@ -1,5 +1,5 @@
 import { expect, open, test } from 'nsh/test'
-import { requireTestHome } from './isolated'
+import { requireTestHome, verifyTerminalPath } from './isolated'
 
 test('creation, workspace metadata and floating PTYs use the live local owner', async () => {
   requireTestHome()
@@ -53,7 +53,7 @@ test('creation, workspace metadata and floating PTYs use the live local owner', 
   await app.type('id:project-name', 'Foxtrot')
   await submit()
   await loaded('terminal')
-  await app.waitUntil(() => app.texts().some((t) => t.includes('/Foxtrot')), { timeout: 10000 })
+  await verifyTerminalPath(app, 'orca/projects/Foxtrot')
   await shot('added-project')
   await app.keyboard.press('Control+Shift+n')
   await loaded('workspace-name')
