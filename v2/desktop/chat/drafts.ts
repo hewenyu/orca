@@ -1,11 +1,10 @@
 import { tr } from '../i18n/language'
 import type { StructuredAgentSessionCreateParams } from '../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-create'
 import type { AgentJournalSkillRef } from '../../../src/shared/agent-session/journal/agent-session-journal-types'
-import type { Attachment } from './delivery'
+import type { Attachment, Delivery } from './delivery'
 import { signal } from 'nsh'
 import { workerOperations } from './workers/operations'
 import { replyDrafts } from './replies'
-import type { Delivery } from './delivery'
 import { readingPositions } from './reading-position'
 export function draftStore() {
   const read = readingPositions()

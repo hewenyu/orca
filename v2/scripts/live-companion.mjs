@@ -172,13 +172,15 @@ test('scan, open another host by link, suspend, resume and revoke',async()=>{
       stdio: ['ignore', 'pipe', 'pipe']
     })
     let output = ''
-    let revoke
+    const revocations = []
     function handle(bytes) {
       output += bytes.toString()
-      if (output.includes('REVOKE_FIRST') && !revoke) {
-        revoke = one.client
-          .call('pairing.revokeDevice', { deviceId: one.offer.deviceId })
-          .catch(() => null)
+      if (output.includes('REVOKE_FIRST') && revocations.length === 0) {
+        revocations.push(
+          one.client
+            .call('pairing.revokeDevice', { deviceId: one.offer.deviceId })
+            .catch(() => null)
+        )
       }
     }
     child.stdout.on('data', handle)
@@ -188,7 +190,8 @@ test('scan, open another host by link, suspend, resume and revoke',async()=>{
       output.replaceAll(/(orca:\/\/\S+|[a-zA-Z0-9+/_=-]{32,})/g, '[hidden]').slice(0, 750)
     )
     assert.equal(status, 0)
-    assert.equal((await revoke)?.status, 'revoked')
+    const [revoke] = await Promise.all(revocations)
+    assert.equal(revoke?.status, 'revoked')
   } finally {
     await rm(temp, { force: true, recursive: true })
     for (const client of clients) {
