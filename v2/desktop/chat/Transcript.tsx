@@ -12,6 +12,7 @@ import { visit } from './links'
 import { Formatted } from './Formatted'
 import { ChatImage } from './ChatImage'
 import { ToolCard } from './ToolCard'
+import { Mail } from './workers/Mail'
 import { TaskList } from './TaskList'
 import { TurnChanges } from './TurnChanges'
 
@@ -77,8 +78,10 @@ function Message(props: RowProps) {
     info()?.tone === 'warning' ||
     props.row.unsent === true
   const frame = () => info()?.providerFrame
-  const sender = () =>
-    props.row.from?.senders.map((row) => row.name || row.agent || 'Agent').join(', ')
+  const sender = () => props.row.from
+  const card = () => !!sender()
+  const long = () => card() && (text().length > 70 || text().includes('\n'))
+  const summary = () => long() && !expanded()
   const mail = () => props.row.from?.orchestration?.message === 'mail-notice'
   const label = () =>
     user() ? 'chat-user' : notice() ? 'chat-status' : mail() ? 'chat-mail' : 'chat-message'
@@ -99,27 +102,29 @@ function Message(props: RowProps) {
       onMouseEnter={() => hover.set(true)}
       onMouseLeave={() => hover.set(false)}
     >
+      <If when={sender()}>{(source) => <Mail app={app} from={source()} message={props.row} />}</If>
       <View
         style={{
-          paddingHorizontal: user() || warning() || sender() ? 12 : 0,
-          paddingVertical: user() || warning() || sender() ? 9 : 0,
+          paddingHorizontal: card() ? 9 : user() || warning() ? 12 : 0,
+          paddingVertical: user() || warning() || card() ? 8 : 0,
+          marginLeft: card() ? 19 : 0,
           maxWidth: user() ? '88%' : '100%',
-          backgroundColor: user() ? token('muted') : warning() ? tinted() : 'transparent',
-          borderWidth: user() || warning() || sender() ? 1 : 0,
+          backgroundColor: user() || card() ? token('muted') : warning() ? tinted() : 'transparent',
+          borderWidth: user() || warning() ? 1 : 0,
           borderColor: warning() ? '#d9770648' : token('border'),
           borderRadius: user() ? 14 : 10,
           gap: 6
         }}
       >
-        <If when={sender()}>
-          <View class="flex-row items-center" style={{ gap: 7 }}>
-            <Icon name={mail() ? 'MessageSquare' : 'Users'} ink="focus" size={14} />
-            <Label
-              weight={500}
-              size={12}
-              grow
-            >{`${mail() ? 'Message from' : 'Task from'} ${sender()}`}</Label>
-          </View>
+        <If when={card() ? props.row.timestamp : null}>
+          {(stamp) => (
+            <Label size={11} ink="muted-foreground">
+              {new Date(stamp()).toLocaleString()}
+            </Label>
+          )}
+        </If>
+        <If when={summary()}>
+          <Label lines={3}>{text()}</Label>
         </If>
         <If when={thoughts()}>
           <Button
@@ -133,7 +138,7 @@ function Message(props: RowProps) {
             <Icon name={expanded() ? 'ChevronDown' : 'ChevronRight'} size={12} />
           </Button>
         </If>
-        <If when={!thoughts() || expanded()}>
+        <If when={!summary() && (!thoughts() || expanded())}>
           <Each of={lines()}>
             {(line) => (
               <View style={{ minWidth: 0, gap: 4 }}>
@@ -185,6 +190,26 @@ function Message(props: RowProps) {
               </View>
             )}
           </Each>
+        </If>
+        <If when={long()}>
+          <Button
+            testID="mail-more"
+            style={{
+              alignSelf: 'flex-start',
+              paddingVertical: 3,
+              paddingHorizontal: 2,
+              borderRadius: 5
+            }}
+            hoverStyle={{ backgroundColor: token('hover') }}
+            onPress={() => {
+              selected.set('')
+              expanded.set(!expanded())
+            }}
+          >
+            <Label size={12} weight={500}>
+              {expanded() ? 'Show less' : 'Show more'}
+            </Label>
+          </Button>
         </If>
         <If when={frame()}>
           <Button

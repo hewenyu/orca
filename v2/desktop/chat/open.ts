@@ -8,6 +8,7 @@ import {
   type StructuredAgentSessionForkSource,
   type StructuredAgentSessionFirstMessage
 } from '../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-create'
+import { workerOperations } from './workers/operations'
 import { replyDrafts } from './replies'
 import type { Delivery } from './delivery'
 import { createStructuredAgentSessionOperationId } from '../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
@@ -89,6 +90,7 @@ export function draftStore() {
   }
   return {
     forks,
+    workers: workerOperations(),
     replies,
     rewinds,
     dirty,

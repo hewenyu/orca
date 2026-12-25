@@ -1,4 +1,5 @@
 import { trackRewind } from './rewind'
+import { controller } from './workers/controller'
 import { requests } from './requests'
 import { turnDetails } from './turns'
 import { timeline } from './timeline'
@@ -42,6 +43,7 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
   const working = () => state().working ?? state().latestTurn?.turn.state === 'running'
   const props = { app, sessionId, agent, group }
   const rows = timeline(props, stream, menu)
+  const workers = controller(props, ready)
   const prompts = requests({ ...props, workspace, ready, stream, rows })
   const turns = turnDetails(rows, stream, app.catalog.active()?.path)
   const history = historyActions(props, stream, rows, working)
@@ -221,6 +223,7 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
     receipt,
     rows,
     turns,
+    workers,
     prompts,
     history,
     setup,

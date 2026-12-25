@@ -39,6 +39,7 @@ test('quote a recorded message and rewind it through the host checkpoint', async
   await input('/side')
   await press('chat-suggestion-0')
   await input('Where is this?')
+  expect(draft()).toBe('/side Where is this?')
   await press('chat-send')
   await app.waitUntil(() => app.texts().some((t) => t.includes('first completed reply')))
   await app.keyboard.press('Control+a')

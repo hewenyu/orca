@@ -1,3 +1,5 @@
+import { currentWindow } from 'nsh/desktop'
+import { createCommandDetailAuthority } from '../../../src/shared/agent-session/view/live-read/command-detail-authority'
 import { cleanup, signal } from 'nsh'
 import { isEvent, isHistory, isPiece } from './wire'
 import { startStructuredAgentSessionLiveRead } from '../../../src/shared/agent-session/view/live-read/structured-agent-session-live-read'
@@ -17,15 +19,42 @@ export function journal(client: RuntimeRpcClient, sessionId: string) {
   function dispatch(action: StructuredAgentSessionAction) {
     state.update((previous) => reduceStructuredAgentSession(previous, action))
   }
+  const window = currentWindow()
+  const commands = createCommandDetailAuthority()
+  const scope = (generation: number) => ({ transport: commands, generation })
   const live = startStructuredAgentSessionLiveRead({
     sessionId,
     textAppend: { textAppend: 1, toolOutputAppend: 1 },
     promptSuggestions: true,
+    liveTextViewer: {
+      supported: true,
+      shown: () => {
+        const state = window.state()
+        return state ? state.visible && !state.minimized : true
+      },
+      subscribeShown: (listener) => window.on('modeChange', listener),
+      subscribeRefresh: (refresh) =>
+        window.on('focusChange', ({ focused }) => {
+          if (focused) {
+            refresh()
+          }
+        }),
+      setShown: (viewerId, shown, seq) =>
+        client.call('agentSession.liveTextShown', { sessionId, viewerId, shown, seq })
+    },
+    credit: {
+      openGenerationAdvanced: (generation) => commands.invalidate(scope(generation)),
+      subscribeCursor: (generation, cursor) => commands.seed(scope(generation), cursor),
+      observeFrame: (event, generation) => commands.observe(scope(generation), event)
+    },
     getCursor: () => state().cursor,
     applyRequests: dispatch,
     applyEvent: (event, options) => dispatch({ type: 'event', event, ...options }),
     applyError: (message, refusal) => dispatch({ type: 'error', message, refusal }),
-    onContactLost: () => dispatch({ type: 'loading' }),
+    onContactLost: () => {
+      commands.invalidate(null)
+      dispatch({ type: 'loading' })
+    },
     onHistoryReadInvalidated: () => loading.set(false),
     subscribeRetryNow: () => () => {},
     readCurrentRequests: async (request) => {
@@ -53,6 +82,7 @@ export function journal(client: RuntimeRpcClient, sessionId: string) {
   let active = true
   cleanup(() => {
     active = false
+    commands.invalidate(null)
     live.dispose()
   })
   async function older() {
@@ -130,5 +160,5 @@ export function journal(client: RuntimeRpcClient, sessionId: string) {
       stopping.set(false)
     }
   }
-  return { state, loading, older, request, write, fence, stop, stopping }
+  return { state, commands, loading, older, request, write, fence, stop, stopping }
 }

@@ -111,21 +111,18 @@ export function completion(chat: Chat, field: () => InputRef | undefined) {
     const text = chat.text()
     const suffix = text.slice(match.end)
     const insert = row.value + (/^\s/u.test(suffix) ? '' : ' ')
-    const next = text.slice(0, match.start) + insert + suffix
-    dismissed.set(true)
-    chat.update(next)
-    const end = match.start + insert.length
-    caret.set(end)
+    const input = field()
+    if (!input) {
+      return
+    }
     const command = row.command
     if (command?.kind === 'skill' && command.path) {
       chat.pickSkill({ name: command.name, path: command.path })
     }
-    setTimeout(() => {
-      if (chat.text() === next) {
-        field()?.focus()
-        field()?.setSelection(end)
-      }
-    }, 0)
+    input.focus()
+    input.setSelection(match.start, match.end)
+    input.insertText(insert)
+    dismissed.set(true)
   }
   function accept() {
     const row = entries()[index()]

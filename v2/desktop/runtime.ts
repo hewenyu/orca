@@ -1,3 +1,6 @@
+import { isOrchestrationMutation } from '../../src/shared/orchestration/orchestration-rpc-contract'
+import { ORCHESTRATION_CONTRACT_VERSION } from '../../src/shared/orchestration/orchestration-runtime-capabilities'
+
 export type RuntimeSocket = {
   write(data: string | Uint8Array): Promise<void>
   read(): Promise<string | Uint8Array | null>
@@ -19,6 +22,27 @@ function notify(pending: Pending, error: Error) {
     pending.fail(error)
   } catch {
     console.error('Runtime error handler failed')
+  }
+}
+
+export class RuntimeRefusal extends Error {
+  constructor(
+    message: string,
+    readonly code?: string
+  ) {
+    super(message)
+  }
+}
+
+function orchestration(method: string, params: unknown, requestId?: string) {
+  if (!method.startsWith('orchestration.')) {
+    return
+  }
+  return {
+    orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION,
+    ...(isOrchestrationMutation(method, params)
+      ? { orchestrationRequestId: requestId ?? crypto.randomUUID() }
+      : {})
   }
 }
 
@@ -63,7 +87,10 @@ export class RuntimeRpcClient {
           this.pending.delete(response.id)
         }
         if (!response.ok) {
-          notify(pending, new Error(response.error?.message ?? 'RPC failed'))
+          notify(
+            pending,
+            new RuntimeRefusal(response.error?.message ?? 'RPC failed', response.error?.code)
+          )
           continue
         }
         try {
@@ -114,12 +141,12 @@ export class RuntimeRpcClient {
     return job
   }
 
-  private send(method: string, params: unknown, pending: Pending) {
+  private send(method: string, params: unknown, pending: Pending, requestId?: string) {
     if (this.stopped) {
       throw new Error('Connection closed')
     }
     const id = String(++this.sequence)
-    const data = JSON.stringify({ id, method, params })
+    const data = JSON.stringify({ id, method, params, ...orchestration(method, params, requestId) })
     void this.write(data, id)
     this.pending.set(id, pending)
     return id
@@ -137,7 +164,8 @@ export class RuntimeRpcClient {
     method: string,
     params: unknown = {},
     timeout = 30000,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    orchestrationRequestId?: string
   ): Promise<unknown> {
     return new Promise((resolve, reject) => {
       signal?.throwIfAborted()
@@ -155,17 +183,22 @@ export class RuntimeRpcClient {
           void this.cancel(id)
         }
       }
-      const id = this.send(method, params, {
-        stream: false,
-        accept: (value) => {
-          finish()
-          resolve(value)
+      const id = this.send(
+        method,
+        params,
+        {
+          stream: false,
+          accept: (value) => {
+            finish()
+            resolve(value)
+          },
+          fail: (error) => {
+            finish()
+            reject(error)
+          }
         },
-        fail: (error) => {
-          finish()
-          reject(error)
-        }
-      })
+        orchestrationRequestId
+      )
       const timer = setTimeout(abort, timeout)
       signal?.addEventListener('abort', abort, { once: true })
     })

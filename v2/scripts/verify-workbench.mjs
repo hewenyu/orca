@@ -7,7 +7,7 @@ import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { temporaryRuntime } from './live-daemon.mjs'
 import { serveWorkspacePage } from './live-ports.mjs'
-import { chatEnvironment, chatFixture } from './live-chat.mjs'
+import { chatEnvironment, chatFixture, mailFixture } from './live-chat.mjs'
 import { vaultFixture } from './live-vault.mjs'
 import { folderFixture } from './live-folders.mjs'
 import { sourceFixture } from './live-source.mjs'
@@ -50,6 +50,9 @@ async function fixture(home, client, file) {
   }
   if (file.endsWith('/folders.test.tsx')) {
     return folderFixture(home, client, git)
+  }
+  if (file.endsWith('/chat-mail.test.tsx')) {
+    return mailFixture(home, client)
   }
   if (file.endsWith('/chat.test.tsx')) {
     return chatFixture(home, client, 'claude')
@@ -153,6 +156,7 @@ if (process.argv.includes('--chat')) {
   await verify('v2/tests/chat.test.tsx', true)
   await verify('v2/tests/chat-stop.test.tsx', true)
   await verify('v2/tests/chat-history.test.tsx', true)
+  await verify('v2/tests/chat-mail.test.tsx', true)
 } else if (process.argv.includes('--vault')) {
   await verify('v2/tests/vault.test.tsx', true)
 } else {

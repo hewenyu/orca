@@ -1,4 +1,7 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
+import { WorkerDock } from './workers/WorkerDock'
+import { WorkerBanner } from '../console/WorkerBanner'
+import { WorkerApprovals } from './workers/WorkerApprovals'
 import { Prompts } from './Prompts'
 import { Transcript } from './Transcript'
 import { AgentsDrawer } from './AgentsDrawer'
@@ -76,6 +79,7 @@ export function NativeChat(props: SessionProps) {
   const tree = app.catalog.active()
   return (
     <View testID={`chat-${chat.agent}`} class="flex-1 min-h-0 bg-background">
+      <WorkerBanner app={app} subject={{ sessionId: chat.sessionId }} />
       <View
         class="flex-row items-center justify-end"
         style={{ height: 26, paddingHorizontal: 5, gap: 2 }}
@@ -178,6 +182,8 @@ export function NativeChat(props: SessionProps) {
             <Action label="Discard copy" onPress={chat.receipt.discard} />
           </View>
         </If>
+        <WorkerDock chat={chat} />
+        <WorkerApprovals chat={chat} />
         <Prompts chat={chat} />
         <If when={!chat.prompts.blocksSend()}>
           <Queue chat={chat} />
