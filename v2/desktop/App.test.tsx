@@ -8,5 +8,5 @@ test('starts the desktop, receiving layout, catalog, settings and terminal frame
   expect(app.shows('id:status-bar')).toBe(true)
   await app.waitFor('id:terminal', { timeout: 15000 })
   expect(app.texts()).toContain('My Workspace')
-  await verifyTerminalPath(app, 'orca/projects/Home')
+  await verifyTerminalPath(app, 'sunshine/projects/Home')
 })

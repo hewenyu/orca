@@ -54,7 +54,7 @@ test('creation, workspace metadata and floating PTYs use the live local owner', 
   await app.type('id:project-name', 'Foxtrot')
   await submit()
   await loaded('terminal')
-  await verifyTerminalPath(app, 'orca/projects/Foxtrot')
+  await verifyTerminalPath(app, 'sunshine/projects/Foxtrot')
   await shot('added-project')
   await app.keyboard.press('Control+Shift+n')
   await loaded('workspace-name')

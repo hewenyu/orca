@@ -22,6 +22,11 @@ async function exercise(client, home, until) {
   const terminals = async () =>
     (await client.call('terminal.list', { includePreview: false })).terminals
   await until(async () => (await terminals()).length > 0, 'workbench auto-opened a PTY')
+  const projects = join(home, 'sunshine', 'projects')
+  assert.equal((await client.call('repo.defaultCreateParent')).parentPath, projects)
+  const initial = await client.call('worktree.list')
+  assert.ok(initial.worktrees.some((tree) => tree.path === join(projects, 'Home')))
+  console.log('PASS packaged Home and project creation share the Sunshine projects directory')
   const project = join(home, 'Sunshine package')
   await mkdir(project)
   const git = (...args) => execFileSync('git', args, { cwd: project, env: testEnvironment(home) })

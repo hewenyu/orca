@@ -12,7 +12,7 @@ test('GTK restores the same workspace and its PTY through a daemon restart', asy
       .find((t) => t.startsWith('PID '))
       ?.split(' ')[1]
     await app.press('id:close-surface')
-    await verifyTerminalPath(app, 'orca/projects/Home', terminalCount > 1)
+    await verifyTerminalPath(app, 'sunshine/projects/Home', terminalCount > 1)
     expect(app.shows('id:workspace-My Workspace')).toBe(true)
     expect(app.count('id:terminal')).toBe(terminalCount)
     expect(app.shows(`id:runtime-${pid}`)).toBe(true)
