@@ -12,7 +12,7 @@ import { tr } from '../i18n/language'
 import type { ShellProps } from '../shell/desktop'
 import { agentNames } from '../workspaces/agents'
 import { Title, Line, Group, Pick, LinkRow, HostToggle, LocalToggle } from './controls'
-import { LaunchMode } from './Agents'
+import { LaunchMode } from './AgentsPage'
 import { chatMode, chooseChatPermission, localAgents, permissions } from './agents'
 
 export function Chat(props: ShellProps) {

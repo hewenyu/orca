@@ -1,4 +1,4 @@
-# v* tag 触发 macOS Apple Silicon (arm64) 正式签名、公证、验签并发布到 hewenyu/orca GitHub Release。
+# v* tag 触发 Sunshine NSH 原生版 macOS Apple Silicon (arm64) 正式签名、公证、封装 DMG 并发布到 hewenyu/orca GitHub Release。
 name: release
 on:
   push:
@@ -17,7 +17,7 @@ jobs:
     network: true
     cache: false
     resources: { cpu: 6, memory: 10Gi }
-    timeout-minutes: 180
+    timeout-minutes: 120
     env:
       ORCA_MAC_RELEASE: '1'
       ORCA_MAC_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
@@ -26,9 +26,6 @@ jobs:
       NODE_OPTIONS: '--max-old-space-size=6144'
       RELEASE_TAG: ${{ github.ref_name }}
       ORCA_BUILD_COMMIT: ${{ github.sha }}
-      ELECTRON_MIRROR: 'https://npmmirror.com/mirrors/electron/'
-      ELECTRON_CUSTOM_DIR: '{{ version }}'
-      ELECTRON_BUILDER_BINARIES_MIRROR: 'https://npmmirror.com/mirrors/electron-builder-binaries/'
       npm_config_manage_package_manager_versions: 'false'
     signing:
       certificates:
@@ -43,32 +40,37 @@ jobs:
       - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
       - { name: cargo-home, env: ORCA_KILN_CARGO_HOME }
       - { name: rustup-home, env: ORCA_KILN_RUSTUP_HOME }
-      - { name: electron-cache, env: ELECTRON_CACHE }
-      - { name: electron-builder-cache, env: ELECTRON_BUILDER_CACHE }
+      - { name: sunshine-nsh, env: SUNSHINE_NSH_CACHE }
       - { name: node-runtime-cache, env: ORCA_NODE_RUNTIME_CACHE_DIR }
       - { name: node-gyp-cache, env: npm_config_devdir }
     steps:
-      - name: 校验发布标签与版本号一致
+      - name: 校验发布标签与三端版本号一致
         run: |
           pkg_version="$(node -p "require('./package.json').version")"
-          if [ "$RELEASE_TAG" != "v$pkg_version" ]; then
-            echo "Release tag $RELEASE_TAG does not match package.json version $pkg_version (expected v$pkg_version)" >&2
+          desktop_version="$(node -p "require('./v2/desktop/nsh.json').version")"
+          mobile_version="$(node -p "require('./v2/mobile/nsh.json').version")"
+          if [ "$pkg_version" != "$desktop_version" ] || [ "$desktop_version" != "$mobile_version" ]; then
+            echo "Version mismatch: package.json=$pkg_version desktop=$desktop_version mobile=$mobile_version" >&2
+            exit 1
+          fi
+          if [ "$RELEASE_TAG" != "v$desktop_version" ]; then
+            echo "Release tag $RELEASE_TAG does not match version $desktop_version (expected v$desktop_version)" >&2
             exit 1
           fi
       - name: 准备并校验 Rust / Cargo 工具链
         run: |
-          if ! cargo --version >/dev/null 2>&1; then
+          export PATH="/opt/homebrew/opt/rustup/bin:$ORCA_KILN_CARGO_HOME/bin:$PATH"
+          if ! command -v cargo >/dev/null 2>&1 || [ "$(command -v cargo)" = "$ORCA_KILN_CARGO_HOME/bin/cargo" ]; then
             export CARGO_HOME="$ORCA_KILN_CARGO_HOME"
             export RUSTUP_HOME="$ORCA_KILN_RUSTUP_HOME"
-            export PATH="$CARGO_HOME/bin:$PATH"
-            if ! cargo --version >/dev/null 2>&1; then
-              mkdir -p "$CARGO_HOME" "$RUSTUP_HOME"
-              curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path --default-toolchain stable
-            fi
+          fi
+          if ! cargo --version >/dev/null 2>&1; then
+            mkdir -p "$CARGO_HOME" "$RUSTUP_HOME"
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path --default-toolchain stable
           fi
           cargo --version
           rustc --version
-      - name: 安装桌面端依赖
+      - name: 安装依赖
         run: |
           if [ -d /Applications/Xcode.app/Contents/Developer ]; then
             export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
@@ -80,59 +82,37 @@ jobs:
           export CSC_KEYCHAIN="$KILN_KEYCHAIN"
           export APPLE_KEYCHAIN="$KILN_KEYCHAIN"
           export APPLE_KEYCHAIN_PROFILE=sunshine-notary
+          unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD
           pnpm run check:governance
           node config/scripts/desktop-distribution/macos/verify-macos-release-env.mjs
           pnpm run verify:macos-entitlements
-      - name: 构建原生助手、桌面端与运行时资源
+      - name: 构建无头运行时与 NSH 原生应用包
         run: |
           if [ -d /Applications/Xcode.app/Contents/Developer ]; then
             export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
           fi
-          if ! cargo --version >/dev/null 2>&1; then
+          export PATH="/opt/homebrew/opt/rustup/bin:$ORCA_KILN_CARGO_HOME/bin:$PATH"
+          if ! command -v cargo >/dev/null 2>&1 || [ "$(command -v cargo)" = "$ORCA_KILN_CARGO_HOME/bin/cargo" ]; then
             export CARGO_HOME="$ORCA_KILN_CARGO_HOME"
             export RUSTUP_HOME="$ORCA_KILN_RUSTUP_HOME"
-            export PATH="$CARGO_HOME/bin:$PATH"
           fi
           cargo --version
-          export CSC_KEYCHAIN="$KILN_KEYCHAIN"
-          export APPLE_KEYCHAIN="$KILN_KEYCHAIN"
-          export APPLE_KEYCHAIN_PROFILE=sunshine-notary
-          for helper in orca-terminal-host orca-sidecar; do
-            script="config/scripts/native-build/build-$helper.mjs"
-            if [ -f "$script" ]; then
-              node "$script"
-            fi
-          done
-          pnpm run build:release
-          if ! node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron; then
-            echo "[release] Mirror Electron runtime setup failed; retrying with upstream GitHub..." >&2
-            env -u ELECTRON_MIRROR -u ELECTRON_CUSTOM_DIR \
-              node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
-          fi
-      - name: 打包、正式签名、公证与完整性校验
+          pnpm run build:mobile-web
+          pnpm run build:orcad
+          node v2/scripts/ci.mjs macos
+      - name: 正式签名、Apple 公证、封装 DMG 与 Gatekeeper 校验
         run: |
           if [ -d /Applications/Xcode.app/Contents/Developer ]; then
             export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
           fi
-          if ! cargo --version >/dev/null 2>&1; then
-            export CARGO_HOME="$ORCA_KILN_CARGO_HOME"
-            export RUSTUP_HOME="$ORCA_KILN_RUSTUP_HOME"
-            export PATH="$CARGO_HOME/bin:$PATH"
-          fi
-          cargo --version
-          export ORCA_REUSE_PREPARED_NATIVE_RUNTIME=1
           export CSC_KEYCHAIN="$KILN_KEYCHAIN"
           export APPLE_KEYCHAIN="$KILN_KEYCHAIN"
           export APPLE_KEYCHAIN_PROFILE=sunshine-notary
           unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD
-          pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dmg zip --arm64 --publish never
-          node config/scripts/desktop-distribution/macos/finalize-mac-release-artifacts.mjs dist arm64
+          node --import tsx v2/scripts/release-macos.mjs
     outputs:
-      dmg: dist/sunshine-macos-arm64.dmg
-      dmg_blockmap: dist/sunshine-macos-arm64.dmg.blockmap
-      zip: dist/sunshine-macos-arm64-mac.zip
-      zip_blockmap: dist/sunshine-macos-arm64-mac.zip.blockmap
-      latest_mac: dist/latest-mac.yml
+      dmg: out/nsh-dist/sunshine-macos-arm64.dmg
+      zip: out/nsh-dist/sunshine-macos-arm64-mac.zip
 
   publish:
     needs: [package-mac-arm64]
@@ -142,16 +122,7 @@ jobs:
         - from: package-mac-arm64.dmg
           name: sunshine-macos-arm64
           archive: none
-        - from: package-mac-arm64.dmg_blockmap
-          name: sunshine-macos-arm64.dmg
-          archive: none
         - from: package-mac-arm64.zip
           name: sunshine-macos-arm64-mac
-          archive: none
-        - from: package-mac-arm64.zip_blockmap
-          name: sunshine-macos-arm64-mac.zip
-          archive: none
-        - from: package-mac-arm64.latest_mac
-          name: latest-mac
           archive: none
       github: {}

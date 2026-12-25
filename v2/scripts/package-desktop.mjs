@@ -1,9 +1,12 @@
 import { execFileSync } from 'node:child_process'
 import { digest } from './artifact.mjs'
 import { chmod, copyFile, cp, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
-import { join, dirname } from 'node:path'
+import { join, dirname, basename } from 'node:path'
 import { currentTarget } from '../../config/scripts/orcad-distribution/prebuilds/server-build-target.mjs'
+import { computeOrcadFullVersion } from '../../config/scripts/orcad-distribution/server-bundle/orcad-artifact-version.mjs'
 import { NODE_RUNTIME_ASSETS } from '../../src/shared/node-runtime/node-runtime-pin.ts'
+import { orcadAgentBrowserNativeName } from '../../src/shared/remote-runtime/orcad-distribution/orcad-agent-browser-name.ts'
+import { ORCAD_VERSION_FILENAME } from '../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 
 const root = join(import.meta.dirname, '../..')
 const windows = process.platform === 'win32'
@@ -27,7 +30,22 @@ async function copyRuntime(dir) {
   if ((await digest(installed)) !== marker) {
     throw new Error('Packaged Node failed integrity verification')
   }
-  await cp(host, join(dir, 'out/orcad'), { recursive: true, verbatimSymlinks: true })
+  const orcadDir = join(dir, 'out/orcad')
+  await cp(host, orcadDir, {
+    recursive: true,
+    verbatimSymlinks: true,
+    filter: (source) => !basename(source).startsWith('agent-browser-')
+  })
+  const [platform, arch] = target.split('-')
+  const agentBrowserFilename = orcadAgentBrowserNativeName(
+    platform,
+    arch,
+    target.endsWith('-musl') ? 'musl' : 'glibc'
+  )
+  await writeFile(
+    join(orcadDir, ORCAD_VERSION_FILENAME),
+    computeOrcadFullVersion(orcadDir, { target, agentBrowserFilename })
+  )
   for (const path of [
     'v2/scripts/sunshine-headless-daemon.mjs',
     'v2/desktop/nsh.json',
@@ -74,17 +92,22 @@ export async function packageDesktop({ work, output, app, brand, target, nsh }) 
   const bundle = target === 'macos' ? `${app.name}.app` : app.name
   const dir = join(output, bundle)
   const runner = target === 'macos' ? join(dir, 'Contents/MacOS') : dir
+  const assets = target === 'macos' ? join(dir, 'Contents/Resources') : runner
   const executable = join(runner, `${app.name}${suffix}`)
   const native = launcher(work, brand)
   await rename(executable, join(runner, `sunshine-ui${suffix}`))
   await copy(native, executable)
-  await copy(native, join(runner, `v2/bin/sunshine-headless-daemon${suffix}`))
-  await copy(
-    windows ? native : join(root, 'v2/bin/sunshine-keep-awake'),
-    join(runner, `v2/bin/sunshine-keep-awake${suffix}`)
-  )
-  await copyRuntime(runner)
-  await copy(join(nsh, 'LICENSE-APACHE'), join(runner, 'LICENSE-NSH'))
+  const daemonBin = join(assets, `v2/bin/sunshine-headless-daemon${suffix}`)
+  const keepAwakeBin = join(assets, `v2/bin/sunshine-keep-awake${suffix}`)
+  await copy(native, daemonBin)
+  await copy(windows ? native : join(root, 'v2/bin/sunshine-keep-awake'), keepAwakeBin)
+  if (!windows) {
+    await chmod(executable, 0o755)
+    await chmod(daemonBin, 0o755)
+    await chmod(keepAwakeBin, 0o755)
+  }
+  await copyRuntime(assets)
+  await copy(join(nsh, 'LICENSE-APACHE'), join(assets, 'LICENSE-NSH'))
   if (target === 'linux') {
     await linuxEntry(dir, app, brand)
   }

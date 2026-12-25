@@ -18,8 +18,18 @@ fn require_file(path: PathBuf) -> Result<PathBuf> {
     Ok(path)
 }
 
+fn helper_bin(dir: &Path) -> PathBuf {
+    let direct = dir.join("v2/bin");
+    if direct.is_dir() {
+        return direct;
+    }
+    dir.parent()
+        .map(|parent| parent.join("Resources/v2/bin"))
+        .unwrap_or(direct)
+}
+
 fn desktop(dir: &Path) -> Result<Command> {
-    let bin = dir.join("v2/bin");
+    let bin = helper_bin(dir);
     let mut paths = vec![bin];
     if let Some(path) = env::var_os("PATH") {
         paths.extend(env::split_paths(&path).filter(|dir| dir.is_absolute()));
@@ -112,5 +122,14 @@ mod tests {
     fn rejects_paths_instead_of_runtime_hashes() {
         let path = format!("../{}", "a".repeat(61));
         assert!(node_path(Path::new("root"), &path).is_err());
+    }
+
+    #[test]
+    fn resolves_macos_resources_helper_bin_without_dotdot() {
+        let macos = Path::new("/Applications/Sunshine.app/Contents/MacOS");
+        assert_eq!(
+            helper_bin(macos),
+            PathBuf::from("/Applications/Sunshine.app/Contents/Resources/v2/bin")
+        );
     }
 }

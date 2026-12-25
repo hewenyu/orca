@@ -14,7 +14,7 @@ import { View, List, token, computed } from 'nsh'
 import { AgentMark } from '../ui/AgentMark'
 import { LabelMetrics, Label, Icon, Action, Tool } from '../ui/controls'
 import { createChat, type SessionProps, type ChatProps } from './session'
-import { Queue } from './Queue'
+import { Queue } from './QueueSection'
 import { Composer } from './Composer'
 
 function Welcome(props: ChatProps) {

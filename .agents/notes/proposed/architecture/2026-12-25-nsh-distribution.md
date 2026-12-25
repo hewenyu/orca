@@ -10,7 +10,7 @@ An NSH desktop package contains a view runner and assets. Opening that directory
 
 Ship a small native launcher next to the NSH runner. Resolve the bundled pinned Node executable and host relative to the installation. Keep its data and the PTY server outside the installation. Test an extracted release with an empty profile and without the developer tools on PATH. Build the updater manifest over the finished archives, including the host. Only wire in update trust when the release builder supplies the public key.
 
-Use a single Solar Aperture drawing to generate the platform containers and the desktop mark. A fresh drawing replaces the unavailable local master. Keep distribution separate from the legacy Electron release job.
+Use a single Solar Aperture drawing to generate the platform containers and the desktop mark. A fresh drawing replaces the unavailable local master. Switch `v*` tag macOS DMG/ZIP releases on Kiln to the native NSH package ([note](../../implemented/process/2026-12-25-nsh-macos-dmg-release-on-kiln.md)).
 
 Use a separate mobile TSX entry with the shared pairing contract and encrypted session implementation. Require explicit confirmation of the destination before dialing any link. Reuse the RPC client above the encrypted transport, keeping desktop launch and owner credentials out of the phone bundle. Desktop GTK can exercise this entry at phone sizes and test the production wire on Linux. Native mobile builds still require device verification.
 

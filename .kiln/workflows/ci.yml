@@ -1,4 +1,4 @@
-# personal 分支推送与同仓库 PR 的日常 CI（不使用开发者证书）。
+# personal 分支推送与同仓库 PR 的日常 CI（验证 NSH 原生桌面端 + 无头 orcad + DMG 打包，不使用开发者证书）。
 name: ci
 on:
   push:
@@ -15,28 +15,40 @@ jobs:
   verify:
     runs-on: darwin/arm64
     runtimes: [node, pnpm]
-    inputs: ["**"]
+    inputs: ['**']
     network: true
     resources: { cpu: 6, memory: 10Gi }
     timeout-minutes: 90
     env:
-      ORCA_BACKGROUND_LAUNCH: "1"
+      ORCA_BACKGROUND_LAUNCH: '1'
       ORCA_BUILD_COMMIT: ${{ github.sha }}
-      NODE_OPTIONS: "--max-old-space-size=6144"
-      ELECTRON_MIRROR: "https://npmmirror.com/mirrors/electron/"
-      ELECTRON_CUSTOM_DIR: "{{ version }}"
-      npm_config_manage_package_manager_versions: "false"
+      NODE_OPTIONS: '--max-old-space-size=6144'
+      npm_config_manage_package_manager_versions: 'false'
     toolcache:
       - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
-      - { name: electron-cache, env: ELECTRON_CACHE }
+      - { name: cargo-home, env: ORCA_KILN_CARGO_HOME }
+      - { name: rustup-home, env: ORCA_KILN_RUSTUP_HOME }
+      - { name: sunshine-nsh, env: SUNSHINE_NSH_CACHE }
+      - { name: node-runtime-cache, env: ORCA_NODE_RUNTIME_CACHE_DIR }
       - { name: node-gyp-cache, env: npm_config_devdir }
     steps:
-      - name: 安装桌面端依赖与受管工具
+      - name: 准备 Rust 工具链与项目依赖
         run: |
           if [ -d /Applications/Xcode.app/Contents/Developer ]; then
             export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
           fi
+          export PATH="/opt/homebrew/opt/rustup/bin:$ORCA_KILN_CARGO_HOME/bin:$PATH"
+          if ! command -v cargo >/dev/null 2>&1 || [ "$(command -v cargo)" = "$ORCA_KILN_CARGO_HOME/bin/cargo" ]; then
+            export CARGO_HOME="$ORCA_KILN_CARGO_HOME"
+            export RUSTUP_HOME="$ORCA_KILN_RUSTUP_HOME"
+          fi
+          if ! cargo --version >/dev/null 2>&1; then
+            mkdir -p "$CARGO_HOME" "$RUSTUP_HOME"
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path --default-toolchain stable
+          fi
+          cargo --version
           bash .github/scripts/install-desktop-dependencies.sh
+          pnpm -C mobile install --frozen-lockfile
       - name: 仓库治理、规范与资源校验
         run: |
           pnpm run check:governance
@@ -55,11 +67,19 @@ jobs:
             src/main/personal/ \
             src/main/runtime/rpc/methods/orchestration/messaging/two-layer-mail-guard.test.ts \
             src/main/runtime/rpc/methods/orchestration/messaging/two-layer-bypass-surfaces.test.ts \
-            src/renderer/src/store/slices/orca-profiles/orca-profile-auth-status-reads.performance.test.ts \
             config/scripts/desktop-distribution/macos/macos-release-signing.test.mjs
-      - name: CLI 与桌面端构建验证
+      - name: NSH 原生端、无头运行时与 DMG 打包验证
         run: |
-          pnpm run build:cli
-          pnpm run build:electron-vite
-          pnpm run verify:built-skills-cli
-          pnpm run build:web-from-renderer:manifest
+          if [ -d /Applications/Xcode.app/Contents/Developer ]; then
+            export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+          fi
+          export PATH="/opt/homebrew/opt/rustup/bin:$ORCA_KILN_CARGO_HOME/bin:$PATH"
+          if ! command -v cargo >/dev/null 2>&1 || [ "$(command -v cargo)" = "$ORCA_KILN_CARGO_HOME/bin/cargo" ]; then
+            export CARGO_HOME="$ORCA_KILN_CARGO_HOME"
+            export RUSTUP_HOME="$ORCA_KILN_RUSTUP_HOME"
+          fi
+          cargo --version
+          pnpm run build:mobile-web
+          pnpm run build:orcad
+          node v2/scripts/ci.mjs macos
+          node --import tsx v2/scripts/release-macos.mjs --adhoc

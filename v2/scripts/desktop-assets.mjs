@@ -33,7 +33,7 @@ const names =
  Quote Undo2 Redo2 ListTree Image Heading1 Heading2 Heading3 Pilcrow ListTodo ArrowDownToLine
  TriangleAlert User Users Wifi Workflow X Zap Bot Palette Keyboard FlaskConical
  CodeXml FolderCog ExternalLink Key
- QrCode
+ Clipboard KeyRound Laptop LockOpen QrCode ScanLine
  GitBranchPlus`
     .trim()
     .split(/\s+/)
