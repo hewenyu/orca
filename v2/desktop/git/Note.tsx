@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
+import { tr } from '../i18n/language'
 import { View, token, signal, computed } from 'nsh'
 import { Input } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
@@ -36,8 +37,8 @@ export function Note(props: ShellProps & { tab: string; id: string }) {
           ink="muted-foreground"
           grow
         >{`${note()?.path} · ${(note()?.line ?? 0) + 1}`}</Label>
-        <Tool name="Pencil" size={12} side={20} label="Edit comment" onPress={edit} />
-        <Tool name="Trash2" size={12} side={20} label="Remove comment" onPress={remove} />
+        <Tool name="Pencil" size={12} side={20} label={tr('Edit comment')} onPress={edit} />
+        <Tool name="Trash2" size={12} side={20} label={tr('Remove comment')} onPress={remove} />
       </View>
       <If
         when={editing()}
@@ -52,7 +53,7 @@ export function Note(props: ShellProps & { tab: string; id: string }) {
           autoFocus
           testID="comment"
           value={note()?.text ?? ''}
-          placeholder="Add a comment…"
+          placeholder={tr('Add a comment…')}
           style={{
             fontFamily: Geist,
             fontSize: 13,
@@ -70,14 +71,14 @@ export function Note(props: ShellProps & { tab: string; id: string }) {
       <View class="flex-row items-center justify-end gap-2">
         <If when={editing()}>
           <Action
-            label="Done"
+            label={tr('Done')}
             testID="done-comment"
             disabled={!note()?.text.trim()}
             onPress={() => editing.set(false)}
           />
         </If>
         <Action
-          label="Send to Agent"
+          label={tr('Send to Agent')}
           testID="send-comment"
           disabled={!note()?.text.trim()}
           onPress={send}

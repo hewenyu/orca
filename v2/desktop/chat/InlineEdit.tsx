@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { Clipboard, View, Scroll, Text, List, token, signal, colorScheme } from 'nsh'
 import { Button } from 'nsh/base'
 import type {
@@ -90,7 +91,7 @@ export function InlineEdit(props: EditActions & { file: NativeChatEditFile; coll
           name="Copy"
           size={12}
           side={21}
-          label="Copy diff"
+          label={tr('Copy diff')}
           testID="copy-edit"
           onPress={() =>
             props.run(Clipboard.writeText(nativeChatEditFilePatchText(props.file.lines)))
@@ -101,7 +102,7 @@ export function InlineEdit(props: EditActions & { file: NativeChatEditFile; coll
             name="ArrowUpRight"
             size={13}
             side={21}
-            label="Open file"
+            label={tr('Open file')}
             testID="open-edit"
             onPress={() => props.open(props.file.path)}
           />
@@ -121,7 +122,7 @@ export function InlineEdit(props: EditActions & { file: NativeChatEditFile; coll
         </Scroll>
         <If when={props.file.truncated}>
           <Label ink="muted-foreground" size={12}>
-            Partial patch
+            {tr('Partial patch')}
           </Label>
         </If>
       </If>

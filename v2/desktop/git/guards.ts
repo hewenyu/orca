@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import type { Desktop } from '../shell/desktop'
 import { record } from '../shell/catalog'
 import type { Change } from './service'
@@ -17,7 +18,7 @@ export function compareIndex(before: Status, after: Status, include: boolean) {
         .map((e) => [e.path, e.oldPath, e.area, e.indexOid, e.status, e.conflictStatus])
     ])
   if (snapshot(before) !== snapshot(after)) {
-    throw new Error('The index changed. Review the files and try again.')
+    throw new Error(tr('The index changed. Review the files and try again.'))
   }
 }
 
@@ -25,7 +26,7 @@ async function capture(app: Desktop, id: string, items: Change[]) {
   const revisions = new Map<string, string>()
   for (const { path, status } of items) {
     if (app.source.current() !== id) {
-      throw new Error('The active workspace changed.')
+      throw new Error(tr('The active workspace changed.'))
     }
     if (status === 'deleted') {
       continue
@@ -37,7 +38,7 @@ async function capture(app: Desktop, id: string, items: Change[]) {
       action: { kind: 'inspect' }
     })
     if (!record(result) || typeof result.revision !== 'string') {
-      throw new Error(`Could not verify ${path}.`)
+      throw new Error(tr('Could not verify {{path}}.', { path: path }))
     }
     revisions.set(path, result.revision)
   }
@@ -47,7 +48,7 @@ async function capture(app: Desktop, id: string, items: Change[]) {
 export async function reviewFiles(app: Desktop, id: string, items: Change[]) {
   const revisions = await capture(app, id, items)
   if (app.source.current() !== id) {
-    throw new Error('The active workspace changed.')
+    throw new Error(tr('The active workspace changed.'))
   }
   return {
     revisions,
@@ -55,7 +56,9 @@ export async function reviewFiles(app: Desktop, id: string, items: Change[]) {
       const latest = await capture(app, id, items)
       for (const [path, revision] of revisions) {
         if (latest.get(path) !== revision) {
-          throw new Error(`${path} changed. Review the latest version and try again.`)
+          throw new Error(
+            tr('{{path}} changed. Review the latest version and try again.', { path: path })
+          )
         }
       }
     }
@@ -72,8 +75,8 @@ export async function reviewDiscard(app: Desktop, items: Change[]) {
   }
   const title =
     eligible.length === 1
-      ? `Discard changes to ${eligible[0].path}?`
-      : `Discard changes in ${eligible.length} files?`
+      ? tr('Discard changes to {{path}}?', { path: eligible[0].path })
+      : tr('Discard changes in {{count}} files?', { count: eligible.length })
   const untracked = eligible.filter((e) => e.area === 'untracked')
   const tracked = eligible.filter((e) => e.area !== 'untracked')
   const op = mutations(app)
@@ -84,9 +87,10 @@ export async function reviewDiscard(app: Desktop, items: Change[]) {
   app.open({
     kind: 'confirm',
     title,
-    description:
-      'Tracked files will revert to their staged versions. Untracked files will move to Trash. Uncommitted edits to tracked files will be lost.',
-    action: 'Discard changes',
+    description: tr(
+      'Tracked files will revert to their staged versions. Untracked files will move to Trash. Unstaged edits to tracked files will be lost.'
+    ),
+    action: tr('Discard changes'),
     run: () =>
       git.run(
         'Discard changes',

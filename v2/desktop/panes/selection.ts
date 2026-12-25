@@ -109,6 +109,44 @@ export function dockSelection(
       [id]: { activeGroupId: groupId, activeTabByGroup, focusedLeafByTab }
     }))
   }
+  const history = new Map<string, string[]>()
+  let cycling: { key: string; order: string[]; at: number; time: number } | undefined
+  effect(() => {
+    const current = selected(group())
+    if (!current) {
+      return
+    }
+    const key = JSON.stringify([workspace(), group()])
+    history.set(key, [
+      current,
+      ...(history.get(key) ?? []).filter((id) => id !== current).slice(0, 99)
+    ])
+  })
+  function cycle(reverse: boolean, byUse: boolean) {
+    const ids = layout()?.groups.find((g) => g.id === group())?.tabIds
+    const current = selected(group())
+    if (!current || !ids || ids.length < 2) {
+      return
+    }
+    const key = JSON.stringify([workspace(), group()])
+    const now = Date.now()
+    if (
+      !byUse ||
+      !cycling ||
+      cycling.key !== key ||
+      now - cycling.time > 950 ||
+      cycling.order[cycling.at] !== current ||
+      ids.length !== cycling.order.length ||
+      ids.some((id) => !cycling?.order.includes(id))
+    ) {
+      const recent = (history.get(key) ?? []).filter((id) => ids.includes(id))
+      const order = byUse ? [...new Set([...recent, ...ids])] : ids
+      cycling = { key, order, at: order.indexOf(current), time: now }
+    }
+    cycling.at = (cycling.at + (reverse ? -1 : 1) + ids.length) % ids.length
+    cycling.time = now
+    focus(group(), cycling.order[cycling.at])
+  }
   let last = ''
   effect(() => {
     const id = workspace()
@@ -136,5 +174,5 @@ export function dockSelection(
       })
       .catch(fail)
   })
-  return { focus, group, tab, selected, focused }
+  return { cycle, focus, group, tab, selected, focused }
 }

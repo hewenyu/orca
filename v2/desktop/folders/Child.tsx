@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { age, tr } from '../i18n/language'
 import { computed, effect, signal, untracked, View, token, type Accessor } from 'nsh'
 import { Button } from 'nsh/base'
 import {
@@ -6,7 +7,7 @@ import {
   canUnstageStatusEntry
 } from '../../../src/shared/source-control/listing/source-control-entry-actions'
 import { Badge } from '../workspaces/Sidebar'
-import { age, errorText, label, type Workspace } from '../shell/catalog'
+import { errorText, label, type Workspace } from '../shell/catalog'
 import type { ShellProps } from '../shell/desktop'
 import { switchPanel } from '../shell/menus'
 import { createGit, type Change } from '../git/service'
@@ -38,7 +39,7 @@ function Detail(props: Props) {
     try {
       await app.catalog.refresh()
       if (!active()) {
-        throw new Error('This worktree is no longer attached to this workspace.')
+        throw new Error(tr('This worktree is no longer attached to this workspace.'))
       }
       await source.update(change.area === 'staged' ? 'unstage' : 'stage', [change], id)
     } finally {
@@ -105,7 +106,7 @@ function Detail(props: Props) {
       </If>
       <If when={!source.error() && (!source.state() || pending())}>
         <Label ink="muted-foreground" size={12}>
-          Loading…
+          {tr('Loading…')}
         </Label>
       </If>
       <If
@@ -114,7 +115,7 @@ function Detail(props: Props) {
           <View>
             <If when={source.ready() && !source.changes().length}>
               <Label size={12} ink="muted-foreground">
-                No changes
+                {tr('No changes')}
               </Label>
             </If>
             <Each of={source.changes()}>
@@ -140,7 +141,7 @@ function Detail(props: Props) {
                   <If when={canStageStatusEntry(item()) || canUnstageStatusEntry(item())}>
                     <Tool
                       testID={`folder-${item().area}-${item().path}`}
-                      label={item().area === 'staged' ? 'Unstage' : 'Stage'}
+                      label={item().area === 'staged' ? tr('Unstage') : tr('Stage')}
                       name={item().area === 'staged' ? 'Undo2' : 'Plus'}
                       disabled={!source.ready() || verifying()}
                       onPress={() => app.run(update(item()))}
@@ -155,7 +156,7 @@ function Detail(props: Props) {
         <If when={hosted()?.eligibility}>
           {(e) => (
             <Label size={12} ink="muted-foreground">
-              {(e().blockedReason && blocks[e().blockedReason!]?.[0]) || 'No pull request'}
+              {tr((e().blockedReason && blocks[e().blockedReason!]?.[0]) || 'No pull request')}
             </Label>
           )}
         </If>
@@ -170,12 +171,12 @@ function Detail(props: Props) {
               />
               <If when={review().headSha && review().headSha !== source.state()?.head}>
                 <Label size={12} ink="notice" lines={2}>
-                  The local branch and the review point to different commits.
+                  {tr('The local branch and the review point to different commits.')}
                 </Label>
               </If>
               <If when={!runs().length && !pending()}>
                 <Label size={12} ink="muted-foreground">
-                  {review().status || 'No checks reported'}
+                  {tr(review().status || 'No checks reported')}
                 </Label>
               </If>
               <Each of={runs()}>
@@ -287,7 +288,7 @@ export function Child(props: Props & { depth: number; plain: boolean }) {
         <If when={!props.plain}>
           <Tool
             testID={`open-child-${label(props.tree)}`}
-            label="Open workspace"
+            label={tr('Open workspace')}
             name={props.review ? 'ChevronRight' : 'ArrowUpRight'}
             size={13}
             onPress={show}

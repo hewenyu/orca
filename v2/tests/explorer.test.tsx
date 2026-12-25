@@ -49,6 +49,11 @@ test('reversible file moves retain the correct tab and protect edits', async () 
   await press('file-folder')
   await wait('file-folder/c.ts')
   await app.screenshot('file-moves.png')
+  // Selecting a directory gives its shortcuts priority. Selecting the same file
+  // again must return typing to the already open editor.
+  await app.keyboard.press('k')
+  expect(app.shows('id:unsaved')).toBe(false)
+  await press('file-folder/c.ts')
   await app.keyboard.press('k')
   await wait('unsaved')
   await menu('Move to Trash…', 'folder')

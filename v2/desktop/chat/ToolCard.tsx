@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { View, computed, signal, token } from 'nsh'
 import { Button } from 'nsh/base'
 import type { NativeChatToolPair } from '../../../src/shared/native-chat/tools/native-chat-tool-pairs'
@@ -12,7 +13,7 @@ import { visit } from './links'
 import { InlineEdit } from './InlineEdit'
 import { Icon, Label, Action } from '../ui/controls'
 import { openPage, webAddress } from '../inspector/external'
-import { record } from '../shell/records'
+import { toolOutput } from './tool-output'
 import type { ChatProps } from './session'
 
 function describe(pair: NativeChatToolPair) {
@@ -25,8 +26,8 @@ function describe(pair: NativeChatToolPair) {
   const label = view.label
   const failed = view.failed || result?.isError
   const caption = label?.verb
-    ? NATIVE_CHAT_TOOL_ROW_VERB_COPY[label.verb]
-    : (call?.name ?? 'Tool result')
+    ? tr(NATIVE_CHAT_TOOL_ROW_VERB_COPY[label.verb])
+    : (call?.name ?? tr('Tool result'))
   const title = label?.target || label?.title || call?.name || view.resultPreview
   const input =
     label?.fullCommand ||
@@ -40,7 +41,7 @@ export function ToolCard(
 ) {
   const { app, sessionId } = props.chat
   const detail = computed(() => describe(props.pair))
-  const expanded = signal(false)
+  const expanded = signal(app.prefs.device.flag('expandedTools'))
   const loading = signal(false)
   const full = signal<Full>()
   const call = () => props.pair.call
@@ -54,15 +55,7 @@ export function ToolCard(
     }
     loading.set(true)
     try {
-      const reply = await app.client.call('agentSession.item', { sessionId, itemId })
-      const item = record(reply) ? reply.item : null
-      const entry = record(item) && item.itemId === itemId && record(item.body) ? item.body : null
-      const payload =
-        entry?.kind === 'diff' ? entry.patch : entry?.kind === 'tool-call' ? entry.output : null
-      if (!record(payload) || typeof payload.head !== 'string') {
-        throw new Error('Tool output is no longer available.')
-      }
-      full.set({ id: itemId, text: payload.head, partial: payload.truncated === true })
+      full.set(await toolOutput(app.client, sessionId, itemId))
     } finally {
       loading.set(false)
     }
@@ -124,14 +117,14 @@ export function ToolCard(
           </If>
           <If when={body()?.fullOutputItemId && !loaded()}>
             <Action
-              label={loading() ? 'Loading…' : 'Show full output'}
+              label={loading() ? tr('Loading…') : tr('Show full output')}
               disabled={loading()}
               onPress={() => app.run(read())}
             />
           </If>
           <If when={loaded()?.partial}>
             <Label ink="muted-foreground" size={12}>
-              Output truncated by the host
+              {tr('Output truncated by the host')}
             </Label>
           </If>
           <Each of={call()?.outputImagePaths ?? []}>

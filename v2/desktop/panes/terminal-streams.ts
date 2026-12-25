@@ -1,4 +1,6 @@
-import { cleanup } from 'nsh'
+import { tr } from '../i18n/language'
+import { phoneControl } from '../console/phone-fit'
+import { cleanup, untracked } from 'nsh'
 import type { TerminalRef } from 'nsh/base'
 import {
   TerminalStreamOpcode as Op,
@@ -8,15 +10,28 @@ import type { RuntimeRpcClient } from '../runtime'
 import { terminalMultiplex } from '../terminal'
 import { record } from '../shell/catalog'
 
-type Stream = { accept: (frame: TerminalStreamFrame) => void; error: (error: Error) => void }
+type Stream = {
+  handle: string
+  accept: (frame: TerminalStreamFrame) => void
+  error: (error: Error) => void
+}
 export function terminalStreams(client: RuntimeRpcClient, fail: (error: unknown) => void) {
+  const phone = phoneControl(client)
   const targets = new Map<number, Stream>()
   let sequence = 0
   const mux = terminalMultiplex(
     client,
     (event) => {
-      if (record(event) && event.type === 'end' && typeof event.streamId === 'number') {
-        targets.get(event.streamId)?.error(new Error('Terminal ended'))
+      if (record(event) && typeof event.streamId === 'number') {
+        const stream = targets.get(event.streamId)
+        if (!stream) {
+          return
+        }
+        if (event.type === 'end') {
+          stream.error(new Error(tr('Terminal ended')))
+        } else {
+          phone.receive(event.streamId, stream.handle, event)
+        }
       }
     },
     (frame) => targets.get(frame.streamId)?.accept(frame),
@@ -27,7 +42,11 @@ export function terminalStreams(client: RuntimeRpcClient, fail: (error: unknown)
     targets.clear()
     void mux.close().catch(() => {})
   })
-  return (handle: string, terminal: TerminalRef, error: (error: Error) => void) => {
+  const connect = (
+    handle: string,
+    terminal: Pick<TerminalRef, 'write' | 'reset'>,
+    error: (error: Error) => void
+  ) => {
     const id = ++sequence
     let ready = false
     let attached = false
@@ -41,6 +60,7 @@ export function terminalStreams(client: RuntimeRpcClient, fail: (error: unknown)
       ended = true
       ready = false
       pending = ''
+      phone.clear(id)
       error(reason)
     }
     async function flush() {
@@ -50,24 +70,29 @@ export function terminalStreams(client: RuntimeRpcClient, fail: (error: unknown)
       sending = true
       try {
         while (ready && pending && targets.has(id)) {
+          if (phone.get(handle)?.driving) {
+            pending = ''
+            return
+          }
           const data = pending
           pending = ''
           await mux.input(id, data)
         }
       } catch (cause) {
         if (targets.has(id)) {
-          stop(cause instanceof Error ? cause : new Error('Cannot send terminal input.'))
+          stop(cause instanceof Error ? cause : new Error(tr('Cannot send terminal input.')))
         }
       } finally {
         sending = false
       }
     }
     const sendSize = () => {
-      if (ready && size && size.cols > 0 && size.rows > 0) {
+      if (ready && size && size.cols > 0 && size.rows > 0 && !untracked(() => phone.get(handle))) {
         void mux.resize(id, size.cols, size.rows).catch(fail)
       }
     }
     targets.set(id, {
+      handle,
       error: stop,
       accept(frame) {
         if (frame.opcode === Op.SnapshotStart) {
@@ -76,7 +101,7 @@ export function terminalStreams(client: RuntimeRpcClient, fail: (error: unknown)
         } else if (frame.opcode === Op.Output || frame.opcode === Op.SnapshotChunk) {
           terminal.write(decoder.decode(frame.payload, { stream: true }))
         } else if (frame.opcode === Op.Error) {
-          stop(new Error('Terminal is no longer available.'))
+          stop(new Error(tr('Terminal is no longer available.')))
         }
       }
     })
@@ -96,7 +121,7 @@ export function terminalStreams(client: RuntimeRpcClient, fail: (error: unknown)
         })
         .catch((cause) => {
           if (targets.has(id)) {
-            stop(cause instanceof Error ? cause : new Error('Terminal connection failed.'))
+            stop(cause instanceof Error ? cause : new Error(tr('Terminal connection failed.')))
           }
         })
     }
@@ -119,8 +144,13 @@ export function terminalStreams(client: RuntimeRpcClient, fail: (error: unknown)
         }
         if (pending.length + data.length > 256 * 1024) {
           fail(
-            new Error('Terminal input is full. Wait for the connection and paste a smaller block.')
+            new Error(
+              tr('Terminal input is full. Wait for the connection and paste a smaller block.')
+            )
           )
+          return
+        }
+        if (phone.get(handle)?.driving) {
           return
         }
         pending += data
@@ -131,10 +161,12 @@ export function terminalStreams(client: RuntimeRpcClient, fail: (error: unknown)
         pending = ''
         ready = false
         targets.delete(id)
+        phone.clear(id)
         if (attached) {
           void mux.detach(id).catch(() => {})
         }
       }
     }
   }
+  return { connect, phone }
 }

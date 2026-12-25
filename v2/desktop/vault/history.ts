@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { indexStatus } from './index-status'
 import { signal, computed, effect, untracked, cleanup, batch } from 'nsh'
 import { aiVaultLocalScanKey } from '../../../src/shared/ai-vault/scanning/ai-vault-local-scan-key'
@@ -91,7 +92,10 @@ export function history(app: Desktop) {
       const { stage, read } = frame.progress
       progress.set(
         stage === 'reading' && record(read)
-          ? `Reading ${Number(read.done) || 0} of ${Number(read.total) || 0} files`
+          ? tr('Reading {{done}} of {{total}} files', {
+              done: Number(read.done) || 0,
+              total: Number(read.total) || 0
+            })
           : 'Finding sessions…'
       )
     },
@@ -136,7 +140,7 @@ export function history(app: Desktop) {
         return
       }
       if (!record(value) || !Array.isArray(value.sessions) || value.cancelled) {
-        throw new Error('Session history could not be read.')
+        throw new Error(tr('Session history could not be read.'))
       }
       const count = value.sessions.length
       const data = sessions(value.sessions, roots)

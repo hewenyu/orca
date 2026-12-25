@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- If and Each are NSH compiler primitives. */
+import { tr } from '../i18n/language'
 import { View, computed, token } from 'nsh'
 import { Menu } from 'nsh/desktop'
 import type { Panel } from '../shell/preferences'
@@ -65,7 +66,7 @@ export function Inspector(props: ShellProps) {
         onContextMenu={(e) =>
           app.run(
             Menu.popup(
-              others.map((id) => ({ label: names[id], onSelect: () => switchPanel(app, id) })),
+              others.map((id) => ({ label: tr(names[id]), onSelect: () => switchPanel(app, id) })),
               e.pagePosition
             )
           )
@@ -74,7 +75,7 @@ export function Inspector(props: ShellProps) {
         <Each of={list()}>
           {(id) => (
             <Tool
-              label={names[id()]}
+              label={tr(names[id()])}
               testID={`panel-${id()}`}
               name={icons[id()]}
               side={28}
@@ -85,7 +86,7 @@ export function Inspector(props: ShellProps) {
         </Each>
         <If when={others.includes(current())}>
           <Tool
-            label={names[current()]}
+            label={tr(names[current()])}
             name={icons[current()]}
             active
             side={28}

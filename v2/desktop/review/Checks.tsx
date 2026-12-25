@@ -1,5 +1,10 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
-import { View, signal, untracked, computed, cleanup, batch } from 'nsh'
+import { tr } from '../i18n/language'
+import {
+  reviewRefreshIntervalMs,
+  normalizePRAutoRefreshCadence
+} from '../../../src/shared/source-control/hosted-review/review-refresh-policy'
+import { View, effect, signal, untracked, computed, cleanup, batch } from 'nsh'
 import { Label, Tool } from '../ui/controls'
 import type { ShellProps } from '../shell/desktop'
 import { errorText } from '../shell/catalog'
@@ -50,14 +55,28 @@ function Branch(props: Props) {
   if (t.branch && t.operation === 'unknown') {
     untracked(() => void load(false))
   }
-  const timer = setInterval(() => {
-    if (!pending && state()?.review?.status === 'pending' && !app.surface()) {
-      void load(false)
+  effect(() => {
+    const review = state()?.review
+    const cadence = normalizePRAutoRefreshCadence(app.settings.value('prAutoRefresh'))
+    if (!review) {
+      return
     }
-  }, 60000)
+    const ms = reviewRefreshIntervalMs(
+      { state: review.state, checksStatus: review.status, selected: true },
+      cadence
+    )
+    if (!ms) {
+      return
+    }
+    const timer = setInterval(() => {
+      if (!pending && !app.surface()) {
+        void load(false)
+      }
+    }, ms)
+    return () => clearInterval(timer)
+  })
   cleanup(() => {
     closed = true
-    clearInterval(timer)
     pending?.abort()
   })
   const data = computed(() => {
@@ -75,19 +94,23 @@ function Branch(props: Props) {
             else={
               <Label size={12} ink={error() ? 'destructive' : 'muted-foreground'} lines={8}>
                 {error() ||
-                  (!t.branch
-                    ? 'Check out a branch to view checks.'
-                    : 'Checking for a pull request…')}
+                  tr(
+                    !t.branch
+                      ? 'Check out a branch to view checks.'
+                      : 'Checking for a pull request…'
+                  )}
               </Label>
             }
           >
-            <Label size={14} weight={600}>{`${operation} in progress`}</Label>
+            <Label size={14} weight={600}>
+              {tr('{{action}} in progress', { action: tr(operation) })}
+            </Label>
             <Label ink="muted-foreground" lines={3}>
-              PR checks will be available after the operation completes
+              {tr('PR checks will be available after the operation completes')}
             </Label>
           </If>
           <If when={error()}>
-            <Tool name="RefreshCw" label="Retry" testID="retry-review" onPress={refresh} />
+            <Tool name="RefreshCw" label={tr('Retry')} testID="retry-review" onPress={refresh} />
           </If>
         </View>
       </If>
@@ -104,7 +127,7 @@ function Branch(props: Props) {
                   <View style={{ marginLeft: 10 }}>
                     <Tool
                       name="RefreshCw"
-                      label="Refresh"
+                      label={tr('Refresh')}
                       testID="refresh-review"
                       onPress={refresh}
                     />
@@ -131,9 +154,9 @@ export function Checks(props: ShellProps) {
       <If when={!branch().length}>
         <View style={{ padding: 12 }}>
           <Label size={12} lines={5} ink="muted-foreground">
-            {app.source.error() || 'Reading branch…'}
+            {app.source.error() || tr('Reading branch…')}
           </Label>
-          <Tool name="RefreshCw" label="Refresh" onPress={app.source.refresh} />
+          <Tool name="RefreshCw" label={tr('Refresh')} onPress={app.source.refresh} />
         </View>
       </If>
       <Each of={branch()} key={(item) => JSON.stringify(item)}>

@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { Image, View, Scroll, computed, token } from 'nsh'
 import { Label, Icon, Action } from '../ui/controls'
 import type { BufferModel } from './buffers'
@@ -44,7 +45,7 @@ export function TablePreview(props: { value: string; delimiter: string }) {
     <View class="flex-1" testID="csv-preview">
       <If when={contents().length > 500 || columns() > 30}>
         <Label ink="muted-foreground" size={11}>
-          Preview limited to 500 rows and 30 columns. Open source for the complete file.
+          {tr('Preview limited to 500 rows and 30 columns. Open source for the complete file.')}
         </Label>
       </If>
       <Scroll horizontal class="flex-1">
@@ -97,10 +98,10 @@ export function BinaryPreview(props: ShellProps & { doc: BufferModel }) {
             <Icon name={doc.format() === 'binary' ? 'File' : 'Play'} size={28} />
             <Label weight={600}>
               {doc.format() === 'binary'
-                ? 'Binary file'
+                ? tr('Binary file')
                 : doc.format() === 'video'
-                  ? 'Video file'
-                  : 'Audio file'}
+                  ? tr('Video file')
+                  : tr('Audio file')}
             </Label>
           </View>
         }
@@ -111,13 +112,14 @@ export function BinaryPreview(props: ShellProps & { doc: BufferModel }) {
           testID="image-preview"
         />
       </If>
-      <Label
-        lines={2}
-        size={12}
-        ink="muted-foreground"
-      >{`${doc.source.relativePath}   ·   ${doc.size() ?? 0} bytes`}</Label>
+      <Label lines={2} size={12} ink="muted-foreground">
+        {tr('{{path}}   ·   {{count}} bytes', {
+          path: doc.source.relativePath,
+          count: doc.size() ?? 0
+        })}
+      </Label>
       <Action
-        label="Show in file manager"
+        label={tr('Show in file manager')}
         onPress={() =>
           app.run(app.client.call('shell.openInFileManager', { path: doc.source.fileId }))
         }

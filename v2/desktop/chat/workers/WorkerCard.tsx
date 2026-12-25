@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
+import { age, tr } from '../../i18n/language'
 import { View, token, signal, type JSX } from 'nsh'
 import { Button, Popover } from 'nsh/base'
 import {
@@ -8,7 +9,6 @@ import {
 } from '../../../../src/shared/orchestration/dock/worker-dock'
 import { AgentMark } from '../../ui/AgentMark'
 import { Label, Icon, Tool, type Glyph } from '../../ui/controls'
-import { age } from '../../shell/catalog'
 import { canStop } from './controller'
 
 const states: Record<WorkerDockEntry['state'], string> = {
@@ -174,7 +174,7 @@ export function TaskRow(props: {
       >
         <Tool
           name={props.stop ? 'Square' : 'X'}
-          label={props.stop ? 'Stop' : 'Clear failure'}
+          label={props.stop ? tr('Stop') : tr('Clear failure')}
           testID={props.stop ? 'worker-stop' : 'worker-clear'}
           size={12}
           side={24}
@@ -197,7 +197,7 @@ export function WorkerRow(props: {
   clear: (row: WorkerDockEntry) => void
 }) {
   const row = () => props.row
-  const sub = () => (row().state === 'running' ? row().progressNote : states[row().state])
+  const sub = () => (row().state === 'running' ? row().progressNote : tr(states[row().state]))
   return (
     <TaskRow
       testID={`worker-row-${row().dispatchId}`}

@@ -1,61 +1,42 @@
+import { watchIdleAgents } from '../settings/experiments/idle'
+import { shortcuts } from '../shortcuts/registry'
+import { desktopAlerts, alertFeed } from '../settings/alerts'
+import { updates } from '../settings/updates'
 import { editWorkspace } from '../folders/catalog'
 import { cleanup, computed, signal, effect } from 'nsh'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../src/shared/workspace/identity/floating-workspace-id'
 import type { RuntimeRpcClient } from '../runtime'
-import type { NewReview } from '../review/Blocker'
-import type { Target } from '../console/commands'
+import type { Surface } from './surface'
+export type { Surface } from './surface'
 import type { draftStore } from '../chat/open'
 import type { Documents } from '../editor/buffers'
 import type { reviews } from '../git/review'
 import { createPorts } from '../inspector/listeners'
 import { createGit } from '../git/service'
+import { locations } from '../editor/locations'
 import { fileHistory } from '../explorer/history'
 import { watchFiles } from '../editor/watch'
 import { createDock } from '../panes/layout'
 import { terminalStreams } from '../panes/terminal-streams'
-import { createCatalog, errorText, record, records, type Project, type Workspace } from './catalog'
-import { preferences, type RailItem } from './preferences'
-export type Surface =
-  | {
-      kind:
-        | 'ports'
-        | 'add'
-        | 'browse'
-        | 'create'
-        | 'clone'
-        | 'jump'
-        | 'quick'
-        | 'onboarding'
-        | 'resource'
-        | 'cleanup'
-        | 'security'
-        | 'floating'
-    }
-  | ({ kind: 'review' } & NewReview)
-  | { kind: 'commands'; target: Target }
-  | { kind: 'tree'; project: Project; parent?: Workspace }
-  | { kind: 'group'; path: string }
-  | { kind: 'rename'; tree: Workspace }
-  | { kind: 'omnibox'; group: string; point?: { x: number; y: number } }
-  | {
-      kind: 'confirm'
-      title: string
-      description: string
-      action: string
-      danger?: boolean
-      run: () => Promise<unknown>
-    }
-  | { kind: 'title'; title: string; initial: string; save: (text: string) => Promise<unknown> }
+import { createCatalog, errorText, record, records, type Workspace } from './catalog'
+import { hostSettings } from '../settings/host'
+import { settingsNavigation, type Page } from '../settings/routes'
+import type { preferences, RailItem } from './preferences'
 type Notice = { id: number; message: string; danger: boolean }
 export function createDesktop(
   client: RuntimeRpcClient,
   pid: number,
   documents: Documents,
   drafts: ReturnType<typeof draftStore>,
-  notes: ReturnType<typeof reviews>
+  notes: ReturnType<typeof reviews>,
+  prefs: ReturnType<typeof preferences>
 ) {
   const surface = signal<Surface | null>(null)
   const section = signal<RailItem>('workspaces')
+  const skillsLeft = signal(false)
+  const left = () => (section() === 'skills' ? skillsLeft : prefs.left)
+  const leftVisible = () => left()()
+  const toggleLeft = () => left().update((v) => !v)
   const notices = signal<Notice[]>([])
   const sessions = signal<Record<string, unknown>[]>([])
   const notifications = signal<Record<string, unknown>[]>([])
@@ -92,7 +73,9 @@ export function createDesktop(
   const run = (action: Promise<unknown>) => {
     void action.catch(fail)
   }
-  const prefs = preferences(fail)
+  const release = updates(prefs, toast)
+  const settings = hostSettings(client, fail)
+  const route = settingsNavigation()
   const catalog = createCatalog(client, fail)
   const floatingEnabled = signal(false)
   const floating = signal(false)
@@ -112,6 +95,7 @@ export function createDesktop(
     {},
     (event) => {
       if (record(event) && record(event.settings)) {
+        settings.receive(event.settings)
         floatingEnabled.set(event.settings.floatingTerminalEnabled === true)
         const rows = event.settings.terminalScrollbackRows
         if (typeof rows === 'number' && Number.isInteger(rows) && rows >= 0) {
@@ -124,7 +108,7 @@ export function createDesktop(
     },
     fail
   )
-  const connect = terminalStreams(client, fail)
+  const streams = terminalStreams(client, fail)
   const git = computed(() => catalog.project()?.kind === 'git')
   const source = createGit(client, catalog.active, git, filesVersion, documents, toast)
   const subscribed = signal(false)
@@ -139,30 +123,31 @@ export function createDesktop(
     },
     fail
   )
-  const stopNotifications = client.subscribe(
-    'notifications.subscribe',
-    {},
+  const alerts = desktopAlerts(
+    settings,
+    prefs,
     (event) => {
-      if (record(event) && event.type === 'ready') {
-        run(
-          client
-            .call('notifications.getMissedSince', { lastSeenSeq: 0, epoch: event.epoch })
-            .then((result) => {
-              if (!closed && record(result)) {
-                notifications.update((values) => {
-                  const seen = new Set(values.map((v) => v.notificationSeq))
-                  const history = records(result.notifications)
-                    .toReversed()
-                    .filter((item) => !seen.has(item.notificationSeq))
-                  return [...values, ...history].slice(0, 100)
-                })
-              }
-            })
-        )
-      } else if (record(event) && event.type !== 'end') {
-        notifications.update((values) => [event, ...values].slice(0, 100))
+      const tree = catalog.worktrees().find((w) => w.id === event.worktreeId && !w.isArchived)
+      if (!tree) {
+        show('activity')
+        return
+      }
+      select(tree.id)
+      const tab = event.tabId
+      if (typeof tab === 'string') {
+        const group = dock.layoutFor(tree.id)?.groups.find((g) => g.tabIds.includes(tab))
+        if (group) {
+          dock.focus(group.id, tab, tree.id)
+        }
       }
     },
+    fail
+  )
+  const stopNotifications = alertFeed(
+    client,
+    notifications,
+    (event) =>
+      run(alerts.receive(event, section() === 'workspaces' && event.worktreeId === workspace())),
     fail
   )
   const attention = computed(() =>
@@ -171,7 +156,9 @@ export function createDesktop(
   const available = computed(
     () => prefs.loaded() && catalog.ready() && dock.ready() && subscribed()
   )
-  const terminalShortcuts = signal(true)
+  watchIdleAgents(client, settings, sessions, catalog.worktrees, workspace, dock, fail)
+  const shortcutsStore = shortcuts(client, settings)
+  const terminalShortcuts = computed(() => prefs.device.flag('appShortcuts'))
   const filesSearch = signal(false)
   const searchFocus = signal(0)
   function search() {
@@ -186,7 +173,21 @@ export function createDesktop(
   }
   function show(item: RailItem) {
     section.set(item)
-    prefs.left.set(true)
+    if (item === 'skills') {
+      skillsLeft.set(false)
+    } else if (item !== 'settings') {
+      prefs.left.set(true)
+    }
+  }
+  function showSettings(page: Page) {
+    route.go(page)
+    surface.set(null)
+    show('settings')
+  }
+  function showProject(id: string) {
+    route.project(id)
+    surface.set(null)
+    show('settings')
   }
   function navigate(delta: -1 | 1) {
     floating.set(false)
@@ -233,12 +234,20 @@ export function createDesktop(
     dismiss,
     notices,
     prefs,
+    release,
+    alerts,
+    settings,
+    route,
+    showSettings,
+    showProject,
     catalog,
     dock,
-    connect,
+    ...streams,
     surface,
     open,
     section,
+    leftVisible,
+    toggleLeft,
     show,
     select,
     navigate,
@@ -261,8 +270,10 @@ export function createDesktop(
     goTo,
     filesVersion,
     fileHistory: fileHistory(),
+    locations: locations(),
     search,
     terminalShortcuts,
+    shortcuts: shortcutsStore,
     scrollback,
     filesSearch,
     searchFocus,

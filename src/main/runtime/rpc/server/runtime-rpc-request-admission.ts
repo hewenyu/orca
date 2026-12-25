@@ -139,7 +139,7 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcBinaryRouting {
   }
 
   // Pairing lives above this class in the server chain; RuntimeRpcMobilePairing provides it.
-  protected ownerPairingAdmin(): PairingAdminRpcContext | undefined {
+  protected ownerPairingAdmin(_source?: 'desktop'): PairingAdminRpcContext | undefined {
     return undefined
   }
 

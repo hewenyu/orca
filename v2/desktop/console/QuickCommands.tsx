@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { View, Scroll, computed, signal, token } from 'nsh'
 import { Button, Input } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
@@ -55,22 +56,22 @@ function Edit(
   return (
     <View style={{ gap: 10 }}>
       <Field
-        label="Name"
+        label={tr('Name')}
         testID="command-label"
         value={label}
         autoFocus
-        placeholder="Command name"
+        placeholder={tr('Command name')}
       />
       <Row
         icon={agent() ? 'MessageSquare' : 'SquareTerminal'}
         testID="command-kind"
-        label={agent() ? agentNames[agent()!] : 'Terminal command'}
+        label={agent() ? agentNames[agent()!] : tr('Terminal command')}
         shortcut="⌄"
         onPress={() =>
           app.run(
             Menu.popup([
               {
-                label: 'Terminal command',
+                label: tr('Terminal command'),
                 checked: !agent(),
                 onSelect: () => agent.set(undefined)
               },
@@ -88,7 +89,7 @@ function Edit(
         value={body()}
         multiline
         submitBehavior="newline"
-        placeholder={agent() ? 'Prompt' : 'Shell command'}
+        placeholder={agent() ? tr('Prompt') : tr('Shell command')}
         onChange={(e) => body.set(e.value)}
         style={{
           fontFamily: 'monospace',
@@ -105,14 +106,16 @@ function Edit(
       />
       <If when={long()}>
         <Label size={12} ink="destructive">
-          Shorten the name or command before saving.
+          {tr('Shorten the name or command before saving.')}
         </Label>
       </If>
       <If when={!app.floating()}>
         <Row
           testID="command-scope"
           icon={repo() ? 'SquareCheck' : 'Square'}
-          label={`Only in ${app.catalog.project()?.displayName || 'this project'}`}
+          label={tr('Only in {{project}}', {
+            project: app.catalog.project()?.displayName || tr('this project')
+          })}
           onPress={() => repo.update((v) => !v)}
         />
       </If>
@@ -120,16 +123,16 @@ function Edit(
         <Row
           testID="command-enter"
           icon={enter() ? 'SquareCheck' : 'Square'}
-          label="Press Enter when inserted in a pane"
+          label={tr('Press Enter when inserted in a pane')}
           onPress={() => enter.update((v) => !v)}
         />
       </If>
       <View class="flex-row justify-end gap-2">
-        <Action label="Back" onPress={props.cancel} disabled={app.busy()} />
+        <Action label={tr('Back')} onPress={props.cancel} disabled={app.busy()} />
         <Action
           primary
           testID="save-command"
-          label="Save"
+          label={tr('Save')}
           onPress={save}
           disabled={app.busy() || !body().trim() || !label().trim() || long()}
         />
@@ -168,6 +171,10 @@ export function QuickCommands(props: Props) {
     })
   }
   function launch(command: Command, insert = false) {
+    if (target.manage) {
+      edit(command)
+      return
+    }
     const current = app.surface()
     void run(async () => {
       await dispatch(app, target, command, insert)
@@ -186,7 +193,11 @@ export function QuickCommands(props: Props) {
     <Frame
       app={app}
       title={
-        editing() === undefined ? 'Quick Commands' : editing() ? 'Edit command' : 'New command'
+        editing() === undefined
+          ? tr('Quick Commands')
+          : editing()
+            ? tr('Edit command')
+            : tr('New command')
       }
       error={error()}
       width={522}
@@ -200,7 +211,7 @@ export function QuickCommands(props: Props) {
                 autoFocus
                 testID="command-search"
                 value={query()}
-                placeholder="Search commands"
+                placeholder={tr('Search commands')}
                 onChange={(e) => query.set(e.value)}
                 style={{
                   height: 33,
@@ -218,7 +229,7 @@ export function QuickCommands(props: Props) {
               />
               <Action
                 testID="add-command"
-                label="New command"
+                label={tr('New command')}
                 onPress={() => edit(null)}
                 disabled={app.busy()}
               />
@@ -228,7 +239,11 @@ export function QuickCommands(props: Props) {
                 <View class="items-center justify-center" style={{ height: 90, gap: 8 }}>
                   <Icon name="Zap" size={18} />
                   <Label size={13} ink="muted-foreground">
-                    {app.busy() ? 'Loading…' : query() ? 'No matches' : 'No quick commands yet'}
+                    {app.busy()
+                      ? tr('Loading…')
+                      : query()
+                        ? tr('No matches')
+                        : tr('No quick commands yet')}
                   </Label>
                 </View>
               </If>
@@ -240,11 +255,19 @@ export function QuickCommands(props: Props) {
                       testID={`run-command-${i()}`}
                       style={{ padding: 7, borderRadius: 6, minWidth: 0 }}
                       hoverStyle={{ backgroundColor: token('hover') }}
-                      disabled={app.busy() || !isTerminalQuickCommandComplete(cmd())}
+                      disabled={
+                        app.busy() || (!target.manage && !isTerminalQuickCommandComplete(cmd()))
+                      }
                       onPress={() => launch(cmd())}
                     >
                       <Icon
-                        name={isTerminalAgentQuickCommand(cmd()) ? 'MessageSquare' : 'Play'}
+                        name={
+                          target.manage
+                            ? 'Pencil'
+                            : isTerminalAgentQuickCommand(cmd())
+                              ? 'MessageSquare'
+                              : 'Play'
+                        }
                         ink="foreground"
                       />
                       <View class="flex-1">
@@ -262,21 +285,24 @@ export function QuickCommands(props: Props) {
                             <Tool
                               testID={`insert-command-${i()}`}
                               name="ArrowDownToLine"
-                              label="Insert into this pane"
-                              disabled={app.busy() || !isTerminalQuickCommandComplete(cmd())}
+                              label={tr('Insert into this pane')}
+                              disabled={
+                                app.busy() ||
+                                (!target.manage && !isTerminalQuickCommandComplete(cmd()))
+                              }
                               onPress={() => launch(cmd(), true)}
                             />
                           </If>
                           <Tool
                             name="Pencil"
-                            label="Edit"
+                            label={tr('Edit')}
                             testID={`edit-command-${i()}`}
                             disabled={app.busy()}
                             onPress={() => edit(cmd())}
                           />
                           <Tool
                             name="Trash2"
-                            label="Delete"
+                            label={tr('Delete')}
                             testID={`delete-command-${i()}`}
                             disabled={app.busy()}
                             onPress={() => removing.set(cmd().id)}
@@ -284,11 +310,11 @@ export function QuickCommands(props: Props) {
                         </View>
                       }
                     >
-                      <Action label="Cancel" onPress={() => removing.set('')} />
+                      <Action label={tr('Cancel')} onPress={() => removing.set('')} />
                       <Action
                         danger
                         testID="delete-command"
-                        label="Delete"
+                        label={tr('Delete')}
                         disabled={app.busy()}
                         onPress={() => update({ type: 'delete', id: cmd().id })}
                       />
@@ -298,7 +324,7 @@ export function QuickCommands(props: Props) {
               </Each>
             </Scroll>
             <Label size={12} ink="muted-foreground" lines={2}>
-              Select a command to run it in a new terminal tab.
+              {tr('Select a command to run it in a new terminal tab.')}
             </Label>
           </View>
         }

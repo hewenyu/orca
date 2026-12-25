@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { Clipboard } from 'nsh'
 import type { MenuItem } from 'nsh/desktop'
 import type { Desktop } from '../shell/desktop'
@@ -12,9 +13,24 @@ export function newEntry(app: Desktop, folder = false, parent = '') {
   const op = mutations(app)
   app.open({
     kind: 'title',
-    title: folder ? 'New folder' : 'New file',
+    title: folder ? tr('New folder') : tr('New file'),
     initial: parent ? `${parent}/` : '',
     save: (path) => op.add(path, folder)
+  })
+}
+export function trash(app: Desktop, item: PathItem) {
+  const operations = mutations(app)
+  app.open({
+    kind: 'confirm',
+    title: tr('Move to Trash?'),
+    description: tr(
+      item.isDirectory
+        ? 'Move “{{path}}” and its contents to the system trash?'
+        : 'Move “{{path}}” to the system trash?',
+      { path: item.path }
+    ),
+    action: tr('Move to Trash'),
+    run: () => operations.remove(item.path)
   })
 }
 export function explorerMenu(app: Desktop, item?: PathItem): MenuItem[] {
@@ -28,16 +44,16 @@ export function explorerMenu(app: Desktop, item?: PathItem): MenuItem[] {
     ? item.path
     : (item?.path.split('/').slice(0, -1).join('/') ?? '')
   const result: MenuItem[] = [
-    { label: 'New file…', onSelect: () => newEntry(app, false, parent) },
-    { label: 'New folder…', onSelect: () => newEntry(app, true, parent) },
+    { label: tr('New file…'), onSelect: () => newEntry(app, false, parent) },
+    { label: tr('New folder…'), onSelect: () => newEntry(app, true, parent) },
     { type: 'separator' },
     {
-      label: 'Undo',
+      label: tr('Undo'),
       disabled: !history.can(tree.id, 'undo'),
       onSelect: () => app.run(history.replay(tree.id, 'undo'))
     },
     {
-      label: 'Redo',
+      label: tr('Redo'),
       disabled: !history.can(tree.id, 'redo'),
       onSelect: () => app.run(history.replay(tree.id, 'redo'))
     }
@@ -45,13 +61,13 @@ export function explorerMenu(app: Desktop, item?: PathItem): MenuItem[] {
   if (item) {
     const full = `${tree.path.replace(/\/$/, '')}/${item.path}`
     const input = (title: string, initial: string, save: (path: string) => Promise<void>) =>
-      app.open({ kind: 'title', title, initial, save })
+      app.open({ kind: 'title', title: tr(title), initial, save })
     result.push({ type: 'separator' })
     if (!item.isDirectory) {
       result.push(
-        { label: 'Open', onSelect: () => app.run(openFile(app, item.path)) },
+        { label: tr('Open'), onSelect: () => app.run(openFile(app, item.path)) },
         {
-          label: 'Duplicate…',
+          label: tr('Duplicate…'),
           disabled: item.isSymlink,
           onSelect: () =>
             input('Duplicate file', item.path.replace(/(\.[^./]+)?$/, ' copy$1'), (path) =>
@@ -62,33 +78,26 @@ export function explorerMenu(app: Desktop, item?: PathItem): MenuItem[] {
     }
     result.push(
       {
-        label: 'Rename…',
+        label: tr('Rename…'),
         onSelect: () =>
           input('Rename or move', item.path, (path) =>
             path === item.path ? Promise.resolve() : operations.rename(item.path, path)
           )
       },
       {
-        label: 'Move to…',
+        label: tr('Move to…'),
         onSelect: () => input('Move to path', '', (path) => operations.rename(item.path, path))
       },
-      { label: 'Copy path', onSelect: () => app.run(Clipboard.writeText(full)) },
-      { label: 'Copy relative path', onSelect: () => app.run(Clipboard.writeText(item.path)) },
+      { label: tr('Copy path'), onSelect: () => app.run(Clipboard.writeText(full)) },
+      { label: tr('Copy relative path'), onSelect: () => app.run(Clipboard.writeText(item.path)) },
       {
-        label: 'Show in file manager',
+        label: tr('Show in file manager'),
         onSelect: () => app.run(app.client.call('shell.openInFileManager', { path: full }))
       },
       { type: 'separator' },
       {
-        label: 'Move to Trash…',
-        onSelect: () =>
-          app.open({
-            kind: 'confirm',
-            title: 'Move to Trash?',
-            description: `Move “${item.path}”${item.isDirectory ? ' and its contents' : ''} to the system trash?`,
-            action: 'Move to Trash',
-            run: () => operations.remove(item.path)
-          })
+        label: tr('Move to Trash…'),
+        onSelect: () => trash(app, item)
       }
     )
   }

@@ -144,8 +144,9 @@ export function legacyLaunchTextUpdates(
     (updates.agentDefaultEnv === undefined ||
       (Object.keys(updates.agentDefaultEnv).length ===
         Object.keys(published.agentDefaultEnv).length &&
-        Object.entries(updates.agentDefaultEnv).every(([agent, env]) =>
-          same(env ?? {}, published.agentDefaultEnv[agent] ?? {})
+        Object.entries(updates.agentDefaultEnv).every(
+          ([agent, env]) =>
+            isTuiAgent(agent) && same(env ?? {}, published.agentDefaultEnv[agent] ?? {})
         )))
   ) {
     return {}

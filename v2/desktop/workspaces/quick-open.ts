@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { isQuickOpenRemoteQueryTooLarge } from '../../../src/shared/quick-open/quick-open-query-size'
 import { parseQuickOpenQueryTarget } from '../../../src/shared/quick-open/quick-open-query-target'
 import { openFile } from '../panes/files'
@@ -50,7 +51,7 @@ export async function quickOpen(
   signal: AbortSignal
 ): Promise<Choice[]> {
   if (isQuickOpenRemoteQueryTooLarge(input)) {
-    throw new Error('The file search is too long. Shorten your query.')
+    throw new Error(tr('The file search is too long. Shorten your query.'))
   }
   const worktree = `id:${id}`
   if (input.startsWith('#')) {

@@ -1,4 +1,5 @@
-import { effect, untracked } from 'nsh'
+import { tr } from '../i18n/language'
+import { effect, signal, untracked } from 'nsh'
 import type {
   AgentSessionMutationResult,
   AgentSessionSendResult
@@ -48,6 +49,7 @@ function isReceipt(
 
 export function delivery(app: Desktop, sessionId: string, stream: ReturnType<typeof journal>) {
   const { drafts } = app
+  const sent = signal(0)
   const current = () => drafts.pending()[sessionId]
   function finish(entry: Delivery, clear: boolean) {
     if (entry !== current()) {
@@ -58,6 +60,7 @@ export function delivery(app: Desktop, sessionId: string, stream: ReturnType<typ
     if (!clear) {
       return
     }
+    sent.update((n) => n + 1)
     if (drafts.get(sessionId) === entry.message) {
       drafts.set(sessionId, '')
       drafts.skills.delete(sessionId)
@@ -159,10 +162,11 @@ export function delivery(app: Desktop, sessionId: string, stream: ReturnType<typ
     }
     app.open({
       kind: 'confirm',
-      title: 'Retry the original message?',
-      description:
-        'Review the timeline and queue first. The host will receive the original draft with the same operation ID. New edits stay in the composer.',
-      action: 'Retry original',
+      title: tr('Retry the original message?'),
+      description: tr(
+        'Review the timeline and queue first. The host will receive the original draft with the same operation ID. New edits stay in the composer.'
+      ),
+      action: tr('Retry original'),
       danger: false,
       run: async () => {
         if (current() !== entry || !uncertain()) {
@@ -170,7 +174,7 @@ export function delivery(app: Desktop, sessionId: string, stream: ReturnType<typ
         }
         if (stream.fence() !== entry.request.envelope.expectedRuntimeFence) {
           throw new Error(
-            'The session owner changed. Check the timeline before discarding this draft.'
+            tr('The session owner changed. Check the timeline before discarding this draft.')
           )
         }
         if (current() === entry) {
@@ -186,10 +190,11 @@ export function delivery(app: Desktop, sessionId: string, stream: ReturnType<typ
     }
     app.open({
       kind: 'confirm',
-      title: 'Discard this local copy?',
-      description:
-        'This cannot cancel a message already accepted by the host. Check the timeline and queue first.',
-      action: 'Discard copy',
+      title: tr('Discard this local copy?'),
+      description: tr(
+        'This cannot cancel a message already accepted by the host. Check the timeline and queue first.'
+      ),
+      action: tr('Discard copy'),
       run: async () => {
         if (current() === entry && uncertain()) {
           finish(entry, true)
@@ -197,5 +202,5 @@ export function delivery(app: Desktop, sessionId: string, stream: ReturnType<typ
       }
     })
   }
-  return { transmit, uncertain, retry, discard }
+  return { sent, transmit, uncertain, retry, discard }
 }

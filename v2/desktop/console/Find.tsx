@@ -1,17 +1,26 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
-import { View, token, computed, effect, signal, keymap, cleanup } from 'nsh'
+import { terminalAppearance } from './appearance'
+import { linkAt } from '../inspector/link-previews'
+import { LinkPreview } from '../inspector/LinkPreview'
+import { tr } from '../i18n/language'
+import type { Desktop } from '../shell/desktop'
+import { bind } from '../shortcuts/dispatch'
+import { Clipboard, View, token, computed, effect, signal, keymap, cleanup } from 'nsh'
 import { Editor, Input, type EditorRef, type EditorSearchResult, type TerminalRef } from 'nsh/base'
 import { Geist, Tool, Label } from '../ui/controls'
 import { errorText } from '../shell/catalog'
 
 /** The emulator stays mounted and attached. NSH exposes its scrollback as a text snapshot. */
 export function Find(props: {
+  app: Desktop
+  all?: boolean
   terminal: TerminalRef
   active: boolean
   close: () => void
   fontSize: number
   lineHeight: number
 }) {
+  const colors = terminalAppearance(props.app)
   const ref = signal<EditorRef>()
   const query = signal('')
   const focused = signal(false)
@@ -19,6 +28,7 @@ export function Find(props: {
   const regex = signal(false)
   const count = signal<EditorSearchResult>({ count: 0 })
   const text = signal('')
+  const link = signal('')
   const error = signal('')
   const loading = signal(false)
   const options = computed(() => ({ query: query(), caseSensitive: sensitive(), regex: regex() }))
@@ -45,6 +55,7 @@ export function Find(props: {
       const snapshot = await props.terminal.text()
       if (!dead) {
         selected = undefined
+        link.set('')
         text.set(snapshot)
         error.set('')
       }
@@ -59,6 +70,26 @@ export function Find(props: {
     }
   }
   void refresh()
+  let selectedAll = false
+  effect(() => {
+    const node = ref()
+    if (!node || !props.active) {
+      return
+    }
+    if (props.all && !selectedAll && text()) {
+      selectedAll = true
+      node.run('selectAll')
+    }
+    return bind(props.app, {
+      'terminal.copySelection': () =>
+        props.app.run(
+          node.selectedText().then((text) => (text ? Clipboard.writeText(text) : undefined))
+        ),
+      'terminal.selectAll': () => {
+        node.run('selectAll')
+      }
+    })
+  })
   effect(() => {
     if (!props.active) {
       return
@@ -72,12 +103,15 @@ export function Find(props: {
   })
   return (
     <View class="absolute inset-0" style={{ zIndex: 5 }} testID="terminal-find">
-      <If when={query()}>
-        <View class="absolute inset-0 bg-terminal" style={{ paddingTop: 44, paddingLeft: 4 }}>
+      <If when={query() || props.all}>
+        <View
+          class="absolute inset-0"
+          style={{ backgroundColor: colors().background, paddingTop: 44, paddingLeft: 4 }}
+        >
           <Editor
             ref={(node) => ref.set(node)}
             testID="scrollback"
-            accessibilityLabel="Terminal scrollback"
+            accessibilityLabel={tr('Terminal scrollback')}
             class="flex-1"
             value={text()}
             readOnly
@@ -87,9 +121,22 @@ export function Find(props: {
             fontSize={props.fontSize}
             lineHeight={props.lineHeight}
             search={options()}
-            styles={{ content: { color: token('foreground'), backgroundColor: token('terminal') } }}
+            styles={{
+              content: { color: colors().foreground, backgroundColor: colors().background }
+            }}
             onSearchChange={(event) => showMatch(event.result)}
+            onHover={(event) => {
+              if (props.app.prefs.device.flag('linkPreviews')) {
+                link.set(linkAt(text(), event.offset))
+              }
+            }}
+            onHoverEnd={() => link.set('')}
           />
+          <If when={link()}>
+            <View style={{ position: 'absolute', left: 8, bottom: 8, maxWidth: '90%', width: 390 }}>
+              <LinkPreview app={props.app} url={link()} />
+            </View>
+          </If>
         </View>
       </If>
       <View
@@ -112,7 +159,7 @@ export function Find(props: {
           <Input
             autoFocus
             testID="terminal-query"
-            placeholder="Search..."
+            placeholder={tr('Search...')}
             value={query()}
             onChange={(e) => query.set(e.value)}
             onFocus={() => focused.set(true)}
@@ -138,31 +185,31 @@ export function Find(props: {
           </If>
           <Tool
             name="CaseSensitive"
-            label="Match case"
+            label={tr('Match case')}
             side={24}
             active={sensitive()}
             onPress={() => sensitive.update((v) => !v)}
           />
           <Tool
             name="Regex"
-            label="Regular expression"
+            label={tr('Regular expression')}
             testID="terminal-regex"
             side={24}
             active={regex()}
             onPress={() => regex.update((v) => !v)}
           />
-          <Tool name="ChevronUp" side={24} label="Previous match" onPress={previous} />
+          <Tool name="ChevronUp" side={24} label={tr('Previous match')} onPress={previous} />
           <Tool
             name="ChevronDown"
             side={24}
-            label="Next match"
+            label={tr('Next match')}
             testID="terminal-next"
             onPress={next}
           />
           <View style={{ width: 1, height: 15, backgroundColor: token('border') }} />
           <Tool
             name="RefreshCw"
-            label="Refresh scrollback"
+            label={tr('Refresh scrollback')}
             testID="refresh-scrollback"
             side={22}
             size={12}
@@ -172,7 +219,7 @@ export function Find(props: {
           <Tool
             name="X"
             side={23}
-            label="Close search"
+            label={tr('Close search')}
             testID="close-scrollback"
             onPress={props.close}
           />

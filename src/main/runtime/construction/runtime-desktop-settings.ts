@@ -3,8 +3,11 @@ import type { GlobalSettings } from '../../../shared/settings/global-settings-ty
 export type RuntimeDesktopSettings = Partial<
   Pick<
     GlobalSettings,
+    | 'experimentalAgentHibernation'
+    | 'agentHibernationIdleMs'
     | 'personalAgentSlots'
     | 'openInApplications'
+    | 'terminalDefaultShellArgs'
     | 'keybindings'
     | 'tabSwitchKeybindingSeed'
     | 'searchKeybindingSeed'
@@ -12,6 +15,7 @@ export type RuntimeDesktopSettings = Partial<
     | 'workspaceBoardAvailable'
     | 'experimentalAgentDashboardPopout'
     | 'floatingWorkspaceInSettings'
+    | 'autoRenameBranchFromWork'
     | 'floatingTerminalEnabled'
     | 'floatingTerminalCwd'
     | 'floatingTerminalTrustedCwds'

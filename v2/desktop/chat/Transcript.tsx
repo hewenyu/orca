@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { Clipboard, View, signal, computed, token, colorScheme } from 'nsh'
 import { Button } from 'nsh/base'
 import { Icon, Label, Tool } from '../ui/controls'
@@ -9,11 +10,13 @@ import type {
 import type { ChatProps } from './session'
 import { parts, prose } from './blocks'
 import { visit } from './links'
+import { ChatLinks } from '../inspector/LinkPreview'
 import { Formatted } from './Formatted'
 import { ChatImage } from './ChatImage'
 import { ToolCard } from './ToolCard'
 import { Mail } from './workers/Mail'
 import { TaskList } from './TaskList'
+import { OpenedPullRequests } from './OpenedPullRequests'
 import { TurnChanges } from './TurnChanges'
 import { ChatNotice } from './ChatNotice'
 
@@ -42,7 +45,10 @@ export function AgentLine(props: ChatProps & { agent: NativeChatSubagentEntry })
   )
 }
 function Changes(props: RowProps) {
-  const diff = () => (props.child ? undefined : props.chat.turns.changes().get(props.row.id))
+  const diff = () =>
+    props.child || !props.chat.app.prefs.device.flag('chatTurnDiff')
+      ? undefined
+      : props.chat.turns.changes().get(props.row.id)
   return (
     <If when={diff()}>
       {(entry) => (
@@ -62,7 +68,7 @@ function Message(props: RowProps) {
   const thoughts = () => props.row.role === 'reasoning'
   const running = () => props.row.state === 'running'
   const notice = () => props.row.role === 'system'
-  const expanded = signal(false)
+  const expanded = signal(app.prefs.device.flag('expandedThinking'))
   const detail = signal(false)
   const hover = signal(false)
   const selected = signal('')
@@ -135,7 +141,7 @@ function Message(props: RowProps) {
             onPress={() => expanded.set(!expanded())}
           >
             <Icon name="Sparkles" size={13} />
-            <Label ink="muted-foreground">{running() ? 'Thinking…' : 'Thoughts'}</Label>
+            <Label ink="muted-foreground">{running() ? tr('Thinking…') : tr('Thoughts')}</Label>
             <Icon name={expanded() ? 'ChevronDown' : 'ChevronRight'} size={12} />
           </Button>
         </If>
@@ -163,6 +169,13 @@ function Message(props: RowProps) {
                       warning={warning()}
                     />
                   </If>
+                </If>
+                <If
+                  when={
+                    !running() && !notice() && line().text && app.prefs.device.flag('linkPreviews')
+                  }
+                >
+                  <ChatLinks app={app} text={line().text ?? ''} />
                 </If>
                 <If when={line().image}>
                   {(image) => <ChatImage chat={chat} path={image().path} alt={image().alt} />}
@@ -197,7 +210,7 @@ function Message(props: RowProps) {
             }}
           >
             <Label size={12} weight={500}>
-              {expanded() ? 'Show less' : 'Show more'}
+              {expanded() ? tr('Show less') : tr('Show more')}
             </Label>
           </Button>
         </If>
@@ -209,7 +222,7 @@ function Message(props: RowProps) {
           >
             <Icon name={detail() ? 'ChevronDown' : 'ChevronRight'} size={12} />
             <Label size={12} ink="muted-foreground">
-              Provider details
+              {tr('Provider details')}
             </Label>
           </Button>
           <If when={detail()}>
@@ -221,10 +234,10 @@ function Message(props: RowProps) {
         <If when={props.row.deliveryState || props.row.unsent}>
           <Label size={11} ink="notice">
             {props.row.unsent
-              ? 'Not sent'
+              ? tr('Not sent')
               : props.row.deliveryState === 'pending'
-                ? 'Sending…'
-                : 'Delivery unconfirmed'}
+                ? tr('Sending…')
+                : tr('Delivery unconfirmed')}
           </Label>
         </If>
       </View>
@@ -242,7 +255,7 @@ function Message(props: RowProps) {
             <Tool
               name="Copy"
               testID="chat-copy"
-              label="Copy message"
+              label={tr('Copy message')}
               size={12}
               side={22}
               onPress={() => app.run(Clipboard.writeText(value()))}
@@ -250,7 +263,7 @@ function Message(props: RowProps) {
             <Tool
               name="Quote"
               testID="chat-quote"
-              label="Quote reply"
+              label={tr('Quote reply')}
               size={12}
               side={22}
               onPress={() => chat.history.quote(value())}
@@ -260,7 +273,7 @@ function Message(props: RowProps) {
             <Tool
               name="GitFork"
               testID="chat-fork"
-              label="Fork conversation"
+              label={tr('Fork conversation')}
               size={12}
               side={22}
               disabled={chat.sending()}
@@ -271,7 +284,7 @@ function Message(props: RowProps) {
             <Tool
               name="History"
               testID="chat-rewind"
-              label="Rewind to this message"
+              label={tr('Rewind to this message')}
               size={12}
               side={22}
               disabled={chat.working() || chat.sending()}
@@ -280,12 +293,15 @@ function Message(props: RowProps) {
           </If>
           <If when={selected()}>
             <Label size={11} ink="muted-foreground">
-              Selection
+              {tr('Selection')}
             </Label>
           </If>
         </View>
       </If>
       <Changes chat={chat} row={props.row} child={props.child} />
+      <If when={!props.child}>
+        <OpenedPullRequests chat={chat} id={props.row.id} />
+      </If>
     </View>
   )
 }

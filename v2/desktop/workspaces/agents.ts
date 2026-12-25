@@ -1,3 +1,5 @@
+import { realHomeCodexResumeEnvDeletion } from '../../../src/shared/ai-vault/resume/ai-vault-resume-command'
+import { tr } from '../i18n/language'
 import { quotePosixShellUnlessPlain } from '../../../src/shared/shell/launch/shell-argument-quoting'
 import {
   isSupportedPersonalTuiAgent,
@@ -32,7 +34,11 @@ export async function localCommand(app: Desktop, agent: Agent) {
     !entry.executablePath.startsWith('/') ||
     /[\p{Cc}]/u.test(entry.executablePath)
   ) {
-    throw new Error(`Install ${agentNames[agent]} locally and refresh the available agents.`)
+    throw new Error(
+      tr('Install {{agent}} locally and refresh the available agents.', {
+        agent: agentNames[agent]
+      })
+    )
   }
   return quotePosixShellUnlessPlain(entry.executablePath)
 }
@@ -41,7 +47,8 @@ export async function launchLocalTerminal(
   app: Desktop,
   workspace: string | undefined,
   groupId: string | undefined,
-  line: string
+  line: string,
+  resume?: { agent: Agent; cwd: string | null; codexHome: string | null }
 ) {
   if (
     !groupId ||
@@ -49,7 +56,10 @@ export async function launchLocalTerminal(
     app.workspace() !== workspace ||
     !app.dock.layoutFor(workspace)?.groups.some((g) => g.id === groupId)
   ) {
-    throw new Error('Return to the original workspace to continue.')
+    throw new Error(tr('Return to the original workspace to continue.'))
+  }
+  if ([line, resume?.cwd, resume?.codexHome].some((part) => part && /[\p{Cc}]/u.test(part))) {
+    throw new Error(tr('The resume command contains control characters.'))
   }
   const tabId = crypto.randomUUID()
   const leafId = crypto.randomUUID()
@@ -60,6 +70,11 @@ export async function launchLocalTerminal(
       tabId,
       leafId,
       command: line,
+      ...(resume?.cwd ? { cwd: resume.cwd } : {}),
+      ...(resume?.agent === 'codex' && resume.codexHome
+        ? { env: { CODEX_HOME: resume.codexHome } }
+        : {}),
+      ...(resume ? realHomeCodexResumeEnvDeletion(resume) : {}),
       startupCommandDelivery: 'shell-ready',
       windowTab: true,
       windowTabCreate: { type: 'createTerminalTab', workspace, groupId, tabId, leafId }
@@ -67,7 +82,7 @@ export async function launchLocalTerminal(
     60000
   )
   if (!record(reply) || !record(reply.terminal)) {
-    throw new Error('Could not start the terminal.')
+    throw new Error(tr('Could not start the terminal.'))
   }
   if (app.workspace() === workspace) {
     app.dock.focus(groupId, tabId, workspace, leafId)

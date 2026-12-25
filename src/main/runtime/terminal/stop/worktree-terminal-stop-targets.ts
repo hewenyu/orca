@@ -29,7 +29,7 @@ export abstract class OrcaRuntimeWithStopExactTerminalsForWorktree extends OrcaR
   async stopExactTerminalsForWorktree(
     worktreeSelector: string,
     expectedPtyIds: readonly string[],
-    opts: { keepHistory?: boolean; targetOnly?: boolean } = {}
+    opts: { keepHistory?: boolean; targetOnly?: boolean; validateBeforeStop?: () => void } = {}
   ): Promise<{
     stopped: number
     stoppedPtyIds: string[]
@@ -78,6 +78,8 @@ export abstract class OrcaRuntimeWithStopExactTerminalsForWorktree extends OrcaR
     }
     const stoppedPtyIds: string[] = []
     for (const ptyId of [...expected].sort()) {
+      // Re-check identity, input and viewers after inventory I/O, immediately before stopping.
+      opts.validateBeforeStop?.()
       // Why: exact-stop is the sleep transaction boundary; its exit must leave the sleeping surface for wake.
       const settleStop = opts.keepHistory
         ? this.intentionalPtyStops.mark(

@@ -21,7 +21,19 @@ export async function verifyHost(client, home, until, failure) {
     await until(() => subscribed, 'desktop notification stream')
     await stop()
   }
-  assert.ok((await client.call('status.get')).pid)
+  const status = await client.call('status.get')
+  assert.ok(status.pid)
+  assert.ok(!status.capabilities.includes('pairing.paired-desktop-mobile-offers.v1'))
+  for (const [name, params] of [
+    ['createMobileOffer', { connectionMode: 'local-only' }],
+    ['listMobile', {}],
+    ['revokeMobile', { deviceId: 'nonexistent' }]
+  ]) {
+    await assert.rejects(client.call(`pairing.pairedDesktop.${String(name)}`, params), {
+      code: 'phase1_surface_disabled'
+    })
+  }
+  console.log('PASS disabled remote desktop pairing stays unadvertised and unavailable')
   console.log('PASS repeated desktop notification cancellation')
 
   assert.ok(Array.isArray((await client.call('pairing.listDevices')).devices))

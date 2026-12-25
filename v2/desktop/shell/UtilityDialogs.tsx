@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH compiles If and Each. */
+import { tr } from '../i18n/language'
 import { View, Scroll, signal, cleanup, token } from 'nsh'
 import { Action, Icon, Label, Row } from '../ui/controls'
 import { Field, Frame, Footer, operation } from '../ui/dialog'
@@ -21,11 +22,11 @@ export function EditName(
   return (
     <Frame
       app={app}
-      title={value.kind === 'title' ? value.title : 'Rename workspace'}
+      title={value.kind === 'title' ? value.title : tr('Rename workspace')}
       error={op.error()}
     >
       <Field testID="name" value={input} submit={submit} autoFocus />
-      <Footer app={app} submit={submit} label="Save" />
+      <Footer app={app} submit={submit} label={tr('Save')} />
     </Frame>
   )
 }
@@ -86,18 +87,18 @@ export function Resources(props: ShellProps) {
     controller.abort()
   })
   return (
-    <Frame app={app} title="Resource usage" error={error()}>
+    <Frame app={app} title={tr('Resource usage')} error={error()}>
       <View class="flex-row items-center gap-2">
         <Icon name="Activity" />
         <Label grow weight={500}>
-          Sunshine
+          {tr('Sunshine')}
         </Label>
         <Label ink="muted-foreground">{`PID ${app.pid}`}</Label>
       </View>
       <View class="flex-row gap-3">
         <View class="flex-1 bg-muted rounded-lg" style={{ padding: 12, gap: 6 }}>
           <Label size={12} ink="muted-foreground">
-            Memory
+            {tr('Memory')}
           </Label>
           <Label size={18} weight={600}>
             {memory(info().totalMemory)}
@@ -105,7 +106,7 @@ export function Resources(props: ShellProps) {
         </View>
         <View class="flex-1 bg-muted rounded-lg" style={{ padding: 12, gap: 6 }}>
           <Label size={12} ink="muted-foreground">
-            CPU
+            {tr('CPU')}
           </Label>
           <Label size={18} weight={600}>
             {typeof info().totalCpu === 'number' ? `${Number(info().totalCpu).toFixed(1)}%` : '—'}
@@ -121,7 +122,7 @@ export function Resources(props: ShellProps) {
                   app.catalog.worktrees().find((w) => w.id === item().worktreeId)?.displayName ??
                     item().displayName ??
                     item().worktreePath ??
-                    'Floating workspace'
+                    tr('Floating workspace')
                 )}
               </Label>
               <Label ink="muted-foreground">{memory(item().memory ?? item().totalMemory)}</Label>
@@ -129,74 +130,6 @@ export function Resources(props: ShellProps) {
           )}
         </Each>
       </Scroll>
-    </Frame>
-  )
-}
-export function Cleanup(props: ShellProps) {
-  const app = props.app
-  const candidates = signal<Record<string, unknown>[]>([])
-  const error = signal('')
-  const loading = signal(true)
-  const controller = new AbortController()
-  cleanup(() => controller.abort())
-  void app.client
-    .call('workspaceCleanup.scan', { includeAllWorkspaces: true }, 120000, controller.signal)
-    .then((result) => {
-      if (!record(result) || controller.signal.aborted) {
-        return
-      }
-      candidates.set(records(result.candidates))
-      const errors = records(result.errors)
-      if (errors.length) {
-        error.set(String(errors[0].message ?? 'Some workspaces could not be checked.'))
-      }
-    })
-    .catch((e) => {
-      if (!controller.signal.aborted) {
-        error.set(errorText(e))
-      }
-    })
-    .finally(() => loading.set(false))
-  function run() {
-    app.open({
-      kind: 'confirm',
-      title: 'Run cleanup rules?',
-      description:
-        'Sunshine will apply your configured cleanup rules to eligible workspaces. This can remove local worktrees and their files.',
-      action: 'Run cleanup',
-      async run() {
-        await app.client.call('workspaceCleanup.runNow', { trigger: 'run-now' }, 180000)
-        await app.catalog.refresh()
-        app.toast('Cleanup run submitted.')
-      }
-    })
-  }
-  function details(item: Record<string, unknown>) {
-    if (Array.isArray(item.blockers) && item.blockers.length) {
-      return item.blockers.join(' · ')
-    }
-    return Array.isArray(item.reasons) && item.reasons.length
-      ? item.reasons.join(' · ')
-      : 'No matching rules'
-  }
-  return (
-    <Frame app={app} title="Workspace cleanup" error={error()}>
-      <Label ink="muted-foreground">
-        {loading() ? 'Checking workspaces…' : `${candidates().length} workspaces checked`}
-      </Label>
-      <Scroll style={{ maxHeight: 310, flexShrink: 1 }}>
-        <Each of={candidates()}>
-          {(item) => (
-            <View style={{ paddingVertical: 7, gap: 3 }}>
-              <Label weight={500}>{String(item().displayName)}</Label>
-              <Label ink="muted-foreground" size={12}>
-                {details(item())}
-              </Label>
-            </View>
-          )}
-        </Each>
-      </Scroll>
-      <Footer app={app} submit={run} label="Run rules…" disabled={loading() || !!error()} />
     </Frame>
   )
 }
@@ -213,36 +146,37 @@ export function SecuritySurface(props: ShellProps) {
     })
     .catch((e) => error.set(errorText(e)))
   return (
-    <Frame app={app} title="Privacy & security" error={error()}>
+    <Frame app={app} title={tr('Privacy & security')} error={error()}>
       <View class="flex-row items-center gap-2">
         <Icon ink="positive" name="ShieldCheck" size={18} />
-        <Label weight={600}>Local desktop connection</Label>
+        <Label weight={600}>{tr('Local desktop connection')}</Label>
       </View>
       <Label lines={3} ink="muted-foreground">
-        This window connects over 127.0.0.1. Keep your local profile private. Only pair devices you
-        trust.
+        {tr(
+          'This window connects over 127.0.0.1. Keep your local profile private. Only pair devices you trust.'
+        )}
       </Label>
-      <Label weight={500}>{`Paired devices (${devices().length})`}</Label>
+      <Label weight={500}>{tr('Paired devices ({{count}})', { count: devices().length })}</Label>
       <Each of={devices()}>
         {(device) => (
           <View class="flex-row items-center gap-2">
             <Label grow>{String(device().label ?? device().name ?? device().deviceId)}</Label>
             <Action
               danger
-              label="Revoke…"
+              label={tr('Revoke…')}
               onPress={() => {
                 const id = device().deviceId
                 app.open({
                   kind: 'confirm',
-                  title: 'Revoke access?',
-                  description: 'This device will need a new pairing to reconnect.',
-                  action: 'Revoke',
+                  title: tr('Revoke access?'),
+                  description: tr('This device will need a new pairing to reconnect.'),
+                  action: tr('Revoke'),
                   async run() {
                     const result = await app.client.call('pairing.revokeDevice', { deviceId: id })
                     if (!record(result) || result.status !== 'revoked') {
-                      throw new Error('Could not revoke the device. Refresh the device list.')
+                      throw new Error(tr('Could not revoke the device. Refresh the device list.'))
                     }
-                    app.toast('Device access revoked.')
+                    app.toast(tr('Device access revoked.'))
                   }
                 })
               }}
@@ -262,17 +196,21 @@ export function Floating(props: ShellProps) {
       await app.client.call('settings.update', { floatingTerminalEnabled: enable })
       app.floatingEnabled.set(enable)
       app.floating.set(enable)
+      if (enable) {
+        app.show('workspaces')
+      }
     })
   }
   return (
-    <Frame app={app} title="Floating workspace" error={op.error()}>
+    <Frame app={app} title={tr('Floating workspace')} error={op.error()}>
       <Label lines={4}>
-        Keep a terminal outside your projects. Switch between it and your active workspace from the
-        status bar.
+        {tr(
+          'Keep a terminal outside your projects. Switch between it and your active workspace from the status bar.'
+        )}
       </Label>
       <Footer
         app={app}
-        label={app.floatingEnabled() ? 'Disable' : 'Enable and open'}
+        label={app.floatingEnabled() ? tr('Disable') : tr('Enable and open')}
         submit={submit}
       />
     </Frame>
@@ -322,12 +260,12 @@ export function Onboarding(props: ShellProps) {
     }
   ]
   return (
-    <Frame app={app} title="Onboarding checklist">
+    <Frame app={app} title={tr('Onboarding checklist')}>
       <View style={{ gap: 4, backgroundColor: token('panel') }}>
         <Each of={items}>
           {(item) => (
             <Row
-              label={item().name}
+              label={tr(item().name)}
               icon={item().done ? 'CircleCheck' : 'Circle'}
               onPress={item().run}
             />
@@ -335,7 +273,7 @@ export function Onboarding(props: ShellProps) {
         </Each>
       </View>
       <Action
-        label="Hide from sidebar"
+        label={tr('Hide from sidebar')}
         onPress={() => {
           app.prefs.onboarding.set(false)
           app.surface.set(null)

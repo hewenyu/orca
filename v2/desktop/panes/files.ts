@@ -37,7 +37,14 @@ export function language(path: string) {
   }
   return types[path.split('.').at(-1)?.toLowerCase() ?? ''] ?? 'plaintext'
 }
-export async function openFile(app: Desktop, relativePath: string, line?: number, column?: number) {
+export async function openFile(
+  app: Desktop,
+  relativePath: string,
+  line?: number,
+  column?: number,
+  preview = false,
+  navigating = false
+) {
   const tree = app.catalog.active()
   if (!tree) {
     return
@@ -51,20 +58,31 @@ export async function openFile(app: Desktop, relativePath: string, line?: number
     : app.dock.group()
   const tabId = existing?.id ?? crypto.randomUUID()
   if (!existing) {
+    const dirtyTabIds = (live?.tabs ?? [])
+      .filter((t) => t.kind === 'editor' && app.documents.dirty().has(t.entityId))
+      .map((t) => t.id)
+    const asPreview = preview && app.prefs.device.flag('previewTabs') && dirtyTabIds.length <= 256
     await app.dock.command(
       'openEditorTab',
       {
         tabId,
         groupId: groupId || undefined,
         fileId: filePath,
+        ...(asPreview ? { preview: true, dirtyTabIds } : {}),
         contentType: 'editor',
         file: { filePath, relativePath, language: language(relativePath) }
       },
       tree.id
     )
   }
+  if (existing?.isPreview && !preview) {
+    await app.dock.command('promotePreviewTab', { tabId }, tree.id)
+  }
   if (tree.id !== app.workspace()) {
     return
+  }
+  if (!navigating) {
+    app.locations.visit(tree.id, { path: relativePath, line, column })
   }
   app.file.set(relativePath)
   app.line.set(line)
@@ -73,4 +91,7 @@ export async function openFile(app: Desktop, relativePath: string, line?: number
     app.dock.focus(groupId, tabId, tree.id)
   }
   app.surface.set(null)
+  if (existing) {
+    app.documents.find(filePath)?.focus()
+  }
 }

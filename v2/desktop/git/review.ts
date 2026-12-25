@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import type { Comparison } from './comparison'
 import { signal, untracked } from 'nsh'
 import type { DiffAnnotation, DiffLine } from 'nsh/base'
@@ -32,8 +33,11 @@ export function reviews() {
     return Object.values(entries()).flatMap((rows) =>
       rows
         .filter((row) => row.text.trim())
-        .map(
-          (row) => `${row.path} · line ${row.line + 1}${row.side === 'old' ? ' (original)' : ''}`
+        .map((row) =>
+          tr(
+            row.side === 'old' ? '{{path}} · line {{line}} (original)' : '{{path}} · line {{line}}',
+            { path: row.path, line: row.line + 1 }
+          )
         )
     )
   }

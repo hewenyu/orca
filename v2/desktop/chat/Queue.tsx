@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { Scroll, View, token } from 'nsh'
 import { Input } from 'nsh/base'
 import { queuedMessageCardLine } from '../../../src/shared/agent-session/view/structured-agent-session-queued-cards'
@@ -14,12 +15,12 @@ export function Queue(props: ChatProps) {
   const count = () => {
     const all = cards()
     return all.every((card) => card.hold === 'returned')
-      ? `${all.length} not sent`
-      : `${all.length} follow-up${all.length === 1 ? '' : 's'}`
+      ? tr('{{count}} not sent', { count: all.length })
+      : tr('{{count}} follow-ups', { count: all.length })
   }
   const batchTitle = () => {
     const reason = queue.batchOffer().block
-    return reason ? QUEUE_BATCH_BLOCK_COPY[reason] : 'Send together'
+    return tr(reason ? QUEUE_BATCH_BLOCK_COPY[reason] : 'Send together')
   }
   return (
     <If when={cards().length || editing()}>
@@ -42,7 +43,7 @@ export function Queue(props: ChatProps) {
           <If when={queue.paused()}>
             <Tool
               name="Play"
-              label="Resume queue"
+              label={tr('Resume queue')}
               testID="queue-resume"
               disabled={blocked()}
               onPress={queue.resume}
@@ -75,7 +76,7 @@ export function Queue(props: ChatProps) {
                       <If when={cards().length > 1}>
                         <Tool
                           name="ArrowUp"
-                          label="Move up"
+                          label={tr('Move up')}
                           side={22}
                           size={12}
                           testID={`queue-up-${index()}`}
@@ -87,7 +88,7 @@ export function Queue(props: ChatProps) {
                         />
                         <Tool
                           name="ArrowDown"
-                          label="Move down"
+                          label={tr('Move down')}
                           side={22}
                           size={12}
                           disabled={blocked() || index() === cards().length - 1}
@@ -100,7 +101,7 @@ export function Queue(props: ChatProps) {
                       <If when={!card().notEditable}>
                         <Tool
                           name="Pencil"
-                          label="Edit queued message"
+                          label={tr('Edit queued message')}
                           side={22}
                           size={12}
                           testID={`queue-edit-${index()}`}
@@ -116,12 +117,12 @@ export function Queue(props: ChatProps) {
                         testID={`queue-send-${index()}`}
                         label={
                           queue.action(card()) === 'interrupt'
-                            ? 'Interrupt and send'
+                            ? tr('Interrupt and send')
                             : queue.action(card()) === 'steer'
-                              ? 'Steer now'
+                              ? tr('Steer now')
                               : card().hold === 'returned'
-                                ? 'Retry'
-                                : 'Send now'
+                                ? tr('Retry')
+                                : tr('Send now')
                         }
                         side={22}
                         size={13}
@@ -130,7 +131,7 @@ export function Queue(props: ChatProps) {
                       />
                       <Tool
                         name="X"
-                        label="Delete queued message"
+                        label={tr('Delete queued message')}
                         side={22}
                         size={12}
                         testID={`queue-remove-${index()}`}
@@ -144,7 +145,7 @@ export function Queue(props: ChatProps) {
                       }
                     >
                       <Label size={12} ink="muted-foreground" lines={2}>
-                        {card().returnedReason || card().pausedReason || 'Held for review'}
+                        {card().returnedReason || card().pausedReason || tr('Held for review')}
                       </Label>
                     </If>
                   </View>
@@ -171,12 +172,12 @@ export function Queue(props: ChatProps) {
           <View class="flex-row items-center" style={{ gap: 4 }}>
             <Label size={12} grow lines={2} ink="muted-foreground">
               {queue.changed()
-                ? 'Queue changed. Copy your edit before closing.'
-                : 'Delivery is held while you edit.'}
+                ? tr('Queue changed. Copy your edit before closing.')
+                : tr('Delivery is held while you edit.')}
             </Label>
-            <Action label="Cancel" disabled={queue.busy()} onPress={queue.end} />
+            <Action label={tr('Cancel')} disabled={queue.busy()} onPress={queue.end} />
             <Action
-              label="Save"
+              label={tr('Save')}
               primary
               testID="queue-save"
               disabled={queue.busy() || queue.changed() || !chat.ready()}

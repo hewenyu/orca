@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { batch, cleanup, computed, effect, signal, untracked, type Accessor } from 'nsh'
 import { readWorkspaceLayoutStreamFrame } from '../../../src/shared/workspace-layout/published-layout/workspace-layout-stream-frames'
 import { applyWorkspaceLayoutRecordChange } from '../../../src/shared/workspace-layout/published-layout/workspace-layout-records'
@@ -35,7 +36,7 @@ export function subscribeLayouts(client: RuntimeRpcClient, fail: (error: unknown
         }
         const frame = readWorkspaceLayoutStreamFrame(value)
         if (!frame || frame.type === 'end') {
-          fail(new Error('Workspace layout stream ended. Reconnect to refresh.'))
+          fail(new Error(tr('Workspace layout stream ended. Reconnect to refresh.')))
           return
         }
         if (frame.type === 'snapshot') {
@@ -103,7 +104,7 @@ export function createDock(
   const { group, focus } = selection
   async function command(type: string, params: Record<string, unknown>, id = workspace()) {
     if (!id) {
-      throw new Error('Select a workspace first.')
+      throw new Error(tr('Select a workspace first.'))
     }
     const reply = await client.call('layout.apply', {
       command: { type, workspace: id, ...params },
@@ -113,12 +114,12 @@ export function createDock(
       throw new Error(
         record(reply) && typeof reply.message === 'string'
           ? reply.message
-          : `Cannot apply ${type} to the active workspace.`
+          : tr('Cannot apply {{action}} to the active workspace.', { action: type })
       )
     }
     const value = record(reply.result) ? reply.result : {}
     if (Array.isArray(value.refused) && value.refused.length) {
-      throw new Error('The runtime declined to close this tab.')
+      throw new Error(tr('The runtime declined to close this tab.'))
     }
     return value
   }
@@ -167,15 +168,6 @@ export function createDock(
     }
     await startPane(tabId, newLeafId, id)
   }
-  function closeTab(tabId: string) {
-    return command('closeTabs', { tabIds: [tabId], recordClose: 'user' })
-  }
-  function closePane(tab: Tab, leafId: string) {
-    if ((tab.terminal?.panes.length ?? 0) <= 1) {
-      return closeTab(tab.id)
-    }
-    return command('closePane', { tabId: tab.id, leafId })
-  }
   const activated = new Set<string>()
   effect(() => {
     const id = workspace()
@@ -191,6 +183,7 @@ export function createDock(
   })
   return {
     layout,
+    expanded: signal(''),
     openTabs: () => new Set([...stream.layouts().values()].flatMap((l) => l.tabs.map((t) => t.id))),
     layoutFor: (id: string) => stream.layouts().get(id),
     ...selection,
@@ -198,8 +191,6 @@ export function createDock(
     newTerminal,
     startPane,
     splitPane,
-    closePane,
-    closeTab,
     ready,
     reload: stream.reload
   }

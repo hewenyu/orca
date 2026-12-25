@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/language'
 import {
   HelperStopOutcome,
   isHelperStopDone
@@ -25,20 +26,26 @@ export function checkStop(
       for (const entry of value.helpers) {
         const parsed = HelperStopOutcome.safeParse(entry)
         if (!parsed.success) {
-          reason ||= 'Unknown helper status.'
+          reason ||= tr('Unknown helper status.')
         } else if (!isHelperStopDone(parsed.data)) {
           pending.push(parsed.data.dispatchId)
           reason ||= parsed.data.lastError || ''
         }
       }
     } else {
-      reason ||= 'Unknown helper status.'
+      reason ||= tr('Unknown helper status.')
     }
   }
   reason ||= typeof value.helperWarning === 'string' ? value.helperWarning : ''
   if (pending.length || reason) {
     const ids = pending.length ? ` (${pending.join(', ')})` : ''
-    notify(`Worker finished. Helpers may still be running${ids}. ${reason}`.trim(), true)
+    notify(
+      tr('Worker finished. Helpers may still be running{{ids}}. {{reason}}', {
+        ids,
+        reason
+      }).trim(),
+      true
+    )
   }
   if (typeof value.warning === 'string' && value.warning) {
     notify(value.warning, true)

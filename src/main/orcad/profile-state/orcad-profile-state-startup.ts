@@ -80,6 +80,11 @@ export async function createOrcadProfileStateStartup(
   }
   try {
     await wsl?.afterDrives(result.store)
+    if (process.env.SUNSHINE_LOCAL_DESKTOP === '1') {
+      const { prepareDesktopHelpers } =
+        await import('../../runtime/client/settings/desktop-bun-runtime')
+      await prepareDesktopHelpers(result.store, userDataPath)
+    }
     emitOrcadProfileStateAuthoritySelected(authority)
     recordOrcadServedProfile(profile.profile.id)
     // Restart recovery reads an existing orchestration database synchronously during construction.

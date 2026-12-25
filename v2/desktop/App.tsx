@@ -1,5 +1,6 @@
 /* oxlint-disable react/jsx-no-undef -- NSH compiles If. */
-import { cleanup, mount, signal, View } from 'nsh'
+import { cleanup, effect, mount, signal, untracked, View } from 'nsh'
+import { tr } from './i18n/language'
 import { currentWindow } from 'nsh/desktop'
 import { maintainRuntime } from './connection'
 import type { RuntimeRpcClient } from './runtime'
@@ -7,13 +8,17 @@ import { Action, Label } from './ui/controls'
 import { createDocuments, type Documents } from './editor/buffers'
 import { reviews } from './git/review'
 import { draftStore } from './chat/open'
+import { reportUnsaved } from './settings/protect'
+import { followAutoSave } from './editor/auto-save'
 import { Quit } from './editor/Quit'
+import { preferences } from './shell/preferences'
 import { createDesktop } from './shell/desktop'
 import { Workbench } from './shell/Workbench'
 
 type Session = { client: RuntimeRpcClient; pid: number }
 function Connected(props: {
   session: Session
+  prefs: ReturnType<typeof preferences>
   documents: Documents
   drafts: ReturnType<typeof draftStore>
   notes: ReturnType<typeof reviews>
@@ -24,8 +29,20 @@ function Connected(props: {
     props.session.pid,
     props.documents,
     props.drafts,
-    props.notes
+    props.notes,
+    props.prefs
   )
+  effect(() => {
+    const reason = props.prefs.error()
+    if (reason) {
+      untracked(() => {
+        props.prefs.error.set(undefined)
+        app.fail(reason)
+      })
+    }
+  })
+  followAutoSave(app)
+  reportUnsaved(app)
   return (
     <View class="flex-1 bg-chrome" testID={`runtime-${app.pid}`}>
       <If
@@ -33,13 +50,13 @@ function Connected(props: {
         else={
           <View class="flex-1 justify-center items-center gap-3">
             <Label size={20} weight={600}>
-              Sunshine
+              {tr('Sunshine')}
             </Label>
             <Label ink="muted-foreground">
-              {app.notices().at(-1)?.message || 'Opening workspace…'}
+              {app.notices().at(-1)?.message || tr('Opening workspace…')}
             </Label>
             <If when={app.notices().length > 0}>
-              <Action label="Retry" onPress={props.retry} />
+              <Action label={tr('Retry')} onPress={props.retry} />
             </If>
           </View>
         }
@@ -50,7 +67,8 @@ function Connected(props: {
   )
 }
 function App() {
-  currentWindow().set({ title: 'Sunshine', minSize: { width: 820, height: 540 } })
+  currentWindow().set({ title: tr('Sunshine'), minSize: { width: 820, height: 540 } })
+  const prefs = preferences()
   const notes = reviews()
   const drafts = draftStore()
   const documents = createDocuments(() => [...notes.pending(), ...drafts.unsaved()], drafts.writing)
@@ -78,16 +96,16 @@ function App() {
         else={
           <View class="flex-1 items-center justify-center gap-3">
             <Label size={26} weight={600}>
-              Sunshine
+              {tr('Sunshine')}
             </Label>
             <Label size={15} ink="muted-foreground">
-              {status()}
+              {tr(status())}
             </Label>
             <If when={failure()}>
               <Label lines={3} ink="muted-foreground">
-                {failure()}
+                {tr(failure())}
               </Label>
-              <Action primary label="Retry" onPress={connection.retry} />
+              <Action primary label={tr('Retry')} onPress={connection.retry} />
             </If>
           </View>
         }
@@ -96,6 +114,7 @@ function App() {
           <Connected
             drafts={drafts}
             notes={notes}
+            prefs={prefs}
             session={value()}
             documents={documents}
             retry={connection.retry}

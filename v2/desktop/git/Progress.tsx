@@ -1,7 +1,8 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
+import { tr } from '../i18n/language'
 import { View, colorScheme, computed } from 'nsh'
 import { Menu } from 'nsh/desktop'
-import { draftMenu } from '../chat/open'
+import { actionMenu, enabled } from '../settings/source/control'
 import { Action, Label, Icon, Tool } from '../ui/controls'
 import type { ShellProps } from '../shell/desktop'
 import { operation } from './actions'
@@ -29,17 +30,25 @@ export function Progress(props: ShellProps) {
           onSelect: () => app.run(diff(app, [item]))
         })),
         { type: 'separator' },
+        ...(enabled(app)
+          ? [
+              {
+                label: tr('Resolve conflicts with AI…'),
+                disabled: !unresolved().length,
+                onSelect: () => {
+                  const prompt = `Review the conflicts during ${kind()} in the following files and propose a resolution.\n${unresolved()
+                    .map((e) => e.path)
+                    .join('\n')}`
+                  app.run(Menu.popup(actionMenu(app, 'resolveConflicts', prompt)))
+                }
+              }
+            ]
+          : []),
         {
-          label: 'Resolve conflicts with AI…',
-          disabled: !unresolved().length,
-          onSelect: () => {
-            const prompt = `Review the conflicts during ${kind()} in the following files and propose a resolution.\n${unresolved()
-              .map((e) => e.path)
-              .join('\n')}`
-            app.run(Menu.popup(draftMenu(app, prompt)))
-          }
-        },
-        { label: `Abort ${kind()}…`, disabled: !git.ready(), onSelect: () => operation(app, true) }
+          label: tr('Abort {{operation}}…', { operation: kind() }),
+          disabled: !git.ready(),
+          onSelect: () => operation(app, true)
+        }
       ])
     )
   }
@@ -59,7 +68,7 @@ export function Progress(props: ShellProps) {
         <View class="flex-row items-center gap-1">
           <Icon name="TriangleAlert" ink="notice" size={13} />
           <Label ink="notice" weight={500} size={12}>
-            {title()}
+            {tr(title())}
           </Label>
         </View>
         <Label ink="muted-foreground" size={11}>
@@ -71,7 +80,7 @@ export function Progress(props: ShellProps) {
         else={
           <Action
             primary
-            label="Continue"
+            label={tr('Continue')}
             testID="git-continue"
             onPress={() => operation(app, false)}
             disabled={!git.ready()}
@@ -80,13 +89,19 @@ export function Progress(props: ShellProps) {
       >
         <Action
           primary
-          label="Resolve"
+          label={tr('Resolve')}
           testID="git-resolve"
           onPress={() => app.run(diff(app, unresolved()))}
           disabled={!git.ready()}
         />
       </If>
-      <Tool name="Ellipsis" label="More actions" testID="operation-menu" onPress={menu} side={20} />
+      <Tool
+        name="Ellipsis"
+        label={tr('More actions')}
+        testID="operation-menu"
+        onPress={menu}
+        side={20}
+      />
     </View>
   )
 }

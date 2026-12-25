@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
+import { tr } from '../i18n/language'
 import { View, Scroll, Text, computed, signal, token, effect, keymap } from 'nsh'
 import { Input, Button } from 'nsh/base'
 import { Menu, type MenuItem } from 'nsh/desktop'
@@ -8,6 +9,8 @@ import { ChangeList, Totals } from './ChangeList'
 import { Branches } from './Branches'
 import { Progress } from './Progress'
 import { commit, gitMenu } from './actions'
+import { enabled, actionMenu } from '../settings/source/control'
+import { defaultAgent } from '../settings/agents'
 import { graph } from './tabs'
 
 type Picker = 'switch' | 'rebase' | null
@@ -62,12 +65,15 @@ function Composer(props: ShellProps & { menu: () => void }) {
         else={
           <View class="justify-center" style={{ height: 101, gap: 5, paddingLeft: 3 }}>
             <Label weight={600} size={14}>
-              No changes
+              {tr('No changes')}
             </Label>
             <Label ink="muted-foreground" size={12}>
               {git.state()?.ahead || git.state()?.behind
-                ? `${git.state()?.ahead} ahead · ${git.state()?.behind} behind`
-                : `Nothing ahead of ${git.state()?.branch || 'HEAD'}`}
+                ? tr('{{ahead}} ahead · {{behind}} behind', {
+                    ahead: git.state()?.ahead ?? 0,
+                    behind: git.state()?.behind ?? 0
+                  })
+                : tr('Nothing ahead of {{branch}}', { branch: git.state()?.branch || 'HEAD' })}
             </Label>
           </View>
         }
@@ -89,7 +95,7 @@ function Composer(props: ShellProps & { menu: () => void }) {
           <Input
             testID="commit-message"
             value={git.message()}
-            placeholder="Message"
+            placeholder={tr('Message')}
             multiline
             submitBehavior="newline"
             onChange={(e) => git.setMessage(e.value)}
@@ -105,14 +111,17 @@ function Composer(props: ShellProps & { menu: () => void }) {
               minWidth: 0
             }}
           />
-          <Tool
-            name="Sparkles"
-            label="Generate commit message with AI"
-            size={14}
-            side={20}
-            disabled={!git.ready()}
-            onPress={() => app.run(git.suggest())}
-          />
+          <If when={enabled(app)}>
+            <Tool
+              testID="suggest-commit"
+              name="Sparkles"
+              label={tr('Generate commit message with AI')}
+              size={14}
+              side={20}
+              disabled={!git.ready()}
+              onPress={() => app.run(git.suggest(defaultAgent(app)))}
+            />
+          </If>
         </View>
       </If>
       <View
@@ -139,7 +148,7 @@ function Composer(props: ShellProps & { menu: () => void }) {
             ink="foreground"
           />
           <Label size={12} weight={500}>
-            {git.pending() || title()}
+            {tr(git.pending() || title())}
           </Label>
         </Button>
         <View style={{ width: 1, height: 24, backgroundColor: token('border') }} />
@@ -148,7 +157,7 @@ function Composer(props: ShellProps & { menu: () => void }) {
           size={13}
           testID="git-menu"
           side={26}
-          label="More Git actions"
+          label={tr('More Git actions')}
           onPress={props.menu}
           disabled={!!git.pending()}
         />
@@ -189,6 +198,9 @@ export function Source(props: ShellProps) {
     items().filter((e) => e.area !== 'staged' && e.conflictStatus !== 'unresolved')
   )
   const staged = computed(() => items().filter((e) => e.area === 'staged'))
+  const stagedFirst = computed(
+    () => app.settings.text('sourceControlGroupOrder') === 'staged-first'
+  )
   const operationName = computed(() => git.state()?.operation ?? 'unknown')
   function show(next: Picker) {
     picker.set(picker() === next ? null : next)
@@ -197,8 +209,8 @@ export function Source(props: ShellProps) {
     const entries: MenuItem[] = [
       ...gitMenu(app),
       { type: 'separator' },
-      { label: 'Switch branch…', onSelect: () => show('switch') },
-      { label: 'Rebase onto…', onSelect: () => show('rebase') }
+      { label: tr('Switch branch…'), onSelect: () => show('switch') },
+      { label: tr('Rebase onto…'), onSelect: () => show('rebase') }
     ]
     app.run(Menu.popup(entries))
   }
@@ -242,7 +254,7 @@ export function Source(props: ShellProps) {
             testID="git-graph"
             size={13}
             side={20}
-            label="Git Graph"
+            label={tr('Git Graph')}
             onPress={() => app.run(graph(app))}
           />
         </View>
@@ -252,10 +264,30 @@ export function Source(props: ShellProps) {
           <Label size={12} lines={4} grow ink="destructive">
             {git.error()}
           </Label>
-          <Action label="Retry" onPress={git.refresh} />
+          <Action label={tr('Retry')} onPress={git.refresh} />
         </View>
       </If>
       <If when={git.state()}>
+        <If when={enabled(app) && git.failure()}>
+          <Action
+            label={git.failure() === 'commit' ? tr('Fix failed commit…') : tr('Fix failed push…')}
+            testID="git-recovery"
+            onPress={() => {
+              const commit = git.failure() === 'commit'
+              app.run(
+                Menu.popup(
+                  actionMenu(
+                    app,
+                    commit ? 'fixCommitFailure' : 'fixPushFailure',
+                    commit
+                      ? 'Diagnose the failed Git commit and propose a fix.'
+                      : 'Diagnose the failed Git push and propose a fix.'
+                  )
+                )
+              )
+            }}
+          />
+        </If>
         <If when={operationName() !== 'unknown'} else={<Composer app={app} menu={menu} />}>
           <Progress app={app} />
         </If>
@@ -270,7 +302,7 @@ export function Source(props: ShellProps) {
               app.run(
                 Menu.popup(
                   (['All changes', 'Staged', 'Unstaged'] as const).map((label) => ({
-                    label,
+                    label: tr(label),
                     checked: filter() === label,
                     onSelect: () => filter.set(label)
                   }))
@@ -279,7 +311,7 @@ export function Source(props: ShellProps) {
             }
           >
             <Label size={13} weight={500}>
-              {filter()}
+              {tr(filter())}
             </Label>
             <Icon name="ChevronDown" size={11} />
           </Button>
@@ -293,7 +325,7 @@ export function Source(props: ShellProps) {
             name="Search"
             size={13}
             side={21}
-            label="Filter files"
+            label={tr('Filter files')}
             active={searching()}
             onPress={() => searching.update((value) => !value)}
           />
@@ -301,14 +333,14 @@ export function Source(props: ShellProps) {
             name={tree() ? 'List' : 'ListTree'}
             size={14}
             side={21}
-            label="Toggle tree"
+            label={tr('Toggle tree')}
             active={tree()}
             onPress={() => tree.update((value) => !value)}
           />
           <Tool
             name="Ellipsis"
             testID="git-more"
-            label="Source Control actions"
+            label={tr('Source Control actions')}
             size={14}
             side={21}
             onPress={menu}
@@ -320,7 +352,7 @@ export function Source(props: ShellProps) {
             autoFocus
             value={query()}
             onChange={(e) => query.set(e.value)}
-            placeholder="Filter files"
+            placeholder={tr('Filter files')}
             style={{
               marginHorizontal: 13,
               height: 27,
@@ -334,9 +366,20 @@ export function Source(props: ShellProps) {
           />
         </If>
         <Scroll class="flex-1" style={{ paddingHorizontal: 6 }}>
-          <ChangeList conflicts app={app} title="CONFLICTS" items={conflicts()} tree={tree()} />
-          <ChangeList app={app} title="CHANGES" items={uncommitted()} tree={tree()} />
-          <ChangeList staged app={app} title="STAGED" items={staged()} tree={tree()} />
+          <ChangeList
+            conflicts
+            app={app}
+            title={tr('CONFLICTS')}
+            items={conflicts()}
+            tree={tree()}
+          />
+          <If when={stagedFirst()}>
+            <ChangeList staged app={app} title={tr('STAGED')} items={staged()} tree={tree()} />
+          </If>
+          <ChangeList app={app} title={tr('CHANGES')} items={uncommitted()} tree={tree()} />
+          <If when={!stagedFirst()}>
+            <ChangeList staged app={app} title={tr('STAGED')} items={staged()} tree={tree()} />
+          </If>
         </Scroll>
       </If>
       <If when={picker()}>

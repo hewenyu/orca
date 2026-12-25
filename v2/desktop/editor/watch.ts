@@ -1,4 +1,5 @@
 import { effect } from 'nsh'
+import { tr } from '../i18n/language'
 import type { RuntimeRpcClient } from '../runtime'
 import { record, records } from '../shell/catalog'
 
@@ -23,7 +24,7 @@ export function watchFiles(
           return
         }
         if (event.type === 'error') {
-          fail(new Error(String(event.message ?? 'File watching stopped.')))
+          fail(new Error(String(event.message ?? tr('File watching stopped.'))))
           return
         }
         if (

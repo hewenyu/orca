@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { signal } from 'nsh'
 type Step = { undo: () => Promise<void>; redo: () => Promise<void> }
 type History = { undo: Step[]; redo: Step[] }
@@ -12,7 +13,7 @@ export function fileHistory() {
   }
   async function run(task: () => Promise<void>) {
     if (running()) {
-      throw new Error('Another file operation is still running.')
+      throw new Error(tr('Another file operation is still running.'))
     }
     running.set(true)
     try {

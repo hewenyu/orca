@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- If and Each are NSH compiler primitives. */
+import { tr } from '../i18n/language'
 import { Scroll, View, signal } from 'nsh'
 // oxlint-disable-next-line unicorn/prefer-node-protocol -- NSH exposes its native OS module by this name.
 import { homedir } from 'os'
@@ -14,11 +15,11 @@ export function AddProject(props: ShellProps) {
       <View style={{ padding: 6 }}>
         <View style={{ padding: 9, paddingVertical: 5 }}>
           <Label weight={600} size={11} ink="muted-foreground">
-            Add project
+            {tr('Add project')}
           </Label>
         </View>
         <Row
-          label="Browse folder…"
+          label={tr('Browse folder…')}
           testID="add-browse"
           icon="FolderOpen"
           shortcut="↵"
@@ -26,13 +27,13 @@ export function AddProject(props: ShellProps) {
           onPress={() => app.open({ kind: 'browse' })}
         />
         <Row
-          label="Clone from URL…"
+          label={tr('Clone from URL…')}
           testID="add-clone"
           icon="Globe"
           onPress={() => app.open({ kind: 'clone' })}
         />
         <Row
-          label="Create new project…"
+          label={tr('Create new project…')}
           testID="add-create"
           icon="Plus"
           onPress={() => app.open({ kind: 'create' })}
@@ -46,14 +47,14 @@ async function added(app: Desktop, result: unknown) {
     throw new Error(result.error)
   }
   if (!record(result) || !record(result.repo) || typeof result.repo.id !== 'string') {
-    throw new Error('Project was not returned by the host.')
+    throw new Error(tr('Project was not returned by the host.'))
   }
   const id = result.repo.id
   app.prefs.collapsed.update((ids) => ids.filter((key) => key !== id))
   await app.catalog.refresh((w) => w.repoId === id)
   app.floating.set(false)
   app.show('workspaces')
-  app.toast(`Added ${String(result.repo.displayName ?? 'project')}`)
+  app.toast(tr('Added {{name}}', { name: String(result.repo.displayName ?? tr('project')) }))
 }
 export function BrowseProject(props: ShellProps) {
   const { app } = props
@@ -105,10 +106,10 @@ export function BrowseProject(props: ShellProps) {
     )
   }
   return (
-    <Frame app={app} title="Open project" error={op.error()}>
+    <Frame app={app} title={tr('Open project')} error={op.error()}>
       <View class="flex-row items-center gap-2">
         <Tool
-          label="Parent folder"
+          label={tr('Parent folder')}
           name="ArrowUp"
           disabled={current() === '/'}
           onPress={() => void browse(current().split('/').slice(0, -1).join('/') || '/')}
@@ -116,9 +117,9 @@ export function BrowseProject(props: ShellProps) {
         <View class="flex-1">
           <Field testID="folder-path" value={path} submit={() => void browse(path())} />
         </View>
-        <Tool label="Home" name="House" onPress={() => void browse(homedir())} />
+        <Tool label={tr('Home')} name="House" onPress={() => void browse(homedir())} />
         <Tool
-          label="Show hidden folders"
+          label={tr('Show hidden folders')}
           name={hidden() ? 'Eye' : 'EyeOff'}
           active={hidden()}
           onPress={() => hidden.update((v) => !v)}
@@ -142,7 +143,7 @@ export function BrowseProject(props: ShellProps) {
       </Scroll>
       <Footer
         app={app}
-        label={path() === current() ? 'Open' : 'Go'}
+        label={path() === current() ? tr('Open') : tr('Go')}
         submit={submit}
         disabled={!path().trim()}
       >
@@ -150,13 +151,13 @@ export function BrowseProject(props: ShellProps) {
           when={folder() && path() === current()}
           else={
             <Label ink="muted-foreground" size={12}>
-              {folder() ? 'Folder' : 'Git repository'}
+              {folder() ? tr('Folder') : tr('Git repository')}
             </Label>
           }
         >
           <Action
             testID="group-folder"
-            label="Group repositories…"
+            label={tr('Group repositories…')}
             onPress={() => app.open({ kind: 'group', path: current() })}
           />
         </If>
@@ -188,7 +189,7 @@ export function CreateProject(props: ShellProps & { clone: boolean }) {
     op.run(async () => {
       const key = name().trim()
       if (key === '.' || key === '..' || /[\\/]/.test(key)) {
-        throw new Error('Enter a folder name without path separators.')
+        throw new Error(tr('Enter a folder name without path separators.'))
       }
       const result = clone
         ? await app.client.call(
@@ -205,14 +206,18 @@ export function CreateProject(props: ShellProps & { clone: boolean }) {
     })
   }
   return (
-    <Frame app={app} title={clone ? 'Clone from URL' : 'Create new project'} error={op.error()}>
+    <Frame
+      app={app}
+      title={clone ? tr('Clone from URL') : tr('Create new project')}
+      error={op.error()}
+    >
       <If
         when={clone}
         else={
           <View class="flex-row gap-2">
-            <Action label="Git repository" primary={git()} onPress={() => git.set(true)} />
+            <Action label={tr('Git repository')} primary={git()} onPress={() => git.set(true)} />
             <Action
-              label="Folder"
+              label={tr('Folder')}
               testID="folder-kind"
               primary={!git()}
               onPress={() => git.set(false)}
@@ -221,7 +226,7 @@ export function CreateProject(props: ShellProps & { clone: boolean }) {
         }
       >
         <Field
-          label="Repository URL"
+          label={tr('Repository URL')}
           placeholder="https://…"
           value={url}
           testID="clone-url"
@@ -229,15 +234,25 @@ export function CreateProject(props: ShellProps & { clone: boolean }) {
         />
       </If>
       <Field
-        label={clone ? 'Folder name (optional)' : 'Project name'}
+        label={clone ? tr('Folder name (optional)') : tr('Project name')}
         value={name}
-        placeholder="Name"
+        placeholder={tr('Name')}
         testID="project-name"
         submit={submit}
         autoFocus={!clone}
       />
-      <Field label="Parent directory" value={parent} testID="project-parent" submit={submit} />
-      <Footer app={app} label={clone ? 'Clone' : 'Create'} submit={submit} disabled={disabled()} />
+      <Field
+        label={tr('Parent directory')}
+        value={parent}
+        testID="project-parent"
+        submit={submit}
+      />
+      <Footer
+        app={app}
+        label={clone ? tr('Clone') : tr('Create')}
+        submit={submit}
+        disabled={disabled()}
+      />
     </Frame>
   )
 }

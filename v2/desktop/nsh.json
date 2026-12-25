@@ -6,6 +6,7 @@
   "capabilities": {
     "homeDir": true,
     "statusBar": true,
+    "notifications": true,
     "clipboard": true,
     "picker": true,
     "openUrl": {

@@ -1,43 +1,20 @@
 /* oxlint-disable react/jsx-no-undef -- If and Each are provided by NSH. */
-import { Scroll, Text, View, computed, keymap, signal, token } from 'nsh'
+import { age, tr } from '../i18n/language'
+import { Scroll, View, computed, keymap, signal, token } from 'nsh'
+import { Threads } from '../settings/experiments/Threads'
 import { DEFAULT_WORKSPACE_STATUSES } from '../../../src/shared/workspace/status/workspace-status-defaults'
 import { projectMenu, treeMenu, sidebarMenu } from './project-menus'
 import { Menu } from 'nsh/desktop'
 import { Button } from 'nsh/base'
-import { Geist, Icon, Label, Row, Tool } from '../ui/controls'
-import { age, label, type Project, type Workspace } from '../shell/catalog'
+import { Icon, Label, Row, Tool } from '../ui/controls'
+import { label, type Project, type Workspace } from '../shell/catalog'
 import type { Desktop, ShellProps } from '../shell/desktop'
 import { sidebarProjects } from '../folders/projects'
+import { primary } from '../shortcuts/dispatch'
 import { newWorkspace } from '../shell/menus'
 
-export function Badge(props: { project: Project }) {
-  return (
-    <If
-      when={props.project.repoIcon?.name === 'House' || props.project.kind === 'folder'}
-      else={
-        <View
-          class="justify-center items-center"
-          style={{ height: 16, width: 16, borderRadius: 4, backgroundColor: token('badge') }}
-        >
-          <Text
-            style={{
-              fontFamily: Geist,
-              fontSize: 9,
-              fontWeight: 600,
-              color: token('badge-foreground')
-            }}
-          >
-            {props.project.displayName.slice(0, 2).toUpperCase()}
-          </Text>
-        </View>
-      }
-    >
-      <View class="justify-center items-center" style={{ width: 16 }}>
-        <Icon name={props.project.repoIcon?.name === 'House' ? 'House' : 'Folder'} size={14} />
-      </View>
-    </If>
-  )
-}
+import { Badge } from './ProjectBadge'
+export { Badge } from './ProjectBadge'
 
 function WorkspaceRow(props: ShellProps & { tree: Workspace }) {
   const { app } = props
@@ -54,7 +31,7 @@ function WorkspaceRow(props: ShellProps & { tree: Workspace }) {
       onPress={() => app.select(props.tree.id)}
       onContextMenu={(e) => app.run(Menu.popup(treeMenu(app, props.tree), e.pagePosition))}
       style={{
-        height: 38,
+        height: app.settings.checked('compactWorktreeCards') ? 30 : 38,
         borderRadius: 10,
         paddingLeft: 11,
         paddingRight: 15,
@@ -98,10 +75,35 @@ function WorkspaceRow(props: ShellProps & { tree: Workspace }) {
   )
 }
 type Bucket = { id: string; depth?: number; title: string; project?: Project; items: Workspace[] }
-function buckets(app: Desktop): Bucket[] {
+export function buckets(app: Desktop): Bucket[] {
   const trees = app.catalog
     .worktrees()
-    .filter((w) => !w.isArchived)
+    .filter((w) => {
+      if (w.isArchived) {
+        return false
+      }
+      if (w.id === app.catalog.activeId() || w.isPinned) {
+        return true
+      }
+      if (w.parentWorktreeId && app.prefs.device.flag('hideChildren')) {
+        return false
+      }
+      if (w.isMainWorktree || !app.prefs.device.flag('hideSleeping')) {
+        return true
+      }
+      const layout = app.dock.layoutFor(w.id)
+      return (
+        !app.dock.ready() ||
+        !!layout?.tabs.some((t) => t.terminal?.panes.some((p) => p.terminalHandle || p.ptyId)) ||
+        app
+          .sessions()
+          .some(
+            (row) =>
+              row.worktreeId === w.id &&
+              ['running', 'working', 'waiting', 'blocked'].includes(String(row.state))
+          )
+      )
+    })
     .sort((a, b) => Number(b.isPinned) - Number(a.isPinned))
   if (app.prefs.order() === 'flat') {
     return [{ id: 'flat', title: '', items: trees }]
@@ -116,15 +118,20 @@ function buckets(app: Desktop): Bucket[] {
       items: trees.filter((t) => (t.workspaceStatus || 'Unassigned') === id)
     }))
   }
-  return sidebarProjects(app.catalog.projects(), app.prefs.collapsed()).map(
+  const pinned = trees.filter((w) => w.isPinned)
+  const inGroups = app.prefs.device.flag('showPinnedWorktreesInGroups')
+  const projects = sidebarProjects(app.catalog.projects(), app.prefs.collapsed()).map(
     ({ project, depth }) => ({
       depth,
       id: project.id,
       project,
       title: project.displayName,
-      items: trees.filter((w) => w.repoId === project.id)
+      items: trees.filter((w) => w.repoId === project.id && (!w.isPinned || inGroups))
     })
   )
+  return pinned.length
+    ? [{ id: 'pinned', title: tr('Pinned'), items: pinned }, ...projects]
+    : projects
 }
 function ProjectGroup(props: ShellProps & { bucket: Bucket }) {
   const { app } = props
@@ -171,11 +178,11 @@ function ProjectGroup(props: ShellProps & { bucket: Bucket }) {
           <If when={hover() ? props.bucket.project : undefined}>
             {(project) => (
               <View class="flex-row">
-                <Tool name="Ellipsis" label="Project actions" onPress={() => menu()} />
+                <Tool name="Ellipsis" label={tr('Project actions')} onPress={() => menu()} />
                 <If when={project().path}>
                   <Tool
                     name="Plus"
-                    label="Create workspace"
+                    label={tr('Create workspace')}
                     onPress={() => app.open({ kind: 'tree', project: project() })}
                   />
                 </If>
@@ -197,7 +204,7 @@ function ProjectGroup(props: ShellProps & { bucket: Bucket }) {
         >
           {(project) => (
             <Row
-              label="New workspace"
+              label={tr('New workspace')}
               icon="Plus"
               onPress={() => app.open({ kind: 'tree', project: project() })}
             />
@@ -228,33 +235,37 @@ export function Sidebar(props: ShellProps) {
       >
         <Icon name="Search" ink="subtle" size={15} />
         <Label size={13} weight={500} ink="muted-foreground">
-          Search
+          {tr('Search')}
         </Label>
         <View class="flex-1" />
-        <View class="bg-pill" style={{ paddingHorizontal: 5, borderRadius: 4 }}>
-          <Label size={10} ink="muted-foreground">
-            {keymap.label('mod+k')}
-          </Label>
-        </View>
+        <If when={primary(app, 'worktree.palette')}>
+          {(key) => (
+            <View class="bg-pill" style={{ paddingHorizontal: 5, borderRadius: 4 }}>
+              <Label size={10} ink="muted-foreground">
+                {keymap.label(key())}
+              </Label>
+            </View>
+          )}
+        </If>
       </Button>
       <If when={app.prefs.onboarding()}>
         <View
           class="flex-row items-center"
-          style={{ height: 34, paddingHorizontal: 9, gap: 8, marginBottom: 11 }}
+          style={{ minHeight: 34, paddingHorizontal: 9, gap: 8, marginBottom: 11 }}
         >
           <Button
             class="flex-1 flex-row items-center"
-            style={{ height: 30, gap: 9 }}
+            style={{ minHeight: 30, gap: 9 }}
             onPress={() => app.open({ kind: 'onboarding' })}
           >
             <Icon name="CircleDashed" size={14} />
-            <Label weight={500} ink="muted-foreground">
-              Onboarding checklist
+            <Label weight={500} ink="muted-foreground" lines={3}>
+              {tr('Onboarding checklist')}
             </Label>
           </Button>
           <Button onPress={() => app.prefs.onboarding.set(false)}>
             <Label ink="muted-foreground" size={11}>
-              Hide
+              {tr('Hide')}
             </Label>
           </Button>
         </View>
@@ -267,30 +278,33 @@ export function Sidebar(props: ShellProps) {
         onContextMenu={(e) => app.run(Menu.popup(sidebarMenu(app), e.pagePosition))}
       >
         <Label weight={600} ink="subtle" grow>
-          Projects
+          {tr('Projects')}
         </Label>
         <If when={hover()}>
           <Tool
-            label="Workspace options"
+            label={tr('Workspace options')}
             name="SlidersHorizontal"
             size={13}
             onPress={() => app.run(Menu.popup(sidebarMenu(app)))}
           />
           <Tool
-            label="New workspace"
+            label={tr('New workspace')}
             name="FolderPlus"
             size={14}
             onPress={() => newWorkspace(app)}
           />
         </If>
         <Tool
-          label="Add project"
+          label={tr('Add project')}
           testID="add-project"
           name="Plus"
           onPress={() => app.open({ kind: 'add' })}
         />
       </View>
       <Scroll class="flex-1" scrollbar={false}>
+        <If when={app.prefs.device.flag('threads')}>
+          <Threads app={app} />
+        </If>
         <Each of={list()} key={(b) => b.id}>
           {(item) => <ProjectGroup app={app} bucket={item()} />}
         </Each>

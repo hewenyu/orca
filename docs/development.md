@@ -38,13 +38,14 @@ Install Rust, GTK 4, WebKitGTK 6 and NSH 0.6.1. From the repository root, run
 
 ```sh
 pnpm build:mobile-web && pnpm build:orcad
+node v2/scripts/stage-locales.mjs
 nsh check v2/desktop && nsh build v2/desktop
 v2/bin/sunshine
 ```
 
 The desktop starts its loopback daemon via `~/.sunshine-v2/orca-runtime.json`. For pairing, start `v2/bin/sunshine-headless-daemon --lan` first.
 
-F10 toggles menus. Isolated Xvfb checks save screenshots in `out/nsh-linux/`. Use `verify-local.mjs --lan` for encrypted pairing.
+F10 toggles menus. Xvfb captures go to `out/nsh-linux/`. Use `verify-local.mjs --lan` for encrypted pairing.
 
 ```sh
 export ORCA_BACKGROUND_LAUNCH=1 PATH="$PWD/v2/bin:$PATH"
@@ -53,7 +54,9 @@ node --import tsx v2/scripts/verify-local.mjs --gtk
 node --import tsx v2/scripts/verify-reconnect.mjs
 ```
 
-With the CLIs on `PATH`, append `--chat` (signed out), `--vault` (Claude history) or `--local-model [codex|claude|antigravity]` to `verify-workbench.mjs`. For [local inference](../v2/scripts/live-inference.mjs), set `SUNSHINE_TEST_LLM_PORT`, `SUNSHINE_TEST_LLM_MODEL` and optionally `SUNSHINE_TEST_LLM_KEY` for a compatible loopback server.
+Append `--project-settings`, `--mobile` (QR), `--chat` (signed out) or `--vault` (Claude history) to `verify-workbench.mjs`. Keep the CLIs on `PATH`. For `--local-model [codex|claude|antigravity]`, `--shared-codex` or `--hibernate`, set `SUNSHINE_TEST_LLM_PORT`, `SUNSHINE_TEST_LLM_MODEL` and optional `SUNSHINE_TEST_LLM_KEY` for a [loopback server](../v2/scripts/live-inference.mjs).
+
+Run `node --import tsx v2/scripts/verify-helpers.mjs` after `pnpm build:desktop:bun-aot --smoke`.
 
 ## Dev Profiles and Parallel Instances
 

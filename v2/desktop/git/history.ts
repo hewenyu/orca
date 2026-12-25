@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { computed, effect, signal } from 'nsh'
 import {
   buildDefaultGitHistoryColorMap,
@@ -77,7 +78,7 @@ export function timeline(git: GitService) {
         return
       }
       if (!history(result)) {
-        throw new Error('Unable to read commit history.')
+        throw new Error(tr('Unable to read commit history.'))
       }
       if (previous && (result.historyChanged || result.skip !== previous.items.length)) {
         refresh()
@@ -180,10 +181,10 @@ export function commitAction(
         git.ensureSaved()
         const latest = status(await call('status'))
         if (latest.head !== initial?.head || latest.branch !== initial.branch) {
-          throw new Error('The branch changed. Review this operation and try again.')
+          throw new Error(tr('The branch changed. Review this operation and try again.'))
         }
         if (latest.operation !== 'unknown' || latest.entries.length) {
-          throw new Error('Finish any Git operation and commit or discard changes first.')
+          throw new Error(tr('Finish any Git operation and commit or discard changes first.'))
         }
         const params =
           action === 'createBranch'
@@ -205,14 +206,17 @@ export function commitAction(
       id
     )
   if (action === 'createBranch') {
-    app.open({ kind: 'title', title, initial: '', save: run })
+    app.open({ kind: 'title', title: tr(title), initial: '', save: run })
     return
   }
   app.open({
     kind: 'confirm',
-    title: `${title} ${item.displayId || item.id.slice(0, 7)}?`,
-    description: `${item.subject}\n${action === 'checkout' ? 'You will be in detached HEAD state.' : `This will create a new commit on ${initial?.branch || 'HEAD'}.`}`,
-    action: title,
+    title: tr('{{action}} {{commit}}?', {
+      action: tr(title),
+      commit: item.displayId || item.id.slice(0, 7)
+    }),
+    description: `${item.subject}\n${action === 'checkout' ? tr('You will be in detached HEAD state.') : tr('This will create a new commit on {{branch}}.', { branch: initial?.branch || 'HEAD' })}`,
+    action: tr(title),
     run: () => run()
   })
 }

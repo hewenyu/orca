@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { fullMessage, sendRewind } from './rewind'
 import { signal } from 'nsh'
 import { Menu } from 'nsh/desktop'
@@ -42,7 +43,7 @@ export function historyActions(
       drafts.busy(sessionId) ||
       drafts.pending()[sessionId]
     ) {
-      throw new Error('Wait for pending operations and return to the original chat.')
+      throw new Error(tr('Wait for pending operations and return to the original chat.'))
     }
   }
   async function fork(message: NativeChatMessage, question?: string) {
@@ -50,15 +51,15 @@ export function historyActions(
     const throughItemId = message.id
     const latest = rows.contents().conversation.find((item) => item.id === throughItemId)
     if (!latest || !rows.mayFork(latest) || latest.journalRevision !== message.journalRevision) {
-      throw new Error('Wait for the reply to finish and select it again.')
+      throw new Error(tr('Wait for the reply to finish and select it again.'))
     }
     const draft = drafts.get(sessionId)
     const files = drafts.files(sessionId)
     if (question !== undefined && files.length) {
-      throw new Error('Open a side chat before attaching files.')
+      throw new Error(tr('Open a side chat before attaching files.'))
     }
     if (question && !rows.canAsk()) {
-      throw new Error('This host cannot send a question while creating a chat.')
+      throw new Error(tr('This host cannot send a question while creating a chat.'))
     }
     drafts.mark(sessionId, true)
     try {
@@ -86,7 +87,7 @@ export function historyActions(
   async function side(question?: string) {
     const message = rows.sidePoint()
     if (!message) {
-      throw new Error('Side chats are available after the first completed reply.')
+      throw new Error(tr('Side chats are available after the first completed reply.'))
     }
     await fork(message, question)
   }
@@ -99,11 +100,11 @@ export function historyActions(
       !rows.mayRewind(message) ||
       rows.index().get(message.id)?.revision !== message.journalRevision
     ) {
-      throw new Error('Conversation changed. Select the message again.')
+      throw new Error(tr('Conversation changed. Select the message again.'))
     }
     if (working() || state().queuedMessages?.length || drafts.dirty(sessionId)) {
       throw new Error(
-        'Finish the current turn and clear drafts and queued messages before rewinding.'
+        tr('Finish the current turn and clear drafts and queued messages before rewinding.')
       )
     }
   }
@@ -113,7 +114,7 @@ export function historyActions(
     const captured = state()
     const original = rows.index().get(itemId)
     if (!captured.epoch || !captured.cursor || !original) {
-      throw new Error('Wait for the conversation to finish loading.')
+      throw new Error(tr('Wait for the conversation to finish loading.'))
     }
     const expectedEpoch = captured.epoch
     check(message, captured)
@@ -124,18 +125,22 @@ export function historyActions(
     check(message, captured)
     const restore = record(checkpoint) && checkpoint.canRestoreFiles === true
     function confirm(restoreFiles: boolean) {
-      const title = restoreFiles ? 'Rewind chat and restore files?' : 'Rewind conversation?'
+      const title = tr(restoreFiles ? 'Rewind chat and restore files?' : 'Rewind conversation?')
       app.open({
         kind: 'confirm',
         title,
         description: restoreFiles
-          ? 'The selected message and later messages will be removed. The workspace will return to its checkpoint, including changes made outside this chat.'
-          : 'The selected message will return to the composer. Later messages will be removed. Files will stay as they are.',
-        action: restoreFiles ? 'Rewind and restore files' : 'Rewind conversation',
+          ? tr(
+              'The selected message and later messages will be removed. The workspace will return to its checkpoint, including changes made outside this chat.'
+            )
+          : tr(
+              'The selected message will return to the composer. Later messages will be removed. Files will stay as they are.'
+            ),
+        action: restoreFiles ? tr('Rewind and restore files') : tr('Rewind conversation'),
         async run() {
           check(message, captured)
           if (restoreFiles && app.documents.dirty().size) {
-            throw new Error('Save or discard open edits before restoring files.')
+            throw new Error(tr('Save or discard open edits before restoring files.'))
           }
           drafts.mark(sessionId, true)
           try {
@@ -155,8 +160,8 @@ export function historyActions(
       return confirm(false)
     }
     await Menu.popup([
-      { label: 'Conversation only', onSelect: () => confirm(false) },
-      { label: 'Conversation and files…', onSelect: () => confirm(true) }
+      { label: tr('Conversation only'), onSelect: () => confirm(false) },
+      { label: tr('Conversation and files…'), onSelect: () => confirm(true) }
     ])
   }
   return { quote, focus, side, fork, rewind }

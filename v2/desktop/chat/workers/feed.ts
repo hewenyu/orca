@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/language'
 import { approvalLists } from './approval-list'
 import { cleanup, computed, signal } from 'nsh'
 import {
@@ -72,7 +73,7 @@ function listen(
         fail
       )
     } catch (cause) {
-      fail(cause instanceof Error ? cause : new Error('Worker updates unavailable.'))
+      fail(cause instanceof Error ? cause : new Error(tr('Worker updates unavailable.')))
     }
   }
   cleanup(() => {
@@ -135,7 +136,7 @@ export function workerFeed(client: RuntimeRpcClient, sessionId: string) {
     }
   }
   const invalid = () => {
-    throw new Error('Could not verify the worker list.')
+    throw new Error(tr('Could not verify the worker list.'))
   }
   const dockError = party
     ? listen(

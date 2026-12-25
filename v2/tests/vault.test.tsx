@@ -46,6 +46,10 @@ test('browse local history, search the opted-in index and remove only the confir
   await press('vault-refresh')
   await waitFor('untouched', () => has('SUN_HISTORY'))
   await app.type('id:vault-query', 'SUN_HISTORY')
+  await waitFor(
+    'preview result',
+    () => app.texts().includes('1 preview result') && has('SUN_HISTORY')
+  )
   await press('vault-enable')
   await shot('opt-in')
   await press('confirm')

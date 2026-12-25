@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../../i18n/language'
 import { Clipboard, Scroll, View, computed, effect } from 'nsh'
 import {
   formatOrcaSessionAddress,
@@ -11,11 +12,8 @@ import { visit } from '../links'
 import type { ChatProps } from '../session'
 import { TaskRow, WorkerChip, WorkerRow } from './WorkerCard'
 import { openParty } from './navigate'
-import { background, type Background } from './background'
+import { background, taskLabel, type Background } from './background'
 
-function amount(n: number, kind: string) {
-  return n ? `${n} ${kind}${n === 1 ? '' : 's'}` : ''
-}
 function BackgroundDetails(props: ChatProps & { tasks: Background }) {
   const { tasks, chat } = props
   const { app } = chat
@@ -24,16 +22,18 @@ function BackgroundDetails(props: ChatProps & { tasks: Background }) {
       {(row) => (
         <View style={{ gap: 6, paddingHorizontal: 5 }}>
           <View class="flex-row items-center" style={{ gap: 4 }}>
-            <Tool name="ArrowLeft" label="All tasks" onPress={tasks.clear} />
+            <Tool name="ArrowLeft" label={tr('All tasks')} onPress={tasks.clear} />
             <Label grow weight={500}>
               {row().name}
             </Label>
             <Label size={11} ink="muted-foreground">
-              {row().state}
+              {taskLabel(row().state)}
             </Label>
           </View>
           <If when={row().tokens}>
-            <Label size={11} ink="muted-foreground">{`${row().tokens} tokens`}</Label>
+            <Label size={11} ink="muted-foreground">
+              {tr('{{count}} tokens', { count: row().tokens ?? 0 })}
+            </Label>
           </If>
           <If when={row().description && !tasks.exact()}>
             <Label size={12} lines={16}>
@@ -44,7 +44,7 @@ function BackgroundDetails(props: ChatProps & { tasks: Background }) {
             <Label size={12} lines={24}>
               {tasks.exact()}
             </Label>
-            <Action label="Copy command" onPress={() => app.run(tasks.copy())} />
+            <Action label={tr('Copy command')} onPress={() => app.run(tasks.copy())} />
           </If>
           <If when={row().progress}>
             <Label size={12} lines={12} ink="muted-foreground">
@@ -54,7 +54,7 @@ function BackgroundDetails(props: ChatProps & { tasks: Background }) {
           <If when={row().stoppable}>
             <Action
               disabled={!!tasks.stopping() || !chat.ready()}
-              label="Stop task"
+              label={tr('Stop task')}
               onPress={() => {
                 const pressed = row()
                 chat.workers.close()
@@ -75,7 +75,7 @@ function Result(props: ChatProps) {
       {(result) => (
         <View style={{ gap: 7, paddingHorizontal: 4 }}>
           <View class="flex-row items-center" style={{ gap: 4 }}>
-            <Tool name="ArrowLeft" label="Worker list" onPress={workers.back} />
+            <Tool name="ArrowLeft" label={tr('Worker list')} onPress={workers.back} />
             <Label grow weight={500}>
               {result().name}
             </Label>
@@ -85,7 +85,7 @@ function Result(props: ChatProps) {
             <If when={result().body}>
               <Tool
                 name="Copy"
-                label="Copy result"
+                label={tr('Copy result')}
                 onPress={() => app.run(Clipboard.writeText(result().body))}
               />
             </If>
@@ -156,32 +156,37 @@ export function WorkerDock(props: ChatProps) {
   const chip = computed(() => {
     const { workers, agents, commands, running } = totals()
     const counts = [
-      amount(workers, 'worker'),
-      amount(agents, 'subagent'),
-      amount(commands, workers || agents ? 'command' : 'background command')
+      workers && tr('{{count}} workers', { count: workers }),
+      agents && tr('{{count}} subagents', { count: agents }),
+      commands &&
+        tr(workers || agents ? '{{count}} commands' : '{{count}} background commands', {
+          count: commands
+        })
     ].filter(Boolean)
     if (!counts.length) {
       if (elsewhere()) {
-        return `${elsewhere()} in other chats`
+        return tr('{{count}} in other chats', { count: elsewhere() })
       }
       if (tasks.view().incomplete || tasks.view().isMonitoring) {
-        return 'Background tasks'
+        return tr('Background tasks')
       }
       if (error()) {
-        return 'Worker updates unavailable'
+        return tr('Worker updates unavailable.')
       }
       if (!attention()) {
-        return 'Recent worker decisions'
+        return tr('Recent worker decisions')
       }
     }
     if (attention()) {
-      const needs = `${attention()} needs you`
+      const needs = tr('{{count}} needs you', { count: attention() })
       if (workers + agents + commands === attention()) {
         return needs
       }
       return [needs, ...counts].join(' · ')
     }
-    return running && counts.length === 1 ? `${running} running` : counts.join(' · ')
+    return running && counts.length === 1
+      ? tr('{{count}} running', { count: running })
+      : counts.join(' · ')
   })
   const visible = () =>
     !!(
@@ -228,7 +233,7 @@ export function WorkerDock(props: ChatProps) {
                 </If>
                 <If when={workers.loading()}>
                   <Label size={12} ink="muted-foreground">
-                    Loading result…
+                    {tr('Loading result…')}
                   </Label>
                 </If>
                 <Each of={feed.entries()} key={(entry) => entry.id}>
@@ -237,7 +242,11 @@ export function WorkerDock(props: ChatProps) {
                       when={entry().row}
                       else={
                         <Action
-                          label={feed.loading() === entry().id ? 'Loading…' : 'Load worker details'}
+                          label={
+                            feed.loading() === entry().id
+                              ? tr('Loading…')
+                              : tr('Load worker details')
+                          }
                           disabled={!!feed.loading() || !feed.ready()}
                           onPress={() => app.run(feed.load(entry().id))}
                         />
@@ -267,7 +276,7 @@ export function WorkerDock(props: ChatProps) {
                     <TaskRow
                       kind={task().kind}
                       title={task().name}
-                      summary={task().progress || task().state}
+                      summary={task().progress || taskLabel(task().state)}
                       attention={task().state === 'blocked'}
                       time={task().startedAt}
                       now={app.clock()}
@@ -291,13 +300,13 @@ export function WorkerDock(props: ChatProps) {
                   }
                 >
                   <Label lines={2} size={12} ink="muted-foreground">
-                    Some background tasks have no details.
+                    {tr('Some background tasks have no details.')}
                   </Label>
                 </If>
                 <If when={tasks.view().offersStopAll}>
                   <Row
                     icon="Square"
-                    label="Stop all background tasks"
+                    label={tr('Stop all background tasks')}
                     disabled={!!tasks.stopping() || !chat.ready()}
                     onPress={() => {
                       workers.close()
@@ -309,7 +318,10 @@ export function WorkerDock(props: ChatProps) {
                   {(row) => (
                     <Row
                       icon="ArrowUpRight"
-                      label={`${row().title || 'Other chat'} · ${row().running} running`}
+                      label={tr('{{title}} · {{count}} running', {
+                        title: row().title || tr('Other chat'),
+                        count: row().running
+                      })}
                       disabled={!feed.ready() || !isOrcaSessionId(row().sessionId)}
                       onPress={() => openSession(row().sessionId)}
                     />
@@ -320,8 +332,8 @@ export function WorkerDock(props: ChatProps) {
                     icon="ShieldCheck"
                     label={
                       feed.history()
-                        ? 'Hide decisions'
-                        : amount(feed.receipts().length, 'recent decision')
+                        ? tr('Hide decisions')
+                        : tr('{{count}} recent decisions', { count: feed.receipts().length })
                     }
                     onPress={() => {
                       workers.close()

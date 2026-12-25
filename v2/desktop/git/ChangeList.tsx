@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies Each and If. */
+import { tr } from '../i18n/language'
 import { signal, computed, View, token } from 'nsh'
 import { Button } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
@@ -90,7 +91,7 @@ function FileRow(props: ShellProps & { item: Change; tree: boolean }) {
         <If when={canDiscardStatusEntry(props.item)}>
           <Tool
             name="Undo2"
-            label="Discard changes"
+            label={tr('Discard changes')}
             testID={`discard-${props.item.path}`}
             size={13}
             side={19}
@@ -101,7 +102,7 @@ function FileRow(props: ShellProps & { item: Change; tree: boolean }) {
         <If when={canStageStatusEntry(props.item) || canUnstageStatusEntry(props.item)}>
           <Tool
             name={staged() ? 'Minus' : 'Plus'}
-            label={staged() ? 'Unstage changes' : 'Stage changes'}
+            label={staged() ? tr('Unstage changes') : tr('Stage changes')}
             size={14}
             side={19}
             testID={`toggle-stage-${props.item.path}`}
@@ -160,7 +161,7 @@ export function ChangeList(
                 side={20}
                 size={13}
                 testID="discard-all"
-                label="Discard all changes"
+                label={tr('Discard all changes')}
                 disabled={!git.ready()}
                 onPress={() => discard(app, props.items)}
               />
@@ -170,7 +171,7 @@ export function ChangeList(
               testID={props.staged ? 'unstage-all' : 'stage-all'}
               side={20}
               size={14}
-              label={props.staged ? 'Unstage all' : 'Stage all'}
+              label={props.staged ? tr('Unstage all') : tr('Stage all')}
               disabled={!candidates().length || !git.ready()}
               onPress={() => app.run(git.update(props.staged ? 'unstage' : 'stage', candidates()))}
             />
@@ -180,7 +181,7 @@ export function ChangeList(
               onPress={() => app.run(diff(app, props.items, true))}
             >
               <Label size={12} weight={500} ink="muted-foreground">
-                View all
+                {tr('View all')}
               </Label>
             </Button>
           </If>

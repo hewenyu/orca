@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { Scroll, View, token } from 'nsh'
 import { Application } from 'nsh/desktop'
 import { Action, Label } from '../ui/controls'
@@ -24,10 +25,10 @@ export function Quit(props: { documents: Documents }) {
           }}
         >
           <Label size={16} weight={600}>
-            Quit with unsaved changes?
+            {tr('Quit with unsaved changes?')}
           </Label>
           <Label lines={3}>
-            Closing Sunshine will discard unsaved edits, review comments and chat drafts.
+            {tr('Closing Sunshine will discard unsaved edits, review comments and chat drafts.')}
           </Label>
           <Scroll style={{ maxHeight: 144 }}>
             <Each of={[...docs.dirty(), ...docs.otherEdits()]}>
@@ -41,7 +42,7 @@ export function Quit(props: { documents: Documents }) {
           <View class="flex-row justify-end items-center gap-2">
             <Action
               testID="cancel-quit"
-              label="Keep editing"
+              label={tr('Keep editing')}
               onPress={() => {
                 docs.exiting.set(false)
                 Application.cancelQuitRequest()
@@ -50,7 +51,7 @@ export function Quit(props: { documents: Documents }) {
             <Action
               danger
               disabled={docs.pendingWrites()}
-              label={docs.pendingWrites() ? 'Finishing…' : 'Discard and quit'}
+              label={docs.pendingWrites() ? tr('Finishing…') : tr('Discard and quit')}
               onPress={() => {
                 if (!docs.pendingWrites()) {
                   Application.quit()

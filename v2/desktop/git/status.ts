@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { record } from '../shell/catalog'
 import type { Change } from './service'
 function isChange(value: unknown): value is Change {
@@ -10,14 +11,16 @@ function isChange(value: unknown): value is Change {
 }
 export function status(value: unknown) {
   if (!record(value) || !Array.isArray(value.entries) || !value.entries.every(isChange)) {
-    throw new Error('Git returned an invalid status.')
+    throw new Error(tr('Git returned an invalid status.'))
   }
   if (typeof value.readError === 'string' && value.readError.trim()) {
-    throw new Error(`Git status failed. ${value.readError}`)
+    throw new Error(tr('Git status failed. {{error}}', { error: value.readError }))
   }
   if (value.didHitLimit === true) {
     throw new Error(
-      'Git returned only part of the change list. Reduce the changes or use a terminal, then refresh.'
+      tr(
+        'Git returned only part of the change list. Reduce the changes or use a terminal, then refresh.'
+      )
     )
   }
   const remote = record(value.upstreamStatus) ? value.upstreamStatus : {}
@@ -29,6 +32,7 @@ export function status(value: unknown) {
     identity:
       typeof value.operationRunIdentity === 'string' ? value.operationRunIdentity : undefined,
     upstream: remote.hasUpstream === true,
+    upstreamName: typeof remote.upstreamName === 'string' ? remote.upstreamName : undefined,
     ahead: Number(remote.ahead ?? 0),
     behind: Number(remote.behind ?? 0)
   }

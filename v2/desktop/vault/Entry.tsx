@@ -1,8 +1,9 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { age, tr } from '../i18n/language'
 import { View, Scroll, signal, token, cleanup } from 'nsh'
 import { Button } from 'nsh/base'
 import type { ShellProps } from '../shell/desktop'
-import { age, errorText, record } from '../shell/catalog'
+import { errorText, record } from '../shell/catalog'
 import { Action, Icon, Label, Tool } from '../ui/controls'
 import { agentNames } from '../workspaces/agents'
 import { actions, canResume, resume } from './actions'
@@ -30,7 +31,7 @@ function Related(props: ShellProps & { session: Session }) {
         return
       }
       if (!record(reply) || !Array.isArray(reply.sessions)) {
-        throw new Error('Could not list subagent sessions.')
+        throw new Error(tr('Could not list subagent sessions.'))
       }
       children.set(sessions(reply.sessions, []))
     } catch (reason) {
@@ -46,7 +47,11 @@ function Related(props: ShellProps & { session: Session }) {
   return (
     <View style={{ gap: 6 }}>
       <Action
-        label={pending() ? 'Loading…' : `Subagents · ${props.session.subagentTranscriptCount}`}
+        label={
+          pending()
+            ? tr('Loading…')
+            : tr('Subagents · {{count}}', { count: props.session.subagentTranscriptCount })
+        }
         disabled={pending()}
         onPress={() => {
           if (children()) {
@@ -62,16 +67,16 @@ function Related(props: ShellProps & { session: Session }) {
         </Label>
       </If>
       <If when={children() && !children()?.length}>
-        <Label size={12}>No subagents found</Label>
+        <Label size={12}>{tr('No subagents found')}</Label>
       </If>
       <Each of={children() ?? []}>
         {(child) => (
           <View style={{ gap: 4, padding: 7, borderLeftWidth: 2, borderColor: token('border') }}>
             <Label size={12} weight={500}>
-              {child().subagent?.agentType || child().title}
+              {child().subagent?.agentType || child().title || tr('Untitled session')}
             </Label>
             <Label size={12} lines={5} ink="muted-foreground">
-              {child().lastUserPrompt || child().title}
+              {child().lastUserPrompt || child().title || tr('Untitled session')}
             </Label>
           </View>
         )}
@@ -117,7 +122,7 @@ function Preview(props: Props) {
       style={{ paddingHorizontal: 14, paddingVertical: 10, gap: 7 }}
     >
       <Label size={11} ink="muted-foreground" lines={3}>
-        {props.row.cwd || 'No working directory'}
+        {props.row.cwd || tr('No working directory')}
       </Label>
       <View class="flex-row items-center" style={{ gap: 6 }}>
         <If when={props.row.branch}>
@@ -127,7 +132,7 @@ function Preview(props: Props) {
           </Label>
         </If>
         <Label size={11} ink="muted-foreground">
-          {props.row.messages} messages
+          {tr('{{count}} messages', { count: props.row.messages })}
         </Label>
       </View>
       <If
@@ -140,7 +145,7 @@ function Preview(props: Props) {
             <If when={props.row.lookupPath}>
               <Action
                 testID="vault-load-match"
-                label={loading() ? 'Loading…' : 'Load transcript'}
+                label={loading() ? tr('Loading…') : tr('Load transcript')}
                 disabled={loading()}
                 onPress={() => void inspect()}
               />
@@ -152,7 +157,8 @@ function Preview(props: Props) {
           <View style={{ gap: 6 }}>
             <If when={session().model}>
               <Label size={11} ink="muted-foreground">
-                {session().model ?? ''} · {session().totalTokens || 0} tokens
+                {session().model ?? ''} ·{' '}
+                {tr('{{count}} tokens', { count: session().totalTokens || 0 })}
               </Label>
             </If>
             <If when={session().previewMessages.length}>
@@ -162,7 +168,7 @@ function Preview(props: Props) {
                     <View style={{ gap: 4, paddingVertical: 7 }}>
                       <Label size={11} weight={600}>
                         {message().role === 'user'
-                          ? 'You'
+                          ? tr('You')
                           : message().role === 'assistant'
                             ? agentNames[session().agent]
                             : message().role}
@@ -177,7 +183,7 @@ function Preview(props: Props) {
             </If>
             <If when={session().previewMessagesTruncated}>
               <Label size={11} ink="muted-foreground">
-                Partial transcript
+                {tr('Partial transcript')}
               </Label>
             </If>
             <If when={session().agent === 'claude' && session().subagentTranscriptCount > 0}>
@@ -190,7 +196,7 @@ function Preview(props: Props) {
         <If when={canResume(row())}>
           <Action
             primary
-            label={row().structured ? 'Open chat' : 'Resume…'}
+            label={row().structured ? tr('Open chat') : tr('Resume…')}
             testID={`vault-resume-${props.index}`}
             onPress={() => resume(app, row())}
           />
@@ -198,7 +204,7 @@ function Preview(props: Props) {
         <View class="flex-1" />
         <Tool
           name="Ellipsis"
-          label="Session actions"
+          label={tr('Session actions')}
           testID={`vault-actions-${props.index}`}
           onPress={() => actions(app, props.h, row())}
         />
@@ -234,7 +240,7 @@ export function Entry(props: Props) {
           <Icon size={11} name={open() ? 'ChevronDown' : 'ChevronRight'} />
         </View>
         <Label weight={500} size={13} lines={2}>
-          {props.row.title}
+          {props.row.title || tr('Untitled session')}
         </Label>
         <If
           when={props.row.excerpt && (props.row.excerpt !== props.row.title || props.row.evidence)}

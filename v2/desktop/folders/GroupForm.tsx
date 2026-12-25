@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH compiles Each and If. */
+import { tr } from '../i18n/language'
 import { cleanup, Scroll, View, signal } from 'nsh'
 import { folderWorkspaceKey } from '../../../src/shared/workspace/identity/workspace-scope'
 import { errorText, record, records } from '../shell/catalog'
@@ -13,7 +14,7 @@ export function GroupForm(props: ShellProps & { path: string }) {
   const { app, path } = props
   const op = operation(app)
   const name = signal(path.split('/').pop() ?? '')
-  const title = signal('My Workspace')
+  const title = signal(tr('My Workspace'))
   const selected = signal<string[]>([])
   const repos = signal<Repository[]>([])
   const pending = signal(true)
@@ -35,7 +36,7 @@ export function GroupForm(props: ShellProps & { path: string }) {
         controller.signal
       )
       if (!record(reply) || reply.selectedPath !== path || !Array.isArray(reply.repos)) {
-        throw new Error('Could not check nested repositories.')
+        throw new Error(tr('Could not check nested repositories.'))
       }
       const items = records(reply.repos).flatMap((item) =>
         typeof item.path === 'string' && typeof item.displayName === 'string'
@@ -86,11 +87,11 @@ export function GroupForm(props: ShellProps & { path: string }) {
               createdFrom: 'manual'
             })
         if (!record(reply) || !record(reply.group) || typeof reply.group.id !== 'string') {
-          throw new Error('The group could not be created.')
+          throw new Error(tr('The group could not be created.'))
         }
         groupId = reply.group.id
         if (typeof reply.failedCount === 'number' && reply.failedCount > 0) {
-          app.toast(`${reply.failedCount} repositories could not be added.`)
+          app.toast(tr('{{count}} repositories could not be added.', { count: reply.failedCount }))
         }
       }
       const saved = await app.client.call(
@@ -103,7 +104,7 @@ export function GroupForm(props: ShellProps & { path: string }) {
         !record(saved.folderWorkspace) ||
         typeof saved.folderWorkspace.id !== 'string'
       ) {
-        throw new Error('The folder workspace was not returned.')
+        throw new Error(tr('The folder workspace was not returned.'))
       }
       if (typeof saved.warning === 'string' && saved.warning) {
         app.toast(saved.warning)
@@ -115,21 +116,26 @@ export function GroupForm(props: ShellProps & { path: string }) {
     })
   }
   return (
-    <Frame app={app} title="Folder workspace" error={op.error()}>
+    <Frame app={app} title={tr('Folder workspace')} error={op.error()}>
       <Label ink="muted-foreground" lines={2}>
         {path}
       </Label>
       <If when={!existing()}>
-        <Field label="Group name" value={name} testID="group-name" submit={submit} />
+        <Field label={tr('Group name')} value={name} testID="group-name" submit={submit} />
       </If>
-      <Field label="Workspace name" value={title} testID="group-workspace-name" submit={submit} />
+      <Field
+        label={tr('Workspace name')}
+        value={title}
+        testID="group-workspace-name"
+        submit={submit}
+      />
       <If when={pending() || !!hint()}>
         <Label ink="muted-foreground" size={12} lines={3}>
-          {pending() ? 'Looking for Git repositories…' : hint()}
+          {pending() ? tr('Looking for Git repositories…') : tr(hint())}
         </Label>
       </If>
       <If when={repos().length}>
-        <Label weight={500}>Add nested projects</Label>
+        <Label weight={500}>{tr('Add nested projects')}</Label>
         <Scroll style={{ maxHeight: 202 }}>
           <View>
             <Each of={repos()} key={(item) => item.path}>
@@ -148,7 +154,7 @@ export function GroupForm(props: ShellProps & { path: string }) {
       <Footer
         app={app}
         submit={submit}
-        label="Create workspace"
+        label={tr('Create workspace')}
         disabled={pending() || !name().trim() || !title().trim()}
       />
     </Frame>

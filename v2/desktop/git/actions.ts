@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { Clipboard } from 'nsh'
 import type { MenuItem } from 'nsh/desktop'
 import {
@@ -10,7 +11,7 @@ import { reviewDiscard, reviewFiles } from './guards'
 import { status } from './status'
 import type { Desktop } from '../shell/desktop'
 import { record } from '../shell/catalog'
-import { diff, graph } from './tabs'
+import { branchDiff, diff, graph } from './tabs'
 import type { Change } from './service'
 
 export function commit(app: Desktop) {
@@ -24,11 +25,11 @@ export function commit(app: Desktop) {
     original.operation !== 'unknown' ||
     git.changes().some((e) => e.conflictStatus === 'unresolved')
   ) {
-    app.toast('Resolve conflicts and finish the current Git operation first.', true)
+    app.toast(tr('Resolve conflicts and finish the current Git operation first.'), true)
     return
   }
   if (!git.message().trim()) {
-    app.toast('Enter a commit message.')
+    app.toast(tr('Enter a commit message.'))
     return
   }
   if (git.staged().length) {
@@ -47,9 +48,12 @@ export function commit(app: Desktop) {
       }
       app.open({
         kind: 'confirm',
-        title: 'Stage and commit?',
-        description: `No files are staged. Stage and commit ${count} changed ${count === 1 ? 'file' : 'files'} in this workspace?`,
-        action: 'Stage and commit',
+        title: tr('Stage and commit?'),
+        description: tr(
+          'No files are staged. Stage and commit {{count}} changed files in this workspace?',
+          { count }
+        ),
+        action: tr('Stage and commit'),
         run: () => git.commit(true, id, original, baseline.check)
       })
     })
@@ -60,17 +64,25 @@ export function gitMenu(app: Desktop): MenuItem[] {
   const noRemote = !git.state()?.upstream
   return [
     {
-      label: 'Commit',
+      label: tr('Commit'),
       disabled: !git.message().trim() || !git.changes().length,
       onSelect: () => commit(app)
     },
-    { label: noRemote ? 'Publish Branch' : 'Push', onSelect: () => app.run(git.remote('push')) },
-    { label: 'Pull', disabled: noRemote, onSelect: () => app.run(git.remote('pull')) },
-    { label: 'Sync', disabled: noRemote, onSelect: () => app.run(git.remote('sync')) },
-    { label: 'Fetch', onSelect: () => app.run(git.remote('fetch')) },
+    {
+      label: noRemote ? tr('Publish Branch') : tr('Push'),
+      onSelect: () => app.run(git.remote('push'))
+    },
+    { label: tr('Pull'), disabled: noRemote, onSelect: () => app.run(git.remote('pull')) },
+    { label: tr('Sync'), disabled: noRemote, onSelect: () => app.run(git.remote('sync')) },
+    { label: tr('Fetch'), onSelect: () => app.run(git.remote('fetch')) },
     { type: 'separator' },
-    { label: 'Git Graph', onSelect: () => app.run(graph(app)) },
-    { label: 'Refresh', onSelect: git.refresh }
+    {
+      label: tr('Compare branch…'),
+      disabled: !git.ready(),
+      onSelect: () => app.run(branchDiff(app))
+    },
+    { label: tr('Git Graph'), onSelect: () => app.run(graph(app)) },
+    { label: tr('Refresh'), onSelect: git.refresh }
   ]
 }
 
@@ -80,26 +92,26 @@ export function discard(app: Desktop, items: Change[]) {
 
 export function fileMenu(app: Desktop, item: Change): MenuItem[] {
   return [
-    { label: 'Open changes', onSelect: () => app.run(diff(app, [item])) },
+    { label: tr('Open changes'), onSelect: () => app.run(diff(app, [item])) },
     {
-      label: 'Open file',
+      label: tr('Open file'),
       disabled: item.status === 'deleted',
       onSelect: () => app.run(openFile(app, item.path))
     },
-    { label: 'Copy relative path', onSelect: () => app.run(Clipboard.writeText(item.path)) },
+    { label: tr('Copy relative path'), onSelect: () => app.run(Clipboard.writeText(item.path)) },
     { type: 'separator' },
     {
-      label: 'Stage changes',
+      label: tr('Stage changes'),
       disabled: !canStageStatusEntry(item),
       onSelect: () => app.run(app.source.update('stage', [item]))
     },
     {
-      label: 'Unstage changes',
+      label: tr('Unstage changes'),
       disabled: !canUnstageStatusEntry(item),
       onSelect: () => app.run(app.source.update('unstage', [item]))
     },
     {
-      label: 'Discard changes…',
+      label: tr('Discard changes…'),
       disabled: !canDiscardStatusEntry(item),
       onSelect: () => discard(app, [item])
     }
@@ -126,7 +138,7 @@ export function operation(app: Desktop, abort: boolean) {
           current.head !== original.head ||
           (!abort && current.entries.some((e) => e.conflictStatus === 'unresolved'))
         ) {
-          throw new Error('The operation changed. Refresh and try again.')
+          throw new Error(tr('The operation changed. Refresh and try again.'))
         }
         git.ensureSaved()
         const expectedRunIdentity = original.identity
@@ -139,7 +151,7 @@ export function operation(app: Desktop, abort: boolean) {
           }
           const stop = await call('continueRebase', { action: 'inspect' })
           if (!record(stop) || !record(stop.stop)) {
-            throw new Error('The rebase is no longer paused.')
+            throw new Error(tr('The rebase is no longer paused.'))
           }
           const result = await call('continueRebase', { action: 'continue', expected: stop.stop })
           if (record(result) && result.outcome !== 'completed') {
@@ -157,9 +169,9 @@ export function operation(app: Desktop, abort: boolean) {
   if (abort) {
     app.open({
       kind: 'confirm',
-      title: `Abort ${op}?`,
-      description: 'The current conflict resolution will be discarded.',
-      action: 'Abort',
+      title: tr('Abort {{operation}}?', { operation: op }),
+      description: tr('The current conflict resolution will be discarded.'),
+      action: tr('Abort'),
       run
     })
   } else {

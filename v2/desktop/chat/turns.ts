@@ -1,4 +1,11 @@
-import { computed, signal } from 'nsh'
+import { computed, effect, signal } from 'nsh'
+import {
+  nativeChatTurnOpenedPullRequests,
+  type NativeChatOpenedPullRequest,
+  type NativeChatOpenedPullRequestsCache
+} from '../../../src/shared/native-chat/tools/native-chat-opened-pull-requests'
+import type { SessionProps } from './session'
+import { toolOutput } from './tool-output'
 import {
   nativeChatTurnDiffs,
   type NativeChatTurnDiff
@@ -11,6 +18,7 @@ import type { journal } from './journal'
 export function turnDetails(
   rows: ReturnType<typeof timeline>,
   stream: ReturnType<typeof journal>,
+  { app, sessionId }: SessionProps,
   root?: string
 ) {
   const agents = computed(() => {
@@ -28,7 +36,7 @@ export function turnDetails(
   const prefix = root && `${root.replace(/\/$/u, '')}/`
   const fileKey = (value: string) =>
     prefix && value.startsWith(prefix) ? value.slice(prefix.length) : value.replace(/^\.\//u, '')
-  const changes = computed(() => {
+  const orderedRows = computed(() => {
     const { conversation, byId, partialTurnKey, subagentRows } = rows.contents()
     const last = new Map<string, string>()
     const ordered = conversation.map((message) => {
@@ -48,13 +56,61 @@ export function turnDetails(
         compareNativeChatTranscriptMessages(left.message, right.message)
       )
     }
-    const diffs = nativeChatTurnDiffs(
-      ordered.map((row) => row.message),
-      ordered.map((row) => row.turnKey),
-      undefined,
+    return {
+      messages: ordered.map((row) => row.message),
+      keys: ordered.map((row) => row.turnKey),
       partialTurnKey,
-      fileKey
-    )
+      last
+    }
+  })
+  const outputs = signal(new Map<string, string | null>())
+  const evidence = computed<{
+    fullOutputs: ReadonlyMap<string, string | null>
+    cache: NativeChatOpenedPullRequestsCache
+  }>(() => ({
+    fullOutputs: outputs(),
+    cache: new WeakMap()
+  }))
+  const requests = computed(() => {
+    if (!app.prefs.device.flag('chatPullRequests')) {
+      return
+    }
+    const { messages, keys, partialTurnKey, last } = orderedRows()
+    const result = nativeChatTurnOpenedPullRequests(messages, keys, {
+      partialTurnKey,
+      ...evidence()
+    })
+    const byTail = new Map<string, readonly NativeChatOpenedPullRequest[]>()
+    for (const [turn, opened] of result.byTurn) {
+      const tail = last.get(turn)
+      if (tail) {
+        byTail.set(tail, opened)
+      }
+    }
+    return { byTail, clipped: result.clippedCreateOutputs, revision: result.latestChangeKey }
+  })
+  const missing = computed(() => requests()?.clipped.find((id) => !outputs().has(id)))
+  effect(() => {
+    const id = missing()
+    if (!id) {
+      return
+    }
+    const ctrl = new AbortController()
+    void toolOutput(app.client, sessionId, id, ctrl.signal)
+      .then(
+        (output) => (output.partial ? null : output.text),
+        () => null
+      )
+      .then((result) => {
+        if (!ctrl.signal.aborted) {
+          outputs.update((all) => new Map(all).set(id, result))
+        }
+      })
+    return () => ctrl.abort()
+  })
+  const changes = computed(() => {
+    const { messages, keys, partialTurnKey, last } = orderedRows()
+    const diffs = nativeChatTurnDiffs(messages, keys, undefined, partialTurnKey, fileKey)
     const summaries = new Map<string, NativeChatTurnDiff>()
     for (const [turn, diff] of diffs) {
       const tail = last.get(turn)
@@ -73,5 +129,5 @@ export function turnDetails(
         .subagentRows.get(drawer() ?? '')
         ?.map((row) => row.message) ?? []
   )
-  return { agents, changes, drawer, selected, messages }
+  return { agents, changes, requests, drawer, selected, messages }
 }

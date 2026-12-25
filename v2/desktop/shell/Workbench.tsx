@@ -1,8 +1,12 @@
 /* oxlint-disable react/jsx-no-undef -- NSH compiles If and Each. */
+import { tr } from '../i18n/language'
 import { View, token, computed, windowSize } from 'nsh'
 import { ResizablePanelGroup, ResizablePanel } from 'nsh/base'
 import type { ShellProps } from './desktop'
 import { installMenus, newWorkspace } from './menus'
+import { Settings } from '../settings/Settings'
+import { publishTerminalAppearance } from '../console/appearance'
+import { Skills } from '../skills/Skills'
 import { Section } from './Sections'
 import { Sidebar } from '../workspaces/Sidebar'
 import { AppRail, HiddenRail, LeftTitle, RightTitle } from './Rail'
@@ -17,17 +21,17 @@ function Landing(props: ShellProps) {
   return (
     <View class="flex-1 bg-background justify-center items-center gap-3">
       <Label size={24} weight={600}>
-        Sunshine
+        {tr('Sunshine')}
       </Label>
       <Label ink="muted-foreground">
         {app.catalog.projects().length
-          ? 'Create a workspace to get started.'
-          : 'Open a folder or start a new project.'}
+          ? tr('Create a workspace to get started.')
+          : tr('Open a folder or start a new project.')}
       </Label>
       <View class="flex-row gap-2">
-        <Action primary label="Add project…" onPress={() => app.open({ kind: 'add' })} />
+        <Action primary label={tr('Add project…')} onPress={() => app.open({ kind: 'add' })} />
         <If when={app.catalog.projects().length}>
-          <Action label="New workspace" onPress={() => newWorkspace(app)} />
+          <Action label={tr('New workspace')} onPress={() => newWorkspace(app)} />
         </If>
       </View>
     </View>
@@ -57,7 +61,7 @@ function ToastStack(props: ShellProps) {
               </Label>
               <Tool
                 name="X"
-                label="Dismiss"
+                label={tr('Dismiss')}
                 side={22}
                 size={13}
                 onPress={() => app.dismiss(notice().id)}
@@ -73,84 +77,104 @@ function ToastStack(props: ShellProps) {
 export function Workbench(props: ShellProps) {
   const app = props.app
   const prefs = app.prefs
+  const { leftVisible } = app
+  const rightVisible = () => prefs.right() && app.section() !== 'skills'
   const width = computed(() => Math.max(470, windowSize().width - 350))
-  const leftWidth = computed(() => Math.min(prefs.leftWidth(), width() - (prefs.right() ? 250 : 0)))
+  const leftWidth = computed(() =>
+    Math.min(prefs.leftWidth(), width() - (rightVisible() ? 250 : 0))
+  )
   const rightWidth = computed(() =>
-    Math.min(prefs.rightWidth(), width() - (prefs.left() ? leftWidth() : 0))
+    Math.min(prefs.rightWidth(), width() - (leftVisible() ? leftWidth() : 0))
   )
   installMenus(app)
+  publishTerminalAppearance(app)
   return (
     <View class="flex-1 bg-chrome" testID="workbench">
-      <ResizablePanelGroup
-        axis="horizontal"
-        class="flex-1"
-        handleClass="bg-border group-hover:bg-ring"
-        handleAccessibilityLabel="Resize sidebar"
-        renderHandle={(h) => (
-          <View
-            testID={`sidebar-divider-${h.index}`}
-            style={{
-              width: 1,
-              height: 38,
-              borderRadius: 1,
-              backgroundColor: h.state === 'idle' ? 'transparent' : token('subtle')
-            }}
-          />
-        )}
-      >
-        <ResizablePanel
-          fixed
-          visible={prefs.left()}
-          size={leftWidth()}
-          minSize={220}
-          maxSize={680}
-          onResize={(e) => prefs.leftWidth.set(e.size)}
+      <If when={app.section() !== 'settings'} else={<Settings app={app} />}>
+        <ResizablePanelGroup
+          axis="horizontal"
+          class="flex-1"
+          handleClass="bg-border group-hover:bg-ring"
+          handleAccessibilityLabel="Resize sidebar"
+          renderHandle={(h) => (
+            <View
+              testID={`sidebar-divider-${h.index}`}
+              style={{
+                width: 1,
+                height: 38,
+                borderRadius: 1,
+                backgroundColor: h.state === 'idle' ? 'transparent' : token('subtle')
+              }}
+            />
+          )}
         >
-          <LeftTitle app={app} />
-          <View class="flex-1 flex-row">
-            <If when={prefs.rail()}>
-              <AppRail app={app} />
-            </If>
-            <If when={app.section() === 'workspaces'} else={<Section app={app} />}>
-              <Sidebar app={app} />
-            </If>
-          </View>
-        </ResizablePanel>
-        <ResizablePanel minSize={350}>
-          <View class="flex-row flex-1">
-            <If when={!prefs.left() && prefs.rail()}>
-              <View style={{ paddingTop: 36 }}>
+          <ResizablePanel
+            fixed
+            visible={leftVisible()}
+            size={leftWidth()}
+            minSize={220}
+            maxSize={680}
+            onResize={(e) => prefs.leftWidth.set(e.size)}
+          >
+            <LeftTitle app={app} />
+            <View class="flex-1 flex-row">
+              <If when={prefs.rail()}>
                 <AppRail app={app} />
-              </View>
-            </If>
-            <View class="flex-1 min-w-0" style={{ marginRight: prefs.right() ? 0 : 6 }}>
-              <If when={app.workspace()} else={<Landing app={app} />}>
-                <Dock app={app} />
+              </If>
+              <If
+                when={app.section() === 'workspaces' || app.section() === 'skills'}
+                else={<Section app={app} />}
+              >
+                <Sidebar app={app} />
               </If>
             </View>
-            <If when={!prefs.left()}>
-              <View class="bg-chrome" style={{ position: 'absolute', left: 0, top: 0, width: 164 }}>
-                <LeftTitle app={app} />
+          </ResizablePanel>
+          <ResizablePanel minSize={350}>
+            <View class="flex-row flex-1">
+              <If when={!leftVisible() && prefs.rail()}>
+                <View style={{ paddingTop: 36 }}>
+                  <AppRail app={app} />
+                </View>
+              </If>
+              <View class="flex-1 min-w-0" style={{ marginRight: rightVisible() ? 0 : 6 }}>
+                <If when={app.section() !== 'skills'} else={<Skills app={app} />}>
+                  <If when={app.workspace()} else={<Landing app={app} />}>
+                    <Dock app={app} />
+                  </If>
+                </If>
               </View>
-            </If>
-            <If when={!prefs.right()}>
-              <View style={{ position: 'absolute', right: 6, top: 0 }}>
-                <RightTitle app={app} />
-              </View>
-            </If>
-          </View>
-        </ResizablePanel>
-        <ResizablePanel
-          fixed
-          visible={prefs.right()}
-          size={rightWidth()}
-          minSize={250}
-          maxSize={680}
-          onResize={(e) => prefs.rightWidth.set(e.size)}
-        >
-          <Inspector app={app} />
-        </ResizablePanel>
-      </ResizablePanelGroup>
+              <If when={!leftVisible()}>
+                <View
+                  class="bg-chrome"
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    width: app.section() === 'skills' ? 316 : 164
+                  }}
+                >
+                  <LeftTitle app={app} />
+                </View>
+              </If>
+              <If when={!prefs.right() && app.section() !== 'skills'}>
+                <View style={{ position: 'absolute', right: 6, top: 0 }}>
+                  <RightTitle app={app} />
+                </View>
+              </If>
+            </View>
+          </ResizablePanel>
+          <ResizablePanel
+            fixed
+            visible={rightVisible()}
+            size={rightWidth()}
+            minSize={250}
+            maxSize={680}
+            onResize={(e) => prefs.rightWidth.set(e.size)}
+          >
+            <Inspector app={app} />
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </If>
       <StatusBar app={app} />
       <If when={!prefs.rail()}>
         <HiddenRail app={app} />

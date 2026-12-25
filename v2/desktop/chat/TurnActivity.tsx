@@ -1,5 +1,7 @@
-import { cleanup, computed, signal, View } from 'nsh'
-import { Icon, Label } from '../ui/controls'
+import { tr } from '../i18n/language'
+import { cleanup, computed, signal, View, Text } from 'nsh'
+import { Icon } from '../ui/controls'
+import { ChatAppearance } from './appearance'
 import type { ChatProps } from './session'
 
 function clock() {
@@ -11,6 +13,7 @@ function clock() {
 }
 export function TurnActivity(props: ChatProps) {
   const { chat } = props
+  const face = ChatAppearance()
   const { first, tick } = clock()
   const retry = () => chat.state().activity?.retry
   const text = computed(() => {
@@ -26,24 +29,35 @@ export function TurnActivity(props: ChatProps) {
         ? ` ${next.attempt}${next.maxAttempts ? `/${next.maxAttempts}` : ''}`
         : ''
       const delay = next.retryAt ? Math.ceil((next.retryAt - tick()) / 1000) : 0
-      return `${next.kind.replaceAll('_', ' ')}${next.httpStatus ? ` (${next.httpStatus})` : ''} · Retry${attempt}${delay > 0 ? ` in ${delay}s` : '…'}`
+      return [
+        next.kind.replaceAll('_', ' ') + (next.httpStatus ? ` (${next.httpStatus})` : ''),
+        tr('Retry') + attempt + (delay > 0 ? ` ${tr('in {{count}}s', { count: delay })}` : '…')
+      ].join(' · ')
     }
-    return `${activity?.text || 'Working'} · ${time}`
+    return `${activity?.text || tr('Working')} · ${time}`
   })
   return (
     <View
       class="flex-row items-center"
       testID="chat-activity"
-      style={{ paddingHorizontal: 5, height: 24, gap: 7 }}
+      style={{ paddingHorizontal: 5, minHeight: 24, gap: 7 }}
     >
       <Icon
         name={retry() ? 'RefreshCw' : 'Sparkles'}
         size={13}
         ink={retry() ? 'notice' : 'muted-foreground'}
       />
-      <Label grow ink={retry() ? 'notice' : 'muted-foreground'} size={12}>
+      <Text
+        style={{
+          ...face().prose,
+          flex: 1,
+          numberOfLines: 1,
+          color: face().muted,
+          backgroundColor: face().background
+        }}
+      >
         {text()}
-      </Label>
+      </Text>
     </View>
   )
 }

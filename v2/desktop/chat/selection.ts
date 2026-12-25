@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { isOptions, isCommand, isCatalog } from './wire'
 import { structuredModelEfforts } from '../../../src/shared/agent-session/options/model-catalog/structured-agent-session-discovered-model'
 import { cleanup, computed, signal } from 'nsh'
@@ -34,7 +35,7 @@ export function selection(
     })
     if (id === request && active) {
       if (!isOptions(current)) {
-        throw new Error('Invalid chat options.')
+        throw new Error(tr('Invalid chat options.'))
       }
       options.set(current)
     }
@@ -67,7 +68,7 @@ export function selection(
       )
       if (current()) {
         if (!isCatalog(data)) {
-          throw new Error('Invalid model list.')
+          throw new Error(tr('Invalid model list.'))
         }
         catalog.set(data)
       }

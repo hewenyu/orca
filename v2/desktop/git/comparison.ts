@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { createTwoFilesPatch } from 'diff'
 import type { EditorTabView } from '../../../src/shared/editor/views/editor-tab-view-types'
 import { record } from '../shell/catalog'
@@ -13,8 +14,9 @@ export type Comparison = {
   image?: string
 }
 export function paths(spec: DiffSpec, path: string): Entry[] {
-  if (spec.commitEntriesSnapshot?.length) {
-    return spec.commitEntriesSnapshot.map((e) => ({
+  const entries = spec.commitEntriesSnapshot ?? spec.branchEntriesSnapshot
+  if (entries?.length) {
+    return entries.map((e) => ({
       path: e.path,
       oldPath: e.oldPath,
       staged: false
@@ -54,10 +56,14 @@ export async function readDiff(
     typeof data.originalContent !== 'string' ||
     typeof data.modifiedContent !== 'string'
   ) {
-    throw new Error(`Unable to compare ${item.path}`)
+    throw new Error(tr('Unable to compare {{path}}', { path: item.path }))
   }
   if (data.largeDiffRenderLimit || data.tooLarge || data.tooLargeForConnection) {
-    throw new Error(`${item.path} exceeds the comparison size limit. Open the file to inspect it.`)
+    throw new Error(
+      tr('{{path}} exceeds the comparison size limit. Open the file to inspect it.', {
+        path: item.path
+      })
+    )
   }
   const binary =
     data.kind === 'binary' || data.originalIsBinary === true || data.modifiedIsBinary === true

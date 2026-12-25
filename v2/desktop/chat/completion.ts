@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { computed, effect, keymap, signal, type InputRef } from 'nsh'
 import type { AgentSessionSlashCommand } from '../../../src/shared/agent-session/agent-session-wire'
 import { matchingPaths } from '../workspaces/quick-open'
@@ -50,7 +51,7 @@ export function completion(chat: Chat, field: () => InputRef | undefined) {
       commands.set(name, {
         name,
         kind: 'command',
-        description: 'Ask a question in a separate chat'
+        description: tr('Ask a question in a separate chat')
       })
     }
     for (const name of chat.menu.options()?.conversationCommands ?? []) {
@@ -161,7 +162,57 @@ export function completion(chat: Chat, field: () => InputRef | undefined) {
   function select(start: number, end: number) {
     caret.set(start === end ? start : 0)
   }
+  const ignored = signal('')
+  const suggestion = computed(() => {
+    if (
+      chat.text() ||
+      chat.files().length ||
+      composing() ||
+      !chat.ready() ||
+      chat.working() ||
+      chat.sending() ||
+      chat.state().queuedMessages?.length ||
+      chat.prompts.blocksSend() ||
+      !chat.app.settings.checked('nativeChatPromptSuggestions', true)
+    ) {
+      return
+    }
+    const prompt = chat.state().promptSuggestion
+    return prompt?.text.trim() && prompt.id !== ignored() ? prompt : undefined
+  })
+  function takeSuggestion() {
+    const prompt = suggestion()
+    const input = field()
+    if (!input || !prompt) {
+      return
+    }
+    ignored.set(prompt.id)
+    input.focus()
+    input.insertText(prompt.text)
+  }
+  effect(() => {
+    const prompt = suggestion()
+    if (focus() && !chat.app.surface() && prompt) {
+      return keymap.bind(
+        { tab: takeSuggestion, escape: () => ignored.set(prompt.id) },
+        { when: 'always' }
+      )
+    }
+  })
   const start = computed(() => Math.max(0, Math.min(index() - 3, entries().length - 5)))
-  return { focus, composing, index, entries, choose, accept, start, edit, select, token }
+  return {
+    focus,
+    composing,
+    index,
+    entries,
+    choose,
+    accept,
+    start,
+    edit,
+    select,
+    token,
+    suggestion,
+    takeSuggestion
+  }
 }
 export type Completions = ReturnType<typeof completion>

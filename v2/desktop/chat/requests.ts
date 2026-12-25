@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { computed, effect, untracked, cleanup } from 'nsh'
 import {
   pendingStructuredSessionPrompts,
@@ -79,7 +80,7 @@ export function requests(
     stream.fence()
     const match = pending().find((prompt) => prompt.key === key)
     if (!active || !match || waiting() || chat.workspace !== app.workspace()) {
-      throw new Error('This request changed. Review the current request.')
+      throw new Error(tr('This request changed. Review the current request.'))
     }
     return match.row
   }
@@ -93,7 +94,7 @@ export function requests(
         isNewerApprovalSubject(body.subject) ||
         !body.options.some((row) => row.id === response.optionId)
       ) {
-        throw new Error('This option is no longer available.')
+        throw new Error(tr('This option is no longer available.'))
       }
       const feedback =
         response.feedback &&
@@ -106,7 +107,7 @@ export function requests(
     if (body.kind === 'question' && response.kind === 'answers') {
       const { answers } = response
       if (!isValidAgentSessionQuestionAnswers(agentSessionPromptQuestions(body), answers)) {
-        throw new Error('Review your answers before submitting.')
+        throw new Error(tr('Review your answers before submitting.'))
       }
       if (rows.has(AGENT_SESSION_QUESTION_ANSWERS_RUNTIME_CAPABILITY)) {
         return { ...target, answers }
@@ -116,7 +117,7 @@ export function requests(
         return { ...target, optionId }
       }
     }
-    throw new Error('This host cannot accept that answer.')
+    throw new Error(tr('This host cannot accept that answer.'))
   }
   async function respond(key: string, response?: AgentSessionPromptResponse) {
     if (busy()) {
@@ -128,7 +129,7 @@ export function requests(
     try {
       if (!response) {
         if (!canCancel()) {
-          throw new Error('Cancel is unavailable for this request.')
+          throw new Error(tr('Cancel is unavailable for this request.'))
         }
         await stream.write('agentSession.cancel', {
           prompt: { itemId: item.itemId, expectedRevision: item.revision }
@@ -144,7 +145,7 @@ export function requests(
       ) {
         const url = readApprovalUrl(body.subject.url)
         if (!url) {
-          throw new Error('Invalid request address.')
+          throw new Error(tr('Invalid request address.'))
         }
         await openPage(url.href)
         checked(key)
@@ -161,7 +162,7 @@ export function requests(
         !record(answer.resolution) ||
         answer.resolution.state !== 'resolved'
       ) {
-        throw new Error('The host did not confirm this response. Check the current request.')
+        throw new Error(tr('The host did not confirm this response. Check the current request.'))
       }
     } finally {
       replies.mark(chat.sessionId, false)

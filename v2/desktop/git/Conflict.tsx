@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { View, Text, Scroll, computed, signal, effect, token, colorScheme } from 'nsh'
 import { Button } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
@@ -10,7 +11,7 @@ import { errorText } from '../shell/catalog'
 import type { ShellProps } from '../shell/desktop'
 import { openFile } from '../panes/files'
 import { Action, Icon, Label, Tool } from '../ui/controls'
-import { draftMenu } from '../chat/open'
+import { actionMenu, enabled } from '../settings/source/control'
 import {
   parseConflicts,
   applyConflict,
@@ -85,10 +86,10 @@ function Hunk(props: {
               </If>
               <Label size={12} weight={500}>
                 {choice() === 'current'
-                  ? 'Accept current'
+                  ? tr('Accept current')
                   : choice() === 'incoming'
-                    ? 'Accept incoming'
-                    : 'Accept both'}
+                    ? tr('Accept incoming')
+                    : tr('Accept both')}
               </Label>
             </Button>
           )}
@@ -96,21 +97,25 @@ function Hunk(props: {
       </View>
       <If when={!props.chosen || props.chosen !== 'incoming'}>
         <View style={{ paddingHorizontal: 17 }}>
-          <Label size={11} ink="muted-foreground">{`Current · ${props.block.ours}`}</Label>
+          <Label size={11} ink="muted-foreground">
+            {tr('Current · {{branch}}', { branch: props.block.ours })}
+          </Label>
         </View>
         <Code text={props.block.current} tone="current" />
       </If>
       <If when={!props.chosen && props.block.base !== undefined}>
         <View style={{ paddingHorizontal: 17 }}>
           <Label size={11} ink="muted-foreground">
-            Common ancestor
+            {tr('Common ancestor')}
           </Label>
         </View>
         <Code text={props.block.base ?? ''} tone="base" />
       </If>
       <If when={!props.chosen || props.chosen !== 'current'}>
         <View style={{ paddingHorizontal: 17 }}>
-          <Label size={11} ink="muted-foreground">{`Incoming · ${props.block.theirs}`}</Label>
+          <Label size={11} ink="muted-foreground">
+            {tr('Incoming · {{branch}}', { branch: props.block.theirs })}
+          </Label>
         </View>
         <Code text={props.block.incoming} tone="incoming" />
       </If>
@@ -183,14 +188,14 @@ export function Conflict(props: ShellProps & { tabId: string; group: string; pat
     if (resolution === 'keep_deletion' || content.binary) {
       app.open({
         kind: 'confirm',
-        title: resolution === 'keep_deletion' ? 'Keep deletion?' : 'Stage binary file?',
+        title: resolution === 'keep_deletion' ? tr('Keep deletion?') : tr('Stage binary file?'),
         description:
           resolution === 'keep_deletion'
             ? content.stamp
-              ? `Move ${path} to Trash and stage its deletion.`
-              : `Stage the deletion of ${path}.`
-            : `Resolve using the current binary content of ${path}.`,
-        action: resolution === 'keep_deletion' ? 'Keep deletion' : 'Stage file',
+              ? tr('Move {{path}} to Trash and stage its deletion.', { path: path })
+              : tr('Stage the deletion of {{path}}.', { path: path })
+            : tr('Resolve using the current binary content of {{path}}.', { path: path }),
+        action: resolution === 'keep_deletion' ? tr('Keep deletion') : tr('Stage file'),
         run
       })
     } else {
@@ -221,30 +226,36 @@ export function Conflict(props: ShellProps & { tabId: string; group: string; pat
             flex: 1
           }}
         >{`${app.catalog.active()?.path}/${path}`}</Text>
-        <Tool name="RefreshCw" label="Refresh conflict" onPress={git.refresh} />
+        <Tool name="RefreshCw" label={tr('Refresh conflict')} onPress={git.refresh} />
         <Tool
           name="Pencil"
-          label="Edit manually"
+          label={tr('Edit manually')}
           testID="conflict-manual"
           disabled={item()?.status === 'deleted'}
           onPress={() => app.run(openFile(app, path, blocks()[0]?.line))}
         />
-        <Tool
-          name="Sparkles"
-          label="Ask an agent"
-          onPress={() =>
-            app.run(
-              Menu.popup(
-                draftMenu(app, `Review the merge conflict in ${path} and propose a resolution.`)
+        <If when={enabled(app)}>
+          <Tool
+            name="Sparkles"
+            label={tr('Ask an agent')}
+            onPress={() =>
+              app.run(
+                Menu.popup(
+                  actionMenu(
+                    app,
+                    'resolveConflicts',
+                    `Review the merge conflict in ${path} and propose a resolution.`
+                  )
+                )
               )
-            )
-          }
-        />
+            }
+          />
+        </If>
       </View>
       <If when={!item() && git.state() && !git.error()}>
         <View class="flex-1 items-center justify-center gap-2" testID="resolved-conflict">
           <Icon name="CircleCheck" size={21} ink="positive" />
-          <Label>This file has no unresolved conflicts.</Label>
+          <Label>{tr('This file has no unresolved conflicts.')}</Label>
         </View>
       </If>
       <If when={error() || git.error()}>
@@ -267,23 +278,23 @@ export function Conflict(props: ShellProps & { tabId: string; group: string; pat
           }}
         >
           <Icon name="TriangleAlert" size={14} ink="destructive" />
-          <Label
-            grow
-            size={12}
-            weight={500}
-          >{`Unresolved conflict · ${item()?.conflictKind?.replaceAll('_', ' ')}`}</Label>
+          <Label grow size={12} weight={500}>
+            {tr('Unresolved conflict · {{kind}}', {
+              kind: item()?.conflictKind?.replaceAll('_', ' ') ?? tr('Unknown')
+            })}
+          </Label>
           <If when={blocks().length}>
             <Label
               size={12}
               ink="muted-foreground"
             >{`${blocks().length - missing()} / ${blocks().length}`}</Label>
-            <Tool name="Undo2" label="Reset choices" onPress={reset} />
+            <Tool name="Undo2" label={tr('Reset choices')} onPress={reset} />
           </If>
           <If when={resolutions().includes('keep_deletion')}>
             <Action
               danger
               testID="keep-deletion"
-              label="Keep deletion"
+              label={tr('Keep deletion')}
               disabled={!git.ready()}
               onPress={() => stage('keep_deletion')}
             />
@@ -295,10 +306,10 @@ export function Conflict(props: ShellProps & { tabId: string; group: string; pat
                 testID="resolve-file"
                 label={
                   action() === 'keep_file'
-                    ? 'Keep file'
+                    ? tr('Keep file')
                     : blocks().length
-                      ? 'Apply and stage'
-                      : 'Mark as resolved'
+                      ? tr('Apply and stage')
+                      : tr('Mark as resolved')
                 }
                 disabled={!git.ready() || !!missing() || parsed().malformed}
                 onPress={() => stage(action())}
@@ -310,8 +321,8 @@ export function Conflict(props: ShellProps & { tabId: string; group: string; pat
           <View style={{ padding: 12 }}>
             <Label size={12} ink="notice" lines={3}>
               {data()?.binary
-                ? 'Review this binary file before staging it.'
-                : 'The conflict markers are incomplete. Edit and save the file before staging.'}
+                ? tr('Review this binary file before staging it.')
+                : tr('The conflict markers are incomplete. Edit and save the file before staging.')}
             </Label>
           </View>
         </If>

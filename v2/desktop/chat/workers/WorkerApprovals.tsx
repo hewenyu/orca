@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../../i18n/language'
 import { computed, effect, Scroll, signal, View, token } from 'nsh'
 import { Button } from 'nsh/base'
 import { workerApprovalTimeLeft } from '../../../../src/shared/orchestration/approvals/worker-approval-time-left'
@@ -56,10 +57,10 @@ export function Receipt(props: Actions & { item: Approval }) {
           lines={2}
           grow
           size={12}
-        >{`${lines[saved().sentence]} · ${saved().tool} · ${props.item.worker.label}${props.item.approval.outcome?.forSession ? ' · This session' : ''}`}</Label>
+        >{`${tr(lines[saved().sentence])} · ${saved().tool} · ${props.item.worker.label}${props.item.approval.outcome?.forSession ? ` · ${tr('This session')}` : ''}`}</Label>
         <Tool
           name="ArrowUpRight"
-          label="Open worker"
+          label={tr('Open worker')}
           size={13}
           onPress={() => props.open(props.item)}
         />
@@ -121,20 +122,18 @@ export function WorkerDecision(
         </Label>
         <Button testID="worker-later" onPress={props.later}>
           <Label size={12} ink="muted-foreground">
-            Not now
+            {tr('Not now')}
           </Label>
         </Button>
       </View>
       <View style={{ gap: 5, paddingLeft: 19 }}>
         <View class="flex-row items-center" style={{ gap: 7 }}>
-          <Label
-            size={12}
-            ink="muted-foreground"
-            lines={2}
-          >{`Worker · ${props.item.worker.label}`}</Label>
+          <Label size={12} ink="muted-foreground" lines={2}>
+            {tr('Worker · {{name}}', { name: props.item.worker.label })}
+          </Label>
           <Button testID="worker-open" onPress={() => props.open(props.item)}>
             <Label size={12} weight={500}>
-              Open worker
+              {tr('Open worker')}
             </Label>
           </Button>
         </View>
@@ -156,22 +155,24 @@ export function WorkerDecision(
         </If>
         <If when={terminalOnly(props.item)}>
           <Label size={12} ink="notice" lines={3}>
-            Open the worker to answer this request in its terminal.
+            {tr('Open the worker to answer this request in its terminal.')}
           </Label>
         </If>
         <If when={!terminalOnly(props.item) && request().personOnly}>
           <Label size={12} ink="notice">
-            Only you can approve this request.
+            {tr('Only you can approve this request.')}
           </Label>
         </If>
         <If when={request().fromHelper}>
           <Label size={12} ink="muted-foreground">
-            Requested by a helper inside the worker.
+            {tr('Requested by a helper inside the worker.')}
           </Label>
         </If>
         <If when={!terminalOnly(props.item) && request().expiresAt}>
           <Label size={12} ink="notice">
-            {countdown() ? `Automatic denial in ${countdown()}` : 'Expired · awaiting the host'}
+            {countdown()
+              ? tr('Automatic denial in {{time}}', { time: countdown() ?? '' })
+              : tr('Expired · awaiting the host')}
           </Label>
         </If>
         <View class="flex-row" style={{ gap: 6, flexWrap: 'wrap' }}>
@@ -202,8 +203,8 @@ export function WorkerDecision(
                   ink={choice() === 'allow' ? 'background' : 'foreground'}
                 >
                   {choice() === 'allowForSession' && confirm()
-                    ? 'Confirm session access'
-                    : decisions[choice()]}
+                    ? tr('Confirm session access')
+                    : tr(decisions[choice()])}
                 </Label>
               </Button>
             )}
@@ -232,9 +233,9 @@ export function WorkerApprovals(props: ChatProps) {
           <If when={feed.history()}>
             <View class="flex-row items-center">
               <Label grow size={12} weight={500}>
-                Recent worker decisions
+                {tr('Recent worker decisions')}
               </Label>
-              <Tool name="X" label="Hide decisions" onPress={() => feed.history.set(false)} />
+              <Tool name="X" label={tr('Hide decisions')} onPress={() => feed.history.set(false)} />
             </View>
             <Each of={feed.receipts()} key={approvalKey}>
               {(entry) => <Receipt item={entry()} open={open} run={app.run} />}
@@ -257,7 +258,7 @@ export function WorkerApprovals(props: ChatProps) {
                   ink="notice"
                   grow
                   lines={2}
-                >{`${entry().worker.label} · ${terminalOnly(entry()) ? 'Waiting in terminal' : feed.current() ? 'Waiting on you' : 'Checking request…'}`}</Label>
+                >{`${entry().worker.label} · ${tr(terminalOnly(entry()) ? 'Waiting in terminal' : feed.current() ? 'Waiting on you' : 'Checking request…')}`}</Label>
                 <Icon name="ChevronDown" size={12} />
               </Button>
             )}

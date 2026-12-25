@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { status, type Status } from './status'
 import { compareIndex } from './guards'
 import { computed, effect, signal, type Accessor, type Signal } from 'nsh'
@@ -23,6 +24,7 @@ export function createGit(
   const current = computed(() => (enabled() ? tree()?.id : undefined))
   const state = signal<Status>()
   const error = signal('')
+  const failure = signal<'commit' | 'push'>()
   const pending = signal('')
   const changes = computed(() => state()?.entries ?? [])
   const staged = computed(() => changes().filter(canUnstageStatusEntry))
@@ -48,6 +50,7 @@ export function createGit(
     const id = current()
     version()
     if (last !== id) {
+      failure.set(undefined)
       last = id
       state.set(undefined)
       error.set('')
@@ -86,7 +89,7 @@ export function createGit(
         (!paths || paths.includes(file.slice(root.length + 1)))
     )
     if (dirty) {
-      throw new Error('Save or discard the open edits before changing these files.')
+      throw new Error(tr('Save or discard the open edits before changing these files.'))
     }
   }
   async function run(
@@ -97,23 +100,28 @@ export function createGit(
     const id = current()
     const initial = state()
     if (!id || !initial || error() || expected !== id) {
-      throw new Error('Select the original workspace and try again.')
+      throw new Error(tr('Select the original workspace and try again.'))
     }
     if (pending()) {
-      throw new Error(`${pending()} is still running.`)
+      throw new Error(tr('{{name}} is still running.', { name: pending() }))
     }
+    failure.set(undefined)
     pending.set(title)
+    let operation = ''
     const call: Job = async (method, args = {}) => {
       if (current() !== id) {
-        throw new Error('The active workspace changed.')
+        throw new Error(tr('The active workspace changed.'))
       }
+      operation = method
       const result = await client.call(`git.${method}`, { ...args, worktree: `id:${id}` }, 180000)
       if (record(result)) {
         if (result.ok === false || result.success === false || result.error) {
-          throw new Error(String(result.error ?? result.message ?? `${title} failed.`))
+          throw new Error(
+            String(result.error ?? result.message ?? tr('{{name}} failed.', { name: title }))
+          )
         }
         if (result.autostashConflict) {
-          throw new Error('Resolve conflicts in the restored local changes.')
+          throw new Error(tr('Resolve conflicts in the restored local changes.'))
         }
       }
       return result
@@ -126,9 +134,14 @@ export function createGit(
         latest.operation !== initial.operation ||
         latest.identity !== initial.identity
       ) {
-        throw new Error('The Git state changed. Review it and try again.')
+        throw new Error(tr('The Git state changed. Review it and try again.'))
       }
       await action(call, latest, id)
+    } catch (cause) {
+      if (id === current() && (operation === 'commit' || operation === 'push')) {
+        failure.set(operation)
+      }
+      throw cause
     } finally {
       pending.set('')
       refresh()
@@ -147,7 +160,7 @@ export function createGit(
           : [item.path]
       )
     if (!filePaths.length) {
-      throw new Error('No eligible files.')
+      throw new Error(tr('No eligible files.'))
     }
     return run(
       kind,
@@ -172,7 +185,7 @@ export function createGit(
       'Commit',
       async (call, initial, workspace) => {
         if (!text) {
-          throw new Error('Enter a commit message.')
+          throw new Error(tr('Enter a commit message.'))
         }
         await validate?.()
         const latest = status(await call('status'))
@@ -181,13 +194,13 @@ export function createGit(
           latest.operation !== 'unknown' ||
           latest.entries.some((e) => e.conflictStatus === 'unresolved')
         ) {
-          throw new Error('Resolve all conflicts before committing.')
+          throw new Error(tr('Resolve all conflicts before committing.'))
         }
         const list = latest.entries
           .filter(include ? canStageStatusEntry : canUnstageStatusEntry)
           .map((e) => e.path)
         if (!list.length) {
-          throw new Error('There are no files to commit.')
+          throw new Error(tr('There are no files to commit.'))
         }
         ensureSaved(list)
         if (include) {
@@ -197,7 +210,7 @@ export function createGit(
         if (messages()[workspace]?.trim() === text) {
           setMessage('', workspace)
         }
-        notice('Committed changes.')
+        notice(tr('Committed changes.'))
       },
       id
     )
@@ -215,7 +228,7 @@ export function createGit(
       if (kind === 'push' || kind === 'sync') {
         await call('push', { publish: !initial.upstream })
       }
-      notice(`Git ${kind} completed.`)
+      notice(tr('Git {{action}} completed.', { action: kind }))
     })
   }
   function branch(kind: 'local' | 'remote' | 'new' | 'rebase', name: string, id = current()) {
@@ -224,7 +237,7 @@ export function createGit(
       async (call) => {
         ensureSaved()
         if (!name.trim() || name.startsWith('-')) {
-          throw new Error('Enter a branch name.')
+          throw new Error(tr('Enter a branch name.'))
         }
         await (kind === 'rebase'
           ? call('rebaseFromBase', { baseRef: name })
@@ -241,13 +254,15 @@ export function createGit(
         : []
     )
   }
-  function suggest() {
+  function suggest(defaultTuiAgent?: string) {
     return run('Generate message', async (call, _, id) => {
       const before = message()
-      const reply = await call('generateCommitMessage', { defaultTuiAgent: null })
+      const reply = await call('generateCommitMessage', {
+        defaultTuiAgent: defaultTuiAgent ?? null
+      })
       const text = typeof reply === 'string' ? reply : record(reply) ? reply.message : undefined
       if (typeof text !== 'string' || !text.trim()) {
-        throw new Error('No commit message was returned.')
+        throw new Error(tr('No commit message was returned.'))
       }
       if ((messages()[id] ?? '') === before) {
         setMessage(text, id)
@@ -262,6 +277,7 @@ export function createGit(
     ready,
     error,
     pending,
+    failure,
     message,
     setMessage,
     refresh,

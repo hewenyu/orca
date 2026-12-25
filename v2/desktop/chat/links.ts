@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { openFile } from '../panes/files'
 import { openPage } from '../inspector/external'
 import type { Chat } from './session'
@@ -9,7 +10,7 @@ export async function visit(chat: Chat, value: string, literal = false) {
   const { app } = chat
   const root = app.catalog.active()?.path.replace(/\/$/, '')
   if (!root || app.workspace() !== chat.workspace || value.length > 4096) {
-    throw new Error('Return to the original workspace to open this file.')
+    throw new Error(tr('Return to the original workspace to open this file.'))
   }
   const line = literal ? null : /(?:#L|:)(\d+)(?::(\d+)|-L\d+)?$/u.exec(value)
   const target = line ? value.slice(0, line.index) : value
@@ -23,7 +24,7 @@ export async function visit(chat: Chat, value: string, literal = false) {
     /[:\\\p{Cc}]/u.test(path) ||
     path.split('/').some((item) => item === '..' || item === '.' || !item)
   ) {
-    throw new Error('Open a file inside this workspace or use an HTTP link.')
+    throw new Error(tr('Open a file inside this workspace or use an HTTP link.'))
   }
   await openFile(
     app,

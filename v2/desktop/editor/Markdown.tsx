@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { Scroll, View, signal, cleanup, effect, token } from 'nsh'
 import {
   RichEditor,
@@ -18,37 +19,20 @@ import {
 import { applyMarkdownEdit, normalizedMarkdown } from './markdown-source'
 import type { ShellProps } from '../shell/desktop'
 import { Action, Label, Tool, Geist, type Glyph } from '../ui/controls'
-import { requestCloseTab } from '../panes/close'
+import { richBindings } from '../shortcuts/rich'
 import type { BufferModel } from './buffers'
 
 export function Markdown(
   props: ShellProps & {
     doc: BufferModel
-    tabId: string
     focus: () => void
-    search: (mode: 'find' | 'replace') => void
   }
 ) {
   const { app, doc } = props
+  const shortcuts = richBindings(app)
   const commands = new RichEditorPlugin('document-commands').captureKeys(
-    ['Mod-s', 'Mod-f', 'Mod-h', 'Mod-w'],
-    (key) => {
-      if (app.surface() || app.documents.exiting()) {
-        return
-      }
-      if (key === 'Mod-s') {
-        app.run(doc.save(app))
-      }
-      if (key === 'Mod-f') {
-        props.search('find')
-      }
-      if (key === 'Mod-h' && !doc.source.readOnly) {
-        props.search('replace')
-      }
-      if (key === 'Mod-w') {
-        requestCloseTab(app, props.tabId)
-      }
-    }
+    shortcuts.keys,
+    shortcuts.press
   )
   commands.capturing = true
   const editor = createRichEditor({
@@ -57,6 +41,7 @@ export function Markdown(
     format: 'markdown',
     editable: !doc.source.readOnly
   })
+  doc.onFocusRequest(() => editor.focus())
   let current = editor.getMarkdown()
   let mirror = doc.text()
   const conversion = signal(!doc.source.readOnly && !normalizedMarkdown(mirror, current))
@@ -71,11 +56,11 @@ export function Markdown(
   const link = () =>
     app.open({
       kind: 'title',
-      title: 'Add link',
+      title: tr('Add link'),
       initial: '',
       async save(url) {
         if (!/^(?:https?:\/\/|mailto:|#|\.{1,2}\/)/i.test(url)) {
-          throw new Error('Enter a URL or a relative path.')
+          throw new Error(tr('Enter a URL or a relative path.'))
         }
         run(setMark('link', { href: url }))
       }
@@ -83,11 +68,11 @@ export function Markdown(
   const addImage = () =>
     app.open({
       kind: 'title',
-      title: 'Insert image path',
+      title: tr('Insert image path'),
       initial: '',
       async save(path) {
         if (!path.trim() || /[\r\n()]/.test(path)) {
-          throw new Error('Enter an image path.')
+          throw new Error(tr('Enter an image path.'))
         }
         editor.insertContent(`![](${path})`, 'markdown')
       }
@@ -143,7 +128,7 @@ export function Markdown(
                     side={28}
                     disabled={locked()}
                     testID={`format-${item()[0]}`}
-                    label={item()[1]}
+                    label={tr(item()[1])}
                     onPress={() => item()[2]()}
                   />
                 </View>
@@ -155,10 +140,10 @@ export function Markdown(
       <If when={conversion()}>
         <View class="flex-row bg-panel items-center gap-2" style={{ padding: 8 }}>
           <Label grow lines={3} size={12}>
-            Rich editing can change unsupported Markdown syntax. Use Source to preserve it.
+            {tr('Rich editing can change unsupported Markdown syntax. Use Source to preserve it.')}
           </Label>
           <Action
-            label="Enable rich editing"
+            label={tr('Enable rich editing')}
             onPress={() => {
               conversion.set(false)
               editor.focus()

@@ -4,7 +4,8 @@ import { Menu } from 'nsh/desktop'
 import { type Glyph, Icon, Tool } from '../ui/controls'
 import type { ShellProps } from './desktop'
 import type { RailItem } from './preferences'
-import { applicationMenu, railMenu, railNames } from './menus'
+import { applicationMenu, railMenu, railNames, railItems } from './menus'
+import { tr } from '../i18n/language'
 import aperture from '../ui/solar-aperture.svg'
 const icons: Record<RailItem, Glyph> = {
   workspaces: 'Layers',
@@ -46,7 +47,7 @@ export function AppRail(props: ShellProps) {
           justifyContent: 'center',
           alignItems: 'flex-end'
         }}
-        accessibilityLabel={prefs.rail() ? 'Hide rail' : 'Keep rail open'}
+        accessibilityLabel={prefs.rail() ? tr('Hide rail') : tr('Keep rail open')}
         testID="rail-handle"
         onMouseEnter={() => hover.set(true)}
         onMouseLeave={() => hover.set(false)}
@@ -67,16 +68,27 @@ export function AppRail(props: ShellProps) {
           </If>
         </View>
       </View>
-      <Each of={prefs.pins()}>
+      <Each of={prefs.pins().filter((item) => railItems(app).includes(item))}>
         {(item) => (
           <Tool
             name={icons[item()]}
             side={28}
-            label={railNames[item()]}
-            active={prefs.left() && app.section() === item()}
+            label={tr(railNames[item()])}
+            active={
+              (prefs.left() || item() === 'skills' || item() === 'settings') &&
+              app.section() === item()
+            }
             testID={`rail-${item()}`}
             onPress={() => {
-              if (prefs.left() && app.section() === item()) {
+              if (item() === 'workspaces' && app.floating()) {
+                app.floating.set(false)
+                app.show('workspaces')
+              } else if (
+                (item() === 'settings' || item() === 'skills') &&
+                app.section() === item()
+              ) {
+                app.show('workspaces')
+              } else if (prefs.left() && app.section() === item()) {
                 prefs.left.set(false)
               } else {
                 app.show(item())
@@ -88,7 +100,7 @@ export function AppRail(props: ShellProps) {
       <Tool
         name="Ellipsis"
         side={28}
-        label="Customize"
+        label={tr('Customize')}
         testID="customize-rail"
         onPress={customize}
       />
@@ -96,7 +108,7 @@ export function AppRail(props: ShellProps) {
       <Tool
         name="Crosshair"
         side={28}
-        label="Reveal current"
+        label={tr('Reveal current')}
         onPress={() => {
           app.show('workspaces')
           prefs.collapsed.update((ids) => ids.filter((id) => id !== app.catalog.project()?.id))
@@ -106,18 +118,18 @@ export function AppRail(props: ShellProps) {
         <Tool
           name="Settings"
           side={28}
-          label="Settings"
+          label={tr('Settings')}
           testID="settings"
           active={app.section() === 'settings'}
-          onPress={() => app.show('settings')}
+          onPress={() => app.show(app.section() === 'settings' ? 'workspaces' : 'settings')}
         />
       </If>
     </View>
   )
 }
-export function LeftTitle(props: ShellProps) {
+export function LeftTitle(props: ShellProps & { minimal?: boolean }) {
   const { app } = props
-  const { catalog, prefs } = app
+  const { catalog } = app
   return (
     <View
       class="flex-row items-center"
@@ -131,37 +143,39 @@ export function LeftTitle(props: ShellProps) {
       </If>
       <Tool
         name="Ellipsis"
-        label="Application menu"
+        label={tr('Application menu')}
         testID="app-menu"
         onPress={() => app.run(Menu.popup(applicationMenu(app)))}
       />
-      <View style={{ width: 9 }} />
-      <Tool
-        name="PanelLeft"
-        label="Toggle sidebar"
-        testID="toggle-left"
-        size={15}
-        onPress={() => prefs.left.update((v) => !v)}
-      />
-      <View class="flex-1" />
-      <Tool
-        name="ArrowLeft"
-        label="Go back"
-        testID="back"
-        side={22}
-        size={12}
-        disabled={catalog.target(-1) < 0}
-        onPress={() => app.navigate(-1)}
-      />
-      <Tool
-        name="ArrowRight"
-        label="Go forward"
-        testID="forward"
-        side={22}
-        size={12}
-        disabled={catalog.target(1) < 0}
-        onPress={() => app.navigate(1)}
-      />
+      <If when={!props.minimal}>
+        <View style={{ width: 9 }} />
+        <Tool
+          name="PanelLeft"
+          label={tr('Toggle sidebar')}
+          testID="toggle-left"
+          size={15}
+          onPress={app.toggleLeft}
+        />
+        <View class="flex-1" />
+        <Tool
+          name="ArrowLeft"
+          label={tr('Go back')}
+          testID="back"
+          side={22}
+          size={12}
+          disabled={catalog.target(-1) < 0}
+          onPress={() => app.navigate(-1)}
+        />
+        <Tool
+          name="ArrowRight"
+          label={tr('Go forward')}
+          testID="forward"
+          side={22}
+          size={12}
+          disabled={catalog.target(1) < 0}
+          onPress={() => app.navigate(1)}
+        />
+      </If>
     </View>
   )
 }
@@ -175,7 +189,7 @@ export function RightTitle(props: ShellProps) {
         name="PanelRight"
         testID="toggle-right"
         size={15}
-        label="Toggle right sidebar"
+        label={tr('Toggle right sidebar')}
         onPress={() => props.app.prefs.right.update((v) => !v)}
       />
     </View>

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import {
   folderWorkspaceRepoId,
   folderWorkspaceToWorktree
@@ -45,7 +46,7 @@ export async function folderCatalog(client: RuntimeRpcClient) {
     !record(folders) ||
     !Array.isArray(folders.folderWorkspaces)
   ) {
-    throw new Error('Could not load folder workspaces.')
+    throw new Error(tr('Could not load folder workspaces.'))
   }
   const trees = folders.folderWorkspaces.filter(isFolder).map(folderWorkspaceToWorktree)
   const projects: Project[] = records(groups.groups).flatMap((group) => {

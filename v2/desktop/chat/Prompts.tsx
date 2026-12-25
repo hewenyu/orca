@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { Scroll, Picker, View, token } from 'nsh'
 import { AGENT_SESSION_ATTACHMENT_MAX_BYTES } from '../../../src/shared/agent-session/agent-session-attachments'
 import { Label } from '../ui/controls'
@@ -31,15 +32,15 @@ function Card(props: ChatProps & { prompt: PendingPrompt }) {
       const paths: string[] = []
       for (const item of items) {
         if (!item.file || paths.length >= limit) {
-          throw new Error('Select files under 50 MB each.')
+          throw new Error(tr('Select files under 50 MB each.'))
         }
         if (prompts.waiting() || !prompts.pending().some((prompt) => prompt.key === key)) {
-          throw new Error('This question changed. Review the current request.')
+          throw new Error(tr('This question changed. Review the current request.'))
         }
         paths.push(await upload(app, sessionId, item.file))
       }
       if (prompts.waiting() || !prompts.pending().some((prompt) => prompt.key === key)) {
-        throw new Error('This question changed. Review the current request.')
+        throw new Error(tr('This question changed. Review the current request.'))
       }
       return paths
     } finally {
@@ -60,7 +61,7 @@ function Card(props: ChatProps & { prompt: PendingPrompt }) {
     >
       <If when={disabled()}>
         <Label size={12} ink="muted-foreground">
-          {prompts.waiting() ? 'Checking request…' : 'Submitting…'}
+          {prompts.waiting() ? tr('Checking request…') : tr('Submitting…')}
         </Label>
       </If>
       <If when={approval}>

@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { View, Scroll, computed, signal, token, effect } from 'nsh'
 import { Button } from 'nsh/base'
 import { Label, Icon, Tool, type Glyph, type Ink } from '../ui/controls'
@@ -25,6 +26,18 @@ export function resultMark(name: string | null | undefined): { name: Glyph; ink:
       return { name: 'CircleDashed', ink: 'muted-foreground' }
   }
 }
+function runStatus(value: string) {
+  switch (value) {
+    case 'success':
+      return tr('Passed')
+    case 'failure':
+      return tr('Failed')
+    case 'requested':
+      return tr('Pending')
+    default:
+      return tr((value.slice(0, 1).toUpperCase() + value.slice(1)).replaceAll('_', ' '))
+  }
+}
 type Props = ShellProps & { target: Target }
 function CommentRow(props: ShellProps & { review: Review; comment: Comment; index: number }) {
   const { app } = props
@@ -41,7 +54,7 @@ function CommentRow(props: ShellProps & { review: Review; comment: Comment; inde
         </Label>
         <Tool
           name="Ellipsis"
-          label="Comment actions"
+          label={tr('Comment actions')}
           side={22}
           onPress={() => app.run(commentMenu(app, props.review, props.comment))}
         />
@@ -121,7 +134,7 @@ export function Runs(props: Props & { review: Review; refresh: () => void; manua
           >{`${r.provider === 'gitlab' ? '!' : '#'}${r.number} · ${r.state}`}</Label>
           <Tool
             name="Globe"
-            label="Open review in browser"
+            label={tr('Open review in browser')}
             testID="review-browser"
             side={23}
             size={13}
@@ -129,7 +142,7 @@ export function Runs(props: Props & { review: Review; refresh: () => void; manua
           />
           <Tool
             name="RefreshCw"
-            label="Refresh"
+            label={tr('Refresh')}
             testID="refresh-review"
             side={23}
             size={13}
@@ -137,7 +150,7 @@ export function Runs(props: Props & { review: Review; refresh: () => void; manua
           />
           <Tool
             name="Ellipsis"
-            label="Review actions"
+            label={tr('Review actions')}
             testID="review-actions"
             side={23}
             onPress={() => app.run(reviewMenu(app, t, r, props.refresh))}
@@ -157,12 +170,12 @@ export function Runs(props: Props & { review: Review; refresh: () => void; manua
         </Label>
         <If when={r.headSha && t.head && r.headSha !== t.head}>
           <Label size={11} ink="notice" lines={2}>
-            The local branch and the review point to different commits.
+            {tr('The local branch and the review point to different commits.')}
           </Label>
         </If>
         <If when={r.mergeable === 'CONFLICTING'}>
           <Label size={12} ink="destructive">
-            Merge conflicts
+            {tr('Merge conflicts')}
           </Label>
         </If>
         <If when={summary?.total}>
@@ -170,10 +183,13 @@ export function Runs(props: Props & { review: Review; refresh: () => void; manua
             <Icon name={resultMark(r.status).name} ink={resultMark(r.status).ink} size={13} />
             <Label size={12} lines={2} ink="muted-foreground">
               {[
-                `${summary?.passed}/${summary?.total} passed`,
-                summary?.failed ? `${summary.failed} failed` : '',
-                summary?.pending ? `${summary.pending} pending` : '',
-                summary?.neutral ? `${summary.neutral} neutral` : ''
+                tr('{{passed}}/{{total}} passed', {
+                  passed: summary?.passed ?? 0,
+                  total: summary?.total ?? 0
+                }),
+                summary?.failed ? tr('{{count}} failed', { count: summary.failed }) : '',
+                summary?.pending ? tr('{{count}} pending', { count: summary.pending }) : '',
+                summary?.neutral ? tr('{{count}} neutral', { count: summary.neutral }) : ''
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -209,7 +225,7 @@ export function Runs(props: Props & { review: Review; refresh: () => void; manua
                   weight={500}
                   ink={mode() === selecting() ? 'foreground' : 'muted-foreground'}
                 >
-                  {mode() === 'checks' ? 'Checks' : 'Comments'}
+                  {mode() === 'checks' ? tr('Checks') : tr('Comments')}
                 </Label>
               </Button>
             )}
@@ -218,7 +234,7 @@ export function Runs(props: Props & { review: Review; refresh: () => void; manua
           <If when={selecting() === 'checks' && errors()}>
             <Tool
               name="Funnel"
-              label="Failed checks only"
+              label={tr('Failed checks only')}
               testID="failed-only"
               active={failedOnly()}
               side={24}
@@ -237,11 +253,13 @@ export function Runs(props: Props & { review: Review; refresh: () => void; manua
             <View style={{ padding: 16 }}>
               <Label lines={6} size={12} ink={failure() ? 'destructive' : 'muted-foreground'}>
                 {failure() ||
-                  (loading()
-                    ? 'Loading…'
-                    : selecting() === 'checks'
-                      ? 'No checks reported for this commit'
-                      : 'No review comments')}
+                  tr(
+                    loading()
+                      ? 'Loading…'
+                      : selecting() === 'checks'
+                        ? 'No checks reported for this commit'
+                        : 'No review comments'
+                  )}
               </Label>
             </View>
           </If>
@@ -265,8 +283,8 @@ export function Runs(props: Props & { review: Review; refresh: () => void; manua
                       {run().name}
                     </Label>
                     <Label size={11} ink="muted-foreground">
-                      {(run().notLatestCommitSha ? 'Earlier commit · ' : '') +
-                        (run().conclusion || run().status).replaceAll('_', ' ')}
+                      {(run().notLatestCommitSha ? `${tr('Earlier commit')} · ` : '') +
+                        runStatus(run().conclusion || run().status)}
                     </Label>
                   </View>
                   <Icon name="ChevronRight" size={12} />

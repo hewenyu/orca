@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { computed, Scroll, View, Text, signal, token } from 'nsh'
 import type { ShellProps } from '../shell/desktop'
 import { Action, Icon, Label, Tool, Geist } from '../ui/controls'
@@ -36,14 +37,15 @@ export function FolderPanel(props: ShellProps) {
       >
         <View class="flex-1" style={{ gap: 4 }}>
           <Label weight={500} size={14}>
-            {catalog.active()?.displayName ?? 'Folder'}
-            {review() ? ' checks' : ''}
+            {review()
+              ? tr('{{name}} checks', { name: catalog.active()?.displayName ?? tr('Folder') })
+              : (catalog.active()?.displayName ?? tr('Folder'))}
           </Label>
           <If when={!review() || count() > 0}>
             <Label size={12} ink="muted-foreground">
-              {count()}
-              {review() ? ' ' : ' attached '}
-              {count() === 1 ? 'worktree' : 'worktrees'}
+              {tr(review() ? '{{count}} worktrees' : '{{count}} attached worktrees', {
+                count: count()
+              })}
             </Label>
           </If>
         </View>
@@ -51,14 +53,14 @@ export function FolderPanel(props: ShellProps) {
           <Tool
             testID="folder-refresh"
             name="RefreshCw"
-            label="Refresh all"
+            label={tr('Refresh all')}
             onPress={() => app.run(reload())}
           />
         </If>
         <If when={plain() && count() > 0 && projects().length > 0}>
           <Tool
             name="Plus"
-            label="Create worktree"
+            label={tr('Create worktree')}
             testID="attach-another"
             onPress={() =>
               app.open({ kind: 'tree', project: projects()[0], parent: catalog.active() })
@@ -70,7 +72,7 @@ export function FolderPanel(props: ShellProps) {
         <If when={!count()}>
           <View class="flex-1 items-center justify-center" style={{ gap: 8, padding: 16 }}>
             <Label size={14} weight={500}>
-              No attached worktrees yet
+              {tr('No attached worktrees yet')}
             </Label>
             <Text
               style={{
@@ -82,7 +84,7 @@ export function FolderPanel(props: ShellProps) {
                 color: token('muted-foreground')
               }}
             >
-              {emptyText()}
+              {tr(emptyText())}
             </Text>
             <View style={{ width: '100%', maxWidth: 274, gap: 5, marginTop: 8 }}>
               <Each of={projects()} key={(p) => p.id}>
@@ -93,7 +95,7 @@ export function FolderPanel(props: ShellProps) {
                       {project().displayName}
                     </Label>
                     <Action
-                      label="Create worktree"
+                      label={tr('Create worktree')}
                       testID={`attach-${project().displayName}`}
                       onPress={() =>
                         app.open({ kind: 'tree', project: project(), parent: catalog.active() })

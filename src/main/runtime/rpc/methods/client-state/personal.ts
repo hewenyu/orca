@@ -1,6 +1,8 @@
-import { isPersonCaller } from '../orchestration/access/worker-approval-access'
-import { omitChatNamingForNonDesktopCaller } from '../../../client/settings/runtime-client-settings-shape'
+import { isLocalDesktop, projectSettingsForCaller } from './desktop-settings'
+export { isLocalDesktop } from './desktop-settings'
 import {
+  IdleAgentPane,
+  DesktopHelpers,
   AgentStatusPane,
   PersonalProject,
   PersonalRoster,
@@ -22,31 +24,6 @@ import {
   notShared,
   type RpcContext
 } from '../../core'
-
-export function isLocalDesktop(ctx: RpcContext): boolean {
-  return (
-    ctx.caller?.kind === 'desktop' &&
-    ctx.callerScope?.kind === 'owner' &&
-    !ctx.plugin &&
-    !ctx.orchestrationCaller &&
-    !ctx.pairedDeviceId
-  )
-}
-
-export function assertLocalSettingsAccess(
-  params: { floatingTerminalEnabled?: boolean; personalAgentSlots?: unknown },
-  ctx: RpcContext
-) {
-  if (
-    params.floatingTerminalEnabled !== undefined &&
-    !(ctx.localDesktopConnection && isLocalDesktop(ctx))
-  ) {
-    throw new InvalidArgumentError('Floating workspace changes require a local desktop.')
-  }
-  if (params.personalAgentSlots !== undefined && !isLocalDesktop(ctx)) {
-    throw new InvalidArgumentError('Personal agent slots require a local desktop.')
-  }
-}
 
 export function desktop(ctx: RpcContext) {
   if (!isLocalDesktop(ctx)) {
@@ -85,6 +62,29 @@ export async function listen(ctx: RpcContext, subscribe: () => () => void) {
 }
 
 export const PERSONAL_METHODS = [
+  defineMethod({
+    name: 'experimental.bunAot',
+    ...write,
+    params: DesktopHelpers,
+    handler: async ({ action }, ctx) => {
+      if (!ctx.localDesktopConnection || !isLocalDesktop(ctx)) {
+        throw new InvalidArgumentError('Local desktop required')
+      }
+      const { desktopHelpers } = await import('../../../client/settings/desktop-bun-runtime')
+      return desktopHelpers(action)
+    }
+  }),
+  defineMethod({
+    name: 'agentStatus.hibernate',
+    ...access,
+    params: IdleAgentPane,
+    handler: (params, ctx) => {
+      if (!ctx.localDesktopConnection || !isLocalDesktop(ctx)) {
+        throw new InvalidArgumentError('Local desktop required')
+      }
+      return ctx.runtime.hibernateIdleAgent(params)
+    }
+  }),
   defineMethod({
     name: 'agentStatus.getSnapshot',
     ...access,
@@ -226,28 +226,3 @@ export const PERSONAL_METHODS = [
     }
   })
 ]
-
-export const isPairedDesktopPerson = (ctx: RpcContext): boolean =>
-  ctx.callerScope?.kind === 'runtime-paired' &&
-  !ctx.callerScope.browser &&
-  ctx.caller?.kind === 'paired-device' &&
-  isPersonCaller(ctx)
-
-export const projectSettingsForCaller = <T extends { chatNaming?: unknown }>(
-  settings: T,
-  ctx: RpcContext
-) =>
-  isLocalDesktop(ctx)
-    ? {
-        ...settings,
-        personalAgentSlots: ctx.runtime.getPersonalAgentSlots(),
-        ...(ctx.localDesktopConnection
-          ? {
-              floatingTerminalEnabled: ctx.runtime.requireStore().getSettings()
-                .floatingTerminalEnabled
-            }
-          : {})
-      }
-    : isPairedDesktopPerson(ctx)
-      ? settings
-      : omitChatNamingForNonDesktopCaller(settings)

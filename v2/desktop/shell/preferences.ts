@@ -1,14 +1,26 @@
 import { Storage, signal, batch, effect, cleanup, setColorScheme } from 'nsh'
+import { Application } from 'nsh/desktop'
+import { deviceOptions, uiFamily, uiScale } from '../settings/device'
 import { readSelection, type Selection } from '../panes/selection'
+import { urls } from '../i18n/catalogs'
+import { followLanguage, isLanguage, type Language } from '../i18n/language'
 import { record } from './catalog'
 
 export type Panel = 'files' | 'agents' | 'source' | 'checks' | 'vault' | 'folders' | 'ports'
 export type RailItem = 'workspaces' | 'activity' | 'skills' | 'mobile' | 'settings'
 export type Mode = 'light' | 'dark' | 'system'
 export type GroupOrder = 'project' | 'status' | 'flat'
-export function preferences(fail: (error: unknown) => void) {
+export function preferences() {
+  const error = signal<unknown>()
+  const fail = (reason: unknown) => error.set(reason)
   const key = 'desktop.view.v1'
   const loaded = signal(false)
+  const device = deviceOptions()
+  effect(() => {
+    uiScale.set(device.size('zoom') / 100)
+    const font = device.choice('uiFont')
+    uiFamily.set(font === 'Geist' ? '' : font === 'System' ? 'system-ui' : font.toLowerCase())
+  })
   const selection = signal<Selection>({})
   const left = signal(true)
   const right = signal(true)
@@ -18,6 +30,8 @@ export function preferences(fail: (error: unknown) => void) {
   const panel = signal<Panel>('files')
   const pins = signal<RailItem[]>(['workspaces', 'activity'])
   const appearance = signal<Mode>('system')
+  const language = signal<Language>('system')
+  followLanguage(urls, language, loaded, fail)
   const onboarding = signal(true)
   const order = signal<GroupOrder>('project')
   const collapsed = signal<string[]>([])
@@ -29,12 +43,21 @@ export function preferences(fail: (error: unknown) => void) {
   function save() {
     clearTimeout(timer)
     if (!pending || pending === saved) {
-      return
+      return write
     }
     const data = pending
     saved = data
-    write = write.then(() => Storage.setItem(key, data)).catch(fail)
+    write = write
+      .then(() => Storage.setItem(key, data))
+      .catch((error) => {
+        if (saved === data) {
+          saved = ''
+        }
+        fail(error)
+      })
+    return write
   }
+  cleanup(Application.on('quit', save))
   effect(() => setColorScheme(appearance()))
   effect(() => {
     if (!loaded()) {
@@ -50,6 +73,8 @@ export function preferences(fail: (error: unknown) => void) {
       panel: panel(),
       pins: pins(),
       appearance: appearance(),
+      language: language(),
+      device: device.values(),
       onboarding: onboarding(),
       order: order(),
       collapsed: collapsed()
@@ -69,6 +94,7 @@ export function preferences(fail: (error: unknown) => void) {
       saved = source
       batch(() => {
         selection.set(readSelection(data.selection))
+        device.hydrate(data.device)
         left.set(data.left !== false)
         right.set(data.right !== false)
         rail.set(data.rail !== false)
@@ -78,6 +104,9 @@ export function preferences(fail: (error: unknown) => void) {
         }
         if (typeof data.rightWidth === 'number') {
           rightWidth.set(Math.min(680, Math.max(250, data.rightWidth)))
+        }
+        if (isLanguage(data.language)) {
+          language.set(data.language)
         }
         if (data.appearance === 'light' || data.appearance === 'dark') {
           appearance.set(data.appearance)
@@ -120,10 +149,12 @@ export function preferences(fail: (error: unknown) => void) {
     })
   cleanup(() => {
     dead = true
-    save()
+    void save()
   })
   return {
     selection,
+    error,
+    device,
     left,
     right,
     rail,
@@ -132,6 +163,7 @@ export function preferences(fail: (error: unknown) => void) {
     panel,
     pins,
     appearance,
+    language,
     onboarding,
     order,
     collapsed,

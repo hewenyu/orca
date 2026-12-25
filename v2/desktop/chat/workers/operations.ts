@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/language'
 import { signal } from 'nsh'
 import { RuntimeRefusal, type RuntimeRpcClient } from '../../runtime'
 
@@ -33,7 +34,7 @@ export function workerOperations() {
     const previous = requests().get(id)
     if (previous && key !== previous.key) {
       throw new Error(
-        'A previous action is unconfirmed. Review the worker before changing the decision.'
+        tr('A previous action is unconfirmed. Review the worker before changing the decision.')
       )
     }
     const request = previous?.request ?? crypto.randomUUID()
@@ -48,7 +49,9 @@ export function workerOperations() {
         request
       )
       if (!verify(result)) {
-        throw new Error('The host did not confirm this action. Review the worker before retrying.')
+        throw new Error(
+          tr('The host did not confirm this action. Review the worker before retrying.')
+        )
       }
       remember(id, { ...current, pending: false, confirmed: true })
     } catch (reason) {

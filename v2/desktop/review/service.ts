@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import type { PRCheckDetail } from '../../../src/shared/github/checks/check-types'
 import type { PRComment } from '../../../src/shared/github/comments/comment-types'
 import type {
@@ -102,7 +103,7 @@ async function eligible(app: Desktop, t: Target, signal?: AbortSignal, base?: st
     signal
   )
   if (!isEligibility(result)) {
-    throw new Error('Could not verify the remote and base branch.')
+    throw new Error(tr('Could not verify the remote and base branch.'))
   }
   return result
 }
@@ -127,20 +128,20 @@ export async function readReview(
     signal
   )
   if (!record(reply) || !('review' in reply)) {
-    throw new Error('The review service did not return a result.')
+    throw new Error(tr('The review service did not return a result.'))
   }
   if (validReview(reply.review)) {
     return { review: reply.review, providerRead: reply.readOutcome === 'provider' }
   }
   if (reply.review !== null) {
-    throw new Error('Could not verify the review for this branch.')
+    throw new Error(tr('Could not verify the review for this branch.'))
   }
   return { eligibility: await eligible(app, t, signal) }
 }
 
 function github(t: Target, review: Review) {
   if (review.provider !== 'github') {
-    throw new Error('Open this review on its hosting service.')
+    throw new Error(tr('Open this review on its hosting service.'))
   }
   return { repo: t.repo, prNumber: review.number, prRepo: review.githubRepository }
 }
@@ -171,7 +172,7 @@ export async function checks(
         record(item) && typeof item.name === 'string' && typeof item.status === 'string'
     )
   ) {
-    throw new Error('Could not read the checks for this commit.')
+    throw new Error(tr('Could not read the checks for this commit.'))
   }
   return result
 }
@@ -199,7 +200,7 @@ export async function comments(
         typeof item.id === 'number'
     )
   ) {
-    throw new Error('Could not read the review conversation.')
+    throw new Error(tr('Could not read the review conversation.'))
   }
   return result
 }
@@ -209,15 +210,15 @@ function outcome(reply: unknown) {
     throw new Error(
       record(reply) && typeof reply.error === 'string'
         ? reply.error
-        : 'Result unknown. Refresh the review before trying again.'
+        : tr('Result unknown. Refresh the review before trying again.')
     )
   }
   return reply
 }
-async function assertCurrent(app: Desktop, t: Target) {
+export async function assertCurrent(app: Desktop, t: Target) {
   const tree = app.catalog.active()
   if (!tree || tree.id !== t.id) {
-    throw new Error('Return to the original workspace before continuing.')
+    throw new Error(tr('Return to the original workspace before continuing.'))
   }
   const latest = status(await app.source.read(t.id, 'status'))
   if (
@@ -225,7 +226,7 @@ async function assertCurrent(app: Desktop, t: Target) {
     app.catalog.activeId() !== t.id
   ) {
     app.source.refresh()
-    throw new Error('The branch has changed. Refresh the review first.')
+    throw new Error(tr('The branch has changed. Refresh the review first.'))
   }
 }
 export function canCreate(input: Eligibility) {
@@ -240,11 +241,13 @@ export async function create(
   app: Desktop,
   t: Target,
   original: Eligibility,
-  form: { base: string; title: string; body: string; draft: boolean }
+  form: { base: string; title: string; body: string; draft: boolean; useTemplate: boolean }
 ) {
   const next = await eligible(app, t, undefined, form.base)
   if (!canCreate(next) || next.provider !== original.provider || next.head !== original.head) {
-    throw new Error('Review creation is no longer available. Refresh Checks and verify the branch.')
+    throw new Error(
+      tr('Review creation is no longer available. Refresh Checks and verify the branch.')
+    )
   }
   await assertCurrent(app, t)
   const result = outcome(
@@ -261,9 +264,10 @@ export async function create(
     )
   )
   if (!webAddress(result.url)) {
-    throw new Error('Refresh to confirm creation before trying again.')
+    throw new Error(tr('Refresh to confirm creation before trying again.'))
   }
-  app.toast(`Created ${result.url}`)
+  app.toast(tr('Created {{url}}', { url: result.url }))
+  return result.url
 }
 type Action = 'markPRReadyForReview' | 'markPRDraft' | 'rerunPRChecks' | 'mergePR' | 'updatePRState'
 export type Change = {

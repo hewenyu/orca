@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/language'
 import { isSupportedPersonalTuiAgent } from '../../../../src/shared/personal/phase1-surface-policy'
 import { record } from '../../shell/records'
 import type { Desktop } from '../../shell/desktop'
@@ -19,7 +20,7 @@ export async function openParty(
   }
   const target = record(reply) ? reply.location : undefined
   if (!record(target) || target.environmentId || target.peerFingerprint) {
-    throw new Error('This agent is no longer available on this computer.')
+    throw new Error(tr('This agent is no longer available on this computer.'))
   }
   for (const workspace of app.catalog.worktrees()) {
     if (workspace.isArchived) {
@@ -62,5 +63,5 @@ export async function openParty(
     await placeChat(app, target.worktreeId, target.sessionId, agent)
     return
   }
-  throw new Error('The original tab or workspace is no longer open.')
+  throw new Error(tr('The original tab or workspace is no longer open.'))
 }

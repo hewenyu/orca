@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
+import { tr } from '../i18n/language'
 import { View, computed, signal, token, effect, type Signal } from 'nsh'
 import { Editor, Input, type EditorRef, type EditorSearchResult } from 'nsh/base'
 import { Geist, Label, Tool } from '../ui/controls'
@@ -36,6 +37,7 @@ export function Code(
     find.set(null)
     ref()?.focus()
   }
+  doc.onFocusRequest(focus)
   const input = () => ({
     height: 26,
     paddingHorizontal: 7,
@@ -80,7 +82,7 @@ export function Code(
               name={find() === 'replace' ? 'ChevronDown' : 'ChevronRight'}
               size={13}
               side={21}
-              label="Toggle replace"
+              label={tr('Toggle replace')}
               testID="toggle-replace"
               disabled={doc.source.readOnly}
               onPress={() => find.set(find() === 'replace' ? 'find' : 'replace')}
@@ -89,7 +91,7 @@ export function Code(
               testID="find"
               autoFocus
               value={query()}
-              placeholder="Find"
+              placeholder={tr('Find')}
               style={input()}
               onChange={(e) => query.set(e.value)}
               onSubmit={() => ref()?.run('findNext')}
@@ -99,7 +101,7 @@ export function Code(
               size={14}
               side={23}
               active={sensitive()}
-              label="Match case"
+              label={tr('Match case')}
               onPress={() => sensitive.update((v) => !v)}
             />
             <Tool
@@ -107,7 +109,7 @@ export function Code(
               size={14}
               side={23}
               active={word()}
-              label="Whole word"
+              label={tr('Whole word')}
               onPress={() => word.update((v) => !v)}
             />
             <Tool
@@ -115,7 +117,7 @@ export function Code(
               size={14}
               side={23}
               active={regex()}
-              label="Regular expression"
+              label={tr('Regular expression')}
               onPress={() => regex.update((v) => !v)}
             />
             <View class="items-center" style={{ minWidth: 48 }}>
@@ -127,18 +129,18 @@ export function Code(
               name="ArrowUp"
               size={13}
               side={23}
-              label="Previous match"
+              label={tr('Previous match')}
               onPress={() => ref()?.run('findPrevious')}
             />
             <Tool
               name="ArrowDown"
               size={13}
               side={23}
-              label="Next match"
+              label={tr('Next match')}
               testID="find-next"
               onPress={() => ref()?.run('findNext')}
             />
-            <Tool name="X" size={13} side={23} label="Close find" onPress={focus} />
+            <Tool name="X" size={13} side={23} label={tr('Close find')} onPress={focus} />
           </View>
           <If when={find() === 'replace' && !doc.source.readOnly}>
             <View class="flex-row items-center" style={{ gap: 3, paddingLeft: 23 }}>
@@ -146,21 +148,21 @@ export function Code(
                 testID="replacement"
                 value={replacement()}
                 style={input()}
-                placeholder="Replace"
+                placeholder={tr('Replace')}
                 onChange={(e) => replacement.set(e.value)}
                 onSubmit={() => ref()?.replace(replacement())}
               />
               <Tool
                 name="Replace"
                 size={14}
-                label="Replace"
+                label={tr('Replace')}
                 testID="replace"
                 onPress={() => ref()?.replace(replacement())}
               />
               <Tool
                 name="ReplaceAll"
                 size={14}
-                label="Replace all"
+                label={tr('Replace all')}
                 testID="replace-all"
                 onPress={() => {
                   const node = ref()
@@ -186,16 +188,17 @@ export function Code(
         value={doc.text()}
         language={language(doc.source.relativePath)}
         readOnly={doc.source.readOnly}
-        lineNumbers
+        lineNumbers={app.prefs.device.flag('lineNumbers')}
         softWrap={props.wrap}
         activeLine
         folding
-        autoClose
+        autoClose={app.prefs.device.flag('autoClose')}
         autoIndent
-        indentGuides
-        tabSize={2}
-        fontSize={14}
-        lineHeight={19}
+        indentGuides={app.prefs.device.flag('indentGuides')}
+        showWhitespaces={app.prefs.device.flag('diffShowWhitespace')}
+        tabSize={app.prefs.device.size('tabSize')}
+        fontSize={app.prefs.device.size('editorSize')}
+        lineHeight={app.prefs.device.size('editorSize') + 5}
         search={options()}
         styles={{
           content: { color: token('foreground'), backgroundColor: token('background') },

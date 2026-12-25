@@ -1,54 +1,19 @@
 /* oxlint-disable react/jsx-no-undef -- If and Each are NSH compiler primitives. */
+import { tr } from '../i18n/language'
 import { Scroll, View, computed, signal, token, type ViewRef } from 'nsh'
 import { ResizablePanel, ResizablePanelGroup } from 'nsh/base'
-import { Menu, type MenuItem } from 'nsh/desktop'
+import { Menu } from 'nsh/desktop'
 import type { TabGroupLayoutNode } from '../../../src/shared/workspace-layout/tab-groups/tab-types'
 import type { TerminalPaneLayoutNode } from '../../../src/shared/workspace-layout/terminal-tab-types'
 import { PaneCard, tabName } from './PaneCard'
 import { Action, Icon, Label, Tool } from '../ui/controls'
-import type { Desktop, ShellProps } from '../shell/desktop'
+import type { ShellProps } from '../shell/desktop'
 import type { Tab } from './layout'
+import { groupMenu } from './group-menu'
 import { requestCloseTab } from './close'
-import { openCommands } from '../console/commands'
 import { FilePreview } from './FilePreview'
 
 type Node = TabGroupLayoutNode | TerminalPaneLayoutNode
-
-function groupMenu(app: Desktop, group: string, tab?: Tab): MenuItem[] {
-  const dock = app.dock
-  const actions: MenuItem[] = [
-    { label: 'New terminal', onSelect: () => app.run(dock.newTerminal(group)) },
-    { label: 'Split group right', onSelect: () => app.run(dock.newTerminal(group, 'right')) },
-    { label: 'Split group down', onSelect: () => app.run(dock.newTerminal(group, 'down')) },
-    { type: 'separator' },
-    { label: 'Quick Commands…', onSelect: () => openCommands(app, group) },
-    { label: 'Quick Open…', onSelect: () => app.open({ kind: 'quick' }) }
-  ]
-  if (tab) {
-    actions.push(
-      { type: 'separator' },
-      {
-        label: 'Rename tab…',
-        onSelect: () =>
-          app.open({
-            kind: 'title',
-            title: 'Rename tab',
-            initial: tabName(app, tab),
-            save: (text) =>
-              dock.command('renameTab', { tabId: tab.id, kind: 'custom', title: text || null })
-          })
-      },
-      {
-        label: 'Move tab to the right',
-        disabled: (dock.layout()?.groups.find((g) => g.id === group)?.tabIds.length ?? 0) < 2,
-        onSelect: () =>
-          app.command('splitGroup', { tabId: tab.id, besideGroupId: group, direction: 'right' })
-      },
-      { label: 'Close tab', onSelect: () => requestCloseTab(app, tab.id) }
-    )
-  }
-  return actions
-}
 
 function edge(node: TabGroupLayoutNode | null | undefined, right: boolean): string | undefined {
   if (!node || node.type === 'leaf') {
@@ -64,6 +29,17 @@ function DockGroup(props: ShellProps & { group: string }) {
   const atRight = () => !app.prefs.right() && edge(dock.layout()?.groupLayout, true) === props.group
   let trigger: ViewRef | undefined
   const tab = computed(() => dock.tab(props.group))
+  function terminalRoot(active: Tab): TerminalPaneLayoutNode | null | undefined {
+    const leafId = dock.focused(active)
+    if (
+      active.id === dock.expanded() &&
+      leafId &&
+      active.terminal?.panes.some((p) => p.leafId === leafId)
+    ) {
+      return { type: 'leaf', leafId }
+    }
+    return active.terminal?.root
+  }
   const tabs = computed(() => {
     const layout = dock.layout()
     const group = layout?.groups.find((g) => g.id === props.group)
@@ -135,7 +111,13 @@ function DockGroup(props: ShellProps & { group: string }) {
                     class="flex-row items-center"
                     style={{ height: 26, gap: 5, flexShrink: 1 }}
                     testID={`tab-${dock.layout()?.groups.findIndex((g) => g.id === props.group)}-${index()}`}
-                    onPress={() => dock.focus(props.group, item().id)}
+                    onPress={() => {
+                      const target = item()
+                      dock.focus(props.group, target.id)
+                      if (target.kind === 'editor') {
+                        app.documents.find(target.entityId)?.focus()
+                      }
+                    }}
                   >
                     <Icon
                       name={
@@ -154,7 +136,17 @@ function DockGroup(props: ShellProps & { group: string }) {
                       size={13}
                       ink="foreground"
                     />
-                    <Label size={12}>{tabName(app, item())}</Label>
+                    <Label ink={item().isPreview ? 'muted-foreground' : 'foreground'} size={12}>
+                      {tabName(app, item())}
+                    </Label>
+                    <If when={item().terminal?.panes.some((p) => p.status === 'sleeping')}>
+                      <View testID="sleeping-agent" accessibilityLabel={tr('Sleeping')}>
+                        <Icon name="Moon" size={11} />
+                      </View>
+                    </If>
+                    <If when={item().isPinned}>
+                      <Icon name="Pin" size={11} />
+                    </If>
                   </View>
                   <If
                     when={
@@ -175,7 +167,7 @@ function DockGroup(props: ShellProps & { group: string }) {
                   </If>
                   <Tool
                     name="X"
-                    label={`Close tab ${tabName(app, item())}`}
+                    label={tr('Close tab {{title}}', { title: tabName(app, item()) })}
                     side={20}
                     size={11}
                     onPress={() => requestCloseTab(app, item().id)}
@@ -189,13 +181,13 @@ function DockGroup(props: ShellProps & { group: string }) {
               }}
               style={{ opacity: focused() ? 1 : 0.66 }}
             >
-              <Tool name="Plus" label="New tab" testID="new-tab" onPress={open} />
+              <Tool name="Plus" label={tr('New tab')} testID="new-tab" onPress={open} />
             </View>
           </View>
         </Scroll>
         <Tool
           name="Ellipsis"
-          label="Pane Actions"
+          label={tr('Pane Actions')}
           testID="pane-actions"
           size={15}
           onPress={() => app.run(Menu.popup(groupMenu(app, props.group, tab())))}
@@ -204,7 +196,7 @@ function DockGroup(props: ShellProps & { group: string }) {
       <If when={tab()} else={<EmptyGroup app={app} group={props.group} />}>
         {(current) => (
           <If
-            when={current().terminal?.root}
+            when={terminalRoot(current())}
             else={<FilePreview app={app} tab={current()} group={props.group} />}
           >
             {(root) => (
@@ -268,7 +260,7 @@ function Split(props: BranchProps & { node: Extract<Node, { type: 'split' }> }) 
         handleClass={
           props.tab ? 'bg-seam group-hover:bg-ring' : 'bg-split-divider group-hover:bg-ring'
         }
-        handleAccessibilityLabel={props.tab ? 'Resize terminal pane' : 'Resize tab group'}
+        handleAccessibilityLabel={tr(props.tab ? 'Resize terminal pane' : 'Resize tab group')}
         renderHandle={() => (
           <View
             testID={props.tab ? 'pane-divider' : 'group-divider'}
@@ -338,10 +330,10 @@ function EmptyGroup(props: ShellProps & { group: string }) {
   return (
     <View class="flex-1 min-h-0 bg-terminal items-center justify-center gap-3">
       <Action
-        label="New terminal"
+        label={tr('New terminal')}
         onPress={() => props.app.run(props.app.dock.newTerminal(props.group))}
       />
-      <Action label="Quick Open…" onPress={() => props.app.open({ kind: 'quick' })} />
+      <Action label={tr('Quick Open…')} onPress={() => props.app.open({ kind: 'quick' })} />
     </View>
   )
 }

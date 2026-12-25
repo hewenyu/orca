@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { Scroll, View, computed, effect, signal, token, type InputRef, type Signal } from 'nsh'
 import { Button, Input } from 'nsh/base'
 import { errorText, record, records } from '../shell/catalog'
@@ -100,9 +101,14 @@ export function GlobalSearch(props: ShellProps & { query: Signal<string> }) {
             result.set(rows)
             const count = new Set(rows.map((hit) => hit.path)).size
             message.set(
-              rows.length
-                ? `${rows.length}${rows.length === 500 ? '+' : ''} result${rows.length === 1 ? '' : 's'} in ${count} file${count === 1 ? '' : 's'}`
-                : 'No results'
+              rows.length === 0
+                ? tr('No results')
+                : rows.length === 1
+                  ? tr('1 result in 1 file')
+                  : tr('{{matches}} results in {{count}} files', {
+                      matches: String(rows.length) + (rows.length === 500 ? '+' : ''),
+                      count
+                    })
             )
           }
         })
@@ -147,7 +153,7 @@ export function GlobalSearch(props: ShellProps & { query: Signal<string> }) {
           testID="search-query"
           ref={(node) => input.set(node)}
           value={query()}
-          placeholder="Search"
+          placeholder={tr('Search')}
           onChange={(e) => query.set(e.value)}
           onSubmit={() => open(result()[0])}
           style={{
@@ -164,7 +170,7 @@ export function GlobalSearch(props: ShellProps & { query: Signal<string> }) {
           name="X"
           size={11}
           side={24}
-          label="Clear search"
+          label={tr('Clear search')}
           testID="clear-search"
           onPress={() => {
             if (query()) {
@@ -180,7 +186,7 @@ export function GlobalSearch(props: ShellProps & { query: Signal<string> }) {
           size={13}
           side={24}
           active={casing()}
-          label="Match case"
+          label={tr('Match case')}
           testID="case-sensitive"
           onPress={() => casing.update((v) => !v)}
         />
@@ -189,7 +195,7 @@ export function GlobalSearch(props: ShellProps & { query: Signal<string> }) {
           size={13}
           side={24}
           active={word()}
-          label="Match whole word"
+          label={tr('Match whole word')}
           testID="whole-word"
           onPress={() => word.update((v) => !v)}
         />
@@ -198,7 +204,7 @@ export function GlobalSearch(props: ShellProps & { query: Signal<string> }) {
           size={13}
           side={24}
           active={regex()}
-          label="Use regular expression"
+          label={tr('Use regular expression')}
           testID="regex"
           onPress={() => regex.update((v) => !v)}
         />
@@ -207,14 +213,14 @@ export function GlobalSearch(props: ShellProps & { query: Signal<string> }) {
           size={14}
           side={24}
           active={filter() || !!include() || !!exclude()}
-          label="Filter files"
+          label={tr('Filter files')}
           testID="patterns"
           onPress={() => filter.update((v) => !v)}
         />
       </View>
       <If when={filter()}>
-        <Pattern label="Files to include" value={include} />
-        <Pattern label="Files to exclude" value={exclude} />
+        <Pattern label={tr('Files to include')} value={include} />
+        <Pattern label={tr('Files to exclude')} value={exclude} />
       </If>
       <If when={hasQuery()}>
         <View style={{ paddingHorizontal: 10, paddingVertical: 4 }}>

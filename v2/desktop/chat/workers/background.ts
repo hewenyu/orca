@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/language'
 import { Clipboard, cleanup, computed, effect, signal } from 'nsh'
 import { agentChildWorkViewOffersStop } from '../../../../src/shared/agent-status/child-work/agent-child-work-stop-targets'
 import {
@@ -28,6 +29,10 @@ export type BackgroundRow = {
   command?: AgentSessionCommandDetailTuple
 }
 
+export function taskLabel(value: string) {
+  return tr(value.slice(0, 1).toUpperCase() + value.slice(1))
+}
+
 export function background(chat: Chat) {
   const { state, stream, sessionId, app } = chat
   const view = computed(() => {
@@ -49,7 +54,7 @@ export function background(chat: Chat) {
         .map((row) => ({
           id: JSON.stringify([row.id, row.invocation.invocationId, row.invocation.generation]),
           provider: row.providerId,
-          name: row.name || row.description || row.kind,
+          name: row.name || row.description || taskLabel(row.kind),
           description: row.description,
           progress: row.lastMessage || row.operation?.toolName,
           kind: row.kind,
@@ -64,7 +69,7 @@ export function background(chat: Chat) {
       id: row.id,
       provider: row.id,
       kind: row.kind,
-      name: row.name || row.description || row.kind,
+      name: row.name || row.description || taskLabel(row.kind),
       description: row.description,
       state: row.state ?? 'working',
       startedAt: row.startedAt,
@@ -137,7 +142,7 @@ export function background(chat: Chat) {
     stream.fence()
     if (!exact() || !read?.check() || read.fence !== state().fence) {
       exact.set('')
-      throw new Error('This command is no longer available.')
+      throw new Error(tr('This command is no longer available.'))
     }
     await Clipboard.writeText(exact())
   }
@@ -156,11 +161,11 @@ export function background(chat: Chat) {
     }
     app.open({
       kind: 'confirm',
-      title: row ? 'Stop background task?' : 'Stop all background tasks?',
+      title: row ? tr('Stop background task?') : tr('Stop all background tasks?'),
       description: row
         ? row.name
-        : 'Stop subagents and commands for this conversation. The agent may need to restart.',
-      action: 'Stop',
+        : tr('Stop subagents and commands for this conversation. The agent may need to restart.'),
+      action: tr('Stop'),
       async run() {
         if (stopping()) {
           return
@@ -172,7 +177,7 @@ export function background(chat: Chat) {
               ) || structuredSessionListedTaskRun(view(), target) !== run
             : listing() !== stamp || !view().offersStopAll
         if (!valid() || stream.fence() !== fence || state().epoch !== epoch || changed()) {
-          throw new Error('Background work changed. Review the current list.')
+          throw new Error(tr('Background work changed. Review the current list.'))
         }
         stopping.set(row?.id || '*')
         try {
@@ -182,7 +187,7 @@ export function background(chat: Chat) {
             ...(target ? { taskId: target } : {})
           })
           if (!record(value) || !value.cancelled || value.turnId !== 'background-tasks') {
-            throw new Error('The host did not confirm the stop. Review the current task.')
+            throw new Error(tr('The host did not confirm the stop. Review the current task.'))
           }
         } finally {
           stopping.set('')

@@ -1,10 +1,10 @@
+import { PERSONAL_METHODS } from './personal'
 import {
-  PERSONAL_METHODS,
-  assertLocalSettingsAccess,
   isLocalDesktop,
+  assertLocalSettingsAccess,
   projectSettingsForCaller,
   isPairedDesktopPerson
-} from './personal'
+} from './desktop-settings'
 import { normalizeJiraQuickFilterState } from '../../../../../shared/jira/jira-quick-filters'
 import { JiraQuickFilterStateParam } from '../../../../../shared/rpc-contract/jira/jira-quick-filter-params'
 import {
@@ -135,7 +135,7 @@ export const CLIENT_UI_METHODS = [
     params: SettingsUpdate,
     handler: async (params, context) => {
       const { runtime, clientKind, caller, plugin } = context
-      assertLocalSettingsAccess(params, context)
+      await assertLocalSettingsAccess(params, context)
       if (
         (PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS.some((key) => params[key] !== undefined) ||
           params.chatNaming !== undefined) &&

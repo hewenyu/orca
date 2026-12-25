@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { currentWindow } from 'nsh/desktop'
 import { createCommandDetailAuthority } from '../../../src/shared/agent-session/view/live-read/command-detail-authority'
 import { cleanup, signal } from 'nsh'
@@ -60,7 +61,7 @@ export function journal(client: RuntimeRpcClient, sessionId: string) {
     readCurrentRequests: async (request) => {
       const piece = await client.call('agentSession.currentRequests', request)
       if (!isPiece(piece, sessionId)) {
-        throw new Error('Invalid chat request page.')
+        throw new Error(tr('Invalid chat request page.'))
       }
       return piece
     },
@@ -70,7 +71,7 @@ export function journal(client: RuntimeRpcClient, sessionId: string) {
         params,
         (event) => {
           if (!isEvent(event, sessionId)) {
-            throw new Error('Invalid chat stream or session identity.')
+            throw new Error(tr('Invalid chat stream or session identity.'))
           }
           onEvent(event)
         },
@@ -104,7 +105,7 @@ export function journal(client: RuntimeRpcClient, sessionId: string) {
         return
       }
       if (!isHistory(result, sessionId)) {
-        throw new Error('History has changed. Reopen this conversation and try again.')
+        throw new Error(tr('History has changed. Reopen this conversation and try again.'))
       }
       dispatch({ type: 'older-page', requestedCursor: cursor, page: result.page })
     } finally {
@@ -117,7 +118,7 @@ export function journal(client: RuntimeRpcClient, sessionId: string) {
     live.flush()
     const { status, fence } = state()
     if (!active || status !== 'ready' || fence === null) {
-      throw new Error('Wait for the conversation to reconnect.')
+      throw new Error(tr('Wait for the conversation to reconnect.'))
     }
     return fence
   }

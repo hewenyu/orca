@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { View, Image, Scroll, colorScheme, signal, computed, token } from 'nsh'
 import { Button, Input } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
@@ -44,7 +45,7 @@ export function Graph(props: ShellProps & { group: string; tabId: string }) {
     await Menu.popup(
       [{ name: 'All branches', id: 'all' }, { name: 'Current branch', id: 'head' }, ...refs].map(
         (ref) => ({
-          label: ref.name,
+          label: ref.id.startsWith('refs/') ? ref.name : tr(ref.name),
           checked: log.filter() === ref.id,
           onSelect: () => {
             label.set(ref.name)
@@ -72,12 +73,16 @@ export function Graph(props: ShellProps & { group: string; tabId: string }) {
         }}
       >
         <View style={{ maxWidth: '42%' }}>
-          <Action testID="history-filter" label={label()} onPress={() => app.run(choose())} />
+          <Action
+            testID="history-filter"
+            label={log.filter().startsWith('refs/') ? label() : tr(label())}
+            onPress={() => app.run(choose())}
+          />
         </View>
         <View class="flex-1" />
         <Input
           testID="history-query"
-          placeholder="Filter loaded commits"
+          placeholder={tr('Filter loaded commits')}
           value={query()}
           onChange={(e) => query.set(e.value)}
           style={{
@@ -92,12 +97,12 @@ export function Graph(props: ShellProps & { group: string; tabId: string }) {
         <Tool
           name="RefreshCw"
           testID="history-refresh"
-          label="Refresh history"
+          label={tr('Refresh history')}
           onPress={log.refresh}
         />
         <Tool
           name="PanelRight"
-          label="Commit details"
+          label={tr('Commit details')}
           testID="history-details"
           active={details()}
           onPress={() => details.update((v) => !v)}
@@ -116,28 +121,28 @@ export function Graph(props: ShellProps & { group: string; tabId: string }) {
           >
             <View style={{ width: narrow() ? 84 : 158 }}>
               <Label size={11} ink="muted-foreground">
-                Branch / Tag
+                {tr('Branch / Tag')}
               </Label>
             </View>
             <View style={{ width: narrow() ? 64 : 132 }}>
               <Label size={11} ink="muted-foreground">
-                Graph
+                {tr('Graph')}
               </Label>
             </View>
             <Label size={11} grow ink="muted-foreground">
-              Message
+              {tr('Message')}
             </Label>
             <If when={!narrow()}>
               <View style={{ width: 104 }}>
                 <Label size={11} ink="muted-foreground">
-                  Author
+                  {tr('Author')}
                 </Label>
               </View>
             </If>
             <If when={width() > 1140}>
               <View style={{ width: 146 }}>
                 <Label size={11} ink="muted-foreground">
-                  Date
+                  {tr('Date')}
                 </Label>
               </View>
             </If>
@@ -201,12 +206,12 @@ export function Graph(props: ShellProps & { group: string; tabId: string }) {
             <If when={log.error() || log.loading() || !rows().length}>
               <View style={{ padding: 16 }}>
                 <Label lines={4} size={12} ink={log.error() ? 'destructive' : 'muted-foreground'}>
-                  {log.error() || (log.loading() ? 'Loading history…' : 'No commits found')}
+                  {log.error() || tr(log.loading() ? 'Loading history…' : 'No commits found')}
                 </Label>
               </View>
             </If>
             <If when={log.data()?.hasMore && !log.loading()}>
-              <Action label="Load older commits" testID="history-more" onPress={log.more} />
+              <Action label={tr('Load older commits')} testID="history-more" onPress={log.more} />
             </If>
           </Scroll>
         </View>

@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
+import { tr } from '../i18n/language'
 import { computed, Image, token } from 'nsh'
 import { Menu } from 'nsh/desktop'
 import { Button } from 'nsh/base'
@@ -30,9 +31,17 @@ export function ContextRing(props: ChatProps) {
     }
     const count =
       value.usedTokens !== null && value.windowTokens !== null
-        ? ` · ${value.usedTokens} / ${value.windowTokens} tokens`
+        ? tr(' · {{used}} / {{total}} tokens', {
+            used: value.usedTokens,
+            total: value.windowTokens
+          })
         : ''
-    return `${value.estimated ? 'About ' : ''}${value.percentage}% context used${count}`
+    return [
+      tr(value.estimated ? 'About {{percent}}% context used' : '{{percent}}% context used', {
+        percent: value.percentage
+      }),
+      count
+    ].join('')
   })
   function details() {
     const value = usage()

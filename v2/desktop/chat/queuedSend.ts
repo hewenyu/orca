@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import type { QueuedMessageCard } from '../../../src/shared/agent-session/view/structured-agent-session-queued-cards'
 import { queuedMessageCardSendNowAction } from '../../../src/shared/agent-session/view/queued-message-send-now-action'
 import { agentSessionSendBodyFingerprint } from '../../../src/shared/agent-session/requests/structured-agent-session-send-mutation'
@@ -40,20 +41,20 @@ export function queuedSend(
         (intent === 'interrupt' && !before) ||
         agentSessionSendBodyFingerprint(sessionId, item.body) !== expected
       ) {
-        throw new Error('The queue or turn changed. Check the current message before sending.')
+        throw new Error(tr('The queue or turn changed. Check the current message before sending.'))
       }
       return stream.write('agentSession.queuedMessageSend', { messageId })
     }
     if (intent === 'interrupt') {
       if (!before) {
-        app.toast('Wait for the active turn to start before interrupting it.')
+        app.toast(tr('Wait for the active turn to start before interrupting it.'))
         return
       }
       app.open({
         kind: 'confirm',
-        title: 'Interrupt the current turn?',
-        description: 'The agent will stop its current work to handle this message.',
-        action: 'Interrupt and send',
+        title: tr('Interrupt the current turn?'),
+        description: tr('The agent will stop its current work to handle this message.'),
+        action: tr('Interrupt and send'),
         run: runNow
       })
     } else {

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { Clipboard, platform } from 'nsh'
 import { Menu, type MenuItem } from 'nsh/desktop'
 import {
@@ -43,27 +44,30 @@ async function verify(app: Desktop, item: Session) {
     current.cwd !== item.cwd ||
     current.structuredSession?.sessionId !== item.structuredSession?.sessionId
   ) {
-    throw new Error('The conversation changed or moved. Refresh history and try again.')
+    throw new Error(tr('The conversation changed or moved. Refresh history and try again.'))
   }
   return current
 }
 function remove(app: Desktop, h: History, item: Session) {
   app.open({
     kind: 'confirm',
-    title: 'Delete session?',
-    description: `Permanently remove “${item.title}” from ${agentNames[item.agent]} on this computer? This cannot be undone.`,
-    action: 'Delete',
+    title: tr('Delete session?'),
+    description: tr(
+      'Permanently remove “{{title}}” from {{agent}} on this computer? This cannot be undone.',
+      { title: item.title || tr('Untitled session'), agent: agentNames[item.agent] }
+    ),
+    action: tr('Delete'),
     async run() {
       const current = await verify(app, item)
       if (current.structuredSession) {
-        throw new Error('Manage native conversations from their chat tab.')
+        throw new Error(tr('Manage native conversations from their chat tab.'))
       }
       const result = await app.client.call('aiVault.deleteSession', identity(current), 60000)
       if (!record(result) || result.outcome !== 'deleted') {
         throw new Error(
           record(result)
-            ? String(result.error ?? result.reason ?? 'Session could not be deleted.')
-            : 'Deletion was not confirmed.'
+            ? String(result.error ?? result.reason ?? tr('Session could not be deleted.'))
+            : tr('Deletion was not confirmed.')
         )
       }
       h.refresh()
@@ -72,7 +76,7 @@ function remove(app: Desktop, h: History, item: Session) {
 }
 async function copy(app: Desktop, value: string) {
   await Clipboard.writeText(value)
-  app.toast('Copied to clipboard')
+  app.toast(tr('Copied to clipboard'))
 }
 async function prompt(app: Desktop, row: Session) {
   const result = await app.client.call('aiVault.getFirstUserPrompt', {
@@ -80,7 +84,7 @@ async function prompt(app: Desktop, row: Session) {
     codexHome: row.codexHome
   })
   if (!record(result) || typeof result.prompt !== 'string' || !result.prompt) {
-    throw new Error('No opening message was found.')
+    throw new Error(tr('No opening message was found.'))
   }
   return result.prompt
 }
@@ -95,13 +99,13 @@ async function handoff(app: Desktop, item: Session, full: boolean) {
   })
   const text = record(result) ? (full ? result.full : result.focused) : undefined
   if (typeof text !== 'string' || !text) {
-    throw new Error('No handoff is available for this session.')
+    throw new Error(tr('No handoff is available for this session.'))
   }
   if (app.catalog.activeId() !== workspace) {
-    throw new Error('Return to the original workspace to prepare the handoff.')
+    throw new Error(tr('Return to the original workspace to prepare the handoff.'))
   }
   await Menu.popup([
-    { label: 'Copy handoff', onSelect: () => app.run(copy(app, text)) },
+    { label: tr('Copy handoff'), onSelect: () => app.run(copy(app, text)) },
     { type: 'separator' },
     ...draftMenu(app, text)
   ])
@@ -120,14 +124,14 @@ async function reveal(app: Desktop, target: NonNullable<Row['structured']>) {
     !isSupportedPersonalTuiAgent(result.agent) ||
     result.workspaceId !== target.workspaceId
   ) {
-    throw new Error('This host could not reopen the original chat.')
+    throw new Error(tr('This host could not reopen the original chat.'))
   }
   if (app.catalog.activeId() !== origin) {
     return
   }
   const id = target.workspaceId
   if (!app.catalog.worktrees().some((w) => w.id === id && !w.isArchived)) {
-    throw new Error('The original workspace is no longer available.')
+    throw new Error(tr('The original workspace is no longer available.'))
   }
   app.select(id)
   const layout = app.dock.layoutFor(id)
@@ -143,17 +147,17 @@ async function reveal(app: Desktop, target: NonNullable<Row['structured']>) {
 }
 async function command(app: Desktop, item: Session, launch = false) {
   if (platform.os !== 'linux') {
-    throw new Error('This terminal launch is currently supported on Linux.')
+    throw new Error(tr('This terminal launch is currently supported on Linux.'))
   }
   if (item.structuredSession || !item.sessionId || item.accountWslDistro || item.accountHome) {
-    throw new Error('Open this session in its original account.')
+    throw new Error(tr('Open this session in its original account.'))
   }
   const prepared = await app.client.call('aiVault.prepareSessionResume', {
     ...identity(item),
     codexHome: item.codexHome
   })
   if (!record(prepared) || typeof prepared.useRealCodexHome !== 'boolean') {
-    throw new Error('Could not prepare the local session.')
+    throw new Error(tr('Could not prepare the local session.'))
   }
   const codexHome = prepared.useRealCodexHome
     ? null
@@ -163,24 +167,28 @@ async function command(app: Desktop, item: Session, launch = false) {
   const deletion = realHomeCodexResumeEnvDeletion({ agent: item.agent, codexHome })
   const line = buildAiVaultResumeCommand({
     ...identity(item),
-    cwd: item.cwd,
+    cwd: launch ? null : item.cwd,
     platform: 'linux',
     commandOverride: launch ? await localCommand(app, item.agent) : undefined,
     resumeFilePath: item.filePath,
-    codexHome,
-    clearEnvNames: deletion.envToDelete
+    codexHome: launch ? undefined : codexHome,
+    clearEnvNames: launch ? undefined : deletion.envToDelete
   })
   if (/[\p{Cc}]/u.test(line)) {
-    throw new Error('The resume command contains control characters.')
+    throw new Error(tr('The resume command contains control characters.'))
   }
-  return line
+  return { line, codexHome }
 }
 async function terminal(app: Desktop, row: Session) {
   const workspace = app.catalog.activeId()
   const groupId = app.dock.group()
   const item = await verify(app, row)
-  const line = await command(app, item, true)
-  await launchLocalTerminal(app, workspace, groupId, line)
+  const { line, codexHome } = await command(app, item, true)
+  await launchLocalTerminal(app, workspace, groupId, line, {
+    agent: item.agent,
+    cwd: item.cwd,
+    codexHome
+  })
 }
 export function resume(app: Desktop, row: Row) {
   if (row.structured) {
@@ -189,10 +197,13 @@ export function resume(app: Desktop, row: Row) {
     const session = row.session
     app.open({
       kind: 'confirm',
-      title: `Resume in ${agentNames[session.agent]}?`,
-      description: `Open “${session.title}” in a new terminal in ${session.cwd || 'the active workspace'}?`,
+      title: tr('Resume in {{agent}}?', { agent: agentNames[session.agent] }),
+      description: tr('Open “{{title}}” in a new terminal in {{path}}?', {
+        title: session.title || tr('Untitled session'),
+        path: session.cwd || tr('the active workspace')
+      }),
       danger: false,
-      action: 'Resume',
+      action: tr('Resume'),
       run: () => terminal(app, session)
     })
   }
@@ -206,34 +217,34 @@ export function canResume(row: Row) {
 export function actions(app: Desktop, h: History, row: Row) {
   const item = row.session
   const items: MenuItem[] = [
-    { label: 'Copy session ID', onSelect: () => app.run(copy(app, row.sessionId)) }
+    { label: tr('Copy session ID'), onSelect: () => app.run(copy(app, row.sessionId)) }
   ]
   if (item) {
     items.push(
       {
-        label: 'Copy opening message',
+        label: tr('Copy opening message'),
         onSelect: () => app.run(prompt(app, item).then((text) => copy(app, text)))
       },
-      { label: 'Copy transcript path', onSelect: () => app.run(copy(app, item.filePath)) }
+      { label: tr('Copy transcript path'), onSelect: () => app.run(copy(app, item.filePath)) }
     )
     if (!row.structured && !item.subagent) {
       items.push({
-        label: 'Copy resume command',
-        onSelect: () => app.run(command(app, item).then((text) => copy(app, text)))
+        label: tr('Copy resume command'),
+        onSelect: () => app.run(command(app, item).then(({ line }) => copy(app, line)))
       })
     }
     items.push(
       { type: 'separator' },
-      { label: 'Prepare handoff…', onSelect: () => app.run(handoff(app, item, false)) },
+      { label: tr('Prepare handoff…'), onSelect: () => app.run(handoff(app, item, false)) },
       {
-        label: 'Prepare full transcript handoff…',
+        label: tr('Prepare full transcript handoff…'),
         onSelect: () => app.run(handoff(app, item, true))
       }
     )
     if (!row.structured && !item.subagent && isAiVaultDeletableAgent(item.agent)) {
       items.push(
         { type: 'separator' },
-        { label: 'Delete session…', onSelect: () => remove(app, h, item) }
+        { label: tr('Delete session…'), onSelect: () => remove(app, h, item) }
       )
     }
   }

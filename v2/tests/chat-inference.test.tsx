@@ -52,6 +52,28 @@ for (const agent of ['Codex', 'Claude', 'Antigravity'] as const) {
       await app.waitUntil(() => !draft())
       await press('chat-source')
       await app.waitUntil(() => draft() === 'Parent draft')
+      await press('chat-settings')
+      await press('settings-chatContinue')
+      await press('settings-close')
+      await press('chat-terminal-fork')
+      await wait('confirm')
+      await shot('terminal-copy')
+      await press('confirm')
+      await app.waitUntil(() => app.shows('id:active-tab-0-4') && app.shows('id:terminal'), {
+        timeout: 30000
+      })
+      await app.waitUntil(
+        () =>
+          app
+            .texts()
+            .some((text) => text.trim().length <= 18 && /SUN_READY[.!]?$/u.test(text.trim())),
+        {
+          timeout: 45000
+        }
+      )
+      await shot('terminal-open')
+      await press('tab-0-1')
+      await app.waitUntil(() => draft() === 'Parent draft')
     } catch (error) {
       await shot('failed')
       throw error

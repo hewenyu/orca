@@ -1,6 +1,7 @@
 import { computed, signal } from 'nsh'
 import { projectStructuredAgentSessionMessages } from '../../../src/shared/agent-session/view/structured-agent-session-message-projection'
 import { projectNativeChatTranscript } from '../../../src/shared/native-chat/transcript/native-chat-transcript-projection'
+import { shownRows } from './shown-rows'
 import { nativeChatTurnMembership } from '../../../src/shared/native-chat/transcript/turns/native-chat-turn-membership'
 import {
   nativeChatForkInventory,
@@ -67,13 +68,11 @@ export function timeline(
       result.conversation,
       value
     )
-    const byId = new Map(result.conversation.map((row, index) => [row.id, turnKeys[index]]))
     return {
       ...result,
-      byId,
+      ...shownRows(result.conversation, turnKeys, app.settings.value('nativeChatCiResultLines')),
       partialTurnKey,
-      liveTurnKey,
-      last: turnKeys.findLast((key) => key !== undefined)
+      liveTurnKey
     }
   })
   const index = computed(() => new Map(state().items.map((item) => [item.itemId, item])))

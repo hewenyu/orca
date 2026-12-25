@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- If is part of the NSH compiler. */
+import { tr } from '../i18n/language'
 import { View, signal, token, windowSize, type JSX, type Signal } from 'nsh'
 import { Input } from 'nsh/base'
 import type { Desktop } from '../shell/desktop'
@@ -52,7 +53,7 @@ export function Frame(props: {
         </Label>
         <Tool
           name="X"
-          label="Close"
+          label={tr('Close')}
           testID="close-surface"
           disabled={props.app.busy()}
           onPress={() => props.app.surface.set(null)}
@@ -92,6 +93,8 @@ type FieldProps = {
   label?: string
   testID: string
   value: Signal<string>
+  multiline?: boolean
+  secret?: boolean
   placeholder?: string
   submit?: () => void
   autoFocus?: boolean
@@ -109,8 +112,11 @@ export function Field(props: FieldProps) {
         value={props.value()}
         placeholder={props.placeholder}
         autoFocus={props.autoFocus}
+        masked={props.secret}
+        multiline={props.multiline}
+        submitBehavior={props.multiline ? 'newline' : undefined}
         style={{
-          height: 36,
+          height: props.multiline ? 88 : 36,
           borderRadius: 8,
           borderColor: token('border'),
           borderWidth: 1,
@@ -141,7 +147,7 @@ export function Footer(props: {
       {props.children}
       <View class="flex-1" />
       <Action
-        label="Cancel"
+        label={tr('Cancel')}
         disabled={props.app.busy()}
         onPress={() => props.app.surface.set(null)}
       />
@@ -149,7 +155,7 @@ export function Footer(props: {
         testID="confirm"
         danger={props.danger}
         primary={!props.danger}
-        label={props.app.busy() ? 'Working…' : props.label}
+        label={props.app.busy() ? tr('Working…') : props.label}
         disabled={props.app.busy() || props.disabled}
         onPress={props.submit}
       />

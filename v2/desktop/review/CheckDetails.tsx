@@ -1,11 +1,12 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { View, Text, Scroll, token, signal, cleanup } from 'nsh'
 import { Button } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
 import type { OpenCheckRunDetailsState } from '../../../src/shared/editor/views/editor-tab-view-types'
 import type { PRCheckRunDetails, PRCheckJob } from '../../../src/shared/github/checks/check-types'
 import { openFile } from '../panes/files'
-import { draftMenu } from '../chat/open'
+import { actionMenu, enabled } from '../settings/source/control'
 import { Label, Icon, Tool, Divider } from '../ui/controls'
 import type { ShellProps } from '../shell/desktop'
 import { record, errorText } from '../shell/catalog'
@@ -59,7 +60,7 @@ function Job(props: ShellProps & { job: PRCheckJob; index: number }) {
           {(url) => (
             <Tool
               name="Globe"
-              label="Open job"
+              label={tr('Open job')}
               size={14}
               onPress={() => app.run(openPage(url()))}
             />
@@ -90,7 +91,7 @@ function Job(props: ShellProps & { job: PRCheckJob; index: number }) {
             else={
               <If when={job.logState === 'error'}>
                 <Label ink="destructive" size={12}>
-                  Could not load the job log.
+                  {tr('Could not load the job log.')}
                 </Label>
               </If>
             }
@@ -103,7 +104,7 @@ function Job(props: ShellProps & { job: PRCheckJob; index: number }) {
                   style={{ height: 28, gap: 5 }}
                 >
                   <Icon name={log() ? 'ChevronDown' : 'ChevronRight'} size={12} />
-                  <Label size={12}>Log tail</Label>
+                  <Label size={12}>{tr('Log tail')}</Label>
                 </Button>
                 <If when={log()}>
                   <View class="bg-muted" style={{ padding: 10, borderRadius: 7 }}>
@@ -161,7 +162,7 @@ export function CheckDetails(props: ShellProps & { state: OpenCheckRunDetailsSta
         controller.signal
       )
       if (!valid(reply)) {
-        throw new Error('Details are unavailable for this check.')
+        throw new Error(tr('Details are unavailable for this check.'))
       }
       if (!controller.signal.aborted) {
         info.set(reply)
@@ -182,7 +183,7 @@ export function CheckDetails(props: ShellProps & { state: OpenCheckRunDetailsSta
     check.gitlabJobId ||
     (!check.checkRunId && !check.workflowRunId && !check.url)
   ) {
-    error.set('Open the check on its hosting service for more details.')
+    error.set(tr('Open the check on its hosting service for more details.'))
   } else {
     void load()
   }
@@ -196,7 +197,7 @@ export function CheckDetails(props: ShellProps & { state: OpenCheckRunDetailsSta
     ]
       .filter(Boolean)
       .join('\n\n')
-    app.run(Menu.popup(draftMenu(app, text)))
+    app.run(Menu.popup(actionMenu(app, 'fixChecks', text)))
   }
   return (
     <View class="flex-1 min-h-0 bg-background" testID="check-details">
@@ -215,12 +216,14 @@ export function CheckDetails(props: ShellProps & { state: OpenCheckRunDetailsSta
               .join(' · ')}
           </Label>
         </View>
-        <Tool name="MessageSquare" label="Ask an agent…" onPress={draft} />
+        <If when={enabled(app)}>
+          <Tool name="MessageSquare" label={tr('Ask an agent…')} onPress={draft} />
+        </If>
         <If when={url()}>
           {(link) => (
             <Tool
               name="Globe"
-              label="Open check in browser"
+              label={tr('Open check in browser')}
               disabled={!webAddress(link())}
               onPress={() => app.run(openPage(link()))}
             />
@@ -229,7 +232,7 @@ export function CheckDetails(props: ShellProps & { state: OpenCheckRunDetailsSta
         <If when={!check.gitlabJobId && !state.gitlabProjectRef}>
           <Tool
             name="RefreshCw"
-            label="Refresh"
+            label={tr('Refresh')}
             disabled={loading()}
             testID="reload-check"
             onPress={() => void load()}
@@ -241,7 +244,7 @@ export function CheckDetails(props: ShellProps & { state: OpenCheckRunDetailsSta
         <If when={error() || loading()}>
           <View style={{ padding: 18 }}>
             <Label ink={error() ? 'destructive' : 'muted-foreground'} lines={8}>
-              {error() || 'Loading check details…'}
+              {error() || tr('Loading check details…')}
             </Label>
           </View>
         </If>
@@ -269,7 +272,9 @@ export function CheckDetails(props: ShellProps & { state: OpenCheckRunDetailsSta
               </Each>
               <If when={data().annotations.length}>
                 <View style={{ padding: 18, gap: 9 }}>
-                  <Label weight={600}>{`Annotations (${data().annotations.length})`}</Label>
+                  <Label weight={600}>
+                    {tr('Annotations ({{count}})', { count: data().annotations.length })}
+                  </Label>
                   <Each of={data().annotations}>
                     {(note, i) => (
                       <View

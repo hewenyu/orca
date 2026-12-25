@@ -1,6 +1,20 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
-import { View, Text, signal, computed, effect, cleanup, untracked, token, keymap } from 'nsh'
-import { DiffView } from 'nsh/base'
+import { tr } from '../i18n/language'
+import { bind } from '../shortcuts/dispatch'
+import {
+  Clipboard,
+  View,
+  Text,
+  signal,
+  computed,
+  effect,
+  cleanup,
+  untracked,
+  token,
+  keymap
+} from 'nsh'
+import { DiffView, type DiffViewRef } from 'nsh/base'
+import { openExternal } from '../settings/editors'
 import { Menu, type MenuItem } from 'nsh/desktop'
 import { Action, Label, Tool } from '../ui/controls'
 import { record } from '../shell/catalog'
@@ -24,9 +38,21 @@ export function Document(props: FileProps) {
       app.goTo()?.path === fileId ? 'code' : markdown ? 'rich' : table ? 'table' : 'code'
     )
   )
-  const wrap = signal(false)
+  let promoted = false
+  effect(() => {
+    if (
+      !promoted &&
+      doc.dirty() &&
+      app.dock.layoutFor(workspace)?.tabs.find((t) => t.id === tabId)?.isPreview
+    ) {
+      promoted = true
+      app.run(app.dock.command('promotePreviewTab', { tabId }, workspace))
+    }
+  })
+  const wrap = signal(app.prefs.device.flag('wrap'))
   const find = signal<FindMode>(null)
   const disk = signal<string>()
+  let comparisonRef: DiffViewRef | undefined
   const comparison = signal('')
   const active = computed(
     () =>
@@ -52,9 +78,9 @@ export function Document(props: FileProps) {
     if (doc.dirty()) {
       app.open({
         kind: 'confirm',
-        title: 'Reload from disk?',
-        description: `Unsaved edits in ${relativePath} will be lost.`,
-        action: 'Reload',
+        title: tr('Reload from disk?'),
+        description: tr('Unsaved edits in {{path}} will be lost.', { path: relativePath }),
+        action: tr('Reload'),
         run: async () => {
           await doc.read(app, true)
           show('code')
@@ -72,7 +98,7 @@ export function Document(props: FileProps) {
     if (doc.changed() || doc.dirty() || !app.git()) {
       const data = await app.client.call('files.readPreview', { worktree, relativePath })
       if (!record(data) || data.isBinary || typeof data.content !== 'string') {
-        throw new Error('No text comparison available.')
+        throw new Error(tr('No text comparison available.'))
       }
       comparison.set(data.content)
       disk.set(data.content)
@@ -83,7 +109,7 @@ export function Document(props: FileProps) {
         staged: false
       })
       if (!record(diff) || typeof diff.originalContent !== 'string') {
-        throw new Error('No text comparison available.')
+        throw new Error(tr('No text comparison available.'))
       }
       comparison.set(diff.originalContent)
       disk.set(undefined)
@@ -91,18 +117,18 @@ export function Document(props: FileProps) {
     show('compare')
   }
   const actions = (): MenuItem[] => [
-    { label: 'Save', disabled: !doc.dirty() || doc.saving(), onSelect: save },
-    { label: 'Find', onSelect: () => search('find') },
-    { label: 'Replace', disabled: source.readOnly, onSelect: () => search('replace') },
-    { label: 'Word wrap', checked: wrap(), onSelect: () => wrap.update((v) => !v) },
-    { label: 'Compare changes', onSelect: () => app.run(compare()) },
+    { label: tr('Save'), disabled: !doc.dirty() || doc.saving(), onSelect: save },
+    { label: tr('Find'), onSelect: () => search('find') },
+    { label: tr('Replace'), disabled: source.readOnly, onSelect: () => search('replace') },
+    { label: tr('Word wrap'), checked: wrap(), onSelect: () => wrap.update((v) => !v) },
+    { label: tr('Compare changes'), onSelect: () => app.run(compare()) },
     { type: 'separator' },
     {
-      label: 'Open in external editor',
-      onSelect: () => app.run(app.client.call('shell.openInExternalEditor', { path: fileId }))
+      label: tr('Open in external editor'),
+      onSelect: () => app.run(openExternal(app, fileId))
     },
     {
-      label: 'Show in file manager',
+      label: tr('Show in file manager'),
       onSelect: () => app.run(app.client.call('shell.openInFileManager', { path: fileId }))
     }
   ]
@@ -121,19 +147,36 @@ export function Document(props: FileProps) {
     if (!active()) {
       return
     }
-    const off = keymap.bind(
-      {
-        'mod+s': save,
-        'mod+f': () => search('find'),
-        'mod+h': () => {
-          if (!source.readOnly) {
-            search('replace')
-          }
+    return bind(app, {
+      'editor.save': save,
+      'editor.navigateBack': () => app.run(app.locations.move(app, -1)),
+      'editor.navigateForward': () => app.run(app.locations.move(app, 1)),
+      'editor.toggleChangesView': () => (mode() === 'compare' ? show('code') : app.run(compare())),
+      'editor.copyContext': () =>
+        app.run(Clipboard.writeText(`${relativePath}${app.line() ? `:${app.line()}` : ''}`)),
+      'editor.nextChange': () => {
+        if (mode() === 'compare' && comparisonRef) {
+          app.run(comparisonRef.nextHunk())
         }
       },
-      { when: 'always' }
-    )
-    return off
+      'editor.previousChange': () => {
+        if (mode() === 'compare' && comparisonRef) {
+          app.run(comparisonRef.previousHunk())
+        }
+      },
+      'editor.find': () => search('find'),
+      'editor.markdownPreview': () => {
+        if (markdown) {
+          show(mode() === 'preview' ? 'code' : 'preview')
+        }
+      },
+      'editor.toggleWordWrap': () => wrap.update((v) => !v),
+      'editor.replace': () => {
+        if (!source.readOnly) {
+          search('replace')
+        }
+      }
+    })
   })
   effect(() => {
     if (find() && active()) {
@@ -172,7 +215,7 @@ export function Document(props: FileProps) {
         <If when={doc.dirty()}>
           <Tool
             name="Save"
-            label={doc.saving() ? 'Saving…' : 'Save'}
+            label={doc.saving() ? tr('Saving…') : tr('Save')}
             size={14}
             testID="save"
             disabled={doc.saving()}
@@ -181,7 +224,7 @@ export function Document(props: FileProps) {
         </If>
         <Tool
           name="RefreshCw"
-          label="Reload"
+          label={tr('Reload')}
           size={13}
           testID="reload"
           disabled={doc.saving()}
@@ -202,7 +245,7 @@ export function Document(props: FileProps) {
               name={markdown ? 'Code' : 'FileText'}
               size={13}
               side={24}
-              label="Source"
+              label={tr('Source')}
               testID="source-mode"
               active={mode() === 'code'}
               onPress={() => show('code')}
@@ -212,7 +255,7 @@ export function Document(props: FileProps) {
                 name="Pencil"
                 size={13}
                 side={24}
-                label="Rich text"
+                label={tr('Rich text')}
                 testID="rich-mode"
                 active={mode() === 'rich'}
                 onPress={() => show('rich')}
@@ -221,7 +264,7 @@ export function Document(props: FileProps) {
                 name="Eye"
                 size={13}
                 side={24}
-                label="Preview"
+                label={tr('Preview')}
                 testID="preview-mode"
                 active={mode() === 'preview'}
                 onPress={() => show('preview')}
@@ -232,7 +275,7 @@ export function Document(props: FileProps) {
                 name="Table"
                 size={13}
                 side={24}
-                label="Table"
+                label={tr('Table')}
                 active={mode() === 'table'}
                 onPress={() => show('table')}
               />
@@ -241,7 +284,7 @@ export function Document(props: FileProps) {
               name="GitCompareArrows"
               size={13}
               side={24}
-              label="Compare changes"
+              label={tr('Compare changes')}
               testID="compare"
               active={mode() === 'compare'}
               onPress={() => app.run(compare())}
@@ -252,7 +295,7 @@ export function Document(props: FileProps) {
           name="Ellipsis"
           size={13}
           side={22}
-          label="Editor options"
+          label={tr('Editor options')}
           testID="editor-options"
           onPress={() => app.run(Menu.popup(actions()))}
         />
@@ -271,16 +314,20 @@ export function Document(props: FileProps) {
           style={{ padding: 7 }}
         >
           <Label grow size={12} ink="notice" lines={2}>
-            File changed on disk
+            {tr('File changed on disk')}
           </Label>
           <If
             when={mode() === 'compare' && disk() !== undefined}
             else={
-              <Action label="Compare" testID="compare-disk" onPress={() => app.run(compare())} />
+              <Action
+                label={tr('Compare')}
+                testID="compare-disk"
+                onPress={() => app.run(compare())}
+              />
             }
           >
             <Action
-              label="Keep my edits"
+              label={tr('Keep my edits')}
               testID="keep-edits"
               onPress={() => {
                 const value = disk()
@@ -291,14 +338,16 @@ export function Document(props: FileProps) {
               }}
             />
           </If>
-          <Action label="Reload" onPress={reload} />
+          <Action label={tr('Reload')} onPress={reload} />
         </View>
       </If>
       <If
         when={!doc.loading() && doc.ready()}
         else={
           <View class="flex-1 items-center justify-center">
-            <Label ink="muted-foreground">{doc.loading() ? 'Loading…' : 'File unavailable'}</Label>
+            <Label ink="muted-foreground">
+              {doc.loading() ? tr('Loading…') : tr('File unavailable')}
+            </Label>
           </View>
         }
       >
@@ -307,7 +356,9 @@ export function Document(props: FileProps) {
             <Code app={app} doc={doc} group={group} find={find} wrap={wrap()} edit={focus} />
           </If>
           <If when={mode() === 'rich'}>
-            <Markdown app={app} doc={doc} focus={focus} tabId={tabId} search={search} />
+            <Each of={[app.shortcuts.snapshot()?.generation ?? 0]} key={(generation) => generation}>
+              {() => <Markdown app={app} doc={doc} focus={focus} />}
+            </Each>
           </If>
           <If when={mode() === 'preview'}>
             <MarkdownPreview value={doc.text()} />
@@ -321,6 +372,9 @@ export function Document(props: FileProps) {
           <If when={mode() === 'compare'}>
             <DiffView
               class="flex-1"
+              ref={(node) => {
+                comparisonRef = node
+              }}
               testID="editor-diff"
               oldValue={comparison()}
               newValue={doc.text()}

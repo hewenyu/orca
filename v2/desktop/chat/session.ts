@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { trackRewind } from './rewind'
 import { runningStructuredAgentSessionTurnId } from '../../../src/shared/agent-session/view/structured-agent-session-live-turn'
 import { controller } from './workers/controller'
@@ -44,11 +45,18 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
   const working = computed(
     () => state().working ?? runningStructuredAgentSessionTurnId(state()) !== null
   )
+  const guard = () => !ready() || working()
+  drafts.working.set(sessionId, guard)
+  cleanup(() => {
+    if (drafts.working.get(sessionId) === guard) {
+      drafts.working.delete(sessionId)
+    }
+  })
   const props = { app, sessionId, agent, group }
   const rows = timeline(props, stream, menu, working)
   const workers = controller(props, ready)
   const prompts = requests({ ...props, workspace, ready, stream, rows })
-  const turns = turnDetails(rows, stream, app.catalog.active()?.path)
+  const turns = turnDetails(rows, stream, props, app.catalog.active()?.path)
   const history = historyActions(props, stream, rows, working)
   const receipt = delivery(app, sessionId, stream)
   const canSend = () =>
@@ -119,10 +127,10 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
   }
   async function conversation(message: string, action: 'clear' | 'compact', instructions?: string) {
     if (!alive || text() !== message || files().length || sending()) {
-      throw new Error('The draft changed. Review it before sending.')
+      throw new Error(tr('The draft changed. Review it before sending.'))
     }
     if (instructions && !menu.options()?.compactInstructions) {
-      throw new Error('This agent does not accept compaction instructions.')
+      throw new Error(tr('This agent does not accept compaction instructions.'))
     }
     const fields = agentSessionConversationCommandFields(action, {
       instructions,
@@ -144,7 +152,7 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
         throw new Error(
           isAgentSessionConversationCommandResult(value) && value.error
             ? value.error
-            : 'The host could not confirm the command.'
+            : tr('The host could not confirm the command.')
         )
       }
       if (text() === message) {
@@ -159,7 +167,7 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
       return
     }
     if (steer && (!working() || menu.options()?.steering !== 'inject')) {
-      throw new Error('Steering is no longer available for this turn.')
+      throw new Error(tr('Steering is no longer available for this turn.'))
     }
     const message = text()
     const side = parseNativeChatSideChatDraft(message)
@@ -171,20 +179,21 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
     if (slash && !images.length) {
       const action = slash[1] === 'clear' ? 'clear' : 'compact'
       if (!menu.options()?.conversationCommands?.includes(action)) {
-        throw new Error('This conversation command is unavailable.')
+        throw new Error(tr('This conversation command is unavailable.'))
       }
       if (action === 'compact') {
         return conversation(message, action, slash[2])
       }
       if (slash[2]) {
-        throw new Error('Use /clear without arguments.')
+        throw new Error(tr('Use /clear without arguments.'))
       }
       app.open({
         kind: 'confirm',
-        title: 'Clear conversation context?',
-        description:
-          'The next turn will start without the current context. Earlier messages stay in the transcript.',
-        action: 'Clear context',
+        title: tr('Clear conversation context?'),
+        description: tr(
+          'The next turn will start without the current context. Earlier messages stay in the transcript.'
+        ),
+        action: tr('Clear context'),
         run: () => conversation(message, action)
       })
       return

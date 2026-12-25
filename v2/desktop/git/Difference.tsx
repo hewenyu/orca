@@ -6,11 +6,13 @@ import type { ShellProps } from '../shell/desktop'
 import { errorText } from '../shell/catalog'
 import { Note } from './Note'
 import { Tool, Label, Action } from '../ui/controls'
+import { tr } from '../i18n/language'
 import { language, openFile } from '../panes/files'
 import { draftMenu } from '../chat/open'
 import { notePrompt, groupNotes } from './review'
 import { paths, combined, readDiff, type DiffSpec, type Comparison } from './comparison'
-import { diff, commitDiff } from './tabs'
+import { bind } from '../shortcuts/dispatch'
+import { diff, commitDiff, openGitView } from './tabs'
 
 type Props = ShellProps & { path: string; tabId: string; spec: DiffSpec; group: string }
 export function Difference(props: Props) {
@@ -22,8 +24,12 @@ export function Difference(props: Props) {
   const patch = signal('')
   const skipped = signal<string[]>([])
   const busy = signal(true)
-  const split = signal(false)
-  const wrap = signal(false)
+  const split = signal(app.prefs.device.flag('splitDiff'))
+  const wrap = signal(app.prefs.device.flag('wrap'))
+  const visible = (code = '') =>
+    app.prefs.device.flag('diffShowWhitespace')
+      ? code.replaceAll(' ', '·').replaceAll('\t', '→')
+      : code
   const error = signal('')
   const ref = signal<DiffViewRef>()
   const selected = signal<DiffLineRange | null>()
@@ -50,17 +56,63 @@ export function Difference(props: Props) {
       app.run(commitDiff(app, commit.commitOid, commit.subject ?? '', path))
       return
     }
+    const branch = spec.branchCompare
+    if (branch) {
+      const file = spec.branchEntriesSnapshot?.find((f) => f.path === path)
+      if (file) {
+        app.run(
+          openGitView(app, app.workspace(), path, `branch:${branch.compareVersion}:${path}`, {
+            mode: 'diff',
+            diffSource: 'branch',
+            branchCompare: branch,
+            branchEntriesSnapshot: [file]
+          })
+        )
+      }
+      return
+    }
     const entry = spec.uncommittedEntriesSnapshot?.find((item) => item.path === path)
     if (entry) {
       app.run(diff(app, [entry]))
     }
   }
+  effect(() => {
+    if (app.dock.group() !== props.group || app.dock.selected(props.group) !== tabId) {
+      return
+    }
+    return bind(app, {
+      'editor.nextChange': () => {
+        const node = ref()
+        if (node) {
+          app.run(node.nextHunk())
+        }
+      },
+      'editor.previousChange': () => {
+        const node = ref()
+        if (node) {
+          app.run(node.previousHunk())
+        }
+      },
+      'editor.toggleWordWrap': () => wrap.update((v) => !v),
+      'editor.addReviewNote': () => add(),
+      'editor.toggleChangesView': () => {
+        if (!multi) {
+          app.run(openFile(app, path))
+        }
+      },
+      'sourceControl.sendReviewNotes': () => {
+        if (prompt() && !error()) {
+          app.run(Menu.popup(draftMenu(app, prompt())))
+        }
+      }
+    })
+  })
   function menu() {
     const rows: MenuItem[] = [
-      { label: 'Word wrap', checked: wrap(), onSelect: () => wrap.update((v) => !v) },
-      { label: 'Expand all', onSelect: () => ref()?.expandAll() },
-      { label: 'Collapse unchanged lines', onSelect: () => ref()?.collapseAll() },
-      { label: 'Refresh', onSelect: git.refresh }
+      { label: tr('Word wrap'), checked: wrap(), onSelect: () => wrap.update((v) => !v) },
+      { label: tr('Expand all'), onSelect: () => ref()?.expandAll() },
+      { label: tr('Collapse unchanged lines'), onSelect: () => ref()?.collapseAll() },
+      { label: tr('Refresh'), onSelect: git.refresh }
     ]
     if (multi) {
       rows.push(
@@ -72,7 +124,7 @@ export function Difference(props: Props) {
   }
   effect(() => {
     const id = app.workspace()
-    if (!spec.commitCompare) {
+    if (!spec.commitCompare && !spec.branchCompare) {
       app.filesVersion()
     }
     const controller = new AbortController()
@@ -134,21 +186,23 @@ export function Difference(props: Props) {
           }}
         >
           {multi
-            ? `${spec.commitCompare?.subject || path} · ${files.length} files`
-            : `${app.catalog.active()?.path}/${path} (diff)`}
+            ? `${spec.commitCompare?.subject || (spec.diffSource === 'combined-uncommitted' ? tr(path) : path)} · ${tr('{{count}} files', { count: files.length })}`
+            : tr('{{path}} (diff)', { path: `${app.catalog.active()?.path}/${path}` })}
         </Text>
         <If when={!multi}>
           <If when={prompt() && !error()}>
             <Action
               testID="send-comments"
-              label={`Send ${groups().active.filter((n) => n.text.trim()).length} to Agent`}
+              label={tr('Send {{count}} to Agent', {
+                count: groups().active.filter((n) => n.text.trim()).length
+              })}
               onPress={() => app.run(Menu.popup(draftMenu(app, prompt())))}
             />
           </If>
           <Tool
             name="MessageSquare"
             size={13}
-            label="Add a line comment"
+            label={tr('Add a line comment')}
             testID="new-comment"
             disabled={!value() || value()?.binary}
             onPress={() => add()}
@@ -156,7 +210,7 @@ export function Difference(props: Props) {
           <Tool
             name="FileText"
             size={13}
-            label="Open file"
+            label={tr('Open file')}
             testID="open-diff-file"
             onPress={() => app.run(openFile(app, path))}
           />
@@ -164,14 +218,14 @@ export function Difference(props: Props) {
         <Tool
           name={split() ? 'Rows2' : 'Columns2'}
           size={13}
-          label={split() ? 'Unified view' : 'Split view'}
+          label={split() ? tr('Unified view') : tr('Split view')}
           testID="diff-layout"
           onPress={() => split.update((v) => !v)}
         />
         <Tool
           name="ArrowUp"
           size={14}
-          label="Previous change"
+          label={tr('Previous change')}
           onPress={() => {
             const node = ref()
             if (node) {
@@ -182,7 +236,7 @@ export function Difference(props: Props) {
         <Tool
           name="ArrowDown"
           size={14}
-          label="Next change"
+          label={tr('Next change')}
           onPress={() => {
             const node = ref()
             if (node) {
@@ -190,13 +244,19 @@ export function Difference(props: Props) {
             }
           }}
         />
-        <Tool name="Ellipsis" size={13} label="Diff actions" testID="diff-options" onPress={menu} />
+        <Tool
+          name="Ellipsis"
+          size={13}
+          label={tr('Diff actions')}
+          testID="diff-options"
+          onPress={menu}
+        />
       </View>
       <If when={skipped().length}>
         <Scroll horizontal style={{ height: 30 }}>
           <View class="flex-row items-center gap-2" style={{ paddingHorizontal: 12 }}>
             <Label size={12} ink="notice">
-              Inspect separately
+              {tr('Inspect separately')}
             </Label>
             <Each of={skipped()}>
               {(name) => (
@@ -214,7 +274,7 @@ export function Difference(props: Props) {
         <Scroll style={{ maxHeight: 165 }}>
           <View style={{ paddingHorizontal: 11, paddingVertical: 5 }}>
             <Label size={12} ink="notice">
-              These lines changed. Earlier comments still refer to the original text.
+              {tr('These lines changed. Earlier comments still refer to the original text.')}
             </Label>
           </View>
           <Each of={groups().outdated} key={(n) => n.id}>
@@ -244,12 +304,12 @@ export function Difference(props: Props) {
                     ref={(node) => ref.set(node)}
                     class="flex-1"
                     testID="diff-file"
-                    oldValue={value()?.original ?? ''}
-                    newValue={value()?.modified ?? ''}
+                    oldValue={visible(value()?.original)}
+                    newValue={visible(value()?.modified)}
                     language={language(path)}
                     layout={split() ? 'split' : 'unified'}
-                    fontSize={14}
-                    lineHeight={19}
+                    fontSize={app.prefs.device.size('editorSize')}
+                    lineHeight={app.prefs.device.size('editorSize') + 5}
                     expandAll
                     softWrap={wrap()}
                     annotations={groups().active.map((n) => ({
@@ -263,7 +323,7 @@ export function Difference(props: Props) {
                         name="Plus"
                         side={18}
                         size={13}
-                        label="Comment on this line"
+                        label={tr('Comment on this line')}
                         onPress={() => add({ side: a.side, line: a.end })}
                       />
                     )}
@@ -275,7 +335,7 @@ export function Difference(props: Props) {
                 <View class="flex-1 items-center justify-center">
                   <If
                     when={value()?.image}
-                    else={<Label ink="muted-foreground">Binary file changed</Label>}
+                    else={<Label ink="muted-foreground">{tr('Binary file changed')}</Label>}
                   >
                     <View class="flex-row flex-1">
                       <Each of={[value()?.original, value()?.modified]}>
@@ -324,7 +384,7 @@ export function Difference(props: Props) {
       >
         <View class="flex-1 items-center justify-center">
           <Label lines={5} ink="muted-foreground">
-            {error() || 'Loading changes…'}
+            {error() || tr('Loading changes…')}
           </Label>
         </View>
       </If>

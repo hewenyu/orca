@@ -1,18 +1,22 @@
+import { tr } from '../i18n/language'
 import { ContextRing } from './ContextRing'
 import { agentChatPermissionModes } from '../../../src/shared/agent-launch/permissions/agent-chat-permission-support'
 import { agentChatPermissionModeCopy } from '../../../src/shared/agent-session/options/permissions/structured-agent-session-permission-option'
 import { completion } from './completion'
 import { Suggestions } from './Suggestions'
+import { DraftPreview } from './DraftPreview'
 import { FileChips } from './FileChips'
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
 import { effect, View, signal, token, type JSX, type InputRef } from 'nsh'
 import { Input, Button } from 'nsh/base'
 import { Menu, type MenuItem } from 'nsh/desktop'
-import { Geist, Icon, Label, Tool, Hint } from '../ui/controls'
+import { ChatAppearance } from './appearance'
+import { Icon, Label, Tool, Hint } from '../ui/controls'
 import type { ChatProps } from './session'
 
 export function Composer(props: ChatProps & { children: JSX.Element }) {
   const { chat } = props
+  const face = ChatAppearance()
   const { app, menu } = chat
   const current = () => menu.options()?.current
   const height = signal(40)
@@ -23,13 +27,16 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
     }
   })
   const list = completion(chat, () => input)
+  const canSteer = () =>
+    chat.working() && menu.options()?.steering === 'inject' && !chat.text().trim().startsWith('/')
+  const steer = () => canSteer() && !app.settings.checked('nativeChatQueueFollowUps', true)
   const submit = () => {
     if (chat.text().trim() === '/model' && !chat.files().length) {
       chat.update('')
       models()
       return
     }
-    app.run(chat.send())
+    app.run(chat.send(steer()))
   }
   const popup = (items: MenuItem[]) => app.run(Menu.popup(items))
   function models() {
@@ -42,7 +49,7 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
       items.push({ type: 'separator' })
     }
     items.push({
-      label: menu.loading() ? 'Checking models…' : 'Refresh models',
+      label: menu.loading() ? tr('Checking models…') : tr('Refresh models'),
       disabled: menu.loading(),
       onSelect: () => app.run(menu.inspect(true))
     })
@@ -69,7 +76,9 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
             }
             const run = async () => {
               if (!chat.ready() || current()?.permissionMode !== selected) {
-                throw new Error('The permission settings changed. Check them before trying again.')
+                throw new Error(
+                  tr('The permission settings changed. Check them before trying again.')
+                )
               }
               await menu.change('permissionMode', mode)
             }
@@ -78,7 +87,7 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
             } else {
               app.open({
                 kind: 'confirm',
-                title: `${label} for ${chat.name}?`,
+                title: tr('{{action}} for {{name}}?', { action: label, name: chat.name }),
                 description,
                 action: label,
                 run
@@ -92,7 +101,7 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
     if (current()?.interactionMode) {
       items.push(
         ...['default', 'plan'].map((mode) => ({
-          label: mode === 'plan' ? 'Plan' : 'Build',
+          label: mode === 'plan' ? tr('Plan') : tr('Build'),
           checked: current()?.interactionMode === mode,
           onSelect: () => app.run(menu.change('interactionMode', mode))
         }))
@@ -101,7 +110,7 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
     items.push(
       { type: 'separator' },
       {
-        label: `Sign in to ${chat.name} locally`,
+        label: tr('Sign in to {{name}} locally', { name: chat.name }),
         disabled: menu.cli() === 'missing',
         onSelect: () => app.run(chat.signIn())
       }
@@ -125,15 +134,38 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
         }}
       >
         <FileChips chat={chat} />
+        <If when={app.prefs.device.flag('chatMarkdown') && !list.composing()}>
+          <DraftPreview value={chat.text()} />
+        </If>
+        <If when={list.suggestion()}>
+          {(prompt) => (
+            <Button
+              testID="chat-prompt-suggestion"
+              class="flex-row items-center"
+              onPress={list.takeSuggestion}
+              style={{ gap: 7, padding: 6, borderRadius: 6 }}
+              hoverStyle={{ backgroundColor: token('hover') }}
+            >
+              <Icon name="Sparkles" size={13} />
+              <Label size={12} lines={2} grow ink="muted-foreground">
+                {prompt().text}
+              </Label>
+              <Label size={11} ink="muted-foreground">
+                {tr('Tab')}
+              </Label>
+            </Button>
+          )}
+        </If>
         <Input
           ref={(node) => {
             input = node
           }}
           autoFocus={app.dock.group() === chat.group}
           testID="chat-input"
+          autoCorrect={app.prefs.device.flag('chatSpelling')}
           multiline
           submitBehavior="submit"
-          placeholder="Ask anything, @ to mention files, / for commands"
+          placeholder={tr('Ask anything, @ to mention files, / for commands')}
           value={chat.text()}
           onContentSizeChange={(e) =>
             height.set(Math.min(170, Math.max(40, Math.ceil(e.size.height))))
@@ -156,27 +188,25 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
             }
           }}
           style={{
-            fontSize: 13,
-            lineHeight: 20,
-            fontFamily: Geist,
-            color: token('foreground'),
-            placeholderColor: token('muted-foreground'),
-            height: height(),
+            ...face().prose,
+            backgroundColor: face().background,
+            placeholderColor: face().muted,
+            height: Math.max(height(), face().prose.lineHeight * 2),
             minWidth: 0
           }}
         />
         <View class="flex-row items-center" style={{ gap: 5, height: 32 }}>
           <Tool
             name="Plus"
-            label="Attach files"
+            label={tr('Attach files')}
             testID="chat-add"
             disabled={chat.uploads.uploading() || chat.sending()}
             onPress={() =>
               popup([
-                { label: 'Add files…', onSelect: () => app.run(chat.uploads.pick()) },
-                { label: 'Add images…', onSelect: () => app.run(chat.uploads.pick(true)) },
+                { label: tr('Add files…'), onSelect: () => app.run(chat.uploads.pick()) },
+                { label: tr('Add images…'), onSelect: () => app.run(chat.uploads.pick(true)) },
                 {
-                  label: 'Mention a file',
+                  label: tr('Mention a file'),
                   onSelect: () => {
                     input?.focus()
                     input?.insertText('@')
@@ -187,13 +217,13 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
           />
           <Tool
             name="ShieldCheck"
-            label="Permissions and mode"
+            label={tr('Permissions and mode')}
             testID="chat-mode"
             active={plan()}
             onPress={permission}
           />
           <If when={plan()}>
-            <Label size={12}>Plan</Label>
+            <Label size={12}>{tr('Plan')}</Label>
           </If>
           <View class="flex-1" />
           <ContextRing chat={chat} />
@@ -233,31 +263,28 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
           <If when={chat.working()}>
             <Tool
               name="Square"
-              label={chat.stream.stopping() ? 'Stopping…' : 'Stop turn'}
+              label={chat.stream.stopping() ? tr('Stopping…') : tr('Stop turn')}
               disabled={chat.stream.stopping()}
               testID="chat-stop"
               onPress={() => app.run(chat.stream.stop())}
             />
           </If>
-          <If
-            when={
-              chat.working() &&
-              chat.canSend() &&
-              menu.options()?.steering === 'inject' &&
-              !chat.text().trim().startsWith('/')
-            }
-          >
+          <If when={chat.canSend() && canSteer()}>
             <Tool
               name="ArrowUpRight"
-              testID="chat-steer"
-              label="Steer now"
-              onPress={() => app.run(chat.send(true))}
+              testID={steer() ? 'chat-enqueue' : 'chat-steer'}
+              label={steer() ? tr('Queue follow-up') : tr('Steer now')}
+              onPress={() => app.run(chat.send(!steer()))}
             />
           </If>
           <If when={!chat.working() || chat.text().trim() || chat.files().length}>
             <Button
               testID="chat-send"
-              tooltip={<Hint text={chat.working() ? 'Queue follow-up' : 'Send'} />}
+              tooltip={
+                <Hint
+                  text={tr(steer() ? 'Steer now' : chat.working() ? 'Queue follow-up' : 'Send')}
+                />
+              }
               disabled={!chat.canSend()}
               onPress={submit}
               style={{

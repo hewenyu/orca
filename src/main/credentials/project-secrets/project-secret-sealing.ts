@@ -5,6 +5,18 @@ import {
 } from '../../../shared/secure-storage/secret-store'
 import { stageCredentialFile } from '../credential-file-io'
 
+export function projectSecretProtection() {
+  if (!hasSecretStore()) {
+    return { protectionGap: 'Host secret storage is not initialized', vaultAvailable: false }
+  }
+  const store = getSecretStore()
+  const kind = store.describeSealing?.().kind
+  return {
+    protectionGap: store.describeProtectionGap(),
+    vaultAvailable: store.isEncryptionAvailable() && (kind === 'host-key' || kind === 'os-keychain')
+  }
+}
+
 /** Returns the host SecretStore only when real OS-keychain or host-key encryption is active (rejects Linux basic_text). */
 export function requireEncryptedSecretStore(): SecretStore {
   if (!hasSecretStore()) {

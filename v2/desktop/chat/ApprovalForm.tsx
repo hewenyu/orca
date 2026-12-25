@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { signal, effect, View, token } from 'nsh'
 import { Input, Button } from 'nsh/base'
 import type {
@@ -52,10 +53,10 @@ export function ApprovalForm(props: ApprovalProps) {
     body().options.every((item) => !item.description && !item.preview && item.label.length < 60)
   function label(option: AgentJournalPromptOption) {
     if (denying()) {
-      return 'Deny and send'
+      return tr('Deny and send')
     }
     const session = option.sessionOnly && !/session/iu.test(option.label)
-    return [confirm() === option.id && 'Confirm', option.label, session && 'This session']
+    return [confirm() === option.id && tr('Confirm'), option.label, session && tr('This session')]
       .filter(Boolean)
       .join(' · ')
   }
@@ -109,7 +110,7 @@ export function ApprovalForm(props: ApprovalProps) {
           {(cancel) => (
             <Tool
               name="X"
-              label="Cancel request"
+              label={tr('Cancel request')}
               side={20}
               size={13}
               testID="prompt-cancel"
@@ -147,7 +148,7 @@ export function ApprovalForm(props: ApprovalProps) {
           {(value) => (
             <View style={{ gap: 5 }}>
               <Label weight={600} ink="notice" lines={4}>
-                {readApprovalUrl(value().url)?.host || 'Invalid address'}
+                {readApprovalUrl(value().url)?.host || tr('Invalid address')}
               </Label>
               <CodeFence language="url" code={value().url} run={props.run} />
             </View>
@@ -162,13 +163,13 @@ export function ApprovalForm(props: ApprovalProps) {
         </If>
         <If when={future()}>
           <Label lines={3} ink="notice">
-            This request needs a newer client. Review it before continuing.
+            {tr('This request needs a newer client. Review it before continuing.')}
           </Label>
         </If>
       </View>
       <If when={feedback().length > APPROVAL_DECLINE_WORDS_MAX_LENGTH}>
         <Label ink="destructive" size={12}>
-          Feedback is too long.
+          {tr('Feedback is too long.')}
         </Label>
       </If>
       <View
@@ -187,7 +188,7 @@ export function ApprovalForm(props: ApprovalProps) {
             multiline
             testID="approval-feedback"
             readonly={props.disabled}
-            placeholder="Optional feedback if you decline"
+            placeholder={tr('Optional feedback if you decline')}
             value={feedback()}
             onChange={(event) => edit(event.value)}
             style={{
@@ -209,7 +210,7 @@ export function ApprovalForm(props: ApprovalProps) {
             onPress={() => edit('')}
           >
             <Label size={12} ink="muted-foreground">
-              Cancel
+              {tr('Cancel')}
             </Label>
           </Button>
         </If>

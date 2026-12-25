@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { label } from '../shell/catalog'
 import type { Desktop } from '../shell/desktop'
 import { railItems, railNames } from '../shell/menus'
@@ -89,10 +90,10 @@ export function destinations(app: Desktop, input: string, scope: Scope, projectI
     }
   }
   if (scope === 'Actions' || (query && scope === 'All' && !projectId)) {
-    for (const item of railItems) {
-      if (matches(railNames[item])) {
+    for (const item of railItems(app)) {
+      if (matches(`${railNames[item]} ${tr(railNames[item])}`)) {
         actions.push({
-          title: railNames[item],
+          title: tr(railNames[item]),
           section: 'Actions',
           icon: 'Command',
           open() {
@@ -102,10 +103,10 @@ export function destinations(app: Desktop, input: string, scope: Scope, projectI
         })
       }
     }
-    if (matches('New workspace')) {
+    if (matches(`New workspace ${tr('New workspace')}`)) {
       const project = projects.get(projectId) ?? app.catalog.project()
       actions.push({
-        title: 'New workspace…',
+        title: tr('New workspace…'),
         section: 'Actions',
         icon: 'Plus',
         open: () => app.open(project ? { kind: 'tree', project } : { kind: 'add' })

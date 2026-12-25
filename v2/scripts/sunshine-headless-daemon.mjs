@@ -35,6 +35,9 @@ const server = spawn(
     env: {
       ...process.env,
       ORCA_USER_DATA: profile,
+      ORCA_VERSION: JSON.parse(
+        readFileSync(new URL('../desktop/nsh.json', import.meta.url), 'utf8')
+      ).version,
       ORCA_BACKGROUND_LAUNCH: '1',
       SUNSHINE_LOCAL_DESKTOP: '1'
     },

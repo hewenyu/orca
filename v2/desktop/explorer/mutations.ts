@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import type { Desktop } from '../shell/desktop'
 import { record } from '../shell/catalog'
 import { language, openFile } from '../panes/files'
@@ -11,7 +12,7 @@ function checkPath(path: string) {
       .split('/')
       .some((part) => !part || part === '..' || part === '.' || part.toLowerCase() === '.git')
   ) {
-    throw new Error('Enter a relative path in the workspace.')
+    throw new Error(tr('Enter a relative path in the workspace.'))
   }
 }
 function under(path: string, parent: string) {
@@ -20,7 +21,7 @@ function under(path: string, parent: string) {
 export function mutations(app: Desktop) {
   const tree = app.catalog.active()
   if (!tree) {
-    throw new Error('Select a workspace first.')
+    throw new Error(tr('Select a workspace first.'))
   }
   const { id } = tree
   const root = tree.path.replace(/\/$/, '')
@@ -29,18 +30,18 @@ export function mutations(app: Desktop) {
   function check(path: string) {
     checkPath(path)
     if (id !== app.catalog.activeId() || root !== app.catalog.active()?.path.replace(/\/$/, '')) {
-      throw new Error('The workspace changed. Try again.')
+      throw new Error(tr('The workspace changed. Try again.'))
     }
     const fileId = `${root}/${path}`
     if ([...app.documents.dirty()].some((file) => under(file, fileId))) {
-      throw new Error('Save or discard your unsaved edits first.')
+      throw new Error(tr('Save or discard your unsaved edits first.'))
     }
     return fileId
   }
   const refresh = () => app.filesVersion.update((n) => n + 1)
   function stamp(result: unknown) {
     if (!record(result) || typeof result.revision !== 'string') {
-      throw new Error('Could not verify the file.')
+      throw new Error(tr('Could not verify the file.'))
     }
     return result.revision
   }
@@ -54,7 +55,7 @@ export function mutations(app: Desktop) {
         const relativePath = to + item.relativePath.slice(from.length)
         const filePath = newRoot + item.filePath.slice(oldRoot.length)
         if (open.some((other) => other.filePath === filePath)) {
-          throw new Error('A tab already uses this destination.')
+          throw new Error(tr('A tab already uses this destination.'))
         }
         return {
           fileId: item.filePath,
@@ -76,7 +77,7 @@ export function mutations(app: Desktop) {
       action: { kind: 'rename', destination: to, expected }
     })
     if (!record(result) || typeof result.identity !== 'string') {
-      throw new Error('Could not verify the rename.')
+      throw new Error(tr('Could not verify the rename.'))
     }
     if (renames.length) {
       await app.dock.command('renameEditorFiles', { renames }, id).catch(app.fail)
@@ -112,7 +113,7 @@ export function mutations(app: Desktop) {
         action: { kind: 'move', expected: snapshot }
       })
       if (!record(result) || typeof result.id !== 'string') {
-        throw new Error('Could not confirm the move to Trash.')
+        throw new Error(tr('Could not confirm the move to Trash.'))
       }
       token = result.id
       if (tabs.length) {

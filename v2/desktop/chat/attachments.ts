@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { Picker } from 'nsh'
 import {
   AGENT_SESSION_ATTACHMENT_CHUNK_BYTES,
@@ -20,7 +21,7 @@ export type Attachment = {
 }
 export function fileReference(path: string) {
   if (!path || /[\p{Cc}]/u.test(path)) {
-    throw new Error('Cannot reference a file with control characters.')
+    throw new Error(tr('Cannot reference a file with control characters.'))
   }
   return formatNativeChatFileReference(path)
 }
@@ -44,7 +45,7 @@ export async function upload(app: Desktop, sessionId: string, file: File) {
     byteLength: file.size
   })
   if (!record(start) || typeof start.uploadId !== 'string') {
-    throw new Error('The host did not accept the attachment.')
+    throw new Error(tr('The host did not accept the attachment.'))
   }
   const { uploadId } = start
   try {
@@ -67,7 +68,7 @@ export async function upload(app: Desktop, sessionId: string, file: File) {
       !isCommittedAgentSessionAttachmentPath(result.path) ||
       result.byteLength !== file.size
     ) {
-      throw new Error('The host did not confirm this file.')
+      throw new Error(tr('The host did not confirm this file.'))
     }
     return result.path
   } catch (error) {
@@ -89,13 +90,13 @@ export function attachments(app: Desktop, sessionId: string, acceptImages: () =>
       return
     }
     if (uploading() || drafts.sending().has(sessionId)) {
-      throw new Error('Wait for the previous upload to finish.')
+      throw new Error(tr('Wait for the previous upload to finish.'))
     }
     mark(true)
     try {
       for (const file of picks) {
         if (file.size > AGENT_SESSION_ATTACHMENT_MAX_BYTES) {
-          throw new Error(`${file.name} exceeds 50 MB.`)
+          throw new Error(tr('{{name}} exceeds 50 MB.', { name: file.name }))
         }
         const image = acceptImages() && /^image\/(jpeg|png|webp|gif)$/i.test(file.type)
         if (image) {
@@ -105,7 +106,7 @@ export function attachments(app: Desktop, sessionId: string, acceptImages: () =>
             file.size + images.reduce((sum, row) => sum + row.size, 0) >
               AGENT_SESSION_MESSAGE_IMAGE_MAX_TOTAL_BYTES
           ) {
-            throw new Error('Keep images under 64 MB and 20 files per message.')
+            throw new Error(tr('Keep images under 64 MB and 20 files per message.'))
           }
         }
         const path = await upload(app, sessionId, file)
@@ -125,7 +126,7 @@ export function attachments(app: Desktop, sessionId: string, acceptImages: () =>
     for (const uri of uris) {
       const url = new URL(uri)
       if (url.protocol !== 'file:' || url.host || !url.pathname.startsWith('/')) {
-        throw new Error('Choose a local file.')
+        throw new Error(tr('Choose a local file.'))
       }
       const path = decodeURIComponent(url.pathname)
       fileReference(path)
@@ -145,7 +146,7 @@ export function attachments(app: Desktop, sessionId: string, acceptImages: () =>
     await attach(
       items.map((item) => {
         if (!item.file) {
-          throw new Error('Choose files under 50 MB each.')
+          throw new Error(tr('Choose files under 50 MB each.'))
         }
         return item.file
       })

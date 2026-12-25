@@ -1,5 +1,7 @@
+import { tr } from '../i18n/language'
 import type { AgentJournalSkillRef } from '../../../src/shared/agent-session/journal/agent-session-journal-types'
 import type { Attachment } from './attachments'
+import { chatMode } from '../settings/agents'
 import { signal } from 'nsh'
 import type { MenuItem } from 'nsh/desktop'
 import {
@@ -14,10 +16,12 @@ import type { Delivery } from './delivery'
 import { createStructuredAgentSessionOperationId } from '../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import type { Desktop } from '../shell/desktop'
 import { record } from '../shell/catalog'
+import { readingPositions } from './reading-position'
 import { agentNames, type Agent } from '../workspaces/agents'
 
 export const providers: Agent[] = ['codex', 'claude', 'antigravity']
 export function draftStore() {
+  const read = readingPositions()
   const replies = replyDrafts()
   const rewinds = signal<
     Record<string, { epoch: string; sequence?: number; uncertain?: boolean } | undefined>
@@ -76,9 +80,10 @@ export function draftStore() {
     ])
     return [...ids]
       .filter((id) => dirty(id) || busy(id))
-      .map((id) => `Chat draft · ${id.slice(0, 8)}`)
+      .map((id) => tr('Chat draft · {{id}}', { id: id.slice(0, 8) }))
   }
   function discard(id: string) {
+    read.discard(id)
     set(id, '')
     setFiles(id, [])
     queueEdits.update((items) => ({ ...items, [id]: undefined }))
@@ -90,6 +95,8 @@ export function draftStore() {
   }
   return {
     forks,
+    read,
+    working: new Map<string, () => boolean>(),
     workers: workerOperations(),
     replies,
     rewinds,
@@ -123,9 +130,9 @@ export function accepted(result: unknown) {
             refusal.message ??
               refusal.reason ??
               refusal.code ??
-              'The agent declined this operation.'
+              tr('The agent declined this operation.')
           )
-        : 'No agent response.'
+        : tr('No agent response.')
     )
   }
   return result
@@ -140,7 +147,7 @@ export async function openChat(
 ) {
   const id = app.catalog.activeId()
   if (!id) {
-    throw new Error('Choose a workspace to start a chat.')
+    throw new Error(tr('Choose a workspace to start a chat.'))
   }
   app.floating.set(false)
   const placement = group || app.dock.group()
@@ -157,7 +164,7 @@ export async function openChat(
         tabId: crypto.randomUUID(),
         randomUuid: () => crypto.randomUUID(),
         ...(firstMessage ? { firstMessage } : {}),
-        ...(forkFrom ? { forkFrom } : { options: { permissionMode: 'ask' } }),
+        ...(forkFrom ? { forkFrom } : { options: { permissionMode: chatMode(app, agent) } }),
         tabPlacement: placement ? { groupId: placement } : undefined
       })
   const { sessionId } = params.envelope
@@ -181,7 +188,7 @@ export async function openChat(
     typeof result.value.tabId !== 'string' ||
     result.value.sessionId !== sessionId
   ) {
-    throw new Error('No chat tab was created.')
+    throw new Error(tr('No chat tab was created.'))
   }
   if (initial && !app.drafts.dirty(sessionId)) {
     app.drafts.set(sessionId, initial)
@@ -192,7 +199,9 @@ export async function openChat(
     (!record(result.value.firstMessage) ||
       result.value.firstMessage.clientMessageId !== params.firstMessage.clientMessageId)
   ) {
-    throw new Error('The side chat opened. Check its timeline before sending the question again.')
+    throw new Error(
+      tr('The side chat opened. Check its timeline before sending the question again.')
+    )
   }
   if (forkFrom) {
     forks.delete(forkFrom.sessionId)
@@ -212,7 +221,7 @@ export async function placeChat(
     workspace
   )
   if (typeof result.tabId !== 'string') {
-    throw new Error('Could not confirm the chat tab.')
+    throw new Error(tr('Could not confirm the chat tab.'))
   }
   if (app.workspace() !== workspace) {
     return
@@ -250,7 +259,7 @@ export function draftMenu(app: Desktop, text: string): MenuItem[] {
   }
   for (const agent of providers) {
     result.push({
-      label: `New ${agentNames[agent]} chat`,
+      label: tr('New {{agent}} chat', { agent: agentNames[agent] }),
       onSelect: () => app.run(openChat(app, agent, text))
     })
   }

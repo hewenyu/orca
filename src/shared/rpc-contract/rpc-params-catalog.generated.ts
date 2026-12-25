@@ -167,6 +167,8 @@ import {
 } from './client-ui/local-host-params'
 import {
   AgentStatusPane,
+  DesktopHelpers,
+  IdleAgentPane,
   PersonalConfig,
   PersonalDispatch,
   PersonalMode,
@@ -871,6 +873,7 @@ import {
   WorkspaceCleanupDeleteOldOrcaChatsParams,
   WorkspaceCleanupPreviewParams,
   WorkspaceCleanupReleaseCodexHistoryDiskUsageParams,
+  WorkspaceCleanupRemoveReviewedParams,
   WorkspaceCleanupReportUnsavedEditorsParams,
   WorkspaceCleanupRunNowParams
 } from './workspace-cleanup/workspace-cleanup-runner-params'
@@ -1110,6 +1113,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSessionAttachment.uploadStream': AttachmentUploadIdParams,
   'agentStatus.getAuthority': AgentStatusPane,
   'agentStatus.getSnapshot': null,
+  'agentStatus.hibernate': IdleAgentPane,
   'agentStatus.subscribe': null,
   'agentTeams.prepareLaunch': AgentTeamsPrepareLaunch,
   'agentTeams.tmuxCompat': AgentTeamsTmuxCompat,
@@ -1201,6 +1205,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'emulator.type': TypeParams,
   'emulator.unregisterActive': EmulatorUnregisterActiveParams,
   'environment.doctor': EnvironmentDoctorParams,
+  'experimental.bunAot': DesktopHelpers,
   'files.browseServerDir': ServerDirectoryBrowse,
   'files.commitUpload': FileCommitUpload,
   'files.copy': FileCopy,
@@ -1918,6 +1923,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'workspaceCleanup.preview': WorkspaceCleanupPreviewParams,
   'workspaceCleanup.releaseCodexHistoryDiskUsage':
     WorkspaceCleanupReleaseCodexHistoryDiskUsageParams,
+  'workspaceCleanup.removeReviewed': WorkspaceCleanupRemoveReviewedParams,
   'workspaceCleanup.report': null,
   'workspaceCleanup.reportUnsavedEditors': WorkspaceCleanupReportUnsavedEditorsParams,
   'workspaceCleanup.runNow': WorkspaceCleanupRunNowParams,

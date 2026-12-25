@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { agentSessionRewindFailureReason } from '../../../src/shared/agent-session/lifecycle/rewind/agent-session-rewind-request-types'
 import { effect } from 'nsh'
 import { isAdmissibleAgentJournalRenderItem } from '../../../src/shared/agent-session/journal/agent-session-journal-schemas'
@@ -61,7 +62,7 @@ export async function fullMessage(app: Desktop, sessionId: string, item: AgentJo
       reply.item.revision !== item.revision ||
       reply.item.shortened
     ) {
-      throw new Error('Cannot recover the full message. Load it before rewinding.')
+      throw new Error(tr('Cannot recover the full message. Load it before rewinding.'))
     }
     source = reply.item
   }
@@ -72,7 +73,7 @@ export async function fullMessage(app: Desktop, sessionId: string, item: AgentJo
       (block) => block.type !== 'text' && (block.type !== 'image-ref' || !block.path)
     )
   ) {
-    throw new Error('This message cannot be returned to the composer.')
+    throw new Error(tr('This message cannot be returned to the composer.'))
   }
   return source.body
 }
@@ -134,6 +135,6 @@ export async function sendRewind(
   app.drafts.rewinds.update((all) => ({ ...all, [sessionId]: waiting }))
   restoreDraft(app, sessionId, body)
   if (value && (value.filesRollbackIncomplete || (fields.restoreFiles && !value.filesRestored))) {
-    app.toast('The chat was rewound. Check the workspace for unrestored files.')
+    app.toast(tr('The chat was rewound. Check the workspace for unrestored files.'))
   }
 }

@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies Each and If. */
+import { tr } from '../../i18n/language'
 import { View, computed, token, signal } from 'nsh'
 import { Button } from 'nsh/base'
 import {
@@ -31,8 +32,8 @@ const titles: Record<AgentMessageHeading, string> = {
 function name(sender: AgentMessageSender) {
   return (
     sender.name?.trim() ||
-    (sender.party.terminalHandle ? 'Terminal' : agentMessageShownName(sender)) ||
-    'Agent'
+    (sender.party.terminalHandle ? tr('Terminal') : agentMessageShownName(sender)) ||
+    tr('Agent')
   )
 }
 
@@ -69,17 +70,23 @@ export function Mail(props: {
         size={13}
       />
       <If when={titles[heading()]}>
-        <Label ink="muted-foreground">{titles[heading()]}</Label>
+        <Label ink="muted-foreground">{tr(titles[heading()])}</Label>
       </If>
       <If when={!props.from.senders.length}>
-        <Label weight={500}>Agent</Label>
+        <Label weight={500}>{tr('Agent')}</Label>
       </If>
       <Each of={visible()}>
         {(sender, i) => (
           <Button
             testID={`mail-sender-${i()}`}
-            accessibilityLabel={`Open ${name(sender())}`}
-            tooltip={<Hint text={allowed(sender()) ? `Open ${name(sender())}` : name(sender())} />}
+            accessibilityLabel={tr('Open {{name}}', { name: name(sender()) })}
+            tooltip={
+              <Hint
+                text={
+                  allowed(sender()) ? tr('Open {{name}}', { name: name(sender()) }) : name(sender())
+                }
+              />
+            }
             disabled={!allowed(sender())}
             style={{
               minWidth: 0,
@@ -98,7 +105,7 @@ export function Mail(props: {
       <If when={props.from.senders.length > 3}>
         <Button onPress={() => all.set(!all())}>
           <Label size={12} ink="muted-foreground">
-            {all() ? 'Show less' : `+${hidden()}`}
+            {all() ? tr('Show less') : `+${hidden()}`}
           </Label>
         </Button>
       </If>

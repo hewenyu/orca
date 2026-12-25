@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { isSupportedPersonalTuiAgent } from '../../../src/shared/personal/phase1-surface-policy'
 import { makePaneKey, parsePaneKey } from '../../../src/shared/workspace-layout/stable-pane-id'
 import { terminalQuickCommandMatchesWorkspaceProject } from '../../../src/shared/terminal/quick-commands/terminal-quick-command-project-scope'
@@ -15,7 +16,12 @@ import type { Desktop } from '../shell/desktop'
 import { record } from '../shell/catalog'
 
 export type Command = TerminalQuickCommand
-export type Target = { workspace: string; group: string; insert?: (text: string) => void }
+export type Target = {
+  manage?: boolean
+  workspace: string
+  group: string
+  insert?: (text: string) => void
+}
 export function openCommands(app: Desktop, group: string, insert?: Target['insert']) {
   app.open({ kind: 'commands', target: { workspace: app.workspace(), group, insert } })
 }
@@ -24,7 +30,7 @@ function validate(app: Desktop, target: Target) {
     app.workspace() !== target.workspace ||
     !app.dock.layoutFor(target.workspace)?.groups.some((g) => g.id === target.group)
   ) {
-    throw new Error('Return to the original terminal group and try again.')
+    throw new Error(tr('Return to the original terminal group and try again.'))
   }
 }
 function allowed(command: Command, repoId: string | null) {
@@ -43,16 +49,18 @@ export async function commands(
   target: Target,
   mutation?: TerminalQuickCommandMutation
 ) {
-  validate(app, target)
+  if (!target.manage) {
+    validate(app, target)
+  }
   const repoId = app.floating() ? null : (app.catalog.active()?.repoId ?? null)
   if (mutation?.type === 'upsert' && !allowed(mutation.command, repoId)) {
-    throw new Error('The selected command is unavailable in this workspace.')
+    throw new Error(tr('The selected command is unavailable in this workspace.'))
   }
   const reply = mutation
     ? await app.client.call('settings.updateTerminalQuickCommands', { mutation })
     : await app.client.call('settings.getTerminalQuickCommands')
   if (!record(reply) || !Array.isArray(reply.terminalQuickCommands)) {
-    throw new Error('Quick commands are unavailable.')
+    throw new Error(tr('Quick commands are unavailable.'))
   }
   return normalizeTerminalQuickCommands(reply.terminalQuickCommands).filter((command) =>
     allowed(command, repoId)
@@ -64,7 +72,7 @@ export async function dispatch(app: Desktop, target: Target, command: Command, i
     !isTerminalQuickCommandComplete(command) ||
     !allowed(command, app.floating() ? null : (app.catalog.active()?.repoId ?? null))
   ) {
-    throw new Error('Review the command and its workspace before running it.')
+    throw new Error(tr('Review the command and its workspace before running it.'))
   }
   const { workspace, group } = target
   const worktree = `id:${workspace}`
@@ -72,7 +80,7 @@ export async function dispatch(app: Desktop, target: Target, command: Command, i
   const leafId = crypto.randomUUID()
   if (isTerminalAgentQuickCommand(command)) {
     if (app.floating()) {
-      throw new Error('Select a project before launching an agent.')
+      throw new Error(tr('Select a project before launching an agent.'))
     }
     const result = await app.client.call(
       'agent.launchReplay',
@@ -90,7 +98,7 @@ export async function dispatch(app: Desktop, target: Target, command: Command, i
       90000
     )
     if (!record(result) || !record(result.outcome) || result.outcome.kind !== 'terminal') {
-      throw new Error('The agent did not open a terminal.')
+      throw new Error(tr('The agent did not open a terminal.'))
     }
     const pane =
       typeof result.outcome.paneKey === 'string' ? parsePaneKey(result.outcome.paneKey) : null
@@ -105,14 +113,14 @@ export async function dispatch(app: Desktop, target: Target, command: Command, i
       app.toast(String(result.warning), true)
     }
     if (record(result.prompt) && result.prompt.outcome !== 'handed-to-terminal') {
-      app.toast('Check the terminal before sending the prompt again.', true)
+      app.toast(tr('Check the terminal before sending the prompt again.'), true)
     }
     return
   }
   const flat = flattenTerminalQuickCommand(command)
   if (insert) {
     if (!target.insert) {
-      throw new Error('The original terminal is no longer available.')
+      throw new Error(tr('The original terminal is no longer available.'))
     }
     target.insert(buildTerminalQuickCommandInput(flat))
     return
@@ -141,8 +149,8 @@ export async function dispatch(app: Desktop, target: Target, command: Command, i
   if (!record(result) || !record(result.terminal)) {
     throw new Error(
       record(result)
-        ? String(result.refused ?? result.startFailure ?? 'Terminal start failed.')
-        : 'Terminal start failed.'
+        ? String(result.refused ?? result.startFailure ?? tr('Terminal start failed.'))
+        : tr('Terminal start failed.')
     )
   }
   if (workspace === app.workspace()) {

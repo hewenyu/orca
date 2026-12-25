@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { batch, cleanup, computed, effect, signal } from 'nsh'
 import { Application, currentWindow } from 'nsh/desktop'
 import { getDiskBaselineSignature } from '../../../src/shared/file-write/disk-baseline-signature'
@@ -81,6 +82,17 @@ type Format = 'text' | 'binary' | 'image' | 'video' | 'audio'
 function createBuffer(source: Source, mark: (id: string, dirty: boolean) => void) {
   const { fileId, workspace, relativePath } = source
   const target = { worktree: `id:${workspace}`, relativePath }
+  // Re-selecting a visible tab doesn't remount its editor. Hand keyboard focus back
+  // from the file tree only when the user explicitly opens that file again.
+  let focusEditor: (() => void) | undefined
+  function onFocusRequest(focus: () => void) {
+    focusEditor = focus
+    cleanup(() => {
+      if (focusEditor === focus) {
+        focusEditor = undefined
+      }
+    })
+  }
   const format = signal<Format>('text')
   const image = signal('')
   const size = signal<number>()
@@ -103,6 +115,9 @@ function createBuffer(source: Source, mark: (id: string, dirty: boolean) => void
   function edit(value: string) {
     if (source.readOnly || !ready() || format() !== 'text') {
       return
+    }
+    if (!changed()) {
+      failure.set('')
     }
     text.set(value)
     mark(fileId, dirty() || saving())
@@ -141,7 +156,7 @@ function createBuffer(source: Source, mark: (id: string, dirty: boolean) => void
         return
       }
       if (!media && (!record(data) || typeof data.content !== 'string')) {
-        throw new Error('Could not read this file.')
+        throw new Error(tr('Could not read this file.'))
       }
       failure.set('')
       if (!discard && dirty()) {
@@ -185,9 +200,29 @@ function createBuffer(source: Source, mark: (id: string, dirty: boolean) => void
     abort()
     saving.set(true)
     failure.set('')
-    const content = text()
+    const snapshot = text()
+    let content = snapshot
     const signature = getDiskBaselineSignature(base())
     try {
+      if (app.prefs.device.flag('formatOnSave') && content.length <= 2 * 1024 * 1024) {
+        const formatted = await app.client.call(
+          'files.formatText',
+          { ...target, expectedExecutionHostId: 'local', content },
+          30000
+        )
+        if (
+          !record(formatted) ||
+          !(
+            formatted.kind === 'skipped' ||
+            (formatted.kind === 'formatted' && typeof formatted.text === 'string')
+          )
+        ) {
+          throw new Error(tr('The formatter returned no result.'))
+        }
+        if (formatted.kind === 'formatted' && typeof formatted.text === 'string') {
+          content = formatted.text
+        }
+      }
       const reply = await app.client.call('files.writeIfUnchanged', {
         ...target,
         expectedExecutionHostId: 'local',
@@ -198,11 +233,16 @@ function createBuffer(source: Source, mark: (id: string, dirty: boolean) => void
         changed.set(true)
         throw new Error(
           record(reply) && reply.diskConflict === 'not-utf8'
-            ? 'This file cannot be saved without changing its encoding.'
-            : 'The file changed on disk. Review the changes before saving.'
+            ? tr('This file cannot be saved without changing its encoding.')
+            : tr('The file changed on disk. Review the changes before saving.')
         )
       }
-      base.set(content)
+      batch(() => {
+        base.set(content)
+        if (content !== snapshot && text() === snapshot) {
+          text.set(content)
+        }
+      })
       mark(fileId, dirty() || saving())
       changed.set(false)
       app.filesVersion.update((v) => v + 1)
@@ -225,6 +265,8 @@ function createBuffer(source: Source, mark: (id: string, dirty: boolean) => void
   }
   return {
     source,
+    onFocusRequest,
+    focus: () => focusEditor?.(),
     format,
     text,
     base,

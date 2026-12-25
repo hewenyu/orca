@@ -1,7 +1,9 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { Clipboard, View, token, colorScheme } from 'nsh'
 import { TextView, type TextViewMath } from 'nsh/base'
-import { Geist, Label, Tool } from '../ui/controls'
+import { ChatAppearance } from './appearance'
+import { Label, Tool } from '../ui/controls'
 import { CodeFence } from './CodeFence'
 
 type FormattedProps = {
@@ -25,6 +27,7 @@ async function copyFormula(tex: string) {
   )
 }
 function Formula(props: { math: TextViewMath; run: FormattedProps['run'] }) {
+  const face = ChatAppearance()
   const content = () => (props.math.display ? `$$\n${props.math.tex}\n$$` : `$${props.math.tex}$`)
   return (
     <View class="flex-row items-center" style={{ gap: 5 }}>
@@ -33,15 +36,15 @@ function Formula(props: { math: TextViewMath; run: FormattedProps['run'] }) {
         options={{ math: true, html: false }}
         selectable
         styles={{
-          root: { fontSize: 13, color: token('foreground') },
-          math: { fontSize: 13, color: token('foreground') },
-          mathBlock: { fontSize: 13, color: token('foreground') }
+          root: face().prose,
+          math: face().prose,
+          mathBlock: face().prose
         }}
       />
       <If when={props.math.display}>
         <Tool
           name="Copy"
-          label="Copy MathML"
+          label={tr('Copy MathML')}
           testID="math-copy"
           size={12}
           side={22}
@@ -52,11 +55,12 @@ function Formula(props: { math: TextViewMath; run: FormattedProps['run'] }) {
   )
 }
 export function Formatted(props: FormattedProps) {
-  const heading = { fontSize: 13, fontWeight: 600, lineHeight: 20 }
-  const code = { fontSize: 12, lineHeight: 18 }
+  const face = ChatAppearance()
+  const heading = () => ({ ...face().prose, fontWeight: 600 })
   return (
     <TextView
       testID="chat-markdown"
+      style={{ backgroundColor: face().match ? face().background : undefined }}
       markdown={props.text}
       selectable
       links="report"
@@ -83,19 +87,19 @@ export function Formatted(props: FormattedProps) {
       )}
       codeBlockActions={[]}
       styles={{
-        root: { fontSize: 13, fontFamily: Geist, color: token('foreground'), lineHeight: 20 },
-        heading,
-        heading1: heading,
-        heading2: heading,
-        heading3: heading,
-        heading4: heading,
-        heading5: heading,
-        heading6: heading,
-        code: { ...code, backgroundColor: token('muted') },
-        codeBlockCode: code,
-        blockquote: { fontSize: 13, color: token('muted-foreground') },
-        link: { color: token('focus'), fontSize: 13 },
-        table: { fontSize: 13 }
+        root: face().prose,
+        heading: heading(),
+        heading1: heading(),
+        heading2: heading(),
+        heading3: heading(),
+        heading4: heading(),
+        heading5: heading(),
+        heading6: heading(),
+        code: { ...face().code, backgroundColor: face().inset },
+        codeBlockCode: face().code,
+        blockquote: { ...face().prose, color: face().muted },
+        link: { ...face().prose, color: token('focus') },
+        table: face().prose
       }}
     />
   )

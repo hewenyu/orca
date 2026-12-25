@@ -1,6 +1,8 @@
+import { tr } from '../i18n/language'
 import type {
   EditorTabView,
-  CommitCompareSnapshot
+  CommitCompareSnapshot,
+  BranchCompareSnapshot
 } from '../../../src/shared/editor/views/editor-tab-view-types'
 import type { GitBranchChangeEntry } from '../../../src/shared/git/diff/git-diff-compare-types'
 import { record } from '../shell/catalog'
@@ -88,6 +90,73 @@ export function diff(app: Desktop, items: Change[], combined = false) {
   )
 }
 
+export async function branchDiff(app: Desktop) {
+  const tree = app.catalog.active()
+  if (!tree) {
+    return
+  }
+  const upstream = app.source.state()?.upstreamName
+  let baseRef = '@{upstream}'
+  if (
+    !app.settings.checked('sourceControlCompareAgainstUpstream') ||
+    !app.source.state()?.upstream
+  ) {
+    const data = await app.client.call('repo.baseRefDefault', { repo: `id:${tree.repoId}` })
+    if (!record(data) || typeof data.defaultBaseRef !== 'string' || !data.defaultBaseRef) {
+      throw new Error(tr('Set a default comparison branch in project settings.'))
+    }
+    baseRef = data.defaultBaseRef
+  }
+  const result = await app.source.read(tree.id, 'branchCompare', { baseRef })
+  if (
+    !record(result) ||
+    !record(result.summary) ||
+    !Array.isArray(result.entries) ||
+    !result.entries.every(isEntry)
+  ) {
+    throw new Error(tr('Branch comparison unavailable.'))
+  }
+  const s = result.summary
+  if (
+    s.status !== 'ready' ||
+    typeof s.headOid !== 'string' ||
+    typeof s.compareRef !== 'string' ||
+    typeof s.baseRef !== 'string' ||
+    typeof s.mergeBase !== 'string'
+  ) {
+    throw new Error(
+      typeof s.errorMessage === 'string'
+        ? s.errorMessage
+        : tr('Cannot compare with {{branch}}.', { branch: baseRef })
+    )
+  }
+  const compared = baseRef === '@{upstream}' && upstream ? upstream : s.baseRef
+  if (!result.entries.length) {
+    app.toast(tr('No files changed since {{branch}}.', { branch: compared }))
+    return
+  }
+  const branchCompare: BranchCompareSnapshot = {
+    baseRef: s.baseRef,
+    compareRef: s.compareRef,
+    headOid: s.headOid,
+    mergeBase: s.mergeBase,
+    baseOid: typeof s.baseOid === 'string' ? s.baseOid : null,
+    compareVersion: `${s.mergeBase}:${s.headOid}`
+  }
+  await openGitView(
+    app,
+    tree.id,
+    tr('Changes since {{branch}}', { branch: compared }),
+    `branch:${baseRef}:${branchCompare.compareVersion}`,
+    {
+      mode: 'diff',
+      diffSource: 'combined-branch',
+      branchCompare,
+      branchEntriesSnapshot: result.entries
+    }
+  )
+}
+
 function isEntry(item: unknown): item is GitBranchChangeEntry {
   return record(item) && typeof item.path === 'string' && typeof item.status === 'string'
 }
@@ -105,7 +174,7 @@ export async function commitChanges(
     !Array.isArray(result.entries) ||
     !result.entries.every(isEntry)
   ) {
-    throw new Error('Commit comparison unavailable.')
+    throw new Error(tr('Commit comparison unavailable.'))
   }
   return { summary: result.summary, entries: result.entries }
 }
@@ -114,7 +183,7 @@ export async function commitDiff(app: Desktop, commitId: string, subject: string
   const { summary, entries: files } = await commitChanges(app, id, commitId)
   const entries = files.filter((e) => !only || e.path === only)
   if (!entries.length) {
-    throw new Error('No files changed in this commit.')
+    throw new Error(tr('No files changed in this commit.'))
   }
   const commitCompare: CommitCompareSnapshot = {
     commitOid: commitId,

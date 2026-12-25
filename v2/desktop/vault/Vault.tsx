@@ -1,7 +1,7 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
-import { Scroll, View, token, signal, computed, Text } from 'nsh'
+import { age, tr } from '../i18n/language'
+import { Scroll, View, token, signal, computed, Text, platform } from 'nsh'
 import { Input, Button } from 'nsh/base'
-import { age } from '../shell/catalog'
 import type { ShellProps } from '../shell/desktop'
 import { Action, Geist, Icon, Label, Tool } from '../ui/controls'
 import { agentNames } from '../workspaces/agents'
@@ -62,7 +62,9 @@ function Report(props: ShellProps & { h: History }) {
           : warnings().length
             ? 'Review scan details'
             : h.query().trim()
-              ? `${h.rows().length} ${h.fullText() ? 'indexed' : 'preview'} ${h.rows().length === 1 ? 'result' : 'results'}`
+              ? tr(h.fullText() ? '{{count}} indexed results' : '{{count}} preview results', {
+                  count: h.rows().length
+                })
               : 'History refreshed'
   return (
     <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: token('border') }}>
@@ -83,18 +85,20 @@ function Report(props: ShellProps & { h: History }) {
           size={12}
         />
         <Label size={11} ink="muted-foreground" grow>
-          {label()}
+          {tr(label())}
         </Label>
         <If when={h.scanned() && !h.loading()}>
           <Label ink="muted-foreground" size={11}>
-            {ageText() === 'now' ? 'Just now' : ageText()}
+            {ageText() === 'now' ? tr('Just now') : ageText()}
           </Label>
         </If>
         <Icon name={expanded() ? 'ChevronUp' : 'ChevronDown'} size={11} />
       </Button>
       <If when={expanded()}>
         <View style={{ gap: 6, paddingHorizontal: 14, paddingBottom: 9 }}>
-          <Label size={12}>Local Linux · {h.indexSummary()}</Label>
+          <Label size={12}>
+            {tr(platform.os === 'linux' ? 'Local Linux' : 'This computer')} · {h.indexSummary()}
+          </Label>
           <Each of={warnings().slice(0, 3)}>
             {(message) => (
               <Label ink="notice" lines={3} size={11}>
@@ -104,7 +108,7 @@ function Report(props: ShellProps & { h: History }) {
           </Each>
           <View class="flex-row">
             <Action
-              label={h.indexed() ? 'Disable full-text search…' : 'Enable full-text search…'}
+              label={h.indexed() ? tr('Disable full-text search…') : tr('Enable full-text search…')}
               testID="vault-toggle-index"
               onPress={() => indexChange(app, h)}
             />
@@ -127,19 +131,19 @@ export function Vault(props: ShellProps) {
         <View class="flex-row items-center" style={{ gap: 3 }}>
           <View class="flex-1">
             <Label size={12} weight={600}>
-              Agent Session History
+              {tr('Agent Session History')}
             </Label>
             <Label ink="muted-foreground" size={11}>
-              {h.indexed() ? 'Indexed history' : 'Local history'}
+              {h.indexed() ? tr('Indexed history') : tr('Local history')}
             </Label>
           </View>
           <View class="flex-row items-center" style={{ gap: 4, maxWidth: 88 }}>
             <Icon name="Server" size={12} ink="foreground" />
-            <Label size={11}>Local Linux</Label>
+            <Label size={11}>{tr(platform.os === 'linux' ? 'Local Linux' : 'This computer')}</Label>
           </View>
           <Tool
             name="ListFilter"
-            label="Filter sessions"
+            label={tr('Filter sessions')}
             testID="vault-filter"
             active={!!h.agent() || h.newest()}
             size={13}
@@ -148,7 +152,7 @@ export function Vault(props: ShellProps) {
           />
           <Tool
             name="RefreshCw"
-            label="Refresh history"
+            label={tr('Refresh history')}
             testID="vault-refresh"
             size={13}
             side={24}
@@ -172,7 +176,7 @@ export function Vault(props: ShellProps) {
           <Input
             value={h.query()}
             testID="vault-query"
-            placeholder="Search sessions"
+            placeholder={tr('Search sessions')}
             onChange={(e) => {
               shown.set(50)
               h.query.set(e.value)
@@ -189,7 +193,7 @@ export function Vault(props: ShellProps) {
           <If when={h.query()}>
             <Tool
               name="X"
-              label="Clear search"
+              label={tr('Clear search')}
               testID="vault-clear"
               side={19}
               size={11}
@@ -224,11 +228,11 @@ export function Vault(props: ShellProps) {
       <If when={h.query().trim() && !h.indexed() && !h.loading()}>
         <View style={{ padding: 10, gap: 6 }}>
           <Label size={11} ink="muted-foreground" lines={3}>
-            Searching the loaded titles and previews only.
+            {tr('Searching the loaded titles and previews only.')}
           </Label>
           <View class="flex-row">
             <Action
-              label="Enable full-text search…"
+              label={tr('Enable full-text search…')}
               testID="vault-enable"
               onPress={() => indexChange(app, h)}
             />
@@ -246,10 +250,10 @@ export function Vault(props: ShellProps) {
               color: token('muted-foreground')
             }}
           >
-            {h.query().trim() ? 'No matching sessions' : 'No agent sessions found'}
+            {h.query().trim() ? tr('No matching sessions') : tr('No agent sessions found')}
           </Text>
           <If when={!h.fullText() && h.more()}>
-            <Action label="Load earlier sessions" onPress={h.showMore} />
+            <Action label={tr('Load earlier sessions')} onPress={h.showMore} />
           </If>
         </View>
       </If>
@@ -261,7 +265,7 @@ export function Vault(props: ShellProps) {
           <If when={h.rows().length > shown() || h.cursor() || (!h.fullText() && h.more())}>
             <View style={{ padding: 10 }}>
               <Action
-                label="Show more"
+                label={tr('Show more')}
                 disabled={h.searching()}
                 testID="vault-more"
                 onPress={() => {

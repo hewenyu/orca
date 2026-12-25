@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { cleanup, computed, effect, untracked, signal } from 'nsh'
 import { isHold } from './wire'
 import {
@@ -75,7 +76,7 @@ export function followUps(chat: Chat) {
     }
     const initial = queuedMessageEditableText(row.body)
     if (initial === null) {
-      throw new Error('This queued message cannot be edited.')
+      throw new Error(tr('This queued message cannot be edited.'))
     }
     const expected = agentSessionSendBodyFingerprint(sessionId, row.body)
     const lock = startQueuedEditLease({
@@ -86,7 +87,7 @@ export function followUps(chat: Chat) {
       request: async (params) => {
         const result = await app.client.call('agentSession.queuedMessageEditHold', params)
         if (!isHold(result)) {
-          throw new Error('Invalid queue edit lease.')
+          throw new Error(tr('Invalid queue edit lease.'))
         }
         return result
       },
@@ -103,7 +104,7 @@ export function followUps(chat: Chat) {
         return
       }
       if (held.status !== 'held' || held.fingerprint !== expected) {
-        throw new Error('The queue changed. Check the message again.')
+        throw new Error(tr('The queue changed. Check the message again.'))
       }
       const copy = edits()[sessionId]
       draft.set(copy && copy.id === messageId && copy.expected === expected ? copy.text : initial)
@@ -164,7 +165,7 @@ export function followUps(chat: Chat) {
     }
     if (!record(result.value) || !['updated', 'unchanged'].includes(String(result.value.status))) {
       changed.set(true)
-      throw new Error('The message changed while you were editing.')
+      throw new Error(tr('The message changed while you were editing.'))
     }
     end()
   }
@@ -183,7 +184,7 @@ export function followUps(chat: Chat) {
       ...(step === 1 ? { afterMessageId: neighbor } : { beforeMessageId: neighbor })
     })
     if (!record(result.value) || !['moved', 'unchanged'].includes(String(result.value.status))) {
-      throw new Error('The queue changed. Try moving again.')
+      throw new Error(tr('The queue changed. Try moving again.'))
     }
   }
   function remove(card: QueuedMessageCard) {
@@ -195,9 +196,9 @@ export function followUps(chat: Chat) {
     const expected = agentSessionSendBodyFingerprint(sessionId, before.body)
     app.open({
       kind: 'confirm',
-      title: 'Delete queued message?',
+      title: tr('Delete queued message?'),
       description: queuedMessageCardLine(card),
-      action: 'Delete',
+      action: tr('Delete'),
       run: async () => {
         const row = items().find((item) => item.messageId === id)
         if (
@@ -206,11 +207,11 @@ export function followUps(chat: Chat) {
           blocked() ||
           agentSessionSendBodyFingerprint(sessionId, row.body) !== expected
         ) {
-          throw new Error('The queued message changed. Check it before deleting.')
+          throw new Error(tr('The queued message changed. Check it before deleting.'))
         }
         const result = await stream.write('agentSession.queuedMessageDelete', { messageId: id })
         if (!record(result.value) || !result.value.deleted) {
-          throw new Error('This message is no longer queued.')
+          throw new Error(tr('This message is no longer queued.'))
         }
       }
     })

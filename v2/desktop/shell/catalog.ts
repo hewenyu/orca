@@ -1,8 +1,10 @@
+import { tr } from '../i18n/language'
 import {
   workspaceKeyOfRow,
   folderIdOfSelector
 } from '../../../src/shared/workspace/identity/workspace-scope'
 import { attachedTrees, folderCatalog } from '../folders/catalog'
+import type { RepoIcon } from '../../../src/shared/repository/appearance/repo-icon'
 import { record } from './records'
 export { record, records } from './records'
 import { signal, batch, computed, cleanup } from 'nsh'
@@ -15,7 +17,8 @@ export type Project = {
   kind: 'git' | 'folder'
   groupId?: string
   projectGroupId?: string
-  repoIcon?: { name?: string }
+  repoIcon?: RepoIcon | null
+  hiddenAt?: number
   addedAt?: number
   badgeColor?: string
 }
@@ -63,20 +66,9 @@ function isWorkspace(item: unknown): item is Workspace {
   )
 }
 export function errorText(error: unknown) {
-  return error instanceof Error ? error.message : 'Operation failed'
-}
-export function age(time: number, now: number) {
-  const minutes = Math.floor((now - time) / 60000)
-  if (time <= 0 || !Number.isFinite(minutes) || minutes <= 0) {
-    return 'now'
-  }
-  if (minutes < 60) {
-    return `${minutes}m`
-  }
-  if (minutes < 1440) {
-    return `${Math.floor(minutes / 60)}h`
-  }
-  return `${Math.floor(minutes / 1440)}d`
+  const message = error instanceof Error ? error.message : 'Operation failed'
+  const timeout = /^([a-zA-Z][\w.]+) timed out$/.exec(message)
+  return timeout ? tr('{{method}} timed out', { method: timeout[1] }) : tr(message)
 }
 export function label(item: Workspace) {
   return (
@@ -88,7 +80,9 @@ export function label(item: Workspace) {
 }
 
 export function createCatalog(client: RuntimeRpcClient, fail: (error: unknown) => void) {
-  const projects = signal<Project[]>([])
+  const allProjects = signal<Project[]>([])
+  const settingsProjects = computed(() => allProjects().filter((p) => !p.groupId))
+  const projects = computed(() => allProjects().filter((p) => !p.hiddenAt))
   const worktrees = signal<Workspace[]>([])
   const lineage = signal<Record<string, unknown>>({})
   const ready = signal(false)
@@ -152,11 +146,14 @@ export function createCatalog(client: RuntimeRpcClient, fail: (error: unknown) =
               entries: { lastVisitedAtByWorktreeId: { set: { [id]: stamp }, remove: [] } }
             })
             if (!record(reply) || reply.status !== 'applied') {
-              throw new Error('The active workspace changed in another window.')
+              throw new Error(tr('The active workspace changed in another window.'))
             }
             return
           } catch (error) {
-            if (attempt === 3 || !errorText(error).includes('Read session.get before saving')) {
+            if (
+              attempt === 3 ||
+              !(error instanceof Error && error.message.includes('Read session.get before saving'))
+            ) {
               throw error
             }
             await new Promise<void>((resolve) => setTimeout(resolve, 40 * 2 ** attempt))
@@ -202,13 +199,15 @@ export function createCatalog(client: RuntimeRpcClient, fail: (error: unknown) =
       !record(trees) ||
       !Array.isArray(trees.worktrees)
     ) {
-      throw new Error('Could not load the local project catalog.')
+      throw new Error(tr('Could not load the local project catalog.'))
     }
     const nextProjects: Project[] = repos.repos.filter(isProject)
     const nextTrees: Workspace[] = trees.worktrees.filter(isWorkspace)
     nextProjects.push(...folders.projects)
     nextTrees.push(...folders.trees.filter(isWorkspace))
-    const visible = nextTrees.filter(
+    const hidden = new Set(nextProjects.filter((p) => p.hiddenAt).map((p) => p.id))
+    const listed = nextTrees.filter((w) => !hidden.has(w.repoId))
+    const visible = listed.filter(
       (w) => !w.isArchived && nextProjects.some((p) => p.id === w.repoId)
     )
     const previous = record(session)
@@ -232,8 +231,8 @@ export function createCatalog(client: RuntimeRpcClient, fail: (error: unknown) =
         )
       }
       lineage.set(folders.lineage)
-      projects.set(nextProjects)
-      worktrees.set(nextTrees)
+      allProjects.set(nextProjects)
+      worktrees.set(listed)
       if (!next) {
         activeId.set('')
       } else if (activeId() !== next.id) {
@@ -277,6 +276,7 @@ export function createCatalog(client: RuntimeRpcClient, fail: (error: unknown) =
   })
   return {
     projects,
+    settingsProjects,
     worktrees,
     active,
     activeId,

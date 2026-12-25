@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
+import { tr } from '../i18n/language'
 import { View, computed, signal, effect, token } from 'nsh'
 import { Button } from 'nsh/base'
 import {
@@ -58,11 +59,16 @@ export function WorkerBanner(props: ShellProps & { subject: Subject }) {
     const at = value?.closesAt
     const remaining = at ? formatWorkerAutoCloseCountdown(at, now()) : ''
     if (owner) {
-      return `Closes with ${owner.name || owner.agent || 'worker'}${remaining ? ` in ${remaining}` : ''}`
+      return tr(remaining ? 'Closes with {{name}} in {{time}}' : 'Closes with {{name}}', {
+        name: owner.name || owner.agent || tr('worker'),
+        time: remaining ?? ''
+      })
     }
     return remaining
-      ? `Finished · closes in ${remaining}`
-      : `Closes ${Math.round(WORKER_AUTO_CLOSE_GRACE_MS / 60000)} min after finishing`
+      ? tr('Finished · closes in {{time}}', { time: remaining })
+      : tr('Closes {{count}} min after finishing', {
+          count: Math.round(WORKER_AUTO_CLOSE_GRACE_MS / 60000)
+        })
   })
   async function keep() {
     if (!active() || pending()) {
@@ -94,7 +100,7 @@ export function WorkerBanner(props: ShellProps & { subject: Subject }) {
         <Icon name="Clock" size={12} />
         <If when={!active()?.boundTo}>
           <Label size={11} weight={600} ink="muted-foreground">
-            Worker
+            {tr('Worker')}
           </Label>
         </If>
         <Label grow size={12} ink="muted-foreground">
@@ -108,7 +114,7 @@ export function WorkerBanner(props: ShellProps & { subject: Subject }) {
           onPress={() => app.run(keep())}
         >
           <Label size={12} weight={500}>
-            Keep open
+            {tr('Keep open')}
           </Label>
         </Button>
       </View>

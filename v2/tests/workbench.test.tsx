@@ -22,6 +22,7 @@ test('real layout subscriptions survive GTK navigation, splits, panel changes an
   await loaded('activity')
   await shot('activity')
   await press('settings')
+  await press('settings-page-appearance')
   await press('appearance-dark')
   await press('rail-workspaces')
   await shot('dark-workspaces')

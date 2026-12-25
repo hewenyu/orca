@@ -10,6 +10,7 @@ import type {
 import { classifyRemotePairingHostname } from '../../../../../shared/remote-runtime/pairing/remote-pairing-address'
 import type { RuntimePairingReach } from '../../../../../shared/remote-runtime/pairing/runtime-pairing-reach'
 import { renderServePairingQr } from '../../../../server/serve-pairing-output'
+import { MOBILE_PAIRING_OFFER_TTL_MS, RUNTIME_PAIRING_OFFER_TTL_MS } from './pairing-offer-expiry'
 import { NETWORK_EXPOSURE_FAILED_GUIDANCE } from './network/network-exposure-guidance'
 import { resolveAdvertisedPairingHostname } from './network/pairing-endpoint'
 import {
@@ -187,7 +188,8 @@ export async function createOwnerPairingOffer(
   server: PairingOfferServer,
   params: PairingCreateOfferParams,
   lookup?: DefaultRouteInterfaceLookup,
-  createdByDeviceId?: string
+  createdByDeviceId?: string,
+  source?: 'desktop'
 ): Promise<PairingCreateOfferResult> {
   if (params.scope === 'mobile') {
     const offer = await requestMobilePairingOffer(
@@ -197,6 +199,7 @@ export async function createOwnerPairingOffer(
         // Relay stays an explicit opt-in here, as on the desktop.
         connectionMode: params.relay ? 'automatic' : 'local-only',
         rotate: params.rotate,
+        offerTtlMs: source === 'desktop' ? MOBILE_PAIRING_OFFER_TTL_MS : undefined,
         createdByDeviceId
       },
       lookup
@@ -226,6 +229,7 @@ export async function createOwnerPairingOffer(
     {
       address: params.address,
       rotate: params.rotate,
+      offerTtlMs: source === 'desktop' ? RUNTIME_PAIRING_OFFER_TTL_MS : undefined,
       grants: params.grantDesktopControl ? ['desktop-control'] : [],
       createdByDeviceId
     },
@@ -247,6 +251,7 @@ export async function createOwnerPairingOffer(
 }
 
 export function createOwnerPairingAdminContext(args: {
+  source?: 'desktop'
   server: PairingOfferServer
   listDevices: PairingAdminRpcContext['listDevices']
   revokeDevice: PairingAdminRpcContext['revokeDevice']
@@ -257,7 +262,13 @@ export function createOwnerPairingAdminContext(args: {
     listDevices: args.listDevices,
     revokeDevice: args.revokeDevice,
     create: async (params, createdByDeviceId, createdByClientInstanceId) => {
-      const offer = await createOwnerPairingOffer(args.server, params, undefined, createdByDeviceId)
+      const offer = await createOwnerPairingOffer(
+        args.server,
+        params,
+        undefined,
+        createdByDeviceId,
+        args.source
+      )
       if (offer.available) {
         if (createdByClientInstanceId) {
           args.setOriginClientInstance(offer.deviceId, createdByClientInstanceId)

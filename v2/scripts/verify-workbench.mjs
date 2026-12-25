@@ -5,13 +5,20 @@ import { existsSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { terminalProfile } from './live-terminal.mjs'
+import { cleanupFixture } from './live-cleanup.mjs'
+import { hubFixture, hubFiles } from './live-project.mjs'
 import { temporaryRuntime, testEnvironment } from './live-daemon.mjs'
 import { serveWorkspacePage } from './live-ports.mjs'
 import { chatFixture, mailFixture } from './live-chat.mjs'
+import { hibernationFixture } from './live-hibernation.mjs'
 import { clients, localInference } from './live-inference.mjs'
 import { vaultFixture } from './live-vault.mjs'
 import { folderFixture } from './live-folders.mjs'
-import { sourceFixture } from './live-source.mjs'
+import { rosterFixture } from './live-roster.mjs'
+import { phoneFixture } from './live-phone.mjs'
+import { skillsFixture } from './live-skills.mjs'
+import { sourceFixture, gitSettingsFixture } from './live-source.mjs'
 import { connectDesktop } from './live-session.mjs'
 
 const root = join(import.meta.dirname, '../..')
@@ -23,6 +30,9 @@ async function fixture(home, client, file) {
   await mkdir(join(path, 'src'), { recursive: true })
   await writeFile(join(path, 'README.md'), '# Sunshine\nRead me\n')
   await writeFile(join(path, 'nsh.json'), '{}')
+  if (file.endsWith('/keyboard.test.tsx')) {
+    await writeFile(join(path, '.example'), 'dotfile')
+  }
   await writeFile(join(path, 'src/main.ts'), 'export const answer = 42\n')
   await writeFile(join(path, 'data.csv'), 'id,name\n1,"red, green"\n2,"quoted ""word"""\n')
   await writeFile(join(path, 'opaque.bin'), new Uint8Array([0, 0, 0, 0xff, 0x80]))
@@ -46,6 +56,30 @@ async function fixture(home, client, file) {
   git('branch', 'maintenance')
   const source = await sourceFixture(home, file, git)
   await client.call('repo.add', { path })
+  if (file.endsWith('/terminal-profile.test.tsx')) {
+    return terminalProfile(client, path)
+  }
+  if (file.endsWith('/manual-cleanup.test.tsx')) {
+    return cleanupFixture(home, client, path, git)
+  }
+  if (hubFiles.includes(file)) {
+    return hubFixture(home, client, file, path, git)
+  }
+  if (file.endsWith('/hibernation.test.tsx')) {
+    return hibernationFixture(client, path)
+  }
+  if (file.endsWith('/git-settings.test.tsx')) {
+    return gitSettingsFixture(path, client, git)
+  }
+  if (file.endsWith('/mobile.test.tsx')) {
+    return phoneFixture(home, client, path)
+  }
+  if (file.endsWith('/skills.test.tsx')) {
+    return skillsFixture(home)
+  }
+  if (file.endsWith('/orchestration.test.tsx')) {
+    return rosterFixture(home, client, path)
+  }
   if (file.endsWith('/vault.test.tsx')) {
     return vaultFixture(home, client, path)
   }
@@ -58,6 +92,9 @@ async function fixture(home, client, file) {
   if (file.endsWith('/chat.test.tsx')) {
     return chatFixture(home, client, 'claude')
   }
+  if (file.endsWith('/chat-stop.test.tsx')) {
+    await client.call('settings.update', { nativeChatQueueFollowUps: true })
+  }
   if (file.endsWith('/chat-stop.test.tsx') || file.endsWith('/chat-history.test.tsx')) {
     return chatFixture(home, client, 'codex')
   }
@@ -66,7 +103,11 @@ async function fixture(home, client, file) {
 
 async function verify(file, withProject = false, agent) {
   const model = agent && localInference(agent)
-  const host = await temporaryRuntime(false, model?.env)
+  const host = await temporaryRuntime(
+    file.endsWith('/mobile.test.tsx'),
+    model?.env,
+    file.endsWith('/project-vault.test.tsx') ? join(root, 'out') : undefined
+  )
   const { home } = host
   let client
   let source
@@ -82,6 +123,13 @@ async function verify(file, withProject = false, agent) {
       await model?.setup(home)
       const { url, headers } = await host.start()
       client = await connectDesktop(url, headers)
+      if (agent === 'codex' && process.argv.includes('--shared-codex')) {
+        await client.call('settings.update', { desktopExperiments: { sharedCodex: true } })
+        assert.equal(
+          (await client.call('settings.get')).settings.desktopExperiments.sharedCodex,
+          true
+        )
+      }
       await model?.check(client)
       source = await fixture(home, client, file)
       if (file.endsWith('/ports.test.tsx')) {
@@ -93,18 +141,19 @@ async function verify(file, withProject = false, agent) {
       [
         '-a',
         '-s',
-        '-screen 0 1600x1000x24',
+        '-screen 0 1600x1000x24 -noreset',
         'nsh',
         'test',
         '--target',
         'linux',
-        ...(model ? ['--filter', agent] : []),
+        ...(model && file.endsWith('/chat-inference.test.tsx') ? ['--filter', agent] : []),
         join(root, file)
       ],
       {
         cwd: home,
         env: {
           ...testEnvironment(home),
+          GDK_BACKEND: 'x11',
           ORCA_USER_DATA: host.profile,
           PATH: `${root}/v2/bin:${process.env.PATH}`
         },
@@ -133,10 +182,10 @@ async function verify(file, withProject = false, agent) {
         await writeFile(markdown, external)
       }
     }
-    await source?.during(child)
+    await source?.during?.(child)
     const [code] = await exit
     for (const name of await readdir(home)) {
-      if (name.endsWith('.png')) {
+      if (name.endsWith('.png') && name !== 'qr-private.png') {
         await copyFile(join(home, name), join(output, name))
       }
     }
@@ -147,8 +196,16 @@ async function verify(file, withProject = false, agent) {
       console.log('PASS GTK saved the expected content and preserved external edits')
     }
     await source?.verify()
-    await model?.verify(client)
+    if (!file.endsWith('/hibernation.test.tsx')) {
+      await model?.verify(client)
+    }
     await listener?.verify()
+    if (file.endsWith('/preferences.test.tsx')) {
+      assert.equal((await client.call('settings.get')).settings.nestWorkspaces, false)
+      assert.equal((await client.call('cli.getInstallStatus')).state, 'not_installed')
+      assert.equal(await readFile(markdown, 'utf8'), '# Sunshine\nRead mex\n')
+      console.log('PASS host preference, CLI install/removal and auto-save')
+    }
     if (file.endsWith('/console.test.tsx')) {
       assert.deepEqual(
         (await client.call('settings.getTerminalQuickCommands')).terminalQuickCommands,
@@ -166,7 +223,15 @@ async function verify(file, withProject = false, agent) {
     await host.cleanup()
   }
 }
-if (process.argv.includes('--local-model')) {
+if (process.argv.includes('--project-settings')) {
+  for (const file of hubFiles) {
+    await verify(file, true)
+  }
+} else if (process.argv.includes('--hibernate')) {
+  await verify('v2/tests/hibernation.test.tsx', true, 'codex')
+} else if (process.argv.includes('--shared-codex')) {
+  await verify('v2/tests/chat-inference.test.tsx', true, 'codex')
+} else if (process.argv.includes('--local-model')) {
   const selected = process.argv[process.argv.indexOf('--local-model') + 1]
   for (const agent of selected ? [selected] : clients) {
     await verify('v2/tests/chat-inference.test.tsx', true, agent)
@@ -176,18 +241,29 @@ if (process.argv.includes('--local-model')) {
   await verify('v2/tests/chat-stop.test.tsx', true)
   await verify('v2/tests/chat-history.test.tsx', true)
   await verify('v2/tests/chat-mail.test.tsx', true)
+} else if (process.argv.includes('--mobile')) {
+  await verify('v2/tests/mobile.test.tsx', true)
 } else if (process.argv.includes('--vault')) {
   await verify('v2/tests/vault.test.tsx', true)
 } else {
   await verify('v2/desktop/App.test.tsx')
   await verify('v2/tests/workbench.test.tsx', true)
+  await verify('v2/tests/languages.test.tsx')
+  await verify('v2/tests/preferences.test.tsx', true)
+  await verify('v2/tests/keyboard.test.tsx', true)
+  await verify('v2/tests/manual-cleanup.test.tsx', true)
+  await verify('v2/tests/orchestration.test.tsx', true)
+  await verify('v2/tests/skills.test.tsx', true)
   await verify('v2/tests/console.test.tsx', true)
+  await verify('v2/tests/sessions.test.tsx', true)
+  await verify('v2/tests/terminal-profile.test.tsx', true)
   await verify('v2/tests/ports.test.tsx', true)
   await verify('v2/tests/checks.test.tsx')
   await verify('v2/tests/projects.test.tsx', true)
   await verify('v2/tests/folders.test.tsx', true)
   await verify('v2/tests/documents.test.tsx', true)
   await verify('v2/tests/explorer.test.tsx', true)
+  await verify('v2/tests/git-settings.test.tsx', true)
   await verify('v2/tests/source.test.tsx', true)
   await verify('v2/tests/conflict.test.tsx', true)
   await verify('v2/tests/discard.test.tsx', true)

@@ -1,4 +1,4 @@
-import { defineMethod } from '../../core'
+import { defineMethod, InvalidArgumentError } from '../../core'
 import { ownerOnly } from '../../callers/owner-only'
 import { refuseWindowsDriveGitMembers } from '../../../repositories/windows-drive-folder-exemption'
 import { projectRepoResultVisibilityForClient } from '../../workspace-client-views/repo-visibility-projection'
@@ -57,6 +57,16 @@ export const PROJECT_RUNTIME_METHODS = [
         params.updates.members,
         (repoId) => context.runtime.requireStore?.().getRepo(repoId)?.path
       )
+      // Portable config and members are replaced as a unit. Check after the asynchronous
+      // filesystem validation, with no yield between the revision test and the write.
+      if (params.expectedConfigUpdatedAt !== undefined) {
+        const current = context.runtime
+          .listProjects()
+          .find((project) => project.id === params.projectId)
+        if (!current || (current.configUpdatedAt ?? null) !== params.expectedConfigUpdatedAt) {
+          throw new InvalidArgumentError('Project settings changed. Reload before saving.')
+        }
+      }
       return {
         project: context.runtime.updateProject(params.projectId, params.updates)
       }

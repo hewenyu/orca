@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { View, Text, Scroll, Clipboard, signal, computed, effect, token } from 'nsh'
 import { Button } from 'nsh/base'
 import type { GitHistoryItem } from '../../../src/shared/git/history/git-history-types'
@@ -80,7 +81,7 @@ export function CommitDetails(props: ShellProps & { item: GitHistoryItem }) {
           >
             <Icon name="FileDiff" size={13} ink="foreground" />
             <Label size={12} weight={500}>
-              Open diff
+              {tr('Open diff')}
             </Label>
           </Button>
           <Each of={actions} key={(a) => a.method}>
@@ -104,7 +105,7 @@ export function CommitDetails(props: ShellProps & { item: GitHistoryItem }) {
                 onPress={() => commitAction(app, props.item, action().method)}
               >
                 <Label size={12} weight={500}>
-                  {action().name}
+                  {tr(action().name)}
                 </Label>
               </Button>
             )}
@@ -121,7 +122,7 @@ export function CommitDetails(props: ShellProps & { item: GitHistoryItem }) {
           </Label>
         </View>
         <Button
-          accessibilityLabel="Copy commit hash"
+          accessibilityLabel={tr('Copy commit hash')}
           onPress={() => app.run(Clipboard.writeText(props.item.id))}
         >
           <Text
@@ -143,11 +144,11 @@ export function CommitDetails(props: ShellProps & { item: GitHistoryItem }) {
       </View>
       <View style={{ paddingVertical: 9, paddingHorizontal: 16 }}>
         <Label weight={600} ink="muted-foreground" size={11}>
-          FILES
+          {tr('FILES')}
         </Label>
         <If when={loading() || error() || !files().length}>
           <Label size={12} lines={3} ink={error() ? 'destructive' : 'muted-foreground'}>
-            {error() || (loading() ? 'Loading…' : 'No changed files')}
+            {error() || tr(loading() ? 'Loading…' : 'No changed files')}
           </Label>
         </If>
       </View>

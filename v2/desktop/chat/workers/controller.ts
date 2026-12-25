@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/language'
 import { computed, effect, signal, untracked } from 'nsh'
 import {
   workerDockClearable,
@@ -49,7 +50,7 @@ export function controller({ app, sessionId }: SessionProps, available: () => bo
   const submitting = (entry: Approval) => operations.blocked(answerId(entry))
   const check = () => {
     if (!feed.active() || !party || app.workspace() !== workspace || !available()) {
-      throw new Error('Return to the active conversation before continuing.')
+      throw new Error(tr('Return to the active conversation before continuing.'))
     }
   }
   const current = (pressed: WorkerDockEntry) => {
@@ -61,7 +62,7 @@ export function controller({ app, sessionId }: SessionProps, available: () => bo
       row.dispatchId !== pressed.dispatchId ||
       row.settlement !== pressed.settlement
     ) {
-      throw new Error('This worker changed. Review the latest list.')
+      throw new Error(tr('This worker changed. Review the latest list.'))
     }
     return row
   }
@@ -86,7 +87,7 @@ export function controller({ app, sessionId }: SessionProps, available: () => bo
       JSON.stringify(entry.approval) !== JSON.stringify(match.approval) ||
       !workerApprovalOfferedDecisions(match.approval).includes(decision)
     ) {
-      throw new Error('Review the current permission request. This one is no longer available.')
+      throw new Error(tr('Review the current permission request. This one is no longer available.'))
     }
     const { approvalId: prompt, worker } = match.approval
     const dispatch = worker.dispatchId
@@ -111,13 +112,16 @@ export function controller({ app, sessionId }: SessionProps, available: () => bo
     const loss = feed.losses()
     app.open({
       kind: 'confirm',
-      title: 'Stop this worker?',
-      description: `Stop ${pressed.name} and its running helpers on this computer? Any changes already made to files will remain.`,
-      action: 'Stop worker',
+      title: tr('Stop this worker?'),
+      description: tr(
+        'Stop {{name}} and its running helpers on this computer? Any changes already made to files will remain.',
+        { name: pressed.name }
+      ),
+      action: tr('Stop worker'),
       async run() {
         const row = current(pressed)
         if (!canStop(row) || loss !== feed.losses()) {
-          throw new Error('This worker can no longer be stopped. Check the list again.')
+          throw new Error(tr('This worker can no longer be stopped. Check the list again.'))
         }
         const dispatch = row.dispatchId
         await operations.write(
@@ -133,7 +137,7 @@ export function controller({ app, sessionId }: SessionProps, available: () => bo
   async function acknowledge(pressed: WorkerDockEntry) {
     const row = current(pressed)
     if (!workerDockClearable(row)) {
-      throw new Error('This worker has no new failure to clear.')
+      throw new Error(tr('This worker has no new failure to clear.'))
     }
     await operations.write(
       client,
@@ -171,7 +175,7 @@ export function controller({ app, sessionId }: SessionProps, available: () => bo
         name: row.name,
         title: row.title,
         outcome: 'failed',
-        body: row.reason || 'No additional details.',
+        body: row.reason || tr('No additional details.'),
         report: false,
         at: row.changedAt,
         settlement: row.settlement,
@@ -197,7 +201,7 @@ export function controller({ app, sessionId }: SessionProps, available: () => bo
         parsed.data.dispatchId !== row.dispatchId ||
         parsed.data.settlement !== row.settlement
       ) {
-        throw new Error('Result unavailable. Review the current worker.')
+        throw new Error(tr('Result unavailable. Review the current worker.'))
       }
       result.set(parsed.data)
     } finally {

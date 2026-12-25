@@ -1,8 +1,10 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
+import { tr } from '../i18n/language'
 import { Clipboard, Image, Scroll, View, computed, signal, token, colorScheme } from 'nsh'
 import { Editor } from 'nsh/base'
 import { Label, Tool } from '../ui/controls'
 import { language } from '../panes/files'
+import { ChatAppearance } from './appearance'
 import { mermaid } from './diagram'
 
 type FenceProps = {
@@ -22,6 +24,7 @@ function syntax(name: string) {
   return /^[a-z0-9_+-]{1,32}$/u.test(name) ? name : 'plaintext'
 }
 export function CodeFence(props: FenceProps) {
+  const face = ChatAppearance()
   const kind = () => props.language?.trim().toLowerCase() || 'text'
   const source = signal(false)
   const figure = computed(() =>
@@ -30,7 +33,7 @@ export function CodeFence(props: FenceProps) {
       : undefined
   )
   const height = computed(() =>
-    Math.max(34, Math.min(356, props.code.split('\n', 22).length * 18 + 14))
+    Math.max(34, Math.min(356, props.code.split('\n', 22).length * face().code.lineHeight + 14))
   )
   return (
     <View
@@ -53,13 +56,13 @@ export function CodeFence(props: FenceProps) {
             size={13}
             side={22}
             testID="diagram-source"
-            label={source() ? 'Show diagram' : 'Show source'}
+            label={source() ? tr('Show diagram') : tr('Show source')}
             onPress={() => source.set(!source())}
           />
         </If>
         <Tool
           name="Copy"
-          label="Copy code"
+          label={tr('Copy code')}
           size={13}
           side={22}
           onPress={() => props.run(Clipboard.writeText(props.code))}
@@ -78,10 +81,11 @@ export function CodeFence(props: FenceProps) {
             folding={false}
             indentGuides={false}
             softWrap={false}
-            fontSize={12}
-            lineHeight={18}
+            fontSize={face().code.fontSize}
+            lineHeight={face().code.lineHeight}
+            fontFamily={face().code.fontFamily}
             style={{ height: height(), width: '100%' }}
-            styles={{ content: { backgroundColor: token('muted'), color: token('foreground') } }}
+            styles={{ content: { backgroundColor: face().inset, color: face().code.color } }}
           />
         }
       >

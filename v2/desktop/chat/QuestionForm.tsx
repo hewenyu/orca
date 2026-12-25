@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { computed, signal, View, token } from 'nsh'
 import { Button, Input } from 'nsh/base'
 import type { AgentJournalQuestionItem } from '../../../src/shared/agent-session/journal/agent-session-journal-types'
@@ -149,19 +150,19 @@ export function QuestionForm(props: QuestionProps) {
           </If>
           <If when={question().multiSelect}>
             <Label size={11} ink="muted-foreground">
-              Choose any
+              {tr('Choose any')}
             </Label>
           </If>
           <If when={question().skippable}>
             <Label size={11} ink="muted-foreground">
-              Optional
+              {tr('Optional')}
             </Label>
           </If>
           <If when={props.cancel}>
             {(cancel) => (
               <Tool
                 name="X"
-                label="Cancel request"
+                label={tr('Cancel request')}
                 side={20}
                 size={13}
                 testID="prompt-cancel"
@@ -240,7 +241,7 @@ export function QuestionForm(props: QuestionProps) {
             readonly={disabled()}
             multiline={!!question().freeTextInput?.multiline}
             value={selected().other ?? ''}
-            placeholder={question().freeTextInput?.placeholder || 'Type an answer'}
+            placeholder={question().freeTextInput?.placeholder || tr('Type an answer')}
             onChange={(event) => input(event.value)}
             style={{
               height: question().freeTextInput?.multiline ? 65 : 39,
@@ -256,7 +257,7 @@ export function QuestionForm(props: QuestionProps) {
           />
           <If when={tooLong() === index()}>
             <Label size={12} ink="destructive">
-              Keep this answer under 64 KB.
+              {tr('Keep this answer under 64 KB.')}
             </Label>
           </If>
           <Each of={files()} key={(file) => file}>
@@ -267,7 +268,7 @@ export function QuestionForm(props: QuestionProps) {
                   {file().split('/').pop()}
                 </Label>
                 <Tool
-                  label="Remove"
+                  label={tr('Remove')}
                   name="X"
                   side={21}
                   disabled={disabled()}
@@ -293,7 +294,7 @@ export function QuestionForm(props: QuestionProps) {
           >
             <Tool
               name="Plus"
-              label="Add files to answer"
+              label={tr('Add files to answer')}
               disabled={disabled()}
               onPress={() => props.run(attach())}
             />
@@ -302,7 +303,7 @@ export function QuestionForm(props: QuestionProps) {
           <If when={index() > 0}>
             <Action
               testID="question-back"
-              label="Back"
+              label={tr('Back')}
               disabled={disabled()}
               onPress={() => {
                 index.update((i) => i - 1)
@@ -313,7 +314,11 @@ export function QuestionForm(props: QuestionProps) {
           <Action
             testID="question-next"
             label={
-              last() && valid() ? 'Submit' : last() && required() >= 0 ? 'Review required' : 'Next'
+              last() && valid()
+                ? tr('Submit')
+                : last() && required() >= 0
+                  ? tr('Review required')
+                  : tr('Next')
             }
             primary
             disabled={

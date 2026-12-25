@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { View, Scroll, token, Clipboard, signal, computed, cleanup, windowSize } from 'nsh'
 import { Button } from 'nsh/base'
 import { Label, Tool, Icon } from '../ui/controls'
@@ -33,8 +34,8 @@ function Listener(props: ShellProps & { port: Port; index: number; group: string
       if (!controller.signal.aborted) {
         page.set(
           record(result) && result.kind === 'page'
-            ? String(result.title || 'Web page')
-            : 'No web page detected'
+            ? String(result.title || tr('Web page'))
+            : tr('No web page detected')
         )
       }
     } catch (reason) {
@@ -52,9 +53,18 @@ function Listener(props: ShellProps & { port: Port; index: number; group: string
     if (port.kind === 'workspace') {
       app.open({
         kind: 'confirm',
-        title: 'Stop this process?',
-        description: `${port.processName || 'Process'} (PID ${port.pid}) in ${port.owner.displayName} is listening on ${port.connectHost}:${port.port}. Stopping it also closes its other connections.`,
-        action: 'Stop process',
+        title: tr('Stop this process?'),
+        description: tr(
+          '{{name}} (PID {{pid}}) in {{workspace}} is listening on {{host}}:{{port}}. Stopping it also closes its other connections.',
+          {
+            name: port.processName || tr('Process'),
+            pid: port.pid ?? '—',
+            workspace: port.owner.displayName,
+            host: port.connectHost,
+            port: port.port
+          }
+        ),
+        action: tr('Stop process'),
         run: () => app.ports.stop(port)
       })
     }
@@ -75,7 +85,7 @@ function Listener(props: ShellProps & { port: Port; index: number; group: string
         <If when={props.port.kind === 'workspace'}>
           <Tool
             name="Info"
-            label="Check web page"
+            label={tr('Check web page')}
             side={23}
             size={13}
             disabled={probing()}
@@ -85,15 +95,17 @@ function Listener(props: ShellProps & { port: Port; index: number; group: string
         </If>
         <Tool
           name="Copy"
-          label="Copy URL"
+          label={tr('Copy URL')}
           side={23}
           size={13}
           testID={`copy-port-${id()}`}
-          onPress={() => app.run(Clipboard.writeText(url()).then(() => app.toast('Copied URL')))}
+          onPress={() =>
+            app.run(Clipboard.writeText(url()).then(() => app.toast(tr('Copied URL'))))
+          }
         />
         <Tool
           name="Globe"
-          label="Open in browser"
+          label={tr('Open in browser')}
           side={23}
           size={13}
           testID={`open-port-${id()}`}
@@ -110,7 +122,7 @@ function Listener(props: ShellProps & { port: Port; index: number; group: string
         >
           <Tool
             name="Power"
-            label="Stop process…"
+            label={tr('Stop process…')}
             side={23}
             size={13}
             testID={`stop-port-${id()}`}
@@ -120,7 +132,7 @@ function Listener(props: ShellProps & { port: Port; index: number; group: string
       </View>
       <If when={page() || probing()}>
         <Label size={11} lines={2} ink="muted-foreground">
-          {probing() ? 'Checking…' : page()}
+          {probing() ? tr('Checking…') : page()}
         </Label>
       </If>
     </View>
@@ -156,17 +168,19 @@ export function Ports(props: ShellProps & { popup?: boolean }) {
       >
         <Icon name="Plug" size={12} />
         <Label size={12} weight={600} grow>
-          Ports
+          {tr('Ports')}
         </Label>
-        <Label
-          size={11}
-          ink="muted-foreground"
-        >{`${ports.owned().length} workspace · ${ports.others().length} external`}</Label>
+        <Label size={11} ink="muted-foreground">
+          {tr('{{count}} workspace · {{external}} external', {
+            count: ports.owned().length,
+            external: ports.others().length
+          })}
+        </Label>
         <Tool
           name="RefreshCw"
           side={22}
           size={12}
-          label="Refresh ports"
+          label={tr('Refresh ports')}
           testID="refresh-ports"
           onPress={refresh}
           disabled={ports.loading()}
@@ -176,7 +190,7 @@ export function Ports(props: ShellProps & { popup?: boolean }) {
             name="PanelRight"
             side={22}
             size={12}
-            label="Show Ports in sidebar"
+            label={tr('Show Ports in sidebar')}
             testID="ports-sidebar"
             onPress={pin}
           />
@@ -190,7 +204,7 @@ export function Ports(props: ShellProps & { popup?: boolean }) {
           <View class="items-center justify-center" style={{ minHeight: 48, padding: 10 }}>
             <Label size={12} lines={3} ink={ports.error() ? 'destructive' : 'muted-foreground'}>
               {ports.error() ||
-                (ports.loading() ? 'Checking ports…' : 'No workspace ports detected')}
+                tr(ports.loading() ? 'Checking ports…' : 'No workspace ports detected')}
             </Label>
           </View>
         </If>
@@ -237,7 +251,7 @@ export function Ports(props: ShellProps & { popup?: boolean }) {
             onPress={() => expanded.update((v) => !v)}
           >
             <Label size={11} weight={600} ink="muted-foreground" grow>
-              EXTERNAL PORTS
+              {tr('EXTERNAL PORTS')}
             </Label>
             <Label size={11} ink="muted-foreground">
               {ports.others().length}

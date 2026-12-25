@@ -66,6 +66,8 @@ request_max_retries = 0
 stream_max_retries = 0
 [analytics]
 enabled = false
+[projects.${JSON.stringify(join(home, 'Sunshine'))}]
+trust_level = "trusted"
 `
       )
     },

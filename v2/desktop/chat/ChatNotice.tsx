@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
+import { tr } from '../i18n/language'
 import { View, computed, token } from 'nsh'
 import { Button } from 'nsh/base'
 import {
@@ -93,7 +94,7 @@ export function ChatNotice(
               </Label>
               <If when={link().sourceForked}>
                 <Label ink="muted-foreground" size={12}>
-                  Fork ·
+                  {tr('Fork ·')}
                 </Label>
               </If>
               <Label weight={600} size={12}>

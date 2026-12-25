@@ -34,4 +34,16 @@ export const PersonalDispatch = lazyZodSchema(() =>
   })
 )
 
+export const DesktopHelpers = lazyZodSchema(() =>
+  z.strictObject({ action: z.enum(['status', 'install', 'cancel', 'remove']) })
+)
+export const IdleAgentPane = lazyZodSchema(() =>
+  z.strictObject({
+    worktreeId: z.string().min(1),
+    paneKey: z.string().min(1),
+    ptyId: z.string().min(1),
+    receivedAt: z.number().int().positive(),
+    sessionId: z.string().min(1)
+  })
+)
 export const AgentStatusPane = lazyZodSchema(() => z.object({ paneKey: z.string().min(1) }))

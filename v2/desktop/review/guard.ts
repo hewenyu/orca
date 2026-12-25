@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import type { Review, Source } from './service'
 
 export function verified(r: Review) {
@@ -37,7 +38,7 @@ export function assertReviewedTarget(head: string, shown: Review, result: Source
   const next = result.review
   if (!next || !result.providerRead) {
     throw new Error(
-      'Could not verify the latest pull request with GitHub. Refresh before continuing.'
+      tr('Could not verify the latest pull request with GitHub. Refresh before continuing.')
     )
   }
   if (
@@ -60,7 +61,9 @@ export function assertReviewedTarget(head: string, shown: Review, result: Source
         JSON.stringify(shown.checksSummary) !== JSON.stringify(next.checksSummary)))
   ) {
     throw new Error(
-      'The pull request, its target or its checks changed. Refresh and review the latest revision.'
+      tr(
+        'The pull request, its target or its checks changed. Refresh and review the latest revision.'
+      )
     )
   }
   return next

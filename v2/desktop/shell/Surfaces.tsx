@@ -9,8 +9,8 @@ import { PortsPopover } from '../inspector/Ports'
 import { QuickCommands } from '../console/QuickCommands'
 import { Jump } from '../workspaces/Jump'
 import { Palette } from '../workspaces/Palette'
+import { Cleanup } from '../settings/ManualCleanup'
 import {
-  Cleanup,
   Confirm,
   EditName,
   Floating,
@@ -56,7 +56,7 @@ function Body(props: ShellProps & { value: Surface }) {
     case 'commands':
       return <QuickCommands app={app} target={value.target} />
     case 'quick':
-      return <Palette app={app} mode={value.kind} />
+      return <Palette app={app} mode={value.kind} query={value.query} />
     case 'resource':
       return <Resources app={app} />
     case 'security':

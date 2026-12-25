@@ -2,6 +2,7 @@
 import { Image, Text, View, token, type Tokens, type JSX, type ViewStyle } from 'nsh'
 import { Button, Tooltip } from 'nsh/base'
 import Geist from './Geist-Variable.woff2'
+import { uiFamily, uiScale } from '../settings/device'
 import { glyphs } from './glyphs.generated'
 
 export { Geist }
@@ -44,10 +45,10 @@ export function Label(props: LabelProps) {
   return (
     <Text
       style={{
-        fontFamily: Geist,
-        fontSize: props.size ?? 13,
+        fontFamily: uiFamily() || Geist,
+        fontSize: (props.size ?? 13) * uiScale(),
         fontWeight: props.weight ?? 400,
-        lineHeight: Math.round((props.size ?? 13) * 1.4),
+        lineHeight: Math.round((props.size ?? 13) * 1.4 * uiScale()),
         color: token(props.ink ?? 'foreground'),
         flexGrow: props.grow ? 1 : 0,
         minWidth: 0,
@@ -108,6 +109,7 @@ export function Tool(props: ToolProps) {
 export function Row(props: {
   label: string
   shortcut?: string
+  wrap?: boolean
   icon?: Glyph
   disabled?: boolean
   active?: boolean
@@ -125,7 +127,7 @@ export function Row(props: {
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        height: 28,
+        ...(props.wrap ? { minHeight: 32, paddingVertical: 5 } : { height: 28 }),
         paddingHorizontal: 9,
         gap: 8,
         borderRadius: 8,
@@ -139,13 +141,15 @@ export function Row(props: {
       <If when={props.icon}>
         {(name) => <Icon name={name()} ink={props.danger ? 'destructive' : 'muted-foreground'} />}
       </If>
-      <Label grow ink={props.danger ? 'destructive' : 'foreground'}>
+      <Label grow lines={props.wrap ? 3 : 1} ink={props.danger ? 'destructive' : 'foreground'}>
         {props.label}
       </Label>
       <If when={props.shortcut}>
-        <Label size={11} ink="muted-foreground">
-          {props.shortcut}
-        </Label>
+        <View style={{ flexShrink: 0 }}>
+          <Label size={11} ink="muted-foreground">
+            {props.shortcut}
+          </Label>
+        </View>
       </If>
     </Button>
   )

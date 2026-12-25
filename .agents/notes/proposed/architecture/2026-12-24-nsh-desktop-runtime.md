@@ -24,7 +24,17 @@ Diff comments and chat drafts live above the reconnecting connection. Keep a com
 
 Use the shared live reader to join the journal, current requests and incremental output. Preserve the operation ID and payload fingerprint if a send loses its reply. Let the journal decide when a rejected message belongs back in the queue. A queued edit acquires a host lease and rechecks the body fingerprint when the tab returns. Require confirmation before relaxing a permission policy. Keep signing in inside the local CLI.
 
+Keep host preferences in the existing settings stream. Apply only the changed keys through the appropriate RPC. Store device choices such as language with the native window preferences. Stage the renderer catalogs as local NSH assets and load one language on demand. Use the existing mobile plural rules with lookup matching because the NSH engine lacks Intl.Locale. Translate only UI copy. Preserve project names, terminal output, chat content and percent signs before placeholders.
+
+Publish the active terminal palette to the host for color queries. Translate SGR only on the NSH display stream so scrollback, other clients and raw PTY traffic stay intact. Launch CLI forks with a separate working directory and environment so the host can detect the executable and apply version-specific isolation.
+
+Reserve machine settings, helper installs and manual cleanup for authenticated local desktop connections. A reviewed cleanup must still match the selected worktree inside the lifecycle queue. Check for new work and protected state before stopping terminals and removing the checkout. Keep the branch. Persist unsaved editor, chat and review state indicators until the client reports a clean view.
+
+Scope project edits to the expected project revision and repository identity. Show the host's protection level before binding a secret. Disable vault writes without encrypted storage. Deliver resolved values only to the target process. A project page can inspect the binding and its availability without reading the value.
+
 ## Alternatives considered
+
+Inlining all languages as JS adds about 50 MB of bytecode. Bundling catalogs as data keeps the startup program small and works offline. The mobile web catalog covers only part of the desktop.
 
 A second daemon would duplicate the runtime, worktree and PTY ownership rules. Using the mobile pairing protocol for the desktop would require exposing desktop operations to a different caller class. Closing the multiplex on every cancellation would interrupt unrelated terminals. A second layout store in NSH would require bidirectional synchronization for every pane change and introduce a second writer. Saving on every keystroke would change project files without an explicit save and could overwrite a concurrent edit.
 
@@ -34,4 +44,4 @@ Validate authenticated cold startup, refusal of unauthenticated and browser-orig
 
 ## Risks
 
-The bearer grants owner access. Keep it in private metadata and out of URLs, logs and arguments. A lost connection must release subscriptions and terminal drivers. Test LAN pairing independently from the local desktop.
+The bearer grants owner access. Keep it in private metadata and out of URLs, logs and arguments. A lost connection must release subscriptions and terminal drivers. Test LAN pairing independently from the local desktop. Host-key encryption protects a copied bindings file but cannot protect against an attacker who can also read the host key.

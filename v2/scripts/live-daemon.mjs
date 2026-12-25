@@ -11,6 +11,7 @@ import {
   getDaemonSocketPath,
   getDaemonTokenPath
 } from '../../src/main/daemon/launch/daemon-spawner.ts'
+import { stageLocales } from './stage-locales.mjs'
 import { DaemonClient } from '../../src/main/daemon/transport/client/daemon-client.ts'
 
 // Git routing, provider credentials, login helpers and D-Bus must stay outside the fixtures.
@@ -41,8 +42,13 @@ export function testEnvironment(home) {
   }
 }
 
-export async function temporaryRuntime(lan = false, environment = testEnvironment()) {
-  const home = await mkdtemp(join(tmpdir(), 'sunshine-live-'))
+export async function temporaryRuntime(
+  lan = false,
+  environment = testEnvironment(),
+  directory = tmpdir()
+) {
+  await stageLocales()
+  const home = await mkdtemp(join(directory, 'sunshine-live-'))
   const profile = join(home, '.sunshine-v2')
 
   let runtimeFault = false

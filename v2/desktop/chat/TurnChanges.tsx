@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { signal, View, token } from 'nsh'
 import { Button } from 'nsh/base'
 import {
@@ -28,7 +29,7 @@ function FileChanges(props: EditActions & { file: NativeChatTurnDiffFile }) {
         </Label>
         <If when={props.file.deleted}>
           <Label ink="muted-foreground" size={12}>
-            Deleted
+            {tr('Deleted')}
           </Label>
         </If>
         <Label size={12} ink="positive">{`+${props.file.added}`}</Label>
@@ -41,7 +42,7 @@ function FileChanges(props: EditActions & { file: NativeChatTurnDiffFile }) {
               when={nativeChatTurnDiffEditFile(edit())}
               else={
                 <Label ink="notice" size={12}>
-                  Patch unavailable
+                  {tr('Patch unavailable')}
                 </Label>
               }
             >
@@ -77,11 +78,12 @@ export function TurnChanges(props: EditActions & { diff: NativeChatTurnDiff }) {
         onPress={() => expanded.set(!expanded())}
       >
         <Icon name="FileDiff" size={14} />
-        <Label
-          size={12}
-          grow
-          weight={500}
-        >{`${count()} file${count() === 1 ? '' : 's'} changed${props.diff.truncated ? ' · Partial' : ''}`}</Label>
+        <Label size={12} grow weight={500}>
+          {[
+            tr('{{count}} files changed', { count: count() }),
+            ...(props.diff.truncated ? [tr('Partial')] : [])
+          ].join(' · ')}
+        </Label>
         <Label size={12} ink="positive">{`+${props.diff.added}`}</Label>
         <Label size={12} ink="destructive">{`−${props.diff.removed}`}</Label>
         <Icon name={expanded() ? 'ChevronUp' : 'ChevronDown'} size={12} />
@@ -92,7 +94,7 @@ export function TurnChanges(props: EditActions & { diff: NativeChatTurnDiff }) {
         </Each>
         <If when={count() > limit()}>
           <Action
-            label="Show more files"
+            label={tr('Show more files')}
             onPress={() => limit.update((n) => n + NATIVE_CHAT_TURN_DIFF_FILE_LIMIT)}
           />
         </If>

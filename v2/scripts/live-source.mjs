@@ -101,3 +101,65 @@ export async function sourceFixture(home, file, git) {
     }
   }
 }
+
+export async function gitSettingsFixture(path, client, git) {
+  git('branch', '--set-upstream-to=maintenance')
+  await writeFile(join(path, 'diff.md'), 'Compared in branch')
+  git('add', '.')
+  git(
+    '-c',
+    'user.name=Sunshine',
+    '-c',
+    'user.email=test@example.invalid',
+    'commit',
+    '-qm',
+    'Local change'
+  )
+  await writeFile(join(path, 'README.md'), 'staged')
+  git('add', 'README.md')
+  await writeFile(join(path, 'extra.md'), 'unstaged')
+  await client.call('settings.update', {
+    desktopSourceControl: {
+      ai: {
+        enabled: true,
+        customAgentCommand: "echo 'feat: record local config'",
+        recipe: { id: 'commitMessage', agentId: 'custom', commandInputTemplate: '{basePrompt}' }
+      }
+    }
+  })
+  return {
+    async verify() {
+      const { settings } = await client.call('settings.get')
+      assert.equal(settings.desktopSourceControl.ai.enabled, false)
+      assert.equal(settings.sourceControlGroupOrder, 'staged-first')
+      assert.equal(settings.sourceControlCompareAgainstUpstream, true)
+      assert.equal(git('log', '-1', '--format=%s').toString().trim(), 'Local change')
+      assert.equal(git('diff', '--cached', '--name-only').toString().trim(), 'README.md')
+      const worktree = `id:${(await client.call('worktree.list')).worktrees.find((t) => t.path === path).id}`
+      await client.call('settings.update', {
+        desktopSourceControl: {
+          ai: {
+            enabled: true,
+            customAgentCommand: `echo '{"title":"feat: test review","body":"Local test success"}'`,
+            recipe: { id: 'pullRequest', agentId: 'custom', commandInputTemplate: '{basePrompt}' }
+          }
+        }
+      })
+      const result = await client.call('git.generatePullRequestFields', {
+        worktree,
+        base: 'maintenance',
+        title: '',
+        body: '',
+        draft: true,
+        provider: 'github',
+        useTemplate: true,
+        defaultTuiAgent: null
+      })
+      assert.equal(result.success, true)
+      assert.equal(result.fields.title, 'feat: test review')
+      assert.equal(result.fields.body, 'Local test success')
+      assert.equal(result.fields.draft, true)
+      console.log('PASS Git preferences, local PR drafting and unchanged staged content')
+    }
+  }
+}

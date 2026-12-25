@@ -127,7 +127,9 @@ export class RuntimeRpcDesktopDispatch extends RuntimeRpcWebSocketDispatch {
           if (signal.aborted) {
             return
           }
-          const admin = method.startsWith('pairing.') ? this.ownerPairingAdmin() : undefined
+          const admin = method.startsWith('pairing.')
+            ? this.ownerPairingAdmin('desktop')
+            : undefined
           await this.dispatcher.dispatchStreamingObjects(
             request,
             (answer) => {

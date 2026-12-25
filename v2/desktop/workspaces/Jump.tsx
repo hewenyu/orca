@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { age, tr } from '../i18n/language'
 import {
   View,
   Scroll,
@@ -14,7 +15,6 @@ import {
 import { Button, Input } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
 import { Geist, Icon, Label } from '../ui/controls'
-import { age } from '../shell/catalog'
 import type { ShellProps } from '../shell/desktop'
 import { destinations, type Destination, type Scope } from './jump-results'
 
@@ -147,7 +147,7 @@ export function Jump(props: ShellProps) {
     app.run(
       Menu.popup([
         ...scopes.map((value) => ({
-          label: value,
+          label: tr(value),
           checked: scope() === value,
           onSelect: () => {
             scope.set(value)
@@ -156,7 +156,7 @@ export function Jump(props: ShellProps) {
         })),
         { type: 'separator' },
         {
-          label: 'All projects',
+          label: tr('All projects'),
           checked: !project(),
           onSelect: () => {
             project.set('')
@@ -212,7 +212,7 @@ export function Jump(props: ShellProps) {
           testID="query"
           autoFocus
           value={query()}
-          placeholder="Jump to..."
+          placeholder={tr('Jump to...')}
           style={{
             flex: 1,
             height: 42,
@@ -246,8 +246,8 @@ export function Jump(props: ShellProps) {
             {scope() === 'All'
               ? project()
                 ? app.catalog.projects().find((p) => p.id === project())?.displayName
-                : 'Filter'
-              : scope()}
+                : tr('Filter')
+              : tr(scope())}
           </Label>
         </Button>
       </View>
@@ -260,7 +260,7 @@ export function Jump(props: ShellProps) {
         <If when={!rows().length}>
           <View class="items-center justify-center" style={{ height: 80 }}>
             <Label ink="muted-foreground">
-              {query() ? 'No results' : 'Search workspaces, chats and terminals'}
+              {query() ? tr('No results') : tr('Search workspaces, chats and terminals')}
             </Label>
           </View>
         </If>
@@ -270,7 +270,7 @@ export function Jump(props: ShellProps) {
               <If when={row().section !== rows()[i() - 1]?.section}>
                 <View class="justify-center" style={{ height: 31, paddingLeft: 12, paddingTop: 5 }}>
                   <Label weight={500} ink="subtle" size={11}>
-                    {row().section.toUpperCase()}
+                    {tr(row().section).toLocaleUpperCase()}
                   </Label>
                 </View>
               </If>
@@ -294,7 +294,7 @@ export function Jump(props: ShellProps) {
             <View class="flex-row items-center" style={{ gap: 3 }}>
               <Key text={hint()[0]} />
               <Label size={10} ink="muted-foreground">
-                {hint()[1]}
+                {tr(hint()[1])}
               </Label>
             </View>
           )}

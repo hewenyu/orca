@@ -1,4 +1,7 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
+import { tr } from '../i18n/language'
+import { enabled, reviewFlag } from '../settings/source/control'
+import { detailGenerator } from './compose'
 import { View, signal, token } from 'nsh'
 import { Input } from 'nsh/base'
 import { hostedReviewProviderSupportsDraft } from '../../../src/shared/source-control/hosted-review/hosted-review-contracts'
@@ -51,16 +54,20 @@ export function Blocker(props: ShellProps & NewReview) {
     (createEnabled
       ? [
           'No pull request',
-          `Create a pull request from ${t.branch} into ${e.defaultBaseRef || 'the base branch'}.`
+          tr('Create a pull request from {{branch}} into {{base}}.', {
+            branch: t.branch,
+            base: e.defaultBaseRef || tr('the base branch')
+          })
         ]
       : ['Review unavailable', 'Refresh to check for an existing review before creating one.'])
   function remote(action: 'publish' | 'push' | 'sync') {
-    const label =
+    const label = tr(
       action === 'sync' ? 'Sync Branch' : action === 'publish' ? 'Publish Branch' : 'Push'
+    )
     app.open({
       kind: 'confirm',
       title: label,
-      description: `${label} · ${t.branch} (${t.head.slice(0, 8)})${action === 'sync' ? '. Pull upstream changes, then push local commits.' : '. This will publish commits to the remote.'}`,
+      description: `${label} · ${t.branch} (${t.head.slice(0, 8)}). ${tr(action === 'sync' ? 'Pull upstream changes, then push local commits.' : 'This will publish commits to the remote.')}`,
       action: label,
       run: async () => {
         if (
@@ -68,7 +75,7 @@ export function Blocker(props: ShellProps & NewReview) {
           app.source.state()?.head !== t.head ||
           app.source.state()?.branch !== t.branch
         ) {
-          throw new Error('The selected branch changed. Refresh first.')
+          throw new Error(tr('The selected branch changed. Refresh first.'))
         }
         await app.source.remote(action === 'sync' ? 'sync' : 'push')
         props.refresh()
@@ -78,18 +85,22 @@ export function Blocker(props: ShellProps & NewReview) {
   return (
     <View style={{ padding: 16, gap: 5 }} testID="review-empty">
       <Label size={14} weight={600} lines={2}>
-        {title}
+        {tr(title)}
       </Label>
       <Label size={12} ink="muted-foreground" lines={5}>
-        {body}
+        {tr(body)}
       </Label>
       <View style={{ marginTop: 9 }}>
         <If when={e.review}>
-          {(link) => <Action label="Open review" onPress={() => app.run(openPage(link().url))} />}
+          {(link) => (
+            <Action label={tr('Open review')} onPress={() => app.run(openPage(link().url))} />
+          )}
         </If>
         <If when={createEnabled}>
           <Action
-            label={e.provider === 'gitlab' ? 'Create merge request…' : 'Create pull request…'}
+            label={
+              e.provider === 'gitlab' ? tr('Create merge request…') : tr('Create pull request…')
+            }
             primary
             testID="create-review"
             onPress={() =>
@@ -98,16 +109,16 @@ export function Blocker(props: ShellProps & NewReview) {
           />
         </If>
         <If when={e.nextAction === 'commit'}>
-          <Action label="Source Control" onPress={() => switchPanel(app, 'source')} />
+          <Action label={tr('Source Control')} onPress={() => switchPanel(app, 'source')} />
         </If>
         <If when={e.nextAction === 'publish' || e.nextAction === 'sync' || e.nextAction === 'push'}>
           <Action
             label={
               e.nextAction === 'sync'
-                ? 'Sync Branch'
+                ? tr('Sync Branch')
                 : e.nextAction === 'publish'
-                  ? 'Publish Branch'
-                  : 'Push'
+                  ? tr('Publish Branch')
+                  : tr('Push')
             }
             testID="review-remote"
             onPress={() =>
@@ -127,38 +138,45 @@ export function CreateReview(props: ShellProps & NewReview) {
   const base = signal(e.defaultBaseRef || '')
   const title = signal(e.title || '')
   const body = signal(e.body || '')
-  const draft = signal(hostedReviewProviderSupportsDraft(e.provider))
+  const draft = signal(hostedReviewProviderSupportsDraft(e.provider) && reviewFlag(app, 'draft'))
+  const template = signal(reviewFlag(app, 'useTemplate'))
+  const compose = detailGenerator(app, t, e, { base, title, body, draft, useTemplate: template })
   const op = operation(app)
   function submit() {
     op.run(async () => {
-      await create(app, t, e, {
+      const open = reviewFlag(app, 'openAfterCreate')
+      const url = await create(app, t, e, {
         title: title().trim(),
         body: body(),
         base: base().trim(),
-        draft: draft()
+        draft: draft(),
+        useTemplate: template()
       })
       props.refresh()
+      if (open) {
+        app.run(openPage(url))
+      }
     })
   }
   return (
     <Frame
       app={app}
-      title={e.provider === 'gitlab' ? 'Create merge request' : 'Create pull request'}
+      title={e.provider === 'gitlab' ? tr('Create merge request') : tr('Create pull request')}
       width={570}
-      error={op.error()}
+      error={op.error() || compose.error()}
     >
       <Label
         ink="muted-foreground"
         lines={2}
       >{`${e.provider} · ${t.branch} (${t.head.slice(0, 8)})`}</Label>
-      <Field label="Base branch" value={base} testID="review-base" />
-      <Field label="Title" value={title} testID="review-title" autoFocus />
+      <Field label={tr('Base branch')} value={base} testID="review-base" />
+      <Field label={tr('Title')} value={title} testID="review-title" autoFocus />
       <Input
         value={body()}
         onChange={(ev) => body.set(ev.value)}
         multiline
         submitBehavior="newline"
-        placeholder="Description"
+        placeholder={tr('Description')}
         testID="review-body"
         style={{
           height: 160,
@@ -173,16 +191,37 @@ export function CreateReview(props: ShellProps & NewReview) {
           placeholderColor: token('muted-foreground')
         }}
       />
+      <View class="flex-row items-center justify-between">
+        <Row
+          testID="review-template"
+          icon={template() ? 'SquareCheck' : 'Square'}
+          label={tr('Use review template')}
+          disabled={app.busy() || !!body().trim() || compose.pending()}
+          onPress={() => template.update((v) => !v)}
+        />
+        <If when={enabled(app)}>
+          <Action
+            testID="review-generate"
+            label={compose.pending() ? tr('Cancel generation') : tr('Generate details')}
+            disabled={
+              app.busy() || (!compose.pending() && (!base().trim() || base().trim() === t.branch))
+            }
+            onPress={() => (compose.pending() ? compose.cancel() : compose.start())}
+          />
+        </If>
+      </View>
       <Footer
         app={app}
-        label={draft() ? 'Create draft' : 'Create'}
-        disabled={!title().trim() || !base().trim() || base().trim() === t.branch}
+        label={draft() ? tr('Create draft') : tr('Create')}
+        disabled={
+          compose.pending() || !title().trim() || !base().trim() || base().trim() === t.branch
+        }
         submit={submit}
       >
         <If when={hostedReviewProviderSupportsDraft(e.provider)}>
           <Row
             icon={draft() ? 'SquareCheck' : 'Square'}
-            label="Draft"
+            label={tr('Draft')}
             disabled={app.busy()}
             onPress={() => draft.update((v) => !v)}
           />

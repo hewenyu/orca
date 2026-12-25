@@ -1,5 +1,7 @@
 /* oxlint-disable react/jsx-no-undef -- NSH provides If and Each. */
+import { tr } from '../i18n/language'
 import { Scroll, View, computed, signal, effect, token, windowSize, keymap, cleanup } from 'nsh'
+import { chatLaunch, disabled, defaultAgent } from '../settings/agents'
 import { openChat, providers } from '../chat/open'
 import { Menu } from 'nsh/desktop'
 import { Input } from 'nsh/base'
@@ -35,7 +37,7 @@ function localChoices(app: Desktop, mode: SearchMode, query: string): Choice[] {
       return [
         {
           title: name,
-          description: 'Open tab',
+          description: tr('Open tab'),
           icon: tab.kind === 'terminal' ? 'SquareTerminal' : 'File',
           select: () => {
             app.dock.focus(group.id, tab.id)
@@ -47,11 +49,16 @@ function localChoices(app: Desktop, mode: SearchMode, query: string): Choice[] {
   )
 }
 export function Palette(
-  props: ShellProps & { mode: SearchMode; group?: string; point?: { x: number; y: number } }
+  props: ShellProps & {
+    mode: SearchMode
+    query?: string
+    group?: string
+    point?: { x: number; y: number }
+  }
 ) {
   const { app, mode } = props
   const compact = mode === 'omnibox'
-  const query = signal('')
+  const query = signal(props.query ?? '')
   const cursor = signal(0)
   const agents = signal<Agent[]>([])
   const files = signal<Choice[]>([])
@@ -72,20 +79,30 @@ export function Palette(
   const choices = computed<Choice[]>(() => {
     const local = localChoices(app, mode, query())
     if (compact) {
-      for (const agent of agents()) {
-        if (matches(`${agentNames[agent]} chat`, query())) {
+      const ordered = agents()
+        .filter((id) => !disabled(app, id))
+        .sort((a, b) => Number(b === defaultAgent(app)) - Number(a === defaultAgent(app)))
+      for (const agent of ordered) {
+        const showChat = chatLaunch(app, agent)
+        if (
+          (query() || showChat) &&
+          matches(tr('{{agent}} chat', { agent: agentNames[agent] }), query())
+        ) {
           local.push({
             title: agentNames[agent],
             icon: 'Sparkles',
-            description: 'Chat',
+            description: tr('Chat'),
             select: () => launch(agent)
           })
         }
-        if (query() && matches(`${agentNames[agent]} terminal`, query())) {
+        if (
+          (query() || !showChat) &&
+          matches(tr('{{agent}} terminal', { agent: agentNames[agent] }), query())
+        ) {
           local.push({
             title: agentNames[agent],
             icon: 'SquareTerminal',
-            description: 'Terminal',
+            description: tr('Terminal'),
             select: () => terminal(agent)
           })
         }
@@ -165,7 +182,7 @@ export function Palette(
           autoFocus
           testID="query"
           value={query()}
-          placeholder={prompts[mode]}
+          placeholder={tr(prompts[mode])}
           onChange={(e) => query.set(e.value)}
           onSubmit={() => choices()[cursor()]?.select()}
           style={{
@@ -189,30 +206,37 @@ export function Palette(
           }}
         >
           <Tool
-            label="New terminal"
+            label={tr('New terminal')}
             name="SquareTerminal"
             testID="add-terminal"
             onPress={() => terminal()}
           />
           <Tool
-            label="New chat"
+            label={tr('New chat')}
             name="MessageSquare"
             testID="add-chat"
             onPress={() =>
               app.run(
                 Menu.popup(
-                  providers.map((agent) => ({
-                    label: `${agentNames[agent]} Chat`,
-                    onSelect: () => launch(agent)
-                  }))
+                  providers
+                    .filter((id) => !disabled(app, id))
+                    .map((agent) => ({
+                      label: tr('{{agent}} Chat', { agent: agentNames[agent] }),
+                      onSelect: () => launch(agent)
+                    }))
                 )
               )
             }
           />
-          <Tool label="New file" name="FilePlus" testID="add-file" onPress={() => newEntry(app)} />
+          <Tool
+            label={tr('New file')}
+            name="FilePlus"
+            testID="add-file"
+            onPress={() => newEntry(app)}
+          />
           <View class="flex-1" />
           <Tool
-            label="Settings"
+            label={tr('Settings')}
             name="Settings"
             size={12}
             onPress={() => {
@@ -238,10 +262,10 @@ export function Palette(
           <View style={{ padding: 12 }}>
             <Label ink="muted-foreground">
               {busy()
-                ? 'Searching…'
+                ? tr('Searching…')
                 : query().startsWith('#') && query().trim().length < 3
-                  ? 'Type at least two characters to find a symbol'
-                  : 'No results'}
+                  ? tr('Type at least two characters to find a symbol')
+                  : tr('No results')}
             </Label>
           </View>
         </If>
@@ -262,7 +286,7 @@ export function Palette(
                 </View>
                 <If
                   when={
-                    choice().description === 'Chat'
+                    choice().description === 'Chat' || choice().description === 'Terminal'
                       ? agents().find((agent) => agentNames[agent] === choice().title)
                       : undefined
                   }
@@ -270,12 +294,16 @@ export function Palette(
                   {(agent) => (
                     <Tool
                       name="ChevronRight"
-                      label={`Configure ${choice().title}`}
+                      label={tr('Configure {{name}}', { name: choice().title })}
                       onPress={() =>
                         app.run(
                           Menu.popup([
-                            { label: 'Launch chat', onSelect: () => launch(agent()) },
-                            { label: 'Launch terminal', onSelect: () => terminal(agent()) }
+                            { label: tr('Launch chat'), onSelect: () => launch(agent()) },
+                            { label: tr('Launch terminal'), onSelect: () => terminal(agent()) },
+                            {
+                              label: tr('Agent settings…'),
+                              onSelect: () => app.showSettings('agents')
+                            }
                           ])
                         )
                       }
@@ -290,7 +318,7 @@ export function Palette(
           <Row
             style={{ height: 36 }}
             icon="Settings"
-            label="Agent settings…"
+            label={tr('Agent settings…')}
             onPress={() => {
               app.surface.set(null)
               app.show('settings')
@@ -300,7 +328,7 @@ export function Palette(
         <If when={!compact && choices().length >= 30}>
           <Divider />
           <Label size={11} ink="muted-foreground">
-            Refine your search to narrow the results.
+            {tr('Refine your search to narrow the results.')}
           </Label>
         </If>
       </View>
@@ -339,7 +367,7 @@ export function Palette(
                   </Label>
                 </View>
                 <Label size={11} ink="muted-foreground">
-                  {hint()[1]}
+                  {tr(hint()[1])}
                 </Label>
               </View>
             )}

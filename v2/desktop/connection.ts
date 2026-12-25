@@ -1,4 +1,5 @@
 // oxlint-disable unicorn/prefer-node-protocol -- NSH provides these native modules only under their bare names.
+import { tr } from './i18n/language'
 import { readFile } from 'fs/promises'
 import * as nativeProcess from 'process'
 import { homedir } from 'os'
@@ -20,7 +21,7 @@ function supportsLaunch(api: unknown): api is Launcher {
 
 export function preventSleep(started: () => void, stopped: () => void) {
   if (!supportsLaunch(nativeProcess)) {
-    throw new Error('Native process launch unavailable')
+    throw new Error(tr('Native process launch unavailable'))
   }
   const child = nativeProcess.spawn('sunshine-keep-awake', [], { lines: true, stdin: 'pipe' })
   child.on('stdout', (line) => {
@@ -36,7 +37,7 @@ export async function openRuntime() {
   const meta = JSON.parse(await readFile(file, 'utf8'))
   const published = meta.transports.find((t: { kind: string }) => t.kind === 'websocket')?.endpoint
   if (typeof published !== 'string') {
-    throw new Error('Missing local endpoint')
+    throw new Error(tr('Missing local endpoint'))
   }
   const endpoint = published.replace(/^ws:\/\/0\.0\.0\.0:/, 'ws://127.0.0.1:')
   if (
@@ -44,7 +45,7 @@ export async function openRuntime() {
     typeof meta.authToken !== 'string' ||
     !meta.authToken
   ) {
-    throw new Error('Invalid local endpoint')
+    throw new Error(tr('Invalid local endpoint'))
   }
   const socket = await connect(`${endpoint}/local-ws`, {
     headers: { Authorization: `Bearer ${meta.authToken}` }
@@ -70,7 +71,7 @@ export function maintainRuntime(handlers: RuntimeHandlers) {
   function launch() {
     exitCode = undefined
     if (!supportsLaunch(nativeProcess)) {
-      throw new Error('Native process launch is unavailable.')
+      throw new Error(tr('Native process launch is unavailable.'))
     }
     const proc = nativeProcess.spawn('sunshine-headless-daemon', [], { lines: true })
     child = proc
@@ -109,7 +110,9 @@ export function maintainRuntime(handlers: RuntimeHandlers) {
             launch()
             launched = true
           } else if (launched && !child && exitCode !== 3) {
-            throw new Error('Daemon stopped during startup. Check the daemon build and profile.')
+            throw new Error(
+              tr('Daemon stopped during startup. Check the daemon build and profile.')
+            )
           }
           await new Promise<void>((resolve) => setTimeout(resolve, 250))
           continue
@@ -126,7 +129,7 @@ export function maintainRuntime(handlers: RuntimeHandlers) {
             !('pid' in info) ||
             typeof info.pid !== 'number'
           ) {
-            throw new Error('Invalid daemon status')
+            throw new Error(tr('Invalid daemon status'))
           }
           if (!closed) {
             runtime.onDisconnect = () => reconnect(runtime)
@@ -141,7 +144,7 @@ export function maintainRuntime(handlers: RuntimeHandlers) {
           throw error
         }
       }
-      throw new Error('Daemon startup timed out')
+      throw new Error(tr('Daemon startup timed out'))
     } catch (error) {
       if (!closed) {
         failures++

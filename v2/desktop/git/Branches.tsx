@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies Each and If. */
+import { tr } from '../i18n/language'
 import { signal, computed, effect, Scroll, View, keymap, cleanup, token } from 'nsh'
 import { Input } from 'nsh/base'
 import type { ShellProps } from '../shell/desktop'
@@ -63,9 +64,12 @@ export function Branches(props: BranchProps) {
     if (rebase) {
       app.open({
         kind: 'confirm',
-        title: `Rebase onto ${name}?`,
-        description: `Replay the commits on ${git.state()?.branch} on top of ${name}. This rewrites local history.`,
-        action: 'Rebase',
+        title: tr('Rebase onto {{name}}?', { name: name }),
+        description: tr(
+          'Replay the commits on {{branch}} on top of {{name}}. This rewrites local history.',
+          { branch: git.state()?.branch ?? 'HEAD', name: name }
+        ),
+        action: tr('Rebase'),
         run: () => git.branch('rebase', name, id)
       })
     } else {
@@ -108,7 +112,7 @@ export function Branches(props: BranchProps) {
         <Input
           autoFocus
           testID="branch-query"
-          placeholder={props.rebase ? 'Select a remote base' : 'Search branches'}
+          placeholder={props.rebase ? tr('Select a remote base') : tr('Search branches')}
           value={query()}
           onChange={(e) => query.set(e.value)}
           style={{
@@ -120,30 +124,29 @@ export function Branches(props: BranchProps) {
             placeholderColor: token('subtle')
           }}
         />
-        <Tool name="X" label="Close" size={12} side={18} onPress={props.close} />
+        <Tool name="X" label={tr('Close')} size={12} side={18} onPress={props.close} />
       </View>
       <If when={dirty() && !props.rebase}>
         <View class="flex-row gap-2" style={{ padding: 10 }}>
           <Icon name="Info" size={13} />
-          <Label
-            grow
-            lines={3}
-            size={12}
-            ink="muted-foreground"
-          >{`Commit or discard ${git.changes().length} changed files before switching branches.`}</Label>
+          <Label grow lines={3} size={12} ink="muted-foreground">
+            {tr('Commit or discard {{count}} changed files before switching branches.', {
+              count: git.changes().length
+            })}
+          </Label>
         </View>
       </If>
       <If when={error() || loading() || (!filtered().length && !create())}>
         <View style={{ padding: 10 }}>
           <Label size={12} lines={3} ink={error() ? 'destructive' : 'muted-foreground'}>
-            {error() || (loading() ? 'Loading…' : 'No matching branches')}
+            {error() || tr(loading() ? 'Loading…' : 'No matching branches')}
           </Label>
         </View>
       </If>
       <If when={create() && !loading()}>
         <Row
           testID="branch-create"
-          label={`Create ${query().trim()}`}
+          label={tr('Create {{name}}', { name: query().trim() })}
           disabled={dirty()}
           icon="Plus"
           onPress={() => select(query().trim(), false, true)}

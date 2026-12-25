@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { getDiskBaselineSignature } from '../../../src/shared/file-write/disk-baseline-signature'
 import {
   getConflictResolutions,
@@ -94,14 +95,14 @@ export function parseConflicts(text: string) {
 export function resolveText(text: string, choices: Record<number, Choice>) {
   const { blocks, malformed } = parseConflicts(text)
   if (malformed) {
-    throw new Error('Review the incomplete conflict markers in the editor.')
+    throw new Error(tr('Review the incomplete conflict markers in the editor.'))
   }
   const parts: string[] = []
   let start = 0
   for (const block of blocks) {
     const choice = choices[block.at]
     if (!choice) {
-      throw new Error('Choose a resolution for each conflict.')
+      throw new Error(tr('Choose a resolution for each conflict.'))
     }
     parts.push(
       text.slice(start, block.at),
@@ -133,7 +134,7 @@ export async function inspectConflict(
     signal
   )
   if (!record(observed) || typeof observed.revision !== 'string') {
-    throw new Error('Cannot verify the conflicted file.')
+    throw new Error(tr('Cannot verify the conflicted file.'))
   }
   const result = await app.client.call(
     'files.readPreview',
@@ -147,7 +148,7 @@ export async function inspectConflict(
     result.truncated ||
     result.tooLarge
   ) {
-    throw new Error('Unable to read the full file. Review it on disk.')
+    throw new Error(tr('Unable to read the full file. Review it on disk.'))
   }
   const binary = !!result.isBinary || !!result.isImage
   return {
@@ -186,7 +187,7 @@ export function applyConflict(
           entry.status !== (deleted ? 'deleted' : item.status) ||
           !getConflictResolutions(entry).includes(resolution)
         ) {
-          throw new Error('The conflict changed. Refresh and review the current file.')
+          throw new Error(tr('The conflict changed. Refresh and review the current file.'))
         }
         git.ensureSaved([filePath])
       }
@@ -197,19 +198,19 @@ export function applyConflict(
         now.binary !== preview.binary ||
         now.stamp !== preview.stamp
       ) {
-        throw new Error('The file changed. Review the updated file before resolving.')
+        throw new Error(tr('The file changed. Review the updated file before resolving.'))
       }
       if (resolution === 'keep_deletion') {
         // A file re-created after the last read must never be removed by git rm --force.
         if (preview.stamp) {
           if (git.current() !== id) {
-            throw new Error('The active workspace changed.')
+            throw new Error(tr('The active workspace changed.'))
           }
           await mutations(app).remove(filePath, preview.stamp)
         }
         await check(true)
         await call('stage', { filePath })
-        app.toast(`Staged deletion of ${filePath}.`)
+        app.toast(tr('Staged deletion of {{path}}.', { path: filePath }))
         return
       }
       if (!preview.binary) {
@@ -217,7 +218,7 @@ export function applyConflict(
         if (content !== preview.text) {
           git.ensureSaved([filePath])
           if (id !== git.current()) {
-            throw new Error('The active workspace changed.')
+            throw new Error(tr('The active workspace changed.'))
           }
           const result = await app.client.call('files.writeIfUnchanged', {
             worktree: `id:${id}`,
@@ -228,18 +229,18 @@ export function applyConflict(
           })
           if (!record(result) || result.ok !== true) {
             throw new Error(
-              'This file changed or cannot be written safely. Review the file in the editor.'
+              tr('This file changed or cannot be written safely. Review the file in the editor.')
             )
           }
           await check()
           if ((await inspectConflict(app, id, item)).text !== content) {
-            throw new Error('The file changed again. Review it before staging.')
+            throw new Error(tr('The file changed again. Review it before staging.'))
           }
         }
       }
       git.ensureSaved([filePath])
       await call('resolveConflict', { filePath, resolution })
-      app.toast(`Resolved ${filePath}.`)
+      app.toast(tr('Resolved {{path}}.', { path: filePath }))
     },
     id
   )

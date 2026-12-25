@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { View, token, computed, signal } from 'nsh'
 import { Button } from 'nsh/base'
 import type { NativeChatTaskList } from '../../../src/shared/native-chat/input/task-lists/native-chat-task-list'
@@ -22,7 +23,7 @@ export function TaskList(props: { list: NativeChatTaskList; compact?: boolean })
       >
         <Icon name="ListTodo" size={14} />
         <Label grow weight={500}>
-          Plan
+          {tr('Plan')}
         </Label>
         <Label size={12} ink="muted-foreground">{`${done()}/${tasks().length}`}</Label>
         <Icon name={expanded() ? 'ChevronUp' : 'ChevronDown'} size={12} />

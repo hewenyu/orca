@@ -1,5 +1,8 @@
 import { cleanup, keymap, effect, platform, signal } from 'nsh'
 import { Menu, type MenuItem } from 'nsh/desktop'
+import { primary } from '../shortcuts/dispatch'
+import { globalShortcuts } from '../shortcuts/global'
+import { tr } from '../i18n/language'
 import { requestCloseTab } from '../panes/close'
 import type { Desktop } from './desktop'
 import { railItems, railNames } from './rail-menu'
@@ -20,26 +23,40 @@ export function applicationMenu(app: Desktop): MenuItem[] {
   const noWorkspace = !app.catalog.active()
   return [
     {
-      label: 'File',
+      label: tr('File'),
       submenu: [
-        { label: 'Add project…', shortcut: 'mod+shift+o', onSelect: () => open({ kind: 'add' }) },
-        { label: 'New workspace…', shortcut: 'mod+shift+n', onSelect: () => newWorkspace(app) },
+        { label: tr('Add project…'), onSelect: () => open({ kind: 'add' }) },
         {
-          label: 'New terminal',
-          shortcut: 'mod+t',
+          label: tr('New workspace…'),
+          shortcut: primary(app, 'workspace.create'),
+          onSelect: () => newWorkspace(app)
+        },
+        {
+          label: tr('New terminal'),
+          shortcut: primary(app, 'tab.newTerminal'),
           disabled: noWorkspace,
           onSelect: () => app.run(dock.newTerminal())
         },
         {
-          label: 'Quick Open…',
-          shortcut: 'mod+p',
+          label: tr('Quick Open…'),
+          shortcut: primary(app, 'worktree.quickOpen'),
           disabled: noWorkspace,
           onSelect: () => open({ kind: 'quick' })
         },
         { type: 'separator' },
         {
-          label: 'Close tab',
-          shortcut: 'mod+w',
+          label: tr('Next tab'),
+          shortcut: primary(app, 'tab.previousRecent'),
+          onSelect: () => dock.cycle(false, prefs.device.choice('tabOrder') === 'recent')
+        },
+        {
+          label: tr('Previous tab'),
+          shortcut: 'ctrl+shift+tab',
+          onSelect: () => dock.cycle(true, prefs.device.choice('tabOrder') === 'recent')
+        },
+        {
+          label: tr('Close tab'),
+          shortcut: primary(app, 'tab.close'),
           disabled: !dock.tab(dock.group()),
           onSelect: () => {
             const tab = dock.tab(dock.group())
@@ -48,11 +65,21 @@ export function applicationMenu(app: Desktop): MenuItem[] {
             }
           }
         },
-        { label: 'Quit Sunshine', role: 'quit' }
+        {
+          label: tr('Settings'),
+          shortcut: primary(app, 'app.settings'),
+          onSelect: () => app.showSettings('general')
+        },
+        {
+          label: tr('Keyboard shortcuts'),
+          shortcut: 'mod+shift+,',
+          onSelect: () => app.showSettings('keyboard')
+        },
+        { label: tr('Quit Sunshine'), role: 'quit' }
       ]
     },
     {
-      label: 'Edit',
+      label: tr('Edit'),
       submenu: [
         { role: 'undo' },
         { role: 'redo' },
@@ -64,55 +91,67 @@ export function applicationMenu(app: Desktop): MenuItem[] {
       ]
     },
     {
-      label: 'View',
+      label: tr('View'),
       submenu: [
         {
-          label: 'Toggle sidebar',
-          shortcut: 'mod+b',
-          onSelect: () => prefs.left.update((v) => !v)
+          label: tr('Toggle sidebar'),
+          shortcut: primary(app, 'sidebar.left.toggle'),
+          onSelect: app.toggleLeft
         },
         {
-          label: 'Toggle right sidebar',
-          shortcut: 'mod+alt+b',
+          label: tr('Toggle right sidebar'),
+          shortcut: primary(app, 'sidebar.right.toggle'),
           onSelect: () => prefs.right.update((v) => !v)
         },
-        { label: 'Agent Session History', onSelect: () => switchPanel(app, 'agents') },
-        { label: 'Explorer', shortcut: 'mod+shift+e', onSelect: () => switchPanel(app, 'files') },
+        { label: tr('Agent Session History'), onSelect: () => switchPanel(app, 'agents') },
         {
-          label: 'Source Control',
-          shortcut: 'mod+shift+g',
+          label: tr('Explorer'),
+          shortcut: primary(app, 'sidebar.explorer.toggle'),
+          onSelect: () => switchPanel(app, 'files')
+        },
+        {
+          label: tr('Source Control'),
+          shortcut: primary(app, 'sidebar.sourceControl.toggle'),
           disabled: !app.git() && !app.catalog.folder(),
           onSelect: () => switchPanel(app, 'source')
         },
         {
-          label: 'Checks',
+          label: tr('Checks'),
+          shortcut: primary(app, 'sidebar.checks.toggle'),
           disabled: !app.git() && !app.catalog.folder(),
           onSelect: () => switchPanel(app, 'checks')
         },
         {
-          label: 'Folder Worktrees',
+          label: tr('Folder Worktrees'),
           disabled: !app.catalog.folder(),
           onSelect: () => switchPanel(app, 'folders')
         },
-        { label: 'App rail', checked: prefs.rail(), onSelect: () => prefs.rail.update((v) => !v) },
+        {
+          label: tr('App rail'),
+          checked: prefs.rail(),
+          onSelect: () => prefs.rail.update((v) => !v)
+        },
         { type: 'separator' },
-        ...railItems.map((item) => ({ label: railNames[item], onSelect: () => app.show(item) })),
+        ...railItems(app).map((item) => ({
+          label: tr(railNames[item]),
+          onSelect: () => app.show(item)
+        })),
         { type: 'separator' },
         {
-          label: 'Appearance',
+          label: tr('Appearance'),
           submenu: [
             {
-              label: 'System',
+              label: tr('System'),
               checked: prefs.appearance() === 'system',
               onSelect: () => prefs.appearance.set('system')
             },
             {
-              label: 'Light',
+              label: tr('Light'),
               checked: prefs.appearance() === 'light',
               onSelect: () => prefs.appearance.set('light')
             },
             {
-              label: 'Dark',
+              label: tr('Dark'),
               checked: prefs.appearance() === 'dark',
               onSelect: () => prefs.appearance.set('dark')
             }
@@ -122,151 +161,88 @@ export function applicationMenu(app: Desktop): MenuItem[] {
       ]
     },
     {
-      label: 'Go',
+      label: tr('Go'),
       submenu: [
         {
-          label: 'Back',
-          shortcut: 'alt+left',
+          label: tr('Back'),
+          shortcut: primary(app, 'worktree.history.back'),
           disabled: app.catalog.target(-1) === -1,
           onSelect: () => app.navigate(-1)
         },
         {
-          label: 'Forward',
-          shortcut: 'alt+right',
+          label: tr('Forward'),
+          shortcut: primary(app, 'worktree.history.forward'),
           disabled: app.catalog.target(1) === -1,
           onSelect: () => app.navigate(1)
         },
-        { label: 'Jump to workspace…', shortcut: 'mod+j', onSelect: () => open({ kind: 'jump' }) },
         {
-          label: 'Search in files…',
-          shortcut: 'mod+shift+f',
+          label: tr('Jump to workspace…'),
+          shortcut: primary(app, 'worktree.palette'),
+          onSelect: () => open({ kind: 'jump' })
+        },
+        {
+          label: tr('Search in files…'),
+          shortcut: primary(app, 'sidebar.search.toggle'),
           disabled: noWorkspace,
           onSelect: app.search
         }
       ]
     },
     {
-      label: 'Window',
+      label: tr('Window'),
       submenu: [
         {
-          label: 'Split right',
+          label: tr('Split right'),
           shortcut: 'mod+shift+right',
           disabled: noWorkspace,
           onSelect: () => app.run(dock.newTerminal(dock.group(), 'right'))
         },
         {
-          label: 'Split down',
+          label: tr('Split down'),
           shortcut: 'mod+shift+down',
           disabled: noWorkspace,
           onSelect: () => app.run(dock.newTerminal(dock.group(), 'down'))
         },
         { type: 'separator' },
-        { label: 'Resource usage', onSelect: () => open({ kind: 'resource' }) },
-        { label: 'Ports', onSelect: () => switchPanel(app, 'ports') },
-        { label: 'Floating workspace', onSelect: () => open({ kind: 'floating' }) },
-        { label: 'Workspace cleanup', onSelect: () => open({ kind: 'cleanup' }) },
-        { label: 'Privacy & security', onSelect: () => open({ kind: 'security' }) }
+        { label: tr('Resource usage'), onSelect: () => open({ kind: 'resource' }) },
+        {
+          label: tr('Ports'),
+          shortcut: primary(app, 'sidebar.ports.toggle'),
+          onSelect: () => switchPanel(app, 'ports')
+        },
+        { label: tr('Floating workspace'), onSelect: () => open({ kind: 'floating' }) },
+        { label: tr('Workspace cleanup'), onSelect: () => open({ kind: 'cleanup' }) },
+        { label: tr('Privacy & security'), onSelect: () => open({ kind: 'security' }) }
       ]
     }
   ]
 }
-// GTK Terminal delivers unshifted Ctrl letters exclusively through onData.
-export function terminalShortcut(app: Desktop, data: string) {
-  if (
-    platform.os !== 'linux' ||
-    data.length !== 1 ||
-    !app.terminalShortcuts() ||
-    app.surface() ||
-    app.busy()
-  ) {
-    return false
-  }
-  const letter = String.fromCharCode(96 + data.charCodeAt(0))
-  if (!['b', 'j', 'k', 'p', 't', 'w'].includes(letter)) {
-    return false
-  }
-  const binding = `mod+${letter === 'k' ? 'j' : letter}`
-  for (const menu of applicationMenu(app)) {
-    if ('submenu' in menu) {
-      for (const item of menu.submenu ?? []) {
-        if (
-          item &&
-          'shortcut' in item &&
-          item.shortcut === binding &&
-          !item.disabled &&
-          item.onSelect
-        ) {
-          item.onSelect()
-          return true
-        }
-      }
-    }
-  }
-  return false
-}
 export function installMenus(app: Desktop) {
   const showBar = signal(platform.os !== 'linux')
   Menu.setMenuBar('autoHide')
+  effect(() => globalShortcuts(app))
   effect(() => {
-    const menu = applicationMenu(app)
-    if (showBar()) {
-      Menu.setApplicationMenu(menu)
+    if (showBar() && !app.shortcuts.recording()) {
+      Menu.setApplicationMenu(applicationMenu(app))
       return () => Menu.setApplicationMenu(null)
     }
-    const bindings: (() => void)[] = []
-    for (const group of menu) {
-      if (!('submenu' in group)) {
-        continue
-      }
-      for (const item of group.submenu ?? []) {
-        if (!item || !('shortcut' in item) || !item.shortcut || !item.onSelect || item.disabled) {
-          continue
-        }
-        bindings.push(
-          keymap.bind(
-            item.shortcut,
-            () => {
-              if (!app.busy() && !app.surface()) {
-                item.onSelect?.()
-              }
-            },
-            { when: 'always' }
-          )
-        )
-      }
-    }
-    return () => bindings.forEach((cancel) => cancel())
   })
   if (platform.os === 'linux') {
-    cleanup(
-      keymap.bind(
-        'mod+shift+j',
-        () => {
-          if (!app.surface() && !app.busy()) {
-            app.open({ kind: 'jump' })
-          }
-        },
-        { when: 'always' }
-      )
-    )
     cleanup(keymap.bind('f10', () => showBar.update((v) => !v), { when: 'always' }))
   }
-  cleanup(
-    keymap.bind(
-      'mod+k',
-      () => {
-        if (!app.busy() && !app.surface()) {
-          app.open({ kind: 'jump' })
-        }
-      },
-      { when: 'always' }
-    )
-  )
   const off = keymap.bind(
     'escape',
     () => {
       if (app.surface() && !app.busy()) {
         app.surface.set(null)
+      } else if (!app.surface() && app.section() === 'skills') {
+        app.show('workspaces')
+      } else if (!app.surface() && app.section() === 'settings') {
+        if (app.route.search()) {
+          app.route.search.set('')
+        } else {
+          app.show('workspaces')
+        }
       } else if (!app.surface() && app.prefs.panel() === 'files' && app.prefs.right()) {
         app.filesSearch.set(false)
       }

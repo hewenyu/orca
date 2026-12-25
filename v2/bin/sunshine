@@ -16,4 +16,5 @@ if [ ! -x "$node_dir/node" ]; then
   exit 1
 fi
 export PATH="$bin:$node_dir:$PATH"
+node "$root/v2/scripts/stage-locales.mjs"
 exec nsh run --target linux --window-size 1440x900 "$@" "$root/v2/desktop"

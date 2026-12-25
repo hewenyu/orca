@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { cleanup, computed, effect, signal, type Accessor } from 'nsh'
 import type { WorkspacePort } from '../../../src/shared/workspace/ports/workspace-ports'
 import type { RuntimeRpcClient } from '../runtime'
@@ -95,7 +96,7 @@ export function createPorts(client: RuntimeRpcClient, workspace: Accessor<string
       throw new Error(
         record(reply) && typeof reply.unavailableReason === 'string'
           ? reply.unavailableReason
-          : 'Workspace ports are unavailable.'
+          : tr('Workspace ports are unavailable.')
       )
     }
     return reply.ports.filter(listener).sort((a, b) => a.port - b.port)
@@ -143,7 +144,7 @@ export function createPorts(client: RuntimeRpcClient, workspace: Accessor<string
   })
   async function stop(port: Port) {
     if (port.kind !== 'workspace' || !port.pid) {
-      throw new Error('Only a workspace process can be stopped.')
+      throw new Error(tr('Only a workspace process can be stopped.'))
     }
     const id = port.owner.worktreeId
     const latest = await scan(id)
@@ -158,7 +159,7 @@ export function createPorts(client: RuntimeRpcClient, workspace: Accessor<string
           r.bindHost === port.bindHost
       )
     ) {
-      throw new Error('This listener changed. Refresh ports before stopping a process.')
+      throw new Error(tr('This listener changed. Refresh ports before stopping a process.'))
     }
     const result = await client.call('workspacePorts.killHost', {
       worktree: `id:${id}`,
@@ -170,7 +171,7 @@ export function createPorts(client: RuntimeRpcClient, workspace: Accessor<string
       throw new Error(
         record(result) && typeof result.reason === 'string'
           ? result.reason
-          : 'Could not stop the process.'
+          : tr('Could not stop the process.')
       )
     }
     await refresh()

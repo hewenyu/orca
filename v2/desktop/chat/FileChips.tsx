@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { Image, Scroll, View, token } from 'nsh'
 import { Icon, Label, Tool, Hint } from '../ui/controls'
 import type { ChatProps } from './session'
@@ -36,7 +37,7 @@ export function FileChips(props: ChatProps) {
                   name="X"
                   testID={`chat-remove-${index()}`}
                   disabled={chat.sending()}
-                  label={`Remove ${item().name}`}
+                  label={tr('Remove {{name}}', { name: item().name })}
                   size={11}
                   side={20}
                   onPress={() => chat.uploads.remove(item())}
@@ -46,7 +47,7 @@ export function FileChips(props: ChatProps) {
           </Each>
           <If when={chat.uploads.uploading()}>
             <Label size={12} ink="muted-foreground">
-              Uploading…
+              {tr('Uploading…')}
             </Label>
           </If>
         </View>

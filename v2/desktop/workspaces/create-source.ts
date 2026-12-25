@@ -1,3 +1,4 @@
+import { tr } from '../i18n/language'
 import { folderWorkspaceKey } from '../../../src/shared/workspace/identity/workspace-scope'
 import type { Project } from '../shell/catalog'
 import { parseGitHubIssueOrPRLink } from '../../../src/shared/github/repositories/links'
@@ -50,13 +51,13 @@ function link(input: string) {
   const gitlab = parseGitLabIssueOrMRLink(input)
   const parsed = gitlab ?? parseGitHubIssueOrPRLink(input)
   if (!parsed) {
-    throw new Error('Enter a GitHub issue, pull request or GitLab work item URL.')
+    throw new Error(tr('Enter a GitHub issue, pull request or GitLab work item URL.'))
   }
   const { number, type } = parsed
   const provider = gitlab ? 'gitlab' : 'github'
   const url = new URL(input)
   if (url.username || url.password || !Number.isSafeInteger(number)) {
-    throw new Error('Enter a work item URL without credentials.')
+    throw new Error(tr('Enter a work item URL without credentials.'))
   }
   const key = gitlab
     ? type === 'issue'
@@ -89,7 +90,7 @@ export function createArgs(
   if (source === 'branch') {
     const ref = refs.find((r) => r === value || shortRef(r) === value)
     if (!ref) {
-      throw new Error('Select an existing branch.')
+      throw new Error(tr('Select an existing branch.'))
     }
     const name = ref.startsWith('refs/remotes/')
       ? shortRef(ref).split('/').slice(1).join('/')
@@ -103,7 +104,7 @@ export function createArgs(
   }
   if (!value) {
     if (source === 'issue') {
-      throw new Error('Enter an issue number or URL.')
+      throw new Error(tr('Enter an issue number or URL.'))
     }
     return { name: fallback, nameWasGenerated: true, baseBranch }
   }
@@ -114,12 +115,12 @@ export function createArgs(
     if (/^#\d+$/.test(value) || (source === 'issue' && /^\d+$/.test(value))) {
       const number = Number(value.replace(/^#/, ''))
       if (!Number.isSafeInteger(number) || number < 1) {
-        throw new Error('Enter a positive issue number.')
+        throw new Error(tr('Enter a positive issue number.'))
       }
       return { name: `issue-${number}`, linkedIssue: number, baseBranch }
     }
     if (source === 'issue') {
-      throw new Error('Enter an issue number or URL.')
+      throw new Error(tr('Enter an issue number or URL.'))
     }
   }
   return { name: value, baseBranch }
@@ -151,13 +152,16 @@ export async function createWorkspace(
       : result.worktree
     : null
   if (!record(result) || !record(created) || typeof created.id !== 'string') {
-    throw new Error('Workspace creation was not confirmed.')
+    throw new Error(tr('Workspace creation was not confirmed.'))
   }
   const id = project.groupId ? folderWorkspaceKey(created.id) : created.id
   app.prefs.collapsed.update((ids) => ids.filter((key) => key !== project.id))
   await app.catalog.refresh((w) => w.id === id)
   app.floating.set(false)
   app.show('workspaces')
+  if (result.setupTrustMismatch) {
+    app.toast(tr('Setup skipped because the commands changed.'))
+  }
   if (typeof result.warning === 'string' && result.warning) {
     app.toast(result.warning)
   }

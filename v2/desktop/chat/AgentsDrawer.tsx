@@ -1,4 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { tr } from '../i18n/language'
 import { List, View, Scroll, token } from 'nsh'
 import { Label, Tool } from '../ui/controls'
 import { Transcript, AgentLine } from './Transcript'
@@ -36,7 +37,7 @@ export function AgentsDrawer(props: ChatProps) {
             }}
           >
             <If when={drawer()}>
-              <Tool name="ArrowLeft" label="All agents" onPress={() => drawer.set('')} />
+              <Tool name="ArrowLeft" label={tr('All agents')} onPress={() => drawer.set('')} />
             </If>
             <Label grow weight={600}>
               {selected()?.label || 'Agents'}
@@ -47,7 +48,7 @@ export function AgentsDrawer(props: ChatProps) {
             <Tool
               name="X"
               testID="agents-close"
-              label="Close agents"
+              label={tr('Close agents')}
               onPress={() => drawer.set(undefined)}
             />
           </View>
@@ -69,7 +70,9 @@ export function AgentsDrawer(props: ChatProps) {
                       agent().agentType,
                       agent().model,
                       agent().effort,
-                      agent().tokens ? `${agent().tokens} tokens` : ''
+                      (agent().tokens ?? 0)
+                        ? tr('{{count}} tokens', { count: agent().tokens ?? 0 })
+                        : ''
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -78,7 +81,7 @@ export function AgentsDrawer(props: ChatProps) {
                     <Label size={13} lines={14}>
                       {agent().lastMessage ||
                         agent().operation?.toolName ||
-                        'Waiting for activity…'}
+                        tr('Waiting for activity…')}
                     </Label>
                   </If>
                 </View>
