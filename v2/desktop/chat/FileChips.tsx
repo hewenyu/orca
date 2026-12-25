@@ -2,21 +2,31 @@
 import { tr } from '../i18n/language'
 import { Image, Scroll, View, token } from 'nsh'
 import { Icon, Label, Tool, Hint } from '../ui/controls'
+import { ChatAppearance } from './appearance'
 import type { ChatProps } from './session'
 
 export function FileChips(props: ChatProps) {
   const { chat } = props
+  const face = ChatAppearance()
+  const height = () => Math.max(34, Math.ceil(face().prose.fontSize * 1.55) + 6)
   return (
     <If when={chat.files().length || chat.uploads.uploading()}>
-      <Scroll horizontal style={{ height: 37 }}>
+      <Scroll horizontal style={{ height: height() + 3 }}>
         <View class="flex-row items-center" style={{ gap: 5 }}>
           <Each of={chat.files()} key={(f) => f.path}>
             {(item, index) => (
               <View
-                class="flex-row items-center bg-muted"
+                class="flex-row items-center"
                 testID={`chat-attachment-${index()}`}
                 tooltip={<Hint text={item().path} />}
-                style={{ height: 34, paddingHorizontal: 5, gap: 5, borderRadius: 8, maxWidth: 226 }}
+                style={{
+                  height: height(),
+                  backgroundColor: face().inline,
+                  paddingHorizontal: 5,
+                  gap: 5,
+                  borderRadius: 8,
+                  maxWidth: 226
+                }}
               >
                 <If
                   when={item().previewUri}

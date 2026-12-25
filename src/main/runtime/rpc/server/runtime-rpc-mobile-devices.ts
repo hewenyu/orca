@@ -11,6 +11,9 @@ import {
 } from './pairing/device-entry'
 import type { PairedDevicesChange } from './pairing/device-registry-store'
 import type { DeviceSelfRpcContext } from '../core'
+import { usesLegacyE2EE } from './pairing/device-sighting'
+import { usesOlderPairingMethod } from './pairing/pairing-ticket-exchange'
+import { formatDeviceKeyFingerprint } from './pairing/device-key-fingerprint'
 import { pairedDeviceTypistOf } from './pairing/paired-device-typist'
 import { botShareGivenName } from '../../../../shared/bots/bot-home-of'
 import type {
@@ -43,13 +46,25 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
             (isPairedMobileDevice(device) && !isSupersededMobileTokenRow(device, devices))
         )
         .sort((a, b) => b.pairedAt - a.pairedAt)
-        .map(({ deviceId, name, scope, pairedAt, lastSeenAt }) => ({
-          deviceId,
-          name,
-          scope,
-          pairedAt,
-          lastSeenAt: lastSeenAt > 0 ? lastSeenAt : null
-        }))
+        .map((device) => {
+          const { deviceId, name, scope, pairedAt, lastSeenAt, devicePublicKeyB64 } = device
+          const keyFingerprint =
+            scope === 'mobile' ? formatDeviceKeyFingerprint(devicePublicKeyB64) : undefined
+          return {
+            deviceId,
+            name,
+            scope,
+            pairedAt,
+            ...(keyFingerprint ? { keyFingerprint } : {}),
+            ...(scope === 'mobile' && usesLegacyE2EE(device)
+              ? { usesLegacyEncryption: true as const }
+              : {}),
+            ...(scope === 'mobile' && usesOlderPairingMethod(device, devices)
+              ? { olderPairingMethod: true as const }
+              : {}),
+            lastSeenAt: lastSeenAt > 0 ? lastSeenAt : null
+          }
+        })
     }
   }
 

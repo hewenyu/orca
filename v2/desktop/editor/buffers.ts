@@ -10,14 +10,14 @@ import type { Desktop } from '../shell/desktop'
 import { errorText, record } from '../shell/catalog'
 
 export type Source = { workspace: string; fileId: string; relativePath: string; readOnly?: boolean }
-export function createDocuments(otherEdits: () => string[], chatBusy: () => boolean) {
+export function createDocuments(otherEdits: () => string[], busy: () => boolean) {
   const buffers = new Map<string, ReturnType<typeof createBuffer>>()
   const dirty = signal(new Set<string>())
   const exiting = signal(false)
-  const hasEdits = computed(() => dirty().size > 0 || otherEdits().length > 0)
   const pendingWrites = computed(
-    () => chatBusy() || [...dirty()].some((id) => buffers.get(id)?.saving())
+    () => busy() || [...dirty()].some((id) => buffers.get(id)?.saving())
   )
+  const hasEdits = computed(() => pendingWrites() || dirty().size > 0 || otherEdits().length > 0)
   const window = currentWindow()
   const requestClose = () => {
     if (hasEdits()) {
@@ -97,6 +97,7 @@ function createBuffer(source: Source, mark: (id: string, dirty: boolean) => void
   const image = signal('')
   const size = signal<number>()
   const text = signal('')
+  const line = signal(1)
   const base = signal('')
   const loading = signal(true)
   const failure = signal('')
@@ -269,6 +270,7 @@ function createBuffer(source: Source, mark: (id: string, dirty: boolean) => void
     focus: () => focusEditor?.(),
     format,
     text,
+    line,
     base,
     dirty,
     image,

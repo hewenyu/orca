@@ -18,6 +18,7 @@ import {
   URL_APPROVAL_OPEN_OPTION_ID
 } from '../../../src/shared/agent-session/requests/prompts/agent-session-approval-subject'
 import { Icon, Tool, Label, Geist } from '../ui/controls'
+import { RequestDetails, SecuritySurface } from './SecuritySurface'
 import { Formatted } from './Formatted'
 import { CodeFence } from './CodeFence'
 import type { AgentSessionPromptResponse } from '../../../src/shared/agent-session/requests/prompts/agent-session-question-answer'
@@ -100,10 +101,10 @@ export function ApprovalForm(props: ApprovalProps) {
     })
   }
   return (
-    <View testID="chat-approval" style={{ gap: 7 }}>
+    <SecuritySurface testID="chat-approval">
       <View class="flex-row items-center" style={{ gap: 7 }}>
-        <Icon name="ShieldCheck" />
-        <Label grow weight={500} lines={4}>
+        <Icon name="ShieldCheck" ink="foreground" />
+        <Label grow weight={500} lines={0}>
           {body().title}
         </Label>
         <If when={props.cancel}>
@@ -120,25 +121,25 @@ export function ApprovalForm(props: ApprovalProps) {
           )}
         </If>
       </View>
-      <View style={{ paddingLeft: 21, gap: 5 }}>
+      <RequestDetails>
         <If when={body().description}>
-          <Label lines={8} ink="muted-foreground">
+          <Label lines={0} ink="muted-foreground">
             {body().description}
           </Label>
         </If>
         <If when={body().blockedPath}>
-          <Label lines={5} ink="notice" size={12}>
+          <Label mono lines={0} ink="notice" size={12}>
             {body().blockedPath}
           </Label>
         </If>
         <If when={body().decisionReason}>
-          <Label lines={8} size={12} ink="muted-foreground">
+          <Label lines={0} size={12} ink="muted-foreground">
             {body().decisionReason}
           </Label>
         </If>
         <If when={body().matchedAskRule}>
           {(rule) => (
-            <Label size={12} lines={4} ink="muted-foreground">
+            <Label size={12} lines={0} ink="muted-foreground">
               {[rule().source, rule().toolName, rule().ruleContent].filter(Boolean).join(' · ')}
             </Label>
           )}
@@ -147,26 +148,27 @@ export function ApprovalForm(props: ApprovalProps) {
         <If when={url}>
           {(value) => (
             <View style={{ gap: 5 }}>
-              <Label weight={600} ink="notice" lines={4}>
+              <Label weight={600} ink="notice" lines={0}>
                 {readApprovalUrl(value().url)?.host || tr('Invalid address')}
               </Label>
-              <CodeFence language="url" code={value().url} run={props.run} />
+              <CodeFence literal language="url" code={value().url} run={props.run} />
             </View>
           )}
         </If>
         <If when={body().detail && body().detail !== plan?.text && body().detail !== url?.url}>
           <CodeFence
+            literal
             language={body().toolName || 'Request'}
             code={body().detail || ''}
             run={props.run}
           />
         </If>
         <If when={future()}>
-          <Label lines={3} ink="notice">
+          <Label lines={0} ink="notice">
             {tr('This request needs a newer client. Review it before continuing.')}
           </Label>
         </If>
-      </View>
+      </RequestDetails>
       <If when={feedback().length > APPROVAL_DECLINE_WORDS_MAX_LENGTH}>
         <Label ink="destructive" size={12}>
           {tr('Feedback is too long.')}
@@ -240,20 +242,19 @@ export function ApprovalForm(props: ApprovalProps) {
                   opacity: disabled(option()) ? 0.5 : 1
                 }}
                 hoverStyle={{
-                  backgroundColor: token(primary() ? 'foreground' : 'hover'),
-                  opacity: 0.85
+                  backgroundColor: token(primary() ? 'primary' : 'accent')
                 }}
               >
-                <Label weight={500} size={simple() ? 12 : 13} lines={4} ink={ink()}>
+                <Label weight={500} size={simple() ? 12 : 13} lines={0} ink={ink()}>
                   {label(option())}
                 </Label>
                 <If when={option().description}>
-                  <Label size={12} ink="muted-foreground" lines={5}>
+                  <Label size={12} ink="muted-foreground" lines={0}>
                     {option().description}
                   </Label>
                 </If>
                 <If when={option().preview}>
-                  <Label size={12} lines={8}>
+                  <Label mono size={12} lines={0}>
                     {option().preview}
                   </Label>
                 </If>
@@ -262,6 +263,6 @@ export function ApprovalForm(props: ApprovalProps) {
           }}
         </Each>
       </View>
-    </View>
+    </SecuritySurface>
   )
 }

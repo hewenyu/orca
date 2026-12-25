@@ -270,11 +270,11 @@ export function Settings(props: ShellProps) {
                 style={{
                   paddingHorizontal: windowSize().width < 1100 ? 18 : 32,
                   alignItems: 'center',
-                  paddingTop: 21,
+                  paddingTop: 17,
                   paddingBottom: 68
                 }}
               >
-                <View style={{ width: '100%', maxWidth: 720, gap: 36, minWidth: 0 }}>
+                <View style={{ width: '100%', maxWidth: 720, gap: 32, minWidth: 0 }}>
                   <Content app={app} route={route()} project={target()} />
                 </View>
               </View>

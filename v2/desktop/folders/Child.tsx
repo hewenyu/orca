@@ -227,7 +227,14 @@ export function Child(props: Props & { depth: number; plain: boolean }) {
     >
       <View
         class="flex-row items-center"
-        style={{ paddingHorizontal: props.plain || props.review ? 18 : 9, gap: 6 }}
+        style={{
+          position: 'sticky',
+          top: 0,
+          backgroundColor: token('background'),
+          borderRadius: source() ? 11 : 0,
+          paddingHorizontal: props.plain || props.review ? 18 : 9,
+          gap: 6
+        }}
       >
         <Button
           class="flex-1 flex-row items-center"
@@ -261,11 +268,10 @@ export function Child(props: Props & { depth: number; plain: boolean }) {
             </View>
             <If when={!props.plain}>
               <View class="flex-row items-center" style={{ gap: 5 }}>
-                <If when={source()}>
-                  <Icon name="GitBranch" size={11} />
-                </If>
+                <Icon name="GitBranch" size={13} />
                 <Label
                   ink={props.review ? 'foreground' : 'muted-foreground'}
+                  mono
                   size={props.review ? 12 : 11}
                 >
                   {branch()}

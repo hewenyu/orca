@@ -1,15 +1,16 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
-import { signal, token, View, type Signal } from 'nsh'
+import { Scroll, signal, View, type JSX, type Signal } from 'nsh'
 import { Button, Switch } from 'nsh/base'
 import { Pick } from '../settings/controls'
 import { tr } from '../i18n/language'
 import { Field } from '../ui/dialog'
-import { Icon, Label, Row } from '../ui/controls'
+import { Action, Icon, Label, Row } from '../ui/controls'
 import type { SparsePreset } from './presets'
 import type { ShellProps } from '../shell/desktop'
 
 export function CreateOptions(
   props: ShellProps & {
+    children: JSX.Element
     git: boolean
     grouped: boolean
     invalid: boolean
@@ -25,62 +26,67 @@ export function CreateOptions(
   const advanced = signal(false)
   return (
     <>
-      <Button
-        class="flex-row items-center gap-2"
-        testID="workspace-advanced"
-        style={{ height: 28 }}
-        onPress={() => advanced.update((v) => !v)}
-      >
-        <Label weight={500} size={12}>
-          {tr('Advanced')}
-        </Label>
-        <Icon name={advanced() ? 'ChevronUp' : 'ChevronDown'} size={13} />
-      </Button>
-      <If when={advanced()}>
-        <If when={!props.grouped}>
-          <Field label={tr('Comment')} value={comment} testID="comment" />
-        </If>
-        <If when={props.git && props.presets.length > 0}>
-          <View class="flex-row items-center" style={{ gap: 7 }}>
-            <Label grow>{tr('Sparse checkout')}</Label>
-            <Pick
-              id="create-preset"
-              value={sparse()}
-              literal
-              choices={[
-                { value: '', label: tr('All files') },
-                ...props.presets.map((p) => ({ value: p.id, label: p.name }))
-              ]}
-              change={(v) => sparse.set(v)}
-            />
-          </View>
-        </If>
-        <If
-          when={props.git}
-          else={
-            <Row
-              label={tr('Run project setup hooks')}
-              icon={hooks() ? 'SquareCheck' : 'Square'}
-              onPress={() => hooks.set(!hooks())}
-            />
-          }
-        >
-          <View class="flex-row items-center" style={{ gap: 7 }}>
-            <Label grow>{tr('Run project setup hooks')}</Label>
-            <Pick
-              id="create-setup"
-              value={hooks() === undefined ? 'inherit' : hooks() ? 'run' : 'skip'}
-              choices={[
-                { value: 'inherit', label: tr('Project default') },
-                { value: 'run', label: tr('Run once') },
-                { value: 'skip', label: tr('Skip setup') }
-              ]}
-              change={(v) => hooks.set(v === 'inherit' ? undefined : v === 'run')}
-            />
-          </View>
-        </If>
-      </If>
-      <View class="flex-row items-center" style={{ marginTop: 10 }}>
+      <Scroll testID="workspace-fields" style={{ flexShrink: 1 }}>
+        <View style={{ gap: 18, paddingRight: 6 }}>
+          {props.children}
+          <Button
+            class="flex-row items-center gap-2"
+            testID="workspace-advanced"
+            style={{ height: 28 }}
+            onPress={() => advanced.update((v) => !v)}
+          >
+            <Label weight={500} size={12}>
+              {tr('Advanced')}
+            </Label>
+            <Icon name={advanced() ? 'ChevronUp' : 'ChevronDown'} size={13} />
+          </Button>
+          <If when={advanced()}>
+            <If when={!props.grouped}>
+              <Field label={tr('Comment')} value={comment} testID="comment" />
+            </If>
+            <If when={props.git && props.presets.length > 0}>
+              <View class="flex-row items-center" style={{ gap: 7 }}>
+                <Label grow>{tr('Sparse checkout')}</Label>
+                <Pick
+                  id="create-preset"
+                  value={sparse()}
+                  literal
+                  choices={[
+                    { value: '', label: tr('All files') },
+                    ...props.presets.map((p) => ({ value: p.id, label: p.name }))
+                  ]}
+                  change={(v) => sparse.set(v)}
+                />
+              </View>
+            </If>
+            <If
+              when={props.git}
+              else={
+                <Row
+                  label={tr('Run project setup hooks')}
+                  icon={hooks() ? 'SquareCheck' : 'Square'}
+                  onPress={() => hooks.set(!hooks())}
+                />
+              }
+            >
+              <View class="flex-row items-center" style={{ gap: 7 }}>
+                <Label grow>{tr('Run project setup hooks')}</Label>
+                <Pick
+                  id="create-setup"
+                  value={hooks() === undefined ? 'inherit' : hooks() ? 'run' : 'skip'}
+                  choices={[
+                    { value: 'inherit', label: tr('Project default') },
+                    { value: 'run', label: tr('Run once') },
+                    { value: 'skip', label: tr('Skip setup') }
+                  ]}
+                  change={(v) => hooks.set(v === 'inherit' ? undefined : v === 'run')}
+                />
+              </View>
+            </If>
+          </If>
+        </View>
+      </Scroll>
+      <View class="flex-row items-center" style={{ gap: 6, flexWrap: 'wrap' }}>
         <Switch
           checked={more()}
           onChange={(event) => more.set(event.checked)}
@@ -94,33 +100,15 @@ export function CreateOptions(
           </Label>
         </Switch>
         <View class="flex-1" />
-        <Button
+        <Action
           testID="confirm"
-          disabled={app.busy() || props.invalid}
+          primary
+          label={tr('Create')}
+          binding="Mod+Enter"
+          busy={app.busy()}
+          disabled={props.invalid}
           onPress={submit}
-          class="flex-row items-center gap-3 bg-primary rounded-lg"
-          style={{
-            height: 33,
-            paddingHorizontal: 12,
-            opacity: app.busy() || props.invalid ? 0.6 : 1
-          }}
-        >
-          <Label weight={500} ink="primary-foreground" size={12}>
-            {app.busy() ? tr('Creating…') : tr('Create')}
-          </Label>
-          <View
-            style={{
-              borderColor: token('subtle'),
-              borderWidth: 1,
-              borderRadius: 4,
-              paddingHorizontal: 4
-            }}
-          >
-            <Label size={10} ink="primary-foreground">
-              {tr('Ctrl ↵')}
-            </Label>
-          </View>
-        </Button>
+        />
       </View>
     </>
   )

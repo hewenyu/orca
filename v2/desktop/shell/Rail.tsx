@@ -1,11 +1,13 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
 import { View, Image, platform, signal, token } from 'nsh'
 import { Menu } from 'nsh/desktop'
-import { type Glyph, Icon, Tool } from '../ui/controls'
+import { type Glyph, Icon, Label, Tool } from '../ui/controls'
 import type { ShellProps } from './desktop'
 import type { RailItem } from './preferences'
 import { applicationMenu, railMenu, railNames, railItems } from './menus'
 import { tr } from '../i18n/language'
+import { uiScale } from '../settings/device'
+import { appBuild } from '../ui/build.generated'
 import aperture from '../ui/solar-aperture.svg'
 const icons: Record<RailItem, Glyph> = {
   workspaces: 'Layers',
@@ -56,11 +58,14 @@ export function AppRail(props: ShellProps) {
         <View
           class="items-center justify-center"
           style={{
-            width: hover() ? 18 : 5,
+            width: 18,
             height: 40,
-            marginRight: hover() ? -8 : -2,
+            marginRight: -6,
             borderRadius: 9,
-            backgroundColor: token(hover() ? 'pill' : 'rail-thumb')
+            opacity: hover() ? 1 : 0,
+            transitionProperty: 'opacity',
+            transitionDuration: prefs.device.flag('reduceVisualEffects') ? 0 : 140,
+            backgroundColor: token('pill')
           }}
         >
           <If when={hover()}>
@@ -70,31 +75,56 @@ export function AppRail(props: ShellProps) {
       </View>
       <Each of={prefs.pins().filter((item) => railItems(app).includes(item))}>
         {(item) => (
-          <Tool
-            name={icons[item()]}
-            side={28}
-            label={tr(railNames[item()])}
-            active={
-              (prefs.left() || item() === 'skills' || item() === 'settings') &&
-              app.section() === item()
-            }
-            testID={`rail-${item()}`}
-            onPress={() => {
-              if (item() === 'workspaces' && app.floating()) {
-                app.floating.set(false)
-                app.show('workspaces')
-              } else if (
-                (item() === 'settings' || item() === 'skills') &&
+          <View>
+            <Tool
+              name={icons[item()]}
+              side={28}
+              label={tr(railNames[item()])}
+              active={
+                (prefs.left() || item() === 'skills' || item() === 'settings') &&
                 app.section() === item()
-              ) {
-                app.show('workspaces')
-              } else if (prefs.left() && app.section() === item()) {
-                prefs.left.set(false)
-              } else {
-                app.show(item())
               }
-            }}
-          />
+              testID={`rail-${item()}`}
+              onPress={() => {
+                if (item() === 'workspaces' && app.floating()) {
+                  app.floating.set(false)
+                  app.show('workspaces')
+                } else if (
+                  (item() === 'settings' || item() === 'skills') &&
+                  app.section() === item()
+                ) {
+                  app.show('workspaces')
+                } else if (prefs.left() && app.section() === item()) {
+                  prefs.left.set(false)
+                } else {
+                  app.show(item())
+                }
+              }}
+            />
+            <If
+              when={
+                item() === 'activity' &&
+                (app.activity().length ||
+                  app.catalog.worktrees().some((w) => w.isUnread && !w.isArchived))
+              }
+            >
+              <View
+                testID="activity-unread"
+                style={{
+                  pointerEvents: 'none',
+                  position: 'absolute',
+                  top: 1,
+                  right: 1,
+                  width: 9,
+                  height: 9,
+                  borderRadius: 5,
+                  borderColor: token('chrome'),
+                  borderWidth: 1,
+                  backgroundColor: token('notice')
+                }}
+              />
+            </If>
+          </View>
         )}
       </Each>
       <Tool
@@ -127,6 +157,9 @@ export function AppRail(props: ShellProps) {
     </View>
   )
 }
+export const collapsedTitleWidth = () =>
+  platform.os === 'macos' ? Math.ceil(174 + 76 * uiScale()) : 164
+
 export function LeftTitle(props: ShellProps & { minimal?: boolean }) {
   const { app } = props
   const { catalog } = app
@@ -135,25 +168,35 @@ export function LeftTitle(props: ShellProps & { minimal?: boolean }) {
       class="flex-row items-center"
       style={{ height: 36, paddingLeft: platform.os === 'macos' ? 78 : 10, paddingRight: 10 }}
     >
-      <If when={platform.os !== 'macos'}>
+      <If
+        when={platform.os !== 'macos'}
+        else={
+          <If when={app.prefs.device.flag('showAppName')}>
+            <Label weight={600} size={13}>
+              {appBuild.name}
+            </Label>
+          </If>
+        }
+      >
         <Image
           src={aperture}
           style={{ width: 22, height: 22, tintColor: token('foreground'), marginRight: 5 }}
         />
+        <Tool
+          name="Ellipsis"
+          label={tr('Application menu')}
+          testID="app-menu"
+          onPress={() => app.run(Menu.popup(applicationMenu(app)))}
+        />
       </If>
-      <Tool
-        name="Ellipsis"
-        label={tr('Application menu')}
-        testID="app-menu"
-        onPress={() => app.run(Menu.popup(applicationMenu(app)))}
-      />
       <If when={!props.minimal}>
         <View style={{ width: 9 }} />
         <Tool
           name="PanelLeft"
           label={tr('Toggle sidebar')}
           testID="toggle-left"
-          size={15}
+          binding={app.shortcuts.bindings('sidebar.left.toggle')[0]}
+
           onPress={app.toggleLeft}
         />
         <View class="flex-1" />
@@ -161,8 +204,9 @@ export function LeftTitle(props: ShellProps & { minimal?: boolean }) {
           name="ArrowLeft"
           label={tr('Go back')}
           testID="back"
-          side={22}
-          size={12}
+          binding={app.shortcuts.bindings('worktree.history.back')[0]}
+          side={24}
+          size={15}
           disabled={catalog.target(-1) < 0}
           onPress={() => app.navigate(-1)}
         />
@@ -170,8 +214,9 @@ export function LeftTitle(props: ShellProps & { minimal?: boolean }) {
           name="ArrowRight"
           label={tr('Go forward')}
           testID="forward"
-          side={22}
-          size={12}
+          binding={app.shortcuts.bindings('worktree.history.forward')[0]}
+          side={24}
+          size={15}
           disabled={catalog.target(1) < 0}
           onPress={() => app.navigate(1)}
         />
@@ -181,14 +226,12 @@ export function LeftTitle(props: ShellProps & { minimal?: boolean }) {
 }
 export function RightTitle(props: ShellProps) {
   return (
-    <View
-      class="flex-row items-center justify-end"
-      style={{ height: 36, paddingRight: 11, borderBottomWidth: 1, borderColor: token('border') }}
-    >
+    <View class="flex-row items-center justify-end" style={{ height: 36, paddingRight: 8 }}>
       <Tool
         name="PanelRight"
         testID="toggle-right"
-        size={15}
+        binding={props.app.shortcuts.bindings('sidebar.right.toggle')[0]}
+
         label={tr('Toggle right sidebar')}
         onPress={() => props.app.prefs.right.update((v) => !v)}
       />

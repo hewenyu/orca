@@ -122,7 +122,7 @@ async function verify(file, withProject = false, agent) {
     model.env.CLAUDE_CODE_MAX_OUTPUT_TOKENS = '432'
   }
   const host = await temporaryRuntime(
-    companion || file.endsWith('/mobile.test.tsx'),
+    companion,
     model?.env,
     file.endsWith('/project-vault.test.tsx') ? join(root, 'out') : undefined
   )
@@ -203,7 +203,7 @@ async function verify(file, withProject = false, agent) {
     await source?.during?.(child)
     const [code] = await exit
     for (const name of await readdir(home)) {
-      if (name.endsWith('.png') && name !== 'qr-private.png') {
+      if (name.endsWith('.png') && !name.startsWith('qr-private')) {
         await copyFile(join(home, name), join(output, name))
       }
     }

@@ -4,9 +4,18 @@ import { parseQuickOpenQueryTarget } from '../../../src/shared/quick-open/quick-
 import { openFile } from '../panes/files'
 import { record, records } from '../shell/catalog'
 import type { Desktop } from '../shell/desktop'
+import type { Agent } from './agents'
 import type { Glyph } from '../ui/controls'
 
-export type Choice = { title: string; description?: string; icon: Glyph; select: () => void }
+export type Choice = {
+  title: string
+  description?: string
+  agent?: Agent
+  binding?: string
+  path?: string
+  icon: Glyph
+  select: () => void
+}
 
 function symbolChoices(app: Desktop, source: unknown, name: string) {
   const choices: Choice[] = []
@@ -72,6 +81,7 @@ export async function quickOpen(
   return paths.map((path) => {
     const parts = path.split('/')
     return {
+      path,
       title: parts.pop() || path,
       description: parts.join('/'),
       icon: path.endsWith('.md') ? 'FileText' : 'FileCode',

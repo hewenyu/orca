@@ -22,7 +22,6 @@ export function AddProject(props: ShellProps) {
           label={tr('Browse folder…')}
           testID="add-browse"
           icon="FolderOpen"
-          shortcut="↵"
           active
           onPress={() => app.open({ kind: 'browse' })}
         />

@@ -89,11 +89,15 @@ export function phoneFixture(home, client, repo) {
     await delay(100)
     const image = PNG.sync.read(await readFile(file))
     await unlink(file)
-    const { interfaces } = await client.call('pairing.listNetworkInterfaces')
+    const enlargedFile = join(home, 'qr-private-large.png')
+    const enlarged = PNG.sync.read(await readFile(enlargedFile))
+    await unlink(enlargedFile)
+    const { interfaces, mobileAddress } = await client.call('pairing.listNetworkInterfaces')
     const adapter =
       interfaces.find((i) => i.hasDefaultRoute) ??
       interfaces.find((i) => i.tailscale) ??
       interfaces[0]
+    assert.equal(mobileAddress, adapter.address)
     const offer = await client.call('pairing.createOffer', {
       scope: 'mobile',
       address: adapter.address
@@ -101,6 +105,10 @@ export function phoneFixture(home, client, repo) {
     assert.ok(
       offer.available && (await containsSymbol(image, offer.pairingUrl)),
       'Canvas must show the issued pairing code'
+    )
+    assert.ok(
+      await containsSymbol(enlarged, offer.pairingUrl),
+      'Enlarged QR must match the same offer'
     )
     const registry = JSON.parse(
       await readFile(join(home, '.sunshine-v2', 'orca-devices.json'), 'utf8')
@@ -150,6 +158,9 @@ export function phoneFixture(home, client, repo) {
     await stop()
   }
   async function verify() {
+    const { mobileAddress } = await client.call('pairing.setMobileAccess', { address: null })
+    assert.equal(mobileAddress, null)
+    assert.equal((await client.call('pairing.listNetworkInterfaces')).mobileAddress, null)
     assert.equal(
       (await client.call('terminal.getDisplayMode', { terminal: handles[0] })).mode,
       'desktop'

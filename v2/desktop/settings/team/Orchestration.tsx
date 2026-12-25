@@ -1,10 +1,10 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
-import { View, signal, computed, token } from 'nsh'
+import { Scroll, View, signal, computed, token } from 'nsh'
 import { tr } from '../../i18n/language'
 import type { Project } from '../../shell/catalog'
 import type { ShellProps } from '../../shell/desktop'
-import { Action, Label, Tool } from '../../ui/controls'
-import { Group, Title, Line, LinkRow, Pick, Segments, HostToggle } from '../controls'
+import { Action, Badge, Label, Tool } from '../../ui/controls'
+import { Disclosure, Group, Title, Line, LinkRow, Pick, Segments, HostToggle } from '../controls'
 import { globalRoster } from './roster'
 import { projectTeam } from './project'
 import { Bundled } from '../../skills/Bundled'
@@ -24,6 +24,19 @@ function Override(props: ShellProps & { project: Project }) {
       <Group>
         <Line
           title="Current work mode"
+          badges={
+            <If when={data()}>
+              {(view) => (
+                <>
+                  <Badge
+                    filled
+                    label={tr(view().override ? 'Project override' : 'Inherits global default')}
+                  />
+                  <Badge muted label={tr('rev {{revision}}', { revision: team.revision() })} />
+                </>
+              )}
+            </If>
+          }
           first
           description="Switch the collaboration cadence for this project without interrupting running frontline workers."
         >
@@ -67,6 +80,11 @@ function Override(props: ShellProps & { project: Project }) {
               onPress={() => void team.refresh()}
             />
           </View>
+          <If when={!active() && team.live().mode === 'create'}>
+            <Label size={12.5} ink="muted-foreground" lines={4}>
+              {tr('Switch to Dev Mode to start a Dev Run.')}
+            </Label>
+          </If>
         </Line>
         <If when={active()}>
           {(run) => (
@@ -157,6 +175,33 @@ function Override(props: ShellProps & { project: Project }) {
                   />
                 )}
               </Each>
+            </If>
+            <If when={view().override && !!view().config}>
+              <Group>
+                <Disclosure
+                  id="project-config-preview"
+                  title="View .orca/orchestration.json"
+                  description="Read-only config file preview"
+                  flush
+                >
+                  <Scroll
+                    style={{
+                      maxHeight: 256,
+                      marginBottom: 12,
+                      borderRadius: 6,
+                      borderWidth: 1,
+                      borderColor: token('border'),
+                      backgroundColor: token('muted')
+                    }}
+                  >
+                    <View style={{ padding: 12 }}>
+                      <Label size={12} mono lines={0}>
+                        {JSON.stringify(view().config, null, 2)}
+                      </Label>
+                    </View>
+                  </Scroll>
+                </Disclosure>
+              </Group>
             </If>
           </View>
         )}
@@ -260,8 +305,8 @@ export function Orchestration(props: ShellProps & { project?: Project }) {
         />
       </If>
       <If when={!props.project}>
-        <View style={{ gap: 20 }}>
-          <View style={{ gap: 5 }}>
+        <View style={{ gap: 15 }}>
+          <View style={{ gap: 4 }}>
             <Label weight={600} size={17} lines={2}>
               {tr('Global Default Team (Leader & Frontline Workers)')}
             </Label>

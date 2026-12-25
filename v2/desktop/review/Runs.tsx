@@ -60,12 +60,12 @@ function CommentRow(props: ShellProps & { review: Review; comment: Comment; inde
         />
       </View>
       <If when={props.comment.path}>
-        <Label size={11} lines={2} ink="muted-foreground">
+        <Label size={11} lines={2} mono ink="muted-foreground">
           {[props.comment.path, props.comment.line].filter(Boolean).join(':')}
         </Label>
       </If>
       <Button onPress={() => expanded.update((v) => !v)} testID={`review-comment-${props.index}`}>
-        <Label size={12} lines={expanded() ? 500 : 5}>
+        <Label size={12} lines={expanded() ? 0 : 5}>
           {props.comment.body}
         </Label>
       </Button>
@@ -77,6 +77,8 @@ export function Runs(props: Props & { review: Review; refresh: () => void; manua
   const { app, target: t, review: r } = props
   const runs = signal<Check[]>([])
   const messages = signal<Comment[]>([])
+  const runCount = signal<number>()
+  const commentCount = signal<number>()
   const selecting = signal<'checks' | 'comments'>('checks')
   const loading = signal(true)
   const failure = signal('')
@@ -103,11 +105,13 @@ export function Runs(props: Props & { review: Review; refresh: () => void; manua
         ? checks(app, t, r, props.manual, signal).then((data) => {
             if (!signal.aborted) {
               runs.set(data)
+              runCount.set(data.length)
             }
           })
         : comments(app, t, r, props.manual, signal).then((data) => {
             if (!signal.aborted) {
               messages.set(data)
+              commentCount.set(data.length)
             }
           })
     void work
@@ -211,6 +215,7 @@ export function Runs(props: Props & { review: Review; refresh: () => void; manua
           <Each of={['checks', 'comments'] as const}>
             {(mode) => (
               <Button
+                class="flex-row items-center gap-1"
                 testID={`review-${mode()}`}
                 onPress={() => selecting.set(mode())}
                 style={{
@@ -227,6 +232,13 @@ export function Runs(props: Props & { review: Review; refresh: () => void; manua
                 >
                   {mode() === 'checks' ? tr('Checks') : tr('Comments')}
                 </Label>
+                <If when={(mode() === 'checks' ? runCount() : commentCount()) !== undefined}>
+                  <View class="bg-muted" style={{ borderRadius: 8, paddingHorizontal: 5 }}>
+                    <Label size={11} weight={500}>
+                      {mode() === 'checks' ? runCount() : commentCount()}
+                    </Label>
+                  </View>
+                </If>
               </Button>
             )}
           </Each>

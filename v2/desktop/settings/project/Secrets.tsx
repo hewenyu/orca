@@ -193,6 +193,7 @@ function Edit(props: ProjectProps & { store: SecretState; name: string; close: (
         </If>
         <Action
           testID="secret-cancel"
+          variant="ghost"
           label={tr('Cancel')}
           disabled={locked()}
           onPress={() => {

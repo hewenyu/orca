@@ -9,20 +9,49 @@ import {
   canDiscardStatusEntry
 } from '../../../src/shared/source-control/listing/source-control-entry-actions'
 import type { ShellProps } from '../shell/desktop'
-import { Icon, Label, Tool, type Ink } from '../ui/controls'
+import { FileIcon } from '../ui/FileIcon'
+import { metadata, reviewItems } from './file-review'
+import { decoration } from './decorations'
+import { Icon, Label, Tool } from '../ui/controls'
 import { fileMenu, discard } from './actions'
 import { diff } from './tabs'
 import type { Change } from './service'
 
-export function ink(item: Change): Ink {
-  if (item.conflictStatus === 'unresolved' || item.status === 'deleted') {
-    return 'destructive'
+function commentCounts({ app }: ShellProps) {
+  const result = new Map<string, number>()
+  const tree = app.catalog.active()
+  if (!tree) {
+    return result
   }
-  if (item.status === 'added' || item.status === 'untracked') {
-    return 'positive'
+  const info = metadata(
+    { client: app.client, worktree: `id:${tree.id}`, place: { tree } },
+    { worktree: tree }
+  )
+  if (info.comments.length) {
+    for (const file of reviewItems(tree.id, app.source.changes(), info)) {
+      result.set(`${file.scope}:${file.filePath}`, file.noteCount)
+    }
   }
-  return 'notice'
+  for (const tab of app.dock.layout()?.tabs ?? []) {
+    const spec = tab.editorView?.view
+    if (spec?.mode !== 'diff' || spec.commitCompare || spec.branchCompare) {
+      continue
+    }
+    const scope = spec.combinedAreaFilter ?? spec.diffSource
+    if (scope !== 'staged' && scope !== 'unstaged') {
+      continue
+    }
+    for (const note of app.reviews.list(tab.id)) {
+      if (!note.text.trim()) {
+        continue
+      }
+      const key = `${scope}:${note.path}`
+      result.set(key, (result.get(key) ?? 0) + 1)
+    }
+  }
+  return result
 }
+
 export function Totals(props: { items: Change[] }) {
   const added = computed(() => props.items.reduce((total, item) => total + (item.added ?? 0), 0))
   const removed = computed(() =>
@@ -31,26 +60,23 @@ export function Totals(props: { items: Change[] }) {
   return (
     <View class="flex-row items-center" style={{ gap: 4 }}>
       <If when={added()}>
-        <Label size={11} ink="positive">{`+${added()}`}</Label>
+        <Label size={11} ink="git-decoration-added">{`+${added()}`}</Label>
       </If>
       <If when={removed()}>
-        <Label size={11} ink="destructive">{`−${removed()}`}</Label>
+        <Label size={11} ink="git-decoration-deleted">{`−${removed()}`}</Label>
       </If>
     </View>
   )
 }
 
-function FileRow(props: ShellProps & { item: Change; tree: boolean }) {
+function FileRow(props: ShellProps & { item: Change; tree: boolean; comments: number }) {
   const { app } = props
   const git = app.source
   const hover = signal(false)
   const file = computed(() => props.item.path.split('/').pop() ?? '')
   const parent = computed(() => props.item.path.split('/').slice(0, -1).join('/'))
   const staged = computed(() => props.item.area === 'staged')
-  const color = computed(() => ink(props.item))
-  const symbol = computed(() =>
-    props.item.conflictStatus === 'unresolved' ? '!' : props.item.status[0].toUpperCase()
-  )
+  const state = computed(() => decoration(props.item))
   return (
     <View
       class="flex-row items-center"
@@ -71,19 +97,30 @@ function FileRow(props: ShellProps & { item: Change; tree: boolean }) {
         testID={`change-${props.item.area}-${props.item.path}`}
         onPress={() => app.run(diff(app, [props.item]))}
       >
-        <Icon name={file().endsWith('.md') ? 'FileText' : 'FileCode'} size={13} ink={color()} />
-        <Label size={12}>{file()}</Label>
+        <FileIcon path={file()} size={14} />
+        <Label size={12} ink={state().ink}>
+          {file()}
+        </Label>
         <Label size={11} grow ink="muted-foreground">
           {props.tree ? '' : parent()}
         </Label>
       </Button>
+      <If when={props.comments}>
+        <View
+          class="flex-row items-center bg-muted"
+          style={{ borderRadius: 8, gap: 3, paddingHorizontal: 5 }}
+        >
+          <Icon name="MessageSquare" size={12} />
+          <Label size={11}>{props.comments}</Label>
+        </View>
+      </If>
       <If
         when={hover() && !props.item.conflictStatus}
         else={
           <View class="flex-row items-center" style={{ gap: 8 }}>
             <Totals items={[props.item]} />
-            <Label size={11} weight={600} ink={color()}>
-              {symbol()}
+            <Label size={11} weight={600} ink={state().ink}>
+              {state().badge}
             </Label>
           </View>
         }
@@ -126,6 +163,7 @@ export function ChangeList(
   const { app } = props
   const git = app.source
   const collapsed = signal(false)
+  const counts = computed(() => commentCounts(props))
   const candidates = computed(() =>
     props.items.filter(props.staged ? canUnstageStatusEntry : canStageStatusEntry)
   )
@@ -140,8 +178,18 @@ export function ChangeList(
   })
   return (
     <If when={props.items.length}>
-      <View style={{ paddingTop: 10 }}>
-        <View class="flex-row items-center" style={{ height: 30, paddingHorizontal: 7, gap: 4 }}>
+      <View style={{ paddingTop: 5 }}>
+        <View
+          class="flex-row items-center"
+          style={{
+            position: 'sticky',
+            top: 0,
+            backgroundColor: token('panel'),
+            height: 30,
+            paddingHorizontal: 7,
+            gap: 4
+          }}
+        >
           <Button
             class="flex-1 flex-row items-center"
             style={{ gap: 5, height: 28 }}
@@ -196,7 +244,16 @@ export function ChangeList(
                     <Label size={12}>{row().heading}</Label>
                   </View>
                 </If>
-                <FileRow app={app} item={row().item} tree={props.tree} />
+                <FileRow
+                  app={app}
+                  item={row().item}
+                  tree={props.tree}
+                  comments={
+                    counts().get(
+                      (row().item.area === 'staged' ? 'staged:' : 'unstaged:') + row().item.path
+                    ) ?? 0
+                  }
+                />
               </View>
             )}
           </Each>

@@ -6,7 +6,12 @@ import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { getRuntimeGitBlame } from '@/runtime/source-control/git/runtime-git-blame-client'
 import type { GitBlameResult } from '../../../../../shared/git/blame/git-blame-types'
 import { canUseChangesModeForFile } from '../view-mode/editor-panel-file-mode'
-import { mapBufferLinesToHead, splitBlameLines, UNCOMMITTED_LINE } from './blame-line-mapping'
+import {
+  commitIndexForHeadLine,
+  mapBufferLinesToHead,
+  splitBlameLines,
+  UNCOMMITTED_LINE
+} from '../../../../../shared/git/blame/blame-line-mapping'
 import {
   releaseFocusedLineBlame,
   getFocusedLineBlame,
@@ -23,24 +28,6 @@ type LoadedBlame = { blame: ReadyBlame; headLines: string[]; target: GitBlameTar
 // The gap is part of the injected text, not a CSS margin, so the caret at the start of it stays
 // flush with the code. Non-breaking spaces never render as `renderWhitespace` dots.
 const INLINE_BLAME_GAP = '\u00a0'.repeat(5)
-
-function commitIndexForHeadLine(ranges: number[], headLine: number): number {
-  const line = headLine + 1
-  let low = 0
-  let high = ranges.length / 3 - 1
-  while (low <= high) {
-    const mid = (low + high) >> 1
-    const start = ranges[mid * 3]
-    if (line < start) {
-      high = mid - 1
-    } else if (line >= start + ranges[mid * 3 + 1]) {
-      low = mid + 1
-    } else {
-      return ranges[mid * 3 + 2]
-    }
-  }
-  return -1
-}
 
 /**
  * Blame for the cursor line: an inline annotation when enabled, and the focused-line store the

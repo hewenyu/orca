@@ -6,7 +6,6 @@ import {
   cleanup,
   computed,
   keymap,
-  platform,
   signal,
   token,
   windowSize,
@@ -14,6 +13,8 @@ import {
 } from 'nsh'
 import { Button, Input } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
+import { ShortcutKeyCombo } from '../ui/ShortcutKeyCombo'
+import { selection } from '../ui/surfaces'
 import { Geist, Icon, Label } from '../ui/controls'
 import type { ShellProps } from '../shell/desktop'
 import { destinations, type Destination, type Scope } from './jump-results'
@@ -25,7 +26,7 @@ const hints = [
   ['↑↓', 'Move'],
   ['Tab', 'Filter']
 ]
-function Key(props: { text: string }) {
+function BranchBadge(props: { text: string }) {
   return (
     <View
       class="items-center justify-center"
@@ -55,9 +56,7 @@ function Result(props: { item: Destination; index: number; active: boolean; now:
         paddingHorizontal: 12,
         gap: 8,
         borderRadius: 10,
-        borderWidth: 1,
-        borderColor: props.active ? token('ring') : 'transparent',
-        backgroundColor: props.active ? token('pill') : 'transparent'
+        ...selection(props.active)
       }}
       hoverStyle={{ backgroundColor: token('hover') }}
       onPress={() => item().open()}
@@ -83,7 +82,7 @@ function Result(props: { item: Destination; index: number; active: boolean; now:
         )}
       </If>
       <If when={item().branch}>
-        <Key text={item().branch ?? ''} />
+        <BranchBadge text={item().branch ?? ''} />
       </If>
       <View class="flex-1" />
       <If when={item().project}>
@@ -109,13 +108,7 @@ function Result(props: { item: Destination; index: number; active: boolean; now:
         </View>
       </If>
       <If when={props.active && props.index < 9}>
-        <View class="flex-row items-center" style={{ gap: 2, opacity: 0.62 }}>
-          <Key text={platform.os === 'macos' ? '⌘' : 'Ctrl'} />
-          <Label size={9} ink="subtle">
-            +
-          </Label>
-          <Key text={String(props.index + 1)} />
-        </View>
+        <ShortcutKeyCombo binding={`Mod+${props.index + 1}`} />
       </If>
     </Button>
   )
@@ -292,7 +285,7 @@ export function Jump(props: ShellProps) {
         <Each of={hints}>
           {(hint) => (
             <View class="flex-row items-center" style={{ gap: 3 }}>
-              <Key text={hint()[0]} />
+              <ShortcutKeyCombo binding={hint()[0]} />
               <Label size={10} ink="muted-foreground">
                 {tr(hint()[1])}
               </Label>

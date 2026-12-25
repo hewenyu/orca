@@ -11,10 +11,11 @@ export function createMobileDeviceAuthResolvers(
   resolveAuthenticatedDevice: (token: string) => E2EEAuthenticatedDevice | null
   resolveAuthenticatedDeviceKey: (deviceId: string) => DeviceKeyResolution<E2EEAuthenticatedDevice>
 } {
+  const mobileOnly = metadata.transport === 'direct' && metadata.mobileOnly
   return {
     resolveAuthenticatedDevice: (token) => {
       const device = stores.registry.validateToken(token)
-      if (!device) {
+      if (!device || (mobileOnly && device.scope !== 'mobile')) {
         return null
       }
       // Outer relay authorization cannot choose Orca identity; E2EE resolves the device before readiness.
@@ -23,6 +24,13 @@ export function createMobileDeviceAuthResolvers(
       }
       return toAuthenticatedDevice(device, token)
     },
-    resolveAuthenticatedDeviceKey: (deviceId) => resolveSocketDeviceKey(stores, deviceId, metadata)
+    resolveAuthenticatedDeviceKey: (deviceId) => {
+      const result = resolveSocketDeviceKey(stores, deviceId, metadata)
+      return mobileOnly &&
+        result.kind === 'found' &&
+        (result.device.scope !== 'mobile' || result.device.botShare)
+        ? { kind: 'refused' }
+        : result
+    }
   }
 }

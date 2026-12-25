@@ -1,5 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH compiles If. */
-import { View, signal, effect, computed, cleanup, type Signal } from 'nsh'
+import { View, signal, effect, computed, cleanup, untracked, type Signal } from 'nsh'
 import { Terminal, type TerminalRef } from 'nsh/base'
 import { Label } from '../ui/controls'
 import { tr } from '../i18n/language'
@@ -38,7 +38,8 @@ export function Console(
       props.active &&
       !app.surface() &&
       !app.documents.exiting() &&
-      !(app.filesSearch() && app.prefs.panel() === 'files' && app.prefs.right())
+      !app.naming() &&
+      !app.filesSearchVisible()
   )
   effect(() => {
     const node = ref()
@@ -61,6 +62,14 @@ export function Console(
   cleanup(() => props.actions.set(undefined))
   let sink: ReturnType<Desktop['connect']> | undefined
   let size: { cols: number; rows: number } | undefined
+  const grid = signal<{ cols: number; rows: number }>()
+  const scrolled = signal(false)
+  const revision = signal(0)
+  function output() {
+    if (untracked(searching)) {
+      revision.update((v) => v + 1)
+    }
+  }
   effect(() => {
     const node = ref()
     const handle = props.handle
@@ -73,9 +82,12 @@ export function Console(
       reset() {
         node.reset()
         paint.reset()
+        scrolled.set(false)
+        output()
       },
       write(data: string) {
         node.write(paint.write(data))
+        output()
       }
     }
     clear = display.reset
@@ -109,40 +121,60 @@ export function Console(
   return (
     <View class="flex-1 min-h-0">
       <PhoneBanner app={app} handle={props.handle} />
-      <Terminal
-        testID="terminal"
-        accessibilityLabel={tr('Terminal')}
-        class="flex-1"
-        style={{ backgroundColor: colors().background }}
-        cursorStyle={{ backgroundColor: colors().cursor }}
-        ref={(node) => ref.set(node)}
-        fontSize={fontSize()}
-        lineHeight={lineHeight()}
-        fontFamily={family() === 'Monospace' ? undefined : family()}
-        scrollback={app.prefs.device.size('scrollback', app.scrollback())}
-        onData={(e) => {
-          if (!active() || !terminalShortcut(app, e.data)) {
-            sink?.input(e.data)
-          }
-        }}
-        onResize={(e) => {
-          size = e
-          sink?.resize(e)
-        }}
-      />
-      <If when={searching() ? ref() : undefined}>
-        {(terminal) => (
-          <Find
-            app={app}
-            all={all()}
-            terminal={terminal()}
-            active={active()}
-            close={close}
+      <View class="flex-1 min-h-0">
+        <View
+          class="flex-1 min-h-0"
+          onWheel={(e) => {
+            if (e.delta.y < 0) {
+              scrolled.set(true)
+            }
+          }}
+        >
+          <Terminal
+            testID="terminal"
+            accessibilityLabel={tr('Terminal')}
+            class="flex-1"
+            style={{ backgroundColor: colors().background }}
+            cursorStyle={{ backgroundColor: colors().cursor }}
+            ref={(node) => ref.set(node)}
             fontSize={fontSize()}
             lineHeight={lineHeight()}
+            fontFamily={family() === 'Monospace' ? undefined : family()}
+            scrollback={app.prefs.device.size('scrollback', app.scrollback())}
+            onData={(e) => {
+              if (!active() || !terminalShortcut(app, e.data)) {
+                if (active() && !searching()) {
+                  scrolled.set(false)
+                }
+                sink?.input(e.data)
+              }
+            }}
+            onResize={(e) => {
+              size = e
+              grid.set(e)
+              output()
+              sink?.resize(e)
+            }}
           />
-        )}
-      </If>
+        </View>
+        <If when={searching() ? ref() : undefined}>
+          {(terminal) => (
+            <Find
+              app={app}
+              all={all()}
+              terminal={terminal()}
+              active={active()}
+              close={close}
+              revision={revision()}
+              grid={grid()}
+              scrolled={scrolled()}
+              restore={() => scrolled.set(false)}
+              fontSize={fontSize()}
+              lineHeight={lineHeight()}
+            />
+          )}
+        </If>
+      </View>
       <If when={failure()}>
         <Label ink="destructive">{failure()}</Label>
       </If>

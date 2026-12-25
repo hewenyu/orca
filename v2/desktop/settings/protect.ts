@@ -18,7 +18,7 @@ export function pendingWorkspaces(app: Desktop) {
           (t) =>
             (t.kind === 'agent-session' &&
               (app.drafts.dirty(t.entityId) || app.drafts.busy(t.entityId))) ||
-            (t.kind === 'diff' && app.reviews.list(t.id).some((note) => note.text.trim()))
+            app.reviews.dirty(t.id)
         )
     ) {
       workspaces.add(tree.id)

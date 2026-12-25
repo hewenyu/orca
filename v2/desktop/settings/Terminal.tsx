@@ -31,6 +31,9 @@ export function TerminalPage(props: ShellProps) {
         <Line title="Font size">
           <Adjust app={app} name="terminalSize" unit=" px" />
         </Line>
+        <Line title="Pane divider thickness">
+          <Adjust app={app} name="dividerWidth" unit=" px" reset={3} />
+        </Line>
         <Line title="Line spacing">
           <Adjust app={app} name="terminalLeading" unit=" px" />
         </Line>

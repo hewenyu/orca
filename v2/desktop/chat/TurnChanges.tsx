@@ -18,7 +18,7 @@ function FileChanges(props: EditActions & { file: NativeChatTurnDiffFile }) {
       <Button
         class="flex-row items-center"
         testID="turn-file"
-        style={{ gap: 7, height: 25, paddingHorizontal: 9 }}
+        style={{ gap: 7, minHeight: 25, paddingHorizontal: 9 }}
         onPress={() => expanded.set(!expanded())}
       >
         <Icon name={expanded() ? 'ChevronDown' : 'ChevronRight'} size={12} />
@@ -32,8 +32,8 @@ function FileChanges(props: EditActions & { file: NativeChatTurnDiffFile }) {
             {tr('Deleted')}
           </Label>
         </If>
-        <Label size={12} ink="positive">{`+${props.file.added}`}</Label>
-        <Label size={12} ink="destructive">{`−${props.file.removed}`}</Label>
+        <Label size={12} ink="diff-added">{`+${props.file.added}`}</Label>
+        <Label size={12} ink="diff-removed">{`−${props.file.removed}`}</Label>
       </Button>
       <If when={expanded()}>
         <Each of={props.file.edits} key={(edit) => edit.order}>
@@ -46,7 +46,7 @@ function FileChanges(props: EditActions & { file: NativeChatTurnDiffFile }) {
                 </Label>
               }
             >
-              {(patch) => <InlineEdit open={props.open} run={props.run} file={patch()} />}
+              {(patch) => <InlineEdit bodyOnly open={props.open} run={props.run} file={patch()} />}
             </If>
           )}
         </Each>
@@ -64,6 +64,9 @@ export function TurnChanges(props: EditActions & { diff: NativeChatTurnDiff }) {
       testID="chat-turn-diff"
       style={{
         gap: 1,
+        maxWidth: 620,
+        width: '100%',
+        alignSelf: 'flex-start',
         marginTop: 6,
         borderRadius: 10,
         borderColor: token('border'),
@@ -74,7 +77,7 @@ export function TurnChanges(props: EditActions & { diff: NativeChatTurnDiff }) {
       <Button
         testID="toggle-turn-diff"
         class="flex-row items-center"
-        style={{ gap: 7, paddingHorizontal: 10, borderRadius: 8, height: 26 }}
+        style={{ gap: 7, paddingHorizontal: 10, borderRadius: 8, minHeight: 26 }}
         onPress={() => expanded.set(!expanded())}
       >
         <Icon name="FileDiff" size={14} />
@@ -84,8 +87,8 @@ export function TurnChanges(props: EditActions & { diff: NativeChatTurnDiff }) {
             ...(props.diff.truncated ? [tr('Partial')] : [])
           ].join(' · ')}
         </Label>
-        <Label size={12} ink="positive">{`+${props.diff.added}`}</Label>
-        <Label size={12} ink="destructive">{`−${props.diff.removed}`}</Label>
+        <Label size={12} ink="diff-added">{`+${props.diff.added}`}</Label>
+        <Label size={12} ink="diff-removed">{`−${props.diff.removed}`}</Label>
         <Icon name={expanded() ? 'ChevronUp' : 'ChevronDown'} size={12} />
       </Button>
       <If when={expanded()}>

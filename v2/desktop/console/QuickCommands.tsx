@@ -310,7 +310,11 @@ export function QuickCommands(props: Props) {
                         </View>
                       }
                     >
-                      <Action label={tr('Cancel')} onPress={() => removing.set('')} />
+                      <Action
+                        variant="ghost"
+                        label={tr('Cancel')}
+                        onPress={() => removing.set('')}
+                      />
                       <Action
                         danger
                         testID="delete-command"

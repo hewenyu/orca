@@ -1,6 +1,7 @@
 import { cleanup, keymap, effect, platform, signal } from 'nsh'
 import { Menu, type MenuItem } from 'nsh/desktop'
-import { primary } from '../shortcuts/dispatch'
+import { availableExtra, jumpBinding, primary } from '../shortcuts/dispatch'
+import { keystroke } from '../shortcuts/registry'
 import { globalShortcuts } from '../shortcuts/global'
 import { tr } from '../i18n/language'
 import { requestCloseTab } from '../panes/close'
@@ -51,7 +52,7 @@ export function applicationMenu(app: Desktop): MenuItem[] {
         },
         {
           label: tr('Previous tab'),
-          shortcut: 'ctrl+shift+tab',
+          shortcut: availableExtra(app, 'ctrl+shift+tab'),
           onSelect: () => dock.cycle(true, prefs.device.choice('tabOrder') === 'recent')
         },
         {
@@ -72,7 +73,7 @@ export function applicationMenu(app: Desktop): MenuItem[] {
         },
         {
           label: tr('Keyboard shortcuts'),
-          shortcut: 'mod+shift+,',
+          shortcut: availableExtra(app, 'mod+shift+,'),
           onSelect: () => app.showSettings('keyboard')
         },
         { label: tr('Quit Sunshine'), role: 'quit' }
@@ -177,7 +178,7 @@ export function applicationMenu(app: Desktop): MenuItem[] {
         },
         {
           label: tr('Jump to workspace…'),
-          shortcut: primary(app, 'worktree.palette'),
+          shortcut: jumpBinding(app) ? keystroke(jumpBinding(app)) : undefined,
           onSelect: () => open({ kind: 'jump' })
         },
         {
@@ -192,14 +193,24 @@ export function applicationMenu(app: Desktop): MenuItem[] {
       label: tr('Window'),
       submenu: [
         {
+          label: tr('New empty group right'),
+          disabled: noWorkspace,
+          onSelect: () => app.run(dock.emptyGroup(dock.group(), 'right'))
+        },
+        {
+          label: tr('New empty group down'),
+          disabled: noWorkspace,
+          onSelect: () => app.run(dock.emptyGroup(dock.group(), 'down'))
+        },
+        {
           label: tr('Split right'),
-          shortcut: 'mod+shift+right',
+          shortcut: availableExtra(app, 'mod+shift+right'),
           disabled: noWorkspace,
           onSelect: () => app.run(dock.newTerminal(dock.group(), 'right'))
         },
         {
           label: tr('Split down'),
-          shortcut: 'mod+shift+down',
+          shortcut: availableExtra(app, 'mod+shift+down'),
           disabled: noWorkspace,
           onSelect: () => app.run(dock.newTerminal(dock.group(), 'down'))
         },

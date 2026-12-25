@@ -29,6 +29,7 @@ import { delegatedDevicesContext } from './pairing/delegated-devices-context'
 import { classifyRuntimeLongPoll } from './runtime-rpc-long-poll'
 import { RuntimeRpcBotShareDevices } from './runtime-rpc-bot-share-devices'
 import { exchangeSocketPairingTicket } from './runtime-rpc-pairing-ticket-exchange'
+import type { DesktopMobileListener } from './pairing/network/desktop-mobile-listener'
 import { createPairingDirectEndpointsReader } from './pairing/network/pairing-direct-endpoints'
 import { socketPairingRpcContext } from './runtime-rpc-socket-pairing-context'
 import { limitRuntimeRpcReplySize } from './runtime-rpc-reply-size-limit'
@@ -58,8 +59,12 @@ type PairedDeviceContext = Pick<
 
 export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
   protected readonly stagedReplies = new RuntimeRpcStagedReplies(() => this.runtime.getRuntimeId())
+  protected desktopMobileListener?: DesktopMobileListener
   private readonly readPairingDirectEndpoints = createPairingDirectEndpointsReader(
-    () => this.transports.find((transport) => transport.kind === 'websocket')?.endpoint ?? null
+    () =>
+      this.desktopMobileListener?.endpoint ??
+      this.transports.find((transport) => transport.kind === 'websocket')?.endpoint ??
+      null
   )
 
   protected delegatedPhoneServerOffers(

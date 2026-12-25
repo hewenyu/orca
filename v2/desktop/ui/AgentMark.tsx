@@ -3,7 +3,7 @@ import { Image, token } from 'nsh'
 import { Icon, type Glyph } from './controls'
 import { agentMarks } from './agents.generated'
 
-function source(agent: string | undefined, size: number) {
+export function agentImage(agent: string | undefined, size: number) {
   if (agent === 'antigravity') {
     return agentMarks.antigravity
   }
@@ -13,12 +13,17 @@ function source(agent: string | undefined, size: number) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size * 3}" height="${size * 3}" viewBox="0 0 24 24">${agentMarks[agent]}</svg>`
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
-export function AgentMark(props: { agent?: string | null; size?: number; fallback?: Glyph }) {
+export function AgentMark(props: {
+  agent?: string | null
+  size?: number
+  fallback?: Glyph
+  color?: string
+}) {
   const size = () => props.size ?? 14
   const agent = () => props.agent ?? undefined
   return (
     <If
-      when={source(agent(), size())}
+      when={agentImage(agent(), size())}
       else={<Icon name={props.fallback ?? 'Sparkles'} size={size()} ink="foreground" />}
     >
       {(url) => (
@@ -33,7 +38,7 @@ export function AgentMark(props: { agent?: string | null; size?: number; fallbac
                 ? undefined
                 : agent() === 'claude'
                   ? '#d97757'
-                  : token('foreground')
+                  : (props.color ?? token('foreground'))
           }}
         />
       )}

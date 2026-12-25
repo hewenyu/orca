@@ -1,3 +1,4 @@
+import { hasGitConflictMarkers } from '../../src/shared/git/diff/conflict-markers'
 import { expect, test } from 'nsh/test'
 import { sourceWindow } from './git'
 import { parseConflicts, resolveText } from '../desktop/git/conflicts'
@@ -12,6 +13,10 @@ test('conflict choices retain line endings, unchanged text, and missing final ne
   expect(resolveText(a + b, { [blocks[0].at]: 'both', [blocks[1].at]: 'current' })).toBe(
     'start\r\none\r\ntwo\r\nbetween\nend'
   )
+  expect(hasGitConflictMarkers('new\n=======\r\nold')).toBe(true)
+  expect(hasGitConflictMarkers('<<<<<<<HEAD\nnew')).toBe(true)
+  expect(hasGitConflictMarkers('new\n>>>>>>>> next')).toBe(true)
+  expect(hasGitConflictMarkers(resolveText(a, { [blocks[0].at]: 'both' }))).toBe(false)
   expect(() => resolveText(a, {})).toThrow('Choose a resolution')
   expect(() => resolveText('<<<<<<< HEAD\nincomplete\n', {})).toThrow('incomplete conflict markers')
 })

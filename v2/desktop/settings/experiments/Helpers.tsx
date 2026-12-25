@@ -92,6 +92,7 @@ export function Helpers(props: ShellProps) {
         <Line title="" label={message()}>
           <If when={status().busy}>
             <Action
+              variant="ghost"
               label={tr('Cancel')}
               testID="settings-bun-cancel"
               onPress={() => void refresh('cancel')}

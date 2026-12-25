@@ -1,5 +1,5 @@
 import { readFile, stat } from 'node:fs/promises'
-import { translateMain } from '../i18n/main-i18n'
+import { translateHost as translateMain } from '../i18n/host-translator'
 
 // Bound config reads to avoid loading arbitrarily large files into main.
 export const MAX_CONFIG_BYTES = 1_000_000

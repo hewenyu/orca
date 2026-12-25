@@ -34,7 +34,7 @@ const RELAY_PROVIDER_INSTALL_WAIT_MS = 15_000
 
 export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
   protected override ownerPairingAdmin(source?: 'desktop'): PairingAdminRpcContext {
-    return createOwnerPairingAdminContext({
+    const admin = createOwnerPairingAdminContext({
       source,
       server: this,
       listDevices: () => this.listPairingDevices(),
@@ -52,6 +52,9 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
         this.notifyDeviceListeners()
       }
     })
+    return source === 'desktop' && this.desktopMobileListener
+      ? this.desktopMobileListener.admin(admin)
+      : admin
   }
 
   protected override delegatedPhoneServerOffers(

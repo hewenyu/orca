@@ -19,7 +19,7 @@ export function bind(
   editing = true
 ) {
   const shortcuts = app.shortcuts
-  if (shortcuts.recording() || app.surface() || app.busy()) {
+  if (shortcuts.recording() || app.surface() || app.naming() || app.busy()) {
     return
   }
   const keys = new Map<string, Handler>()
@@ -40,7 +40,7 @@ export function bind(
   const off: (() => void)[] = []
   for (const [key, handler] of keys) {
     const execute = () => {
-      if (!app.surface() && !app.busy() && !shortcuts.recording()) {
+      if (!app.surface() && !app.naming() && !app.busy() && !shortcuts.recording()) {
         handler()
       }
     }
@@ -68,6 +68,7 @@ export function terminalShortcut(app: Desktop, data: string) {
     data.length !== 1 ||
     !app.terminalShortcuts() ||
     app.surface() ||
+    app.naming() ||
     app.busy()
   ) {
     return false
@@ -84,6 +85,16 @@ export function terminalShortcut(app: Desktop, data: string) {
   selected()
   return true
 }
+export function availableExtra(app: Desktop, key: string) {
+  return app.shortcuts.claimed().has(physical(key)) ? undefined : key
+}
+
+export function jumpBinding(app: Desktop) {
+  return !app.shortcuts.modified('worktree.palette') && availableExtra(app, 'mod+j')
+    ? 'Mod+J'
+    : app.shortcuts.bindings('worktree.palette')[0]
+}
+
 export function primary(app: Desktop, id: ActionId) {
   const key = app.shortcuts.keys(id)[0]
   if (key) {

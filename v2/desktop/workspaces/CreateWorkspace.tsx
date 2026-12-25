@@ -13,6 +13,7 @@ import { workspaceSetup, ReviewSetup } from './Setup'
 import { readPresets, type SparsePreset } from './presets'
 import { Badge } from './Sidebar'
 import { defaultAgent, disabled } from '../settings/agents'
+import { AgentMark } from '../ui/AgentMark'
 import { installedAgents, agentNames, type Agent } from './agents'
 import {
   createWorkspace,
@@ -72,7 +73,9 @@ export function CreateWorkspace(props: ShellProps & { project: Project; parent?:
         if (!controller.signal.aborted) {
           agents.set(list.filter((id) => !disabled(app, id)))
           const selected = defaultAgent(app)
-          agent.set(selected && list.includes(selected) ? selected : undefined)
+          agent.set(
+            selected && list.includes(selected) && !disabled(app, selected) ? selected : undefined
+          )
         }
       })
     )
@@ -197,18 +200,6 @@ export function CreateWorkspace(props: ShellProps & { project: Project; parent?:
           ])
     ])
   }
-  function chooseAgent() {
-    app.run(
-      Menu.popup([
-        { label: tr('Terminal'), checked: !agent(), onSelect: () => agent.set(undefined) },
-        ...agents().map((id) => ({
-          label: agentNames[id],
-          checked: id === agent(),
-          onSelect: () => agent.set(id)
-        }))
-      ])
-    )
-  }
   const box = () => ({
     ...selection,
     borderColor: token('border'),
@@ -223,162 +214,6 @@ export function CreateWorkspace(props: ShellProps & { project: Project; parent?:
           title={git() ? tr('Create worktree') : tr('Create workspace')}
           error={op.error()}
         >
-          <If when={props.parent}>
-            <Label ink="muted-foreground" size={12}>
-              {tr('Attach to {{name}}', { name: props.parent?.displayName ?? '' })}
-            </Label>
-          </If>
-          <View style={{ gap: 4, marginTop: 5 }}>
-            <View class="flex-row items-center">
-              <Label grow ink="muted-foreground" size={12} weight={500}>
-                {tr('Project')}
-              </Label>
-              <Tool
-                name="FolderPlus"
-                size={12}
-                side={20}
-                label={tr('Add project')}
-                onPress={() => app.open({ kind: 'add' })}
-              />
-            </View>
-            <Button style={box()} onPress={chooseProject}>
-              <Badge project={project()} />
-              <Label grow>{project().displayName}</Label>
-              <Icon name="ChevronDown" />
-            </Button>
-          </View>
-          <If
-            when={git()}
-            else={
-              <Field
-                label={tr('Workspace name')}
-                testID="workspace-name"
-                value={name}
-                autoFocus
-                submit={submit}
-              />
-            }
-          >
-            <View style={{ gap: 5 }}>
-              <View class="flex-row items-center" style={{ height: 24 }}>
-                <Label weight={500} grow size={12} ink="muted-foreground">
-                  {tr('Create From [Optional]')}
-                </Label>
-                <Button
-                  class="flex-row items-center gap-1"
-                  testID="base-selector"
-                  style={{
-                    height: 24,
-                    maxWidth: 200,
-                    borderWidth: 1,
-                    borderRadius: 8,
-                    paddingHorizontal: 7,
-                    borderColor: token('border')
-                  }}
-                  onPress={() => app.run(chooseRef(false))}
-                >
-                  <Icon name="GitBranch" size={11} />
-                  <Label size={11} ink="muted-foreground">
-                    {shortRef(base() || defaultRef()) || 'Default'}
-                  </Label>
-                  <Icon name="ChevronDown" size={10} />
-                </Button>
-              </View>
-              <If when={manual()}>
-                <Field label={tr('Base ref')} value={base} testID="base-ref" />
-              </If>
-              <View
-                class="flex-row items-center gap-1"
-                style={{ borderBottomWidth: 1, borderColor: token('border') }}
-              >
-                <Each of={sources}>
-                  {(item) => (
-                    <View
-                      style={{
-                        borderBottomWidth: 1,
-                        borderColor: source() === item().mode ? token('foreground') : 'transparent'
-                      }}
-                    >
-                      <Tool
-                        name={item().icon}
-                        side={30}
-                        label={item().title}
-                        ink={source() === item().mode ? 'foreground' : 'muted-foreground'}
-                        testID={`source-${item().mode}`}
-                        onPress={() => {
-                          source.set(item().mode)
-                          op.error.set('')
-                        }}
-                      />
-                    </View>
-                  )}
-                </Each>
-              </View>
-              <View style={box()}>
-                <Icon name="Search" size={13} />
-                <Input
-                  testID="workspace-name"
-                  value={name()}
-                  autoFocus
-                  placeholder={sources.find((item) => item.mode === source())?.placeholder}
-                  onChange={(e) => name.set(e.value)}
-                  onSubmit={submit}
-                  style={{
-                    fontFamily: Geist,
-                    fontSize: 13,
-                    height: 34,
-                    flex: 1,
-                    color: token('foreground'),
-                    placeholderColor: token('muted-foreground')
-                  }}
-                />
-                <If
-                  when={source() === 'branch'}
-                  else={
-                    <Tool
-                      name="Sparkles"
-                      label={tr('Suggest a name')}
-                      size={13}
-                      side={20}
-                      onPress={() => {
-                        source.set('name')
-                        name.set(randomName())
-                      }}
-                    />
-                  }
-                >
-                  <Tool
-                    name="ChevronDown"
-                    label={tr('Choose branch')}
-                    size={14}
-                    side={20}
-                    onPress={() => app.run(chooseRef(true))}
-                  />
-                </If>
-              </View>
-            </View>
-          </If>
-          <View style={{ gap: 4 }}>
-            <View class="flex-row items-center">
-              <Label grow ink="muted-foreground" size={12} weight={500}>
-                {tr('Agent [Optional]')}
-              </Label>
-              <Tool
-                label={tr('Choose agent')}
-                name="Settings2"
-                size={12}
-                side={20}
-                onPress={chooseAgent}
-              />
-            </View>
-            <Button style={box()} onPress={chooseAgent}>
-              <Icon name={agent() ? 'Sparkles' : 'SquareTerminal'} />
-              <Label grow weight={500}>
-                {agentNames[agent() ?? 'terminal']}
-              </Label>
-              <Icon name="ChevronDown" />
-            </Button>
-          </View>
           <CreateOptions
             app={app}
             git={git()}
@@ -390,7 +225,171 @@ export function CreateWorkspace(props: ShellProps & { project: Project; parent?:
             comment={comment}
             more={more}
             submit={submit}
-          />
+          >
+            <If when={props.parent}>
+              <Label ink="muted-foreground" size={12}>
+                {tr('Attach to {{name}}', { name: props.parent?.displayName ?? '' })}
+              </Label>
+            </If>
+            <View style={{ gap: 4, marginTop: 5 }}>
+              <View class="flex-row items-center">
+                <Label grow ink="muted-foreground" size={12} weight={500}>
+                  {tr('Project')}
+                </Label>
+                <Tool
+                  name="FolderPlus"
+                  size={12}
+                  side={20}
+                  label={tr('Add project')}
+                  onPress={() => app.open({ kind: 'add' })}
+                />
+              </View>
+              <Button style={box()} onPress={chooseProject}>
+                <Badge project={project()} />
+                <Label grow>{project().displayName}</Label>
+                <Icon name="ChevronDown" />
+              </Button>
+            </View>
+            <If
+              when={git()}
+              else={
+                <Field
+                  label={tr('Workspace name')}
+                  testID="workspace-name"
+                  value={name}
+                  autoFocus
+                  submit={submit}
+                />
+              }
+            >
+              <View style={{ gap: 5 }}>
+                <View class="flex-row items-center" style={{ height: 24 }}>
+                  <Label weight={500} grow size={12} ink="muted-foreground">
+                    {tr('Create From [Optional]')}
+                  </Label>
+                  <Button
+                    class="flex-row items-center gap-1"
+                    testID="base-selector"
+                    style={{
+                      height: 24,
+                      maxWidth: 200,
+                      borderWidth: 1,
+                      borderRadius: 8,
+                      paddingHorizontal: 7,
+                      borderColor: token('border')
+                    }}
+                    onPress={() => app.run(chooseRef(false))}
+                  >
+                    <Icon name="GitBranch" size={11} />
+                    <Label size={11} ink="muted-foreground">
+                      {shortRef(base() || defaultRef()) || 'Default'}
+                    </Label>
+                    <Icon name="ChevronDown" size={10} />
+                  </Button>
+                </View>
+                <If when={manual()}>
+                  <Field label={tr('Base ref')} value={base} testID="base-ref" />
+                </If>
+                <View
+                  class="flex-row items-center gap-1"
+                  style={{ borderBottomWidth: 1, borderColor: token('border') }}
+                >
+                  <Each of={sources}>
+                    {(item) => (
+                      <View
+                        style={{
+                          borderBottomWidth: 1,
+                          borderColor:
+                            source() === item().mode ? token('foreground') : 'transparent'
+                        }}
+                      >
+                        <Tool
+                          name={item().icon}
+                          side={30}
+                          label={item().title}
+                          ink={source() === item().mode ? 'foreground' : 'muted-foreground'}
+                          testID={`source-${item().mode}`}
+                          onPress={() => {
+                            source.set(item().mode)
+                            op.error.set('')
+                          }}
+                        />
+                      </View>
+                    )}
+                  </Each>
+                </View>
+                <View style={box()}>
+                  <Icon name="Search" size={13} />
+                  <Input
+                    testID="workspace-name"
+                    value={name()}
+                    autoFocus
+                    placeholder={sources.find((item) => item.mode === source())?.placeholder}
+                    onChange={(e) => name.set(e.value)}
+                    onSubmit={submit}
+                    style={{
+                      fontFamily: Geist,
+                      fontSize: 13,
+                      height: 34,
+                      flex: 1,
+                      color: token('foreground'),
+                      placeholderColor: token('muted-foreground')
+                    }}
+                  />
+                  <If
+                    when={source() === 'branch'}
+                    else={
+                      <Tool
+                        name="Sparkles"
+                        label={tr('Suggest a name')}
+                        size={13}
+                        side={20}
+                        onPress={() => {
+                          source.set('name')
+                          name.set(randomName())
+                        }}
+                      />
+                    }
+                  >
+                    <Tool
+                      name="ChevronDown"
+                      label={tr('Choose branch')}
+                      size={14}
+                      side={20}
+                      onPress={() => app.run(chooseRef(true))}
+                    />
+                  </If>
+                </View>
+              </View>
+            </If>
+            <View style={{ gap: 6 }}>
+              <Label ink="muted-foreground" size={12} weight={500}>
+                {tr('Agent [Optional]')}
+              </Label>
+              <View class="flex-row items-center" style={{ gap: 4, flexWrap: 'wrap' }}>
+                <Each of={[undefined, ...agents()]}>
+                  {(id) => (
+                    <Button
+                      style={{
+                        ...box(),
+                        height: 30,
+                        gap: 5,
+                        paddingHorizontal: 8,
+                        backgroundColor: agent() === id() ? token('selected') : token('background'),
+                        borderColor: agent() === id() ? token('ring') : token('border')
+                      }}
+                      onPress={() => agent.set(id())}
+                    >
+                      <AgentMark agent={id()} size={15} fallback="SquareTerminal" />
+                      <Label size={12} weight={500}>
+                        {id() ? agentNames[id() ?? 'terminal'] : tr('Terminal')}
+                      </Label>
+                    </Button>
+                  )}
+                </Each>
+              </View>
+            </View>
+          </CreateOptions>
         </Frame>
       }
     >

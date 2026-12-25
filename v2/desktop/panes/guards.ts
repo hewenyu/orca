@@ -107,7 +107,7 @@ export async function guardClose(app: Desktop, workspace: string, tab: Tab, leaf
       app.documents.dirty().has(tab.entityId) ||
       app.drafts.dirty(tab.entityId) ||
       app.drafts.busy(tab.entityId) ||
-      app.reviews.list(tab.id).some((row) => row.text.trim())
+      app.reviews.dirty(tab.id)
     ) {
       throw new Error(tr('There are unsaved changes. Try closing the tab again.'))
     }

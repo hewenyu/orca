@@ -1,6 +1,12 @@
 import { GroupForm } from '../folders/GroupForm'
 /* oxlint-disable react/jsx-no-undef -- NSH supplies Each. */
-import { View, computed } from 'nsh'
+import { Details } from '../skills/Details'
+import { EnlargedCode } from '../settings/mobile/Code'
+import { Installation } from '../skills/Bundled'
+import { reduceEffects } from '../settings/device'
+import { Activity } from './Sections'
+import { elevation } from '../ui/surfaces'
+import { View, computed, token, windowSize } from 'nsh'
 import type { ShellProps, Surface } from './desktop'
 import { AddProject, CreateProject, BrowseProject } from '../workspaces/ProjectForms'
 import { CreateWorkspace } from '../workspaces/CreateWorkspace'
@@ -22,6 +28,12 @@ import {
 function Body(props: ShellProps & { value: Surface }) {
   const { app, value } = props
   switch (value.kind) {
+    case 'mobile-qr':
+      return <EnlargedCode app={app} matrix={value.matrix} endpoint={value.endpoint} />
+    case 'skill':
+      return <Details app={app} value={value} />
+    case 'skill-install':
+      return <Installation app={app} plan={value.plan} apply={value.apply} />
     case 'review':
       return (
         <CreateReview
@@ -30,6 +42,27 @@ function Body(props: ShellProps & { value: Surface }) {
           target={value.target}
           refresh={value.refresh}
         />
+      )
+    case 'attention':
+      return (
+        <View
+          testID="attention-popover"
+          class="bg-popover"
+          style={{
+            position: 'absolute',
+            bottom: 30,
+            left: 10,
+            width: Math.min(370, windowSize().width - 20),
+            height: Math.min(420, windowSize().height - 64),
+            borderRadius: 12,
+            padding: 8,
+            borderWidth: 1,
+            borderColor: token('border'),
+            boxShadow: elevation.floating
+          }}
+        >
+          <Activity app={app} />
+        </View>
       )
     case 'ports':
       return <PortsPopover app={app} />
@@ -75,7 +108,7 @@ export function Surfaces(props: ShellProps) {
     const value = app.surface()
     return value ? [value] : []
   })
-  const shade = () => !['add', 'omnibox', 'ports'].includes(app.surface()?.kind ?? '')
+  const shade = () => !['add', 'omnibox', 'ports', 'attention'].includes(app.surface()?.kind ?? '')
   return (
     <Each of={layers()}>
       {(layer) => (
@@ -85,7 +118,7 @@ export function Surfaces(props: ShellProps) {
             testID="scrim"
             style={{
               backgroundColor: shade() ? '#0000008c' : 'transparent',
-              backdropFilter: shade() ? 'blur(3px)' : 'none'
+              backdropFilter: shade() && !reduceEffects() ? 'blur(3px)' : 'none'
             }}
             onPress={() => {
               if (!app.busy()) {

@@ -49,15 +49,19 @@ function Card(props: ChatProps & { prompt: PendingPrompt }) {
   }
   return (
     <View
-      class="bg-background"
-      style={{
-        gap: 8,
-        borderWidth: 1,
-        borderColor: token('border'),
-        padding: 11,
-        borderRadius: 12,
-        marginBottom: 5
-      }}
+      style={
+        approval
+          ? { marginBottom: 5, gap: 5 }
+          : {
+              backgroundColor: token('background'),
+              gap: 8,
+              borderWidth: 1,
+              borderColor: token('border'),
+              padding: 11,
+              borderRadius: 12,
+              marginBottom: 5
+            }
+      }
     >
       <If when={disabled()}>
         <Label size={12} ink="muted-foreground">

@@ -1,6 +1,8 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { ChatAppearance } from './appearance'
+import { reduceEffects } from '../settings/device'
 import { tr } from '../i18n/language'
-import { Clipboard, View, signal, computed, token, colorScheme } from 'nsh'
+import { Clipboard, View, signal, computed, token } from 'nsh'
 import { Button } from 'nsh/base'
 import { Icon, Label, Tool } from '../ui/controls'
 import type {
@@ -20,7 +22,7 @@ import { OpenedPullRequests } from './OpenedPullRequests'
 import { TurnChanges } from './TurnChanges'
 import { ChatNotice } from './ChatNotice'
 
-type RowProps = ChatProps & { row: NativeChatMessage; child?: boolean }
+type RowProps = ChatProps & { row: NativeChatMessage; child?: boolean; lead?: boolean }
 export function AgentLine(props: ChatProps & { agent: NativeChatSubagentEntry }) {
   const item = () => props.chat.turns.agents().get(props.agent.id) ?? props.agent
   return (
@@ -44,7 +46,7 @@ export function AgentLine(props: ChatProps & { agent: NativeChatSubagentEntry })
     </Button>
   )
 }
-function Changes(props: RowProps) {
+export function Changes(props: RowProps) {
   const diff = () =>
     props.child || !props.chat.app.prefs.device.flag('chatTurnDiff')
       ? undefined
@@ -61,8 +63,9 @@ function Changes(props: RowProps) {
     </If>
   )
 }
-function Message(props: RowProps) {
+export function Message(props: RowProps) {
   const { chat } = props
+  const face = ChatAppearance()
   const { app } = chat
   const user = () => props.row.role === 'user' && !props.row.from
   const thoughts = () => props.row.role === 'reasoning'
@@ -92,7 +95,7 @@ function Message(props: RowProps) {
   const mail = () => props.row.from?.orchestration?.message === 'mail-notice'
   const label = () =>
     user() ? 'chat-user' : notice() ? 'chat-status' : mail() ? 'chat-mail' : 'chat-message'
-  const tinted = () => (colorScheme() === 'dark' ? '#fbbf2410' : '#fffbeb')
+  const tinted = () => face().warning
   const canCopy = () => !!text().trim() && !notice() && !thoughts()
   const canBranch = () => !props.child && chat.rows.mayFork(props.row)
   const canRewind = () => !props.child && chat.rows.mayRewind(props.row)
@@ -116,9 +119,9 @@ function Message(props: RowProps) {
           paddingVertical: user() || warning() || card() ? 8 : 0,
           marginLeft: card() ? 19 : 0,
           maxWidth: user() ? '88%' : '100%',
-          backgroundColor: user() || card() ? token('muted') : warning() ? tinted() : 'transparent',
+          backgroundColor: user() || card() ? face().user : warning() ? tinted() : 'transparent',
           borderWidth: user() || warning() ? 1 : 0,
-          borderColor: warning() ? '#d9770648' : token('border'),
+          borderColor: warning() ? '#d9770648' : face().userBorder,
           borderRadius: user() ? 14 : 10,
           gap: 6
         }}
@@ -137,10 +140,10 @@ function Message(props: RowProps) {
           <Button
             testID="chat-thinking"
             class="flex-row items-center"
-            style={{ height: 24, gap: 6 }}
+            style={{ minHeight: 24, gap: 6 }}
             onPress={() => expanded.set(!expanded())}
           >
-            <Icon name="Sparkles" size={13} />
+            <Icon name="Brain" size={13} />
             <Label ink="muted-foreground">{running() ? tr('Thinking…') : tr('Thoughts')}</Label>
             <Icon name={expanded() ? 'ChevronDown' : 'ChevronRight'} size={12} />
           </Button>
@@ -217,7 +220,7 @@ function Message(props: RowProps) {
         <If when={frame()}>
           <Button
             class="flex-row items-center"
-            style={{ gap: 4, height: 23 }}
+            style={{ gap: 4, minHeight: 23 }}
             onPress={() => detail.set(!detail())}
           >
             <Icon name={detail() ? 'ChevronDown' : 'ChevronRight'} size={12} />
@@ -245,12 +248,22 @@ function Message(props: RowProps) {
         <View
           class="flex-row items-center"
           style={{
-            height: 22,
+            minHeight: 22,
             gap: 2,
             justifyContent: user() ? 'flex-end' : 'flex-start',
-            opacity: hover() || !!selected() ? 1 : 0.55
+            opacity: hover() || !!selected() || !user() ? 1 : 0,
+            transitionProperty: 'opacity',
+            transitionDuration: reduceEffects() ? 0 : 120
           }}
+          focusWithinStyle={{ opacity: 1 }}
         >
+          <If when={user() ? props.row.timestamp : null}>
+            {(time) => (
+              <Label color={face().muted} size={11}>
+                {new Date(time()).toLocaleTimeString()}
+              </Label>
+            )}
+          </If>
           <If when={canCopy()}>
             <Tool
               name="Copy"
@@ -298,8 +311,10 @@ function Message(props: RowProps) {
           </If>
         </View>
       </If>
-      <Changes chat={chat} row={props.row} child={props.child} />
-      <If when={!props.child}>
+      <If when={!props.lead}>
+        <Changes chat={chat} row={props.row} child={props.child} />
+      </If>
+      <If when={!props.child && !props.lead}>
         <OpenedPullRequests chat={chat} id={props.row.id} />
       </If>
     </View>

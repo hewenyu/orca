@@ -1,3 +1,6 @@
+import type { BitMatrix } from 'qrcode'
+import type { SkillDetail } from '../skills/Details'
+import type { InstallPlan } from '../skills/operations'
 import type { NewReview } from '../review/Blocker'
 import type { Target } from '../console/commands'
 import type { Project, Workspace } from './catalog'
@@ -5,6 +8,7 @@ export type Surface =
   | {
       kind:
         | 'ports'
+        | 'attention'
         | 'add'
         | 'browse'
         | 'create'
@@ -16,6 +20,9 @@ export type Surface =
         | 'security'
         | 'floating'
     }
+  | { kind: 'mobile-qr'; deviceId: string; endpoint: string; matrix: BitMatrix }
+  | ({ kind: 'skill' } & SkillDetail)
+  | { kind: 'skill-install'; plan: InstallPlan; apply: () => Promise<void> }
   | { kind: 'quick'; query?: string }
   | ({ kind: 'review' } & NewReview)
   | { kind: 'commands'; target: Target }

@@ -1,6 +1,6 @@
 /* oxlint-disable react/jsx-no-undef -- NSH compiles If and Each. */
 import { tr } from '../i18n/language'
-import { View, Scroll, signal, cleanup, token } from 'nsh'
+import { View, Scroll, windowSize, signal, cleanup, token } from 'nsh'
 import { Action, Icon, Label, Row } from '../ui/controls'
 import { Field, Frame, Footer, operation } from '../ui/dialog'
 import { record, records, errorText } from './catalog'
@@ -36,7 +36,11 @@ export function Confirm(props: ShellProps & { value: Extract<Surface, { kind: 'c
   const op = operation(app)
   return (
     <Frame app={app} title={value.title} error={op.error()}>
-      <Label lines={8}>{value.description}</Label>
+      <Scroll testID="confirm-description" style={{ maxHeight: windowSize().height * 0.52 }}>
+        <View selectable style={{ paddingRight: 10 }}>
+          <Label lines={0}>{value.description}</Label>
+        </View>
+      </Scroll>
       <Footer
         app={app}
         danger={value.danger ?? true}

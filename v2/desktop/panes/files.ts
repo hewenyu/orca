@@ -48,8 +48,6 @@ export async function openFile(
   if (!navigating) {
     app.locations.visit(tree.id, { path: relativePath, line, column })
   }
-  app.file.set(relativePath)
-  app.line.set(line)
   app.goTo.set(line ? { path: filePath, line, column: column ?? 1 } : undefined)
   if (groupId) {
     app.dock.focus(groupId, tabId, tree.id)

@@ -54,7 +54,7 @@ function Review(props: ShellProps & { plan: ReturnType<typeof workspaceCleanup> 
       </If>
       <Line title={tr('{{count}} workspaces', { count: rows().length })}>
         <View class="flex-row items-center" style={{ gap: 6 }}>
-          <Action label={tr('Close')} onPress={() => plan.preview.set(undefined)} />
+          <Action variant="ghost" label={tr('Close')} onPress={() => plan.preview.set(undefined)} />
           <Action
             testID="cleanup-delete-selected"
             danger

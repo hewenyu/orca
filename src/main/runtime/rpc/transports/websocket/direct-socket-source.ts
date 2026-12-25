@@ -9,6 +9,7 @@ export type DirectSocketSource = {
   sourceClass?: NetworkSourceClass
   offComputer?: boolean
   hasUpgradeOrigin?: boolean
+  mobileOnly?: true
 }
 export function directSocketSource(request: IncomingMessage): DirectSocketSource {
   const { localAddress, remoteAddress } = request.socket

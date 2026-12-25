@@ -317,6 +317,7 @@ export function Cleanup(props: ShellProps) {
             </Label>
           </If>
           <Action
+            variant="ghost"
             label={tr('Close')}
             disabled={app.busy()}
             testID="cleanup-close"

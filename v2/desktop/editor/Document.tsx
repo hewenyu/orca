@@ -1,36 +1,30 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
 import { tr } from '../i18n/language'
 import { bind } from '../shortcuts/dispatch'
-import {
-  Clipboard,
-  View,
-  Text,
-  signal,
-  computed,
-  effect,
-  cleanup,
-  untracked,
-  token,
-  keymap
-} from 'nsh'
+import { Clipboard, View, signal, computed, effect, cleanup, untracked, keymap } from 'nsh'
 import { DiffView, type DiffViewRef } from 'nsh/base'
 import { openExternal } from '../settings/editors'
 import { Menu, type MenuItem } from 'nsh/desktop'
-import { Action, Label, Tool } from '../ui/controls'
+import { Action, Label } from '../ui/controls'
 import { record } from '../shell/catalog'
 import type { ShellProps } from '../shell/desktop'
 import { language } from '../panes/files'
+import { editorAppearance } from './appearance'
 import { Code, type FindMode } from './Code'
-import { Markdown, MarkdownPreview } from './Markdown'
+import { Markdown } from './Markdown'
+import { MarkdownPreview } from './MarkdownPreview'
 import { BinaryPreview, TablePreview } from './Preview'
 import type { Source } from './buffers'
 
-type Mode = 'code' | 'rich' | 'preview' | 'table' | 'compare'
+import { DocumentToolbar, type Mode } from './DocumentToolbar'
 type FileProps = ShellProps & { group: string; source: Source; tabId: string }
 export function Document(props: FileProps) {
   const { app, source, tabId, group } = props
   const { workspace, fileId, relativePath } = source
   const doc = app.documents.acquire(source)
+  const width = signal(780)
+  const colors = editorAppearance(app)
+  const narrow = () => width() < 330
   const markdown = /\.(?:md|markdown|mdown)$/i.test(relativePath)
   const table = /\.(?:csv|tsv)$/i.test(relativePath)
   const mode = signal<Mode>(
@@ -71,7 +65,9 @@ export function Document(props: FileProps) {
     }
   }
   function search(next: FindMode) {
-    show('code')
+    if (next !== 'find' || mode() !== 'preview') {
+      show('code')
+    }
     find.set(next)
   }
   function reload() {
@@ -117,6 +113,8 @@ export function Document(props: FileProps) {
     show('compare')
   }
   const actions = (): MenuItem[] => [
+    { label: tr('Copy path'), onSelect: () => app.run(Clipboard.writeText(fileId)) },
+    { label: tr('Reload'), disabled: doc.saving(), onSelect: reload },
     { label: tr('Save'), disabled: !doc.dirty() || doc.saving(), onSelect: save },
     { label: tr('Find'), onSelect: () => search('find') },
     { label: tr('Replace'), disabled: source.readOnly, onSelect: () => search('replace') },
@@ -153,7 +151,7 @@ export function Document(props: FileProps) {
       'editor.navigateForward': () => app.run(app.locations.move(app, 1)),
       'editor.toggleChangesView': () => (mode() === 'compare' ? show('code') : app.run(compare())),
       'editor.copyContext': () =>
-        app.run(Clipboard.writeText(`${relativePath}${app.line() ? `:${app.line()}` : ''}`)),
+        app.run(Clipboard.writeText(`${relativePath}${doc.line() ? `:${doc.line()}` : ''}`)),
       'editor.nextChange': () => {
         if (mode() === 'compare' && comparisonRef) {
           app.run(comparisonRef.nextHunk())
@@ -188,118 +186,25 @@ export function Document(props: FileProps) {
     app.documents.release(fileId)
   })
   return (
-    <View class="flex-1 min-h-0 bg-background" testID="document" onPressDown={focus}>
-      <View
-        class="flex-row items-center"
-        style={{
-          height: 33,
-          borderBottomWidth: 1,
-          borderColor: token('border'),
-          paddingHorizontal: 13,
-          gap: 4
-        }}
-      >
-        <Text
-          style={{
-            fontSize: 12,
-            fontFamily: 'monospace',
-            color: token('muted-foreground'),
-            flex: 1,
-            minWidth: 0,
-            numberOfLines: 1,
-            userSelect: 'text'
-          }}
-        >
-          {fileId}
-        </Text>
-        <If when={doc.dirty()}>
-          <Tool
-            name="Save"
-            label={doc.saving() ? tr('Saving…') : tr('Save')}
-            size={14}
-            testID="save"
-            disabled={doc.saving()}
-            onPress={save}
-          />
-        </If>
-        <Tool
-          name="RefreshCw"
-          label={tr('Reload')}
-          size={13}
-          testID="reload"
-          disabled={doc.saving()}
-          onPress={reload}
-        />
-        <If when={doc.format() === 'text'}>
-          <View
-            class="flex-row items-center"
-            style={{
-              height: 23,
-              borderWidth: 1,
-              borderColor: token('border'),
-              borderRadius: 7,
-              overflow: 'hidden'
-            }}
-          >
-            <Tool
-              name={markdown ? 'Code' : 'FileText'}
-              size={13}
-              side={24}
-              label={tr('Source')}
-              testID="source-mode"
-              active={mode() === 'code'}
-              onPress={() => show('code')}
-            />
-            <If when={markdown}>
-              <Tool
-                name="Pencil"
-                size={13}
-                side={24}
-                label={tr('Rich text')}
-                testID="rich-mode"
-                active={mode() === 'rich'}
-                onPress={() => show('rich')}
-              />
-              <Tool
-                name="Eye"
-                size={13}
-                side={24}
-                label={tr('Preview')}
-                testID="preview-mode"
-                active={mode() === 'preview'}
-                onPress={() => show('preview')}
-              />
-            </If>
-            <If when={table}>
-              <Tool
-                name="Table"
-                size={13}
-                side={24}
-                label={tr('Table')}
-                active={mode() === 'table'}
-                onPress={() => show('table')}
-              />
-            </If>
-            <Tool
-              name="GitCompareArrows"
-              size={13}
-              side={24}
-              label={tr('Compare changes')}
-              testID="compare"
-              active={mode() === 'compare'}
-              onPress={() => app.run(compare())}
-            />
-          </View>
-        </If>
-        <Tool
-          name="Ellipsis"
-          size={13}
-          side={22}
-          label={tr('Editor options')}
-          testID="editor-options"
-          onPress={() => app.run(Menu.popup(actions()))}
-        />
-      </View>
+    <View
+      class="flex-1 min-h-0 bg-background"
+      testID="document"
+      onLayout={(e) => width.set(e.bounds.size.width)}
+      onPressDown={focus}
+    >
+      <DocumentToolbar
+        doc={doc}
+        mode={mode()}
+        colors={colors}
+        narrow={narrow()}
+        markdown={markdown}
+        table={table}
+        show={show}
+        reload={reload}
+        save={save}
+        compare={() => app.run(compare())}
+        menu={() => app.run(Menu.popup(actions()))}
+      />
       <If when={doc.failure()}>
         <View style={{ padding: 7 }}>
           <Label size={12} lines={3} ink="destructive">
@@ -361,7 +266,7 @@ export function Document(props: FileProps) {
             </Each>
           </If>
           <If when={mode() === 'preview'}>
-            <MarkdownPreview value={doc.text()} />
+            <MarkdownPreview app={app} value={doc.text()} find={find} />
           </If>
           <If when={mode() === 'table'}>
             <TablePreview
@@ -378,10 +283,11 @@ export function Document(props: FileProps) {
               testID="editor-diff"
               oldValue={comparison()}
               newValue={doc.text()}
-              language={language(relativePath)}
-              layout="split"
-              fontSize={13}
-              lineHeight={19}
+              language={colors().inverse ? 'plaintext' : language(relativePath)}
+              layout={width() < 640 ? 'unified' : 'split'}
+              styles={colors().diff}
+              fontSize={app.prefs.device.size('editorSize')}
+              lineHeight={app.prefs.device.size('editorSize') + 5}
             />
           </If>
         </If>

@@ -1,4 +1,5 @@
 // Why: the single security boundary for the bundled CLI — auth-token enforcement, metadata publication, transport orchestration.
+import { DesktopMobileListener } from './pairing/network/desktop-mobile-listener'
 import { RuntimeRpcMobilePairing } from './runtime-rpc-mobile-pairing'
 import { publishHostDescriptor } from '../../hosts/platform-probe/host-descriptor'
 import type { OrcaRuntimeRpcServerOptions } from './runtime-rpc-pairing-types'
@@ -19,6 +20,13 @@ export class OrcaRuntimeRpcServer extends RuntimeRpcMobilePairing {
   constructor(options: OrcaRuntimeRpcServerOptions) {
     super(options)
     this.runtime.botShareDevices = this
+    if (options.desktopMobileAccess) {
+      this.desktopMobileListener = new DesktopMobileListener(
+        () => this.mobileSocketWiring,
+        () => this.notifyDeviceListeners(),
+        (deviceId) => this.discardPendingMobilePairingDevice(deviceId)
+      )
+    }
   }
 
   /** Each bot's teammates with a share device on it: who already accepted its share. */
@@ -68,12 +76,14 @@ export class OrcaRuntimeRpcServer extends RuntimeRpcMobilePairing {
   async stop(): Promise<void> {
     // Fence new exposure and await pending rebind before snapshotting transports, or late wide listeners can leak into cleared arrays (STA-2370).
     this.stopping = true
+    const mobileStop = this.desktopMobileListener?.stop()
     const pendingExposure = this.networkExposurePromise
     if (pendingExposure) {
       await pendingExposure.catch(() => {
         // Failed widening already logged/recovered; await only its transport-array mutations.
       })
     }
+    const [mobileResult] = await Promise.allSettled([mobileStop])
     const transports = this.activeTransports
     this.activeTransports = []
     this.transports = []
@@ -98,6 +108,9 @@ export class OrcaRuntimeRpcServer extends RuntimeRpcMobilePairing {
     // Direct sockets have closed; relay sockets may still close later, so close() also records who is attached.
     this.clientConnectionLog?.close()
     this.clientConnectionLog = null
+    if (mobileResult.status === 'rejected') {
+      throw mobileResult.reason
+    }
     const failedStop = stopResults.find((result) => result.status === 'rejected')
     if (failedStop?.status === 'rejected') {
       throw failedStop.reason

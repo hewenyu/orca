@@ -36,14 +36,18 @@ function BackgroundDetails(props: ChatProps & { tasks: Background }) {
             </Label>
           </If>
           <If when={row().description && !tasks.exact()}>
-            <Label size={12} lines={16}>
+            <Label size={12} lines={0}>
               {row().description}
             </Label>
           </If>
           <If when={tasks.exact()}>
-            <Label size={12} lines={24}>
-              {tasks.exact()}
-            </Label>
+            <Scroll testID="worker-command" style={{ maxHeight: 148 }}>
+              <View selectable>
+                <Label mono size={12} lines={0}>
+                  {tasks.exact()}
+                </Label>
+              </View>
+            </Scroll>
             <Action label={tr('Copy command')} onPress={() => app.run(tasks.copy())} />
           </If>
           <If when={row().progress}>
@@ -96,7 +100,7 @@ function Result(props: ChatProps) {
           <If
             when={result().report !== false}
             else={
-              <Label size={12} lines={30}>
+              <Label size={12} lines={0}>
                 {result().body}
               </Label>
             }

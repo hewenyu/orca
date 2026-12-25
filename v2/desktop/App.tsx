@@ -71,7 +71,10 @@ function App() {
   const prefs = preferences()
   const notes = reviews()
   const drafts = draftStore()
-  const documents = createDocuments(() => [...notes.pending(), ...drafts.unsaved()], drafts.writing)
+  const documents = createDocuments(
+    () => [...notes.pending(), ...drafts.unsaved()],
+    () => drafts.writing() || notes.applying().size > 0
+  )
   const session = signal<Session | null>(null)
   const status = signal('Connecting…')
   const failure = signal('')

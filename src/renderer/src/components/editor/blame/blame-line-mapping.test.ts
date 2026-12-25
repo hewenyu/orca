@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { describe, expect, it } from 'vitest'
-import { mapBufferLinesToHead, splitBlameLines } from './blame-line-mapping'
+import {
+  mapBufferLinesToHead,
+  splitBlameLines
+} from '../../../../../shared/git/blame/blame-line-mapping'
 
 describe('blame line mapping', () => {
   it('maps line 1 of a clean UTF-8 BOM file to HEAD', () => {

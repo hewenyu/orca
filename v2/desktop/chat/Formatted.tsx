@@ -1,6 +1,7 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
 import { tr } from '../i18n/language'
-import { Clipboard, View, token, colorScheme } from 'nsh'
+import { Clipboard, View, token } from 'nsh'
+import { surfaceScheme } from '../ui/surfaces'
 import { TextView, type TextViewMath } from 'nsh/base'
 import { ChatAppearance } from './appearance'
 import { Label, Tool } from '../ui/controls'
@@ -56,7 +57,11 @@ function Formula(props: { math: TextViewMath; run: FormattedProps['run'] }) {
 }
 export function Formatted(props: FormattedProps) {
   const face = ChatAppearance()
-  const heading = () => ({ ...face().prose, fontWeight: 600 })
+  const heading = (weight = 600, extra = 0) => ({
+    ...face().prose,
+    fontWeight: weight,
+    lineHeight: face().prose.lineHeight + extra
+  })
   return (
     <TextView
       testID="chat-markdown"
@@ -68,7 +73,7 @@ export function Formatted(props: FormattedProps) {
       onSelectionChange={(event) => props.onSelection?.(event.text)}
       onLinkPress={(event) => props.onLink?.(event.url)}
       renderMath={(math) => (
-        <Each of={[colorScheme()]} key={(scheme) => scheme}>
+        <Each of={[surfaceScheme(face().background)]} key={(scheme) => scheme}>
           {() => <Formula math={math} run={props.run} />}
         </Each>
       )}
@@ -89,13 +94,20 @@ export function Formatted(props: FormattedProps) {
       styles={{
         root: face().prose,
         heading: heading(),
-        heading1: heading(),
-        heading2: heading(),
-        heading3: heading(),
+        heading1: heading(750, 10),
+        heading2: heading(700, 7),
+        heading3: heading(650, 4),
         heading4: heading(),
         heading5: heading(),
         heading6: heading(),
-        code: { ...face().code, backgroundColor: face().inset },
+        code: {
+          ...face().code,
+          backgroundColor: face().inline,
+          borderWidth: 1,
+          borderColor: face().inlineBorder,
+          paddingHorizontal: 4,
+          borderRadius: 4
+        },
         codeBlockCode: face().code,
         blockquote: { ...face().prose, color: face().muted },
         link: { ...face().prose, color: token('focus') },

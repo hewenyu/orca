@@ -111,6 +111,8 @@ export function tabActions(app: Desktop) {
       const tab = active()
       if (tab) {
         requestCloseTab(app, tab.id)
+      } else if (group()) {
+        app.command('closeEmptyGroup', { groupId: group() })
       }
     },
     'tab.closeAll': () => closeEditors(app),

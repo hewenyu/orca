@@ -206,7 +206,7 @@ function Sparse(props: ProjectProps) {
             </Label>
           </If>
           <View class="flex-row" style={{ gap: 8 }}>
-            <Action label={tr('Cancel')} onPress={() => edit.set(undefined)} />
+            <Action variant="ghost" label={tr('Cancel')} onPress={() => edit.set(undefined)} />
             <Action
               testID="preset-save"
               primary
@@ -267,7 +267,7 @@ function SharedPaths(props: ProjectProps) {
       >
         <Line title="Relative path" stack>
           <EditValue id="share-path" value="" placeholder="node_modules" save={add} />
-          <Action label={tr('Cancel')} onPress={() => adding.set(false)} />
+          <Action variant="ghost" label={tr('Cancel')} onPress={() => adding.set(false)} />
         </Line>
       </If>
     </Section>
