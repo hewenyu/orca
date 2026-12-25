@@ -22,9 +22,14 @@ export const pages = {
   orchestration: {
     label: 'Orchestration',
     icon: 'Network',
-    terms: 'Leader Worker team slots Create mode Dev mode'
+    terms:
+      'Leader Worker team slots Create mode Dev mode Model Reasoning effort Harness Extra launch args Responsibilities scope'
   },
-  mobile: { label: 'Mobile', icon: 'Smartphone', terms: 'Phone pair QR devices connection LAN' },
+  mobile: {
+    label: 'Mobile',
+    icon: 'Smartphone',
+    terms: 'Phone pair QR devices connection LAN Fingerprint Network address'
+  },
   workspaces: {
     label: 'Workspaces & input',
     icon: 'Folder',
@@ -44,7 +49,7 @@ export const pages = {
     label: 'Appearance',
     icon: 'Palette',
     terms:
-      'Theme Language UI zoom Interface font Terminal themes Status bar Icons 语言 語言 言語 اللغة 언어 Sprache Idioma Langue Язык Dil'
+      'Theme Language UI zoom Interface font Match terminal Built-in Terminal themes Ghostty Kitty Import Editor theme Light Dark Divider thickness Reduce motion Shadows Advanced Status bar Icons 语言 語言 言語 اللغة 언어 Sprache Idioma Langue Язык Dil'
   },
   notifications: { label: 'Notifications', icon: 'Bell', terms: 'Task complete bell alerts sound' },
   keyboard: {
@@ -76,6 +81,14 @@ export const groups: PageGroup[] = [
 export function matches(page: Page, query: string) {
   const { label, terms } = pages[page]
   const entries = [label, tr(label), terms, ...terms.split(' ').map((word) => tr(word))]
+  if (page === 'appearance') {
+    entries.push(
+      tr('Match terminal'),
+      tr('Built-in'),
+      tr('Light editor theme'),
+      tr('Dark editor theme')
+    )
+  }
   const search = entries.join(' ').toLowerCase()
   return query
     .trim()

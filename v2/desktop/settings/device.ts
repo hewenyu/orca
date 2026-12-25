@@ -2,8 +2,11 @@ import { signal } from 'nsh'
 import { record } from '../shell/records'
 
 export const uiScale = signal(1)
+export const reduceEffects = signal(false)
 export const uiFamily = signal('')
 const switches = {
+  showAppName: true,
+  reduceVisualEffects: false,
   hideChildren: false,
   hideSleeping: false,
   pet: false,
@@ -57,6 +60,7 @@ const sizes = {
   chatContrast: [100, 50, 150],
   terminalSize: [14, 9, 36],
   terminalMinimum: [45, 10, 210],
+  dividerWidth: [3, 1, 32],
   terminalLeading: [4, 0, 14],
   scrollback: [5000, 0, 100000],
   updateDelay: [0, 0, 30]
@@ -70,6 +74,10 @@ const picks = {
   'permission-claude': permissions,
   'permission-codex': permissions,
   'permission-antigravity': permissions,
+  appThemeLight: ['builtIn', 'terminal'],
+  appThemeDark: ['builtIn', 'terminal'],
+  editorThemeLight: ['follow', 'light', 'dark'],
+  editorThemeDark: ['follow', 'light', 'dark'],
   externalEditor: ['vscode', 'cursor', 'zed', 'devin-desktop', 'antigravity-ide'],
   chatWidth: ['comfortable', 'wide', 'full'],
   chatFont: [
@@ -90,6 +98,19 @@ const picks = {
   updates: ['check', 'off', 'install'],
   tabOrder: ['recent', 'position']
 } as const
+
+export function validFont(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length <= 128 &&
+    value.trim() !== '' &&
+    !/\p{Cc}/u.test(value)
+  )
+}
+
+function accepts(key: string, list: readonly string[], value: string) {
+  return key === 'terminalFont' ? validFont(value) : list.includes(value)
+}
 
 export function deviceOptions() {
   const values = signal<Record<string, string | number | boolean>>({})
@@ -112,7 +133,7 @@ export function deviceOptions() {
     }
     for (const [name, list] of Object.entries(picks)) {
       const item = raw[name]
-      if (typeof item === 'string' && list.some((choice) => choice === item)) {
+      if (typeof item === 'string' && accepts(name, list, item)) {
         next[name] = item
       }
     }
@@ -144,7 +165,7 @@ export function deviceOptions() {
     }))
   }
   function choose(key: keyof typeof picks, value: string) {
-    if (picks[key].some((option) => option === value)) {
+    if (accepts(key, picks[key], value)) {
       values.update((before) => ({ ...before, [key]: value }))
     }
   }

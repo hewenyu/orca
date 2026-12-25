@@ -2,11 +2,12 @@
 import { tr } from '../i18n/language'
 import { View, computed, token } from 'nsh'
 import { Menu } from 'nsh/desktop'
+import type { ActionId } from '../shortcuts/registry'
 import type { Panel } from '../shell/preferences'
 import type { ShellProps } from '../shell/desktop'
 import { switchPanel } from '../shell/menus'
 import { Vault } from '../vault/Vault'
-import { Tool, type Glyph } from '../ui/controls'
+import { Tool, Label, type Glyph } from '../ui/controls'
 import { RightTitle } from '../shell/Rail'
 import { Ports } from '../inspector/Ports'
 import { Checks } from '../review/Checks'
@@ -32,6 +33,13 @@ const icons: Record<Panel, Glyph> = {
   folders: 'Workflow',
   ports: 'Plug'
 }
+const shortcuts: Partial<Record<Panel, ActionId>> = {
+  files: 'sidebar.explorer.toggle',
+  source: 'sidebar.sourceControl.toggle',
+  checks: 'sidebar.checks.toggle',
+  ports: 'sidebar.ports.toggle'
+}
+
 export function Inspector(props: ShellProps) {
   const app = props.app
   const list = computed<Panel[]>(() =>
@@ -48,34 +56,40 @@ export function Inspector(props: ShellProps) {
       : app.prefs.panel()
   )
   const others: Panel[] = ['vault', 'ports']
+  const binding = (panel: Panel) => {
+    const command = shortcuts[panel]
+    return command && app.shortcuts.bindings(command)[0]
+  }
+  const more = (position?: { x: number; y: number }) =>
+    app.run(
+      Menu.popup(
+        others.map((id) => ({
+          label: tr(names[id]),
+          checked: current() === id,
+          onSelect: () => switchPanel(app, id)
+        })),
+        position
+      )
+    )
   return (
     <View class="flex-1 bg-panel" testID="inspector">
-      <View class="bg-chrome">
-        <RightTitle app={app} />
-      </View>
       <View
-        class="flex-row items-center"
+        class="flex-row items-center bg-chrome"
         style={{
-          height: 40,
-          gap: 8,
-          paddingHorizontal: 12,
+          height: 36,
+          gap: 2,
+          paddingLeft: 8,
           borderBottomWidth: 1,
           borderColor: token('border')
         }}
         testID="inspector-panels"
-        onContextMenu={(e) =>
-          app.run(
-            Menu.popup(
-              others.map((id) => ({ label: tr(names[id]), onSelect: () => switchPanel(app, id) })),
-              e.pagePosition
-            )
-          )
-        }
+        onContextMenu={(e) => more(e.pagePosition)}
       >
         <Each of={list()}>
           {(id) => (
             <Tool
               label={tr(names[id()])}
+              binding={binding(id())}
               testID={`panel-${id()}`}
               name={icons[id()]}
               side={28}
@@ -84,33 +98,45 @@ export function Inspector(props: ShellProps) {
             />
           )}
         </Each>
-        <If when={others.includes(current())}>
-          <Tool
-            label={tr(names[current()])}
-            name={icons[current()]}
-            active
-            side={28}
-            onPress={() => switchPanel(app, 'files')}
-          />
-        </If>
+        <Tool
+          testID="inspector-more"
+          name={others.includes(current()) ? icons[current()] : 'Ellipsis'}
+          label={tr('More panels')}
+          active={others.includes(current())}
+          side={28}
+          onPress={() => more()}
+        />
+        <View class="flex-1" />
+        <RightTitle app={app} />
       </View>
-      <If when={app.catalog.folder() && ['folders', 'checks', 'source'].includes(current())}>
-        <FolderPanel app={app} />
-      </If>
-      <If when={app.git() && current() === 'source'}>
-        <Source app={app} />
-      </If>
-      <If when={current() === 'ports'}>
-        <Ports app={app} />
-      </If>
-      <If when={app.git() && current() === 'checks'}>
-        <Checks app={app} />
-      </If>
-      <If when={current() === 'agents' || current() === 'vault'}>
-        <Vault app={app} />
-      </If>
-      <If when={current() === 'files'}>
-        <Files app={app} />
+      <If
+        when={app.workspace() || others.includes(current())}
+        else={
+          <View testID="inspector-empty" class="flex-1 justify-center items-center px-4">
+            <Label ink="muted-foreground" lines={3} size={12}>
+              {tr('Select a workspace to browse files')}
+            </Label>
+          </View>
+        }
+      >
+        <If when={app.catalog.folder() && ['folders', 'checks', 'source'].includes(current())}>
+          <FolderPanel app={app} />
+        </If>
+        <If when={app.git() && current() === 'source'}>
+          <Source app={app} />
+        </If>
+        <If when={current() === 'ports'}>
+          <Ports app={app} />
+        </If>
+        <If when={app.git() && current() === 'checks'}>
+          <Checks app={app} />
+        </If>
+        <If when={current() === 'agents' || current() === 'vault'}>
+          <Vault app={app} />
+        </If>
+        <If when={current() === 'files'}>
+          <Files app={app} />
+        </If>
       </If>
     </View>
   )

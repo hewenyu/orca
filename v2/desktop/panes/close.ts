@@ -3,6 +3,10 @@ import type { Desktop } from '../shell/desktop'
 
 import { guardClose } from './guards'
 export function requestCloseTab(app: Desktop, tabId: string, leafId?: string) {
+  if (app.reviews.applying().has(tabId)) {
+    app.toast(tr('Wait for the merge to finish.'))
+    return
+  }
   const id = app.workspace()
   const file = app.dock.layoutFor(id)?.tabs.find((tab) => tab.id === tabId)
   if (file?.kind === 'agent-session') {
@@ -31,7 +35,25 @@ export function requestCloseTab(app: Desktop, tabId: string, leafId?: string) {
       return
     }
   }
-  if (file?.kind === 'diff' && app.reviews.list(tabId).some((row) => row.text.trim())) {
+  if (file?.kind === 'conflict-review' && app.reviews.dirty(tabId)) {
+    app.open({
+      kind: 'confirm',
+      title: tr('Discard edited merge result?'),
+      description: tr(
+        'Closing this tab will discard the edited result. The file on disk will stay unchanged.'
+      ),
+      action: tr('Discard edits'),
+      async run() {
+        if (app.reviews.applying().has(tabId)) {
+          throw new Error(tr('Wait for the merge to finish.'))
+        }
+        await app.dock.command('closeTabs', { tabIds: [tabId], recordClose: 'user' }, id)
+        app.reviews.clear(tabId)
+      }
+    })
+    return
+  }
+  if (file?.kind === 'diff' && app.reviews.dirty(tabId)) {
     app.open({
       kind: 'confirm',
       title: tr('Discard review comments?'),

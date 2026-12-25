@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { getSearchMatchPreviewParts } from './search-match-preview'
+import { getSearchMatchPreviewParts } from '../../../../../../shared/file-search/search-match-preview'
 
 it('keeps valid Unicode when the context limit lands inside a surrogate pair', () => {
   const before = `${'x'.repeat(20)}😀abcdefghijk`

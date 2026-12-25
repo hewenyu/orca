@@ -59,7 +59,7 @@ function Composer(props: ShellProps & { menu: () => void }) {
     }
   })
   return (
-    <View style={{ paddingHorizontal: 13, gap: 11 }}>
+    <View style={{ paddingHorizontal: 12, gap: 7 }}>
       <If
         when={editing()}
         else={
@@ -78,9 +78,6 @@ function Composer(props: ShellProps & { menu: () => void }) {
           </View>
         }
       >
-        <View class="flex-row items-center justify-end" style={{ height: 16 }}>
-          <Totals items={git.changes()} />
-        </View>
         <View
           class="flex-row bg-background"
           style={{
@@ -223,15 +220,22 @@ export function Source(props: ShellProps) {
   return (
     <View class="flex-1 min-h-0" testID="source-control">
       <If when={operationName() === 'unknown'}>
-        <View class="flex-row items-center" style={{ paddingHorizontal: 12, height: 39 }}>
+        <View class="flex-row items-center" style={{ paddingHorizontal: 12, height: 34, gap: 6 }}>
           <Button
             testID="branch"
             class="flex-row items-center"
-            style={{ height: 24, borderRadius: 6, paddingHorizontal: 2, gap: 4, maxWidth: '82%' }}
+            style={{
+              height: 24,
+              borderRadius: 6,
+              paddingHorizontal: 2,
+              gap: 4,
+              minWidth: 0,
+              flexShrink: 1
+            }}
             hoverStyle={{ backgroundColor: token('hover') }}
             onPress={() => show('switch')}
           >
-            <Icon name="GitBranch" size={12} ink="foreground" />
+            <Icon name="GitBranch" size={15} ink="foreground" />
             <Text
               style={{
                 fontSize: 12,
@@ -249,11 +253,11 @@ export function Source(props: ShellProps) {
             <Icon name="ChevronDown" size={11} />
           </Button>
           <View class="flex-1" />
+          <Totals items={git.changes()} />
           <Tool
             name="GitFork"
             testID="git-graph"
-            size={13}
-            side={20}
+            side={24}
             label={tr('Git Graph')}
             onPress={() => app.run(graph(app))}
           />
@@ -293,7 +297,7 @@ export function Source(props: ShellProps) {
         </If>
         <View
           class="flex-row items-center"
-          style={{ paddingHorizontal: 13, marginTop: 9, height: 31 }}
+          style={{ paddingHorizontal: 12, marginTop: 6, height: 30 }}
         >
           <Button
             class="flex-row items-center"

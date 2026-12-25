@@ -77,7 +77,7 @@ export function EditValue(props: {
           focusStyle={{ borderColor: token('ring') }}
         />
         <If when={draft() !== undefined}>
-          <Action label={tr('Cancel')} disabled={saving()} onPress={reset} />
+          <Action variant="ghost" label={tr('Cancel')} disabled={saving()} onPress={reset} />
           <Action
             testID={`${props.id}-save`}
             label={tr('Save')}

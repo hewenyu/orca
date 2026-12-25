@@ -1,4 +1,6 @@
 import { tr } from '../i18n/language'
+import { AgentMark } from '../ui/AgentMark'
+import { elevation } from '../ui/surfaces'
 import { ContextRing } from './ContextRing'
 import { agentChatPermissionModes } from '../../../src/shared/agent-launch/permissions/agent-chat-permission-support'
 import { agentChatPermissionModeCopy } from '../../../src/shared/agent-session/options/permissions/structured-agent-session-permission-option'
@@ -7,16 +9,17 @@ import { Suggestions } from './Suggestions'
 import { DraftPreview } from './DraftPreview'
 import { FileChips } from './FileChips'
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
-import { effect, View, signal, token, type JSX, type InputRef } from 'nsh'
+import { effect, View, signal, computed, token, type JSX, type InputRef } from 'nsh'
 import { Input, Button } from 'nsh/base'
 import { Menu, type MenuItem } from 'nsh/desktop'
 import { ChatAppearance } from './appearance'
-import { Icon, Label, Tool, Hint } from '../ui/controls'
+import { Icon, Label, Tool, Hint, LabelMetrics } from '../ui/controls'
 import type { ChatProps } from './session'
 
 export function Composer(props: ChatProps & { children: JSX.Element }) {
   const { chat } = props
   const face = ChatAppearance()
+  const prose = computed(() => face().prose)
   const { app, menu } = chat
   const current = () => menu.options()?.current
   const height = signal(40)
@@ -119,8 +122,10 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
   }
   return (
     <View style={{ gap: 6 }}>
-      <Suggestions list={list} />
       {props.children}
+      <LabelMetrics.Provider value={prose}>
+        <Suggestions list={list} />
+      </LabelMetrics.Provider>
       <View
         onFileDrop={(e) => app.run(Promise.resolve().then(() => chat.uploads.reference(e.uris)))}
         style={{
@@ -130,7 +135,9 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
           gap: 5,
           borderRadius: 14,
           borderWidth: 1,
-          borderColor: token('border')
+          borderColor: face().composerBorder,
+          backgroundColor: face().composer,
+          boxShadow: elevation.embedded
         }}
       >
         <FileChips chat={chat} />
@@ -189,13 +196,13 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
           }}
           style={{
             ...face().prose,
-            backgroundColor: face().background,
+            backgroundColor: face().composer,
             placeholderColor: face().muted,
             height: Math.max(height(), face().prose.lineHeight * 2),
             minWidth: 0
           }}
         />
-        <View class="flex-row items-center" style={{ gap: 5, height: 32 }}>
+        <View class="flex-row items-center" style={{ gap: 5, minHeight: 32, flexWrap: 'wrap' }}>
           <Tool
             name="Plus"
             label={tr('Attach files')}
@@ -232,10 +239,18 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
             onPress={models}
             disabled={menu.pending()}
             class="flex-row items-center"
-            style={{ gap: 4, height: 28, paddingHorizontal: 5, borderRadius: 6, maxWidth: '38%' }}
+            style={{
+              gap: 4,
+              minHeight: 28,
+              paddingHorizontal: 5,
+              borderRadius: 6,
+              maxWidth: '38%',
+              flexShrink: 1,
+              minWidth: 0
+            }}
             hoverStyle={{ backgroundColor: token('hover') }}
           >
-            <Icon name="Sparkles" size={13} />
+            <AgentMark agent={chat.agent} size={16} color={face().prose.color} />
             <Label size={12}>{menu.model()?.label ?? current()?.model ?? 'Model'}</Label>
             <Icon name="ChevronDown" size={11} />
           </Button>
@@ -253,7 +268,15 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
               }
               disabled={menu.pending()}
               class="flex-row items-center"
-              style={{ gap: 4, height: 28, paddingHorizontal: 5, borderRadius: 6 }}
+              style={{
+                gap: 4,
+                minHeight: 28,
+                paddingHorizontal: 5,
+                borderRadius: 6,
+                maxWidth: '30%',
+                flexShrink: 1,
+                minWidth: 0
+              }}
               hoverStyle={{ backgroundColor: token('hover') }}
             >
               <Label size={12}>{effort()}</Label>
@@ -288,8 +311,9 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
               disabled={!chat.canSend()}
               onPress={submit}
               style={{
-                width: 32,
-                height: 32,
+                width: Math.max(32, face().prose.fontSize + 9),
+                minHeight: Math.max(32, face().prose.fontSize + 9),
+                flexShrink: 0,
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderRadius: 16,

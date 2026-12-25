@@ -1,3 +1,4 @@
+import { hasGitConflictMarkers } from '../../../src/shared/git/diff/conflict-markers'
 import { tr } from '../i18n/language'
 import { getDiskBaselineSignature } from '../../../src/shared/file-write/disk-baseline-signature'
 import {
@@ -92,15 +93,18 @@ export function parseConflicts(text: string) {
   }
   return { blocks, malformed: malformed || !!open }
 }
-export function resolveText(text: string, choices: Record<number, Choice>) {
+export function resolveText(text: string, choices: Record<number, Choice>, keepUnresolved = false) {
   const { blocks, malformed } = parseConflicts(text)
-  if (malformed) {
+  if (malformed && !keepUnresolved) {
     throw new Error(tr('Review the incomplete conflict markers in the editor.'))
   }
   const parts: string[] = []
   let start = 0
   for (const block of blocks) {
     const choice = choices[block.at]
+    if (!choice && keepUnresolved) {
+      continue
+    }
     if (!choice) {
       throw new Error(tr('Choose a resolution for each conflict.'))
     }
@@ -166,7 +170,8 @@ export function applyConflict(
   item: Change,
   preview: Preview,
   choices: Record<number, Choice>,
-  resolution: ConflictResolution
+  resolution: ConflictResolution,
+  edited?: string
 ) {
   const git = app.source
   const filePath = item.path
@@ -214,7 +219,10 @@ export function applyConflict(
         return
       }
       if (!preview.binary) {
-        const content = resolveText(preview.text, choices)
+        const content = edited ?? resolveText(preview.text, choices)
+        if (edited !== undefined && hasGitConflictMarkers(content)) {
+          throw new Error(tr('Remove all conflict markers before staging.'))
+        }
         if (content !== preview.text) {
           git.ensureSaved([filePath])
           if (id !== git.current()) {

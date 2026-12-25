@@ -1,18 +1,20 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
 import { Image, Scroll, Text, View, token, signal, effect, computed } from 'nsh'
-import { Button, DiffView, type DiffLine, type DiffViewRef, type DiffLineRange } from 'nsh/base'
+import { Button, DiffView, type DiffLine, type DiffViewRef } from 'nsh/base'
 import { Menu, type MenuItem } from 'nsh/desktop'
 import type { ShellProps } from '../shell/desktop'
-import { errorText } from '../shell/catalog'
+import { loadDiff } from './load-diff'
 import { Note } from './Note'
 import { OtherNotes, SharedNote } from './SharedNote'
 import { workspaceNotes } from './workspace-notes'
 import { Tool, Label, Action } from '../ui/controls'
+import { editorAppearance } from '../editor/appearance'
+import { FileIcon } from '../ui/FileIcon'
 import { tr } from '../i18n/language'
 import { language, openFile } from '../panes/files'
 import { draftMenu } from '../chat/open'
 import { notePrompt, groupNotes } from './review'
-import { paths, combined, readDiff, type DiffSpec, type Comparison } from './comparison'
+import type { DiffSpec } from './comparison'
 import { bind } from '../shortcuts/dispatch'
 import { diff, commitDiff, openGitView } from './tabs'
 
@@ -20,21 +22,18 @@ type Props = ShellProps & { path: string; tabId: string; spec: DiffSpec; group: 
 export function Difference(props: Props) {
   const { app, tabId, spec, path } = props
   const git = app.source
-  const files = paths(spec, path)
-  const multi = spec.diffSource?.startsWith('combined-')
-  const value = signal<Comparison>()
-  const patch = signal('')
-  const skipped = signal<string[]>([])
-  const busy = signal(true)
+  const { files, multi, value, patch, skipped, busy, error, selected } = loadDiff(app, spec, path)
   const split = signal(app.prefs.device.flag('splitDiff'))
+  const colors = editorAppearance(app)
+  const width = signal(0)
+  const narrow = () => width() < Math.max(600, app.prefs.device.size('editorSize') * 43)
+  const layout = () => (split() && !narrow() ? 'split' : 'unified')
   const wrap = signal(app.prefs.device.flag('wrap'))
   const visible = (code = '') =>
     app.prefs.device.flag('diffShowWhitespace')
       ? code.replaceAll(' ', '·').replaceAll('\t', '→')
       : code
-  const error = signal('')
   const ref = signal<DiffViewRef>()
-  const selected = signal<DiffLineRange | null>()
   const workspace = workspaceNotes(
     app,
     tabId,
@@ -111,6 +110,24 @@ export function Difference(props: Props) {
       }
     })
   })
+  async function jumpToFile() {
+    const viewer = ref()
+    const entries = await viewer?.files()
+    if (!viewer || viewer !== ref() || !entries?.length) {
+      return
+    }
+    await Menu.popup(
+      entries.map((file) => ({
+        label: file.path,
+        onSelect: () => {
+          if (viewer === ref()) {
+            viewer.expandFile(file.path)
+            viewer.scrollToFile(file.path)
+          }
+        }
+      }))
+    )
+  }
   function menu() {
     const rows: MenuItem[] = [
       { label: tr('Word wrap'), checked: wrap(), onSelect: () => wrap.update((v) => !v) },
@@ -118,6 +135,12 @@ export function Difference(props: Props) {
       { label: tr('Collapse unchanged lines'), onSelect: () => ref()?.collapseAll() },
       { label: tr('Refresh'), onSelect: git.refresh }
     ]
+    if (prompt() && !error() && narrow()) {
+      rows.push({
+        label: tr('Send to Agent'),
+        onSelect: () => app.run(Menu.popup(draftMenu(app, prompt())))
+      })
+    }
     if (multi) {
       rows.push(
         { type: 'separator' },
@@ -126,48 +149,11 @@ export function Difference(props: Props) {
     }
     app.run(Menu.popup(rows))
   }
-  effect(() => {
-    const id = app.workspace()
-    if (!spec.commitCompare && !spec.branchCompare) {
-      app.filesVersion()
-    }
-    const controller = new AbortController()
-    const stop = controller.signal
-    const get = async () => {
-      if (multi) {
-        const result = await combined(git, id, spec, files, stop)
-        if (stop.aborted) {
-          return
-        }
-        patch.set(result.patch)
-        skipped.set(result.skipped)
-      } else {
-        const next = await readDiff(git, id, spec, files[0], stop)
-        if (stop.aborted) {
-          return
-        }
-        selected.set(null)
-        value.set(next)
-      }
-      error.set('')
-    }
-    void get()
-      .catch((e) => {
-        if (!stop.aborted) {
-          error.set(errorText(e))
-        }
-      })
-      .finally(() => {
-        if (!stop.aborted) {
-          busy.set(false)
-        }
-      })
-    return () => controller.abort()
-  })
   return (
     <View
       class="flex-1 min-h-0 bg-background"
       testID="diff-tab"
+      onLayout={(event) => width.set(event.bounds.size.width)}
       onPressDown={() => app.dock.focus(props.group, tabId)}
     >
       <View
@@ -180,9 +166,20 @@ export function Difference(props: Props) {
           borderColor: token('border')
         }}
       >
+        <If when={multi}>
+          <Tool
+            name="ListTree"
+            label={tr('Jump to file')}
+            testID="diff-files"
+            disabled={busy() || !!error()}
+            onPress={() => app.run(jumpToFile())}
+          />
+        </If>
         <Text
           style={{
             flex: 1,
+            minWidth: 0,
+            textOverflow: 'ellipsis-start',
             fontFamily: 'monospace',
             fontSize: 12,
             numberOfLines: 1,
@@ -194,7 +191,7 @@ export function Difference(props: Props) {
             : tr('{{path}} (diff)', { path: `${app.catalog.active()?.path}/${path}` })}
         </Text>
         <If when={!multi}>
-          <If when={prompt() && !error()}>
+          <If when={prompt() && !error() && !narrow()}>
             <Action
               testID="send-comments"
               label={tr('Send {{count}} to Agent', {
@@ -220,9 +217,16 @@ export function Difference(props: Props) {
           />
         </If>
         <Tool
-          name={split() ? 'Rows2' : 'Columns2'}
+          name={layout() === 'split' ? 'Rows2' : 'Columns2'}
           size={13}
-          label={split() ? tr('Unified view') : tr('Split view')}
+          label={
+            narrow()
+              ? tr('Widen the pane to split the diff')
+              : split()
+                ? tr('Unified view')
+                : tr('Split view')
+          }
+          disabled={narrow()}
           testID="diff-layout"
           onPress={() => split.update((v) => !v)}
         />
@@ -301,8 +305,9 @@ export function Difference(props: Props) {
                     testID="diff-file"
                     oldValue={visible(value()?.original)}
                     newValue={visible(value()?.modified)}
-                    language={language(path)}
-                    layout={split() ? 'split' : 'unified'}
+                    language={colors().inverse ? 'plaintext' : language(path)}
+                    layout={layout()}
+                    styles={colors().diff}
                     fontSize={app.prefs.device.size('editorSize')}
                     lineHeight={app.prefs.device.size('editorSize') + 5}
                     expandAll
@@ -361,9 +366,11 @@ export function Difference(props: Props) {
               class="flex-1"
               testID="diff-combined"
               patch={patch()}
-              layout={split() ? 'split' : 'unified'}
-              fontSize={14}
-              lineHeight={20}
+              language={colors().inverse ? 'plaintext' : undefined}
+              layout={layout()}
+              styles={colors().diff}
+              fontSize={app.prefs.device.size('editorSize')}
+              lineHeight={app.prefs.device.size('editorSize') + 5}
               softWrap={wrap()}
               renderFileHeader={(file) => (
                 <Button
@@ -371,6 +378,7 @@ export function Difference(props: Props) {
                   style={{ paddingHorizontal: 11, gap: 8, height: 20 }}
                   onPress={() => open(file.path)}
                 >
+                  <FileIcon path={file.path} size={13} />
                   <Label weight={600} size={12} grow>
                     {file.path}
                   </Label>

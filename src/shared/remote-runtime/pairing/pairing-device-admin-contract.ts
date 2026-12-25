@@ -15,6 +15,9 @@ export type PairingDeviceSummary = {
   scope: DeviceScope
   pairedAt: number
   lastSeenAt: number | null
+  keyFingerprint?: string
+  usesLegacyEncryption?: true
+  olderPairingMethod?: true
 }
 
 export type PairingListDevicesResult = { devices: PairingDeviceSummary[] }

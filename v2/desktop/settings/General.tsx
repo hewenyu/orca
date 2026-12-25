@@ -13,6 +13,7 @@ import {
   HostToggle,
   Line,
   LinkRow,
+  Disclosure,
   LocalToggle,
   Pick,
   Segments,
@@ -229,7 +230,6 @@ function WorkspaceDefaults(props: ShellProps) {
 
 export function General(props: ShellProps) {
   const { app } = props
-  const advanced = signal(false)
   const d = app.prefs.device
   return (
     <>
@@ -269,14 +269,11 @@ export function General(props: ShellProps) {
           title="Format on save"
           description="Use the formatter configured in project settings."
         />
-        <LinkRow
+        <Disclosure
           title="Editor and diffs"
           description="Saving, editor, diff and Markdown options"
-          icon="CodeXml"
           id="settings-editor"
-          onPress={() => advanced.update((v) => !v)}
-        />
-        <If when={advanced()}>
+        >
           <Line title="Font size">
             <Adjust name="editorSize" app={app} reset={14} unit=" px" />
           </Line>
@@ -289,7 +286,7 @@ export function General(props: ShellProps) {
           <LocalToggle app={app} name="autoClose" title="Auto-close brackets" />
           <LocalToggle app={app} name="diffShowWhitespace" title="Show whitespace" />
           <LocalToggle app={app} name="splitDiff" title="Split view" />
-        </If>
+        </Disclosure>
       </Group>
       <Group title="Confirmations">
         <LocalToggle app={app} first name="confirmPinned" title="Closing a pinned tab" />

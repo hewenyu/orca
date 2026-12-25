@@ -1,4 +1,5 @@
 import { computed, colorScheme, effect } from 'nsh'
+import { matchTerminalTheme } from '../ui/app-theme'
 import type { Desktop } from '../shell/desktop'
 import {
   terminalViewColorQueryReplyColors,
@@ -32,6 +33,7 @@ export function terminalAppearance(app: Desktop) {
 
 export function publishTerminalAppearance(app: Desktop) {
   const colors = terminalAppearance(app)
+  matchTerminalTheme(app, colors)
   effect(() => {
     if (!app.settings.ready()) {
       return

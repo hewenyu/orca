@@ -12,13 +12,16 @@ import { dirname, relative, sep } from 'node:path'
 import { getAppEnvironment } from '../../../../../shared/app-lifecycle/app-environment'
 import { runKeyedSerializedOperation } from '../../../../../shared/concurrency/keyed-serialized-operations'
 import {
+  LocalTypography,
   LocalPermission,
   LocalFileOperation,
   LocalNetworkTest,
+  LocalMobileAccess,
   LocalPath,
   LocalEditor,
   LocalWorktreeLabel
 } from '../../../../../shared/rpc-contract/client-ui/local-host-params'
+import { terminalTypography } from '../../../../terminal-config-import/typography'
 import { CliInstaller } from '../../../../cli/cli-installer'
 import {
   launchExternalEditor,
@@ -95,6 +98,15 @@ export const LOCAL_HOST_METHODS = [
       const snapshot = ensureKeys(ctx)
       await reveal(snapshot.path)
       return snapshot
+    }
+  }),
+  defineMethod({
+    name: 'shell.terminalTypography',
+    ...read,
+    params: LocalTypography,
+    handler: ({ source }, ctx) => {
+      desktop(ctx)
+      return terminalTypography(source)
     }
   }),
   defineMethod({
@@ -238,7 +250,22 @@ export const LOCAL_HOST_METHODS = [
       if (!ctx.pairingAdmin?.listenerHost) {
         throw new Error('Pairing unavailable')
       }
-      return { interfaces: await getPairingNetworkInterfaces(ctx.pairingAdmin.listenerHost) }
+      const interfaces = await getPairingNetworkInterfaces(ctx.pairingAdmin.listenerHost)
+      return { interfaces, mobileAddress: ctx.pairingAdmin.mobileAccess?.address }
+    }
+  }),
+  defineMethod({
+    name: 'pairing.setMobileAccess',
+    ...pairing,
+    params: LocalMobileAccess,
+    handler: async ({ address }, ctx) => {
+      desktop(ctx)
+      const access = ctx.pairingAdmin?.mobileAccess
+      if (!access) {
+        throw new Error('Mobile access is controlled by the server.')
+      }
+      await access.set(address)
+      return { mobileAddress: access.address }
     }
   }),
   defineStreamingMethod({

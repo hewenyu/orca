@@ -11,12 +11,23 @@ export function groupMenu(app: Desktop, group: string, tab?: Tab): MenuItem[] {
   const dock = app.dock
   const actions: MenuItem[] = [
     { label: tr('New terminal'), onSelect: () => app.run(dock.newTerminal(group)) },
+    {
+      label: tr('New empty group right'),
+      onSelect: () => app.run(dock.emptyGroup(group, 'right'))
+    },
+    { label: tr('New empty group down'), onSelect: () => app.run(dock.emptyGroup(group, 'down')) },
     { label: tr('Split group right'), onSelect: () => app.run(dock.newTerminal(group, 'right')) },
     { label: tr('Split group down'), onSelect: () => app.run(dock.newTerminal(group, 'down')) },
     { type: 'separator' },
     { label: tr('Quick Commands…'), onSelect: () => openCommands(app, group) },
     { label: tr('Quick Open…'), onSelect: () => app.open({ kind: 'quick' }) }
   ]
+  if (!tab) {
+    actions.push({
+      label: tr('Close group'),
+      onSelect: () => app.command('closeEmptyGroup', { groupId: group })
+    })
+  }
   if (tab) {
     actions.push(
       { type: 'separator' },

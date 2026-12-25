@@ -1,26 +1,40 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
 import { tr } from '../i18n/language'
-import { List, View, Scroll, token } from 'nsh'
+import { List, View, Scroll, token, keymap, effect } from 'nsh'
 import { Label, Tool } from '../ui/controls'
+import { ChatAppearance } from './appearance'
 import { Transcript, AgentLine } from './Transcript'
 import type { ChatProps } from './session'
 
 export function AgentsDrawer(props: ChatProps) {
   const { chat } = props
+  const face = ChatAppearance()
   const { turns } = chat
   const { drawer, selected, messages } = turns
+  function close() {
+    drawer.set(undefined)
+    if (chat.app.dock.group() === chat.group && !chat.app.surface()) {
+      chat.history.focus.update((n) => n + 1)
+    }
+  }
+  effect(() => {
+    if (drawer() !== undefined && !chat.app.surface() && chat.app.dock.group() === chat.group) {
+      return keymap.bind({ escape: close }, { when: 'always' })
+    }
+  })
   return (
     <If when={drawer() !== undefined}>
       <View
         class="absolute inset-0"
         style={{ zIndex: 15, backgroundColor: '#0000002c', alignItems: 'flex-end' }}
       >
-        <View class="absolute inset-0" onPress={() => drawer.set(undefined)} />
+        <View class="absolute inset-0" onPress={close} />
         <View
           class="bg-background"
           style={{
-            width: 468,
-            maxWidth: '96%',
+            width: '100%',
+            maxWidth: 468,
+            backgroundColor: face().background,
             height: '100%',
             borderLeftWidth: 1,
             borderColor: token('border')
@@ -31,7 +45,7 @@ export function AgentsDrawer(props: ChatProps) {
             style={{
               gap: 6,
               paddingHorizontal: 8,
-              height: 39,
+              minHeight: 39,
               borderBottomWidth: 1,
               borderColor: token('border')
             }}
@@ -45,12 +59,7 @@ export function AgentsDrawer(props: ChatProps) {
             <Label ink="muted-foreground" size={11}>
               {selected()?.state}
             </Label>
-            <Tool
-              name="X"
-              testID="agents-close"
-              label={tr('Close agents')}
-              onPress={() => drawer.set(undefined)}
-            />
+            <Tool name="X" testID="agents-close" label={tr('Close agents')} onPress={close} />
           </View>
           <If
             when={drawer()}

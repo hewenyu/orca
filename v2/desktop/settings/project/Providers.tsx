@@ -102,6 +102,7 @@ function ProviderRow(props: ProjectProps & { provider: Provider; refresh: () => 
               />
             </If>
             <Action
+              variant="ghost"
               label={tr('Cancel')}
               onPress={() => editing.set(false)}
               disabled={s.pending()}

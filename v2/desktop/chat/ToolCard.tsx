@@ -11,7 +11,7 @@ import { CodeFence } from './CodeFence'
 import { ChatImage } from './ChatImage'
 import { visit } from './links'
 import { InlineEdit } from './InlineEdit'
-import { Icon, Label, Action } from '../ui/controls'
+import { Icon, Label, Action, Tool } from '../ui/controls'
 import { openPage, webAddress } from '../inspector/external'
 import { toolOutput } from './tool-output'
 import type { ChatProps } from './session'
@@ -62,45 +62,47 @@ export function ToolCard(
   }
   return (
     <View style={{ gap: 4 }}>
-      <Button
-        testID="chat-tool"
-        class="flex-row items-center"
-        style={{ gap: 7, minHeight: 27, paddingHorizontal: 5, borderRadius: 6 }}
-        hoverStyle={{ backgroundColor: token('hover') }}
-        onPress={() => expanded.set(!expanded())}
-      >
-        <Icon
-          name={
-            detail()?.failed
-              ? 'CircleX'
-              : call()?.state === 'running'
-                ? 'CircleDashed'
-                : detail()?.label?.command
-                  ? 'Terminal'
-                  : detail()?.label?.filePath
-                    ? 'FileCode'
-                    : 'Zap'
-          }
-          ink={detail()?.failed ? 'destructive' : 'muted-foreground'}
-          size={13}
-        />
-        <Label ink={detail()?.failed ? 'destructive' : 'muted-foreground'}>
-          {detail()?.caption}
-        </Label>
-        <Label grow>{detail()?.title !== detail()?.caption ? detail()?.title : ''}</Label>
-        <If when={call()?.endedAs}>
-          <Label ink="muted-foreground" size={11}>
-            {call()?.endedAs}
+      <If when={!props.files?.length}>
+        <Button
+          testID="chat-tool"
+          class="flex-row items-center"
+          style={{ gap: 7, minHeight: 27, paddingHorizontal: 5, borderRadius: 6 }}
+          hoverStyle={{ backgroundColor: token('hover') }}
+          onPress={() => expanded.set(!expanded())}
+        >
+          <Icon
+            name={
+              detail()?.failed
+                ? 'CircleX'
+                : call()?.state === 'running'
+                  ? 'CircleDashed'
+                  : detail()?.label?.command
+                    ? 'Terminal'
+                    : detail()?.label?.filePath
+                      ? 'FileCode'
+                      : 'Zap'
+            }
+            ink={detail()?.failed ? 'destructive' : 'muted-foreground'}
+            size={13}
+          />
+          <Label ink={detail()?.failed ? 'destructive' : 'muted-foreground'}>
+            {detail()?.caption}
           </Label>
-        </If>
-        <If when={call()?.durationMs !== undefined}>
-          <Label
-            size={11}
-            ink="muted-foreground"
-          >{`${((call()?.durationMs ?? 0) / 1000).toFixed(1)}s`}</Label>
-        </If>
-        <Icon name={expanded() ? 'ChevronDown' : 'ChevronRight'} size={12} />
-      </Button>
+          <Label grow>{detail()?.title !== detail()?.caption ? detail()?.title : ''}</Label>
+          <If when={call()?.endedAs}>
+            <Label ink="muted-foreground" size={11}>
+              {call()?.endedAs}
+            </Label>
+          </If>
+          <If when={call()?.durationMs !== undefined}>
+            <Label
+              size={11}
+              ink="muted-foreground"
+            >{`${((call()?.durationMs ?? 0) / 1000).toFixed(1)}s`}</Label>
+          </If>
+          <Icon name={expanded() ? 'ChevronDown' : 'ChevronRight'} size={12} />
+        </Button>
+      </If>
       <If when={expanded()}>
         <View style={{ paddingHorizontal: 6, gap: 5 }}>
           <If when={detail()?.input}>
@@ -142,8 +144,22 @@ export function ToolCard(
         </View>
       </If>
       <Each of={props.files ?? []}>
-        {(file) => (
+        {(file, index) => (
           <InlineEdit
+            collapsed={!app.prefs.device.flag('expandedTools')}
+            details={
+              <If when={index() === 0}>
+                <Tool
+                  testID="chat-tool"
+                  name="Info"
+                  label={tr('Tool details')}
+                  size={13}
+                  side={22}
+                  active={expanded()}
+                  onPress={() => expanded.set(!expanded())}
+                />
+              </If>
+            }
             open={(path) => app.run(visit(props.chat, path, true))}
             run={app.run}
             file={file()}

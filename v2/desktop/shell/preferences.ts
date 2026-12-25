@@ -1,6 +1,6 @@
 import { Storage, signal, batch, effect, cleanup, setColorScheme } from 'nsh'
 import { Application } from 'nsh/desktop'
-import { deviceOptions, uiFamily, uiScale } from '../settings/device'
+import { deviceOptions, reduceEffects, uiFamily, uiScale } from '../settings/device'
 import { readSelection, type Selection } from '../panes/selection'
 import { urls } from '../i18n/catalogs'
 import { followLanguage, isLanguage, type Language } from '../i18n/language'
@@ -17,6 +17,7 @@ export function preferences() {
   const loaded = signal(false)
   const device = deviceOptions()
   effect(() => {
+    reduceEffects.set(device.flag('reduceVisualEffects'))
     uiScale.set(device.size('zoom') / 100)
     const font = device.choice('uiFont')
     uiFamily.set(font === 'Geist' ? '' : font === 'System' ? 'system-ui' : font.toLowerCase())

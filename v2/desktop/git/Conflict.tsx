@@ -1,7 +1,8 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
+import { hasGitConflictMarkers } from '../../../src/shared/git/diff/conflict-markers'
 import { tr } from '../i18n/language'
-import { View, Text, Scroll, computed, signal, effect, token, colorScheme } from 'nsh'
-import { Button } from 'nsh/base'
+import { Clipboard, View, Text, Scroll, computed, signal, effect, token } from 'nsh'
+import { Editor } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
 import {
   getConflictResolutions,
@@ -9,123 +10,27 @@ import {
 } from '../../../src/shared/source-control/listing/source-control-entry-actions'
 import { errorText } from '../shell/catalog'
 import type { ShellProps } from '../shell/desktop'
-import { openFile } from '../panes/files'
+import { editorTokens } from '../editor/code-colors'
+import { editorAppearance } from '../editor/appearance'
+import { language, openFile } from '../panes/files'
 import { Action, Icon, Label, Tool } from '../ui/controls'
 import { actionMenu, enabled } from '../settings/source/control'
 import {
   parseConflicts,
   applyConflict,
+  resolveText,
   inspectConflict,
-  type Choice,
-  type Block
+  type Choice
 } from './conflicts'
 
-function Code(props: { text: string; tone?: 'current' | 'incoming' | 'base' }) {
-  const color = () =>
-    props.tone === 'current'
-      ? '#f59e0b15'
-      : props.tone === 'incoming'
-        ? '#3794ff20'
-        : props.tone === 'base'
-          ? token('muted')
-          : 'transparent'
-  return (
-    <If when={props.text.length || props.tone}>
-      <View style={{ paddingHorizontal: 17, backgroundColor: color() }}>
-        <Text
-          style={{
-            color: token('foreground'),
-            fontFamily: 'monospace',
-            fontSize: 14,
-            lineHeight: 19
-          }}
-        >
-          {props.text.replace(/\r?\n$/, '') || ' '}
-        </Text>
-      </View>
-    </If>
-  )
-}
-function Hunk(props: {
-  block: Block
-  index: number
-  chosen?: Choice
-  choose: (choice: Choice) => void
-}) {
-  const choices: Choice[] = ['current', 'incoming', 'both']
-  return (
-    <View>
-      <View
-        class="flex-row items-center"
-        style={{
-          minHeight: 31,
-          paddingHorizontal: 12,
-          gap: 5,
-          flexWrap: 'wrap',
-          backgroundColor: colorScheme() === 'dark' ? '#ff54501c' : '#fee2e2'
-        }}
-      >
-        <Label ink="destructive" weight={500} size={12}>{`L${props.block.line}`}</Label>
-        <Each of={choices}>
-          {(choice) => (
-            <Button
-              testID={`${choice()}-${props.index}`}
-              class="flex-row items-center"
-              style={{
-                gap: 4,
-                height: 24,
-                borderRadius: 5,
-                paddingHorizontal: 6,
-                backgroundColor: props.chosen === choice() ? token('background') : 'transparent'
-              }}
-              hoverStyle={{ backgroundColor: token('hover') }}
-              onPress={() => props.choose(choice())}
-            >
-              <If when={props.chosen === choice()}>
-                <Icon name="Check" size={12} ink="positive" />
-              </If>
-              <Label size={12} weight={500}>
-                {choice() === 'current'
-                  ? tr('Accept current')
-                  : choice() === 'incoming'
-                    ? tr('Accept incoming')
-                    : tr('Accept both')}
-              </Label>
-            </Button>
-          )}
-        </Each>
-      </View>
-      <If when={!props.chosen || props.chosen !== 'incoming'}>
-        <View style={{ paddingHorizontal: 17 }}>
-          <Label size={11} ink="muted-foreground">
-            {tr('Current · {{branch}}', { branch: props.block.ours })}
-          </Label>
-        </View>
-        <Code text={props.block.current} tone="current" />
-      </If>
-      <If when={!props.chosen && props.block.base !== undefined}>
-        <View style={{ paddingHorizontal: 17 }}>
-          <Label size={11} ink="muted-foreground">
-            {tr('Common ancestor')}
-          </Label>
-        </View>
-        <Code text={props.block.base ?? ''} tone="base" />
-      </If>
-      <If when={!props.chosen || props.chosen !== 'current'}>
-        <View style={{ paddingHorizontal: 17 }}>
-          <Label size={11} ink="muted-foreground">
-            {tr('Incoming · {{branch}}', { branch: props.block.theirs })}
-          </Label>
-        </View>
-        <Code text={props.block.incoming} tone="incoming" />
-      </If>
-    </View>
-  )
-}
-
+import { Code, Hunk } from './ConflictHunk'
 export function Conflict(props: ShellProps & { tabId: string; group: string; path: string }) {
   const { app, path, tabId } = props
   const git = app.source
+  const colors = editorAppearance(app)
+  const syntax = computed(() =>
+    colors().inverse ? editorTokens(result()?.text ?? '', language(path), colors().activeLine) : []
+  )
   const item = computed(() =>
     git.changes().find((c) => c.path === path && c.conflictStatus === 'unresolved')
   )
@@ -143,9 +48,42 @@ export function Conflict(props: ShellProps & { tabId: string; group: string; pat
   const resolutions = computed(() => (item() ? getConflictResolutions(item()!) : []))
   const reset = () => choices.set({})
   const actions = computed(() => resolutions().filter((r) => r !== 'keep_deletion'))
-  let previous = ''
+  const revision = signal('')
+  const result = computed(() => app.reviews.result(tabId))
+  const stale = () => !!result() && (!data() || !item() || revision() !== result()?.revision)
+  const incomplete = computed(() => {
+    const draft = result()
+    if (!draft) {
+      return !!missing() || parsed().malformed
+    }
+    return hasGitConflictMarkers(draft.text)
+  })
+  function editResult() {
+    const original = data()
+    if (!original || original.binary || !original.stamp || result()) {
+      return
+    }
+    const initial = resolveText(original.text, choices(), true)
+    app.reviews.setResult(tabId, { revision: revision(), path, initial, text: initial })
+  }
+  function discard() {
+    if (!app.reviews.dirty(tabId)) {
+      app.reviews.setResult(tabId)
+      return
+    }
+    app.open({
+      kind: 'confirm',
+      title: tr('Discard edited merge result?'),
+      description: tr('Return to the conflict choices without changing the file on disk.'),
+      action: tr('Discard edits'),
+      async run() {
+        app.reviews.setResult(tabId)
+      }
+    })
+  }
   effect(() => {
     const id = git.current()
+    app.filesVersion()
     const entry = item()
     const identity = git.state()?.identity
     if (!id || !entry) {
@@ -159,11 +97,11 @@ export function Conflict(props: ShellProps & { tabId: string; group: string; pat
         if (signal.aborted) {
           return
         }
-        const revision = JSON.stringify([id, identity, result.stamp, result.revision])
-        if (previous !== revision) {
+        const observed = JSON.stringify([id, identity, path, result.stamp, result.revision])
+        if (revision() !== observed) {
           reset()
+          revision.set(observed)
         }
-        previous = revision
         data.set(result)
         error.set('')
       })
@@ -184,7 +122,21 @@ export function Conflict(props: ShellProps & { tabId: string; group: string; pat
     if (!id || !state || !entry || !content) {
       return
     }
-    const run = () => applyConflict(app, id, state, entry, content, selection, resolution)
+    const draft = result()
+    if (stale() || (draft && (resolution === 'keep_deletion' || incomplete()))) {
+      return
+    }
+    async function run() {
+      if (!id || !state || !entry || !content || result() !== draft) {
+        return
+      }
+      await app.reviews.apply(tabId, () =>
+        applyConflict(app, id, state, entry, content, selection, resolution, draft?.text)
+      )
+      if (draft && result() === draft) {
+        app.reviews.setResult(tabId)
+      }
+    }
     if (resolution === 'keep_deletion' || content.binary) {
       app.open({
         kind: 'confirm',
@@ -231,7 +183,7 @@ export function Conflict(props: ShellProps & { tabId: string; group: string; pat
           name="Pencil"
           label={tr('Edit manually')}
           testID="conflict-manual"
-          disabled={item()?.status === 'deleted'}
+          disabled={!!result() || item()?.status === 'deleted'}
           onPress={() => app.run(openFile(app, path, blocks()[0]?.line))}
         />
         <If when={enabled(app)}>
@@ -252,7 +204,7 @@ export function Conflict(props: ShellProps & { tabId: string; group: string; pat
           />
         </If>
       </View>
-      <If when={!item() && git.state() && !git.error()}>
+      <If when={!result() && !item() && git.state() && !git.error()}>
         <View class="flex-1 items-center justify-center gap-2" testID="resolved-conflict">
           <Icon name="CircleCheck" size={21} ink="positive" />
           <Label>{tr('This file has no unresolved conflicts.')}</Label>
@@ -274,7 +226,7 @@ export function Conflict(props: ShellProps & { tabId: string; group: string; pat
             paddingVertical: 5,
             gap: 6,
             flexWrap: 'wrap',
-            backgroundColor: colorScheme() === 'dark' ? '#ff545017' : '#fef2f2'
+            backgroundColor: token('diff-removed-background')
           }}
         >
           <Icon name="TriangleAlert" size={14} ink="destructive" />
@@ -283,14 +235,17 @@ export function Conflict(props: ShellProps & { tabId: string; group: string; pat
               kind: item()?.conflictKind?.replaceAll('_', ' ') ?? tr('Unknown')
             })}
           </Label>
-          <If when={blocks().length}>
+          <If when={!result() && data()?.stamp && !data()?.binary}>
+            <Action label={tr('Edit result')} testID="edit-result" onPress={editResult} />
+          </If>
+          <If when={!result() && blocks().length}>
             <Label
               size={12}
               ink="muted-foreground"
             >{`${blocks().length - missing()} / ${blocks().length}`}</Label>
             <Tool name="Undo2" label={tr('Reset choices')} onPress={reset} />
           </If>
-          <If when={resolutions().includes('keep_deletion')}>
+          <If when={!result() && resolutions().includes('keep_deletion')}>
             <Action
               danger
               testID="keep-deletion"
@@ -307,17 +262,17 @@ export function Conflict(props: ShellProps & { tabId: string; group: string; pat
                 label={
                   action() === 'keep_file'
                     ? tr('Keep file')
-                    : blocks().length
+                    : blocks().length || result()
                       ? tr('Apply and stage')
                       : tr('Mark as resolved')
                 }
-                disabled={!git.ready() || !!missing() || parsed().malformed}
+                disabled={!git.ready() || stale() || incomplete()}
                 onPress={() => stage(action())}
               />
             )}
           </Each>
         </View>
-        <If when={parsed().malformed || data()?.binary}>
+        <If when={!result() && (parsed().malformed || data()?.binary)}>
           <View style={{ padding: 12 }}>
             <Label size={12} ink="notice" lines={3}>
               {data()?.binary
@@ -326,22 +281,91 @@ export function Conflict(props: ShellProps & { tabId: string; group: string; pat
             </Label>
           </View>
         </If>
-        <Scroll class="flex-1 min-h-0" style={{ paddingVertical: 6 }}>
-          <Each of={blocks()} key={(b) => b.at}>
-            {(h, index) => (
-              <View>
-                <Code text={h().before} />
-                <Hunk
-                  block={h()}
-                  index={index()}
-                  chosen={choices()[h().at]}
-                  choose={(choice) => choices.update((all) => ({ ...all, [h().at]: choice }))}
-                />
-              </View>
-            )}
-          </Each>
-          <Code text={data()?.text.slice(blocks().at(-1)?.end ?? 0) ?? ''} />
-        </Scroll>
+        <If when={!result()}>
+          <Scroll class="flex-1 min-h-0" style={{ paddingVertical: 6 }}>
+            <Each of={blocks()} key={(b) => b.at}>
+              {(h, index) => (
+                <View>
+                  <Code text={h().before} />
+                  <Hunk
+                    block={h()}
+                    index={index()}
+                    chosen={choices()[h().at]}
+                    choose={(choice) => choices.update((all) => ({ ...all, [h().at]: choice }))}
+                  />
+                </View>
+              )}
+            </Each>
+            <Code text={data()?.text.slice(blocks().at(-1)?.end ?? 0) ?? ''} />
+          </Scroll>
+        </If>
+      </If>
+      <If when={result()}>
+        {(draft) => (
+          <View class="flex-1 min-h-0">
+            <View
+              class="flex-row items-center"
+              style={{ paddingHorizontal: 12, paddingVertical: 5, gap: 6 }}
+            >
+              <Label
+                weight={500}
+                size={12}
+                grow
+                lines={3}
+                ink={stale() || incomplete() ? 'notice' : 'foreground'}
+              >
+                {stale()
+                  ? tr(
+                      'The file changed on disk. Copy your edits before returning to the current conflict.'
+                    )
+                  : incomplete()
+                    ? tr('Remove all conflict markers before staging.')
+                    : tr('Merge result')}
+              </Label>
+              <Tool
+                name="Copy"
+                label={tr('Copy result')}
+                onPress={() => app.run(Clipboard.writeText(draft().text))}
+              />
+              <Action
+                label={tr('Back to choices')}
+                testID="discard-result"
+                onPress={discard}
+                disabled={!!git.pending()}
+              />
+            </View>
+            <Editor
+              ref={(editor) => {
+                if (
+                  app.dock.group() === props.group &&
+                  !app.surface() &&
+                  !app.naming() &&
+                  !app.filesSearchVisible()
+                ) {
+                  editor.focus()
+                }
+              }}
+              testID="merge-result"
+              class="flex-1"
+              accessibilityLabel={tr('Merge result')}
+              readOnly={stale() || !!git.pending()}
+              value={draft().text}
+              language={language(path)}
+              lineNumbers
+              softWrap
+              highlighting={!colors().inverse}
+              decorations={syntax()}
+              styles={colors().code}
+              fontSize={app.prefs.device.size('editorSize')}
+              lineHeight={app.prefs.device.size('editorSize') + 5}
+              onChange={(e) => {
+                if (!stale() && !git.pending()) {
+                  app.reviews.setResult(tabId, { ...draft(), text: e.value })
+                }
+              }}
+            />
+          </View>
+        )}
       </If>
     </View>
   )

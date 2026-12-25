@@ -1,14 +1,45 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
 import { tr } from '../i18n/language'
-import { View, Image, Scroll, colorScheme, signal, computed, token } from 'nsh'
+import { View, Image, Scroll, signal, computed, token } from 'nsh'
 import { Button, Input } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
 import type { GitHistoryItemRef } from '../../../src/shared/git/history/git-history-types'
 import type { ShellProps } from '../shell/desktop'
 import { records } from '../shell/catalog'
 import { Action, Label, Tool, Geist } from '../ui/controls'
+import { surfaceScheme, readable, tint } from '../ui/surfaces'
 import { laneImage, timeline } from './history'
 import { CommitDetails, commitDate } from './CommitDetails'
+function Reference(props: { value: GitHistoryItemRef }) {
+  const ink = () => {
+    const ref = props.value
+    if (ref.category === 'tags' || ref.id.startsWith('refs/tags/')) {
+      return token('git-graph-base-ref')
+    }
+    if (ref.category === 'remote branches' || ref.id.startsWith('refs/remotes/')) {
+      return token('git-graph-remote-ref')
+    }
+    return token(ref.color === 'git-graph-base-ref' ? 'git-graph-base-ref' : 'git-graph-ref')
+  }
+  const fill = () => tint(ink(), token('background'), 13)
+  return (
+    <View
+      class="justify-center"
+      style={{
+        height: 18,
+        borderRadius: 9,
+        paddingHorizontal: 6,
+        backgroundColor: fill(),
+        borderWidth: 1,
+        borderColor: tint(ink(), token('background'), 34)
+      }}
+    >
+      <Label color={readable(ink(), fill())} size={11} weight={500}>
+        {props.value.name}
+      </Label>
+    </View>
+  )
+}
 export function Graph(props: ShellProps & { group: string; tabId: string }) {
   const { app } = props
   const git = app.source
@@ -28,7 +59,7 @@ export function Graph(props: ShellProps & { group: string; tabId: string }) {
           .toLowerCase()
           .includes(query().trim().toLowerCase())
       )
-      .map((vm) => ({ item: vm.historyItem, image: laneImage(vm, colorScheme() === 'dark') }))
+      .map((vm) => ({ item: vm.historyItem, image: laneImage(vm, surfaceScheme() === 'dark') }))
   )
   async function choose() {
     const tree = git.current()
@@ -119,7 +150,7 @@ export function Graph(props: ShellProps & { group: string; tabId: string }) {
               borderColor: token('border')
             }}
           >
-            <View style={{ width: narrow() ? 84 : 158 }}>
+            <View style={{ width: narrow() ? 104 : 184 }}>
               <Label size={11} ink="muted-foreground">
                 {tr('Branch / Tag')}
               </Label>
@@ -166,18 +197,18 @@ export function Graph(props: ShellProps & { group: string; tabId: string }) {
                     details.set(true)
                   }}
                 >
-                  <View class="flex-row" style={{ width: narrow() ? 84 : 158, paddingRight: 6 }}>
+                  <View class="flex-row" style={{ width: narrow() ? 104 : 184, paddingRight: 6 }}>
                     <If when={row().item.references?.length}>
-                      <View
-                        class="bg-muted"
-                        style={{ maxWidth: '100%', borderRadius: 9, paddingHorizontal: 7 }}
+                      <Scroll
+                        horizontal
+                        scrollbar={false}
+                        class="flex-1"
+                        contentStyle={{ gap: 4, flexDirection: 'row', alignItems: 'center' }}
                       >
-                        <Label size={11} weight={500}>
-                          {row()
-                            .item.references?.map((r) => r.name)
-                            .join(' · ')}
-                        </Label>
-                      </View>
+                        <Each of={row().item.references ?? []}>
+                          {(ref) => <Reference value={ref()} />}
+                        </Each>
+                      </Scroll>
                     </If>
                   </View>
                   <View style={{ width: narrow() ? 64 : 132, overflow: 'hidden' }}>

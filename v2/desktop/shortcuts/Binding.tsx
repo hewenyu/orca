@@ -2,7 +2,7 @@
 import { recordShortcut } from './record'
 import { signal, View, token, cleanup, effect, type KeyEvent } from 'nsh'
 import { Input, Button } from 'nsh/base'
-import { formatKeybinding } from '../../../src/shared/keybindings/formatting'
+import { ShortcutKeyCombo } from '../ui/ShortcutKeyCombo'
 import { keybindingFromInputForAction } from '../../../src/shared/keybindings/input'
 import type { KeybindingDefinition } from '../../../src/shared/keybindings/types'
 import { isKeybindingPotentialTerminalConflict } from '../../../src/shared/keybindings/effective'
@@ -145,7 +145,12 @@ function Edit(props: Props & { close: () => void }) {
           onPress={() => void save(null)}
         />
         <View class="flex-1" />
-        <Action testID="binding-cancel" label={tr('Cancel')} onPress={props.close} />
+        <Action
+          testID="binding-cancel"
+          variant="ghost"
+          label={tr('Cancel')}
+          onPress={props.close}
+        />
         <Action
           testID="binding-save"
           label={tr('Save')}
@@ -241,37 +246,7 @@ export function Binding(props: Props) {
                 <Icon name="Plus" size={14} />
               </If>
               <Each of={chords()} key={(value) => value}>
-                {(chord) => (
-                  <View class="flex-row items-center" style={{ gap: 5 }}>
-                    <Each of={formatKeybinding(chord(), keys.os())}>
-                      {(key, i) => (
-                        <View class="flex-row items-center" style={{ gap: 5 }}>
-                          <If when={i() > 0}>
-                            <Label size={12} ink="muted-foreground">
-                              +
-                            </Label>
-                          </If>
-                          <View
-                            class="items-center justify-center"
-                            style={{
-                              borderWidth: 1,
-                              borderColor: token('border'),
-                              borderRadius: 4,
-                              paddingHorizontal: 6,
-                              minWidth: 23,
-                              height: 23,
-                              backgroundColor: token('muted')
-                            }}
-                          >
-                            <Label size={12} weight={500}>
-                              {key()}
-                            </Label>
-                          </View>
-                        </View>
-                      )}
-                    </Each>
-                  </View>
-                )}
+                {(chord) => <ShortcutKeyCombo binding={chord()} large />}
               </Each>
             </Button>
           </View>

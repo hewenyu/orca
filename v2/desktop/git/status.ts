@@ -1,4 +1,5 @@
 import { tr } from '../i18n/language'
+import { STATUS_LABELS } from '../../../src/shared/git/status/git-status-labels'
 import { record } from '../shell/catalog'
 import type { GitStatusEntry as Change } from '../../../src/shared/git/status/git-status-types'
 function isChange(value: unknown): value is Change {
@@ -6,6 +7,7 @@ function isChange(value: unknown): value is Change {
     record(value) &&
     typeof value.path === 'string' &&
     typeof value.status === 'string' &&
+    Object.hasOwn(STATUS_LABELS, value.status) &&
     (value.area === 'staged' || value.area === 'unstaged' || value.area === 'untracked')
   )
 }

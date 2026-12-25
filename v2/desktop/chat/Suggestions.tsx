@@ -1,6 +1,7 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
 import { token, View } from 'nsh'
 import { Button } from 'nsh/base'
+import { selection, elevation } from '../ui/surfaces'
 import { Icon, Label } from '../ui/controls'
 import type { Completions } from './completion'
 
@@ -9,7 +10,20 @@ export function Suggestions(props: { list: Completions }) {
   return (
     <If when={list.entries().length}>
       <View
-        style={{ padding: 5, borderRadius: 10, borderWidth: 1, borderColor: token('border') }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: '100%',
+          marginBottom: 5,
+          zIndex: 12,
+          backgroundColor: token('popover'),
+          boxShadow: elevation.floating,
+          padding: 5,
+          borderRadius: 10,
+          borderWidth: 1,
+          borderColor: token('border')
+        }}
         testID="chat-suggestions"
       >
         <Each of={list.entries().slice(list.start(), list.start() + 5)}>
@@ -18,12 +32,11 @@ export function Suggestions(props: { list: Completions }) {
               testID={`chat-suggestion-${index()}`}
               class="flex-row items-center"
               style={{
-                height: 32,
+                minHeight: 32,
                 paddingHorizontal: 7,
                 gap: 8,
                 borderRadius: 6,
-                backgroundColor:
-                  list.index() === index() + list.start() ? token('muted') : 'transparent'
+                ...selection(list.index() === index() + list.start())
               }}
               hoverStyle={{ backgroundColor: token('hover') }}
               onPress={() => list.choose(choice())}

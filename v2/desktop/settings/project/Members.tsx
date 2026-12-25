@@ -120,7 +120,7 @@ export function Members(props: ProjectProps) {
       <If when={fromDisk()}>
         <Line title="Folder path" stack>
           <EditValue id="member-path" placeholder={tr('Absolute path')} value="" save={disk} />
-          <Action label={tr('Cancel')} onPress={() => fromDisk.set(false)} />
+          <Action variant="ghost" label={tr('Cancel')} onPress={() => fromDisk.set(false)} />
         </Line>
       </If>
       <Each of={s.members()} key={(m) => m.id}>

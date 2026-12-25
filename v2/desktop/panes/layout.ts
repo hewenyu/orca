@@ -130,6 +130,12 @@ export function createDock(
       id
     )
   }
+  async function emptyGroup(besideGroupId: string, direction: Direction) {
+    const id = workspace()
+    const groupId = crypto.randomUUID()
+    await command('createEmptyGroup', { groupId, split: { besideGroupId, direction } }, id)
+    focus(groupId, undefined, id)
+  }
   async function newTerminal(
     groupId = group(),
     direction?: Direction,
@@ -189,6 +195,7 @@ export function createDock(
     ...selection,
     command,
     newTerminal,
+    emptyGroup,
     startPane,
     splitPane,
     ready,

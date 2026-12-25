@@ -23,8 +23,7 @@ const server = spawn(
   executable,
   [
     join(directory, 'orcad-server.js'),
-    '--bind',
-    process.argv.includes('--lan') ? '0.0.0.0' : '127.0.0.1',
+    ...(process.argv.includes('--lan') ? ['--bind', '0.0.0.0'] : []),
     '--refuse-public',
     '--port',
     '0',

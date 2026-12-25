@@ -71,7 +71,7 @@ export function WorkerChip(props: {
             borderWidth: 1,
             borderColor: token('border'),
             borderRadius: 14,
-            height: 26,
+            minHeight: 26,
             gap: 9,
             paddingHorizontal: 12,
             maxWidth: 275,

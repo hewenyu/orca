@@ -23,13 +23,15 @@ For a local rebuild with NSH 0.6.1 on PATH, use `node --import tsx v2/scripts/pa
 
 Extract a single archive from `out/nsh-dist/` into its own writable directory. Keep the extracted tree together. Run `./Sunshine/Sunshine` to launch with a loopback server. Run `./Sunshine/register-linux` for a per-user application menu entry. Run it again after moving the directory.
 
-For a phone, quit the app and stop a separately started server using the same profile first. On a trusted network, start `./Sunshine/v2/bin/sunshine-headless-daemon --lan` in a terminal and leave it running. Launch `./Sunshine/Sunshine` from another terminal with the same `ORCA_USER_DATA`. Both default to `~/.sunshine-v2`. Keep the runtime file private.
+Keep the runtime file in `~/.sunshine-v2` private. The desktop uses loopback. Mobile access starts off each time the desktop daemon starts.
 
-1. Open **Settings → Mobile**. Select an interface reachable from the phone and generate a QR code.
+1. In **Settings → Mobile**, choose a trusted Wi-Fi or Tailscale address reachable from your phone. Turn on **Allow mobile access over LAN** and generate a QR code. The separate mobile listener uses the selected address. **Enlarge QR code** opens a larger copy of the same code.
 2. In the phone app, scan it or paste the pairing code. A pairing link also opens the confirmation screen. Compare the destination with your own computer before connecting. Keep codes and links out of logs, screenshots and issue reports.
 3. Open the paired computer and choose a workspace. Verify terminal input on a disposable project. In **Changes**, select a line on the modified side to add a review comment. Open the same file and staging area in the desktop diff. Saved comments appear there automatically. A desktop comment starts as a tab draft. Choose **Done**, then **Save to workspace** on a modified line to share it. Reopen the phone diff to see that change.
 4. To reconnect after quitting, use **Remember computers** and set a passphrase. Otherwise pairing lasts for the current process. A remembered phone locks after two minutes in the background. Unlock with the same passphrase. Unsent drafts survive a lock in memory and disappear when the app exits.
-5. Revoke access on the desktop to invalidate the device. Forgetting a computer on the phone removes its local entry. Stop the foreground server with Ctrl+C when done.
+5. Revoke access on the desktop to invalidate the device. Forgetting a computer on the phone removes its local entry. Turn off LAN access to disconnect phones without revoking paired devices. To change networks, turn access off, select another address and turn it on again. If the address or port changes, pair again.
+
+The optional `sunshine-headless-daemon --lan` launch mode binds all IPv4 interfaces and manages access at startup. Stop that foreground process to disable it.
 
 ## Check phone behavior on Linux
 

@@ -1,13 +1,14 @@
 /* oxlint-disable react/jsx-no-undef -- NSH compiles If and Each. */
-import { View, computed, token, effect, keymap, type InputRef } from 'nsh'
+import { View, computed, token, effect, type InputRef } from 'nsh'
 import { Button, Input } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
 import { tr } from '../i18n/language'
 import type { ShellProps } from '../shell/desktop'
-import { bind, primary } from '../shortcuts/dispatch'
+import { ShortcutKeyCombo } from '../ui/ShortcutKeyCombo'
+import { bind } from '../shortcuts/dispatch'
 import { Geist, Icon, Label, Tool } from '../ui/controls'
 import { agentLabel } from './Bundled'
-import type { Skill } from './operations'
+import { names, type Skill } from './operations'
 
 const kinds = [
   { value: '', label: 'All' },
@@ -22,6 +23,7 @@ export function sourceName(source: string) {
 
 type Props = ShellProps & {
   rows: Skill[]
+  providers: string[]
   source: string
   selectSource: (source: string) => void
   provider: string
@@ -33,10 +35,7 @@ type Props = ShellProps & {
 }
 export function Filters(props: Props) {
   let input: InputRef | undefined
-  const shortcut = computed(() => {
-    const key = primary(props.app, 'settings.search')
-    return key ? keymap.label(key) : ''
-  })
+  const shortcut = () => props.app.shortcuts.bindings('settings.search')[0]
   effect(() =>
     bind(props.app, {
       'settings.search': () => {
@@ -50,9 +49,10 @@ export function Filters(props: Props) {
       .map(({ value, label }) => ({
         value,
         label,
-        count: value
-          ? props.rows.filter((skill) => skill.sourceKind === value).length
-          : props.rows.length
+        count:
+          (value
+            ? props.rows.filter((skill) => skill.sourceKind === value).length
+            : props.rows.length) + (!value || value === 'bundled' ? names.length : 0)
       }))
       .filter((tab) => tab.value !== 'plugin' || tab.count || tab.value === props.source)
   )
@@ -61,6 +61,7 @@ export function Filters(props: Props) {
       'agent-skills',
       'codex',
       'claude',
+      ...props.providers,
       ...props.rows.flatMap((s) => s.providers)
     ])
     void Menu.popup(
@@ -170,9 +171,7 @@ export function Filters(props: Props) {
           <If
             when={props.filtered}
             else={
-              <Label size={11} ink="muted-foreground">
-                {shortcut()}
-              </Label>
+              <If when={shortcut()}>{(binding) => <ShortcutKeyCombo binding={binding()} />}</If>
             }
           >
             <Tool

@@ -111,13 +111,14 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
       checkedThrough.set(latest)
     }
   }
-  const command = () => (agent === 'claude' ? 'auth login' : 'login')
+  const loginArgs = agent === 'claude' ? ['auth', 'login'] : agent === 'codex' ? ['login'] : []
+  const loginCommand = [agent === 'antigravity' ? 'agy' : agent, ...loginArgs].join(' ')
   async function signIn() {
     const path = await localCommand(app, agent)
     if (!alive || app.workspace() !== workspace) {
       return
     }
-    await launchLocalTerminal(app, workspace, group, `${path} ${command()}`)
+    await launchLocalTerminal(app, workspace, group, [path, ...loginArgs].join(' '))
   }
   function pickSkill(skill: AgentJournalSkillRef) {
     drafts.skills.set(sessionId, [
@@ -244,6 +245,7 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
     failure,
     dismissed,
     signIn,
+    loginCommand,
     send
   }
 }

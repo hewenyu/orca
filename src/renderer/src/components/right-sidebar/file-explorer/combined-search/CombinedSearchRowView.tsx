@@ -13,7 +13,7 @@ import { preventSecondaryMenuSelection } from '@/components/ui/prevent-secondary
 import { useTranslate } from '@/i18n/use-translate'
 import { getScreenSubmitModifierLabel } from '@/lib/keyboard/screen-submit-shortcut'
 import { normalizeSearchFileMatchCount } from '../../../../../../shared/file-search/search-match-count'
-import { getSearchMatchPreviewParts } from '../content-search/search-match-preview'
+import { getSearchMatchPreviewParts } from '../../../../../../shared/file-search/search-match-preview'
 import { FileExplorerRowContextMenu } from '../panel/file-explorer-row-context-menu'
 import { isFileExplorerSecondaryClick } from '../selection/file-explorer-selection'
 import type { TreeNode } from '../tree/file-explorer-types'

@@ -1,6 +1,7 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
 import { tr } from '../i18n/language'
-import { View, colorScheme, computed } from 'nsh'
+import { View, computed } from 'nsh'
+import { surfaceScheme } from '../ui/surfaces'
 import { Menu } from 'nsh/desktop'
 import { actionMenu, enabled } from '../settings/source/control'
 import { Action, Label, Icon, Tool } from '../ui/controls'
@@ -61,7 +62,7 @@ export function Progress(props: ShellProps) {
         paddingHorizontal: 7,
         gap: 6,
         minHeight: 42,
-        backgroundColor: colorScheme() === 'dark' ? '#fbbf241e' : '#f4ebd9'
+        backgroundColor: surfaceScheme() === 'dark' ? '#fbbf241e' : '#f4ebd9'
       }}
     >
       <View class="flex-1">

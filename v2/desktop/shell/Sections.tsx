@@ -1,39 +1,14 @@
 /* oxlint-disable react/jsx-no-undef -- NSH compiles If and Each. */
 import { tr } from '../i18n/language'
-import { Scroll, Text, View, computed, effect, signal, token } from 'nsh'
+import { Scroll, Text, View, effect, signal, token } from 'nsh'
 import { Geist, Icon, Label, Row, Tool } from '../ui/controls'
 import type { ShellProps } from './desktop'
 import { label, record, records } from './catalog'
 import { railNames } from './menus'
 
-function Activity(props: ShellProps) {
+export function Activity(props: ShellProps) {
   const app = props.app
-  const items = computed(() => {
-    const live = [
-      ...app.attention(),
-      ...app
-        .sessions()
-        .filter((row) => row.state === 'done' && Number(row.receivedAt) > app.readAt())
-    ]
-    const hidden = new Set<unknown>()
-    const rows = [...live]
-    for (const event of app.notifications()) {
-      if (event.type === 'dismiss') {
-        hidden.add(event.notificationId)
-      } else if (
-        event.type === 'notification' &&
-        !hidden.has(event.notificationId) &&
-        Number(event.emittedAt ?? Infinity) > app.readAt() &&
-        !live.some((row) => row.paneKey && row.paneKey === event.paneKey)
-      ) {
-        if (event.notificationId) {
-          hidden.add(event.notificationId)
-        }
-        rows.push(event)
-      }
-    }
-    return rows
-  })
+  const items = app.activity
   function read() {
     app.readAt.set(Date.now())
     app.notifications.set([])
@@ -72,7 +47,7 @@ function Activity(props: ShellProps) {
               }}
             >
               {tr(
-                'Agents waiting on you, bots with tasks for you and finished work show up here. Running agents stay on their workspace cards.'
+                'Agents waiting for you and finished work appear here. Running agents stay on their workspace cards.'
               )}
             </Text>
           </View>
@@ -83,20 +58,7 @@ function Activity(props: ShellProps) {
             {(event) => {
               const tree = () =>
                 app.catalog.worktrees().find((w) => w.id === event().worktreeId && !w.isArchived)
-              const open = () => {
-                const id = tree()?.id
-                if (!id) {
-                  return
-                }
-                app.select(id)
-                const tabId = event().tabId
-                if (typeof tabId === 'string') {
-                  const group = app.dock.layout()?.groups.find((g) => g.tabIds.includes(tabId))
-                  if (group) {
-                    app.dock.focus(group.id, tabId)
-                  }
-                }
-              }
+              const open = () => app.openTarget(event())
               return (
                 <View style={{ paddingVertical: 6 }}>
                   <Row
@@ -159,7 +121,7 @@ function Mobile(props: ShellProps) {
         <Label weight={500}>{tr('Paired devices ({{count}})', { count: devices().length })}</Label>
         <Label size={12} lines={6} ink="muted-foreground">
           {tr(
-            'To connect a phone, run sunshine-headless-daemon --lan on a trusted network. Paired devices use end-to-end encryption.'
+            'Choose a trusted network in Mobile settings, enable LAN access, then scan the QR code.'
           )}
         </Label>
       </View>
@@ -169,7 +131,7 @@ function Mobile(props: ShellProps) {
             <Row
               icon="Smartphone"
               label={String(device().label ?? device().name ?? device().deviceId)}
-              onPress={() => app.open({ kind: 'security' })}
+              onPress={() => app.showSettings('mobile')}
             />
           )}
         </Each>

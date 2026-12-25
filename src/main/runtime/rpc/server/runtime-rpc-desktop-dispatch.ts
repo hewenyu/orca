@@ -166,7 +166,7 @@ export class RuntimeRpcDesktopDispatch extends RuntimeRpcWebSocketDispatch {
               pairingAdmin: admin
                 ? {
                     ...admin,
-                    listenerHost: this.pinnedBindHost ?? '0.0.0.0',
+                    listenerHost: admin.mobileAccess ? '::' : (this.pinnedBindHost ?? '0.0.0.0'),
                     observeDevices: (callback) => {
                       this.pairedDeviceListeners.add(callback)
                       return () => this.pairedDeviceListeners.delete(callback)

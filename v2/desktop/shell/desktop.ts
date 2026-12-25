@@ -1,3 +1,5 @@
+import { sleepingChats } from '../workspaces/sleep'
+import { activityFeed, focusTarget, type ActivityTarget } from './activity'
 import { watchIdleAgents } from '../settings/experiments/idle'
 import { shortcuts } from '../shortcuts/registry'
 import { desktopAlerts, alertFeed } from '../settings/alerts'
@@ -9,16 +11,18 @@ import type { RuntimeRpcClient } from '../runtime'
 import type { Surface } from './surface'
 export type { Surface } from './surface'
 import type { draftStore } from '../chat/open'
-import type { Documents } from '../editor/buffers'
+import type { BufferModel, Documents } from '../editor/buffers'
 import type { reviews } from '../git/review'
 import { createPorts } from '../inspector/listeners'
+import { gitDecorations } from '../git/decorations'
 import { createGit } from '../git/service'
 import { locations } from '../editor/locations'
+import type { EntryEdit } from '../explorer/menu'
 import { fileHistory } from '../explorer/history'
 import { watchFiles } from '../editor/watch'
 import { createDock } from '../panes/layout'
 import { terminalStreams } from '../panes/terminal-streams'
-import { createCatalog, errorText, record, records, type Workspace } from './catalog'
+import { createCatalog, errorText, record, type Workspace } from './catalog'
 import { hostSettings } from '../settings/host'
 import { settingsNavigation, type Page } from '../settings/routes'
 import type { preferences, RailItem } from './preferences'
@@ -38,12 +42,8 @@ export function createDesktop(
   const leftVisible = () => left()()
   const toggleLeft = () => left().update((v) => !v)
   const notices = signal<Notice[]>([])
-  const sessions = signal<Record<string, unknown>[]>([])
-  const notifications = signal<Record<string, unknown>[]>([])
-  const readAt = signal(0)
   const filesVersion = signal(0)
-  const file = signal('')
-  const line = signal<number>()
+  const activeCode = signal<BufferModel>()
   const goTo = signal<{ path: string; line: number; column: number }>()
   const busy = signal(false)
   const clock = signal(Date.now())
@@ -111,38 +111,23 @@ export function createDesktop(
   const streams = terminalStreams(client, fail)
   const git = computed(() => catalog.project()?.kind === 'git')
   const source = createGit(client, catalog.active, git, filesVersion, documents, toast)
-  const subscribed = signal(false)
-  const stop = client.subscribe(
-    'agentStatus.subscribe',
-    {},
-    (event) => {
-      if (record(event) && Array.isArray(event.rows)) {
-        sessions.set(records(event.rows))
-        subscribed.set(true)
-      }
-    },
-    fail
+  const decorations = gitDecorations(
+    source,
+    () => dock.layout()?.editorFiles.map((file) => file.relativePath) ?? [],
+    filesVersion
   )
-  const alerts = desktopAlerts(
-    settings,
-    prefs,
-    (event) => {
-      const tree = catalog.worktrees().find((w) => w.id === event.worktreeId && !w.isArchived)
-      if (!tree) {
-        show('activity')
-        return
-      }
-      select(tree.id)
-      const tab = event.tabId
-      if (typeof tab === 'string') {
-        const group = dock.layoutFor(tree.id)?.groups.find((g) => g.tabIds.includes(tab))
-        if (group) {
-          dock.focus(group.id, tab, tree.id)
-        }
-      }
-    },
-    fail
-  )
+  const { sessions, notifications, readAt, subscribed, liveAgents, attention, activity } =
+    activityFeed(client, fail)
+  function openTarget(event: ActivityTarget) {
+    const tree = catalog.worktrees().find((w) => w.id === event.worktreeId && !w.isArchived)
+    if (!tree) {
+      show('activity')
+      return
+    }
+    select(tree.id)
+    focusTarget(dock, tree.id, event)
+  }
+  const alerts = desktopAlerts(settings, prefs, openTarget, fail)
   const stopNotifications = alertFeed(
     client,
     notifications,
@@ -150,21 +135,43 @@ export function createDesktop(
       run(alerts.receive(event, section() === 'workspaces' && event.worktreeId === workspace())),
     fail
   )
-  const attention = computed(() =>
-    sessions().filter((row) => row.state === 'waiting' || row.state === 'blocked')
-  )
   const available = computed(
     () => prefs.loaded() && catalog.ready() && dock.ready() && subscribed()
   )
   watchIdleAgents(client, settings, sessions, catalog.worktrees, workspace, dock, fail)
   const shortcutsStore = shortcuts(client, settings)
   const terminalShortcuts = computed(() => prefs.device.flag('appShortcuts'))
+  const entryEdit = signal<EntryEdit>()
+  const entryFocus = signal<string>()
+  const naming = computed(() => !!entryFocus() && entryFocus() === entryEdit()?.key)
+  effect(() => {
+    const entry = entryEdit()
+    if (
+      entry &&
+      (entry.workspace !== catalog.activeId() ||
+        !prefs.right() ||
+        prefs.panel() !== 'files' ||
+        section() === 'settings' ||
+        section() === 'skills')
+    ) {
+      entryEdit.set(undefined)
+    }
+  })
   const filesSearch = signal(false)
+  const filesSearchVisible = computed(
+    () =>
+      filesSearch() &&
+      prefs.panel() === 'files' &&
+      prefs.right() &&
+      section() !== 'skills' &&
+      section() !== 'settings'
+  )
   const searchFocus = signal(0)
   function search() {
     surface.set(null)
     prefs.panel.set('files')
     prefs.right.set(true)
+    entryEdit.set(undefined)
     filesSearch.set(true)
     searchFocus.update((n) => n + 1)
   }
@@ -221,7 +228,6 @@ export function createDesktop(
     }
     void stopSettings().catch(() => {})
     void stopNotifications().catch(() => {})
-    void stop().catch(() => {})
   })
   return {
     client,
@@ -255,18 +261,22 @@ export function createDesktop(
     floatingEnabled,
     workspace,
     sessions,
+    liveAgents,
+    asleepChats: sleepingChats(client),
+    openTarget,
     notifications,
     readAt,
     attention,
+    activity,
     clock,
     busy,
     git,
     source,
+    decorations,
     reviews: notes,
     command,
     ports,
-    file,
-    line,
+    activeCode,
     goTo,
     filesVersion,
     fileHistory: fileHistory(),
@@ -275,7 +285,11 @@ export function createDesktop(
     terminalShortcuts,
     shortcuts: shortcutsStore,
     scrollback,
+    entryEdit,
+    entryFocus,
+    naming,
     filesSearch,
+    filesSearchVisible,
     searchFocus,
     available,
     editTree

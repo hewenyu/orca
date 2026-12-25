@@ -5,12 +5,14 @@ import { Input } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
 import type { ShellProps } from '../shell/desktop'
 import { Geist, Tool, Label, Action } from '../ui/controls'
+import { elevation } from '../ui/surfaces'
 import { draftMenu } from '../chat/open'
 import { notePrompt } from './review'
 import type { WorkspaceNotes } from './workspace-notes'
 export function Note(props: ShellProps & { tab: string; id: string; workspace?: WorkspaceNotes }) {
   const { app, tab, id } = props
   const note = computed(() => app.reviews.list(tab).find((value) => value.id === id))
+  const height = signal(54)
   const editing = signal(!note()?.text)
   const saving = signal(false)
   const edit = () => editing.set(true)
@@ -37,6 +39,7 @@ export function Note(props: ShellProps & { tab: string; id: string; workspace?: 
         borderWidth: 1,
         borderColor: token('border'),
         borderRadius: 8,
+        boxShadow: elevation.embedded,
         margin: 6
       }}
     >
@@ -80,7 +83,8 @@ export function Note(props: ShellProps & { tab: string; id: string; workspace?: 
           style={{
             fontFamily: Geist,
             fontSize: 13,
-            height: 54,
+            height: height(),
+            lineHeight: 19,
             padding: 6,
             color: token('foreground'),
             backgroundColor: token('background'),
@@ -88,13 +92,16 @@ export function Note(props: ShellProps & { tab: string; id: string; workspace?: 
             borderWidth: 1,
             borderRadius: 5
           }}
+          onContentSizeChange={(e) =>
+            height.set(Math.min(224, Math.max(54, Math.ceil(e.size.height) + 12)))
+          }
           onChange={(e) => app.reviews.edit(tab, id, e.value)}
         />
       </If>
-      <View class="flex-row items-center justify-end gap-2">
+      <View class="flex-row items-center justify-end gap-2" style={{ flexWrap: 'wrap' }}>
         <If when={editing()}>
           <Action
-            label={tr('Done')}
+            label={tr('Keep in this tab')}
             testID="done-comment"
             disabled={!note()?.text.trim()}
             onPress={() => editing.set(false)}
@@ -109,6 +116,8 @@ export function Note(props: ShellProps & { tab: string; id: string; workspace?: 
           />
         </If>
         <Action
+          primary
+          icon="MessageSquare"
           label={tr('Send to Agent')}
           testID="send-comment"
           disabled={!note()?.text.trim()}

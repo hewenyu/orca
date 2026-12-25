@@ -1,45 +1,25 @@
 import { cleanup, signal, computed } from 'nsh'
-import { z } from 'zod'
+import { network, addresses, issued, devices, type Adapter, type Device } from './contracts'
 import type { create } from 'qrcode'
 import { tr } from '../../i18n/language'
 import type { Desktop } from '../../shell/desktop'
 import { errorText } from '../../shell/catalog'
 import { record } from '../../shell/records'
 
-const addresses = z.object({
-  interfaces: z.array(
-    z.object({
-      name: z.string(),
-      address: z.string(),
-      tailscale: z.boolean().optional(),
-      hasDefaultRoute: z.boolean().optional()
-    })
-  )
-})
-const devices = z.object({
-  devices: z.array(
-    z.object({
-      name: z.string(),
-      deviceId: z.string(),
-      scope: z.string(),
-      lastSeenAt: z.number().nullable(),
-      pairedAt: z.number()
-    })
-  )
-})
-const issued = z.object({
-  available: z.literal(true),
-  scope: z.literal('mobile'),
-  connectionMode: z.literal('local-only'),
-  pairingUrl: z.string().min(1),
-  deviceId: z.string().min(1)
-})
-type Device = z.infer<typeof devices>['devices'][number]
-type Adapter = z.infer<typeof addresses>['interfaces'][number]
-type Ticket = { deviceId: string; url: string; matrix: ReturnType<typeof create>['modules'] }
+type Ticket = {
+  endpoint: string
+  deviceId: string
+  url: string
+  matrix: ReturnType<typeof create>['modules']
+}
 export function pairing(app: Desktop) {
   const interfaces = signal<Adapter[]>([])
   const address = signal('')
+  const listening = signal<string | null>()
+  const managed = () => listening() !== undefined
+  const enabled = () => (managed() ? !!listening() : !!address())
+  const changing = signal(false)
+  let networkVersion = 0
   const ticket = signal<Ticket>()
   const phones = signal<Device[]>([])
   const loading = signal(true)
@@ -57,6 +37,10 @@ export function pairing(app: Desktop) {
   let timeout: ReturnType<typeof setTimeout> | undefined
   function hide() {
     clearTimeout(timeout)
+    const modal = app.surface()
+    if (modal?.kind === 'mobile-qr' && modal.deviceId === ticket()?.deviceId) {
+      app.surface.set(null)
+    }
     ticket.set(undefined)
   }
   function select(next: string) {
@@ -67,18 +51,73 @@ export function pairing(app: Desktop) {
     issue.set('')
     address.set(next)
   }
+  function networkChanged(active: string | null | undefined) {
+    if (active === undefined) {
+      return
+    }
+    if (active !== listening()) {
+      networkVersion++
+      hide()
+      listening.set(active)
+    }
+    if (active) {
+      address.set(active)
+    }
+  }
+  async function setAccess(on: boolean) {
+    if (!managed() || changing() || loading() || issuing() || (on && !address())) {
+      return
+    }
+    changing.set(true)
+    issue.set('')
+    try {
+      const reply = network.parse(
+        await app.client.call(
+          'pairing.setMobileAccess',
+          { address: on ? address() : null },
+          15000,
+          ctrl.signal
+        )
+      )
+      if (!ctrl.signal.aborted) {
+        networkChanged(reply.mobileAddress)
+        if (!on) {
+          await load()
+        }
+      }
+    } catch (cause) {
+      if (!ctrl.signal.aborted) {
+        const message = errorText(cause)
+        await load()
+        issue.set(message)
+      }
+    } finally {
+      changing.set(false)
+    }
+  }
   async function load() {
+    const version = networkVersion
     loading.set(true)
     issue.set('')
     try {
-      const rows = addresses.parse(
+      const reply = addresses.parse(
         await app.client.call('pairing.listNetworkInterfaces', {}, 15000, ctrl.signal)
-      ).interfaces
+      )
       if (ctrl.signal.aborted) {
         return
       }
+      if (version === networkVersion) {
+        networkChanged(reply.mobileAddress)
+      }
+      const rows = reply.interfaces
       interfaces.set(rows)
-      if (!rows.some((r) => r.address === address())) {
+      if (listening() && !rows.some((row) => row.address === listening())) {
+        issue.set(
+          tr(
+            'The selected network is no longer available. Turn off mobile access and choose another address.'
+          )
+        )
+      } else if (!rows.some((r) => r.address === address())) {
         select(
           (rows.find((r) => r.hasDefaultRoute) ?? rows.find((r) => r.tailscale) ?? rows[0])
             ?.address ?? ''
@@ -103,6 +142,7 @@ export function pairing(app: Desktop) {
       rosterError.set(tr('Could not load paired devices.'))
       return
     }
+    networkChanged(list.data.mobileAddress)
     const mobile = list.data.devices.filter((d) => d.scope === 'mobile')
     phones.set(mobile)
     rosterError.set('')
@@ -130,11 +170,21 @@ export function pairing(app: Desktop) {
     }
   }
   const fallback = setInterval(() => void refresh(), 5000)
+  function canGenerate() {
+    return (
+      !loading() &&
+      !issuing() &&
+      !changing() &&
+      enabled() &&
+      interfaces().some((row) => row.address === address())
+    )
+  }
   async function generate() {
-    if (loading() || issuing() || !address()) {
+    if (!canGenerate()) {
       return
     }
     hide()
+    const version = networkVersion
     issuing.set(true)
     issue.set('')
     try {
@@ -160,12 +210,15 @@ export function pairing(app: Desktop) {
         )
         return
       }
-      const { deviceId, pairingUrl: url } = parsed.data
+      if (version !== networkVersion) {
+        return
+      }
+      const { deviceId, pairingUrl: url, endpoint } = parsed.data
       if (phones().some((d) => d.deviceId === deviceId)) {
         return
       }
       const matrix = create(url, { errorCorrectionLevel: 'M' }).modules
-      ticket.set({ deviceId, url, matrix })
+      ticket.set({ deviceId, url, matrix, endpoint })
       timeout = setTimeout(() => {
         hide()
         issue.set(tr('Pairing code expired. Generate a new one.'))
@@ -207,11 +260,16 @@ export function pairing(app: Desktop) {
   cleanup(() => {
     ctrl.abort()
     clearInterval(fallback)
-    clearTimeout(timeout)
+    hide()
     void unsubscribe().catch(() => {})
   })
   return {
     options,
+    managed,
+    enabled,
+    changing,
+    setAccess,
+    canGenerate,
     address,
     select,
     ticket,

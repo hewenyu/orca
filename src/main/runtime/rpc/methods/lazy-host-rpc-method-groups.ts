@@ -30,6 +30,7 @@ export const LAZY_HOST_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
         'session.flush',
         'session.listHostIds',
         'pairing.listNetworkInterfaces',
+        'pairing.setMobileAccess',
         'pairing.subscribe'
       ],
       streamingNames: ['catalog.subscribe', 'keybindings.subscribe', 'pairing.subscribe']

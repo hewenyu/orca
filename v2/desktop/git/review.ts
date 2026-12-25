@@ -3,12 +3,55 @@ import type { Comparison } from './comparison'
 import { signal, untracked } from 'nsh'
 import type { DiffAnnotation, DiffLine } from 'nsh/base'
 export type ReviewNote = DiffAnnotation & { text: string; code: string; path: string }
+type MergeDraft = { revision: string; path: string; text: string; initial: string }
 export function reviews() {
+  const applying = signal(new Set<string>())
+  async function apply(tab: string, action: () => Promise<void>) {
+    if (applying().has(tab)) {
+      throw new Error(tr('A merge is already being applied.'))
+    }
+    applying.update((ids) => new Set(ids).add(tab))
+    try {
+      await action()
+    } finally {
+      applying.update((ids) => {
+        const next = new Set(ids)
+        next.delete(tab)
+        return next
+      })
+    }
+  }
+  const results = signal(new Map<string, MergeDraft>())
+  function result(id: string) {
+    return results().get(id)
+  }
+  function setResult(id: string, value?: MergeDraft) {
+    results.update((before) => {
+      const next = new Map(before)
+      if (value) {
+        next.set(id, value)
+      } else {
+        next.delete(id)
+      }
+      return next
+    })
+  }
+  function dirty(id: string) {
+    const draft = result(id)
+    return (
+      applying().has(id) ||
+      (!!draft && draft.text !== draft.initial) ||
+      list(id).some((note) => note.text.trim())
+    )
+  }
   const entries = signal<Record<string, ReviewNote[]>>({})
   function list(tab: string) {
     return entries()[tab] ?? []
   }
   function clear(tab: string) {
+    if (result(tab)) {
+      setResult(tab)
+    }
     const next = { ...entries() }
     delete next[tab]
     entries.set(next)
@@ -30,7 +73,7 @@ export function reviews() {
     }))
   }
   function pending() {
-    return Object.values(entries()).flatMap((rows) =>
+    const notes = Object.values(entries()).flatMap((rows) =>
       rows
         .filter((row) => row.text.trim())
         .map((row) =>
@@ -40,16 +83,22 @@ export function reviews() {
           )
         )
     )
+    return [
+      ...notes,
+      ...[...results().values()]
+        .filter((draft) => draft.text !== draft.initial)
+        .map((draft) => tr('Merge result · {{path}}', { path: draft.path }))
+    ]
   }
   function retain(live: Set<string>) {
-    const ids = untracked(() => Object.keys(entries()))
+    const ids = untracked(() => new Set([...Object.keys(entries()), ...results().keys()]))
     for (const id of ids) {
       if (!live.has(id)) {
         untracked(() => clear(id))
       }
     }
   }
-  return { list, clear, add, edit, retain, pending }
+  return { list, clear, add, edit, retain, pending, dirty, result, setResult, apply, applying }
 }
 
 export function notePrompt(notes: ReviewNote[]) {

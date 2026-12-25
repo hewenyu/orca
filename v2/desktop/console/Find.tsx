@@ -6,7 +6,16 @@ import { tr } from '../i18n/language'
 import type { Desktop } from '../shell/desktop'
 import { bind } from '../shortcuts/dispatch'
 import { Clipboard, View, token, computed, effect, signal, keymap, cleanup } from 'nsh'
-import { Editor, Input, type EditorRef, type EditorSearchResult, type TerminalRef } from 'nsh/base'
+import {
+  Editor,
+  Input,
+  type EditorRef,
+  type EditorSearchResult,
+  type TerminalRef,
+  type EditorSelection
+} from 'nsh/base'
+import { terminalDisplayWidth } from '../../../src/shared/terminal/display-width/terminal-display-width'
+import { elevation } from '../ui/surfaces'
 import { Geist, Tool, Label } from '../ui/controls'
 import { errorText } from '../shell/catalog'
 
@@ -15,6 +24,10 @@ export function Find(props: {
   app: Desktop
   all?: boolean
   terminal: TerminalRef
+  grid?: { cols: number; rows: number }
+  revision: number
+  scrolled: boolean
+  restore: () => void
   active: boolean
   close: () => void
   fontSize: number
@@ -23,11 +36,60 @@ export function Find(props: {
   const colors = terminalAppearance(props.app)
   const ref = signal<EditorRef>()
   const query = signal('')
+  const selection = signal<EditorSelection>()
+  const captured = signal(-1)
   const focused = signal(false)
   const sensitive = signal(false)
   const regex = signal(false)
   const count = signal<EditorSearchResult>({ count: 0 })
   const text = signal('')
+  const lines = computed(() => text().split('\n'))
+  const highlight = computed(() => {
+    const grid = props.grid
+    const match = selection()
+    if (
+      !query() ||
+      !grid ||
+      !match ||
+      (props.scrolled && lines().length > grid.rows) ||
+      !grid.cols ||
+      !grid.rows ||
+      props.revision !== captured() ||
+      count().current == null ||
+      match.anchor.line !== match.head.line
+    ) {
+      return
+    }
+    const row = match.anchor.line - Math.max(0, lines().length - grid.rows)
+    if (row < 0 || row >= grid.rows) {
+      return
+    }
+    const line = lines()[match.anchor.line]
+    if (line == null) {
+      return
+    }
+    const start = Math.min(match.anchor.column, match.head.column)
+    const end = Math.max(match.anchor.column, match.head.column)
+    const left = terminalDisplayWidth(line.slice(0, start))
+    const width = terminalDisplayWidth(line.slice(start, end))
+    if (left + width > grid.cols || !width) {
+      return
+    }
+    return {
+      left: (left / grid.cols) * 100,
+      width: (width / grid.cols) * 100,
+      top: row * props.lineHeight
+    }
+  })
+  const expanded = () => props.all || !highlight()
+  const avoid = computed(() => {
+    const rect = highlight()
+    if (!rect || !props.grid) {
+      return false
+    }
+    const remaining = ((100 - rect.left - rect.width) * props.grid.cols) / 100
+    return rect.top < 46 && remaining * props.fontSize * 0.6 < 380
+  })
   const link = signal('')
   const error = signal('')
   const loading = signal(false)
@@ -52,11 +114,13 @@ export function Find(props: {
     }
     loading.set(true)
     try {
+      const revision = props.revision
       const snapshot = await props.terminal.text()
       if (!dead) {
         selected = undefined
         link.set('')
         text.set(snapshot)
+        captured.set(revision)
         error.set('')
       }
     } catch (reason) {
@@ -70,6 +134,14 @@ export function Find(props: {
     }
   }
   void refresh()
+  const changed = computed(() => captured() >= 0 && props.revision !== captured())
+  effect(() => {
+    if (!changed() || loading() || props.all || error()) {
+      return
+    }
+    const timer = setTimeout(() => void refresh(), 300)
+    return () => clearTimeout(timer)
+  })
   let selectedAll = false
   effect(() => {
     const node = ref()
@@ -102,55 +174,42 @@ export function Find(props: {
     }
   })
   return (
-    <View class="absolute inset-0" style={{ zIndex: 5 }} testID="terminal-find">
-      <If when={query() || props.all}>
-        <View
-          class="absolute inset-0"
-          style={{ backgroundColor: colors().background, paddingTop: 44, paddingLeft: 4 }}
-        >
-          <Editor
-            ref={(node) => ref.set(node)}
-            testID="scrollback"
-            accessibilityLabel={tr('Terminal scrollback')}
-            class="flex-1"
-            value={text()}
-            readOnly
-            lineNumbers={false}
-            softWrap={false}
-            activeLine={false}
-            fontSize={props.fontSize}
-            lineHeight={props.lineHeight}
-            search={options()}
-            styles={{
-              content: { color: colors().foreground, backgroundColor: colors().background }
+    <>
+      <If when={highlight()}>
+        {(rect) => (
+          <View
+            testID="terminal-match"
+            style={{
+              position: 'absolute',
+              pointerEvents: 'none',
+              zIndex: 3,
+              top: rect().top,
+              left: `${rect().left}%`,
+              width: `${rect().width}%`,
+              height: props.lineHeight,
+              borderRadius: 2,
+              backgroundColor: '#f59e0b59',
+              boxShadow: 'inset 0 0 0 1px #f59e0bd9'
             }}
-            onSearchChange={(event) => showMatch(event.result)}
-            onHover={(event) => {
-              if (props.app.prefs.device.flag('linkPreviews')) {
-                link.set(linkAt(text(), event.offset))
-              }
-            }}
-            onHoverEnd={() => link.set('')}
           />
-          <If when={link()}>
-            <View style={{ position: 'absolute', left: 8, bottom: 8, maxWidth: '90%', width: 390 }}>
-              <LinkPreview app={props.app} url={link()} />
-            </View>
-          </If>
-        </View>
+        )}
       </If>
       <View
+        testID="terminal-find"
         class="bg-popover"
         style={{
           position: 'absolute',
-          top: 6,
+          zIndex: 5,
+          maxHeight: '96%',
+          top: avoid() ? undefined : 6,
+          bottom: avoid() ? 6 : undefined,
           right: 8,
           width: 370,
           maxWidth: '96%',
           borderWidth: 1,
           borderColor: token('border'),
           borderRadius: 9,
-          boxShadow: '0 8px 28px #00000029',
+          boxShadow: elevation.floating,
           paddingHorizontal: 5,
           paddingVertical: 4
         }}
@@ -207,6 +266,15 @@ export function Find(props: {
             onPress={next}
           />
           <View style={{ width: 1, height: 15, backgroundColor: token('border') }} />
+          <If when={props.scrolled && lines().length > (props.grid?.rows ?? 0)}>
+            <Tool
+              name="ArrowDownToLine"
+              side={22}
+              size={13}
+              label={tr('Resume highlighting after scrolling to the bottom')}
+              onPress={props.restore}
+            />
+          </If>
           <Tool
             name="RefreshCw"
             label={tr('Refresh scrollback')}
@@ -224,12 +292,57 @@ export function Find(props: {
             onPress={props.close}
           />
         </View>
+        <If when={query() || props.all}>
+          <View
+            style={{
+              flexShrink: 1,
+              minHeight: 0,
+              height: expanded() ? props.lineHeight * (props.all ? 9 : 4) + 8 : 1,
+              opacity: expanded() ? 1 : 0,
+              pointerEvents: expanded() ? 'auto' : 'none',
+              marginTop: expanded() ? 4 : 0,
+              padding: expanded() ? 4 : 0,
+              borderRadius: 6,
+              overflow: 'hidden',
+              backgroundColor: colors().background
+            }}
+          >
+            <Editor
+              ref={(node) => ref.set(node)}
+              testID="scrollback"
+              accessibilityLabel={tr('Terminal scrollback')}
+              class="flex-1"
+              value={text()}
+              readOnly
+              lineNumbers={false}
+              softWrap
+              activeLine={false}
+              fontSize={props.fontSize}
+              lineHeight={props.lineHeight}
+              search={options()}
+              styles={{
+                content: { color: colors().foreground, backgroundColor: colors().background }
+              }}
+              onSelectionChange={(event) => selection.set(event.selections.at(-1))}
+              onSearchChange={(event) => showMatch(event.result)}
+              onHover={(event) => {
+                if (props.app.prefs.device.flag('linkPreviews')) {
+                  link.set(linkAt(text(), event.offset))
+                }
+              }}
+              onHoverEnd={() => link.set('')}
+            />
+          </View>
+          <If when={link()}>
+            <LinkPreview app={props.app} url={link()} />
+          </If>
+        </If>
         <If when={error() || count().error}>
           <Label lines={3} size={12} ink="destructive">
             {error() || count().error}
           </Label>
         </If>
       </View>
-    </View>
+    </>
   )
 }

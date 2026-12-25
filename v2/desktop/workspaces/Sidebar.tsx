@@ -1,81 +1,60 @@
 /* oxlint-disable react/jsx-no-undef -- If and Each are provided by NSH. */
-import { age, tr } from '../i18n/language'
-import { Scroll, View, computed, keymap, signal, token } from 'nsh'
+import { tr } from '../i18n/language'
+import { Scroll, View, computed, signal, token } from 'nsh'
 import { Threads } from '../settings/experiments/Threads'
 import { DEFAULT_WORKSPACE_STATUSES } from '../../../src/shared/workspace/status/workspace-status-defaults'
-import { projectMenu, treeMenu, sidebarMenu } from './project-menus'
+import { projectMenu, sidebarMenu } from './project-menus'
 import { Menu } from 'nsh/desktop'
 import { Button } from 'nsh/base'
 import { Icon, Label, Row, Tool } from '../ui/controls'
-import { label, type Project, type Workspace } from '../shell/catalog'
+import type { Project, Workspace } from '../shell/catalog'
 import type { Desktop, ShellProps } from '../shell/desktop'
 import { sidebarProjects } from '../folders/projects'
-import { primary } from '../shortcuts/dispatch'
+import { WorkspaceRow } from './WorkspaceRow'
+import { sleeping } from './sleep'
+import { ShortcutKeyCombo } from '../ui/ShortcutKeyCombo'
+import { jumpBinding } from '../shortcuts/dispatch'
 import { newWorkspace } from '../shell/menus'
 
 import { Badge } from './ProjectBadge'
 export { Badge } from './ProjectBadge'
 
-function WorkspaceRow(props: ShellProps & { tree: Workspace }) {
-  const { app } = props
-  const active = () => app.catalog.activeId() === props.tree.id
-  const running = () =>
-    app.sessions().some((row) => row.worktreeId === props.tree.id && row.state === 'working')
-  const waiting = () => app.attention().some((row) => row.worktreeId === props.tree.id)
-  const isGit = () =>
-    app.catalog.projects().some((p) => p.id === props.tree.repoId && p.kind === 'git')
-  return (
-    <Button
-      accessibilityLabel={label(props.tree)}
-      testID={`workspace-${label(props.tree)}`}
-      onPress={() => app.select(props.tree.id)}
-      onContextMenu={(e) => app.run(Menu.popup(treeMenu(app, props.tree), e.pagePosition))}
-      style={{
-        height: app.settings.checked('compactWorktreeCards') ? 30 : 38,
-        borderRadius: 10,
-        paddingLeft: 11,
-        paddingRight: 15,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        backgroundColor: active() ? token('selected') : 'transparent'
-      }}
-      hoverStyle={{ backgroundColor: active() ? token('selected') : token('hover') }}
-    >
-      <If when={waiting() || running() || props.tree.isUnread}>
-        <View
-          style={{
-            width: 7,
-            height: 7,
-            borderRadius: 4,
-            backgroundColor: token(waiting() ? 'notice' : running() ? 'positive' : 'focus')
-          }}
-        />
-      </If>
-      <Label weight={props.tree.isUnread ? 600 : 400}>{label(props.tree)}</Label>
-      <If when={props.tree.isMainWorktree && isGit()}>
-        <Icon name="House" size={12} />
-      </If>
-      <If when={props.tree.isPinned}>
-        <View testID={`pin-${label(props.tree)}`}>
-          <Icon name="Pin" size={11} />
-        </View>
-      </If>
-      <View class="flex-1" />
-      <Label ink="subtle" size={10}>
-        {age(
-          app.catalog.visited()[props.tree.id] ??
-            (props.tree.lastActivityAt ||
-              app.catalog.projects().find((p) => p.id === props.tree.repoId)?.addedAt ||
-              0),
-          app.clock()
-        )}
-      </Label>
-    </Button>
-  )
-}
 type Bucket = { id: string; depth?: number; title: string; project?: Project; items: Workspace[] }
-export function buckets(app: Desktop): Bucket[] {
+function lineage(items: Workspace[]) {
+  const visible = new Set(items.map((tree) => tree.id))
+  const children = new Map<string, Workspace[]>()
+  const roots: Workspace[] = []
+  for (const tree of items) {
+    const parent = tree.parentWorktreeId
+    if (!parent || !visible.has(parent) || tree.id === parent) {
+      roots.push(tree)
+      continue
+    }
+    const siblings = children.get(parent) ?? []
+    siblings.push(tree)
+    children.set(parent, siblings)
+  }
+  const rows: { tree: Workspace; guides: boolean[] }[] = []
+  const visited = new Set<string>()
+  function visit(tree: Workspace, guides: boolean[]) {
+    if (visited.has(tree.id)) {
+      return
+    }
+    visited.add(tree.id)
+    rows.push({ tree, guides })
+    const siblings = children.get(tree.id) ?? []
+    siblings.forEach((child, i) => visit(child, [...guides.slice(-3), i + 1 < siblings.length]))
+  }
+  for (const root of roots) {
+    visit(root, [])
+  }
+  for (const tree of items) {
+    visit(tree, [])
+  }
+  return rows
+}
+
+function groups(app: Desktop): Bucket[] {
   const trees = app.catalog
     .worktrees()
     .filter((w) => {
@@ -91,18 +70,7 @@ export function buckets(app: Desktop): Bucket[] {
       if (w.isMainWorktree || !app.prefs.device.flag('hideSleeping')) {
         return true
       }
-      const layout = app.dock.layoutFor(w.id)
-      return (
-        !app.dock.ready() ||
-        !!layout?.tabs.some((t) => t.terminal?.panes.some((p) => p.terminalHandle || p.ptyId)) ||
-        app
-          .sessions()
-          .some(
-            (row) =>
-              row.worktreeId === w.id &&
-              ['running', 'working', 'waiting', 'blocked'].includes(String(row.state))
-          )
-      )
+      return !sleeping(app, w.id)
     })
     .sort((a, b) => Number(b.isPinned) - Number(a.isPinned))
   if (app.prefs.order() === 'flat') {
@@ -133,7 +101,11 @@ export function buckets(app: Desktop): Bucket[] {
     ? [{ id: 'pinned', title: tr('Pinned'), items: pinned }, ...projects]
     : projects
 }
-function ProjectGroup(props: ShellProps & { bucket: Bucket }) {
+export function buckets(app: Desktop) {
+  return groups(app).map((group) => ({ ...group, rows: lineage(group.items) }))
+}
+
+function ProjectGroup(props: ShellProps & { bucket: ReturnType<typeof buckets>[number] }) {
   const { app } = props
   const hover = signal(false)
   const isClosed = () => app.prefs.collapsed().includes(props.bucket.id)
@@ -154,15 +126,15 @@ function ProjectGroup(props: ShellProps & { bucket: Bucket }) {
       <If when={props.bucket.title}>
         <View
           class="flex-row items-center"
-          style={{ height: 32, paddingLeft: 6, marginBottom: 4, borderRadius: 8 }}
+          style={{ minHeight: 32, paddingLeft: 6, marginBottom: 3, borderRadius: 8 }}
           onMouseEnter={() => hover.set(true)}
           onMouseLeave={() => hover.set(false)}
           onContextMenu={(e) => menu(e.pagePosition)}
           hoverStyle={{ backgroundColor: token('hover') }}
         >
           <Button
-            class="flex-1 flex-row items-center"
-            style={{ height: 32, gap: 6 }}
+            class="flex-1 min-w-0 flex-row items-center"
+            style={{ minHeight: 32, gap: 6 }}
             onPress={toggle}
           >
             <If
@@ -173,7 +145,9 @@ function ProjectGroup(props: ShellProps & { bucket: Bucket }) {
             >
               <Icon name={isClosed() ? 'ChevronRight' : 'ChevronDown'} size={16} />
             </If>
-            <Label weight={600}>{props.bucket.title}</Label>
+            <Label weight={600} grow>
+              {props.bucket.title}
+            </Label>
           </Button>
           <If when={hover() ? props.bucket.project : undefined}>
             {(project) => (
@@ -192,8 +166,8 @@ function ProjectGroup(props: ShellProps & { bucket: Bucket }) {
         </View>
       </If>
       <If when={!isClosed()}>
-        <Each of={props.bucket.items} key={(tree) => tree.id}>
-          {(tree) => <WorkspaceRow app={app} tree={tree()} />}
+        <Each of={props.bucket.rows} key={(row) => row.tree.id}>
+          {(row) => <WorkspaceRow app={app} tree={row().tree} guides={row().guides} />}
         </Each>
         <If
           when={
@@ -238,15 +212,7 @@ export function Sidebar(props: ShellProps) {
           {tr('Search')}
         </Label>
         <View class="flex-1" />
-        <If when={primary(app, 'worktree.palette')}>
-          {(key) => (
-            <View class="bg-pill" style={{ paddingHorizontal: 5, borderRadius: 4 }}>
-              <Label size={10} ink="muted-foreground">
-                {keymap.label(key())}
-              </Label>
-            </View>
-          )}
-        </If>
+        <If when={jumpBinding(app)}>{(binding) => <ShortcutKeyCombo binding={binding()} />}</If>
       </Button>
       <If when={app.prefs.onboarding()}>
         <View
@@ -301,7 +267,19 @@ export function Sidebar(props: ShellProps) {
           onPress={() => app.open({ kind: 'add' })}
         />
       </View>
-      <Scroll class="flex-1" scrollbar={false}>
+      <Scroll
+        class="flex-1"
+        contentStyle={{ paddingRight: 8 }}
+        style={{ marginRight: -8 }}
+        scrollbar={{
+          mode: 'hover',
+          motion: { enter: 120, exit: 180 },
+          vertical: {
+            style: { width: 8, padding: 2 },
+            thumbStyle: { backgroundColor: token('ring'), borderRadius: 4 }
+          }
+        }}
+      >
         <If when={app.prefs.device.flag('threads')}>
           <Threads app={app} />
         </If>

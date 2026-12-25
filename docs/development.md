@@ -43,7 +43,7 @@ nsh check v2/desktop && nsh build v2/desktop
 v2/bin/sunshine
 ```
 
-The desktop starts its loopback daemon via `~/.sunshine-v2/orca-runtime.json`. For pairing, start `v2/bin/sunshine-headless-daemon --lan` first.
+The desktop starts a loopback daemon. [Pair a phone](reference/nsh-distribution.md#install-and-pair-on-linux) in **Settings → Mobile**.
 
 F10 toggles menus. Xvfb captures go to `out/nsh-linux/`. Use `verify-local.mjs --lan` for encrypted pairing.
 

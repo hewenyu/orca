@@ -129,5 +129,5 @@ export function turnDetails(
         .subagentRows.get(drawer() ?? '')
         ?.map((row) => row.message) ?? []
   )
-  return { agents, changes, requests, drawer, selected, messages }
+  return { agents, changes, requests, drawer, selected, messages, fileKey }
 }

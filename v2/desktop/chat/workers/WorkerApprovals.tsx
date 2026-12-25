@@ -12,6 +12,7 @@ import {
   type WorkerApprovalRecordSentence
 } from '../../../../src/shared/orchestration/approvals/worker-approval-record'
 import { Icon, Label, Tool } from '../../ui/controls'
+import { RequestDetails, SecuritySurface } from '../SecuritySurface'
 import { CodeFence } from '../CodeFence'
 import type { ChatProps } from '../session'
 import { canAnswer } from './controller'
@@ -54,7 +55,7 @@ export function Receipt(props: Actions & { item: Approval }) {
         />
         <Label
           ink="muted-foreground"
-          lines={2}
+          lines={0}
           grow
           size={12}
         >{`${tr(lines[saved().sentence])} · ${saved().tool} · ${props.item.worker.label}${props.item.approval.outcome?.forSession ? ` · ${tr('This session')}` : ''}`}</Label>
@@ -67,7 +68,7 @@ export function Receipt(props: Actions & { item: Approval }) {
       </View>
       <If when={saved().reason}>
         {(reason) => (
-          <Label size={12} lines={5}>
+          <Label size={12} lines={0}>
             {reason().text}
           </Label>
         )}
@@ -114,32 +115,27 @@ export function WorkerDecision(
     props.answer(props.item, decision)
   }
   return (
-    <View testID="worker-prompt" style={{ gap: 5, paddingHorizontal: 9 }}>
+    <SecuritySurface testID="worker-prompt">
       <View class="flex-row items-center" style={{ gap: 6 }}>
-        <Icon name="ShieldCheck" size={13} />
-        <Label weight={500} grow lines={5}>
+        <Icon name="ShieldCheck" ink="foreground" />
+        <Label weight={500} grow lines={0}>
           {request().summary.title}
         </Label>
         <Button testID="worker-later" onPress={props.later}>
-          <Label size={12} ink="muted-foreground">
+          <Label size={12} ink="muted-foreground" lines={0}>
             {tr('Not now')}
           </Label>
         </Button>
       </View>
-      <View style={{ gap: 5, paddingLeft: 19 }}>
+      <RequestDetails>
         <View class="flex-row items-center" style={{ gap: 7 }}>
-          <Label size={12} ink="muted-foreground" lines={2}>
+          <Label size={12} ink="muted-foreground" lines={0}>
             {tr('Worker · {{name}}', { name: props.item.worker.label })}
           </Label>
-          <Button testID="worker-open" onPress={() => props.open(props.item)}>
-            <Label size={12} weight={500}>
-              {tr('Open worker')}
-            </Label>
-          </Button>
         </View>
         <If when={request().summary.reason}>
           {(reason) => (
-            <Label size={12} lines={6}>
+            <Label size={12} lines={0}>
               {reason()}
             </Label>
           )}
@@ -147,71 +143,92 @@ export function WorkerDecision(
         <If when={request().summary.detail}>
           {(detail) => (
             <CodeFence
+              literal
               code={detail()}
               language={request().summary.tool || 'Request'}
               run={props.run}
             />
           )}
         </If>
-        <If when={terminalOnly(props.item)}>
-          <Label size={12} ink="notice" lines={3}>
-            {tr('Open the worker to answer this request in its terminal.')}
-          </Label>
-        </If>
-        <If when={!terminalOnly(props.item) && request().personOnly}>
-          <Label size={12} ink="notice">
-            {tr('Only you can approve this request.')}
-          </Label>
-        </If>
-        <If when={request().fromHelper}>
-          <Label size={12} ink="muted-foreground">
-            {tr('Requested by a helper inside the worker.')}
-          </Label>
-        </If>
-        <If when={!terminalOnly(props.item) && request().expiresAt}>
-          <Label size={12} ink="notice">
-            {countdown()
-              ? tr('Automatic denial in {{time}}', { time: countdown() ?? '' })
-              : tr('Expired · awaiting the host')}
-          </Label>
-        </If>
-        <View class="flex-row" style={{ gap: 6, flexWrap: 'wrap' }}>
-          <Each
-            of={terminalOnly(props.item) ? [] : workerApprovalOfferedDecisions(request())}
-            key={(choice) => choice}
-          >
-            {(choice) => (
-              <Button
-                testID={`worker-${choice()}`}
-                disabled={disabled()}
-                onPress={() => choose(choice())}
-                style={{
-                  borderRadius: 8,
-                  paddingHorizontal: 10,
-                  paddingVertical: 5,
-                  opacity: disabled() ? 0.45 : 1,
-                  backgroundColor: token(choice() === 'allow' ? 'foreground' : 'muted'),
-                  borderWidth: 1,
-                  borderColor:
-                    choice() === 'allowForSession' && confirm() ? token('notice') : 'transparent'
-                }}
-                hoverStyle={{ opacity: 0.85 }}
-              >
-                <Label
-                  size={12}
-                  weight={500}
-                  ink={choice() === 'allow' ? 'background' : 'foreground'}
-                >
-                  {choice() === 'allowForSession' && confirm()
-                    ? tr('Confirm session access')
-                    : tr(decisions[choice()])}
-                </Label>
-              </Button>
+      </RequestDetails>
+      <View class="flex-row items-center" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <If when={!terminalOnly(props.item)}>
+          <Label size={12} ink="notice" grow lines={0}>
+            {tr(
+              'This summary may omit details. Open the worker to review the full request before approving.'
             )}
-          </Each>
-        </View>
+          </Label>
+        </If>
+        <Button
+          testID="worker-open"
+          onPress={() => props.open(props.item)}
+          style={{ maxWidth: '100%' }}
+        >
+          <Label size={12} weight={500} ink="focus" lines={0}>
+            {tr('Open worker')}
+          </Label>
+        </Button>
       </View>
-    </View>
+      <If when={terminalOnly(props.item)}>
+        <Label size={12} ink="notice" lines={0}>
+          {tr('Open the worker to answer this request in its terminal.')}
+        </Label>
+      </If>
+      <If when={!terminalOnly(props.item) && request().personOnly}>
+        <Label size={12} ink="notice" lines={0}>
+          {tr('Only you can approve this request.')}
+        </Label>
+      </If>
+      <If when={request().fromHelper}>
+        <Label size={12} ink="muted-foreground" lines={0}>
+          {tr('Requested by a helper inside the worker.')}
+        </Label>
+      </If>
+      <If when={!terminalOnly(props.item) && request().expiresAt}>
+        <Label size={12} ink="notice" lines={0}>
+          {countdown()
+            ? tr('Automatic denial in {{time}}', { time: countdown() ?? '' })
+            : tr('Expired · awaiting the host')}
+        </Label>
+      </If>
+      <View class="flex-row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <Each
+          of={terminalOnly(props.item) ? [] : workerApprovalOfferedDecisions(request())}
+          key={(choice) => choice}
+        >
+          {(choice) => (
+            <Button
+              testID={`worker-${choice()}`}
+              disabled={disabled()}
+              onPress={() => choose(choice())}
+              style={{
+                maxWidth: '100%',
+                borderRadius: 8,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                opacity: disabled() ? 0.45 : 1,
+                backgroundColor: token(choice() === 'allow' ? 'foreground' : 'muted'),
+                borderWidth: 1,
+                borderColor:
+                  choice() === 'allowForSession' && confirm() ? token('notice') : 'transparent'
+              }}
+              hoverStyle={{ backgroundColor: token(choice() === 'allow' ? 'primary' : 'accent') }}
+            >
+              <Label
+                size={12}
+                lines={0}
+                weight={500}
+                ink={choice() === 'allow' ? 'background' : 'foreground'}
+              >
+                {choice() === 'allowForSession' && confirm()
+                  ? tr('Confirm session access')
+                  : tr(decisions[choice()])}
+              </Label>
+            </Button>
+          )}
+        </Each>
+      </View>
+    </SecuritySurface>
   )
 }
 export function WorkerApprovals(props: ChatProps) {
@@ -228,7 +245,7 @@ export function WorkerApprovals(props: ChatProps) {
   }
   return (
     <If when={feed.pending().length || feed.history()}>
-      <Scroll style={{ maxHeight: 255, flexShrink: 1 }} testID="worker-approvals">
+      <Scroll style={{ maxHeight: 380, flexShrink: 1 }} testID="worker-approvals">
         <View style={{ gap: 7 }}>
           <If when={feed.history()}>
             <View class="flex-row items-center">
@@ -257,7 +274,7 @@ export function WorkerApprovals(props: ChatProps) {
                   size={12}
                   ink="notice"
                   grow
-                  lines={2}
+                  lines={0}
                 >{`${entry().worker.label} · ${tr(terminalOnly(entry()) ? 'Waiting in terminal' : feed.current() ? 'Waiting on you' : 'Checking request…')}`}</Label>
                 <Icon name="ChevronDown" size={12} />
               </Button>

@@ -33,6 +33,7 @@ import {
   applyFederatedFleetObservations,
   type FederatedFleetRuntime
 } from '../../../../orchestration/legacy-remote-home/federated-fleet-snapshot'
+import type { AgentStatusIpcPayload } from '../../../../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import { latestLiveAgentStatusRowsByPaneKey } from '../../../../../../shared/agent-status/live-agent-status-rows'
 import {
   projectTerminalPresence,
@@ -225,7 +226,7 @@ export async function projectDispatchFleet(
 /** This machine's agent statuses, once for any number of projections. */
 export type DispatchFleetEvidence = {
   statuses: ReturnType<SessionWorkersRuntime['getOrchestrationFleetAgentStatusSnapshot']>
-  chatStatusRows: ReturnType<typeof latestLiveAgentStatusRowsByPaneKey>
+  chatStatusRows: ReadonlyMap<string, AgentStatusIpcPayload>
 }
 
 export function readDispatchFleetEvidence(

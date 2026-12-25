@@ -2,6 +2,8 @@
 import { tr } from '../i18n/language'
 import { terminalActions } from '../shortcuts/terminal'
 import { View, signal, computed, platform, effect } from 'nsh'
+import { terminalAppearance } from '../console/appearance'
+import { readable, tint } from '../ui/surfaces'
 import { Console, type ConsoleActions } from '../console/Console'
 import { Menu, type MenuItem } from 'nsh/desktop'
 import type { PublishedPane } from '../../../src/shared/workspace-layout/published-layout/workspace-layout-published'
@@ -67,6 +69,9 @@ export function tabName(app: Desktop, tab: Tab) {
 export function PaneCard(props: ShellProps & { tab: Tab; pane: PublishedPane; group: string }) {
   const app = props.app
   const dock = app.dock
+  const colors = terminalAppearance(app)
+  const ink = () =>
+    readable(tint(colors().foreground, colors().background, 76), colors().background)
   const active = computed(
     () =>
       dock.group() === props.group &&
@@ -119,7 +124,7 @@ export function PaneCard(props: ShellProps & { tab: Tab; pane: PublishedPane; gr
     })
   const close = () => requestCloseTab(app, props.tab.id, props.pane.leafId)
   effect(() => {
-    if (active() && !app.filesSearch()) {
+    if (active() && !app.naming() && !app.filesSearchVisible()) {
       return terminalActions(app, {
         group: props.group,
         tab: props.tab,
@@ -164,7 +169,8 @@ export function PaneCard(props: ShellProps & { tab: Tab; pane: PublishedPane; gr
   ]
   return (
     <View
-      class="flex-1 min-h-0 bg-terminal"
+      class="flex-1 min-h-0"
+      style={{ backgroundColor: colors().background }}
       testID={active() ? 'focused-pane' : 'pane'}
       onPressDown={() => dock.focus(props.group, props.tab.id, app.workspace(), props.pane.leafId)}
     >
@@ -177,13 +183,14 @@ export function PaneCard(props: ShellProps & { tab: Tab; pane: PublishedPane; gr
         onContextMenu={(e) => app.run(Menu.popup(menu(), e.pagePosition))}
       >
         <View class="flex-row items-center flex-1" style={{ gap: 5 }} onPress={rename}>
-          <Icon name="SquareTerminal" size={12} ink="foreground" />
-          <Label ink="muted-foreground" weight={500} size={11}>
+          <Icon name="SquareTerminal" size={12} color={ink()} />
+          <Label color={ink()} weight={500} size={11}>
             {name()}
           </Label>
         </View>
         <If when={hover()}>
           <Tool
+            color={ink()}
             name="Search"
             side={23}
             size={12}
@@ -193,6 +200,7 @@ export function PaneCard(props: ShellProps & { tab: Tab; pane: PublishedPane; gr
             onPress={() => actions()?.find()}
           />
           <Tool
+            color={ink()}
             name="Zap"
             side={23}
             size={12}
@@ -202,6 +210,7 @@ export function PaneCard(props: ShellProps & { tab: Tab; pane: PublishedPane; gr
           />
         </If>
         <Tool
+          color={ink()}
           name="Rows2"
           side={24}
           size={11}
@@ -209,7 +218,7 @@ export function PaneCard(props: ShellProps & { tab: Tab; pane: PublishedPane; gr
           testID="split-terminal"
           onPress={() => split('vertical')}
         />
-        <Tool name="X" side={24} size={11} label={tr('Close pane')} onPress={close} />
+        <Tool color={ink()} name="X" side={24} size={11} label={tr('Close pane')} onPress={close} />
       </View>
       <If when={worker()}>{(subject) => <WorkerBanner app={app} subject={subject()} />}</If>
       <View class="flex-1 min-h-0" style={{ paddingLeft: 5, paddingTop: 0, paddingRight: 4 }}>
@@ -218,7 +227,7 @@ export function PaneCard(props: ShellProps & { tab: Tab; pane: PublishedPane; gr
           else={
             <View class="flex-1 justify-center items-center gap-3">
               <If when={props.pane.status !== 'starting'}>
-                <Label ink="muted-foreground">
+                <Label color={ink()}>
                   {props.pane.statusReason || props.pane.status || 'Terminal'}
                 </Label>
                 <Action

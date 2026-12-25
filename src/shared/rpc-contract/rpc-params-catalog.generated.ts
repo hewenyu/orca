@@ -160,9 +160,11 @@ import {
   LocalEditor,
   LocalFileOperation,
   LocalKeybinding,
+  LocalMobileAccess,
   LocalNetworkTest,
   LocalPath,
   LocalPermission,
+  LocalTypography,
   LocalWorktreeLabel
 } from './client-ui/local-host-params'
 import {
@@ -1646,6 +1648,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'pairing.provisionRelay': PairingProvisionRelayParamsSchema,
   'pairing.registerDeviceKey': RegisterDeviceKeyParamsSchema,
   'pairing.revokeDevice': PairingRevokeDeviceParamsSchema,
+  'pairing.setMobileAccess': LocalMobileAccess,
   'pairing.subscribe': null,
   'personal.finishDevRun': PersonalProject,
   'personal.getEffectiveRoster': PersonalRoster,
@@ -1789,6 +1792,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'shell.fileOperation': LocalFileOperation,
   'shell.openInExternalEditor': LocalEditor,
   'shell.openInFileManager': LocalPath,
+  'shell.terminalTypography': LocalTypography,
   'sidebarInputs.activityFacts': null,
   'sidebarInputs.desktopFacts': null,
   'sidebarInputs.pairedServerRows': null,

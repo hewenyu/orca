@@ -6,10 +6,11 @@ import {
 } from '../../../../src/shared/personal/harness-catalog'
 import { tr } from '../../i18n/language'
 import type { ShellProps } from '../../shell/desktop'
-import { Action, Label, Icon, Tool } from '../../ui/controls'
+import { Action, Badge, Label, Icon, Tool } from '../../ui/controls'
 import { AgentMark } from '../../ui/AgentMark'
 import { Group } from '../controls'
 import { Fields } from './Fields'
+import { effortLabel } from './catalog'
 import { display } from './copy'
 import type { Roster, Slot } from './roster'
 
@@ -24,61 +25,65 @@ function Card(props: Props & { slot: Slot; first?: boolean }) {
     reset.update((v) => v + 1)
   }
   const detail = () => display(props.slot)
+  const compact = () => windowSize().width < 1020
   const edit = () => !props.readonly && (leader() || editing())
   return (
     <View style={{ borderColor: token('border'), borderTopWidth: props.first ? 0 : 1 }}>
       <View
         style={{
-          minHeight: 48,
+          minHeight: 44,
           paddingVertical: 10,
           gap: 7,
-          alignItems: windowSize().width < 1020 ? 'stretch' : 'center',
-          flexDirection: windowSize().width < 1020 ? 'column' : 'row'
+          alignItems: compact() ? 'stretch' : 'center',
+          flexDirection: compact() ? 'column' : 'row'
         }}
       >
-        <View class="flex-row items-center flex-1 min-w-0" style={{ gap: 8, flexWrap: 'wrap' }}>
-          <If
-            when={leader()}
-            else={<AgentMark agent={toOrcaAgentId(props.slot.harness)} size={16} />}
-          >
-            <Icon name="Crown" size={17} />
-          </If>
-          <Label weight={600} size={14} lines={2}>
-            {detail().name}
-          </Label>
-          <View
-            style={{
-              borderRadius: 11,
-              paddingHorizontal: 9,
-              paddingVertical: 3,
-              backgroundColor: token('muted')
-            }}
-          >
-            <Label weight={500} size={11.5}>
-              {PERSONAL_HARNESS_CATALOG[props.slot.harness].displayName}
+        <View style={{ minWidth: 0, flex: compact() ? undefined : 1, gap: 5 }}>
+          <View class="flex-row items-center" style={{ gap: 7, flexWrap: 'wrap' }}>
+            <If
+              when={leader()}
+              else={<AgentMark agent={toOrcaAgentId(props.slot.harness)} size={16} />}
+            >
+              <Icon name="Crown" size={17} ink="foreground" />
+            </If>
+            <Label weight={600} size={14} lines={2}>
+              {detail().name}
             </Label>
+            <Badge filled label={PERSONAL_HARNESS_CATALOG[props.slot.harness].displayName} />
+            <Badge
+              muted
+              label={
+                props.slot.launchConfig?.modelLabel ??
+                props.slot.launchConfig?.model ??
+                tr('Follow default model')
+              }
+            />
+            <If when={props.slot.launchConfig?.effort}>
+              {(value) => <Badge muted label={effortLabel(value())} />}
+            </If>
           </View>
-          <Label ink="muted-foreground" size={11.5} lines={2}>
-            {props.slot.launchConfig?.modelLabel ??
-              props.slot.launchConfig?.model ??
-              tr('Follow default model')}
-          </Label>
+          <If when={!edit() && detail().responsibilities}>
+            <Label size={12.5} ink="muted-foreground" lines={2}>
+              {detail().responsibilities}
+            </Label>
+          </If>
         </View>
         <If when={leader()}>
-          <Label size={11} weight={500}>
-            {tr('Layer 1 Entry')}
-          </Label>
+          <Badge label={tr('Layer 1 Entry')} />
         </If>
         <If when={!props.readonly && !leader()}>
-          <View class="flex-row items-center" style={{ gap: 4 }}>
+          <View class="flex-row items-center" style={{ gap: 4, flexWrap: 'wrap' }}>
             <Action
               testID={`promote-${props.slot.id}`}
               disabled={team.saving()}
+              icon="Crown"
               label={tr('Set as Leader')}
               onPress={() => team.promote(props.slot)}
             />
             <Action
               testID={`edit-${props.slot.id}`}
+              variant="ghost"
+              trailing={edit() ? 'ChevronUp' : 'ChevronDown'}
               label={tr(edit() ? 'Close' : 'Edit')}
               onPress={() => editing.update((v) => !v)}
             />
@@ -93,16 +98,7 @@ function Card(props: Props & { slot: Slot; first?: boolean }) {
           </View>
         </If>
       </View>
-      <If
-        when={edit()}
-        else={
-          <View style={{ paddingBottom: 15 }}>
-            <Label size={13} ink="muted-foreground" lines={8}>
-              {detail().responsibilities}
-            </Label>
-          </View>
-        }
-      >
+      <If when={edit()}>
         <View style={{ height: 1, backgroundColor: token('border') }} />
         <Each of={[reset()]} key={(n) => n}>
           {() => (
@@ -125,7 +121,7 @@ export function RosterView(props: Props) {
   const adding = signal(false)
   return (
     <View style={{ gap: 24 }}>
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 6 }}>
         <Label size={15} weight={600}>
           {tr('Leader (Single)')}
         </Label>
@@ -149,15 +145,21 @@ export function RosterView(props: Props) {
           </Each>
         </Group>
       </View>
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 6 }}>
         <Label size={15} weight={600} lines={3}>
           {tr('Frontline Workers (Multiple Allowed)')}
         </Label>
-        <Label size={13} ink="muted-foreground" lines={5}>
-          {tr(
-            'Dispatched by the Leader based on responsibilities. Clicking "Set as Leader" swaps this worker with the current Leader.'
-          )}
-        </Label>
+        <View class="flex-row items-center" style={{ gap: 12 }}>
+          <Label grow size={12.5} ink="muted-foreground" lines={6}>
+            {tr(
+              'Dispatched by the Leader based on responsibilities. Clicking "Set as Leader" swaps this worker with the current Leader.'
+            )}
+          </Label>
+          <Badge
+            muted
+            label={tr('{{count}} frontline workers', { count: team.workers().length })}
+          />
+        </View>
         <Group>
           <Each of={team.workers()} key={(s) => s.id}>
             {(slot, i) => (

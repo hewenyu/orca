@@ -163,7 +163,7 @@ export function Environment(props: Props) {
           <Field value={name} testID="env-name" label={tr('Name')} placeholder="APP_MODE" />
           <Field value={value} testID="env-value" label={tr('Value')} />
           <View class="flex-row" style={{ gap: 7 }}>
-            <Action label={tr('Cancel')} onPress={clear} disabled={s.pending()} />
+            <Action variant="ghost" label={tr('Cancel')} onPress={clear} disabled={s.pending()} />
             <Action
               label={tr('Save')}
               testID="env-submit"
@@ -203,6 +203,7 @@ export function Environment(props: Props) {
           </Each>
           <View class="flex-row" style={{ gap: 7, flexWrap: 'wrap' }}>
             <Action
+              variant="ghost"
               label={tr('Cancel')}
               disabled={s.pending()}
               testID="env-cancel"

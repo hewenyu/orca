@@ -42,6 +42,21 @@ export async function pairMobile(offer) {
     const denied = await call(paired, method)
     assert.equal(denied.ok, false, `Phone should not reach desktop ${method}`)
   }
+  for (const [method, params] of [
+    ['pairing.setMobileAccess', { address: null }],
+    ['shell.terminalTypography', { source: 'kitty' }]
+  ]) {
+    const result = await call(paired, method, params)
+    assert.ok(
+      !result.ok && ['forbidden', 'method_not_found', 'unauthorized'].includes(result.error?.code),
+      `Phone must not manage desktop settings: ${String(method)} (${String(result.error?.code)})`
+    )
+  }
+  const direct = await call(paired, 'pairing.getDirectEndpoints')
+  assert.ok(
+    direct.ok && direct.result.endpoints.includes(offer.endpoint),
+    'Phone must be able to rediscover the paired endpoint'
+  )
   const snapshot = await call(paired, 'settings.get')
   if (snapshot.ok) {
     const settings = snapshot.result.settings

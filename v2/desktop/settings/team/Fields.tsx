@@ -1,25 +1,26 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
-import { token, View, type JSX, signal, effect, cleanup, windowSize, untracked } from 'nsh'
+import { token, View, type JSX, signal, effect, windowSize, untracked } from 'nsh'
 import { Input } from 'nsh/base'
-import { Menu } from 'nsh/desktop'
 import {
   PERSONAL_HARNESS_CATALOG,
-  PERSONAL_FIRST_BATCH_HARNESSES,
-  toOrcaAgentId,
-  type PersonalHarnessId
+  PERSONAL_FIRST_BATCH_HARNESSES
 } from '../../../../src/shared/personal/harness-catalog'
 import { tr } from '../../i18n/language'
 import { Action, Geist, Label, Tool } from '../../ui/controls'
-import { errorText, record, records } from '../../shell/catalog'
+import { errorText } from '../../shell/catalog'
 import type { ShellProps } from '../../shell/desktop'
 import { Pick } from '../controls'
+import { uiScale } from '../device'
+import { fieldHeight, fieldSurface } from '../Choices'
+import { custom, launchOptions } from './catalog'
 import { display } from './copy'
 import type { Slot, Roster } from './roster'
 
-function Field(props: { label: string; children: JSX.Element }) {
+const narrow = () => windowSize().width < 918 * Math.min(uiScale(), 1.2)
+function Field(props: { inline?: boolean; label: string; children: JSX.Element }) {
   return (
-    <View style={{ minWidth: 0, flex: 1, gap: 7 }}>
-      <Label size={13} weight={500} ink="muted-foreground">
+    <View style={{ minWidth: 0, flex: props.inline && !narrow() ? 1 : undefined, gap: 6 }}>
+      <Label size={13.5} lines={3} weight={500} ink="muted-foreground">
         {tr(props.label)}
       </Label>
       {props.children}
@@ -28,16 +29,15 @@ function Field(props: { label: string; children: JSX.Element }) {
 }
 function Row(props: { children: JSX.Element }) {
   return (
-    <View style={{ flexDirection: windowSize().width < 918 ? 'column' : 'row', gap: 12 }}>
-      {props.children}
-    </View>
+    <View style={{ flexDirection: narrow() ? 'column' : 'row', gap: 12 }}>{props.children}</View>
   )
 }
-export function Entry(props: {
+function Entry(props: {
   id: string
   value: string
   placeholder?: string
   large?: boolean
+  mono?: boolean
   change: (next: string) => void
 }) {
   return (
@@ -45,22 +45,21 @@ export function Entry(props: {
       testID={props.id}
       value={props.value}
       placeholder={props.placeholder ? tr(props.placeholder) : undefined}
-      multiline={props.large}
+      multiline={props.large ?? false}
+      submitBehavior={props.large ? 'newline' : undefined}
       onChange={(e) => props.change(e.value)}
       style={{
-        flexGrow: 1,
         minWidth: 0,
-        flexShrink: 1,
-        height: props.large ? 80 : 31,
+        height: props.large ? Math.round(60 * uiScale()) + 16 : fieldHeight(),
         borderWidth: 1,
         borderRadius: 7,
         paddingHorizontal: 10,
         paddingVertical: props.large ? 7 : 0,
-        borderColor: token('border'),
-        backgroundColor: token(props.large ? 'background' : 'muted'),
-        fontFamily: Geist,
-        fontSize: 14,
-        lineHeight: 19,
+        borderColor: token(props.large ? 'input' : 'border'),
+        backgroundColor: fieldSurface(),
+        fontFamily: props.mono ? 'monospace' : Geist,
+        fontSize: (props.mono ? 12.5 : 13.5) * uiScale(),
+        lineHeight: 19 * uiScale(),
         color: token('foreground'),
         placeholderColor: token('muted-foreground')
       }}
@@ -81,14 +80,11 @@ export function Fields(props: Props) {
   const id = previous?.id ?? `worker-${crypto.randomUUID()}`
   const key = previous?.id ?? 'new'
   const name = signal(original?.name ?? '')
-  const harness = signal<PersonalHarnessId>(previous?.harness ?? 'claude')
+  const fields = launchOptions(app, props.projectId, previous)
+  const { model, effort, harness } = fields
   const config = previous?.launchConfig
-  const model = signal(config?.model ?? '')
-  const effort = signal(config?.effort ?? '')
   const args = signal(config?.extraArgs?.join(' ') ?? '')
   const scope = signal(original?.responsibilities ?? '')
-  const loading = signal(false)
-  const notice = signal('')
   const error = signal('')
   const busy = signal(false)
   const dirty = () =>
@@ -109,64 +105,13 @@ export function Fields(props: Props) {
       untracked(props.close)
     }
   })
-  const controller = new AbortController()
-  cleanup(() => controller.abort())
   function select(next: string) {
     const agent = PERSONAL_FIRST_BATCH_HARNESSES.find((h) => h === next)
     if (!agent || agent === harness()) {
       return
     }
-    harness.set(agent)
-    model.set('')
-    effort.set('')
+    fields.selectHarness(agent)
     args.set('')
-    notice.set('')
-  }
-  async function models() {
-    const agent = harness()
-    const tree = props.projectId
-      ? app.catalog.worktrees().find((w) => w.repoId === props.projectId && !w.isArchived)
-      : app.catalog.active()
-    if (!tree) {
-      notice.set(tr('Select a workspace first.'))
-      return
-    }
-    loading.set(true)
-    notice.set('')
-    try {
-      const data = await app.client.call(
-        'preflight.agentModels',
-        {
-          agent: toOrcaAgentId(agent),
-          worktreeId: tree.id,
-          worktreeHostId: tree.hostId ?? 'local'
-        },
-        60000,
-        controller.signal
-      )
-      if (controller.signal.aborted || harness() !== agent) {
-        return
-      }
-      const choices = record(data)
-        ? records(data.models).filter((item) => typeof item.id === 'string')
-        : []
-      if (!choices.length) {
-        notice.set(tr('No models available'))
-        return
-      }
-      await Menu.popup([
-        { label: tr('Follow harness default model'), onSelect: () => model.set('') },
-        ...choices.map((item) => ({
-          label: String(item.label ?? item.id),
-          checked: item.id === model(),
-          onSelect: () => model.set(String(item.id))
-        }))
-      ])
-    } catch (e) {
-      notice.set(errorText(e))
-    } finally {
-      loading.set(false)
-    }
   }
   async function save() {
     if (!dirty() || busy()) {
@@ -191,7 +136,7 @@ export function Fields(props: Props) {
           launchConfig: {
             model: model().trim() || undefined,
             effort: effort().trim() || undefined,
-            modelLabel: changedModel ? undefined : config?.modelLabel,
+            modelLabel: changedModel ? fields.label() : config?.modelLabel,
             profileName: harness() === previous?.harness ? config?.profileName : undefined,
             extraArgs:
               args() === config?.extraArgs?.join(' ')
@@ -209,49 +154,109 @@ export function Fields(props: Props) {
     }
   }
   return (
-    <View style={{ gap: 13, paddingVertical: 13 }}>
+    <View style={{ gap: 10, paddingVertical: 10 }}>
       <Row>
-        <Field label="Role name">
+        <Field inline label="Role name">
           <Entry id={`role-name-${key}`} value={name()} change={name.set} />
         </Field>
-        <Field label="Harness">
-          <Pick id={`role-harness-${key}`} choices={harnesses} value={harness()} change={select} />
-        </Field>
-      </Row>
-      <Row>
-        <Field label="Model (optional)">
-          <View class="flex-row items-center" style={{ gap: 7 }}>
-            <Entry
-              id={`role-model-${key}`}
-              placeholder="Follow harness default model"
-              value={model()}
-              change={model.set}
-            />
-            <Tool
-              name="RefreshCw"
-              label={tr('Refresh models')}
-              testID={`role-models-${key}`}
-              disabled={loading()}
-              onPress={() => void models()}
-            />
-          </View>
-        </Field>
-        <Field label="Reasoning effort (optional)">
-          <Entry
-            id={`role-effort-${key}`}
-            placeholder="Follow default effort"
-            value={effort()}
-            change={effort.set}
+        <Field inline label="Harness">
+          <Pick
+            id={`role-harness-${key}`}
+            fill
+            literal
+            choices={harnesses}
+            value={harness()}
+            change={select}
           />
         </Field>
       </Row>
-      <If when={notice() || loading()}>
-        <Label ink="muted-foreground" lines={5}>
-          {notice() || tr('Checking models…')}
-        </Label>
-      </If>
+      <Row>
+        <Field inline label="Model (optional)">
+          <View class="flex-row items-center" style={{ gap: 6 }}>
+            <Pick
+              fill
+              literal
+              id={`role-model-${key}`}
+              value={fields.customModel() ? custom : model()}
+              choices={fields.modelChoices()}
+              change={fields.selectModel}
+            />
+            <View
+              style={{
+                borderRadius: 8,
+                borderWidth: 1,
+                borderColor: token('input'),
+                backgroundColor: fieldSurface()
+              }}
+            >
+              <Tool
+                name="RefreshCw"
+                side={fieldHeight() - 2}
+                size={14}
+                ink="foreground"
+                label={tr('Refresh models')}
+                testID={`role-models-${key}`}
+                disabled={fields.loading()}
+                onPress={() => void fields.refresh(true)}
+              />
+            </View>
+          </View>
+          <If when={fields.customModel()}>
+            <Entry
+              id={`role-model-custom-${key}`}
+              value={model()}
+              change={fields.changeModel}
+              placeholder="Enter model ID"
+            />
+          </If>
+          <If when={fields.modelHint()}>
+            {(hint) => (
+              <Label size={12.5} ink="muted-foreground" lines={0}>
+                {hint()}
+              </Label>
+            )}
+          </If>
+        </Field>
+        <Field inline label="Reasoning effort (optional)">
+          <View class="flex-row items-center" style={{ gap: 6 }}>
+            <Pick
+              fill
+              literal
+              id={`role-effort-${key}`}
+              value={fields.customEffort() ? custom : effort()}
+              choices={fields.effortChoices()}
+              change={fields.selectEffort}
+              disabled={!!fields.effortHint()}
+            />
+            <If when={fields.effortHint() && effort()}>
+              <Tool
+                name="X"
+                label={tr('Clear')}
+                testID={`role-effort-clear-${key}`}
+                onPress={() => fields.selectEffort('')}
+              />
+            </If>
+          </View>
+          <If when={fields.customEffort() && !fields.effortHint()}>
+            <Entry
+              id={`role-effort-custom-${key}`}
+              value={effort()}
+              change={effort.set}
+              placeholder="Reasoning effort"
+            />
+          </If>
+          <If when={fields.effortHint()}>
+            {(hint) => (
+              <Label size={12.5} ink="muted-foreground" lines={0}>
+                {hint()}
+              </Label>
+            )}
+          </If>
+        </Field>
+      </Row>
       <Field label="Extra launch args (optional)">
         <Entry
+          mono
           id={`role-args-${key}`}
           value={args()}
           change={args.set}
@@ -268,7 +273,7 @@ export function Fields(props: Props) {
       </If>
       <If when={dirty() || previous?.role !== 'leader'}>
         <View class="flex-row items-center" style={{ gap: 8, justifyContent: 'flex-end' }}>
-          <Action label={tr('Cancel')} disabled={busy()} onPress={props.close} />
+          <Action variant="ghost" label={tr('Cancel')} disabled={busy()} onPress={props.close} />
           <Action
             label={tr('Save')}
             testID={`role-save-${key}`}

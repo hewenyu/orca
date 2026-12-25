@@ -4,6 +4,7 @@ import { View, signal, token, windowSize, type JSX, type Signal } from 'nsh'
 import { Input } from 'nsh/base'
 import type { Desktop } from '../shell/desktop'
 import { errorText } from '../shell/catalog'
+import { elevation } from './surfaces'
 import { Action, Geist, Label, Tool } from './controls'
 
 export function operation(app: Desktop) {
@@ -44,7 +45,7 @@ export function Frame(props: {
         borderRadius: 11,
         borderWidth: 1,
         borderColor: token('border'),
-        boxShadow: '0 18px 60px #00000038'
+        boxShadow: elevation.floating
       }}
     >
       <View class="flex-row items-center" style={{ marginTop: -6, marginRight: -12 }}>
@@ -68,20 +69,30 @@ export function Frame(props: {
     </View>
   )
 }
-export function Popup(props: { width: number; x: number; y: number; children: JSX.Element }) {
+export function Popup(props: {
+  inline?: boolean
+  width: number
+  x: number
+  y: number
+  children: JSX.Element
+}) {
   return (
     <View
       class="bg-popover"
       style={{
-        position: 'absolute',
-        left: Math.max(8, Math.min(props.x, windowSize().width - props.width - 12)),
-        top: props.y,
-        width: Math.min(windowSize().width - 16, props.width),
-        maxHeight: windowSize().height - props.y - 16,
+        position: props.inline ? 'relative' : 'absolute',
+        left: props.inline
+          ? undefined
+          : Math.max(8, Math.min(props.x, windowSize().width - props.width - 12)),
+        top: props.inline ? undefined : props.y,
+        width: props.inline ? '100%' : Math.min(windowSize().width - 16, props.width),
+        maxWidth: props.inline ? 440 : undefined,
+        maxHeight: props.inline ? '100%' : windowSize().height - props.y - 16,
+        flexShrink: props.inline ? 1 : 0,
         borderRadius: 12,
         borderWidth: 1,
         borderColor: token('border'),
-        boxShadow: '0 12px 36px #00000026',
+        boxShadow: props.inline ? elevation.embedded : elevation.floating,
         overflow: 'hidden'
       }}
     >
@@ -147,6 +158,7 @@ export function Footer(props: {
       {props.children}
       <View class="flex-1" />
       <Action
+        variant="ghost"
         label={tr('Cancel')}
         disabled={props.app.busy()}
         onPress={() => props.app.surface.set(null)}
@@ -155,7 +167,8 @@ export function Footer(props: {
         testID="confirm"
         danger={props.danger}
         primary={!props.danger}
-        label={props.app.busy() ? tr('Working…') : props.label}
+        busy={props.app.busy()}
+        label={props.label}
         disabled={props.app.busy() || props.disabled}
         onPress={props.submit}
       />

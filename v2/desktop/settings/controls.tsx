@@ -1,9 +1,11 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
-import type { SwitchKey } from './device'
-import { View, token, windowSize, type JSX } from 'nsh'
+import { uiScale, type SwitchKey } from './device'
+import { View, token, windowSize, signal, type JSX } from 'nsh'
 import { Button, Switch } from 'nsh/base'
-import { Menu } from 'nsh/desktop'
+import { Pick } from './Choices'
+export { Pick, Segments, type Choice } from './Choices'
 import { Action, Icon, Label, type Glyph } from '../ui/controls'
+import { elevation } from '../ui/surfaces'
 import { tr } from '../i18n/language'
 import type { ShellProps } from '../shell/desktop'
 
@@ -24,6 +26,34 @@ export function Title(props: { title: string; subtitle?: string }) {
   )
 }
 
+export function Disclosure(props: {
+  title?: string
+  description?: string
+  children: JSX.Element
+  id: string
+  open?: boolean
+  flush?: boolean
+}) {
+  const visible = signal(props.open ?? false)
+  return (
+    <View style={{ borderTopWidth: props.flush ? 0 : 1, borderColor: token('border') }}>
+      <Button
+        testID={props.id}
+        class="flex-row items-center"
+        style={{ minHeight: 44, gap: 8, paddingVertical: 9 }}
+        hoverStyle={{ backgroundColor: token('hover') }}
+        onPress={() => visible.update((value) => !value)}
+      >
+        <Caption title={props.title ?? 'Advanced'} description={props.description} />
+        <Icon name={visible() ? 'ChevronDown' : 'ChevronRight'} size={14} />
+      </Button>
+      <If when={visible()}>
+        <View style={{ paddingLeft: props.flush ? 0 : 20 }}>{props.children}</View>
+      </If>
+    </View>
+  )
+}
+
 export function Group(props: { title?: string; children: JSX.Element; note?: string }) {
   return (
     <View style={{ gap: 11 }}>
@@ -37,7 +67,8 @@ export function Group(props: { title?: string; children: JSX.Element; note?: str
       <View
         style={{
           borderWidth: 1,
-          borderRadius: 16,
+          borderRadius: 14,
+          boxShadow: elevation.embedded,
           borderColor: token('border'),
           backgroundColor: token('card'),
           paddingHorizontal: 20,
@@ -60,6 +91,8 @@ export function Group(props: { title?: string; children: JSX.Element; note?: str
 type LineProps = {
   title: string
   description?: string
+  hint?: JSX.Element
+  badges?: JSX.Element
   first?: boolean
   icon?: Glyph
   children?: JSX.Element
@@ -68,9 +101,12 @@ type LineProps = {
 function Caption(props: LineProps) {
   return (
     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-      <Label weight={500} size={14} lines={4}>
-        {props.label ?? tr(props.title)}
-      </Label>
+      <View class="flex-row items-center" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <Label weight={500} size={14} lines={4}>
+          {props.label ?? tr(props.title)}
+        </Label>
+        {props.badges}
+      </View>
       <If when={props.description}>
         {(text) => (
           <Label size={12.5} ink="muted-foreground" lines={9}>
@@ -78,18 +114,19 @@ function Caption(props: LineProps) {
           </Label>
         )}
       </If>
+      {props.hint}
     </View>
   )
 }
 
-export function Line(props: LineProps & { stack?: boolean }) {
-  const compact = () => props.stack || windowSize().width < 940
+export function Line(props: LineProps & { stack?: boolean; onPress?: () => void; id?: string }) {
+  const compact = () => props.stack || windowSize().width < 940 * Math.min(1.25, uiScale())
   return (
     <View
       style={{
-        minHeight: 47,
+        minHeight: 44,
         gap: compact() ? 9 : 16,
-        paddingVertical: 8.5,
+        paddingVertical: 9,
         flexDirection: compact() ? 'column' : 'row',
         alignItems: compact() ? 'stretch' : 'center',
         borderTopWidth: props.first ? 0 : 1,
@@ -98,7 +135,15 @@ export function Line(props: LineProps & { stack?: boolean }) {
     >
       <View
         class="flex-row items-center"
-        style={{ minWidth: 0, flex: compact() ? undefined : 1, gap: 13 }}
+        testID={props.id}
+        role={props.onPress ? 'button' : undefined}
+        accessibilityLabel={props.onPress ? props.title : undefined}
+        onPress={props.onPress}
+        hoverStyle={props.onPress ? { backgroundColor: token('hover') } : undefined}
+        focusVisibleStyle={
+          props.onPress ? { boxShadow: `inset 0 0 0 2px ${token('ring')}` } : undefined
+        }
+        style={{ minWidth: 0, flex: compact() ? undefined : 1, gap: 13, borderRadius: 6 }}
       >
         <If when={props.icon}>
           {(icon) => (
@@ -117,7 +162,13 @@ export function Line(props: LineProps & { stack?: boolean }) {
             </View>
           )}
         </If>
-        <Caption title={props.title} label={props.label} description={props.description} />
+        <Caption
+          title={props.title}
+          label={props.label}
+          description={props.description}
+          hint={props.hint}
+          badges={props.badges}
+        />
       </View>
       {props.children}
     </View>
@@ -213,99 +264,6 @@ export function HostToggle(
   )
 }
 
-export type Choice = { value: string; label: string; disabled?: boolean }
-type ChoiceProps = {
-  id: string
-  value: string
-  choices: readonly Choice[]
-  disabled?: boolean
-  change: (value: string) => void
-  literal?: boolean
-}
-function optionText(option: Choice, literal?: boolean) {
-  return literal ? option.label : tr(option.label)
-}
-export function Pick(props: ChoiceProps) {
-  function open() {
-    void Menu.popup(
-      props.choices.map((row) => ({
-        label: optionText(row, props.literal),
-        checked: row.value === props.value,
-        disabled: row.disabled,
-        onSelect: () => props.change(row.value)
-      }))
-    )
-  }
-  const selected = () => props.choices.find((option) => option.value === props.value)
-  return (
-    <Button
-      testID={props.id}
-      class="flex-row items-center"
-      onPress={open}
-      disabled={props.disabled}
-      style={{
-        minHeight: 29,
-        maxWidth: 320,
-        paddingHorizontal: 12,
-        gap: 10,
-        borderRadius: 8,
-        borderWidth: 1,
-        borderColor: token('border'),
-        backgroundColor: token('background'),
-        opacity: props.disabled ? 0.5 : 1
-      }}
-      hoverStyle={{ backgroundColor: token('hover') }}
-    >
-      <Label size={13.5} lines={2}>
-        {optionText(selected() ?? { value: props.value, label: props.value }, props.literal)}
-      </Label>
-      <Icon name="ChevronDown" size={14} />
-    </Button>
-  )
-}
-
-export function Segments(props: ChoiceProps) {
-  return (
-    <View
-      class="flex-row items-center"
-      style={{
-        padding: 3,
-        gap: 1,
-        borderWidth: 1,
-        borderColor: token('border'),
-        borderRadius: 9,
-        flexWrap: 'wrap'
-      }}
-    >
-      <Each of={props.choices} key={(row) => row.value}>
-        {(option) => (
-          <Button
-            testID={`${props.id}-${option().value}`}
-            disabled={props.disabled || option().disabled}
-            onPress={() => props.change(option().value)}
-            style={{
-              backgroundColor: option().value === props.value ? token('muted') : 'transparent',
-              borderRadius: 6,
-              minHeight: 22,
-              paddingHorizontal: 11,
-              justifyContent: 'center'
-            }}
-            hoverStyle={{ backgroundColor: token('hover') }}
-          >
-            <Label
-              size={12}
-              weight={option().value === props.value ? 500 : 400}
-              ink={option().value === props.value ? 'foreground' : 'muted-foreground'}
-            >
-              {optionText(option(), props.literal)}
-            </Label>
-          </Button>
-        )}
-      </Each>
-    </View>
-  )
-}
-
 export function LocalToggle(props: LineProps & ShellProps & { name: SwitchKey }) {
   const d = props.app.prefs.device
   return (
@@ -343,6 +301,8 @@ export function Adjust(
       <If when={props.reset !== undefined}>
         <Action
           label={tr('Reset')}
+          icon="RotateCcw"
+          disabled={d.size(props.name) === props.reset}
           testID={`settings-${props.name}-reset`}
           onPress={() => {
             if (props.reset !== undefined) {
@@ -361,7 +321,10 @@ export function LocalPick(props: ShellProps & { name: 'terminalFont' | 'uiFont' 
     <Pick
       id={`settings-${props.name}`}
       value={d.choice(props.name)}
-      choices={d.picks[props.name].map((entry) => ({ label: entry, value: entry }))}
+      choices={[...new Set([...d.picks[props.name], d.choice(props.name)])].map((entry) => ({
+        label: entry,
+        value: entry
+      }))}
       change={(val) => d.choose(props.name, val)}
     />
   )

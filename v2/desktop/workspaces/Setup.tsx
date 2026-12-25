@@ -75,6 +75,7 @@ export function ReviewSetup(props: { app: Desktop; prompt: Prompt }) {
       </Scroll>
       <View class="flex-row items-center" style={{ gap: 8, flexWrap: 'wrap' }}>
         <Action
+          variant="ghost"
           label={tr('Cancel')}
           testID="setup-cancel"
           onPress={() => props.prompt.choose('cancel')}

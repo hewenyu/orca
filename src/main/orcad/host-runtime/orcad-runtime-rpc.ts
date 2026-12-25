@@ -23,6 +23,12 @@ export function createOrcadRuntimeRpcServer(
     fenceUntilCommitted: orcadCandidateUncommitted(),
     // Pin operator exposure across restarts; pairing must not silently widen a loopback bind.
     pinnedBindHost: bindHost,
+    desktopMobileAccess:
+      process.env.SUNSHINE_LOCAL_DESKTOP === '1' &&
+      options.bind === undefined &&
+      bindHost === '127.0.0.1' &&
+      options.refusePublic === true &&
+      !options.allowPublic,
     onRemoteRuntimeClientReady: onRemoteRuntimeClientReady && {
       notify: onRemoteRuntimeClientReady,
       includeForwardedPairings: Boolean(options.pairingAddress)

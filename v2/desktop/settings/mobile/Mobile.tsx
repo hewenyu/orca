@@ -3,7 +3,7 @@ import { Clipboard, View, signal, cleanup } from 'nsh'
 import { tr } from '../../i18n/language'
 import type { ShellProps } from '../../shell/desktop'
 import { record } from '../../shell/records'
-import { Action, Label, Tool } from '../../ui/controls'
+import { Action, Badge, Label, Tool } from '../../ui/controls'
 import { EditValue } from '../EditValue'
 import { Title, Group, Line, Toggle, Pick } from '../controls'
 import { pairing } from './pairing'
@@ -141,13 +141,28 @@ export function Mobile(props: ShellProps) {
         title="Pair a phone"
         note="Generate a QR code, then scan it in Sunshine Mobile under Pair Desktop."
       >
-        <Line
-          first
-          title="Connection"
-          description="Phone must be on this Wi-Fi or connected through Tailscale. No account needed."
+        <If
+          when={p.managed()}
+          else={
+            <Line
+              first
+              title="Connection"
+              description="Phone must be on this Wi-Fi or connected through Tailscale. No account needed."
+            >
+              <Badge label="LAN" />
+            </Line>
+          }
         >
-          <Label weight={500}>LAN</Label>
-        </Line>
+          <Toggle
+            first
+            id="mobile-access"
+            title="Allow mobile access over LAN"
+            description="Only enable on a trusted network. Turning this off disconnects phones and stops pairing."
+            checked={p.enabled()}
+            disabled={p.loading() || p.changing() || p.issuing() || (!p.enabled() && !p.address())}
+            onChange={(value) => void p.setAccess(value)}
+          />
+        </If>
         <Line
           title="This computer’s address"
           description={
@@ -155,25 +170,27 @@ export function Mobile(props: ShellProps) {
               ? 'The phone must be able to reach this address on Tailscale or Wi-Fi.'
               : p.loading()
                 ? 'Loading…'
-                : 'On a trusted network, start sunshine-headless-daemon --lan before opening Sunshine.'
+                : 'No network address available. Connect to Wi-Fi or Tailscale, then refresh.'
           }
         >
           <View class="flex-row items-center" style={{ gap: 6, flexWrap: 'wrap' }}>
-            <If when={p.options().length}>
+            <If when={p.options().length || p.address()}>
               <Pick
                 id="mobile-address"
                 literal
                 value={p.address()}
                 choices={p.options()}
                 change={p.select}
-                disabled={p.issuing() || !!p.ticket()}
+                disabled={
+                  p.changing() || p.issuing() || !!p.ticket() || (p.managed() && p.enabled())
+                }
               />
             </If>
             <Tool
               name="RefreshCw"
               testID="mobile-refresh"
               label={tr('Refresh')}
-              disabled={p.loading() || p.issuing() || !!p.ticket()}
+              disabled={p.loading() || p.changing() || p.issuing() || !!p.ticket()}
               onPress={() => void p.load()}
             />
           </View>
@@ -191,11 +208,13 @@ export function Mobile(props: ShellProps) {
             else={
               <View class="flex-row">
                 <Action
-                  label={tr(p.issuing() ? 'Generating…' : 'Generate QR code')}
+                  label={tr('Generate QR code')}
+                  busy={p.issuing()}
+                  icon="QrCode"
                   primary
                   testID="generate-qr"
                   onPress={() => void p.generate()}
-                  disabled={p.issuing() || p.loading() || !p.address()}
+                  disabled={!p.canGenerate()}
                 />
               </View>
             }
@@ -204,11 +223,28 @@ export function Mobile(props: ShellProps) {
               <>
                 <Code matrix={ticket().matrix} />
                 <View class="items-center" style={{ gap: 10 }}>
+                  <Label mono size={13} lines={2}>
+                    {ticket().endpoint}
+                  </Label>
                   <Label ink="muted-foreground" size={12} lines={3}>
                     {tr('This code expires in 10 minutes. Only share it with your own device.')}
                   </Label>
                   <View class="flex-row items-center" style={{ gap: 7, flexWrap: 'wrap' }}>
                     <Action
+                      icon="Maximize2"
+                      label={tr('Enlarge QR code')}
+                      testID="enlarge-qr"
+                      onPress={() =>
+                        app.open({
+                          kind: 'mobile-qr',
+                          deviceId: ticket().deviceId,
+                          matrix: ticket().matrix,
+                          endpoint: ticket().endpoint
+                        })
+                      }
+                    />
+                    <Action
+                      icon="Copy"
                       label={tr('Copy pairing code')}
                       testID="copy-pairing"
                       onPress={() =>
@@ -218,6 +254,7 @@ export function Mobile(props: ShellProps) {
                       }
                     />
                     <Action
+                      variant="ghost"
                       label={tr('Cancel pairing')}
                       testID="cancel-pairing"
                       onPress={() => p.revoke({ deviceId: ticket().deviceId, name: '' }, true)}
@@ -249,10 +286,32 @@ export function Mobile(props: ShellProps) {
               label={phone().name || tr('Phone')}
               title="Phone"
               icon="Smartphone"
-              description={new Date(phone().lastSeenAt || phone().pairedAt).toLocaleString()}
+              description={`${tr('Paired')} ${new Date(phone().pairedAt).toLocaleDateString()}`}
+              hint={
+                <>
+                  <If when={phone().keyFingerprint}>
+                    {(fingerprint) => (
+                      <Label size={11.5} mono ink="muted-foreground">
+                        {fingerprint()}
+                      </Label>
+                    )}
+                  </If>
+                  <If when={phone().usesLegacyEncryption || phone().olderPairingMethod}>
+                    <Label size={12} ink="muted-foreground" lines={3}>
+                      {tr(
+                        phone().usesLegacyEncryption
+                          ? 'Uses older encryption. Update the Sunshine app on this device.'
+                          : 'Uses an older pairing method. Update the Sunshine app on this phone.'
+                      )}
+                    </Label>
+                  </If>
+                </>
+              }
             >
               <Action
                 testID={`revoke-mobile-${i()}`}
+                icon="Trash2"
+                variant="ghost"
                 label={tr('Revoke')}
                 onPress={() => p.revoke(phone())}
               />

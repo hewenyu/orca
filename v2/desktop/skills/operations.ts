@@ -21,6 +21,7 @@ export const inventory = z.object({
       id: z.string().min(1),
       name: z.string(),
       description: z.string().nullable(),
+      installed: z.boolean(),
       providers: z.array(z.string()),
       sourceKind: z.string(),
       sourceLabel: z.string(),

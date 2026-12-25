@@ -31,22 +31,30 @@ export function globalShortcuts(app: Desktop) {
     current()?.kind === 'terminal' &&
     !app.terminalShortcuts() &&
     app.section() === 'workspaces' &&
-    !app.filesSearch()
+    !app.filesSearchVisible()
   ) {
     return
   }
-  const trees = () => [...new Set(buckets(app).flatMap((group) => group.items))]
+  function trees() {
+    const visible = buckets(app).filter((group) => !prefs.collapsed().includes(group.id))
+    const natural = new Set(visible.flatMap((group) => (group.id === 'pinned' ? [] : group.items)))
+    return visible.flatMap((group) =>
+      group.rows
+        .map((row) => row.tree)
+        .filter((tree) => group.id !== 'pinned' || !natural.has(tree))
+    )
+  }
   function move(delta: number) {
     const items = trees()
     if (!items.length) {
       return
     }
     const at = items.findIndex((w) => w.id === catalog.activeId())
-    app.select(items[(at + delta + items.length) % items.length].id)
+    app.select(items[((at === -1 && delta < 0 ? 0 : at) + delta + items.length) % items.length].id)
   }
   function panel(target: Panel) {
     app.section.set('workspaces')
-    if (prefs.right() && prefs.panel() === target && !app.filesSearch()) {
+    if (prefs.right() && prefs.panel() === target && !app.filesSearchVisible()) {
       prefs.right.set(false)
     } else {
       app.filesSearch.set(false)

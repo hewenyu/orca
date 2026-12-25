@@ -1,59 +1,111 @@
 /* oxlint-disable react/jsx-no-undef -- NSH compiles If and Each. */
 import { tr } from '../i18n/language'
-import { View, signal, effect, cleanup } from 'nsh'
+import { View, signal, computed, effect, cleanup } from 'nsh'
 import { Button } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
 import { Pet } from '../settings/experiments/Pet'
 import { preventSleep } from '../connection'
 import { Icon, Label, Tool } from '../ui/controls'
-import { record, records } from './catalog'
+import { z } from 'zod'
+import {
+  commitIndexForHeadLine,
+  mapBufferLinesToHead,
+  splitBlameLines,
+  UNCOMMITTED_LINE
+} from '../../../src/shared/git/blame/blame-line-mapping'
 import type { ShellProps } from './desktop'
+
+const blameResponse = z.union([
+  z.object({ kind: z.literal('untracked') }),
+  z.object({
+    kind: z.literal('ready'),
+    headText: z.string(),
+    ranges: z.array(z.number().int()),
+    commits: z.array(z.object({ author: z.string(), oid: z.string() }))
+  })
+])
+
 function Blame(props: ShellProps) {
-  const app = props.app
-  const author = signal('')
+  const { app } = props
+  const result = signal<z.infer<typeof blameResponse>>()
+  const head = computed(() => app.source.state()?.head)
+  const doc = computed(() => {
+    const current = app.activeCode()
+    return current &&
+      current.source.workspace === app.source.current() &&
+      app.section() !== 'skills' &&
+      app.section() !== 'settings'
+      ? current
+      : undefined
+  })
   effect(() => {
-    const tree = app.catalog.active()
-    const tab = app.dock.tab(app.dock.group())
-    const file = app.dock.layout()?.editorFiles.find((f) => f.filePath === tab?.entityId)
-    const line = app.line() ?? 1
-    author.set('')
-    if (!tree || !file || !app.git() || tab?.kind !== 'editor') {
+    const source = doc()?.source
+    head()
+    result.set(undefined)
+    if (!source) {
       return
     }
     const controller = new AbortController()
-    void app.client
-      .call(
-        'git.blame',
-        { worktree: `id:${tree.id}`, filePath: file.relativePath },
-        30000,
-        controller.signal
-      )
+    void app.source
+      .read(source.workspace, 'blame', { filePath: source.relativePath }, controller.signal)
       .then((value) => {
-        if (controller.signal.aborted || !record(value) || !Array.isArray(value.ranges)) {
-          return
-        }
-        const commits = records(value.commits)
-        for (let i = 0; i < value.ranges.length; i += 3) {
-          const [from, len, index] = value.ranges.slice(i, i + 3)
-          if (line >= from && line < from + len && commits[index]) {
-            author.set(
-              `${String(commits[index].author ?? 'Unknown')} · ${String(commits[index].oid).slice(0, 7)}`
-            )
-            break
-          }
+        if (!controller.signal.aborted) {
+          result.set(blameResponse.safeParse(value).data)
         }
       })
       .catch(() => {})
     return () => controller.abort()
   })
+  const baseline = computed(() => {
+    const loaded = result()
+    return loaded?.kind === 'ready' ? splitBlameLines(loaded.headText) : undefined
+  })
+  const mapping = signal<Int32Array | null>(null)
+  effect(() => {
+    const lines = baseline()
+    const text = doc()?.text()
+    mapping.set(null)
+    if (!lines || text === undefined) {
+      return
+    }
+    const timer = setTimeout(
+      () => mapping.set(mapBufferLinesToHead(lines, splitBlameLines(text))),
+      120
+    )
+    return () => clearTimeout(timer)
+  })
+  const author = computed(() => {
+    const buffer = doc()
+    const loaded = result()
+    if (!loaded || !buffer) {
+      return ''
+    }
+    const line = mapping()?.[buffer.line() - 1]
+    if (loaded.kind === 'untracked' || line === UNCOMMITTED_LINE) {
+      return tr('Uncommitted changes')
+    }
+    if (line === undefined) {
+      return ''
+    }
+    const commit = loaded.commits[commitIndexForHeadLine(loaded.ranges, line)]
+    return commit ? `${commit.author} · ${commit.oid.slice(0, 7)}` : ''
+  })
   return (
     <If when={author()}>
-      <Label ink="muted-foreground" size={11}>
-        {author()}
-      </Label>
+      <View
+        class="flex-row items-center min-w-0 gap-1"
+        style={{ flexShrink: 1 }}
+        testID="line-blame"
+      >
+        <Icon name="GitCommitHorizontal" size={13} />
+        <Label ink="muted-foreground" size={11}>
+          {author()}
+        </Label>
+      </View>
     </If>
   )
 }
+
 export function StatusBar(props: ShellProps) {
   const { app } = props
   const awake = signal(false)
@@ -95,7 +147,7 @@ export function StatusBar(props: ShellProps) {
     <View
       class="flex-row items-center bg-chrome"
       testID="status-bar"
-      style={{ height: 24, gap: 8, paddingHorizontal: 14 }}
+      style={{ height: 24, gap: 8, paddingHorizontal: 14, overflow: 'hidden' }}
       onContextMenu={(e) =>
         app.run(
           Menu.popup(
@@ -112,7 +164,9 @@ export function StatusBar(props: ShellProps) {
       <If when={app.prefs.device.flag('activityCenter') && app.attention().length}>
         <Button
           class="flex-row items-center rounded-lg bg-hover px-2 gap-1"
-          onPress={() => app.show('activity')}
+          testID="attention"
+          style={{ minWidth: 0, flexShrink: 1, maxWidth: '38%' }}
+          onPress={() => app.open({ kind: 'attention' })}
         >
           <Icon name="Bell" size={12} ink="notice" />
           <Label size={11}>
@@ -120,10 +174,11 @@ export function StatusBar(props: ShellProps) {
           </Label>
         </Button>
       </If>
-      <View class="flex-1" />
-      <If when={app.prefs.device.flag('showBlame')}>
-        <Blame app={app} />
-      </If>
+      <View class="flex-row flex-1 min-w-0 justify-end">
+        <If when={app.prefs.device.flag('showBlame')}>
+          <Blame app={app} />
+        </If>
+      </View>
       <If when={app.floatingEnabled()}>
         <Tool
           label={tr('Floating workspace')}

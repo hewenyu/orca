@@ -7,11 +7,25 @@ import { switchConversation } from '../shortcuts/terminal'
 import { Label, Tool } from '../ui/controls'
 import { tr } from '../i18n/language'
 import type { ChatProps } from './session'
+import { conversationGroups } from './activity'
 import { prose } from './blocks'
 
 export function messageSearch({ chat }: ChatProps) {
   const { app, group } = chat
   const visible = signal(false)
+  const groups = computed(() => {
+    const { conversation, byId } = chat.rows.contents()
+    const active = chat.failure()
+    const rows =
+      active &&
+      !active.fact.detail &&
+      chat.needsAccess() &&
+      active.fact.kind === chat.setup() &&
+      !visible()
+        ? conversation.filter((row) => chat.rows.index().get(row.id)?.sequence !== active.sequence)
+        : conversation
+    return conversationGroups(rows, byId, visible(), chat.working())
+  })
   let list: ListRef | undefined
   const active = () =>
     app.dock.group() === group && app.dock.tab(group)?.entityId === chat.sessionId && !app.surface()
@@ -36,7 +50,14 @@ export function messageSearch({ chat }: ChatProps) {
   cleanup(leave)
   const scrollMarker = () => {
     if (pending >= 0 && list && here) {
-      list.scrollToIndex({ index: pending, animated: false, viewPosition: 0 })
+      list.scrollToIndex({
+        index: Math.max(
+          0,
+          groups().findLastIndex((group) => group.start <= pending)
+        ),
+        animated: false,
+        viewPosition: 0
+      })
       pending = -1
     }
   }
@@ -90,10 +111,11 @@ export function messageSearch({ chat }: ChatProps) {
   })
   return {
     visible,
+    groups,
     marker,
     viewport: (items: { index: number }[]) => {
       if (here && items.length) {
-        const end = chat.rows.contents().conversation.length - 1
+        const end = groups().length - 1
         following = items.some((item) => item.index === end)
       }
     },

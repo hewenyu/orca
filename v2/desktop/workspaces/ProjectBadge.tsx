@@ -1,5 +1,6 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
-import { Image, View, Text, computed, token, colorScheme } from 'nsh'
+import { Image, View, Text, computed, token } from 'nsh'
+import { surfaceScheme } from '../ui/surfaces'
 import { softMarkColors } from '../../../src/shared/repository/appearance/repo-badge-color'
 import type { RepoIcon } from '../../../src/shared/repository/appearance/repo-icon'
 import { Geist, Icon, type Glyph } from '../ui/controls'
@@ -35,9 +36,7 @@ export function Badge(props: {
         ? icon.emoji
         : Array.from(props.project.displayName).slice(0, 2).join('').toUpperCase()
   }
-  const colors = computed(() =>
-    softMarkColors(props.project.badgeColor, colorScheme() === 'dark' ? 'dark' : 'light')
-  )
+  const colors = computed(() => softMarkColors(props.project.badgeColor, surfaceScheme()))
   const colored = () => props.project.badgeColor && props.project.badgeColor !== '#737373'
   return (
     <View

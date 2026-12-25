@@ -1,9 +1,8 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
 import { tr } from '../i18n/language'
-import { Scroll, View, signal, cleanup, effect, token } from 'nsh'
+import { Scroll, View, signal, cleanup, effect } from 'nsh'
 import {
   RichEditor,
-  TextView,
   createRichEditor,
   RichEditorPlugin,
   starterKit,
@@ -16,6 +15,9 @@ import {
   redo,
   type RichCommand
 } from 'nsh/base'
+import { uiScale } from '../settings/device'
+import { editorAppearance } from './appearance'
+import { codeFences, LanguageLabels } from './rich-code'
 import { applyMarkdownEdit, normalizedMarkdown } from './markdown-source'
 import type { ShellProps } from '../shell/desktop'
 import { Action, Label, Tool, Geist, type Glyph } from '../ui/controls'
@@ -41,6 +43,9 @@ export function Markdown(
     format: 'markdown',
     editable: !doc.source.readOnly
   })
+  const colors = editorAppearance(app)
+  const scale = (size: number) => Math.round(size * uiScale())
+  const code = codeFences(editor, () => colors().inset)
   doc.onFocusRequest(() => editor.focus())
   let current = editor.getMarkdown()
   let mirror = doc.text()
@@ -100,6 +105,7 @@ export function Markdown(
     if (text !== mirror) {
       mirror = text
       editor.setContent(text, 'markdown')
+      code.refresh()
       current = editor.getMarkdown()
       conversion.set(!doc.source.readOnly && !normalizedMarkdown(mirror, current))
     }
@@ -110,7 +116,14 @@ export function Markdown(
   })
   return (
     <View class="flex-1 min-h-0">
-      <View style={{ height: 40, borderBottomWidth: 1, borderColor: token('border') }}>
+      <View
+        style={{
+          backgroundColor: colors().background,
+          height: 40,
+          borderBottomWidth: 1,
+          borderColor: colors().border
+        }}
+      >
         <Scroll horizontal scrollbar={false}>
           <View class="flex-row items-center" style={{ height: 39, gap: 6, paddingHorizontal: 15 }}>
             <Each of={actions}>
@@ -118,12 +131,13 @@ export function Markdown(
                 <View
                   style={{
                     borderLeftWidth: [4, 7, 10, 14].includes(index()) ? 1 : 0,
-                    borderColor: token('border'),
+                    borderColor: colors().border,
                     paddingLeft: [4, 7, 10, 14].includes(index()) ? 7 : 0
                   }}
                 >
                   <Tool
                     name={item()[0]}
+                    palette={colors()}
                     size={13}
                     side={28}
                     disabled={locked()}
@@ -153,46 +167,86 @@ export function Markdown(
       </If>
       <RichEditor
         autoFocus
+        contentLayer={<LanguageLabels badges={code.badges()} color={colors().muted} />}
+        onContentSizeChange={code.resize}
         editor={editor}
         testID="rich-editor"
         class="flex-1"
         accessibilityLabel={doc.source.relativePath}
         styles={{
-          root: { backgroundColor: token('background') },
+          root: { backgroundColor: colors().background },
           content: {
             fontFamily: Geist,
-            fontSize: 14,
-            lineHeight: 23,
-            color: token('foreground'),
+            fontSize: scale(14),
+            lineHeight: scale(23),
+            color: colors().foreground,
             paddingHorizontal: 32,
             paddingVertical: 22
           },
           nodes: {
-            heading: { fontSize: 18, lineHeight: 27, fontWeight: 600, marginBottom: 10 },
-            'heading[level=1]': { fontSize: 25, lineHeight: 35, fontWeight: 650, marginBottom: 14 },
-            'heading[level=2]': { fontSize: 20, lineHeight: 30, fontWeight: 600, marginBottom: 12 },
-            'heading[level=3]': { fontSize: 17, lineHeight: 26, fontWeight: 600, marginBottom: 10 },
+            heading: {
+              fontSize: scale(18),
+              lineHeight: scale(27),
+              fontWeight: 600,
+              marginBottom: 10
+            },
+            'heading[level=1]': {
+              fontSize: scale(25),
+              lineHeight: scale(35),
+              fontWeight: 650,
+              marginBottom: 14
+            },
+            'heading[level=2]': {
+              fontSize: scale(20),
+              lineHeight: scale(30),
+              fontWeight: 600,
+              marginBottom: 12
+            },
+            'heading[level=3]': {
+              fontSize: scale(17),
+              lineHeight: scale(26),
+              fontWeight: 600,
+              marginBottom: 10
+            },
             paragraph: { marginBottom: 10 },
             codeBlock: {
               fontFamily: 'monospace',
-              fontSize: 13,
-              backgroundColor: token('muted'),
-              padding: 10,
-              borderRadius: 6
+              fontSize: scale(13),
+              color: colors().foreground,
+              backgroundColor: colors().inset,
+              lineHeight: scale(20),
+              paddingTop: scale(27),
+              paddingHorizontal: 13,
+              paddingBottom: 12,
+              marginBottom: 12,
+              borderRadius: 9,
+              borderWidth: 1,
+              borderColor: colors().border
             },
-            blockquote: { borderLeftWidth: 3, borderColor: token('border'), paddingLeft: 12 }
+            blockquote: {
+              borderLeftWidth: 3,
+              borderColor: colors().muted,
+              paddingHorizontal: 14,
+              paddingTop: 9,
+              marginBottom: 12,
+              backgroundColor: colors().quote,
+              color: colors().muted,
+              borderRadius: 4
+            }
           },
+          listMarker: { color: colors().muted },
           marks: {
             bold: { fontWeight: 700 },
             italic: { fontStyle: 'italic' },
             strike: { textDecorationLine: 'line-through' },
-            link: { color: token('focus'), textDecorationLine: 'underline' },
-            code: { fontFamily: 'monospace', fontSize: 13, backgroundColor: token('muted') }
+            link: { color: colors().link, textDecorationLine: 'underline' },
+            code: { fontFamily: 'monospace', fontSize: scale(13), backgroundColor: colors().inset }
           },
-          caret: { backgroundColor: token('foreground') }
+          caret: { backgroundColor: colors().foreground }
         }}
         onFocus={props.focus}
         onChange={() => {
+          code.refresh()
           const next = editor.getMarkdown()
           if (locked() || next === current) {
             return
@@ -203,28 +257,5 @@ export function Markdown(
         }}
       />
     </View>
-  )
-}
-
-export function MarkdownPreview(props: { value: string }) {
-  return (
-    <Scroll
-      class="flex-1"
-      style={{ paddingHorizontal: 32, paddingVertical: 22 }}
-      testID="markdown-preview"
-    >
-      <TextView
-        markdown={props.value}
-        selectable
-        options={{ math: true, html: false, alerts: true }}
-        styles={{
-          root: { fontFamily: Geist, fontSize: 14, lineHeight: 23, color: token('foreground') },
-          heading1: { fontSize: 25, fontWeight: 650, lineHeight: 35 },
-          heading2: { fontSize: 20, fontWeight: 600, lineHeight: 30 },
-          heading3: { fontSize: 17, fontWeight: 600, lineHeight: 25 },
-          paragraph: { lineHeight: 23, marginBottom: 10 }
-        }}
-      />
-    </Scroll>
   )
 }

@@ -6,18 +6,48 @@ import { openFile, type Entry } from '../panes/files'
 import { mutations } from './mutations'
 export type PathItem = Entry & { path: string; depth: number }
 
-export function newEntry(app: Desktop, folder = false, parent = '') {
-  if (!app.catalog.active()) {
+export type EntryEdit = {
+  key: string
+  workspace: string
+  folder: boolean
+  parent: string
+  initial: string
+  save: (name: string) => Promise<void>
+}
+
+function editEntry(app: Desktop, folder: boolean, parent: string, item?: PathItem) {
+  const workspace = app.catalog.activeId()
+  if (!workspace) {
     return
   }
-  const op = mutations(app)
-  app.open({
-    kind: 'title',
-    title: folder ? tr('New folder') : tr('New file'),
-    initial: parent ? `${parent}/` : '',
-    save: (path) => op.add(path, folder)
+  const ops = mutations(app)
+  app.surface.set(null)
+  app.filesSearch.set(false)
+  app.prefs.panel.set('files')
+  app.prefs.right.set(true)
+  app.entryEdit.set({
+    key: crypto.randomUUID(),
+    workspace,
+    folder,
+    parent,
+    initial: item?.name ?? '',
+    async save(name) {
+      const path = parent ? `${parent}/${name}` : name
+      if (item) {
+        if (path !== item.path) {
+          await ops.rename(item.path, path)
+        }
+      } else {
+        await ops.add(path, folder)
+      }
+    }
   })
 }
+
+export function newEntry(app: Desktop, folder = false, parent = '') {
+  editEntry(app, folder, parent)
+}
+
 export function trash(app: Desktop, item: PathItem) {
   const operations = mutations(app)
   app.open({
@@ -44,8 +74,16 @@ export function explorerMenu(app: Desktop, item?: PathItem): MenuItem[] {
     ? item.path
     : (item?.path.split('/').slice(0, -1).join('/') ?? '')
   const result: MenuItem[] = [
-    { label: tr('New file…'), onSelect: () => newEntry(app, false, parent) },
-    { label: tr('New folder…'), onSelect: () => newEntry(app, true, parent) },
+    {
+      label: tr('New file…'),
+      disabled: item?.isDirectory && item.isSymlink,
+      onSelect: () => newEntry(app, false, parent)
+    },
+    {
+      label: tr('New folder…'),
+      disabled: item?.isDirectory && item.isSymlink,
+      onSelect: () => newEntry(app, true, parent)
+    },
     { type: 'separator' },
     {
       label: tr('Undo'),
@@ -80,9 +118,7 @@ export function explorerMenu(app: Desktop, item?: PathItem): MenuItem[] {
       {
         label: tr('Rename…'),
         onSelect: () =>
-          input('Rename or move', item.path, (path) =>
-            path === item.path ? Promise.resolve() : operations.rename(item.path, path)
-          )
+          editEntry(app, item.isDirectory, item.path.split('/').slice(0, -1).join('/'), item)
       },
       {
         label: tr('Move to…'),

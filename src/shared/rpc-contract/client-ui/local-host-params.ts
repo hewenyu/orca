@@ -9,8 +9,16 @@ export const LocalKeybinding = lazyZodSchema(() =>
     bindings: z.array(text).max(32).nullable()
   })
 )
+export const LocalTypography = lazyZodSchema(() =>
+  z.strictObject({ source: z.enum(['ghostty', 'kitty']) })
+)
 export const LocalPermission = lazyZodSchema(() =>
   z.object({ id: z.enum(['full-disk-access', 'local-network']) })
+)
+export const LocalMobileAccess = lazyZodSchema(() =>
+  z.strictObject({
+    address: z.string().min(1).max(64).nullable()
+  })
 )
 export const LocalNetworkTest = lazyZodSchema(() =>
   z.object({ host: text, port: z.number().int().min(1).max(65535) })
