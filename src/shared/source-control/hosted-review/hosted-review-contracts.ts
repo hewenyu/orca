@@ -29,6 +29,8 @@ export function isPositiveHostedReviewNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0
 }
 
+export type SinglePullRequestBase = { ref: string; sha: string }
+
 export type HostedReviewInfo = {
   provider: HostedReviewProvider
   number: number
@@ -47,6 +49,8 @@ export type HostedReviewInfo = {
   headSha?: string
   /** GitHub repository that owns the PR; absent on older runtimes and other providers. */
   githubRepository?: GitHubRepositoryIdentity
+  /** Present when this host can check a single PR against the reviewed base before merging. */
+  githubSingleBase?: SinglePullRequestBase
   /** GitLab project the merge request was read from; absent on older runtimes and other providers. */
   gitlabProject?: GitLabProjectRef
   // Mirror PRInfo containment proof so merged-review cache checks retain confirmed worktree heads.

@@ -1,3 +1,10 @@
+import { PERSONAL_METHODS } from './personal'
+import {
+  isLocalDesktop,
+  assertLocalSettingsAccess,
+  projectSettingsForCaller,
+  isPairedDesktopPerson
+} from './desktop-settings'
 import { normalizeJiraQuickFilterState } from '../../../../../shared/jira/jira-quick-filters'
 import { JiraQuickFilterStateParam } from '../../../../../shared/rpc-contract/jira/jira-quick-filter-params'
 import {
@@ -16,7 +23,6 @@ import { isPersonCaller } from '../orchestration/access/worker-approval-access'
 import { PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS } from '../../../../../shared/settings/host-owned-settings'
 import { withoutSendCheckedEffortPicks } from '../../../../native-chat/agent-session-wire/options/send-checked-effort-picks'
 import { isHostOwnPhone } from '../../callers/host-own-phone'
-import { omitChatNamingForNonDesktopCaller } from '../../../client/settings/runtime-client-settings-shape'
 import { isAgentRpcCaller } from '../../callers/rpc-caller-identity'
 import {
   NativeChatSessionOptionsMutation,
@@ -59,17 +65,6 @@ function uiForCaller(
     : ui
 }
 
-const isPairedDesktopPerson = (ctx: RpcContext): boolean =>
-  ctx.callerScope?.kind === 'runtime-paired' &&
-  !ctx.callerScope.browser &&
-  ctx.caller?.kind === 'paired-device' &&
-  isPersonCaller(ctx)
-
-const projectSettingsForCaller = <T extends { chatNaming?: unknown }>(
-  settings: T,
-  ctx: RpcContext
-): T => (isPairedDesktopPerson(ctx) ? settings : omitChatNamingForNonDesktopCaller(settings))
-
 const RAW_JIRA_UI_METHODS = [
   defineMethod({
     name: 'ui.getJiraQuickFilters',
@@ -108,6 +103,7 @@ const RAW_JIRA_UI_METHODS = [
 ]
 
 export const CLIENT_UI_METHODS = [
+  ...PERSONAL_METHODS,
   ...(PERSONAL_PHASE1_SURFACES.externalTaskIntegrations
     ? RAW_JIRA_UI_METHODS
     : disableRpcMethods(RAW_JIRA_UI_METHODS, externalTaskIntegrationsDisabledMessage())),
@@ -139,11 +135,12 @@ export const CLIENT_UI_METHODS = [
     params: SettingsUpdate,
     handler: async (params, context) => {
       const { runtime, clientKind, caller, plugin } = context
-      // A person at a paired desktop app: never the orca CLI (this host's or a pairing's), a phone or a browser.
+      await assertLocalSettingsAccess(params, context)
       if (
         (PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS.some((key) => params[key] !== undefined) ||
           params.chatNaming !== undefined) &&
-        !isPairedDesktopPerson(context)
+        !isPairedDesktopPerson(context) &&
+        !(context.localDesktopConnection && isLocalDesktop(context))
       ) {
         throw new InvalidArgumentError('Change this setting from the Orca desktop app.')
       }

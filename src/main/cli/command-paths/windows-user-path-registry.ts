@@ -1,4 +1,4 @@
-import { translateMain } from '../../i18n/main-i18n'
+import { translateHost as translateMain } from '../../i18n/host-translator'
 import {
   loadWindowsNativeRegistry,
   WINDOWS_REG_EXPAND_SZ,

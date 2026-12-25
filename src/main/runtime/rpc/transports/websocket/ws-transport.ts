@@ -1,9 +1,15 @@
 // WebSocket transport letting mobile clients reach the Orca runtime over LAN (ws://); auth is per-device tokens, and E2EE runs above this layer.
+
 import { createServer as createHttpServer, type Server as HttpServer } from 'node:http'
 import type { Socket } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { RpcTransport } from '../../transport'
-import { answerWithoutWebClient, createStaticWebClientHandler } from './static-web-client-handler'
+import {
+  desktopHttp,
+  desktopStatus,
+  type LocalDesktop,
+  type LocalDesktopConnection
+} from './local-desktop'
 import {
   attachNodeWebSocketLifecycle,
   clearNodeWebSocketPreAuthTimer,
@@ -15,22 +21,13 @@ import {
 import { RemoteRuntimeServerHeartbeat } from './remote-runtime-server-heartbeat'
 import { assertPortNotShadowingListener } from './shadowed-port-probe'
 import { REMOTE_RUNTIME_MAX_INBOUND_FRAME_BYTES } from '../../../../../shared/remote-runtime/remote-runtime-memory-limits'
-import {
-  classifyNetworkSource,
-  normalizeSourceAddress,
-  type NetworkSourceClass
-} from './source-admission/network-source-class'
+import { directSocketSource, type DirectSocketSource } from './direct-socket-source'
 import { UnauthenticatedSourceCap } from './source-admission/ws-unauthenticated-source-cap'
 import type { WebSocketSourceGuard } from './source-admission/ws-network-source-guard'
 import { reserveBrowserTunnelOrcaListenerPort } from '../../../../network/tunnels/browser-network-tunnel-destination-policy'
 
 export const WEBSOCKET_TRANSPORT_MAX_MESSAGE_BYTES = REMOTE_RUNTIME_MAX_INBOUND_FRAME_BYTES
-export type DirectSocketSource = {
-  transport: 'direct'
-  sourceClass?: NetworkSourceClass
-  offComputer?: boolean
-  hasUpgradeOrigin?: boolean
-}
+export type { DirectSocketSource } from './direct-socket-source'
 // Allow many remote-desktop streams so stale ones cannot starve control RPCs.
 const WEBSOCKET_TRANSPORT_MAX_CONNECTIONS = 128
 // Bound pre-upgrade descriptors independently above the WS cap.
@@ -42,6 +39,7 @@ const PRE_AUTH_TIMEOUT_MS = 10_000
 const HEARTBEAT_INTERVAL_MS = 15_000
 
 export type WebSocketTransportOptions = {
+  localDesktop?: LocalDesktop
   host: string
   port: number
   // Why: test-only override. Production uses HEARTBEAT_INTERVAL_MS.
@@ -65,6 +63,7 @@ export type WebSocketTransportOptions = {
 }
 
 export class WebSocketTransport implements RpcTransport {
+  private readonly localDesktop: LocalDesktop | undefined
   private readonly host: string
   private readonly port: number
   private readonly heartbeat: RemoteRuntimeServerHeartbeat
@@ -90,6 +89,7 @@ export class WebSocketTransport implements RpcTransport {
   private readonly peers = new WeakMap<WebSocket, { socket: Socket; source: DirectSocketSource }>()
 
   constructor({
+    localDesktop,
     host,
     port,
     heartbeatIntervalMs,
@@ -102,6 +102,7 @@ export class WebSocketTransport implements RpcTransport {
     requirePinnedPort,
     fallbackLadder
   }: WebSocketTransportOptions) {
+    this.localDesktop = localDesktop
     this.host = host
     this.port = port
     this.heartbeat = new RemoteRuntimeServerHeartbeat(
@@ -226,9 +227,7 @@ export class WebSocketTransport implements RpcTransport {
   private async tryListen(port: number): Promise<void> {
     await assertPortNotShadowingListener(this.host, port)
     // Without an HTTP request listener, plain HTTP hangs instead of receiving 404 (#30100).
-    const httpServer = createHttpServer(
-      this.staticRoot ? createStaticWebClientHandler(this.staticRoot) : answerWithoutWebClient
-    )
+    const httpServer = createHttpServer(desktopHttp(this.staticRoot, this.localDesktop))
 
     await new Promise<void>((resolve, reject) => {
       httpServer.once('error', reject)
@@ -254,27 +253,22 @@ export class WebSocketTransport implements RpcTransport {
 
     const wss = new WebSocketServer({
       server: httpServer,
+      verifyClient: ({ req }, done) => {
+        const status = req.url === '/local-ws' ? desktopStatus(req, this.localDesktop) : 200
+        done(status === 200, status)
+      },
       maxPayload: WEBSOCKET_TRANSPORT_MAX_MESSAGE_BYTES
     })
 
     wss.on('connection', (ws, request) => {
-      const { localAddress, remoteAddress } = request.socket
-      const sourceClass = classifyNetworkSource(remoteAddress)
-      this.peers.set(ws, {
-        socket: request.socket,
-        source: {
-          transport: 'direct',
-          sourceClass: sourceClass ?? undefined,
-          // A local browser can also open its own serve URL via the computer's LAN address.
-          offComputer:
-            sourceClass !== null &&
-            sourceClass !== 'loopback' &&
-            normalizeSourceAddress(remoteAddress) !== normalizeSourceAddress(localAddress),
-          hasUpgradeOrigin: request.headers.origin !== undefined
-        }
-      })
+      this.peers.set(ws, { socket: request.socket, source: directSocketSource(request) })
       if (wss.clients.size > WEBSOCKET_TRANSPORT_MAX_CONNECTIONS) {
         rejectNodeWebSocketOverCapacity(ws)
+        return
+      }
+      if (request.url === '/local-ws' && this.localDesktop) {
+        this.handleConnection(ws, this.localDesktop.connect(ws))
+        this.setClientId(ws, 'local-desktop')
         return
       }
       this.handleConnection(ws)
@@ -304,7 +298,7 @@ export class WebSocketTransport implements RpcTransport {
     }
   }
 
-  private handleConnection(ws: WebSocket): void {
+  private handleConnection(ws: WebSocket, desktop?: LocalDesktopConnection): void {
     attachNodeWebSocketLifecycle({
       ws,
       heartbeat: this.heartbeat,
@@ -312,8 +306,8 @@ export class WebSocketTransport implements RpcTransport {
       preAuthTimers: this.preAuthTimers,
       clientIds: this.wsClientIds,
       heartbeatConnections: this.heartbeatConnections,
-      getMessageHandler: () => this.messageHandler,
-      getConnectionCloseHandler: () => this.connectionCloseHandler
+      getMessageHandler: () => desktop?.message ?? this.messageHandler,
+      getConnectionCloseHandler: () => desktop?.close ?? this.connectionCloseHandler
     })
   }
 }

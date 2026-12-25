@@ -1,0 +1,23 @@
+{
+  "name": "Sunshine",
+  "id": "com.hewenyu.sunshine",
+  "version": "0.2.0",
+  "build": 1,
+  "schemes": ["orca"],
+  "icon": "../brand/ios/AppIcon.appiconset/AppIcon.png",
+  "ios": {
+    "infoPlist": {
+      "NSCameraUsageDescription": "Scan a pairing code displayed on your own computer.",
+      "NSLocalNetworkUsageDescription": "Connect to your paired computer over Wi-Fi.",
+      "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
+    }
+  },
+  "android": { "targetSdk": 35, "usesCleartextTraffic": true },
+  "capabilities": {
+    "network": { "http": [{ "host": "*", "methods": ["GET"], "paths": ["/"] }] },
+    "clipboard": true,
+    "statusBar": true,
+    "host": ["scanPairingCode"],
+    "openUrl": { "schemes": ["https"] }
+  }
+}

@@ -6,6 +6,18 @@ import {
   WorkspaceCleanupRulesParam
 } from './workspace-cleanup-policy-params'
 
+export const WorkspaceCleanupRemoveReviewedParams = lazyZodSchema(() =>
+  z
+    .object({
+      worktreeId: z.string().min(1).max(4096),
+      instanceId: z.string().min(1).max(512),
+      path: z.string().min(1).max(4096),
+      branch: z.string().min(1).max(4096),
+      fingerprint: z.string().min(1).max(8192)
+    })
+    .strict()
+)
+
 /** Previews the host's rules, or `rules` in place of its global rules; `repoOverride` scopes the preview to one project with a hypothetical policy. */
 export const WorkspaceCleanupPreviewParams = lazyZodSchema(() =>
   z

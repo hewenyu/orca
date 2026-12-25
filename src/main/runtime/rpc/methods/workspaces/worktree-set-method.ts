@@ -80,6 +80,8 @@ export const WORKTREE_SET_METHOD = defineMethod({
             : {}),
           mobileDiffReview: params.mobileDiffReview,
           mobileDiffReviewFileKey: params.mobileDiffReviewFileKey,
+          mobileDiffReviewInstanceId: params.mobileDiffReviewInstanceId,
+          removeDiffCommentIfUnchanged: params.removeDiffCommentIfUnchanged,
           ...(handedOverBotOwner ? { handedOverBotOwner } : {}),
           lineage:
             params.parentWorktree || params.crossStoreParent || params.noParent === true

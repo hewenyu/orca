@@ -20,9 +20,11 @@ export type MobileDiffReviewState = {
   files: Record<string, MobileDiffReviewFileState>
 }
 
-/** Request-only marker for a Viewed change sent with the legacy full snapshot. */
+/** Request-only fields. A guarded delete targets the revision the reviewer saw. */
 export type MobileDiffReviewMutation = {
   mobileDiffReviewFileKey?: string
+  mobileDiffReviewInstanceId?: string | null
+  removeDiffCommentIfUnchanged?: DiffComment
 }
 
 export type DiffComment = {

@@ -1,15 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const membership = vi.hoisted(() => ({ current: true }))
-vi.mock('../../../../../bots/bot-group-session-access', async (original) => ({
-  ...(await original<object>()),
-  assertBotGroupSessionAccess: () => {
-    if (!membership.current) {
-      throw new Error('This bot is no longer a member of the group.')
-    }
-  }
-}))
-
 import { STRUCTURED_AGENT_SESSION_BACKGROUND_COMMAND_METHODS } from './structured-agent-session-background-command'
 import { BackgroundCommandParams } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-params'
 import { setStructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
@@ -55,7 +45,6 @@ function installWarmHost(): void {
 }
 
 beforeEach(() => {
-  membership.current = true
   install = vi.fn(async () => {
     throw new Error('a command read must never install a host')
   })
@@ -103,23 +92,26 @@ describe('agentSession.backgroundCommand', () => {
     expect(install).not.toHaveBeenCalled()
   })
 
-  it('refuses a retired group member, warm or cold, without installing', async () => {
-    membership.current = false
-    installWarmHost()
+  it('refuses a saved agent outside the personal edition before reading the command', async () => {
+    const commandDetail = vi.fn(() => 'not available')
+    setStructuredAgentSessionHost(
+      Object.assign(hostStub(), { sessionAgent: () => 'pi', commandDetail })
+    )
     await expect(read()).resolves.toMatchObject({ ok: false })
-    clearStructuredHostStub()
-    await expect(read()).resolves.toMatchObject({ ok: false })
+    expect(commandDetail).not.toHaveBeenCalled()
     expect(install).not.toHaveBeenCalled()
   })
 
-  it('refuses every phone and a client without structured support, without installing', async () => {
-    installWarmHost()
-    await expect(read(STRUCTURED_MOBILE_CLIENT)).resolves.toMatchObject({ ok: false })
-    await expect(read({ clientKind: 'runtime', clientCapabilities: [] })).resolves.toMatchObject({
-      ok: false
-    })
-    expect(install).not.toHaveBeenCalled()
-  })
+  it.each([STRUCTURED_MOBILE_CLIENT, { clientKind: 'runtime' as const, clientCapabilities: [] }])(
+    'refuses unsupported $clientKind readers, warm or cold, without installing',
+    async (client) => {
+      installWarmHost()
+      await expect(read(client)).resolves.toMatchObject({ ok: false })
+      clearStructuredHostStub()
+      await expect(read(client)).resolves.toMatchObject({ ok: false })
+      expect(install).not.toHaveBeenCalled()
+    }
+  )
 
   it('answers null for a session whose agent is not Codex', async () => {
     setStructuredAgentSessionHost(

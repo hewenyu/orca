@@ -13,11 +13,11 @@ import {
   type ProjectSecretBindingSummary,
   type ProjectSecretCheckEntry
 } from '../../../shared/project/secrets/project-secret-types'
-import { getSecretStore, hasSecretStore } from '../../../shared/secure-storage/secret-store'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import { ProjectSecretResolver } from './project-secret-resolver'
 import { foldBitbucketSshBindings, takeBindingWithShadows } from './bitbucket-binding-fold'
 import {
+  projectSecretProtection,
   sealProjectSecretString,
   unsealProjectSecretString,
   writePrivateSecretStoreFile
@@ -64,6 +64,7 @@ export type ProjectSecretsReadinessSummary = {
   ready: boolean
   entries: ProjectSecretCheckEntry[]
   protectionGap: string | null
+  vaultAvailable: boolean
 }
 
 const BINDINGS_FILE_NAME = 'project-secret-bindings.json'
@@ -314,10 +315,7 @@ export class HostProjectSecretBindingStore {
     fresh?: boolean
   }): Promise<ProjectSecretsReadinessSummary> {
     const result = await this.resolveEnv({ ...args, stage: 'all' })
-    const protectionGap = hasSecretStore()
-      ? getSecretStore().describeProtectionGap()
-      : 'Host secret storage is not initialized'
-    return { ready: result.ready, entries: result.entries, protectionGap }
+    return { ready: result.ready, entries: result.entries, ...projectSecretProtection() }
   }
 }
 

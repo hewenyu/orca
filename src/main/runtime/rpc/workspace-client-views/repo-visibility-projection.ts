@@ -6,10 +6,14 @@ import { WORKTREE_VISIBILITY_DEFAULTS_RUNTIME_CAPABILITY } from '../../../../sha
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { RpcContext } from '../core'
 
-type RepoProjectionContext = Pick<RpcContext, 'clientCapabilities' | 'runtime'>
+type RepoProjectionContext = Pick<
+  RpcContext,
+  'clientCapabilities' | 'runtime' | 'localDesktopConnection'
+>
 
 export function projectRepoVisibilityForClient(repo: Repo, context: RepoProjectionContext): Repo {
   if (
+    context.localDesktopConnection ||
     context.clientCapabilities?.includes(WORKTREE_VISIBILITY_DEFAULTS_RUNTIME_CAPABILITY) ||
     repo.kind === 'folder' ||
     repo.externalWorktreeVisibility !== undefined

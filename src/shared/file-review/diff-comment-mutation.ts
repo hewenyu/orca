@@ -27,6 +27,20 @@ export function matchesDeliveredDiffComment(
   )
 }
 
+export function sameDiffCommentRevision(a: DiffComment, b: DiffComment): boolean {
+  return (
+    matchesDeliveredDiffComment(a, b) &&
+    a.worktreeId === b.worktreeId &&
+    a.side === b.side &&
+    a.createdAt === b.createdAt &&
+    a.sentAt === b.sentAt &&
+    a.scope === b.scope &&
+    a.oldPath === b.oldPath &&
+    a.diffIdentity === b.diffIdentity &&
+    a.unstagedDiffContentId === b.unstagedDiffContentId
+  )
+}
+
 function indexRevisionsById(
   revisions: readonly DiffCommentDeliverySnapshot[]
 ): Map<string, DiffCommentDeliverySnapshot[]> {

@@ -79,6 +79,8 @@ export const WorktreeSet = lazyZodSchema(() =>
     // Older clients may send unsupported review shapes alongside unrelated metadata edits.
     mobileDiffReview: MobileDiffReviewSchema.optional().catch(undefined),
     mobileDiffReviewFileKey: z.string().min(1).optional(),
+    mobileDiffReviewInstanceId: z.string().min(1).nullable().optional(),
+    removeDiffCommentIfUnchanged: DiffCommentSchema.optional(),
     parentWorktree: OptionalString,
     matchFolderWorkspaces: MatchFolderWorkspaces,
     /** Sent only to hosts advertising worktree.lineage.crossMachine; older hosts strip it. */

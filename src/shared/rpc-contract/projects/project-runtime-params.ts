@@ -74,6 +74,7 @@ const ProjectMemberRpc = lazyZodSchema(() =>
     repoId: OptionalString,
     sourcePath: OptionalString,
     sourceHostId: OptionalExecutionHostId,
+    providerIdentity: ProjectProviderIdentity.optional(),
     gitRemoteIdentity: z
       .object({
         canonicalKey: requiredString('Missing remote canonical key'),
@@ -151,6 +152,7 @@ const ProjectConfigRpc = lazyZodSchema(() =>
 
 export const ProjectUpdate = lazyZodSchema(() =>
   z.object({
+    expectedConfigUpdatedAt: z.number().int().nonnegative().nullable().optional(),
     projectId: requiredString('Missing project ID'),
     updates: z.object({
       displayName: OptionalString,

@@ -1,6 +1,5 @@
-import { prefixRpcMethodGroup, type LazyRpcMethodGroup } from '../lazy-rpc-method-group'
+import { disabledPrefixRpcMethodGroup, type LazyRpcMethodGroup } from '../lazy-rpc-method-group'
 import { embeddedBrowserDisabledMessage } from '../../../../shared/personal/phase1-surface-policy'
-import { createDisabledPhase1RpcMethods } from './phase1-disabled-rpc-methods'
 
 const DISABLED_BROWSER_RPC_METHOD_NAMES = [
   'browser.addWordToDictionary',
@@ -144,23 +143,7 @@ const DISABLED_BROWSER_RPC_METHOD_NAMES = [
 ] as const
 
 export const LAZY_BROWSER_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
-  prefixRpcMethodGroup(
-    ['browser.', 'desktopBrowserBridge.'],
-    async () =>
-      createDisabledPhase1RpcMethods(
-        DISABLED_BROWSER_RPC_METHOD_NAMES,
-        embeddedBrowserDisabledMessage()
-      ),
-    {
-      exactNames: ['network.browserTunnel'],
-      streamingNames: [
-        'browser.screencast',
-        'browser.downloadCopyStream',
-        'browser.grab.watch',
-        'browser.clientHost.attach',
-        'desktopBrowserBridge.attach',
-        'network.browserTunnel'
-      ]
-    }
-  )
+  disabledPrefixRpcMethodGroup([], embeddedBrowserDisabledMessage(), {
+    exactNames: DISABLED_BROWSER_RPC_METHOD_NAMES
+  })
 ]

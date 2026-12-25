@@ -21,8 +21,7 @@ export const STRUCTURED_AGENT_SESSION_BACKGROUND_COMMAND_METHODS = [
           reason: 'clientCapabilityMissing'
         })
       }
-      // The default membership gate and this session's agent audience, like history reads, but
-      // never installing: a host built now has landed no command, so cold answers null.
+      // A newly installed host has no command for this invocation.
       const host = installedStructuredSessionHost(ctx, params.sessionId)
       if (!host || host.sessionAgent(params.sessionId) !== 'codex') {
         return { command: null }

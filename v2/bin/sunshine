@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+bin=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+root=$(dirname "$(dirname "$bin")")
+if [ ! -f "$root/out/orcad/.runtime-node" ]; then
+  echo 'Sunshine daemon missing. Run pnpm build:orcad first.' >&2
+  exit 1
+fi
+read -r sha < "$root/out/orcad/.runtime-node"
+case "$sha" in
+  *[!a-f0-9]*|'') echo 'Invalid daemon runtime marker.' >&2; exit 1 ;;
+esac
+node_dir="$root/out/runtimes/node-$sha/bin"
+if [ ! -x "$node_dir/node" ]; then
+  echo 'Sunshine Node runtime missing. Run pnpm build:orcad first.' >&2
+  exit 1
+fi
+export PATH="$bin:$node_dir:$PATH"
+node "$root/v2/scripts/stage-locales.mjs"
+exec nsh run --target linux --window-size 1440x900 "$@" "$root/v2/desktop"

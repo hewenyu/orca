@@ -46,7 +46,8 @@ export const GITHUB_PULL_REQUEST_UPDATE_METHODS = [
         params.prNumber,
         params.method,
         params.prRepo ?? null,
-        params.expectedHeadSha
+        params.expectedHeadSha,
+        params.expectedSingleBase
       )
   }),
   defineMethod({

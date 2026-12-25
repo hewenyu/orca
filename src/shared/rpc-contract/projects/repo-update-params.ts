@@ -64,7 +64,14 @@ export function createRepoUpdateSchema<T extends Readonly<Record<string, z.ZodTy
       // Changes only this hook setting on the row as saved now; older hosts strip it and change nothing.
       setupAgentStartupPolicy: z.enum(['start-immediately', 'wait-for-setup']).optional(),
       editorFormatter: editorFormatterSchema.optional(),
-      worktreeBaseRef: OptionalString,
+      // Explicit null returns to the primary branch. An omitted key keeps the saved base.
+      worktreeBaseRef: z
+        .string()
+        .trim()
+        .min(1)
+        .nullable()
+        .transform((ref) => ref ?? undefined)
+        .optional(),
       worktreeBasePath: OptionalString,
       kind: z.enum(['git', 'folder']).optional(),
       symlinkPaths: z.array(z.string()).optional(),

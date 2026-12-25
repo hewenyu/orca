@@ -152,9 +152,18 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
     return identity
   }
 
+  protected readonly pairedDeviceListeners = new Set<() => void>()
+
   /** A paired-device change; RuntimeRpcMobileDevices also tells relayed servers. */
   protected announcePairedDevicesChanged(_change?: PairedDevicesChange): void {
     this.onPairedDevicesChanged?.()
+    this.notifyDeviceListeners()
+  }
+
+  protected notifyDeviceListeners(): void {
+    for (const listener of this.pairedDeviceListeners) {
+      listener()
+    }
   }
 
   protected initializePairingIdentity(): PairingIdentityInitialization {

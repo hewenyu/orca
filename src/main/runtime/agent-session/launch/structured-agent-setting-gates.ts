@@ -25,8 +25,9 @@ export function structuredAgentSettingGates(
     nativeChatBackgroundCompaction: () => getSettings().nativeChatBackgroundCompaction === true,
     piManagedExtensionsEnabled: () => isAgentStatusHooksEnabledForAgent(getSettings(), 'pi'),
     nativeChatPromptSuggestions: () => nativeChatShowsPromptSuggestions(getSettings()),
-    // Offered for this computer's chats only: a remote or WSL server runs plain Node, not Electron.
+    // Standalone NSH hosts opt in locally. Ordinary remote and WSL servers stay isolated.
     sharedCodexServers: () =>
-      process.versions.electron !== undefined && sharedCodexServersEnabled(getSettings())
+      (process.versions.electron !== undefined || process.env.SUNSHINE_LOCAL_DESKTOP === '1') &&
+      sharedCodexServersEnabled(getSettings())
   }
 }

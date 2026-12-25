@@ -2,6 +2,7 @@ import type { CliInstallMethod } from '../../../shared/cli/cli-install-types'
 import type { WindowsUserPathReadResult } from '../command-paths/windows-user-path-registry'
 
 export type CliInstallerOptions = {
+  hostLauncherPath?: string | null
   platform?: NodeJS.Platform
   isPackaged?: boolean
   userDataPath?: string

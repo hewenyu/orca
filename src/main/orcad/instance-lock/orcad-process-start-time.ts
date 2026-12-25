@@ -1,5 +1,7 @@
 // Linux ticks/boot ID avoid drifting wall time; Windows uses kernel creation time. Unknown never proves exit.
 import { readFileSync, readlinkSync, statSync } from 'node:fs'
+import { parseLinuxProcessState } from '../../../shared/linux-process-state'
+import { inspectProcessSignal } from '../../daemon/endpoint/identity/daemon-process-inspection'
 import { parseLinuxStartTicks } from './parse-linux-start-ticks'
 import {
   getProcessStartedAtMs,
@@ -34,6 +36,35 @@ export type OrcadProcessIdentityReaders = {
   platform?: NodeJS.Platform
 }
 
+function readLinuxProcessStat(pid: number) {
+  return readFileSync(`/proc/${pid}/stat`, 'utf8')
+}
+
+export function isExitedLinuxLockHolder(stat: string, pid: number): boolean {
+  if (parseLinuxProcessState(stat, pid) !== 'Z') {
+    return false
+  }
+  // A zombie group leader can still have live siblings. Field 20 counts every thread.
+  return (
+    stat
+      .slice(stat.lastIndexOf(')') + 1)
+      .trim()
+      .split(/\s+/)[17] === '1'
+  )
+}
+
+export function orcadLockHolderIsAlive(pid: number): boolean {
+  const signal = inspectProcessSignal(pid)
+  if (process.platform !== 'linux' || signal !== 'occupied') {
+    return signal !== 'missing'
+  }
+  try {
+    return !isExitedLinuxLockHolder(readLinuxProcessStat(pid), pid)
+  } catch {
+    return true
+  }
+}
+
 export function readOrcadProcessStartedAtMs(pid: number): number | null {
   return process.platform === 'win32'
     ? readWindowsProcessCreationTime(pid)
@@ -46,7 +77,7 @@ export function readOrcadProcessIncarnation(pid: number): OrcadProcessIncarnatio
     return null
   }
   try {
-    const linuxStartTicks = parseLinuxStartTicks(readFileSync(`/proc/${pid}/stat`, 'utf8'))
+    const linuxStartTicks = parseLinuxStartTicks(readLinuxProcessStat(pid))
     const bootId = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()
     let linuxPidNs: string | undefined
     try {

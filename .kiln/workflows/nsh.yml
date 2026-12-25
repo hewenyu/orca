@@ -1,0 +1,125 @@
+# Native runner prerequisites are listed in docs/reference/nsh-distribution.md.
+name: nsh
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: nsh-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: linux/amd64
+    inputs: ['**']
+    network: true
+    resources: { cpu: 6, memory: 10Gi }
+    timeout-minutes: 90
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      ORCA_BUILD_COMMIT: ${{ github.sha }}
+      NODE_OPTIONS: '--max-old-space-size=6144'
+    toolcache:
+      - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
+      - { name: sunshine-nsh, env: SUNSHINE_NSH_CACHE }
+    steps:
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build the bundled mobile web fallback and host runtime
+        run: |
+          pnpm -C mobile install --frozen-lockfile
+          pnpm run build:mobile-web
+          pnpm run build:orcad
+      - name: Verify and package linux
+        run: node v2/scripts/ci.mjs linux
+
+  android:
+    runs-on: linux/amd64
+    inputs: ['**']
+    network: true
+    resources: { cpu: 6, memory: 10Gi }
+    timeout-minutes: 90
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      ORCA_BUILD_COMMIT: ${{ github.sha }}
+      NODE_OPTIONS: '--max-old-space-size=6144'
+    toolcache:
+      - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
+      - { name: sunshine-nsh, env: SUNSHINE_NSH_CACHE }
+    steps:
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install the mobile workspace
+        run: pnpm -C mobile install --frozen-lockfile
+      - name: Verify and package android
+        run: node v2/scripts/ci.mjs android
+
+  macos:
+    runs-on: darwin/arm64
+    runtimes: [node, pnpm]
+    inputs: ['**']
+    network: true
+    resources: { cpu: 6, memory: 10Gi }
+    timeout-minutes: 90
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      ORCA_BUILD_COMMIT: ${{ github.sha }}
+      NODE_OPTIONS: '--max-old-space-size=6144'
+    toolcache:
+      - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
+      - { name: sunshine-nsh, env: SUNSHINE_NSH_CACHE }
+    steps:
+      - name: Install locked dependencies
+        run: bash .github/scripts/install-desktop-dependencies.sh
+      - name: Build the bundled mobile web fallback and host runtime
+        run: |
+          pnpm -C mobile install --frozen-lockfile
+          pnpm run build:mobile-web
+          pnpm run build:orcad
+      - name: Verify and package macos
+        run: node v2/scripts/ci.mjs macos
+
+  ios:
+    runs-on: darwin/arm64
+    runtimes: [node, pnpm]
+    inputs: ['**']
+    network: true
+    resources: { cpu: 6, memory: 10Gi }
+    timeout-minutes: 90
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      ORCA_BUILD_COMMIT: ${{ github.sha }}
+      NODE_OPTIONS: '--max-old-space-size=6144'
+    toolcache:
+      - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
+      - { name: sunshine-nsh, env: SUNSHINE_NSH_CACHE }
+    steps:
+      - name: Install locked dependencies
+        run: bash .github/scripts/install-desktop-dependencies.sh
+      - name: Install the mobile workspace
+        run: pnpm -C mobile install --frozen-lockfile
+      - name: Verify and package ios
+        run: node v2/scripts/ci.mjs ios
+
+  windows:
+    runs-on: windows/amd64
+    inputs: ['**']
+    network: true
+    resources: { cpu: 6, memory: 10Gi }
+    timeout-minutes: 90
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      ORCA_BUILD_COMMIT: ${{ github.sha }}
+      NODE_OPTIONS: '--max-old-space-size=6144'
+    toolcache:
+      - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
+      - { name: sunshine-nsh, env: SUNSHINE_NSH_CACHE }
+    steps:
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build the bundled mobile web fallback and host runtime
+        run: |
+          pnpm -C mobile install --frozen-lockfile
+          pnpm run build:mobile-web
+          pnpm run build:orcad
+      - name: Verify and package windows
+        run: node v2/scripts/ci.mjs windows

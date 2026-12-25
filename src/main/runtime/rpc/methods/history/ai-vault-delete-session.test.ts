@@ -27,8 +27,11 @@ function dispatcher(): InstanceType<typeof RpcDispatcher> {
   return new RpcDispatcher({ runtime, methods: AI_VAULT_METHODS })
 }
 
-function writeSession(name: string): string {
-  const dir = join(home.dir, '.gemini', 'tmp', 'project-a', 'chats')
+function writeSession(name: string, agent: 'claude' | 'gemini' = 'claude'): string {
+  const dir =
+    agent === 'claude'
+      ? join(home.dir, '.claude', 'projects', '-project-a')
+      : join(home.dir, '.gemini', 'tmp', 'project-a', 'chats')
   mkdirSync(dir, { recursive: true })
   const filePath = join(dir, name)
   writeFileSync(filePath, '{}')
@@ -41,18 +44,33 @@ afterAll(() => {
 
 describe('aiVault.deleteSession', () => {
   it("permanently deletes a transcript under this host's own roots", async () => {
-    const filePath = writeSession('session-1.json')
+    const filePath = writeSession('session-1.jsonl')
 
     const response = await dispatcher().dispatch({
       id: 'req-1',
       authToken: 'tok',
       method: 'aiVault.deleteSession',
       // A client host stamp is not trusted; the host deletes only its own files.
-      params: { agent: 'gemini', sessionId: 'session-1', filePath, executionHostId: 'ssh:other' }
+      params: { agent: 'claude', sessionId: 'session-1', filePath, executionHostId: 'ssh:other' }
     })
 
     expect(response).toMatchObject({ ok: true, result: { outcome: 'deleted' } })
     expect(existsSync(filePath)).toBe(false)
+  })
+
+  it('keeps transcripts of unsupported agents even under their default roots', async () => {
+    const filePath = writeSession('session-1.json', 'gemini')
+    const response = await dispatcher().dispatch({
+      id: 'unsupported',
+      authToken: 'tok',
+      method: 'aiVault.deleteSession',
+      params: { agent: 'gemini', filePath }
+    })
+    expect(response).toMatchObject({
+      ok: true,
+      result: { outcome: 'rejected', reason: 'path-outside-known-roots' }
+    })
+    expect(existsSync(filePath)).toBe(true)
   })
 
   it('refuses a path outside the host roots and leaves it on disk', async () => {
@@ -63,7 +81,7 @@ describe('aiVault.deleteSession', () => {
       id: 'req-2',
       authToken: 'tok',
       method: 'aiVault.deleteSession',
-      params: { agent: 'gemini', filePath: outside }
+      params: { agent: 'claude', filePath: outside }
     })
 
     expect(response).toMatchObject({

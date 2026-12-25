@@ -28,6 +28,26 @@ export const executionHostIdSchema = lazyZodSchema(() =>
   })
 )
 
+export const AiVaultLocalPromptParams = lazyZodSchema(() =>
+  z.strictObject({
+    agent: z.enum(AI_VAULT_AGENTS),
+    filePath: z.string().min(1).max(AI_VAULT_SCOPE_PATH_MAX_LENGTH),
+    sessionId: z.string().max(512).optional(),
+    executionHostId: z.literal('local').optional(),
+    codexHome: z.string().max(AI_VAULT_SCOPE_PATH_MAX_LENGTH).nullish()
+  })
+)
+export const AiVaultLocalSubagentsParams = lazyZodSchema(() =>
+  z.strictObject({
+    agent: z.enum(['claude', 'omp']),
+    parentFilePath: z.string().min(1).max(AI_VAULT_SCOPE_PATH_MAX_LENGTH),
+    executionHostId: z.literal('local').optional()
+  })
+)
+export const AiVaultScanProgressParams = lazyZodSchema(() =>
+  z.strictObject({ scanKey: z.string().min(1).max(8192) })
+)
+
 export const AiVaultListSessionsParams = lazyZodSchema(() =>
   z
     .object({

@@ -81,7 +81,9 @@ export abstract class CliInstallLocation {
     return PERSONAL_BRAND.cliCommandName
   }
 
+  private readonly hostLauncherPath: string | null | undefined
   constructor(options: CliInstallerOptions = {}) {
+    this.hostLauncherPath = options.hostLauncherPath
     this.platform = options.platform ?? process.platform
     this.isPackaged = options.isPackaged ?? getAppEnvironment().isPackaged()
     this.userDataPath = options.userDataPath ?? getAppEnvironment().getPath('userData')
@@ -262,6 +264,9 @@ export abstract class CliInstallLocation {
   }
 
   protected async resolveLauncherPath(): Promise<string | null> {
+    if (this.hostLauncherPath !== undefined) {
+      return this.hostLauncherPath
+    }
     if (!['darwin', 'linux', 'win32'].includes(this.platform)) {
       return null
     }

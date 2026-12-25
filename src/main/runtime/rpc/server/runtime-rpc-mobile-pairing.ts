@@ -33,14 +33,24 @@ import {
 const RELAY_PROVIDER_INSTALL_WAIT_MS = 15_000
 
 export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
-  protected override ownerPairingAdmin(): PairingAdminRpcContext {
+  protected override ownerPairingAdmin(source?: 'desktop'): PairingAdminRpcContext {
     return createOwnerPairingAdminContext({
+      source,
       server: this,
       listDevices: () => this.listPairingDevices(),
-      revokeDevice: (deviceId) => this.revokePairingDevice(deviceId),
+      revokeDevice: (deviceId) => {
+        const result = this.revokePairingDevice(deviceId)
+        if (result.status === 'revoked') {
+          this.notifyDeviceListeners()
+        }
+        return result
+      },
       setOriginClientInstance: (deviceId, id) =>
         this.deviceRegistry?.setOriginClientInstance(deviceId, id),
-      onOfferCreated: (notification) => this.emitDesktopPairingNotification(notification)
+      onOfferCreated: (notification) => {
+        this.emitDesktopPairingNotification(notification)
+        this.notifyDeviceListeners()
+      }
     })
   }
 

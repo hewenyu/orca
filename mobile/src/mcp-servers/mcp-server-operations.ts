@@ -7,7 +7,7 @@ import {
   rpcResultVariant,
   type NamedRpcResultReader
 } from '../transport/rpc/rpc-operation-result-reader'
-import type { RpcMethodName } from '../../../src/shared/rpc-contract/rpc-params-catalog.generated'
+import type { RpcMethodName } from '../transport/rpc/mobile-rpc-params'
 import { RpcRefusedError } from '../transport/rpc/rpc-refused-error'
 import { isMobileMethodUnavailableError } from '../transport/rpc/mobile-method-unavailable'
 import {

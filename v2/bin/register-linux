@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+base=$(pwd -P)
+case "$base" in
+  *'"'*|*'%'*|*'`'*|*'\'*|*'$'*|*'
+'*) echo 'Choose an installation path without desktop entry control characters.' >&2; exit 1 ;;
+esac
+data=${XDG_DATA_HOME:-"$HOME/.local/share"}
+set -- ./*.desktop
+[ "$#" = 1 ] && [ -f "$1" ] && [ -x ./Sunshine ] || exit 1
+desktop=${1#./}
+id=${desktop%.desktop}
+mkdir -p "$data/applications"
+temp=$(mktemp "$data/applications/$id.XXXXXX")
+trap 'rm -f "$temp"' EXIT
+while IFS= read -r line; do
+  case "$line" in
+    Exec=*) printf 'Exec="%s/Sunshine"\n' "$base" ;;
+    Icon=*) printf 'Icon=%s/%s.png\n' "$base" "$id" ;;
+    *) printf '%s\n' "$line" ;;
+  esac
+done <"$desktop" >"$temp"
+mv -fT "$temp" "$data/applications/$id.nsh.desktop"

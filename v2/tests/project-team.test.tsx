@@ -1,0 +1,23 @@
+import { test } from 'nsh/test'
+import { openProject } from './hub'
+test('the project hub persists the team roster to disk', async () => {
+  const { app, wait, press, shot, has, page, back, enter, closed } = await openProject()
+  await page('orchestration', 'project-inherited')
+  await press('init-team')
+  await wait('project-add-worker')
+  await press('project-add-worker')
+  await enter('role-name-new', 'Linux build')
+  await enter('role-scope-new', 'Verify local GTK builds.')
+  await press('role-save-new')
+  await closed('role-save-new')
+  await has('Linux build')
+  await shot('project-team-edit')
+  await back()
+  await page('orchestration', 'project-override')
+  await has('Linux build')
+  await press('work-mode-dev')
+  await app.wait(400)
+  await press('work-mode-create')
+  await app.wait(400)
+  await shot('project-team-create')
+}, 90000)

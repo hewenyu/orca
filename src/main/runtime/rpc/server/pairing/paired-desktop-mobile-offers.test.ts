@@ -1,10 +1,8 @@
-// Security boundary: only a top-level runtime pairing (a desktop, or a browser paired with its own
-// link) may mint mobile pairing offers or list/revoke phones it added; phones, relayed phones,
-// session-only and relayed browsers and teammates are refused.
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type * as SurfacePolicy from '../../../../../shared/personal/phase1-surface-policy'
 import { RemoteRuntimeSharedControlConnection } from '../../../../../shared/remote-runtime/control/remote-runtime-shared-control-connection'
 import {
   PAIRED_DESKTOP_CREATE_MOBILE_OFFER_METHOD,
@@ -22,6 +20,14 @@ import type { RpcRequest } from '../../core'
 import type { RpcDispatchStreamingOptions } from '../../dispatch/dispatcher-stream-options'
 import { OrcaRuntimeRpcServer } from '../runtime-rpc'
 import type { DeviceEntry } from './device-entry'
+
+vi.mock('../../../../../shared/personal/phase1-surface-policy', async (load) => {
+  const policy = await load<typeof SurfacePolicy>()
+  return {
+    ...policy,
+    PERSONAL_PHASE1_SURFACES: { ...policy.PERSONAL_PHASE1_SURFACES, remotePairingAndDispatch: true }
+  }
+})
 
 class TestRpcServer extends OrcaRuntimeRpcServer {
   inspectPairedDesktopGate(device: DeviceEntry) {
@@ -74,7 +80,7 @@ function mockRelayProvider(mode: 'ok' | 'signed-out') {
   }
 }
 
-describe('paired desktop mobile offers security boundary', () => {
+describe('paired desktop mobile offers when remote pairing is enabled', () => {
   afterEach(() => {
     vi.useRealTimers()
   })

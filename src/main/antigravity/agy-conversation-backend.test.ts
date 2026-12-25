@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { AGY_CONVERSATION_BACKEND, readAgyConversationBackend } from './agy-conversation-backend'
 
-it('records only the auth route and reported model', () => {
+it('records only local agy login and the reported model even with legacy account settings', () => {
   const launch = {
     antigravityChatAuth: {
       method: 'agent-platform' as const,
@@ -14,10 +14,10 @@ it('records only the auth route and reported model', () => {
   const cursor = AGY_CONVERSATION_BACKEND.record(launch, {
     models: { currentModelId: 'gemini-4-carbon', availableModels: [] }
   })
-  expect(cursor).toBe('{"v":1,"auth":"agent-platform","model":"gemini-4-carbon","mcp":[]}')
+  expect(cursor).toBe('{"v":1,"auth":"agy-login","model":"gemini-4-carbon","mcp":[]}')
   expect(readAgyConversationBackend(cursor)).toEqual({
     v: 1,
-    auth: 'agent-platform',
+    auth: 'agy-login',
     model: 'gemini-4-carbon',
     mcp: []
   })
@@ -180,10 +180,9 @@ it('tracks MCP server name sets and triggers mcp-servers-changed when servers ar
     })
   ).toBe('mcp-servers-changed')
 
-  // Auth route change still takes precedence as 'backend-changed'.
+  const legacyCursor = JSON.stringify({ ...parsed, auth: 'gemini-api-key' })
   expect(
-    AGY_CONVERSATION_BACKEND.replacementReasonBeforeResume?.(recorded, {
-      antigravityChatAuth: { method: 'gemini-api-key' },
+    AGY_CONVERSATION_BACKEND.replacementReasonBeforeResume?.(legacyCursor, {
       botScopedMcp: true,
       mcpServers: []
     })

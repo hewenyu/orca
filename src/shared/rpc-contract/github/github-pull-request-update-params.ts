@@ -29,6 +29,12 @@ export const MergePr = lazyZodSchema(() =>
     prNumber: z.number().int().positive(),
     method: z.enum(['merge', 'squash', 'rebase']).optional(),
     prRepo: SlugRepo.nullable().optional(),
+    expectedSingleBase: z
+      .object({
+        ref: requiredString('Missing base branch'),
+        sha: FullGitObjectId.transform((sha) => sha.toLowerCase())
+      })
+      .optional(),
     expectedHeadSha: FullGitObjectId.transform((sha) => sha.toLowerCase())
       .nullable()
       .optional()

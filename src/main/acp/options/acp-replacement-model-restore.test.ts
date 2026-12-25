@@ -5,8 +5,8 @@ import { ANTIGRAVITY_LOST_MODELS_MESSAGE } from '../acp-dialects/antigravity-exe
 import { initializeAcpStructuredSession } from '../session/start/acp-structured-handshake'
 import { AcpStructuredOptions } from './acp-structured-options'
 
-describe('Antigravity backend-changed model restoration', () => {
-  const apiKeyCatalog = () => ({
+describe('Antigravity model restoration from a legacy API key session to local agy login', () => {
+  const localCatalog = () => ({
     models: {
       currentModelId: 'gemini-3.1-pro-high',
       availableModels: [
@@ -47,17 +47,17 @@ describe('Antigravity backend-changed model restoration', () => {
     intendedOptions?: { model?: string; effort?: string }
     emptyCatalog?: boolean
     response?:
-      | ReturnType<typeof apiKeyCatalog>
-      | { configOptions: ReturnType<typeof apiKeyCatalog>['configOptions'] }
+      | ReturnType<typeof localCatalog>
+      | { configOptions: ReturnType<typeof localCatalog>['configOptions'] }
       | Record<string, never>
     onConfigWrite?: (
       configId: string,
       value: string,
-      current: ReturnType<typeof apiKeyCatalog>['configOptions']
-    ) => ReturnType<typeof apiKeyCatalog>['configOptions']
+      current: ReturnType<typeof localCatalog>['configOptions']
+    ) => ReturnType<typeof localCatalog>['configOptions']
   }) {
     const writes: [string, string][] = []
-    let currentConfig = apiKeyCatalog().configOptions
+    let currentConfig = localCatalog().configOptions
     const options = new AcpStructuredOptions(ANTIGRAVITY_LAUNCH_SPEC.dialect)
     const connection = {
       exited: false,
@@ -65,7 +65,7 @@ describe('Antigravity backend-changed model restoration', () => {
       stderrTail: () => '',
       initialize: async () => ({
         protocolVersion: 1,
-        authMethods: [{ id: 'gemini-api-key', name: 'Gemini API key' }],
+        authMethods: [{ id: 'oauth-personal', name: 'Sign in with Google' }],
         agentCapabilities: { sessionCapabilities: { resume: {} } }
       }),
       start: async (
@@ -74,12 +74,12 @@ describe('Antigravity backend-changed model restoration', () => {
           kind: 'new'
           sessionId: string
           response:
-            | ReturnType<typeof apiKeyCatalog>
-            | { configOptions: ReturnType<typeof apiKeyCatalog>['configOptions'] }
+            | ReturnType<typeof localCatalog>
+            | { configOptions: ReturnType<typeof localCatalog>['configOptions'] }
             | Record<string, never>
         }) => void
       ) => {
-        const response = input.response ?? (input.emptyCatalog ? {} : apiKeyCatalog())
+        const response = input.response ?? (input.emptyCatalog ? {} : localCatalog())
         currentConfig = 'configOptions' in response ? response.configOptions : []
         const accepted = { kind: 'new' as const, sessionId: 'replacement-session', response }
         onAccepted?.(accepted)
@@ -116,7 +116,6 @@ describe('Antigravity backend-changed model restoration', () => {
           spec: ANTIGRAVITY_LAUNCH_SPEC,
           cwd: '/tmp',
           env: {},
-          antigravityChatAuth: { method: 'gemini-api-key' as const },
           ...(input.intendedOptions ? { intendedOptions: input.intendedOptions } : {}),
           resume: {
             sessionId: 'prior-session',
@@ -150,7 +149,7 @@ describe('Antigravity backend-changed model restoration', () => {
 
   it('restores the last-used model on an unpinned chat after backend-changed instead of taking the default', async () => {
     const { opened, writes } = await runSignInReplacement({
-      cursor: '{"v":1,"auth":"agy-login","model":"gemini-3-flash-low","mcp":[]}'
+      cursor: '{"v":1,"auth":"gemini-api-key","model":"gemini-3-flash-low","mcp":[]}'
     })
     expect(writes).toEqual([
       ['model', 'gemini-3-flash'],
@@ -158,25 +157,25 @@ describe('Antigravity backend-changed model restoration', () => {
     ])
     expect(opened.reportedOptions).toMatchObject({ model: 'gemini-3-flash', effort: 'low' })
     expect(opened.link?.handle.resumeCursor).toBe(
-      '{"v":1,"auth":"gemini-api-key","model":"gemini-3-flash-low","mcp":[]}'
+      '{"v":1,"auth":"agy-login","model":"gemini-3-flash-low","mcp":[]}'
     )
   })
 
   it('keeps a pinned model that the new sign-in offers', async () => {
     const { opened, writes } = await runSignInReplacement({
-      cursor: '{"v":1,"auth":"agy-login","model":"gemini-4-neon-high","mcp":[]}',
+      cursor: '{"v":1,"auth":"gemini-api-key","model":"gemini-4-neon-high","mcp":[]}',
       intendedOptions: { model: 'gemini-3-flash', effort: 'high' }
     })
     expect(writes).toEqual([['model', 'gemini-3-flash']])
     expect(opened.reportedOptions).toMatchObject({ model: 'gemini-3-flash', effort: 'high' })
     expect(opened.link?.handle.resumeCursor).toBe(
-      '{"v":1,"auth":"gemini-api-key","model":"gemini-3-flash-high","mcp":[]}'
+      '{"v":1,"auth":"agy-login","model":"gemini-3-flash-high","mcp":[]}'
     )
   })
 
   it('resumes a saved model with no level at the level its cursor ran', async () => {
     const { opened, writes } = await runSignInReplacement({
-      cursor: '{"v":1,"auth":"agy-login","model":"gemini-3-flash-low","mcp":[]}',
+      cursor: '{"v":1,"auth":"gemini-api-key","model":"gemini-3-flash-low","mcp":[]}',
       intendedOptions: { model: 'gemini-3-flash' }
     })
     expect(writes).toEqual([
@@ -188,7 +187,7 @@ describe('Antigravity backend-changed model restoration', () => {
 
   it('resumes a model saved since the cursor ran at the level that switch carries', async () => {
     const { opened, writes } = await runSignInReplacement({
-      cursor: '{"v":1,"auth":"agy-login","model":"gemini-3.1-pro-low","mcp":[]}',
+      cursor: '{"v":1,"auth":"gemini-api-key","model":"gemini-3.1-pro-low","mcp":[]}',
       intendedOptions: { model: 'gemini-3-flash' }
     })
     expect(writes).toEqual([
@@ -200,7 +199,7 @@ describe('Antigravity backend-changed model restoration', () => {
 
   it('fails start with modelUnavailable before returning a link when the intended model is not offered', async () => {
     const unpinnedFailure = await runSignInReplacement({
-      cursor: '{"v":1,"auth":"agy-login","model":"gemini-4-neon-high","mcp":[]}'
+      cursor: '{"v":1,"auth":"gemini-api-key","model":"gemini-4-neon-high","mcp":[]}'
     }).catch((error: unknown) => error)
     expect(unpinnedFailure).toBeInstanceOf(AgentSessionStartFailure)
     if (!(unpinnedFailure instanceof AgentSessionStartFailure)) {
@@ -213,7 +212,7 @@ describe('Antigravity backend-changed model restoration', () => {
     })
 
     const pinnedFailure = await runSignInReplacement({
-      cursor: '{"v":1,"auth":"agy-login","model":"gemini-3-flash-low","mcp":[]}',
+      cursor: '{"v":1,"auth":"gemini-api-key","model":"gemini-3-flash-low","mcp":[]}',
       intendedOptions: { model: 'gemini-4-neon', effort: 'high' }
     }).catch((error: unknown) => error)
     expect(pinnedFailure).toBeInstanceOf(AgentSessionStartFailure)
@@ -228,7 +227,7 @@ describe('Antigravity backend-changed model restoration', () => {
 
   it('accepts an old resume cursor without a model field on an unpinned chat', async () => {
     const { opened, writes } = await runSignInReplacement({
-      cursor: '{"v":1,"auth":"agy-login"}'
+      cursor: '{"v":1,"auth":"gemini-api-key"}'
     })
     expect(writes).toEqual([])
     expect(opened.reportedOptions).toMatchObject({ model: 'gemini-3.1-pro', effort: 'high' })
@@ -236,7 +235,7 @@ describe('Antigravity backend-changed model restoration', () => {
 
   it('fails closed with startFailed when the new session reports an empty model listing', async () => {
     const pinnedFailure = await runSignInReplacement({
-      cursor: '{"v":1,"auth":"agy-login","model":"gemini-4-neon-high","mcp":[]}',
+      cursor: '{"v":1,"auth":"gemini-api-key","model":"gemini-4-neon-high","mcp":[]}',
       intendedOptions: { model: 'gemini-4-neon', effort: 'high' },
       emptyCatalog: true
     }).catch((error: unknown) => error)
@@ -251,7 +250,7 @@ describe('Antigravity backend-changed model restoration', () => {
     })
 
     const unpinnedFailure = await runSignInReplacement({
-      cursor: '{"v":1,"auth":"agy-login","model":"gemini-3-flash-low","mcp":[]}',
+      cursor: '{"v":1,"auth":"gemini-api-key","model":"gemini-3-flash-low","mcp":[]}',
       emptyCatalog: true
     }).catch((error: unknown) => error)
     expect(unpinnedFailure).toBeInstanceOf(AgentSessionStartFailure)
@@ -292,7 +291,7 @@ describe('Antigravity backend-changed model restoration', () => {
       ]
     }
     const retiredCursor =
-      '{"v":1,"auth":"agy-login","model":"magpie/copilot/gemini-4-neon:low","mcp":[]}'
+      '{"v":1,"auth":"gemini-api-key","model":"magpie/copilot/gemini-4-neon:low","mcp":[]}'
 
     const { opened, writes } = await runSignInReplacement({
       cursor: retiredCursor,
@@ -308,7 +307,7 @@ describe('Antigravity backend-changed model restoration', () => {
       effort: 'high'
     })
     expect(opened.link?.handle.resumeCursor).toBe(
-      '{"v":1,"auth":"gemini-api-key","model":"magpie/copilot/gemini-4-neon:high","mcp":[]}'
+      '{"v":1,"auth":"agy-login","model":"magpie/copilot/gemini-4-neon:high","mcp":[]}'
     )
 
     const withoutEffort = await runSignInReplacement({
@@ -326,7 +325,7 @@ describe('Antigravity backend-changed model restoration', () => {
   })
 
   it("lets the switched grouped selector's live level menu decide a pinned effort its variants lack", async () => {
-    const catalog = apiKeyCatalog()
+    const catalog = localCatalog()
     const response = {
       models: {
         currentModelId: 'gemini-3.1-pro-high',
@@ -344,7 +343,7 @@ describe('Antigravity backend-changed model restoration', () => {
     }
     const run = (liveLevels: string[]) =>
       runSignInReplacement({
-        cursor: '{"v":1,"auth":"agy-login","model":"copilot/gpt-sol:max","mcp":[]}',
+        cursor: '{"v":1,"auth":"gemini-api-key","model":"copilot/gpt-sol:max","mcp":[]}',
         intendedOptions: { model: 'gpt-sol', effort: 'max' },
         response,
         onConfigWrite: (configId, value, current) =>
@@ -369,7 +368,7 @@ describe('Antigravity backend-changed model restoration', () => {
 
   it('fails with modelUnavailable when the effort write switches the session to a different model', async () => {
     const failure = await runSignInReplacement({
-      cursor: '{"v":1,"auth":"agy-login","model":"gemini-3-flash-low","mcp":[]}',
+      cursor: '{"v":1,"auth":"gemini-api-key","model":"gemini-3-flash-low","mcp":[]}',
       onConfigWrite: (configId, value, current) =>
         configId === 'thought_level'
           ? current.map((opt) =>

@@ -249,6 +249,24 @@ export abstract class OrcaRuntimeWithPtyForegroundProcessReads extends OrcaRunti
     return clientOnboardingUI(this.store.recordFeatureInteraction(id), this.authoritativeWindowId)
   }
 
+  getPersonalAgentSlots() {
+    return this.store?.getSettings().personalAgentSlots
+  }
+
+  onClientSettingsChanged(listener: () => void) {
+    if (!this.store?.onSettingsChanged) {
+      throw new Error('runtime_unavailable')
+    }
+    return this.store.onSettingsChanged(listener)
+  }
+
+  personalProjectPaths() {
+    return [
+      ...(this.store?.getRepos() ?? []).map((repo) => repo.path),
+      ...(this.store?.getFolderWorkspaces?.() ?? []).map((folder) => folder.folderPath)
+    ]
+  }
+
   getClientSettings() {
     return this.clientSettings.get()
   }

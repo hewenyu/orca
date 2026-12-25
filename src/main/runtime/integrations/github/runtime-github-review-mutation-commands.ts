@@ -1,3 +1,4 @@
+import type { SinglePullRequestBase } from '../../../../shared/source-control/hosted-review/hosted-review-contracts'
 import type { GhAccountBinding } from '../../../../shared/github/accounts/account-binding'
 import type { GitHubRepositoryIdentity as GitHubOwnerRepo } from '../../../../shared/github/repositories/repository-identity'
 import type { GitHubPullRequestStateUpdate } from '../../../../shared/work-items/issue-mutation-types'
@@ -135,7 +136,8 @@ export class RuntimeGitHubReviewMutationCommands {
     prNumber: number,
     method?: 'merge' | 'squash' | 'rebase',
     prRepo?: GitHubOwnerRepo | null,
-    expectedHeadSha?: string | null
+    expectedHeadSha?: string | null,
+    expectedSingleBase?: SinglePullRequestBase
   ): Promise<Awaited<ReturnType<typeof mergePR>>> {
     const repo = await this.deps.resolveRepo(repoSelector)
     return mergePR(
@@ -145,7 +147,8 @@ export class RuntimeGitHubReviewMutationCommands {
       getRepoRoutingConnectionId(repo),
       prRepo ?? null,
       expectedHeadSha ?? null,
-      ...this.deps.getLocalGitArgs(repo)
+      this.deps.getLocalGitArgs(repo)[0],
+      expectedSingleBase
     )
   }
 

@@ -62,7 +62,8 @@ function recordLegacyRename(oldPath: string, newPath: string): void {
 
 export async function renameLocalPathSerializedByDestination(
   requestedOldPath: string,
-  requestedNewPath: string
+  requestedNewPath: string,
+  verifySource?: () => Promise<void>
 ): Promise<void> {
   // UNC drive-mount paths open only through their drive paths.
   const oldPath = windowsFsPath(requestedOldPath)
@@ -78,6 +79,9 @@ export async function renameLocalPathSerializedByDestination(
 
   await previous
   try {
+    if (verifySource) {
+      await verifySource()
+    }
     await assertNoClobberRenameDestinationAvailable(oldPath, newPath)
     await rename(oldPath, newPath)
     recordLegacyRename(oldPath, newPath)

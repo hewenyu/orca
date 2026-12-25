@@ -1,5 +1,8 @@
 // What a paired client reads and may write of this host's settings.
 
+import { desktopRuntimePatch, type DesktopRuntimePreferences } from './desktop-runtime-preferences'
+import type { DesktopSourceControlPatch } from '../../../../shared/rpc-contract/client-ui/desktop-source-control'
+import { sourceControlPatch } from './desktop-source-control'
 import { isBotsEnabled } from '../../../../shared/bots-switch'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type {
@@ -207,6 +210,8 @@ export type RuntimeHostDisplayLabelOverrides = Partial<
 
 export type RuntimeClientSettingsUpdate = Pick<
   Partial<GlobalSettings>,
+  | 'personalAgentSlots'
+  | 'floatingTerminalEnabled'
   | 'agentStatusHooksEnabled'
   | 'claudeSubagentNavigationEnabled'
   | 'botsEnabled'
@@ -233,6 +238,8 @@ export type RuntimeClientSettingsUpdate = Pick<
   | 'machineName'
   | 'nativeChatPermissionMode'
   | 'nativeChatResumeWorkOnRestart'
+  | 'nativeChatInlineVisuals'
+  | 'nativeChatPromptSuggestions'
   | 'botFollowUps'
   | 'nativeChatQueueFollowUps'
   | 'nativeChatCiResultLines'
@@ -243,7 +250,9 @@ export type RuntimeClientSettingsUpdate = Pick<
   workspaceCleanupPolicy?: WorkspaceCleanupRulesInput
   hostNotifications?: Partial<HostNotificationSettings>
   chatNaming?: HostChatNamingUpdate
-} & Partial<HostOwnedSettings>
+  desktopSourceControl?: DesktopSourceControlPatch
+} & DesktopRuntimePreferences &
+  Partial<HostOwnedSettings>
 
 export function projectHostNotificationSettings(
   settings: NotificationSettings = getDefaultNotificationSettings()
@@ -277,10 +286,15 @@ export function buildRuntimeClientSettingsPatch(
     hostNotifications,
     workspaceCleanupPolicy,
     chatNaming,
+    desktopShell,
+    desktopExperiments,
+    desktopSourceControl,
     ...otherUpdates
   } = updates
   return {
     ...otherUpdates,
+    ...desktopRuntimePatch({ desktopShell, desktopExperiments }),
+    ...(desktopSourceControl ? sourceControlPatch(beforeSettings, desktopSourceControl) : {}),
     ...(chatNaming !== undefined
       ? { sourceControlAi: applyHostChatNamingUpdate(beforeSettings, chatNaming) }
       : {}),

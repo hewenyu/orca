@@ -34,6 +34,8 @@ const EXECUTOR_OR_REQUEST_ERROR =
 // agy's last words after its retries on a dropped stream run out; it ends the turn normally.
 const NETWORK_ISSUE_NOTICE =
   '\u26a0 There was a network issue connecting to the server, please try again.'
+// agy 1.6.4 wraps a gateway HTTP 404 in this standalone ACP chunk and reports end_turn.
+const GATEWAY_NOT_FOUND_NOTICE = '\u26a0 File Not Found'
 // agy resolves the media of every message in its own history for each request and refuses it past
 // a budget: "... resolving message[52] media: mediaresolve: request inline media budget exceeded:
 // request media exceeds limit 25165824". That earlier message fails every later turn, /compact,
@@ -170,6 +172,7 @@ function isAntigravityProviderFailureBody(notice: string): boolean {
   }
   return (
     (notice === NETWORK_ISSUE_NOTICE ||
+      notice === GATEWAY_NOT_FOUND_NOTICE ||
       GOOGLE_RPC_STATUS_ERROR.test(notice) ||
       EXECUTOR_OR_REQUEST_ERROR.test(notice)) &&
     !BLANK_LINE.test(notice)

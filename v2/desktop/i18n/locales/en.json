@@ -1,0 +1,117 @@
+{
+  "{{count}} tokens": {
+    "one": "{{count}} token",
+    "other": "{{count}} tokens"
+  },
+  "{{count}} not sent": {
+    "other": "{{count}} not sent"
+  },
+  "{{count}} follow-ups": {
+    "one": "{{count}} follow-up",
+    "other": "{{count}} follow-ups"
+  },
+  "in {{count}}s": {
+    "other": "in {{count}}s"
+  },
+  "{{count}} files changed": {
+    "one": "{{count}} file changed",
+    "other": "{{count}} files changed"
+  },
+  "Closes {{count}} min after finishing": {
+    "other": "Closes {{count}} min after finishing"
+  },
+  "{{path}}   ·   {{count}} bytes": {
+    "one": "{{path}}   ·   {{count}} byte",
+    "other": "{{path}}   ·   {{count}} bytes"
+  },
+  "{{count}} repositories could not be added.": {
+    "one": "{{count}} repository could not be added.",
+    "other": "{{count}} repositories could not be added."
+  },
+  "Send {{count}} to Agent": {
+    "other": "Send {{count}} to Agent"
+  },
+  "No files are staged. Stage and commit {{count}} changed files in this workspace?": {
+    "one": "No files are staged. Stage and commit {{count}} changed file in this workspace?",
+    "other": "No files are staged. Stage and commit {{count}} changed files in this workspace?"
+  },
+  "Discard changes in {{count}} files?": {
+    "one": "Discard changes in {{count}} file?",
+    "other": "Discard changes in {{count}} files?"
+  },
+  "{{count}} workspace · {{external}} external": {
+    "other": "{{count}} workspace · {{external}} external"
+  },
+  "{{matches}} results in {{count}} files": {
+    "one": "{{matches}} results in {{count}} file",
+    "other": "{{matches}} results in {{count}} files"
+  },
+  "Annotations ({{count}})": {
+    "other": "Annotations ({{count}})"
+  },
+  "{{count}} neutral": {
+    "other": "{{count}} neutral"
+  },
+  "{{count}} detected": {
+    "other": "{{count}} detected"
+  },
+  "{{count}} days": {
+    "one": "{{count}} day",
+    "other": "{{count}} days"
+  },
+  "This deletes {{count}} workspaces. The host rechecks for unsaved changes.": {
+    "one": "This deletes {{count}} workspace. The host rechecks for unsaved changes.",
+    "other": "This deletes {{count}} workspaces. The host rechecks for unsaved changes."
+  },
+  "Paired devices ({{count}})": {
+    "other": "Paired devices ({{count}})"
+  },
+  "{{count}} workspaces checked": {
+    "one": "{{count}} workspace checked",
+    "other": "{{count}} workspaces checked"
+  },
+  "Subagents · {{count}}": {
+    "other": "Subagents · {{count}}"
+  },
+  "{{count}} files indexed · {{phase}}": {
+    "one": "{{count}} file indexed · {{phase}}",
+    "other": "{{count}} files indexed · {{phase}}"
+  },
+  "{{count}} files could not be indexed.": {
+    "one": "{{count}} file could not be indexed.",
+    "other": "{{count}} files could not be indexed."
+  },
+  "{{count}} in other chats": {
+    "other": "{{count}} in other chats"
+  },
+  "{{title}} · {{count}} running": {
+    "other": "{{title}} · {{count}} running"
+  },
+  "{{count}} recent decisions": {
+    "one": "{{count}} recent decision",
+    "other": "{{count}} recent decisions"
+  },
+  "{{count}} needs you": {
+    "one": "{{count}} needs you",
+    "other": "{{count}} need you"
+  },
+  "{{count}} indexed results": {
+    "one": "{{count}} indexed result",
+    "other": "{{count}} indexed results"
+  },
+  "{{count}} preview results": {
+    "one": "{{count}} preview result",
+    "other": "{{count}} preview results"
+  },
+  "{{count}} env": {
+    "other": "{{count}} env"
+  },
+  "{{count}} workers": {
+    "one": "{{count}} worker",
+    "other": "{{count}} workers"
+  },
+  "{{count}} members": {
+    "one": "{{count}} member",
+    "other": "{{count}} members"
+  }
+}

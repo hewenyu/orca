@@ -49,7 +49,11 @@ import {
   AiVaultSessionTitlesParams
 } from '../../../../../shared/rpc-contract/ai-vault/ai-vault-params'
 
+import { isLocalDesktop } from '../client-state/personal'
+import { DESKTOP_VAULT_METHODS } from './desktop-ai-vault'
+
 export const AI_VAULT_METHODS = [
+  ...DESKTOP_VAULT_METHODS,
   defineMethod({
     name: 'aiVault.searchSessions',
     requires: ['sessionSearch'],
@@ -89,17 +93,19 @@ export const AI_VAULT_METHODS = [
     permission: 'settings-write',
     share: 'not-shared',
     params: AiVaultSetSearchEnabledParamsSchema,
-    handler: async (params, { runtime, clientKind, pairedDeviceId }) => {
-      // Only authenticated paired clients may flip host consent; local callers write settings directly.
-      if (!pairedDeviceId) {
+    handler: async (params, ctx) => {
+      const { runtime, clientKind, pairedDeviceId } = ctx
+      if (!pairedDeviceId && !isLocalDesktop(ctx)) {
         throw Object.assign(
-          new Error('Session search consent can only be changed by a paired client.'),
+          new Error(
+            'Session search consent can only be changed by a desktop owner or paired client.'
+          ),
           { code: 'forbidden' }
         )
       }
       await runtime.setSessionSearchEnabled(params.enabled)
       console.warn(
-        `[ai-vault-search] device ${pairedDeviceId} set indexing enabled=${params.enabled}`
+        `[ai-vault-search] device ${pairedDeviceId ?? 'desktop'} set indexing enabled=${params.enabled}`
       )
       return sessionSearchServiceStatus({}, sessionSearchTransportForClient(clientKind))
     }

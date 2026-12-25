@@ -10,20 +10,23 @@ export const SESSION_TERMINAL_SCROLLBACK_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: SessionReadTerminalScrollbackParams,
-    handler: async (params, { runtime }) =>
-      runtime.readTerminalScrollbackForClient({ worktree: params.worktree, ref: params.ref })
+    handler: async (params, { runtime, localDesktopConnection }) => {
+      if (!localDesktopConnection && !servesWslMovedPaneHistory()) {
+        throw new Error('Local desktop required')
+      }
+      return runtime.readTerminalScrollbackForClient({ worktree: params.worktree, ref: params.ref })
+    }
   })
 ]
 
-const WSL_HOST_ONLY_METHOD_NAMES: ReadonlySet<string> = new Set(
+const SCROLLBACK_METHOD_NAMES: ReadonlySet<string> = new Set(
   SESSION_TERMINAL_SCROLLBACK_METHODS.map((method) => method.name)
 )
 
-/** Only a WSL host serves moved panes' stored scrollback; every other host answers method-not-found. */
 export function withoutMethodsThisHostDoesNotServe<Method extends { name: string }>(
   methods: readonly Method[]
 ): readonly Method[] {
-  return servesWslMovedPaneHistory()
+  return servesWslMovedPaneHistory() || process.env.SUNSHINE_LOCAL_DESKTOP === '1'
     ? methods
-    : methods.filter((method) => !WSL_HOST_ONLY_METHOD_NAMES.has(method.name))
+    : methods.filter((method) => !SCROLLBACK_METHOD_NAMES.has(method.name))
 }
