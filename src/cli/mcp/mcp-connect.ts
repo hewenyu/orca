@@ -16,14 +16,18 @@ import { mcpCallerWorkspace } from './mcp-caller-workspace'
 import { runMcpCommandBridge } from './mcp-command-launch'
 import { readOrcaCliVersion } from '../cli-version'
 import { bridgeMcpServer } from '../../main/mcp-servers/agent-files/mcp-connect-bridge'
+import { PERSONAL_BRAND } from '../../shared/app-lifecycle/identity/personal-brand'
 
 function normalizeConnectError(error: unknown): unknown {
   if (
     error instanceof RuntimeClientError &&
     error.code === 'runtime_unavailable' &&
-    error.message.startsWith('Could not read Orca runtime metadata')
+    error.message.startsWith(`Could not read ${PERSONAL_BRAND.productName} runtime metadata`)
   ) {
-    return new RuntimeClientError('runtime_unavailable', "Orca isn't running.")
+    return new RuntimeClientError(
+      'runtime_unavailable',
+      `${PERSONAL_BRAND.productName} isn't running.`
+    )
   }
   return error
 }

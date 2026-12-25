@@ -32,7 +32,7 @@ export function ActivityInboxEmpty({
         <span className="text-xs leading-relaxed text-muted-foreground">
           {t(
             'activityInbox.caughtUpDetail',
-            'Agents waiting on you, bots with tasks for you and finished work show up here. Running agents stay on their workspace cards.'
+            'Agents waiting on you and finished work show up here. Running agents stay on their workspace cards.'
           )}
         </span>
       )}

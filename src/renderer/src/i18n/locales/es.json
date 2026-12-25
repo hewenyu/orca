@@ -24886,7 +24886,7 @@
         "continueInTerminalButtonSearchCli": "CLI",
         "backgroundCompactionToggleLabel": "Activar o desactivar la compactación en segundo plano",
         "backgroundCompactionTitle": "Compactación en segundo plano",
-        "backgroundCompactionCopy": "Prepara resúmenes del contexto mientras el agente trabaja en Codex, Claude, Pi y OpenCode 2.3.1 o posterior. Los resúmenes preparados de antemano cuentan para el límite de uso aunque el chat termine antes de que se compacte el contexto.",
+        "backgroundCompactionCopy": "Prepara resúmenes del contexto mientras el agente trabaja en Codex y Claude. Los resúmenes preparados de antemano cuentan para el límite de uso aunque el chat termine antes de que se compacte el contexto.",
         "backgroundCompactionSearchCompact": "compactar",
         "backgroundCompactionSearchBackground": "segundo plano",
         "backgroundCompactionSearchContext": "contexto"
@@ -35519,7 +35519,7 @@
     "accessRequest": "{{name}} solicitó acceso",
     "accessContext": "Solicitud de acceso · {{source}}",
     "caughtUp": "Estás al día",
-    "caughtUpDetail": "Los agentes que te esperan, los bots con tareas para ti y el trabajo terminado aparecen aquí. Los agentes en ejecución permanecen en sus tarjetas de espacio de trabajo.",
+    "caughtUpDetail": "Los agentes que te esperan y el trabajo terminado aparecen aquí. Los agentes en ejecución permanecen en sus tarjetas de espacio de trabajo.",
     "itemNeedsYou": "Te necesita",
     "itemNoLongerNeedsYou": "Ya no te necesita",
     "accessContextExpires": "Solicitud de acceso · {{source}} · Caduca en {{left}}",

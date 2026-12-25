@@ -37,6 +37,10 @@ export function agentInstallOfferCandidates(disabled?: Iterable<unknown> | null)
   return filterEnabledTuiAgents(AGENT_INSTALL_OFFER_AGENTS, disabled)
 }
 
+export function agentInstallOfferShowsAntigravity(disabled?: Iterable<unknown> | null): boolean {
+  return filterEnabledTuiAgents(['antigravity'], disabled).length > 0
+}
+
 /**
  * Enabled agents detected on the host, in `order` (default `TUI_AGENT_AUTO_PICK_ORDER`).
  * Null-safe: null or undefined `detected` yields `[]` (plus `kept` when given).

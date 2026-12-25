@@ -3,6 +3,7 @@ import { basename, dirname, isAbsolute, join } from 'node:path'
 import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { defaultProjectsDirectory } from '../../../runtime/repositories/default-create-project-parent'
+import { DEFAULT_HOME_FALLBACK_NAME } from '../../../../shared/orca-profiles/constants'
 import { createLocalProjectRecord } from '../../../workspaces/catalog/local-project-record'
 
 function isErrnoCode(error: unknown, code: string): boolean {
@@ -87,8 +88,13 @@ async function createHomeFolder(): Promise<HomeReservation> {
     await assertUntouched(reservation)
     return reservation
   } catch (error) {
-    console.warn('[startup] Default projects directory unavailable, trying ~/Orca Home:', error)
-    const reservation: HomeReservation = [await reserveWorkspaceFolder(home, 'Orca Home')]
+    console.warn(
+      `[startup] Default projects directory unavailable, trying ~/${DEFAULT_HOME_FALLBACK_NAME}:`,
+      error
+    )
+    const reservation: HomeReservation = [
+      await reserveWorkspaceFolder(home, DEFAULT_HOME_FALLBACK_NAME)
+    ]
     await assertUntouched(reservation)
     return reservation
   }

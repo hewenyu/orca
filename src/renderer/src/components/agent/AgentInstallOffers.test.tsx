@@ -92,6 +92,8 @@ it('offers one-click managed install for Claude and Codex without closing the me
   expect(screen.getByText('Blank Terminal')).toBeTruthy()
   expect(screen.getByText('Claude')).toBeTruthy()
   expect(screen.queryByText('Codex')).toBeNull()
+  expect(screen.getByText('Antigravity')).toBeTruthy()
+  expect(screen.getAllByText('Not installed.').length).toBeGreaterThan(0)
   expect(screen.getByText('Agent settings…')).toBeTruthy()
   expect(screen.getByText('Claude').closest('[role="menuitem"]')).toBeTruthy()
 
@@ -130,6 +132,7 @@ it('falls back to chat setup rows when managed runtime is inactive and omits dea
 
   expect(screen.getByText('Claude')).toBeTruthy()
   expect(screen.queryByText('Codex')).toBeNull()
+  expect(screen.getByText('Antigravity')).toBeTruthy()
 
   rerender(
     <DropdownMenu open modal={false}>
@@ -158,6 +161,7 @@ it('falls back to chat setup rows when managed runtime is inactive and omits dea
   expect(screen.getByText('No agents detected')).toBeTruthy()
   expect(screen.queryByText('Claude')).toBeNull()
   expect(screen.queryByText('Codex')).toBeNull()
+  expect(screen.queryByText('Antigravity')).toBeNull()
 })
 
 it('hides uninstalled rail tabs, falls back initial pane to first ready agent, and omits extra Agent settings', async () => {
@@ -422,7 +426,7 @@ it('omits misleading chat setup Install rows in AgentLaunchPicker when managed r
   })
 
   // The open menu's body loads apart from the trigger.
-  expect(await screen.findByText('No agents detected')).toBeTruthy()
+  expect(await screen.findByText('Antigravity')).toBeTruthy()
   expect(screen.queryByText('Claude')).toBeNull()
   expect(screen.queryByText('Install')).toBeNull()
   expect(screen.queryByText('Agent settings…')).toBeNull()

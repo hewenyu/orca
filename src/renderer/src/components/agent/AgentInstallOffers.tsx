@@ -6,6 +6,7 @@ import { ManagedRuntimeInstallRow } from '@/components/managed-runtime/ManagedRu
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
+import { appStoreActions } from '@/store/actions'
 import { useHostAgentMenuSettings } from '@/runtime/agent-launch-settings/use-host-agent-launch-preferences'
 import {
   useManagedRuntimeInstall,
@@ -15,7 +16,10 @@ import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/sessi
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import type { AgentPickerEntry } from '../../../../shared/agent-launch/picker/agent-launch-picker'
-import { agentInstallOfferCandidates } from '../../../../shared/agent-launch/picker/agent-launch-picker-listing'
+import {
+  agentInstallOfferCandidates,
+  agentInstallOfferShowsAntigravity
+} from '../../../../shared/agent-launch/picker/agent-launch-picker-listing'
 import type { NewTabAgentMenuRow } from '../../../../shared/agent-launch/picker/agent-launch-picker-rows'
 import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -111,6 +115,16 @@ export function AgentInstallOffers({
       ?.find((entry) => entry.agent === agent)
       ?.rows.find((row) => row.kind === 'chat' && row.setup)
 
+  const showAntigravity =
+    hostTarget !== null && agentInstallOfferShowsAntigravity(effectiveDisabled)
+  const openAgentSettings = () => {
+    if (onOpenAgentSettings) {
+      onOpenAgentSettings()
+      return
+    }
+    appStoreActions.openSettingsTarget({ pane: 'agents', repoId: null })
+    appStoreActions.openSettingsPage()
+  }
   const offers = candidates
     .map((agent) => {
       const label = getAgentLabel(agent)
@@ -209,15 +223,23 @@ export function AgentInstallOffers({
         </DropdownMenuItem>
       ))}
       {hasLeading ? <DropdownMenuSeparator /> : null}
-      {offers.length > 0 ? (
-        offers
-      ) : (
+      {offers}
+      {showAntigravity ? (
+        <DropdownMenuItem variant={variant} disabled={disabled} onSelect={openAgentSettings}>
+          <AgentIcon agent="antigravity" size={14} />
+          <span className="min-w-0 flex-1 truncate">{getAgentLabel('antigravity')}</span>
+          <span className="text-xs text-muted-foreground">
+            {t('components.managed-runtime.notInstalled', 'Not installed.')}
+          </span>
+        </DropdownMenuItem>
+      ) : null}
+      {offers.length === 0 && !showAntigravity ? (
         <DropdownMenuItem variant={variant} disabled>
           <span className="font-normal text-muted-foreground">
             {t('auto.components.tab.bar.QuickLaunchButton.e518f544b1', 'No agents detected')}
           </span>
         </DropdownMenuItem>
-      )}
+      ) : null}
       {!hideAgentSettings ? (
         <>
           <DropdownMenuSeparator />

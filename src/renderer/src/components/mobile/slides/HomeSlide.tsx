@@ -1,5 +1,6 @@
 import { cn } from '../../../lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
+import { PERSONAL_PHASE1_SURFACES } from '../../../../../shared/personal/phase1-surface-policy'
 
 type AgentIndicator = 'waiting' | 'done' | 'working' | 'idle'
 
@@ -108,22 +109,26 @@ export function HomeSlide({ tapping }: { tapping: boolean }): React.JSX.Element 
           </div>
         </div>
 
-        <HomeSectionRow
-          icon={<ListTodoIcon />}
-          title={t('auto.components.mobile.slides.HomeSlide.a4c3f7b7aa', 'Tasks')}
-          subtitle={t(
-            'auto.components.mobile.slides.HomeSlide.aa44b4a6b2',
-            'Browse your issues and reviews'
-          )}
-        />
-        <HomeSectionRow
-          icon={<CalendarClockIcon />}
-          title={t('auto.components.mobile.slides.HomeSlide.eda5c8d01b', 'Automations')}
-          subtitle={t(
-            'auto.components.mobile.slides.HomeSlide.cd2ad5b641',
-            'Schedule agent work and view runs'
-          )}
-        />
+        {PERSONAL_PHASE1_SURFACES.externalTaskIntegrations ? (
+          <HomeSectionRow
+            icon={<ListTodoIcon />}
+            title={t('auto.components.mobile.slides.HomeSlide.a4c3f7b7aa', 'Tasks')}
+            subtitle={t(
+              'auto.components.mobile.slides.HomeSlide.aa44b4a6b2',
+              'Browse your issues and reviews'
+            )}
+          />
+        ) : null}
+        {PERSONAL_PHASE1_SURFACES.automations ? (
+          <HomeSectionRow
+            icon={<CalendarClockIcon />}
+            title={t('auto.components.mobile.slides.HomeSlide.eda5c8d01b', 'Automations')}
+            subtitle={t(
+              'auto.components.mobile.slides.HomeSlide.cd2ad5b641',
+              'Schedule agent work and view runs'
+            )}
+          />
+        ) : null}
       </div>
 
       <div className="mp-home-bottom-bar">
