@@ -1109,5 +1109,14 @@
   },
   "{{count}} members": {
     "other": "{{count}} 名成员"
-  }
+  },
+  "This comment has changed. Review it before deleting.": "这条评论已更改，请核对后再删除。",
+  "The file changed. Review it again.": "文件已更改，请重新审阅。",
+  "Could not verify the saved comment.": "无法确认评论是否已保存。",
+  "Change no longer available. Refresh the change list.": "此变更已失效，请刷新变更列表。",
+  "Could not load review notes.": "无法加载审阅备注。",
+  "Workspace changed.": "工作区已更改。",
+  "Enter a comment first.": "请先输入评论。",
+  "Save to workspace": "保存到工作区",
+  "Outdated": "已过期"
 }

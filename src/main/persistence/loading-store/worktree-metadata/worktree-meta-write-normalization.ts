@@ -16,6 +16,7 @@ import type { WorkspaceAttachmentMutation } from '../../../../shared/workspace-a
 import { normalizeWorkspaceAttachmentUpdate } from '../../../../shared/workspace-attachments/workspace-attachments'
 import {
   applyDiffCommentWrite,
+  sameDiffCommentRevision,
   type DiffCommentBaseMutation
 } from '../../../../shared/file-review/diff-comment-mutation'
 
@@ -58,11 +59,29 @@ export function mergeWorktreeMetaForWrite(
     diffCommentsBase: _diffCommentsBase,
     deliveredDiffCommentSnapshots,
     mobileDiffReviewFileKey,
+    mobileDiffReviewInstanceId,
+    removeDiffCommentIfUnchanged,
     replaceExisting,
     ...metaUpdates
   } = updates
   const base = replaceExisting ? undefined : existing
-  if (metaUpdates.diffComments !== undefined || deliveredDiffCommentSnapshots !== undefined) {
+  if (
+    mobileDiffReviewInstanceId !== undefined &&
+    mobileDiffReviewInstanceId !== (base?.instanceId ?? null)
+  ) {
+    throw new Error('Workspace changed.')
+  }
+  if (removeDiffCommentIfUnchanged) {
+    if (metaUpdates.diffComments !== undefined || deliveredDiffCommentSnapshots !== undefined) {
+      throw new Error('A guarded comment removal must be sent separately.')
+    }
+    metaUpdates.diffComments = base?.diffComments?.filter(
+      (comment) => !sameDiffCommentRevision(comment, removeDiffCommentIfUnchanged)
+    )
+  } else if (
+    metaUpdates.diffComments !== undefined ||
+    deliveredDiffCommentSnapshots !== undefined
+  ) {
     metaUpdates.diffComments = applyDiffCommentWrite(base?.diffComments, updates)
   }
   if (mobileDiffReviewFileKey !== undefined && metaUpdates.mobileDiffReview) {

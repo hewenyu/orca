@@ -1109,5 +1109,14 @@
   },
   "{{count}} members": {
     "other": "{{count}} 名成員"
-  }
+  },
+  "This comment has changed. Review it before deleting.": "這則留言已變更，請確認後再刪除。",
+  "The file changed. Review it again.": "檔案已變更，請重新審閱。",
+  "Could not verify the saved comment.": "無法確認評論是否已儲存。",
+  "Change no longer available. Refresh the change list.": "此變更已失效，請重新整理變更清單。",
+  "Could not load review notes.": "無法載入審閱備註。",
+  "Workspace changed.": "工作區已變更。",
+  "Enter a comment first.": "請先輸入留言。",
+  "Save to workspace": "儲存至工作區",
+  "Outdated": "已過期"
 }

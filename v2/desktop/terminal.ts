@@ -22,7 +22,8 @@ export function terminalMultiplex(
   onEvent: (value: unknown) => void,
   onFrame: (frame: TerminalStreamFrame) => void,
   onError: (error: Error) => void,
-  clientId: string
+  clientId: string,
+  clientType: 'desktop' | 'mobile' = 'desktop'
 ) {
   if (client.onBinary) {
     throw new Error('Binary channel already in use')
@@ -51,7 +52,7 @@ export function terminalMultiplex(
         streamId: stream.wireId,
         terminal: stream.terminal,
         viewport: stream.viewport,
-        client: { id: clientId, type: 'desktop' }
+        client: { id: clientId, type: clientType }
       })
     ).catch((error) => forget(stream, error))
   }

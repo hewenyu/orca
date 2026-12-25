@@ -7,11 +7,20 @@ import type { ShellProps } from '../shell/desktop'
 import { Geist, Tool, Label, Action } from '../ui/controls'
 import { draftMenu } from '../chat/open'
 import { notePrompt } from './review'
-export function Note(props: ShellProps & { tab: string; id: string }) {
+import type { WorkspaceNotes } from './workspace-notes'
+export function Note(props: ShellProps & { tab: string; id: string; workspace?: WorkspaceNotes }) {
   const { app, tab, id } = props
   const note = computed(() => app.reviews.list(tab).find((value) => value.id === id))
   const editing = signal(!note()?.text)
+  const saving = signal(false)
   const edit = () => editing.set(true)
+  function save() {
+    const item = note()
+    if (item && props.workspace && !saving()) {
+      saving.set(true)
+      app.run(props.workspace.save(item).finally(() => saving.set(false)))
+    }
+  }
   const remove = () => app.reviews.edit(tab, id)
   function send() {
     const item = note()
@@ -37,8 +46,22 @@ export function Note(props: ShellProps & { tab: string; id: string }) {
           ink="muted-foreground"
           grow
         >{`${note()?.path} · ${(note()?.line ?? 0) + 1}`}</Label>
-        <Tool name="Pencil" size={12} side={20} label={tr('Edit comment')} onPress={edit} />
-        <Tool name="Trash2" size={12} side={20} label={tr('Remove comment')} onPress={remove} />
+        <Tool
+          name="Pencil"
+          size={12}
+          side={20}
+          label={tr('Edit comment')}
+          disabled={saving()}
+          onPress={edit}
+        />
+        <Tool
+          name="Trash2"
+          size={12}
+          side={20}
+          label={tr('Remove comment')}
+          disabled={saving()}
+          onPress={remove}
+        />
       </View>
       <If
         when={editing()}
@@ -75,6 +98,14 @@ export function Note(props: ShellProps & { tab: string; id: string }) {
             testID="done-comment"
             disabled={!note()?.text.trim()}
             onPress={() => editing.set(false)}
+          />
+        </If>
+        <If when={!editing() && props.workspace?.available() && note()?.side === 'new'}>
+          <Action
+            label={tr('Save to workspace')}
+            testID="save-shared-comment"
+            disabled={saving()}
+            onPress={save}
           />
         </If>
         <Action

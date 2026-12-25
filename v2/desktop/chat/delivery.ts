@@ -1,17 +1,34 @@
 import { tr } from '../i18n/language'
 import { effect, signal, untracked } from 'nsh'
-import type {
-  AgentSessionMutationResult,
-  AgentSessionSendResult
-} from '../../../src/shared/agent-session/agent-session-wire'
-import { isAgentSessionWireRefusalCode } from '../../../src/shared/agent-session/failures/agent-session-wire-refusals'
+import { isReceipt } from './receipt'
 import { structuredAgentSessionSendEvidence } from '../../../src/shared/agent-session/requests/structured-agent-session-send-evidence'
 import { structuredAgentSessionSettledSends } from '../../../src/shared/agent-session/requests/structured-agent-session-send-settlement'
 import type { StructuredAgentSessionSendMutation } from '../../../src/shared/agent-session/requests/structured-agent-session-send-mutation'
 import { record } from '../shell/records'
-import type { Desktop } from '../shell/desktop'
-import type { Attachment } from './attachments'
-import type { journal } from './journal'
+import type { RuntimeRpcClient } from '../runtime'
+import type { draftStore } from './drafts'
+import type { readJournal } from './read-journal'
+export type Attachment = {
+  path: string
+  previewUri: string
+  name: string
+  size: number
+  image: boolean
+}
+
+export type ConfirmDelivery = {
+  kind: 'confirm'
+  title: string
+  description: string
+  action: string
+  danger?: boolean
+  run: () => Promise<unknown>
+}
+type Messenger = {
+  client: RuntimeRpcClient
+  drafts: ReturnType<typeof draftStore>
+  open: (request: ConfirmDelivery) => void
+}
 
 export type Delivery = {
   request: StructuredAgentSessionSendMutation
@@ -19,35 +36,11 @@ export type Delivery = {
   images: Attachment[]
 }
 
-function isReceipt(
-  reply: unknown,
-  id: string
-): reply is AgentSessionMutationResult<AgentSessionSendResult> {
-  if (!record(reply)) {
-    return false
-  }
-  if (reply.ok === false) {
-    return (
-      record(reply.refusal) &&
-      isAgentSessionWireRefusalCode(reply.refusal.code) &&
-      typeof reply.refusal.message === 'string'
-    )
-  }
-  const value = reply.value
-  if (reply.ok !== true || !record(value) || value.clientMessageId !== id) {
-    return false
-  }
-  if (record(value.submission)) {
-    return (
-      value.submission.clientMessageId === id && typeof value.submission.dispatchState === 'string'
-    )
-  }
-  return (
-    record(value.queued) && value.queued.messageId === id && typeof value.queued.state === 'string'
-  )
-}
-
-export function delivery(app: Desktop, sessionId: string, stream: ReturnType<typeof journal>) {
+export function delivery(
+  app: Messenger,
+  sessionId: string,
+  stream: ReturnType<typeof readJournal>
+) {
   const { drafts } = app
   const sent = signal(0)
   const current = () => drafts.pending()[sessionId]

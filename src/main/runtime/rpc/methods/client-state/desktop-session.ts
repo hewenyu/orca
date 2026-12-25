@@ -10,7 +10,7 @@ import { MAIN_WINDOW_KEY } from '../../../../../shared/window-ownership/window-c
 import { markAgentLaunchesClosedByUser } from '../../../../agent-launch/agent-launch-pane-attachment'
 import { desktopSession } from './desktop-session-window'
 import { visibleSessionHostIds } from '../../../../persistence/migrating-orcad-catalog/retained-source/orcad-retained-source-session'
-import { savedWorkspaceRoutingCatalog } from '../../../../persistence/profile-save-domains'
+import { savedWorkspaceMembershipState } from '../../../../persistence/profile-save-domains'
 import { defineMethod, defineStreamingMethod, notShared } from '../../core'
 import { desktop, listen } from './personal'
 
@@ -147,7 +147,7 @@ export const DESKTOP_SESSION_METHODS = [
       emit({ type: 'ready' })
       await listen(ctx, () =>
         subscribe((domains, options) => {
-          if (savedWorkspaceRoutingCatalog(domains, options)) {
+          if (savedWorkspaceMembershipState(domains, options)) {
             update()
           }
         })

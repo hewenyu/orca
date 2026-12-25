@@ -1109,5 +1109,14 @@
   },
   "{{count}} members": {
     "other": "{{count}} üye"
-  }
+  },
+  "This comment has changed. Review it before deleting.": "Bu yorum değişti. Silmeden önce yeniden inceleyin.",
+  "The file changed. Review it again.": "Dosya değişti. Tekrar inceleyin.",
+  "Could not verify the saved comment.": "Kaydedilen yorum doğrulanamadı.",
+  "Change no longer available. Refresh the change list.": "Değişiklik artık kullanılamıyor. Listeyi yenileyin.",
+  "Could not load review notes.": "İnceleme notları yüklenemedi.",
+  "Workspace changed.": "Çalışma alanı değişti.",
+  "Enter a comment first.": "Önce bir yorum girin.",
+  "Save to workspace": "Çalışma alanına kaydet",
+  "Outdated": "Güncelliğini yitirdi"
 }

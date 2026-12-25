@@ -9,7 +9,7 @@ const aliasesFile = join(desktop, 'aliases.json')
 const supplement = (locale) => join(desktop, 'locales', `${locale}.json`)
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'))
 const destination = fileURLToPath(new URL('../desktop/.nsh/languages/', import.meta.url))
-const locales = ['en', 'zh', 'zh-Hant', 'de', 'es', 'fr', 'ja', 'ko', 'pt', 'ru', 'tr']
+export const locales = ['en', 'zh', 'zh-Hant', 'de', 'es', 'fr', 'ja', 'ko', 'pt', 'ru', 'tr']
 const categories = ['zero', 'one', 'two', 'few', 'many', 'other']
 const priority = [
   'settings.pages.',
@@ -75,9 +75,9 @@ function placeholders(message) {
   return (message.match(/\{\{[\w.-]+\}\}|\{prompt\}|\$\{file\}/g) ?? []).sort().join(',')
 }
 
-function addDesktopMessages(locale, messages, expected, translations, plurals) {
+export function addMessages(locale, messages, expected, translations, plurals) {
   if (expected && Object.keys(messages).length !== Object.keys(expected).length) {
-    throw new Error(`Incomplete ${locale} desktop catalog`)
+    throw new Error(`Incomplete ${locale} catalog`)
   }
   for (const [sourceText, value] of Object.entries(messages)) {
     const singular = typeof value === 'string'
@@ -189,7 +189,7 @@ export async function stageLocales() {
         }
       }
     }
-    addDesktopMessages(locale, extra, expected, translations, plurals)
+    addMessages(locale, extra, expected, translations, plurals)
     const data = JSON.stringify({ locale, translations, plurals })
     const path = join(destination, `${locale}.json`)
     const temporary = `${path}.${randomUUID()}`

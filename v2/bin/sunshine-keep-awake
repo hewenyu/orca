@@ -1,5 +1,8 @@
 #!/bin/sh
 set -eu
+if [ "$(uname -s)" = Darwin ]; then
+  exec /usr/bin/caffeinate -i sh -c 'echo ready; exec cat >/dev/null'
+fi
 if command -v systemd-inhibit >/dev/null 2>&1; then
   exec systemd-inhibit --what=idle:sleep --mode=block --who=Sunshine --why='Keep workspace active' sh -c 'echo ready; exec cat >/dev/null'
 fi

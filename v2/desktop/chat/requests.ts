@@ -26,19 +26,22 @@ import {
 } from '../../../src/shared/agent-session/requests/prompts/agent-session-approval-subject'
 import { openPage } from '../inspector/external'
 import { record } from '../shell/records'
-import type { SessionProps } from './session'
-import type { timeline } from './timeline'
-import type { journal } from './journal'
+import type { replyDrafts } from './replies'
+import type { readJournal } from './read-journal'
 
 export type PendingPrompt = { key: string; row: StructuredPromptItem }
-export function requests(
-  chat: SessionProps & {
-    workspace: string | undefined
-    ready: () => boolean
-    stream: ReturnType<typeof journal>
-    rows: ReturnType<typeof timeline>
+export function requests(chat: {
+  sessionId: string
+  app: {
+    workspace: () => string | undefined
+    drafts: { replies: ReturnType<typeof replyDrafts> }
+    run: (job: Promise<void>) => void
   }
-) {
+  workspace: string | undefined
+  ready: () => boolean
+  stream: ReturnType<typeof readJournal>
+  rows: { has: (name: string) => boolean }
+}) {
   const { app, stream, rows } = chat
   const { state } = stream
   const { replies } = app.drafts

@@ -5,14 +5,12 @@ import {
   WorkerDockResult,
   type WorkerDockEntry
 } from '../../../../src/shared/orchestration/dock/worker-dock'
-import {
-  workerApprovalOfferedDecisions,
-  type WorkerApprovalAnswerDecision
-} from '../../../../src/shared/orchestration/approvals/worker-approval-payload'
+import type { WorkerApprovalAnswerDecision } from '../../../../src/shared/orchestration/approvals/worker-approval-payload'
 import type { SessionProps } from '../session'
 import { record } from '../../shell/records'
 import { approvalKey, workerFeed, type Approval } from './feed'
-import { terminalOnly } from './approval-list'
+import { answerWorker } from './answer'
+export { canAnswer } from './answer'
 import { checkStop } from './stop'
 import { openParty } from './navigate'
 
@@ -22,14 +20,6 @@ export function canStop(row: WorkerDockEntry) {
     row.stoppable &&
     !row.settlement &&
     !['saving', 'stopping', 'failed'].includes(row.state)
-  )
-}
-export function canAnswer(item: Approval, now = Date.now()) {
-  const { approval } = item
-  return (
-    !terminalOnly(item) &&
-    approval.state === 'open' &&
-    (!approval.expiresAt || Date.parse(approval.expiresAt) > now)
   )
 }
 export function controller({ app, sessionId }: SessionProps, available: () => boolean) {
@@ -78,35 +68,7 @@ export function controller({ app, sessionId }: SessionProps, available: () => bo
   })
   async function answer(entry: Approval, decision: WorkerApprovalAnswerDecision) {
     check()
-    const id = answerId(entry)
-    const match = feed.pending().find((item) => answerId(item) === id)
-    if (
-      !feed.current() ||
-      !match ||
-      !canAnswer(match) ||
-      JSON.stringify(entry.approval) !== JSON.stringify(match.approval) ||
-      !workerApprovalOfferedDecisions(match.approval).includes(decision)
-    ) {
-      throw new Error(tr('Review the current permission request. This one is no longer available.'))
-    }
-    const { approvalId: prompt, worker } = match.approval
-    const dispatch = worker.dispatchId
-    await operations.write(
-      client,
-      id,
-      'orchestration.approvalAnswer',
-      {
-        dispatch,
-        prompt,
-        decision,
-        ...(decision === 'deny' ? { reason: 'Denied by the owner.' } : {})
-      },
-      (value) =>
-        record(value) &&
-        value.approvalId === prompt &&
-        value.dispatchId === dispatch &&
-        value.decision === decision
-    )
+    return answerWorker(client, feed, operations, answerId, entry, decision)
   }
   function stop(pressed: WorkerDockEntry) {
     const loss = feed.losses()

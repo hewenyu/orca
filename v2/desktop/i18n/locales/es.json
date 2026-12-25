@@ -1131,5 +1131,14 @@
   "{{count}} members": {
     "one": "{{count}} miembro",
     "other": "{{count}} miembros"
-  }
+  },
+  "This comment has changed. Review it before deleting.": "El comentario ha cambiado. Revísalo antes de eliminarlo.",
+  "The file changed. Review it again.": "El archivo ha cambiado. Revísalo de nuevo.",
+  "Could not verify the saved comment.": "No se pudo verificar el comentario guardado.",
+  "Change no longer available. Refresh the change list.": "Este cambio ya no está disponible. Actualiza la lista.",
+  "Could not load review notes.": "No se pudieron cargar las notas de revisión.",
+  "Workspace changed.": "El espacio de trabajo ha cambiado.",
+  "Enter a comment first.": "Escribe primero un comentario.",
+  "Save to workspace": "Guardar en el espacio de trabajo",
+  "Outdated": "Desactualizado"
 }

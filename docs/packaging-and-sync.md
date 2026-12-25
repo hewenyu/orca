@@ -38,6 +38,8 @@ Additional isolation contracts:
 
 ## Kiln CI and macOS Release Pipeline
 
+For NSH, follow [the native build, pairing and signed update guide](reference/nsh-distribution.md). The NSH workflow runs separately on manual dispatch.
+
 CI and macOS Apple Silicon (`darwin/arm64`) releases run on self-hosted Kiln CI (`.kiln/workflows/` + `.kiln/runtimes.lock`):
 
 - **Daily CI ([`.kiln/workflows/ci.yml`](../.kiln/workflows/ci.yml)):** Runs on `push` and `pull_request` targeting `personal` (no signing certificates). Installs locked `node`/`pnpm` runtimes, runs `check:governance`, entitlements/skills/localization checks, `typecheck:ci`, targeted core/release unit tests, and desktop/CLI/web build verification.

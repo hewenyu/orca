@@ -30,6 +30,8 @@ export type Workspace = {
   branch: string
   hostId?: string
   instanceId?: string
+  diffComments?: unknown
+  mobileDiffReview?: unknown
   linkedPR?: number | null
   linkedGitLabMR?: number | null
   linkedBitbucketPR?: number | null
@@ -46,7 +48,7 @@ export type Workspace = {
   comment: string
   workspaceStatus?: string
 }
-function isProject(item: unknown): item is Project {
+export function isProject(item: unknown): item is Project {
   return (
     record(item) &&
     typeof item.id === 'string' &&
@@ -55,7 +57,7 @@ function isProject(item: unknown): item is Project {
     (item.kind === 'folder' || item.kind === 'git')
   )
 }
-function isWorkspace(item: unknown): item is Workspace {
+export function isWorkspace(item: unknown): item is Workspace {
   return (
     record(item) &&
     typeof item.id === 'string' &&

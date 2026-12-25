@@ -34,7 +34,7 @@ Run `pnpm -C mobile install --frozen-lockfile` before `build:mobile-web`, `build
 
 ### NSH desktop integration (Linux)
 
-Install Rust, GTK 4, WebKitGTK 6 and NSH 0.6.1. From the repository root, run
+For [phone tests and native packaging](reference/nsh-distribution.md), use the distribution guide. Install Rust, GTK 4, WebKitGTK 6 and NSH 0.6.1. From the repository root, run
 
 ```sh
 pnpm build:mobile-web && pnpm build:orcad

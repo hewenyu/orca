@@ -5,6 +5,8 @@ import { Menu, type MenuItem } from 'nsh/desktop'
 import type { ShellProps } from '../shell/desktop'
 import { errorText } from '../shell/catalog'
 import { Note } from './Note'
+import { OtherNotes, SharedNote } from './SharedNote'
+import { workspaceNotes } from './workspace-notes'
 import { Tool, Label, Action } from '../ui/controls'
 import { tr } from '../i18n/language'
 import { language, openFile } from '../panes/files'
@@ -33,9 +35,21 @@ export function Difference(props: Props) {
   const error = signal('')
   const ref = signal<DiffViewRef>()
   const selected = signal<DiffLineRange | null>()
+  const workspace = workspaceNotes(
+    app,
+    tabId,
+    multi || spec.commitCompare || spec.branchCompare ? undefined : files[0],
+    value
+  )
   const notes = computed(() => app.reviews.list(tabId))
   const groups = computed(() => groupNotes(notes(), value()))
   const prompt = computed(() => notePrompt(groups().active))
+  function move(direction: 'nextHunk' | 'previousHunk') {
+    const node = ref()
+    if (node) {
+      app.run(node[direction]())
+    }
+  }
   function add(line?: DiffLine) {
     const data = value()
     if (!data || data.binary || error()) {
@@ -81,18 +95,8 @@ export function Difference(props: Props) {
       return
     }
     return bind(app, {
-      'editor.nextChange': () => {
-        const node = ref()
-        if (node) {
-          app.run(node.nextHunk())
-        }
-      },
-      'editor.previousChange': () => {
-        const node = ref()
-        if (node) {
-          app.run(node.previousHunk())
-        }
-      },
+      'editor.nextChange': () => move('nextHunk'),
+      'editor.previousChange': () => move('previousHunk'),
       'editor.toggleWordWrap': () => wrap.update((v) => !v),
       'editor.addReviewNote': () => add(),
       'editor.toggleChangesView': () => {
@@ -226,23 +230,13 @@ export function Difference(props: Props) {
           name="ArrowUp"
           size={14}
           label={tr('Previous change')}
-          onPress={() => {
-            const node = ref()
-            if (node) {
-              app.run(node.previousHunk())
-            }
-          }}
+          onPress={() => move('previousHunk')}
         />
         <Tool
           name="ArrowDown"
           size={14}
           label={tr('Next change')}
-          onPress={() => {
-            const node = ref()
-            if (node) {
-              app.run(node.nextHunk())
-            }
-          }}
+          onPress={() => move('nextHunk')}
         />
         <Tool
           name="Ellipsis"
@@ -270,6 +264,7 @@ export function Difference(props: Props) {
           </View>
         </Scroll>
       </If>
+      <OtherNotes app={app} notes={workspace} />
       <If when={groups().outdated.length}>
         <Scroll style={{ maxHeight: 165 }}>
           <View style={{ paddingHorizontal: 11, paddingVertical: 5 }}>
@@ -312,12 +307,17 @@ export function Difference(props: Props) {
                     lineHeight={app.prefs.device.size('editorSize') + 5}
                     expandAll
                     softWrap={wrap()}
-                    annotations={groups().active.map((n) => ({
-                      id: n.id,
-                      side: n.side,
-                      line: n.line
-                    }))}
-                    renderAnnotation={(a) => <Note app={app} tab={tabId} id={a.id} />}
+                    annotations={[
+                      ...groups().active.map(({ id, side, line }) => ({ id, side, line })),
+                      ...workspace.groups().inline
+                    ]}
+                    renderAnnotation={(a) =>
+                      a.id.startsWith('saved:') ? (
+                        <SharedNote app={app} id={a.id.slice(6)} notes={workspace} />
+                      ) : (
+                        <Note app={app} tab={tabId} id={a.id} workspace={workspace} />
+                      )
+                    }
                     renderAddAnnotation={(a) => (
                       <Tool
                         name="Plus"

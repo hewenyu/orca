@@ -1169,5 +1169,14 @@
     "few": "{{count}} участника",
     "many": "{{count}} участников",
     "other": "{{count}} участника"
-  }
+  },
+  "This comment has changed. Review it before deleting.": "Комментарий изменился. Проверьте его перед удалением.",
+  "The file changed. Review it again.": "Файл изменился. Проверьте его ещё раз.",
+  "Could not verify the saved comment.": "Не удалось проверить сохранённый комментарий.",
+  "Change no longer available. Refresh the change list.": "Изменение больше недоступно. Обновите список.",
+  "Could not load review notes.": "Не удалось загрузить заметки проверки.",
+  "Workspace changed.": "Рабочая область изменилась.",
+  "Enter a comment first.": "Сначала введите комментарий.",
+  "Save to workspace": "Сохранить в рабочей области",
+  "Outdated": "Устарело"
 }

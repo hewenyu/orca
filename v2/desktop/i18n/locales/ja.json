@@ -1109,5 +1109,14 @@
   },
   "{{count}} members": {
     "other": "メンバー {{count}} 名"
-  }
+  },
+  "This comment has changed. Review it before deleting.": "このコメントは変更されました。削除する前に内容を確認してください。",
+  "The file changed. Review it again.": "ファイルが変更されました。もう一度確認してください。",
+  "Could not verify the saved comment.": "保存したコメントを確認できませんでした。",
+  "Change no longer available. Refresh the change list.": "この変更は無効です。一覧を更新してください。",
+  "Could not load review notes.": "レビューのメモを読み込めません。",
+  "Workspace changed.": "ワークスペースが変更されました。",
+  "Enter a comment first.": "コメントを入力してください。",
+  "Save to workspace": "ワークスペースに保存",
+  "Outdated": "古いコメント"
 }

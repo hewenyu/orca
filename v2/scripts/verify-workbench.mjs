@@ -16,6 +16,13 @@ import { clients, localInference } from './live-inference.mjs'
 import { vaultFixture } from './live-vault.mjs'
 import { folderFixture } from './live-folders.mjs'
 import { rosterFixture } from './live-roster.mjs'
+import {
+  companionFixture,
+  phoneChecks,
+  phoneModelChecks,
+  verifyMobileLinks
+} from './live-companion.mjs'
+import { stagePhone } from './stage-phone.mjs'
 import { phoneFixture } from './live-phone.mjs'
 import { skillsFixture } from './live-skills.mjs'
 import { sourceFixture, gitSettingsFixture } from './live-source.mjs'
@@ -71,6 +78,9 @@ async function fixture(home, client, file) {
   if (file.endsWith('/git-settings.test.tsx')) {
     return gitSettingsFixture(path, client, git)
   }
+  if (file.startsWith('v2/tests/phone/')) {
+    return companionFixture(home, client, file, path)
+  }
   if (file.endsWith('/mobile.test.tsx')) {
     return phoneFixture(home, client, path)
   }
@@ -102,9 +112,17 @@ async function fixture(home, client, file) {
 }
 
 async function verify(file, withProject = false, agent) {
+  const companion = file.startsWith('v2/tests/phone/')
   const model = agent && localInference(agent)
+  const worker = file.endsWith('/phone/worker.test.tsx')
+  if (model && worker) {
+    model.env.CLAUDE_CODE_MAX_OUTPUT_TOKENS = '512'
+  }
+  if (model && file.endsWith('/phone/question.test.tsx')) {
+    model.env.CLAUDE_CODE_MAX_OUTPUT_TOKENS = '432'
+  }
   const host = await temporaryRuntime(
-    file.endsWith('/mobile.test.tsx'),
+    companion || file.endsWith('/mobile.test.tsx'),
     model?.env,
     file.endsWith('/project-vault.test.tsx') ? join(root, 'out') : undefined
   )
@@ -158,7 +176,7 @@ async function verify(file, withProject = false, agent) {
           PATH: `${root}/v2/bin:${process.env.PATH}`
         },
         stdio: 'inherit',
-        timeout: model ? 930000 : 90000
+        timeout: worker ? 1480000 : model ? 930000 : companion ? 138000 : 90000
       }
     )
     const exit = once(child, 'exit')
@@ -196,7 +214,7 @@ async function verify(file, withProject = false, agent) {
       console.log('PASS GTK saved the expected content and preserved external edits')
     }
     await source?.verify()
-    if (!file.endsWith('/hibernation.test.tsx')) {
+    if (!companion && !file.endsWith('/hibernation.test.tsx')) {
       await model?.verify(client)
     }
     await listener?.verify()
@@ -223,7 +241,28 @@ async function verify(file, withProject = false, agent) {
     await host.cleanup()
   }
 }
-if (process.argv.includes('--project-settings')) {
+if (process.argv.includes('--phone-agent')) {
+  await stagePhone()
+  const check = process.argv[process.argv.indexOf('--phone-agent') + 1]
+  assert.ok(
+    Object.hasOwn(phoneModelChecks, check),
+    'Expected codex, claude, handoff, question or worker'
+  )
+  const { agent, file } = phoneModelChecks[check]
+  await verify(`v2/tests/phone/${file}.test.tsx`, true, agent)
+} else if (process.argv.includes('--phone')) {
+  await stagePhone()
+  const selected = process.argv[process.argv.indexOf('--phone') + 1]
+  assert.ok(!selected || [...phoneChecks, 'links'].includes(selected), 'Unknown phone test')
+  if (!selected || selected === 'links') {
+    await verifyMobileLinks()
+  }
+  for (const check of phoneChecks) {
+    if (!selected || selected === check) {
+      await verify(`v2/tests/phone/${check}.test.tsx`, true)
+    }
+  }
+} else if (process.argv.includes('--project-settings')) {
   for (const file of hubFiles) {
     await verify(file, true)
   }

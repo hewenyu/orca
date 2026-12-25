@@ -1,18 +1,11 @@
-import { tr } from '../i18n/language'
+import { comparison, type Comparison } from './compare-files'
+export type { Comparison } from './compare-files'
 import { createTwoFilesPatch } from 'diff'
 import type { EditorTabView } from '../../../src/shared/editor/views/editor-tab-view-types'
-import { record } from '../shell/catalog'
 import type { GitService } from './service'
 
 export type DiffSpec = Extract<EditorTabView, { mode: 'diff' }>
 type Entry = { path: string; oldPath?: string; staged: boolean }
-export type Comparison = {
-  path: string
-  original: string
-  modified: string
-  binary: boolean
-  image?: string
-}
 export function paths(spec: DiffSpec, path: string): Entry[] {
   const entries = spec.commitEntriesSnapshot ?? spec.branchEntriesSnapshot
   if (entries?.length) {
@@ -51,37 +44,8 @@ export async function readDiff(
     : spec.branchCompare
       ? await git.read(id, 'branchDiff', { ...target, compare: spec.branchCompare }, signal)
       : await git.read(id, 'diff', { ...target, staged: item.staged }, signal)
-  if (
-    !record(data) ||
-    typeof data.originalContent !== 'string' ||
-    typeof data.modifiedContent !== 'string'
-  ) {
-    throw new Error(tr('Unable to compare {{path}}', { path: item.path }))
-  }
-  if (data.largeDiffRenderLimit || data.tooLarge || data.tooLargeForConnection) {
-    throw new Error(
-      tr('{{path}} exceeds the comparison size limit. Open the file to inspect it.', {
-        path: item.path
-      })
-    )
-  }
-  const binary =
-    data.kind === 'binary' || data.originalIsBinary === true || data.modifiedIsBinary === true
-  return {
-    path: item.path,
-    original: data.originalContent,
-    modified: data.modifiedContent,
-    binary,
-    image:
-      binary &&
-      data.isImage &&
-      typeof data.mimeType === 'string' &&
-      data.mimeType.startsWith('image/')
-        ? data.mimeType
-        : undefined
-  }
+  return comparison(item, data)
 }
-
 export async function combined(
   git: GitService,
   id: string,

@@ -12,13 +12,8 @@ import { formatNativeChatFileReference } from '../../../src/shared/native-chat/i
 import { record } from '../shell/catalog'
 import type { Desktop } from '../shell/desktop'
 
-export type Attachment = {
-  path: string
-  previewUri: string
-  name: string
-  size: number
-  image: boolean
-}
+import type { Attachment } from './delivery'
+export type { Attachment } from './delivery'
 export function fileReference(path: string) {
   if (!path || /[\p{Cc}]/u.test(path)) {
     throw new Error(tr('Cannot reference a file with control characters.'))

@@ -1,6 +1,6 @@
 import { tr } from '../i18n/language'
 import { record } from '../shell/catalog'
-import type { Change } from './service'
+import type { GitStatusEntry as Change } from '../../../src/shared/git/status/git-status-types'
 function isChange(value: unknown): value is Change {
   return (
     record(value) &&
