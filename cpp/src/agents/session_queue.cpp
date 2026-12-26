@@ -1,4 +1,6 @@
 #include "agents/agent_session_service.hpp"
+#include "agents/message_skills.hpp"
+#include "common/utf_hash.hpp"
 
 #include <algorithm>
 
@@ -9,6 +11,67 @@ json queued_send(const std::string& sid, const json& card) {
   json send{{"sessionId", sid}, {"clientMessageId", card.at("id")}, {"body", card.at("body")}};
   if (card.contains("executionOptions")) send["selection"] = card.at("executionOptions");
   return send;
+}
+
+std::string body_fingerprint(const std::string& sid, const json& body) {
+  return JournalEngine::compute_envelope_fingerprint("agentSession.send",
+      {{"envelope", {{"sessionId", sid}}}, {"body", body}});
+}
+
+bool valid_images(AttachmentStore& store, const std::string& sid, const json& images) {
+  if (!images.is_array() || images.size() > AttachmentStore::kMaxImagesPerSession) return false;
+  uint64_t bytes = 0;
+  for (const auto& image : images) {
+    if (string_field(image, "type") != "image-ref" || image.size() != (image.contains("alt") ? 3U : 2U)) return false;
+    auto path = string_field(image, "path");
+    if (path.empty() || utf8_to_utf16(path).size() > 4096) return false;
+    if (image.contains("alt") &&
+        (!image["alt"].is_string() || utf8_to_utf16(string_field(image, "alt")).size() > 512)) return false;
+    auto attachment = store.read({{"sessionId", sid}, {"path", path}});
+    if (!string_field(attachment, "mimeType").starts_with("image/")) return false;
+    bytes += attachment.at("size").get<uint64_t>();
+    if (bytes > AttachmentStore::kMaxTotalImageBytes) return false;
+  }
+  return true;
+}
+
+json edit_body(const json& original, const json& edit) {
+  const auto& text = edit.at("text").get_ref<const std::string&>();
+  std::string previous;
+  bool placed = false;
+  json blocks = json::array(), images = json::array();
+  for (const auto& block : original.at("blocks")) {
+    auto type = string_field(block, "type");
+    if (type == "image-ref") {
+      blocks.push_back(block);
+      images.push_back(block);
+    } else if (type == "text") {
+      if (placed) previous += "\n";
+      else blocks.push_back({{"type", "text"}, {"text", text}});
+      previous += string_field(block, "text");
+      placed = true;
+    } else {
+      return nullptr;
+    }
+  }
+  if (!placed) blocks.insert(blocks.begin(), json{{"type", "text"}, {"text", text}});
+  const auto& next_images = edit.contains("images") ? edit.at("images") : images;
+  if (trim(text).empty() && next_images.empty()) return nullptr;
+  json skills = json::array();
+  if (edit.contains("skills")) skills = picked_message_skills(text, edit.at("skills"), true);
+  if (text == previous && images == next_images &&
+      (!edit.contains("skills") || skills == original.value("skills", json::array()))) return original;
+
+  if (edit.contains("images")) {
+    blocks = next_images;
+    if (!trim(text).empty()) blocks.insert(blocks.begin(), json{{"type", "text"}, {"text", trim_end(text)}});
+  }
+  auto body = original;
+  for (auto field : {"from", "typedBy", "origin", "asker", "connectorConversation", "leaveEligible",
+                     "memorySource", "triggeredBy", "quoted", "skills"}) body.erase(field);
+  body["blocks"] = std::move(blocks);
+  if (!skills.empty()) body["skills"] = std::move(skills);
+  return body;
 }
 
 }  // namespace
@@ -101,31 +164,35 @@ json AgentSessionService::change_queue(const SessionMeta& m, const std::string& 
     return result;
   }
   if (method == "agentSession.queuedMessageUpdate") {
-    auto body = it->at("body");
-    if (body.contains("command")) return failure("invalid_params", "Queued commands cannot be edited");
-    auto digest = [&]() {
-      return JournalEngine::compute_envelope_fingerprint("agentSession.send",
-          {{"envelope", {{"sessionId", sid}}}, {"body", body}});
-    };
-    if (p.contains("expectedBodyFingerprint") && p["expectedBodyFingerprint"] != digest()) {
+    const auto& original = it->at("body");
+    const auto& edit = p.contains("text") || !p.contains("patch") ? p : p.at("patch");
+    const json not_editable{{"messageId", id}, {"status", "not-editable"}};
+    if (original.contains("command") || string_field(original, "origin") == "automation-run") return not_editable;
+    if (!edit.contains("text") || !edit.at("text").is_string() || string_field(edit, "text").size() > 256 * 1024) {
+      return failure("invalid_params", "Expected an edited message up to 256 KiB.");
+    }
+    if (edit.contains("skills") && !valid_skill_refs(edit.at("skills"), true)) {
+      return failure("invalid_params", "Invalid skill selection for the queued message.");
+    }
+    if (edit.contains("images") && !valid_images(attachments_, sid, edit.at("images"))) {
+      return failure("invalid_params", "A selected image is missing or does not belong to this chat.");
+    }
+    auto body = edit_body(original, edit);
+    if (body.is_null()) return not_editable;
+    if (auto error = validate_message(body); !error.is_null()) return error;
+    auto before = body_fingerprint(sid, original);
+    auto after = body_fingerprint(sid, body);
+    if (after == before) return {{"messageId", id}, {"status", "unchanged"}, {"fingerprint", after}};
+    if (p.contains("expectedBodyFingerprint") && p["expectedBodyFingerprint"] != before) {
       return {{"messageId", id}, {"status", "changed"}};
     }
-    auto text = trim_end(string_field(p, "text", string_field(p.value("patch", json::object()), "text")));
-    if (m.provider == "claude" && ClaudeStreamAdapter::is_blocked_slash_command(text)) {
+    if (m.provider == "claude" && ClaudeStreamAdapter::is_blocked_slash_command(string_field(edit, "text"))) {
       return failure("blocked_command", "Cannot send /clear, /reset, or /new");
     }
-    json blocks = json::array();
-    if (!trim(text).empty()) blocks.push_back({{"type", "text"}, {"text", text}});
-    for (const auto& block : body.at("blocks")) {
-      if (block.at("type") != "text") blocks.push_back(block);
-    }
-    if (blocks.empty()) return failure("invalid_params", "Cannot queue an empty message");
-    body["blocks"] = std::move(blocks);
-    if (auto error = validate_message(body); !error.is_null()) return error;
     auto result = journal_.update_queued_message(sid, id, {{"body", body}, {"state", "waiting"},
                                                             {"paused", nullptr}, {"pausedReason", nullptr},
                                                             {"returnedReason", nullptr}, {"returnedRejection", nullptr}});
-    result["fingerprint"] = digest();
+    if (string_field(result, "status") == "updated") result["fingerprint"] = after;
     schedule(sid);
     return result;
   }

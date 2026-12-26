@@ -1,4 +1,5 @@
 #include "agents/agent_session_service.hpp"
+#include "agents/message_skills.hpp"
 
 #include "common/fs_atomic.hpp"
 #include "common/utf_hash.hpp"
@@ -80,18 +81,8 @@ json AgentSessionService::validate_message(const json& body, bool compact) {
   if (blocks.dump().size() > max_bytes) {
     return failure("invalid_params", "Message exceeds 256 KiB. Shorten it or split it into smaller messages.");
   }
-  if (!body.contains("skills")) return nullptr;
-  const auto& skills = body.at("skills");
-  if (!skills.is_array() || skills.empty() || skills.size() > 16) {
-    return failure("invalid_params", "Expected 1 to 16 selected skills.");
-  }
-  for (const auto& skill : skills) {
-    auto name = string_field(skill, "name");
-    auto path = string_field(skill, "path");
-    if (skill.size() != 2 || name.empty() || path.empty() ||
-        utf8_to_utf16(name).size() > 512 || utf8_to_utf16(path).size() > 4096) {
-      return failure("invalid_params", "A selected skill needs a valid name and path.");
-    }
+  if (body.contains("skills") && !valid_skill_refs(body.at("skills"))) {
+    return failure("invalid_params", "Expected 1 to 16 selected skills with a valid name and path.");
   }
   return nullptr;
 }

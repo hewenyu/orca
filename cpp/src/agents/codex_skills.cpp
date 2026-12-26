@@ -1,11 +1,11 @@
 #include "agents/codex_skills.hpp"
 
+#include "agents/message_skills.hpp"
 #include "common/utf_hash.hpp"
 #include "services/skills_service.hpp"
 
 #include <algorithm>
 #include <set>
-#include <string_view>
 
 namespace sunshine::agents {
 namespace {
@@ -32,16 +32,6 @@ json skill_rows(const json& entries, bool folders = false) {
     rows.push_back(std::move(row));
   }
   return rows;
-}
-
-bool mentions_skill(std::string_view text, const std::string& name) {
-  auto token = "$" + name;
-  constexpr std::string_view word = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_:-";
-  for (auto at = text.find(token); at != text.npos; at = text.find(token, at + 1)) {
-    auto after = at + token.size();
-    if (after == text.size() || word.find(text[after]) == word.npos) return true;
-  }
-  return false;
 }
 
 }  // namespace
@@ -92,15 +82,12 @@ void append_codex_skills(json& input, const json& body, const json& available) {
   for (const auto& block : input) {
     if (string_field(block, "type") == "text") text += string_field(block, "text") + "\n";
   }
-  std::set<std::string> sent;
-  for (const auto& pick : body["skills"]) {
+  for (const auto& pick : picked_message_skills(text, body.at("skills"))) {
     auto name = string_field(pick, "name");
     auto path = string_field(pick, "path");
-    if (sent.contains(path) || !mentions_skill(text, name)) continue;
     if (std::none_of(available.begin(), available.end(), [&](const json& row) {
           return row.at("name") == name && row.at("path") == path;
         })) continue;
-    sent.insert(path);
     input.push_back({{"type", "skill"}, {"name", std::move(name)}, {"path", std::move(path)}});
   }
 }

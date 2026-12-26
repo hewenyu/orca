@@ -115,6 +115,7 @@ set(SUNSHINE_CORE_SOURCES
   src/agents/agy_steering.cpp
   src/agents/codex_appserver_adapter.cpp
   src/agents/codex_skills.cpp
+  src/agents/message_skills.cpp
   src/agents/claude_stream_adapter.cpp
   src/agents/claude_prompts.cpp
   src/agents/claude_turns.cpp

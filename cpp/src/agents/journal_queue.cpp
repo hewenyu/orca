@@ -112,6 +112,7 @@ json JournalEngine::update_queued_message(const std::string& sid, const std::str
     sel.bind_text(2, id);
     if (!sel || sel.step() != SQLITE_ROW) return {{"status", "gone"}, {"messageId", id}};
     card = json::parse(sel.col_text(0));
+    if (patch.contains("body")) card.erase("body");
     card.merge_patch(patch);
     storage::Stmt put(db_.raw(), "UPDATE queued_messages SET body_json=?3 WHERE session_id=?1 AND msg_id=?2");
     put.bind_text(1, sid);
