@@ -34,7 +34,7 @@ A new chat has no provider process and the team picker has no chat. Query the in
 
 The v4 C++ adapters wrote completed turns without a turn ID and left some prompt records without the fields required for interaction. Restore the local row identity only on read and show obsolete requests as inactive. Retain the original records on disk. A row identity cannot prove a provider checkpoint or authorize an answer.
 
-Exercise the C++ daemon with the desktop request builders, event reducer and CLI. Keep a separate opt-in check for installed CLIs connected to a local inference server. Both paths use isolated homes.
+Test the C++ daemon with desktop request builders, the event reducer and CLI. Use installed clients with a loopback server to pause replies at exact steps. Local inference checks model-driven calls separately. Both use isolated homes.
 
 Identify tool calls within a turn because providers reuse IDs. Prefer final command output to streamed text and retain agy output across status-only updates. Declined and nonzero Codex commands fail. Close outstanding calls with the turn, distinguishing cancellation and interruption from missing results.
 

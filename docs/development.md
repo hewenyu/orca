@@ -71,9 +71,9 @@ Screenshots land in `out/nsh-linux/` (`sunshine-connected.png`, `sunshine-reconn
 
 ## Test the installed agent CLIs
 
-Put the CLIs on `PATH`. `pnpm run verify:agent-errors` tests cancellation and HTTP rejection with the installed clients and a temporary loopback server. Pass `claude`, `codex` or `agy` to select one. No model or account is needed.
+Put the CLIs on `PATH`. `pnpm run verify:agent-steering` checks overlapping prompts, queues, Stop and restart. `pnpm run verify:agent-errors` checks cancellation and HTTP rejection. Both use installed clients and a local HTTP test server without an account or model. Append `claude`, `codex` or `agy` to select one.
 
-For conversations, start a local inference server on loopback. It must support the Responses API for Codex, the Messages API for Claude Code, or Chat Completions for agy. Use a model with room for the CLI system prompt and tool definitions. A context window of 32,768 tokens works for these checks.
+For live conversations, use a loopback server supporting Responses for Codex, Messages for Claude Code or Chat Completions for agy. Allow room for system instructions and tool definitions. A 32,768-token context works.
 
 ```bash
 export ORCA_BACKGROUND_LAUNCH=1
@@ -84,7 +84,7 @@ pnpm run verify:agent-live claude
 pnpm run verify:agent-live agy
 ```
 
-Add `--terminal` on Linux to open a copy of the saved Codex conversation and check the terminal stream after resizing. Set `SUNSHINE_TEST_LLM_KEY` if your local server requires a key. Each command uses a temporary home and the C++ daemon. The Codex test disables automatic startup of its shared background server in that temporary home. It checks the reply against `SUN_READY`, then compares the receipt, saved history and desktop state. Omit the agent name to test all three. The script rejects the repository's CLI doubles. It can answer a matching local model picker and cancels unexpected requests for permission.
+On Linux `--terminal` opens a saved Codex conversation copy and checks the resized terminal. Set `SUNSHINE_TEST_LLM_KEY` for servers requiring a key. Tests use a temporary home and C++ daemon, with Codex shared server autostart disabled there. They check `SUN_READY`, receipts, history and desktop state. Omit the client name to test all three. The script rejects repository doubles, handles a matching local model picker and cancels unexpected permissions.
 
 With Node.js 22.13 or later, append `--restart` to send a second prompt after restarting Sunshine. This also checks that the saved CLI session ID is unchanged and both turns survive in history. Use `--checkpoints` to include that restart, fork at the first reply, rewind the parent and send another prompt on each branch. Conversation rewind leaves the files alone.
 
