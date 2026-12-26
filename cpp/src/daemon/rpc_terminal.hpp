@@ -59,7 +59,7 @@ class RpcTerminal {
   };
 
   json list_terminals(const json& params);
-  json terminal_io(const std::string& method, const json& params);
+  json terminal_io(const std::string& method, const json& params, const std::atomic<bool>* cancel);
   bool hibernate_terminal(const json& params, uint64_t conn_id);
   json create_terminal(const json& params, const std::string& program = {},
                        const json& args = json::array());

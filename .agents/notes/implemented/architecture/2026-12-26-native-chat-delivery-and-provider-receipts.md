@@ -18,6 +18,8 @@ The terminal path returns a separate handoff receipt. It binds the PTY to the re
 
 Starting a worker claims its task and registers the dispatch in one transaction before the provider can run. The coordinator gets distinct identifiers for a launch replay, a first-turn wait and the worker result. A terminal state in the journal settles the dispatch. The host checks the settlement again before clearing a failed result.
 
+Keep the prompt receipt with the process that owns the input stream, so it survives a daemon restart but cannot name a replacement terminal. A replay carries only the request identity and an input digest to the PTY host. Only the write path can touch the terminal. Superseding input ends unconfirmed observation.
+
 Keep one PTY socket reader across simultaneous cold launches. Route activity even when a pane is hidden so another tab can report questions without forwarding its terminal output. Retain the last status per live process incarnation for daemon reconnects.
 
 An OSC report carries no provider session ID. For opt-in idle hibernation, verify the local Codex executable in the PTY foreground group and match its single open rollout to the workspace and completed turn. Recheck that evidence at stop time. Keep the resume ID outside the client-supplied layout and record it before stopping. Other platforms and ambiguous process groups keep running.

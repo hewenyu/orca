@@ -55,6 +55,7 @@ set(SUNSHINE_CORE_SOURCES
   src/pty/vt_emulator.cpp
   src/pty/program_status.cpp
   src/pty/program_activity.cpp
+  src/pty/prompt_receipts.cpp
   src/pty/codex_activity.cpp
   src/pty/terminal_tail.cpp
   src/pty/pty_host.cpp

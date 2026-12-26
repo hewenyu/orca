@@ -320,6 +320,7 @@ void DaemonApp::remove_runtime_metadata() {
 }
 
 json DaemonApp::dispatch_rpc(const std::string& method, const json& params, const RpcContext& ctx) {
+  if (method == "terminal.sendPrompt") return dispatch_rpc("terminal.send", params, ctx);
   if (method == "rpc.cancel") {
     std::string req_id = params.value("id", params.value("requestId", ""));
     std::lock_guard<std::mutex> lk(cancel_mu_);
@@ -553,15 +554,16 @@ void DaemonApp::handle_local_ws_message(net::WsConnectionPtr conn, bool is_binar
       conn->send_text(json{{"id", req_id}, {"ok", true}, {"result", res}}.dump());
     }
   };
-  if (method == "agent.wait") {
+  if (method == "agent.wait" || ((method == "terminal.send" || method == "terminal.sendPrompt") &&
+                                 params.contains("waitSubmitMs"))) {
     std::lock_guard lock(waiters_mu_);
     std::erase_if(waiters_, [](auto& waiter) {
       return waiter.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
     });
     if (waiters_.size() < kMaxInflight / 2 && !stopping_.load()) {
       try {
-        waiters_.push_back(std::async(std::launch::async, [this, params, ctx, finish] {
-          finish(dispatch_rpc("agent.wait", params, ctx));
+        waiters_.push_back(std::async(std::launch::async, [this, method, params, ctx, finish] {
+          finish(dispatch_rpc(method, params, ctx));
         }));
         return;
       } catch (const std::system_error&) {
@@ -586,6 +588,7 @@ void DaemonApp::handle_unix_message(net::NdjsonConnPtr conn, const json& req) {
 
   RpcContext ctx;
   ctx.conn_id = 2000000ULL;
+  ctx.cancel_flag = &stopping_;
   ctx.is_mobile = false;
   ctx.caller.kind = cobj.value("kind", "cli");
   ctx.caller.orca_session_id = cobj.value("orcaSessionId", "");

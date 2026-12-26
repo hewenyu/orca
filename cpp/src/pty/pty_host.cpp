@@ -9,6 +9,7 @@
 #include "net/ndjson_unix.hpp"
 #include "pty/vt_emulator.hpp"
 #include "pty/program_status.hpp"
+#include "pty/prompt_receipts.hpp"
 #include "pty/codex_activity.hpp"
 
 #include <errno.h>
@@ -75,6 +76,7 @@ struct PtySession {
   std::mutex mu;
   std::mutex input_mu;
   CodexActivity codex;
+  PromptReceipts prompts;
   VtEmulator vt;
   ViewerColors colors;
   std::map<uint64_t, net::NdjsonConnPtr> subscribers;
@@ -347,6 +349,7 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
               {
                 std::lock_guard lock(s->mu);
                 s->codex.observe(*change, now);
+                s->prompts.observe(*change);
               }
               publish(s, std::move(*change));
             }
@@ -604,20 +607,50 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       conn->send_json({{"id", id}, {"ok", false}, {"error", "pty_incarnation_changed"}});
       return;
     }
-    if (cmd == "write") {
+    if (cmd == "write" || cmd == "promptWrite" || cmd == "promptReceipt") {
+      std::lock_guard input(s->input_mu);
+      bool tracked = cmd != "write";
+      auto key = p.value("requestId", "");
+      auto fingerprint = p.value("fingerprint", "");
+      if (tracked) {
+        if (key.empty() || key.size() > 160 || fingerprint.size() != 64) {
+          conn->send_json({{"id", id}, {"ok", false}, {"error", "invalid_argument"}});
+          return;
+        }
+        std::optional<json> cached;
+        {
+          std::lock_guard lock(s->mu);
+          cached = s->prompts.lookup(key, fingerprint);
+        }
+        if (cached && !cached->contains("error")) {
+          conn->send_json({{"id", id}, {"ok", true}, {"result", *cached}});
+          return;
+        }
+        if (cached || cmd == "promptReceipt") {
+          auto reason = cached ? cached->value("error", "") : "terminal_prompt_not_found";
+          conn->send_json({{"id", id}, {"ok", false}, {"error", reason}});
+          return;
+        }
+      }
       auto raw = crypto::base64_decode(p.value("dataB64", ""));
       if (!raw) {
         conn->send_json({{"id", id}, {"ok", false}, {"error", "bad_base64"}});
         return;
       }
-      std::lock_guard input(s->input_mu);
+      if (tracked && (raw->empty() || !p.value("enter", false) || crypto::sha256_hex(*raw) != fingerprint)) {
+        conn->send_json({{"id", id}, {"ok", false}, {"error", "invalid_argument"}});
+        return;
+      }
       int fd = -1;
       bool paste = false;
       {
         std::lock_guard lock(s->mu);
         if (s->alive && s->master_fd >= 0) fd = fcntl(s->master_fd, F_DUPFD_CLOEXEC, 3);
         paste = p.value("agentPrompt", false) && s->vt.bracketed_paste();
-        if (fd >= 0) s->codex.input(now_epoch_ms());
+        if (fd >= 0) {
+          s->codex.input(now_epoch_ms());
+          if (!p.value("queryReply", false)) s->prompts.supersede();
+        }
       }
       if (fd < 0) {
         conn->send_json({{"id", id}, {"ok", false}, {"error", "pty_closed"}});
@@ -629,16 +662,26 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
         bytes = "\x1b[200~" + bytes + "\x1b[201~";
       }
       // The reader must be able to drain echoed output during a long paste.
+      auto pasted_at = now_epoch_ms();
       size_t sent = write_master_all(fd, bytes);
       bool ok = sent == bytes.size();
+      if (ok && p.value("enter", false) && paste) poll(nullptr, 0, 90);
+      if (tracked) {
+        std::lock_guard lock(s->mu);
+        s->prompts.begin(key, fingerprint, s->incarnation_id, pasted_at, now_epoch_ms());
+      }
       if (ok && p.value("enter", false)) {
-        if (paste) poll(nullptr, 0, 90);
         auto enter = write_master_all(fd, "\r");
         sent += enter;
         ok = enter == 1;
       }
       close(fd);
-      conn->send_json({{"id", id}, {"ok", true}, {"result", {{"written", ok}, {"bytesWritten", sent}}}});
+      json written{{"written", ok}, {"bytesWritten", sent}};
+      if (tracked) {
+        std::lock_guard lock(s->mu);
+        written = s->prompts.settle(key, ok, sent);
+      }
+      conn->send_json({{"id", id}, {"ok", true}, {"result", written}});
       return;
     }
     if (cmd == "resize") {

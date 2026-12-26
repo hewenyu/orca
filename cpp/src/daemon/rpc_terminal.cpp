@@ -433,7 +433,7 @@ json RpcTerminal::dispatch(const std::string& method,
   if (method == "terminal.list") return list_terminals(params);
   if (method == "terminal.create") return create_terminal(params);
   if (method == "terminal.send" || method == "terminal.paste" || method == "terminal.read") {
-    return terminal_io(method, params);
+    return terminal_io(method, params, ctx.cancel_flag);
   }
   if (method == "terminal.stopExact" || method == "terminal.closePane" || method == "terminal.stop") {
     std::vector<std::string> targets;

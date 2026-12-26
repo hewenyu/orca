@@ -272,6 +272,7 @@ std::optional<json> rpc_call(const std::string& profile_dir,
     return std::nullopt;
   }
   int timeout_ms = method == "agent.wait" ? params.value("timeoutSeconds", 60) * 1000 + 5000 : 60000;
+  if (method == "terminal.sendPrompt") timeout_ms += params.value("waitSubmitMs", 0);
   auto resp = client.recv_json(timeout_ms);
   client.close();
   if (!resp) {
@@ -372,6 +373,7 @@ void print_help() {
             << "  sunshine repo list|add|show|rm|update ...\n"
             << "  sunshine worktree list|create|show|rm|set ...\n"
             << "  sunshine terminal list|create|read|send|split|stop ...\n"
+            << "  sunshine terminal send --terminal <handle> --text <text> --enter [--wait-submit <seconds>] [--retry-request <id>]\n"
             << "  sunshine agent installed|list|show|read|launch|send|wait ...\n"
             << "  sunshine orchestration <subcommand> [--slot-id <id>] [--full] [--json] [--retry-request <id>]\n"
             << "  sunshine mcp connect --id <id> --agent antigravity\n";
@@ -527,6 +529,26 @@ int main(int argc, char** argv) {
     if (has_flag(args, "command")) params["command"] = get_flag(args, "command");
     if (has_flag(args, "text")) params["text"] = get_flag(args, "text");
     if (args.pos.size() > 3 && sub == "send") params["text"] = args.pos[3];
+    bool prompt = sub == "send" && !params.value("text", "").empty() &&
+                  params.value("enter", false) && !params.value("interrupt", false);
+    if (!prompt && (has_flag(args, "retry-request") || has_flag(args, "wait-submit"))) {
+      return emit_error("invalid_argument", "Prompt recovery requires text and Enter without interrupt", json_mode);
+    }
+    if (prompt) {
+      method = "terminal.sendPrompt";
+      if (has_flag(args, "retry-request")) params["retryRequestId"] = get_flag(args, "retry-request");
+      else params["promptRequestId"] = sunshine::generate_uuid_v4();
+      if (has_flag(args, "wait-submit")) {
+        auto text = get_flag(args, "wait-submit");
+        auto end = text.data() + text.size();
+        int seconds = 0;
+        auto parsed = std::from_chars(text.data(), end, seconds);
+        if (parsed.ec != std::errc{} || parsed.ptr != end || seconds < 1 || seconds > 3600) {
+          return emit_error("invalid_argument", "Use an integer from 1 to 3600 for --wait-submit", json_mode);
+        }
+        params["waitSubmitMs"] = seconds * 1000;
+      }
+    }
   } else if (root == "agent") {
     method = "agent." + (sub.empty() ? "list" : sub);
     if (sub == "show" || sub == "read" || sub == "send" || sub == "wait") {
@@ -590,8 +612,15 @@ int main(int argc, char** argv) {
   }
 
   auto res = rpc_call(profile_dir, method, params, caller, err_code, err_msg);
-  if (!res) return emit_error(err_code, err_msg, json_mode, 1);
+  if (!res) {
+    if (params.contains("promptRequestId")) {
+      err_msg += ". Check the same input with --retry-request " + params.at("promptRequestId").get<std::string>();
+    }
+    return emit_error(err_code, err_msg, json_mode, 1);
+  }
   int rc = emit_result(*res, json_mode);
+  if (!rc && (method == "terminal.send" || method == "terminal.sendPrompt") &&
+      res->contains("send") && !res->at("send").value("accepted", false)) return 1;
   if (rc == 0 && method == "agent.wait" && res->contains("status")) {
     return (*res)["status"] == "done" ? 0 : (*res)["status"] == "timed_out" ? 2 : 1;
   }

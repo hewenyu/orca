@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   PROGRAM_STATUS_QUERY_REPLY,
@@ -55,7 +55,60 @@ export async function verifyColdTerminals(app) {
   }
 }
 
+async function verifyPromptReplay(app, invoke) {
+  const { terminal } = await app.call('terminal.create', { worktree: app.worktree })
+  const handle = terminal.handle
+  const args = ['send', '--terminal', handle, '--text', 'echo once >> receipt-count', '--enter']
+  try {
+    const prompt = invoke('terminal', args, 0).send.prompt
+    assert.equal(prompt.processIncarnation, terminal.incarnationId)
+    assert.equal(prompt.observation, 'unsupported')
+    assert.deepEqual(prompt.stages, ['input_accepted'])
+    assert.ok(prompt.requestId)
+    const retry = ['--retry-request', prompt.requestId]
+    assert.deepEqual(invoke('terminal', [...args, ...retry], 0).send.prompt, prompt)
+    assert.equal(
+      invoke('terminal', [...args, '--retry-request', randomUUID()], 1).code,
+      'terminal_prompt_not_found'
+    )
+    assert.equal(invoke('terminal', [...args, '--wait-submit', '3601'], 1).code, 'invalid_argument')
+    assert.equal(invoke('terminal', [...args, '--interrupt', ...retry], 1).code, 'invalid_argument')
+    const input = { terminal: handle, text: args[4], enter: true, retryRequestId: prompt.requestId }
+    await assert.rejects(
+      app.call('terminal.send', { ...input, text: `${args[4]} ` }),
+      /matching prompt/
+    )
+    await assert.rejects(
+      app.call('terminal.send', { ...input, expectedIncarnationId: randomUUID() }),
+      /matching prompt/
+    )
+    await Promise.all(
+      Array.from({ length: 8 }, async () => {
+        const replay = await app.call('terminal.send', { ...input, waitSubmitMs: 100 })
+        assert.deepEqual(replay.send.prompt, prompt)
+      })
+    )
+    await app.call('terminal.send', {
+      terminal: handle,
+      text: 'echo end >> receipt-count',
+      enter: true
+    })
+    const file = join(app.cwd, 'receipt-count')
+    await eventually(
+      async () => (await readFile(file, 'utf8').catch(() => '')).endsWith('end\n'),
+      'shell input barrier'
+    )
+    assert.equal(await readFile(file, 'utf8'), 'once\nend\n')
+    console.log(
+      'PASS terminal replay never writes again, mismatched IDs and invalid waits leave shell input unchanged'
+    )
+  } finally {
+    await app.call('terminal.stop', { terminal: handle })
+  }
+}
+
 export async function verifyTerminalWire(app, invoke) {
+  await verifyPromptReplay(app, invoke)
   const tabId = randomUUID()
   const leafId = randomUUID()
   const key = `${tabId}:${leafId}`
@@ -78,8 +131,11 @@ export async function verifyTerminalWire(app, invoke) {
     `    output(${JSON.stringify(initial)})`,
     '    buffer = ""',
     '  } else if (buffer === "你好✓\\r") {',
+    `    output(${JSON.stringify(osc('state=working:app=claude-code'))})`,
     '    output("LINE_ONE\\r\\nLINE_TWO\\r\\npartial")',
     `    output(${JSON.stringify(completed)})`,
+    '    buffer = ""',
+    '  } else if (buffer === "quiet\\r") {',
     '    buffer = ""',
     '  } else if (buffer === "\\x03") {',
     '    output(" ✓\\r\\n")',
@@ -173,7 +229,12 @@ export async function verifyTerminalWire(app, invoke) {
     assert.equal(guarded.send.refusedReason, 'permission')
     const before = (await app.call('terminal.read', params)).terminal.latestCursor
     const message = '你好✓'
-    const receipt = invoke('terminal', ['send', '--terminal', h, '--text', message, '--enter'], 0)
+    const promptArgs = ['send', '--terminal', h, '--text', message, '--enter']
+    const receipt = invoke('terminal', [...promptArgs, '--wait-submit', '2'], 0)
+    assert.deepEqual(receipt.send.prompt.stages, ['input_accepted', 'turn_started'])
+    assert.equal(receipt.send.prompt.processIncarnation, terminal.incarnationId)
+    assert.equal(receipt.send.prompt.provider, 'claude')
+    assert.equal(receipt.send.prompt.observation, 'supported')
     assert.equal(receipt.send.bytesWritten, Buffer.byteLength(message) + 1)
     assert.equal(receipt.send.writeSettlement.outcome, 'accepted')
     await eventually(() => events.some((r) => r.mainAgent.outcome === 'success'), 'PTY completion')
@@ -195,7 +256,26 @@ export async function verifyTerminalWire(app, invoke) {
     console.log(
       'PASS OSC 7501 probe, ordered PTY events, guards, CLI UTF-8 input, Enter, stream cursors and screen'
     )
+    const start = performance.now()
+    const silent = await app.call('terminal.send', {
+      ...params,
+      text: 'quiet',
+      enter: true,
+      waitSubmitMs: 150
+    })
+    assert.ok(performance.now() - start >= 120)
+    assert.deepEqual(silent.send.prompt.stages, ['input_accepted'])
+    assert.equal(silent.send.prompt.observation, 'supported')
     return async (resumed) => {
+      const replay = invoke(
+        'terminal',
+        [...promptArgs, '--retry-request', receipt.send.prompt.requestId],
+        0
+      )
+      assert.deepEqual(replay.send.prompt, receipt.send.prompt)
+      console.log(
+        'PASS terminal submit observation, timeout without resending and receipt replay across restart'
+      )
       const row = await current(resumed)
       assert.equal(row?.mainAgent.outcome, 'success')
       assert.equal(row.terminalHandle, h)

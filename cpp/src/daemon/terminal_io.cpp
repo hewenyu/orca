@@ -5,6 +5,11 @@
 #include "common/uuid.hpp"
 #include "pty/terminal_selector.hpp"
 
+#include <algorithm>
+#include <cctype>
+#include <chrono>
+#include <thread>
+
 namespace sunshine::daemon {
 namespace {
 json error(const std::string& code, const std::string& reason) {
@@ -63,7 +68,7 @@ bool RpcTerminal::hibernate_terminal(const json& params, uint64_t conn_id) {
   return false;
 }
 
-json RpcTerminal::terminal_io(const std::string& method, const json& params) {
+json RpcTerminal::terminal_io(const std::string& method, const json& params, const std::atomic<bool>* cancel) {
   auto handle = pty::terminal_selector(params);
   if (handle.empty()) return error("invalid_argument", "Missing or conflicting terminal handles");
   auto incarnation = params.value("expectedIncarnationId", "");
@@ -101,8 +106,33 @@ json RpcTerminal::terminal_io(const std::string& method, const json& params) {
   }
   bool agent_prompt = !interrupt && enter && !text.empty() &&
                       params.value("inputKind", "") != "query-reply";
+  const bool retry = params.contains("retryRequestId");
+  const bool tracked = retry || params.contains("promptRequestId") || params.contains("waitSubmitMs") ||
+                       (agent_prompt && params.value("agentPrompt", false));
+  int64_t wait_ms = 0;
+  if (tracked) {
+    if (method != "terminal.send" || !agent_prompt || (retry && params.contains("promptRequestId"))) {
+      return error("invalid_argument", "A prompt requires text and Enter without interrupt");
+    }
+    auto key = retry ? "retryRequestId" : "promptRequestId";
+    if (params.contains(key) && !params.at(key).is_string()) return error("invalid_argument", "Invalid prompt ID");
+    auto id = params.value(key, generate_uuid_v4());
+    if (id.empty() || id.size() > 160 ||
+        !std::all_of(id.begin(), id.end(), [](unsigned char c) {
+          return std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == ':';
+        })) return error("invalid_argument", "Invalid prompt ID");
+    if (params.contains("waitSubmitMs")) {
+      const auto& duration = params.at("waitSubmitMs");
+      if (!duration.is_number_integer() || duration < 0 || duration > 3600000) {
+        return error("invalid_argument", "Invalid prompt observation duration");
+      }
+      wait_ms = duration.get<int64_t>();
+    }
+    request["requestId"] = id;
+    request["fingerprint"] = crypto::sha256_hex(text);
+  }
   bool found = false;
-  if (agent_prompt || params.contains("requireAgentStatus")) {
+  if (!retry && (agent_prompt || params.contains("requireAgentStatus"))) {
     for (const auto& row : hooks_.get_snapshot()) {
       if (row.value("terminalHandle", "") != handle || !row.contains("agentType")) continue;
       if (!incarnation.empty() && row.value("incarnationId", "") != incarnation) continue;
@@ -120,18 +150,50 @@ json RpcTerminal::terminal_io(const std::string& method, const json& params) {
   }
   if (interrupt) text.insert(text.begin(), '\x03');
   request["agentPrompt"] = method == "terminal.paste" || (agent_prompt && (found || params.value("agentPrompt", false)));
-  request["dataB64"] = crypto::base64_encode(std::span<const uint8_t>(
-      reinterpret_cast<const uint8_t*>(text.data()), text.size()));
-  request["enter"] = enter;
-  auto reply = pty_.request("write", request, 8000);
-  if (!reply) return send_receipt(handle, 0, "unverifiable", "transport_settlement_lost");
-  if (!reply->value("ok", false)) return send_receipt(handle, 0, "refused", "transport_rejected_before_handoff");
+  if (!retry) {
+    request["queryReply"] = params.value("inputKind", "") == "query-reply";
+    request["dataB64"] = crypto::base64_encode(std::span<const uint8_t>(
+        reinterpret_cast<const uint8_t*>(text.data()), text.size()));
+    request["enter"] = enter;
+  }
+  auto reply = pty_.request(retry ? "promptReceipt" : tracked ? "promptWrite" : "write", request, 8000);
+  if (!reply) {
+    auto lost = send_receipt(handle, 0, "unverifiable", "transport_settlement_lost");
+    if (tracked) lost["send"]["requestId"] = request.at("requestId");
+    return lost;
+  }
+  if (!reply->value("ok", false)) {
+    if (tracked) return error(reply->value("error", "terminal_prompt_not_found"),
+        retry ? "No matching prompt receipt for this terminal and input. Nothing was sent."
+              : "The PTY host rejected the prompt before delivery.");
+    return send_receipt(handle, 0, "refused", "transport_rejected_before_handoff");
+  }
   const auto& written = reply->at("result");
   auto sent = written.value("bytesWritten", size_t{});
   if (!written.value("written", false) || !written.contains("bytesWritten")) {
     return sent ? send_receipt(handle, sent, "unverifiable", "partial_write")
                 : send_receipt(handle, 0, "unverifiable", "transport_settlement_lost");
   }
-  return send_receipt(handle, sent, "accepted");
+  auto result = send_receipt(handle, sent, "accepted");
+  if (!tracked) return result;
+  auto delivery = written.at("prompt");
+  request.erase("dataB64");
+  request.erase("enter");
+  request["incarnationId"] = delivery.at("processIncarnation");
+  using Clock = std::chrono::steady_clock;
+  auto deadline = Clock::now() + std::chrono::milliseconds(wait_ms);
+  while (Clock::now() < deadline && (!cancel || !cancel->load()) &&
+         delivery.at("observation") == "supported" && delivery.at("stages").size() == 1) {
+    std::this_thread::sleep_until(std::min(deadline, Clock::now() + std::chrono::milliseconds(100)));
+    auto update = pty_.request("promptReceipt", request, 1000);
+    if (!update) break;
+    if (!update->value("ok", false)) {
+      delivery["observation"] = "incarnation_replaced";
+      break;
+    }
+    delivery = update->at("result").at("prompt");
+  }
+  result["send"]["prompt"] = std::move(delivery);
+  return result;
 }
 }  // namespace sunshine::daemon
