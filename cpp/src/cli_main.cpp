@@ -6,6 +6,8 @@
 #include "net/ndjson_unix.hpp"
 #include "services/skills_service.hpp"
 
+#include <fcntl.h>
+#include <spawn.h>
 #include <unistd.h>
 
 #include <charconv>
@@ -17,9 +19,53 @@
 #include <string>
 #include <vector>
 
+extern char** environ;
+
 namespace {
 
 using sunshine::json;
+
+std::string desktop_launcher() {
+  const auto cli = sunshine::proc::self_executable_path();
+  if (cli.empty()) return {};
+  auto dir = sunshine::fs::parent_dir(cli);
+  if (sunshine::fs::base_name(dir) == "bin" &&
+      sunshine::fs::base_name(sunshine::fs::parent_dir(dir)) == "v2") {
+    dir = sunshine::fs::parent_dir(sunshine::fs::parent_dir(dir));
+    if (sunshine::fs::base_name(dir) == "Resources" &&
+        sunshine::fs::base_name(sunshine::fs::parent_dir(dir)) == "Contents") {
+      dir = sunshine::fs::join_path(sunshine::fs::parent_dir(dir), "MacOS");
+    }
+  }
+  auto launcher = sunshine::fs::join_path(dir, sunshine::brand::kProductName);
+  if (!sunshine::fs::is_executable(launcher) ||
+      sunshine::fs::file_identity(launcher, true) == sunshine::fs::file_identity(cli, true)) return {};
+  if (!sunshine::fs::is_executable(sunshine::fs::join_path(dir, "sunshine-ui")) &&
+      !sunshine::fs::is_executable(sunshine::fs::join_path(dir, "../lib/sunshine/sunshine-ui"))) return {};
+  return launcher;
+}
+
+bool start_desktop(const std::string& path) {
+  posix_spawn_file_actions_t actions;
+  if (posix_spawn_file_actions_init(&actions) != 0) return false;
+  posix_spawnattr_t attributes;
+  if (posix_spawnattr_init(&attributes) != 0) {
+    posix_spawn_file_actions_destroy(&actions);
+    return false;
+  }
+  pid_t pid = 0;
+  char* argv[] = {const_cast<char*>(path.c_str()), nullptr};
+  const bool started =
+      posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0) == 0 &&
+      posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0) == 0 &&
+      posix_spawn_file_actions_adddup2(&actions, STDOUT_FILENO, STDERR_FILENO) == 0 &&
+      posix_spawnattr_setpgroup(&attributes, 0) == 0 &&
+      posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETPGROUP) == 0 &&
+      posix_spawn(&pid, path.c_str(), &actions, &attributes, argv, environ) == 0;
+  posix_spawnattr_destroy(&attributes);
+  posix_spawn_file_actions_destroy(&actions);
+  return started;
+}
 
 int emit_error(const std::string& code, const std::string& msg, bool json_mode, int exit_code = 1) {
   if (json_mode) {
@@ -468,15 +514,19 @@ int main(int argc, char** argv) {
 
   std::string profile_dir = sunshine::fs::default_profile_dir();
   if (root == "open") {
-    if (std::getenv("ORCA_BACKGROUND_LAUNCH") && std::string(std::getenv("ORCA_BACKGROUND_LAUNCH")) == "1") {
-      return emit_result(json{{"opened", false}, {"suppressedBackground", true}}, json_mode);
+    auto launcher = desktop_launcher();
+    if (const auto* background = std::getenv("ORCA_BACKGROUND_LAUNCH");
+        background && std::string_view(background) == "1") {
+      return emit_result(json{{"opened", false}, {"suppressedBackground", true},
+                              {"launcherPath", launcher.empty() ? json(nullptr) : json(launcher)}}, json_mode);
     }
-    std::string launcher = sunshine::fs::join_path(sunshine::proc::self_executable_dir(), "Sunshine");
-    if (!sunshine::fs::is_executable(launcher)) {
-      return emit_error("launcher_missing", "Sunshine executable not found beside CLI", json_mode);
+    if (launcher.empty()) {
+      return emit_error("launcher_missing", "No Sunshine desktop found with this CLI", json_mode);
     }
-    auto p = sunshine::proc::spawn_piped(launcher, {});
-    return emit_result(json{{"opened", p.valid()}}, json_mode);
+    if (!start_desktop(launcher)) {
+      return emit_error("launch_failed", "Could not start the Sunshine desktop", json_mode);
+    }
+    return emit_result(json{{"opened", true}}, json_mode);
   }
 
   json caller;

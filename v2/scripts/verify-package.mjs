@@ -157,6 +157,21 @@ async function verify() {
     const cli = await client.call('cli.install')
     assert.equal(cli.state, 'installed')
     execFileSync(cli.commandPath, ['--help'], { cwd: home, env, timeout: 10000 })
+    const open = JSON.parse(
+      execFileSync(cli.commandPath, ['open', '--json'], {
+        cwd: home,
+        env,
+        timeout: 10000,
+        encoding: 'utf8'
+      })
+    )
+    assert.equal(open.ok, true)
+    assert.equal(open.result.suppressedBackground, true)
+    assert.equal(open.result.opened, false)
+    assert.equal(open.result.launcherPath, join(app, name))
+    console.log(
+      'PASS installed CLI resolves its packaged desktop while background launch remains suppressed'
+    )
     assert.equal((await client.call('cli.remove')).state, 'not_installed')
     console.log('PASS packaged CLI install, isolated invocation and uninstall')
     await exercise(client, home, until)
