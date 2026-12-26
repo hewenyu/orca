@@ -15,14 +15,7 @@
 #include <filesystem>
 
 namespace sunshine::services {
-namespace {
-
-namespace files = std::filesystem;
-
-struct FileStamp {
-  int64_t modified;
-  std::string signature;
-};
+namespace vault {
 
 std::optional<FileStamp> stamp(const std::string& path) {
   struct stat st {};
@@ -38,6 +31,11 @@ std::optional<FileStamp> stamp(const std::string& path) {
                    "/" + std::to_string(time.tv_nsec) + "/" + std::to_string(change.tv_sec) + "/" + std::to_string(change.tv_nsec);
   return FileStamp{static_cast<int64_t>(time.tv_sec) * 1000 + time.tv_nsec / 1000000, signature};
 }
+
+}  // namespace vault
+namespace {
+
+namespace files = std::filesystem;
 
 std::string codex_home() {
   return fs::join_path(fs::home_dir(), ".codex");
@@ -169,7 +167,7 @@ bool AiVaultService::current_file(const json& entry) {
   const auto sid = vault::field(entry, "sessionId");
   const auto home = vault::field(entry, "codexHome");
   if (sid.empty() || path.empty() || owned_source(agent, sid, path)) return false;
-  auto file = stamp(path);
+  auto file = vault::stamp(path);
   if (!file || file->modified != entry.at("modified").get<int64_t>() || !vault::field(entry, "signature").ends_with(":" + file->signature)) return false;
   std::string root;
   if (agent == "claude") root = containing_root(claude_roots(), path);
@@ -186,7 +184,7 @@ bool AiVaultService::current_file(const json& entry) {
 void AiVaultService::scan_file(const std::string& agent, const std::string& path, const std::string& source_id,
                                const std::string& home, const std::string& cwd, const std::string& title) {
   if (owned_source(agent, source_id, path) || !is_valid_utf8(cwd) || !is_valid_utf8(title)) return;
-  auto file = stamp(path);
+  auto file = vault::stamp(path);
   if (!file) return;
   const auto id = agent + ":" + crypto::sha256_hex(path).substr(0, 24);
   auto key = crypto::sha256_hex(json::array({cwd, title, home, path}).dump()).substr(0, 16) + ":" + file->signature;
@@ -258,7 +256,8 @@ void AiVaultService::prune_files() {
     std::lock_guard lock(db_.mutex());
     auto claude = claude_roots();
     auto agy = agy_roots(true);
-    storage::Stmt st(db_.raw(), "SELECT id,file_path,codex_home,provider FROM vault_sessions WHERE id NOT LIKE 'sunshine:%'");
+    storage::Stmt st(db_.raw(), "SELECT id,file_path,codex_home,provider FROM vault_sessions "
+                                "WHERE id NOT LIKE 'sunshine:%' AND id NOT LIKE 'node:%'");
     if (!st) return;
     while (st.step() == SQLITE_ROW) {
       auto path = st.col_text(1);

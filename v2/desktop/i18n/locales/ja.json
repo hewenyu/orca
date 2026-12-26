@@ -571,6 +571,7 @@
   "All sources": "すべての提供元",
   "Could not list subagent sessions.": "サブエージェントのセッションを一覧表示できませんでした。",
   "Load transcript": "記録を読み込む",
+  "Node history · read only": "Node 版の履歴 · 読み取り専用",
   "Partial transcript": "記録の一部",
   "Session actions": "セッションの操作",
   "Disable full-text search…": "全文検索を無効化…",

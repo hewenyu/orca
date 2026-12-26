@@ -1,5 +1,6 @@
 import { WorkerDockResult, WorkerDockSnapshot } from '../shared/orchestration/dock/worker-dock.ts'
 import { isAgentLaunchResult } from '../shared/agent-launch/contracts/agent-launch-intent.ts'
+import { verifyNodeHistory } from './chat-vault-node.mjs'
 import { verifyProviderHistory } from './chat-vault-files.mjs'
 import { verifyNativeHistory, verifyVaultPrivacy } from './chat-vault.mjs'
 import { verifyModelCatalog } from './chat-catalog.mjs'
@@ -407,6 +408,7 @@ try {
   await verifyQueue(app)
   await verifyNativeHistory(app)
   await verifyProviderHistory(app, host.home)
+  await verifyNodeHistory(app, host.profile)
   const afterRestart = await verifyTerminalWire(app, invoke)
   await verifyRestart(app, host, events, afterRestart)
 } finally {

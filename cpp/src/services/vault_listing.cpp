@@ -57,6 +57,7 @@ json AiVaultService::list_sessions(const json& params) {
   } else {
     std::lock_guard scan(scan_mu_);
     scan_sunshine_journals();
+    scan_node_journal();
   }
   int limit = params.value("unlimited", false) ? 5000 : std::clamp(params.value("limit", 100), 1, 5000);
   json scope_paths = params.value("scopePaths", json::array());
@@ -89,7 +90,7 @@ json AiVaultService::list_sessions(const json& params) {
         {"messageCount", st.col_int64(9)},
         {"previewMessages", prev},
     });
-    for (const auto* key : {"structuredSession", "lastUserPrompt", "previewMessagesTruncated"}) {
+    for (const auto* key : {"structuredSession", "legacyJournal", "lastUserPrompt", "previewMessagesTruncated"}) {
       if (meta.contains(key)) out.back()[key] = meta[key];
     }
   }
@@ -106,6 +107,9 @@ json AiVaultService::search(const json& params) {
   }
   if (params.value("freshness", "") == "wait-until-current") {
     reindex(params);
+  } else {
+    std::lock_guard scan(scan_mu_);
+    scan_node_journal();
   }
   std::string query = trim(params.value("query", ""));
   int limit = std::clamp(params.value("limit", 50), 1, 200);

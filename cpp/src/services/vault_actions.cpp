@@ -52,7 +52,8 @@ json AiVaultService::delete_session(const json& params) {
   const auto file = vault::field(entry, "filePath");
   const auto agent = vault::field(entry, "agent");
   const auto sid = vault::field(entry, "sessionId");
-  if (entry.contains("error") || entry.value("native", false) || !current_file(entry)) {
+  if (entry.contains("error") || entry.value("native", false) ||
+      entry.value("legacyJournal", false) || !current_file(entry)) {
     return {{"ok", false}, {"outcome", "refused"}, {"reason", "The conversation changed or is owned by a chat"}};
   }
   bool removed = false;
@@ -102,6 +103,7 @@ json AiVaultService::lookup_session(const json& params) {
   if (st.step() != SQLITE_ROW) return missing;
   json entry{{"id", st.col_text(0)}, {"sessionId", st.col_text(1)}, {"agent", st.col_text(2)},
              {"title", st.col_text(3)}, {"filePath", st.col_text(4)}, {"native", st.col_text(0).starts_with("sunshine:")},
+             {"legacyJournal", st.col_text(0).starts_with("node:")},
              {"codexHome", st.col_is_null(5) ? json(nullptr) : json(st.col_text(5))},
              {"modified", st.col_int64(6)}, {"signature", st.col_text(7)}};
   for (const auto* key : {"agent", "sessionId", "filePath", "codexHome"}) {
@@ -114,6 +116,7 @@ json AiVaultService::read_session(const json& params) {
   std::lock_guard scan(scan_mu_);
   auto entry = lookup_session(params);
   if (entry.contains("error")) return entry;
+  if (entry.value("legacyJournal", false)) return read_node_journal(std::move(entry));
   const auto file = vault::field(entry, "filePath");
   if (entry.at("native") == true) {
     storage::SqliteDb db;
@@ -145,6 +148,9 @@ json AiVaultService::resume_session(const json& params) {
   scan_sunshine_journals();
   auto info = lookup_session(params);
   if (info.contains("error")) return info;
+  if (info.value("legacyJournal", false)) {
+    return {{"error", {{"code", "unsupported"}, {"message", "Node chat archives are read-only"}}}};
+  }
   if (info.value("native", false)) {
     return {{"error", {{"code", "unsupported"}, {"message", "Open this conversation in its original workspace"}}}};
   }

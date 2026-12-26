@@ -571,6 +571,7 @@
   "All sources": "모든 출처",
   "Could not list subagent sessions.": "하위 에이전트 세션 목록을 가져오지 못했습니다.",
   "Load transcript": "기록 불러오기",
+  "Node history · read only": "Node 버전 기록 · 읽기 전용",
   "Partial transcript": "일부 기록",
   "Session actions": "세션 작업",
   "Disable full-text search…": "전체 텍스트 검색 끄기…",

@@ -571,6 +571,7 @@
   "All sources": "全部來源",
   "Could not list subagent sessions.": "無法列出子代理程式工作階段。",
   "Load transcript": "載入工作階段記錄",
+  "Node history · read only": "Node 版歷程記錄 · 唯讀",
   "Partial transcript": "部分工作階段記錄",
   "Session actions": "工作階段操作",
   "Disable full-text search…": "停用全文搜尋…",

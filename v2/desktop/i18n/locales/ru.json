@@ -571,6 +571,7 @@
   "All sources": "Все источники",
   "Could not list subagent sessions.": "Не удалось получить список сеансов субагентов.",
   "Load transcript": "Загрузить запись разговора",
+  "Node history · read only": "История Node · только чтение",
   "Partial transcript": "Неполная запись",
   "Session actions": "Действия с сеансом",
   "Disable full-text search…": "Отключить полнотекстовый поиск…",

@@ -10,6 +10,12 @@
 
 namespace sunshine::services::vault {
 
+struct FileStamp {
+  int64_t modified;
+  std::string signature;
+};
+
+std::optional<FileStamp> stamp(const std::string& path);
 std::string rollout_id(const std::string& path);
 std::string single_line(std::string_view text);
 std::string prefix(std::string_view text, size_t bytes);

@@ -208,6 +208,7 @@ json AiVaultService::reindex(const json& params) {
   std::string scan_key = "local";
   notify_progress(json{{"type", "progress"}, {"scanKey", scan_key}, {"progress", json{{"scanId", scan_id}, {"stage", "scanning"}, {"scanned", 0}, {"total", 4}}}});
   scan_sunshine_journals();
+  scan_node_journal();
   scan_claude_projects();
   scan_codex_sessions();
   include_ide_.store(params.value("includeAntigravityIdeSessions", false));

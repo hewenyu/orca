@@ -5,7 +5,7 @@ Setup, build, and verification commands for the C++20 + NSH v0.6.1 repository.
 ## Prerequisites
 
 - **Build toolchain:** CMake `>= 3.20`, Ninja, and a C++20 compiler (`g++` 13+ on Linux, `clang++` 18+ or Xcode Clang on macOS `arm64`). Optional cross-compilation: `g++-aarch64-linux-gnu` for Linux `arm64`.
-- **Scripting & checks:** Node.js `22+` and `pnpm` (pinned in [`package.json`](../package.json)) for `v2/scripts/` verification drivers, asset staging, and `scripts/governance/`.
+- **Scripting & checks:** Node.js `24` and `pnpm` (pinned in [`package.json`](../package.json)) for `v2/scripts/` verification drivers, asset staging, and `scripts/governance/`.
 - **NSH v0.6.1:** Either on `PATH` or fetched automatically by `v2/scripts/ci.mjs`.
 - **Linux desktop deps:** GTK 4, WebKitGTK 6, `xvfb-run`, `xauth`, and ImageMagick (`import`).
 
@@ -108,3 +108,7 @@ v2/bin/sunshine
 ## Dev Profiles
 
 Default profile directory is `~/.sunshine`. Override with `SUNSHINE_USER_DATA` / `SUNSHINE_USER_DATA_PATH` (fallback `ORCA_USER_DATA` / `ORCA_USER_DATA_PATH`). All test scripts allocate isolated `/tmp/sunshine-live-*` homes and cleanly shut down temporary `--pty-host` processes on exit.
+
+### Browse a Node chat archive
+
+Close the Node app. Keep a backup. Copy only a checkpointed `agent-session-domain.db` into a separate Sunshine profile. A nonempty WAL or rollback journal prevents archive reading. Open Agent Session History and select All. For local Claude, Codex and agy chats, copy the opening message or prepare a handoff. The archive stays read-only. The current app cannot resume or delete these rows. Its previews and optional search index live in the separate profile.

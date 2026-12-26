@@ -16,6 +16,8 @@ An independent CLI conversation has a different identity. Resolve the provider, 
 
 Parse message records as a stream. Only user and assistant text contributes to previews or handoffs. A Codex paginated rollout uses item_completed events and can capitalize the assistant Text block. The latest six messages supply previews. The search excerpt keeps a bounded suffix, and the handoff marks omitted text.
 
+A Node domain journal can describe a different runtime and provider handle. Show a closed, checkpointed copy as read-only history. Keep the copied database and the derived search cache separate. Only local rows in the current epoch after the latest clear count. Match the original treatment of hidden messages, forgotten chats and streamed text tails. An immutable SQLite URI prevents normal read-only WAL opens from creating sidecars. The bundled SQLite needs JSON expressions in the Node schema. Restrict queries to reads and the two functions used by the clear boundary.
+
 ## Alternatives considered
 
 - Hiding results in the search RPC still leaves copied transcript data on disk.

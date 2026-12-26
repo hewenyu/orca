@@ -571,6 +571,7 @@
   "All sources": "Tüm kaynaklar",
   "Could not list subagent sessions.": "Alt aracı oturumları listelenemedi.",
   "Load transcript": "Konuşma kaydını yükle",
+  "Node history · read only": "Node geçmişi · salt okunur",
   "Partial transcript": "Kısmi konuşma kaydı",
   "Session actions": "Oturum işlemleri",
   "Disable full-text search…": "Tam metin aramasını devre dışı bırak…",

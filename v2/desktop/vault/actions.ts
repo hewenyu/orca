@@ -89,7 +89,7 @@ async function prompt(app: Desktop, row: Session) {
   }
   return result.prompt
 }
-async function handoff(app: Desktop, item: Session, full: boolean) {
+export async function handoff(app: Desktop, item: Session, full: boolean) {
   const workspace = app.catalog.activeId()
   const result = await app.client.call('aiVault.prepareSessionHandoffPrompt', {
     ...identity(item),
@@ -203,7 +203,7 @@ async function terminal(app: Desktop, row: Session) {
 export function resume(app: Desktop, row: Row) {
   if (row.structured) {
     app.run(reveal(app, row.structured))
-  } else if (row.session) {
+  } else if (row.session && !row.session.legacyJournal) {
     const session = row.session
     app.open({
       kind: 'confirm',
@@ -221,7 +221,12 @@ export function resume(app: Desktop, row: Row) {
 export function canResume(row: Row) {
   return (
     !!row.structured ||
-    !!(row.session && !row.session.subagent && isAiVaultSessionResumableContent(row.session))
+    !!(
+      row.session &&
+      !row.session.legacyJournal &&
+      !row.session.subagent &&
+      isAiVaultSessionResumableContent(row.session)
+    )
   )
 }
 export function actions(app: Desktop, h: History, row: Row) {
@@ -237,7 +242,7 @@ export function actions(app: Desktop, h: History, row: Row) {
       },
       { label: tr('Copy transcript path'), onSelect: () => app.run(copy(app, item.filePath)) }
     )
-    if (!row.structured && !item.subagent) {
+    if (!row.structured && !item.legacyJournal && !item.subagent) {
       items.push({
         label: tr('Copy resume command'),
         onSelect: () => app.run(command(app, item).then(({ line }) => copy(app, line)))
@@ -251,7 +256,12 @@ export function actions(app: Desktop, h: History, row: Row) {
         onSelect: () => app.run(handoff(app, item, true))
       }
     )
-    if (!row.structured && !item.subagent && isAiVaultDeletableAgent(item.agent)) {
+    if (
+      !row.structured &&
+      !item.legacyJournal &&
+      !item.subagent &&
+      isAiVaultDeletableAgent(item.agent)
+    ) {
       items.push(
         { type: 'separator' },
         { label: tr('Delete session…'), onSelect: () => remove(app, h, item) }

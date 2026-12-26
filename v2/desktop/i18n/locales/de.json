@@ -571,6 +571,7 @@
   "All sources": "Alle Quellen",
   "Could not list subagent sessions.": "Sitzungen der Unteragenten konnten nicht aufgelistet werden.",
   "Load transcript": "Protokoll laden",
+  "Node history · read only": "Node-Verlauf · schreibgeschützt",
   "Partial transcript": "Teilprotokoll",
   "Session actions": "Sitzungsaktionen",
   "Disable full-text search…": "Volltextsuche deaktivieren…",

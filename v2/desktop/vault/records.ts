@@ -13,7 +13,7 @@ import { record, records } from '../shell/records'
 import type { Desktop } from '../shell/desktop'
 import type { Agent } from '../workspaces/agents'
 
-export type Session = AiVaultSession & { agent: Agent }
+export type Session = AiVaultSession & { agent: Agent; legacyJournal?: boolean }
 export type Scope = AiVaultScope
 export type Row = {
   key: string
