@@ -35,6 +35,14 @@ export async function verifyToolResults(app) {
         truncated: false
       })
     }
+    if (agent === 'antigravity') {
+      const replies = async () =>
+        (await chat.history()).items.filter((item) => item.body.role === 'assistant')
+      const before = await replies()
+      assert.equal((await run('TOOL_DENY')).body.state, 'failed')
+      assert.deepEqual(await replies(), before)
+      await chat.done(await chat.send('REFUSAL'), 'failure')
+    }
     const request = await chat.send('TOOL_WAIT')
     await eventually(async () => (await calls()).at(-1)?.body.state === 'running', 'tool start')
     assert.ok((await chat.mutate('cancel')).ok)

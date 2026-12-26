@@ -64,7 +64,6 @@ class AgyAcpAdapter {
     std::map<std::string, std::string> tool_items;
     std::atomic<int> prompt_id{0};
     std::string message_id;
-    bool received_content = false;
   };
 
   void receive(const std::shared_ptr<LiveAgy>& live, const json& frame);

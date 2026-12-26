@@ -51,6 +51,11 @@ const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity 
 let activeSessionId
 let promptId
 let initialized = false
+function endPrompt(stopReason = 'end_turn') {
+  send({ jsonrpc: '2.0', id: promptId, result: { stopReason } })
+  promptId = undefined
+}
+
 function complete(text) {
   for (const chunk of [text.slice(0, 3), text.slice(3)]) {
     send({
@@ -62,8 +67,7 @@ function complete(text) {
       }
     })
   }
-  send({ jsonrpc: '2.0', id: promptId, result: { stopReason: 'end_turn' } })
-  promptId = undefined
+  endPrompt()
 }
 
 rl.on('line', (line) => {
@@ -86,13 +90,18 @@ rl.on('line', (line) => {
     if (!activeSessionId || activeSessionId !== msg.params.sessionId || promptId) process.exit(4)
     promptId = msg.id
     const text = (msg.params?.prompt || []).map((b) => b.text || '').join('')
-    if (text === 'TOOL_REPORT' || text === 'TOOL_WAIT') {
+    if (text === 'REFUSAL') return endPrompt('refusal')
+    if (text === 'TOOL_REPORT' || text === 'TOOL_WAIT' || text === 'TOOL_DENY') {
       const emit = (update) => send({
         jsonrpc: '2.0', method: 'session/update',
         params: { sessionId: activeSessionId, update: { toolCallId: 'probe', ...update } }
       })
       emit({ sessionUpdate: 'tool_call', title: 'Read', status: 'in_progress' })
       if (text === 'TOOL_WAIT') return
+      if (text === 'TOOL_DENY') {
+        emit({ sessionUpdate: 'tool_call_update', status: 'failed' })
+        return endPrompt()
+      }
       emit({ sessionUpdate: 'tool_call_update', rawOutput: { stdout: 'ToolResultOnly 工具详情' } })
       emit({ sessionUpdate: 'tool_call_update', status: 'completed' })
       complete('Result recorded')
@@ -107,8 +116,7 @@ rl.on('line', (line) => {
           update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: part }, messageId: 'step-3' }
         } })
       }
-      send({ jsonrpc: '2.0', id: promptId, result: { stopReason: 'end_turn' } })
-      promptId = undefined
+      endPrompt()
       return
     }
     if (text === 'FORM') {

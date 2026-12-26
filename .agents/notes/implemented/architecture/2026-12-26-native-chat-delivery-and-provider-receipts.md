@@ -38,6 +38,8 @@ Store tool output and patches with their byte count and digest. Publish a UTF-8 
 
 agy 1.6.4 emits identical ACP warnings and `end_turn` for some HTTP failures and quoted model replies. Hold complete warnings until further output or completion. For a final warning with a `step-N` ID, match the completed step and cascade ID in the active slot. Read only step metadata and identity without creating a database or waiting for locks. Otherwise use the original text rules.
 
+A denied agy command can be the last event before `end_turn`. Keep the failed tool and resolved permission visible. An explicit `end_turn` completes the conversation turn even when no assistant text follows, unless a cancellation or provider error takes precedence.
+
 ## Alternatives considered
 
 - Derive success from process liveness or a successful write. Neither proves the provider accepted the request or produced an answer.

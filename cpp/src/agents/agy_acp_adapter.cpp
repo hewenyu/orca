@@ -247,20 +247,17 @@ void AgyAcpAdapter::receive(const std::shared_ptr<LiveAgy>& live, const json& fr
     const bool cancelled = reason == "cancelled" || reason == "canceled" || live->cancelling;
     auto notice = live->notices.finish(cancelled, live->slot, live->acp_session_id);
     if (!notice.text.empty()) {
-      live->received_content = true;
       if (live->message_id.empty()) live->message_id = "agy_" + generate_uuid_v4();
       live->delta(live->message_id, notice.text);
     }
-    const bool received = live->received_content;
-    live->received_content = false;
     live->message_id.clear();
     live->tool_items.clear();
     live->prompt_id = 0;
     if (cancelled) live->finish("cancellation");
     else if (frame.contains("error")) live->finish("failure", provider_error(frame["error"]));
     else if (!notice.error.empty()) live->finish("failure", notice.error);
-    else if (reason == "end_turn" && received) live->finish("success");
-    else live->finish("failure", reason == "end_turn" ? "agy returned no response" : "agy stopped: " + reason);
+    else if (reason == "end_turn") live->finish("success");
+    else live->finish("failure", reason.empty() ? "agy returned no stop reason" : "agy stopped: " + reason);
     return;
   }
   const auto& params = frame.value("params", json::object());
@@ -281,7 +278,6 @@ void AgyAcpAdapter::receive(const std::shared_ptr<LiveAgy>& live, const json& fr
     if (!live->prompt_id) return;
     auto text = live->notices.accept(update);
     if (!text.empty()) {
-      live->received_content = true;
       if (live->message_id.empty()) live->message_id = "agy_" + generate_uuid_v4();
       if (type == "agent_message") {
         live->flush(live->message_id, text);
