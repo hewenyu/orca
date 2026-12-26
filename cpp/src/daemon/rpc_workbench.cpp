@@ -43,10 +43,6 @@ void project_terminal_tabs(json& tabs, const json& workspace) {
   }
 }
 
-std::string cli_symlink_path() {
-  return fs::join_path(fs::home_dir(), ".local/bin/sunshine");
-}
-
 }  // namespace
 
 RpcWorkbench::RpcWorkbench(std::string profile_dir,
@@ -65,89 +61,6 @@ RpcWorkbench::RpcWorkbench(std::string profile_dir,
       secrets_(secrets),
       mobile_(mobile),
       subs_(subs) {}
-
-json RpcWorkbench::cli_install_status() const {
-  std::string link = cli_symlink_path();
-  std::string self_dir = proc::self_executable_dir();
-  std::string cli_bin = fs::join_path(self_dir, "sunshine");
-  bool installed = fs::is_executable(link);
-  return json{
-      {"state", installed ? "installed" : "not_installed"},
-      {"platform",
-#ifdef __APPLE__
-       "darwin"
-#else
-       "linux"
-#endif
-      },
-      {"commandName", "sunshine"},
-      {"commandPath", link},
-      {"launcherPath", cli_bin},
-      {"path", link},
-  };
-}
-
-json RpcWorkbench::cli_install() {
-  std::string bin_dir = fs::join_path(fs::home_dir(), ".local/bin");
-  fs::ensure_dir(bin_dir, 0755);
-  std::string self_dir = proc::self_executable_dir();
-  std::string cli_bin = fs::join_path(self_dir, "sunshine");
-  std::string link = cli_symlink_path();
-  ::unlink(link.c_str());
-  if (fs::is_executable(cli_bin) && ::symlink(cli_bin.c_str(), link.c_str()) == 0) {
-    return json{
-        {"state", "installed"},
-        {"platform",
-#ifdef __APPLE__
-         "darwin"
-#else
-         "linux"
-#endif
-        },
-        {"commandName", "sunshine"},
-        {"commandPath", link},
-        {"launcherPath", cli_bin},
-        {"path", link},
-        {"target", cli_bin},
-    };
-  }
-  return json{
-      {"state", "not_installed"},
-      {"platform",
-#ifdef __APPLE__
-       "darwin"
-#else
-       "linux"
-#endif
-      },
-      {"commandName", "sunshine"},
-      {"commandPath", link},
-      {"launcherPath", cli_bin},
-      {"path", link},
-      {"error", "sunshine CLI binary not found beside daemon"},
-  };
-}
-
-json RpcWorkbench::cli_uninstall() {
-  std::string link = cli_symlink_path();
-  ::unlink(link.c_str());
-  std::string self_dir = proc::self_executable_dir();
-  std::string cli_bin = fs::join_path(self_dir, "sunshine");
-  return json{
-      {"state", "not_installed"},
-      {"platform",
-#ifdef __APPLE__
-       "darwin"
-#else
-       "linux"
-#endif
-      },
-      {"commandName", "sunshine"},
-      {"commandPath", link},
-      {"launcherPath", cli_bin},
-      {"path", link},
-  };
-}
 
 json RpcWorkbench::dispatch(const std::string& method,
                             const json& params,

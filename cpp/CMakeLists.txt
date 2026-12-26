@@ -125,6 +125,7 @@ set(SUNSHINE_CORE_SOURCES
   src/agents/session_delivery.cpp
   src/agents/session_mutations.cpp
   src/daemon/rpc_server.cpp
+  src/daemon/cli_installation.cpp
   src/daemon/rpc_workbench.cpp
   src/daemon/rpc_git_files.cpp
   src/daemon/rpc_terminal.cpp

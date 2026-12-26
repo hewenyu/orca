@@ -38,6 +38,10 @@ Runtime isolation and compatibility:
   - `Contents/Resources/v2/bin/{sunshined,sunshine-headless-daemon -> sunshined,sunshine,sunshine-keep-awake}`
   - `Contents/Resources/AppIcon.icns`
 
+## Installed command
+
+Installation links the command in the identity table to the CLI beside the running daemon. Installation and removal return `conflict` if another file, directory or link occupies that path. When switching builds, remove the old link from its original build first or inspect it manually. Removal only accepts the direct link to the current executable.
+
 ## Try a Linux package with a separate profile
 
 The desktop discovers its daemon under the home directory. Setting `SUNSHINE_USER_DATA` alone can still open your usual desktop profile. Back up your existing data before testing a build that migrates the chat database.
