@@ -12,6 +12,8 @@ Keep the short preview available when search is off. Serialize opt-in changes, c
 
 Project the current conversation from the chat journal, stopping at the most recent context clear. Keep its workspace and chat ID on list rows and search hits. Validate the workspace on reveal. A legacy tab gets a stable ID without overwriting the rest of the session. A provider transcript may outlive the corresponding chat or be replaced by a rewind. Journal schema v9 retains the owned source identity so the scanner cannot relist those files as independent CLI sessions.
 
+Group agy transcripts by the conversation's logs directory. Prefer full text, then compact text, then one naturally sorted chunk series. Invalidate stale requests on changes to any copy. Only standalone transcript sets have an in-app delete action. Leave homes with provider databases, presence records, annotations or extra conversation files to the provider.
+
 An independent CLI conversation has a different identity. Resolve the provider, session ID and source file together. Use the current file stamp before reading, resuming or deleting a transcript. Codex owns rollout deletion. Keep its real home separate from a configured home. Only the agy CLI origin accepts a native conversation ID. Other agy origins require explicit inclusion and their desktop continuation uses a transcript reference.
 
 Parse message records as a stream. Only user and assistant text contributes to previews or handoffs. A Codex paginated rollout uses item_completed events and can capitalize the assistant Text block. The latest six messages supply previews. The search excerpt keeps a bounded suffix, and the handoff marks omitted text.

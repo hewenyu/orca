@@ -161,14 +161,13 @@ void collect_rollouts(const files::path& path, std::vector<std::string>& rollout
 
 }  // namespace
 
-bool AiVaultService::current_file(const json& entry) {
+std::optional<vault::Source> AiVaultService::current_file(const json& entry) {
+  if (entry.contains("error") || entry.value("native", false) || entry.value("legacyJournal", false)) return std::nullopt;
   const auto agent = vault::field(entry, "agent");
   const auto path = vault::field(entry, "filePath");
   const auto sid = vault::field(entry, "sessionId");
   const auto home = vault::field(entry, "codexHome");
-  if (sid.empty() || path.empty() || owned_source(agent, sid, path)) return false;
-  auto file = vault::stamp(path);
-  if (!file || file->modified != entry.at("modified").get<int64_t>() || !vault::field(entry, "signature").ends_with(":" + file->signature)) return false;
+  if (sid.empty() || path.empty() || owned_source(agent, sid, path)) return std::nullopt;
   std::string root;
   if (agent == "claude") root = containing_root(claude_roots(), path);
   else if (agent == "antigravity") root = containing_root(agy_roots(true), path);
@@ -176,21 +175,34 @@ bool AiVaultService::current_file(const json& entry) {
     const auto target = home.empty() ? codex_home() : home;
     root = fs::join_path(target, path.starts_with(target + "/archived_sessions/") ? "archived_sessions" : "sessions");
   }
-  if (root.empty() || !path.starts_with(root + "/")) return false;
+  if (root.empty() || !path.starts_with(root + "/")) return std::nullopt;
   const auto canonical = fs::realpath_safe(root);
-  return !canonical.empty() && fs::realpath_safe(path) == canonical + path.substr(root.size());
+  if (canonical.empty() || fs::realpath_safe(path) != canonical + path.substr(root.size())) return std::nullopt;
+  if (agent == "antigravity" && !path.starts_with(root + "/" + sid + "/.system_generated/logs/")) return std::nullopt;
+  auto source = vault::source(agent, path);
+  if (!source || source->stamp.modified != entry.at("modified").get<int64_t>() ||
+      !vault::field(entry, "signature").ends_with(":" + source->stamp.signature)) return std::nullopt;
+  for (const auto& variant : source->variants) {
+    if (variant.front() == path) return source;
+  }
+  return std::nullopt;
 }
 
-void AiVaultService::scan_file(const std::string& agent, const std::string& path, const std::string& source_id,
+void AiVaultService::scan_file(const std::string& agent, const std::string& hint, const std::string& source_id,
                                const std::string& home, const std::string& cwd, const std::string& title) {
-  if (owned_source(agent, source_id, path) || !is_valid_utf8(cwd) || !is_valid_utf8(title)) return;
-  auto file = vault::stamp(path);
-  if (!file) return;
-  const auto id = agent + ":" + crypto::sha256_hex(path).substr(0, 24);
-  auto key = crypto::sha256_hex(json::array({cwd, title, home, path}).dump()).substr(0, 16) + ":" + file->signature;
-  if (current_entry(id, file->modified, key)) return;
-  auto parsed = vault::provider(path, agent, false);
-  if (!parsed) return;
+  if (owned_source(agent, source_id, hint) || !is_valid_utf8(cwd) || !is_valid_utf8(title)) return;
+  auto source = vault::source(agent, hint);
+  if (!source || owned_source(agent, source_id, source->path())) return;
+  const auto& path = source->path();
+  const auto id = vault::source_id(agent, path);
+  auto key = crypto::sha256_hex(json::array({cwd, title, home, path}).dump()).substr(0, 16) + ":" + source->stamp.signature;
+  if (current_entry(id, source->stamp.modified, key)) return;
+  auto parsed = vault::provider(*source, agent, false);
+  if (!parsed) {
+    remove_index_entry(id);
+    return;
+  }
+  if (owned_source(agent, source_id, parsed->source_path)) return;
   auto sid = parsed->provider_id.empty() ? source_id : parsed->provider_id;
   if (sid.empty() || sid.size() > 256 || sid.starts_with('-') ||
       std::any_of(sid.begin(), sid.end(), [](unsigned char c) {
@@ -199,9 +211,11 @@ void AiVaultService::scan_file(const std::string& agent, const std::string& path
   auto name = !title.empty() ? title : parsed->title;
   if (name.empty()) name = parsed->first_user;
   if (name.empty()) name = sid;
+  auto metadata = parsed->metadata();
+  if (source->managed) metadata["managedTranscript"] = true;
   upsert_session(id, sid, agent, vault::prefix(vault::single_line(name), 140),
-                 parsed->cwd.empty() ? cwd : parsed->cwd, parsed->branch, home, path, file->modified,
-                 parsed->count, key, parsed->search_text, parsed->metadata().dump());
+                 parsed->cwd.empty() ? cwd : parsed->cwd, parsed->branch, home, parsed->source_path, source->stamp.modified,
+                 parsed->count, key, parsed->search_text, metadata.dump());
 }
 
 void AiVaultService::scan_claude_projects() {
@@ -265,7 +279,7 @@ void AiVaultService::prune_files() {
       struct stat status {};
       if ((st.col_text(3) == "antigravity" && containing_root(agy, path).empty()) ||
           (st.col_text(3) == "claude" && containing_root(claude, path).empty()) ||
-          st.col_text(0) != st.col_text(3) + ":" + crypto::sha256_hex(path).substr(0, 24) ||
+          st.col_text(0) != vault::source_id(st.col_text(3), path) ||
           (!home.empty() && home != alternate_home()) ||
           (!path.ends_with(".jsonl") && !path.ends_with(".jsonl.zst")) ||
           (path.ends_with(".zst") && fs::is_regular_file(path.substr(0, path.size() - 4))) ||

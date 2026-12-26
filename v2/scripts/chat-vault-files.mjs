@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { appendFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
 import { zstdCompressSync } from 'node:zlib'
 import { buildAiVaultResumeCommand } from '../shared/ai-vault/resume/ai-vault-resume-command.ts'
 import { sessions } from '../desktop/vault/records.ts'
@@ -105,6 +105,13 @@ export async function verifyProviderHistory(app, home) {
     assert.equal((await call('aiVault.deleteSession', wrong)).outcome, 'refused')
     await readFile(filePath)
   }
+  const agy = examples.find((entry) => entry.name === 'Agy').identity
+  await checkAgyVariants(
+    call,
+    listed,
+    agy,
+    rows.find((row) => row.filePath === agy.filePath)
+  )
   const item = examples[0].identity
   await appendFile(item.filePath, '\n')
   assert.equal((await call('aiVault.deleteSession', item)).outcome, 'refused')
@@ -113,5 +120,62 @@ export async function verifyProviderHistory(app, home) {
   assert.ok(!(await listed()).sessions.some((row) => row.filePath === item.filePath))
   console.log(
     'PASS CLI history identities, long files, paginated zstd, handoff, resume and stale deletion'
+  )
+}
+
+async function checkAgyVariants(call, list, agy, original) {
+  const logs = dirname(agy.filePath)
+  const full = join(logs, 'transcript_full.jsonl')
+  const chunks = join(logs, 'chunks/transcript_full')
+  const first = join(chunks, 'chunk_2.jsonl')
+  const last = join(chunks, 'chunk_10.jsonl')
+  const raw = await readFile(agy.filePath, 'utf8')
+  const [opening, reply] = raw.split('\n')
+  await mkdir(chunks, { recursive: true })
+  await writeFile(first, opening)
+  await writeFile(last, reply)
+  await writeFile(full, raw.replace('Agy reply', 'Full reply'))
+  const refresh = async () => {
+    const rows = (await list()).sessions.filter((row) => row.sessionId === agy.sessionId)
+    assert.equal(rows.length, 1)
+    assert.equal(rows[0].id, original.id)
+    return rows[0]
+  }
+  assert.equal((await call('aiVault.deleteSession', agy)).outcome, 'refused')
+  const updated = await refresh()
+  assert.equal(updated.filePath, full)
+  assert.equal(updated.previewMessages[1].text, 'Full reply')
+  const id = { ...agy, filePath: full }
+  await writeFile(full, 'incomplete')
+  assert.equal((await refresh()).filePath, agy.filePath)
+  assert.equal((await call('aiVault.getFirstUserPrompt', agy)).prompt, 'Agy opening')
+  await writeFile(full, raw)
+  assert.equal((await refresh()).filePath, full)
+  await appendFile(last, '\n')
+  assert.equal((await call('aiVault.deleteSession', id)).outcome, 'refused')
+  const other = join(logs, 'unrelated.txt')
+  await writeFile(other, 'keep')
+  assert.equal((await refresh()).managedTranscript, true)
+  assert.equal((await call('aiVault.deleteSession', id)).outcome, 'refused')
+  assert.equal(await readFile(other, 'utf8'), 'keep')
+  for (const file of [full, agy.filePath, first, last]) {
+    await readFile(file)
+  }
+  const sessionId = randomUUID()
+  const split = join(logs.replace(agy.sessionId, sessionId), 'chunks', 'transcript')
+  await mkdir(split, { recursive: true })
+  for (const path of [first, last]) {
+    await writeFile(join(split, basename(path)), await readFile(path))
+  }
+  const row = (await list()).sessions.find((item) => item.sessionId === sessionId)
+  assert.deepEqual(
+    row.previewMessages.map((item) => item.role),
+    ['user', 'assistant']
+  )
+  const result = await call('aiVault.deleteSession', { ...agy, sessionId, filePath: row.filePath })
+  assert.equal(result.outcome, 'deleted')
+  assert.deepEqual(await readdir(split), [])
+  console.log(
+    'PASS agy full and chunked history, stable identity, stale or managed deletion refused'
   )
 }

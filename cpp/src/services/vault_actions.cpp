@@ -52,8 +52,8 @@ json AiVaultService::delete_session(const json& params) {
   const auto file = vault::field(entry, "filePath");
   const auto agent = vault::field(entry, "agent");
   const auto sid = vault::field(entry, "sessionId");
-  if (entry.contains("error") || entry.value("native", false) ||
-      entry.value("legacyJournal", false) || !current_file(entry)) {
+  const auto source = current_file(entry);
+  if (!source || source->managed) {
     return {{"ok", false}, {"outcome", "refused"}, {"reason", "The conversation changed or is owned by a chat"}};
   }
   bool removed = false;
@@ -70,9 +70,10 @@ json AiVaultService::delete_session(const json& params) {
     options.env_unset = {"ORCA_CODEX_HOME"};
     auto result = proc::run_sync(cli, {"--no-daemon", "delete", "--force", sid}, options);
     removed = result.exit_code == 0 && !fs::path_exists(file);
-  } else if ((agent == "claude" && fs::base_name(file) == sid + ".jsonl") ||
-             (agent == "antigravity" && file.ends_with("/" + sid + "/.system_generated/logs/transcript.jsonl"))) {
+  } else if (agent == "claude" && fs::base_name(file) == sid + ".jsonl") {
     removed = ::unlink(file.c_str()) == 0;
+  } else if (agent == "antigravity") {
+    removed = vault::remove_agy_transcripts(*source, sid);
   }
   if (!removed) return {{"ok", false}, {"outcome", "failed"}, {"reason", "The agent transcript was not removed"}};
   remove_index_entry(vault::field(entry, "id"));
@@ -130,11 +131,12 @@ json AiVaultService::read_session(const json& params) {
     }
     return {{"error", {{"code", "not_found"}, {"message", "The original chat is unavailable"}}}};
   }
-  if (!current_file(entry)) {
+  auto source = current_file(entry);
+  if (!source) {
     return {{"error", {{"code", "not_found"}, {"message", "Refresh the changed history entry"}}}};
   }
-  auto parsed = vault::provider(file, vault::field(entry, "agent"), true);
-  if (!parsed || (!parsed->provider_id.empty() && parsed->provider_id != vault::field(entry, "sessionId"))) {
+  auto parsed = vault::provider(*source, vault::field(entry, "agent"), true);
+  if (!parsed || parsed->source_path != file || (!parsed->provider_id.empty() && parsed->provider_id != vault::field(entry, "sessionId"))) {
     return {{"error", {{"code", "not_found"}, {"message", "Could not read the indexed transcript"}}}};
   }
   entry["firstUserPrompt"] = parsed->first_user;

@@ -149,28 +149,9 @@ class Parser {
   std::string last_text_;
 };
 
-}  // namespace
-
-std::string rollout_id(const std::string& path) {
-  const auto name = std::string_view(path).substr(path.find_last_of('/') + 1);
-  if (!name.starts_with("rollout-")) return {};
-  for (size_t begin = 8; begin + 36 <= name.size(); ++begin) {
-    if (name[begin - 1] != '-') continue;
-    auto id = name.substr(begin, 36);
-    bool valid = true;
-    for (size_t i = 0; i < id.size() && valid; ++i) {
-      const bool dash = i == 8 || i == 13 || i == 18 || i == 23;
-      valid = dash ? id[i] == '-' : std::isxdigit(static_cast<unsigned char>(id[i]));
-    }
-    if (valid) return std::string(id);
-  }
-  return {};
-}
-
-std::optional<Transcript> provider(const std::string& path, const std::string& agent, bool full) {
+bool parse_file(const std::string& path, Parser& parser) {
   std::ifstream input(path, std::ios::binary);
-  if (!input) return std::nullopt;
-  Parser parser(agent, full);
+  if (!input) return false;
   std::string pending;
   bool oversized = false;
   auto consume = [&](std::string_view chunk) {
@@ -192,7 +173,7 @@ std::optional<Transcript> provider(const std::string& path, const std::string& a
   size_t remaining = 0;
   if (path.ends_with(".zst")) {
     stream.reset(ZSTD_createDStream());
-    if (!stream || ZSTD_isError(ZSTD_initDStream(stream.get()))) return std::nullopt;
+    if (!stream || ZSTD_isError(ZSTD_initDStream(stream.get()))) return false;
     output.resize(ZSTD_DStreamOutSize());
   }
   std::array<char, 65536> buffer;
@@ -206,13 +187,49 @@ std::optional<Transcript> provider(const std::string& path, const std::string& a
     while (in.pos < in.size) {
       ZSTD_outBuffer out{output.data(), output.size(), 0};
       remaining = ZSTD_decompressStream(stream.get(), &out, &in);
-      if (ZSTD_isError(remaining)) return std::nullopt;
+      if (ZSTD_isError(remaining)) return false;
       consume({output.data(), out.pos});
     }
   }
-  if (input.bad() || remaining != 0) return std::nullopt;
+  if (input.bad() || remaining != 0) return false;
   if (!oversized && !pending.empty()) parser.line(pending);
-  return std::move(parser.data);
+  return true;
+}
+
+}  // namespace
+
+std::string rollout_id(const std::string& path) {
+  const auto name = std::string_view(path).substr(path.find_last_of('/') + 1);
+  if (!name.starts_with("rollout-")) return {};
+  for (size_t begin = 8; begin + 36 <= name.size(); ++begin) {
+    if (name[begin - 1] != '-') continue;
+    auto id = name.substr(begin, 36);
+    bool valid = true;
+    for (size_t i = 0; i < id.size() && valid; ++i) {
+      const bool dash = i == 8 || i == 13 || i == 18 || i == 23;
+      valid = dash ? id[i] == '-' : std::isxdigit(static_cast<unsigned char>(id[i]));
+    }
+    if (valid) return std::string(id);
+  }
+  return {};
+}
+
+std::optional<Transcript> provider(const Source& files, const std::string& agent, bool full) {
+  for (const auto& variant : files.variants) {
+    Parser parser(agent, full);
+    bool valid = true;
+    for (const auto& path : variant) {
+      if (!parse_file(path, parser)) {
+        valid = false;
+        break;
+      }
+    }
+    if (valid && parser.data.count) {
+      parser.data.source_path = variant.front();
+      return std::move(parser.data);
+    }
+  }
+  return std::nullopt;
 }
 
 }  // namespace sunshine::services::vault

@@ -260,6 +260,7 @@ export function actions(app: Desktop, h: History, row: Row) {
       !row.structured &&
       !item.legacyJournal &&
       !item.subagent &&
+      !item.managedTranscript &&
       isAiVaultDeletableAgent(item.agent)
     ) {
       items.push(

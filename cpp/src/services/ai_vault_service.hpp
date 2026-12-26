@@ -2,6 +2,7 @@
 
 #include "common/json_canon.hpp"
 #include "storage/sqlite_db.hpp"
+#include "services/vault_transcript.hpp"
 
 #include <atomic>
 #include <functional>
@@ -44,7 +45,7 @@ class AiVaultService {
   void scan_file(const std::string& agent, const std::string& path, const std::string& source_id,
                  const std::string& codex_home = "", const std::string& cwd = "", const std::string& title = "");
   void prune_files();
-  bool current_file(const json& entry);
+  std::optional<vault::Source> current_file(const json& entry);
   void scan_claude_projects();
   void scan_codex_sessions();
   void scan_antigravity_sessions();

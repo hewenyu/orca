@@ -90,7 +90,7 @@ json AiVaultService::list_sessions(const json& params) {
         {"messageCount", st.col_int64(9)},
         {"previewMessages", prev},
     });
-    for (const auto* key : {"structuredSession", "legacyJournal", "lastUserPrompt", "previewMessagesTruncated"}) {
+    for (const auto* key : {"structuredSession", "legacyJournal", "managedTranscript", "lastUserPrompt", "previewMessagesTruncated"}) {
       if (meta.contains(key)) out.back()[key] = meta[key];
     }
   }

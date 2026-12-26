@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace sunshine::services::vault {
 
@@ -27,6 +28,7 @@ struct Transcript {
   std::string cwd;
   std::string branch;
   std::string provider_id;
+  std::string source_path;
   std::string title;
   std::string first_user;
   std::string last_user;
@@ -40,7 +42,18 @@ struct Transcript {
   json metadata() const;
 };
 
-std::optional<Transcript> provider(const std::string& path, const std::string& agent, bool full);
+struct Source {
+  FileStamp stamp;
+  std::vector<std::vector<std::string>> variants;
+  bool managed = false;
+
+  const std::string& path() const { return variants.front().front(); }
+};
+
+std::optional<Source> source(const std::string& agent, const std::string& path);
+std::string source_id(const std::string& agent, const std::string& path);
+bool remove_agy_transcripts(const Source& files, const std::string& sid);
+std::optional<Transcript> provider(const Source& files, const std::string& agent, bool full);
 
 std::optional<Transcript> journal(sqlite3* db, const std::string& sid, bool collect_history);
 
