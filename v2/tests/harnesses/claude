@@ -116,6 +116,25 @@ for await (const line of rl) {
       .filter((b) => b.type === 'text')
       .map((b) => b.text)
       .join('')
+    if (text === 'STEER_CUT' || text === 'STEER_IDLE') {
+      assert.equal(msg.priority, 'now')
+      assert.ok(args.includes('--replay-user-messages'))
+      assert.match(msg.uuid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+      send({
+        type: 'result',
+        subtype: 'error_during_execution',
+        terminal_reason: text === 'STEER_IDLE' ? 'aborted_streaming' : 'aborted_tools',
+        is_error: true
+      })
+      if (text === 'STEER_IDLE') {
+        send({ type: 'system', subtype: 'session_state_changed', state: 'idle' })
+        continue
+      }
+      send({ ...msg, isReplay: true })
+      send({ type: 'result', parent_tool_use_id: 'child', is_error: true, result: 'Child stopped' })
+      finish('Kept the correction')
+      continue
+    }
     if (text === 'TOOL_REPORT' || text === 'TOOL_WAIT') {
       const tool = { type: 'tool_use', id: 'probe', name: 'Read', input: { file_path: 'report.txt' } }
       send({ type: 'assistant', message: { role: 'assistant', content: [tool] } })

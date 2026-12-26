@@ -356,11 +356,11 @@ json AgentSessionService::send_message(const json& p, bool from_queue, bool comp
   bool sent;
   if (meta->provider == "antigravity") {
     sent = agy_.send_prompt(sid, text, images, id, body, busy, submission, err);
-  } else {
+  } else if (codex) {
     submission = journal_.begin_turn(sid, id, body, busy);
-    if (codex && compact) sent = codex_.compact(sid, err);
-    else if (codex) sent = codex_.send_turn(turn, text, images, id, busy, err);
-    else sent = claude_.send_prompt(sid, segments, images, busy ? "now" : "next", err);
+    sent = compact ? codex_.compact(sid, err) : codex_.send_turn(turn, text, images, id, busy, err);
+  } else {
+    sent = claude_.send_prompt(sid, segments, images, id, body, busy, submission, err);
   }
   if (!sent) {
     if (!submission.is_null()) {

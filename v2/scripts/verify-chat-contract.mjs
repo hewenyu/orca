@@ -13,6 +13,7 @@ import {
   verifyActivity,
   verifyQuestions,
   verifyAgySteering,
+  verifyClaudeSteering,
   verifyFailure,
   verifyModes,
   verifyMessageOptions
@@ -405,6 +406,7 @@ try {
   await verifyMessageOptions(app, events)
   await verifyFailure(app)
   await verifyAgySteering(app)
+  await verifyClaudeSteering(app)
   await verifyWorkers(app)
   await verifyWorkerLaunch(app)
   await verifyForks(app, events)

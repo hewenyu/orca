@@ -8,13 +8,15 @@ A child process can accept a write and fail later. A permissive double may echo 
 
 ## Decision
 
-Give each provider process one reader. Match replies by protocol request ID and retain CLI identifiers. Resolve grouped inputs after validating every answer and writing the response. Serialize chat changes and protect operation replays separately. Keep cancellation available while waiting.
+Use one reader per provider process. Correlate replies by request ID. Resolve grouped inputs after validating and writing every answer. Serialize mutations separately from replays. Allow cancellation during waits.
 
-Journal request outcomes, queue order and conversation boundaries. A chat can change provider threads. Rewind and clear invalidate operations by starting a new journal epoch. Clear preserves earlier messages behind a divider and starts a fresh cursor. On restart, pause queued work and expire orphan prompts.
+Persist outcomes, queue order and conversation boundaries. Rewind and clear start a new epoch to invalidate previous operations. Clear keeps messages behind a divider and resets the cursor. Restart pauses the queue and expires orphan prompts.
 
-Check every request in the same turn when classifying an answer. A second accepted request makes the first answer shared too. Ignore a refused request. A queue deletion cannot prove refusal. A Stop can prove the active turn ended without proving another prompt was read.
+All accepted inputs to one turn share the answer. Exclude refusals. Deleting a card proves no rejection. Stopping a turn cannot prove a follow-up was read.
 
-Save Claude checkpoints with their assistant messages. Turn and stream IDs cannot select transcript boundaries. Portable ACP copies retain the last sequence until the first successful write. Rebuild context from history after restart, excluding messages before the latest clear.
+Claude Code 2.1.358 interrupts a step before echoing a steer. Match replay UUIDs to stable prompt IDs. End the stream, then wait for a root result or idle. Child results cannot settle the parent.
+
+Only assistant message UUIDs identify Claude checkpoints. Keep an ACP copy’s final sequence until delivery succeeds. After restart restore history since the latest clear.
 
 A separate handoff receipt binds the PTY to the requested pane and records its group. Pass prompts as single arguments. Resize both grids because a viewport change can precede the first alternate-screen frame.
 
@@ -47,8 +49,9 @@ A denied agy command can be the last event before `end_turn`. Keep the failed to
 - Derive success from process liveness or a successful write. Neither proves the provider accepted the request or produced an answer.
 - Convert a provider failure into an automatic retry. Once a message has left the host, retrying can repeat an action. Only a proven pre-send Claude sign-in refusal gets a single fresh startup check.
 - Run model inference in every pull request. Local hardware and model availability vary, and deterministic prompts cannot reliably trigger every error, approval or cancellation race.
+- Ignore interruptions indefinitely. A Stop can end with only an idle frame.
 - Resume the most recent transcript in a directory. Two live terminals can share that directory, so its modification time cannot identify the requested turn.
 
 ## Consequences
 
-Protocol tests can exercise ordering, refusal and restart behavior without accounts. They cannot establish vendor login, model quality or all tool behavior. The separate live check detects incompatible launch flags and response shapes. A recorded local-model pass covers only the tested CLI versions and endpoints.
+Protocol tests cover ordering, refusal and restart without accounts. Local inference verifies CLI launch flags and response shapes for specific versions and endpoints. It cannot verify vendor login, model quality or every tool.

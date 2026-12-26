@@ -5,11 +5,10 @@
 #include "common/process.hpp"
 #include "orchestration/worker_dock.hpp"
 
-#include <atomic>
 #include <map>
 #include <mutex>
+#include <set>
 #include <string>
-#include <thread>
 #include <vector>
 
 namespace sunshine::agents {
@@ -44,8 +43,8 @@ class ClaudeStreamAdapter {
   bool send_prompt(const std::string& session_id,
                    const std::vector<std::string>& text_segments,
                    const json& image_blocks,
-                   const std::string& priority,
-                   std::string& err);
+                   const std::string& request, const json& body, bool steer,
+                   json& submission, std::string& err);
   bool cancel_turn(const std::string& session_id);
   void stop_session(const std::string& session_id);
   void stop_all();
@@ -61,8 +60,14 @@ class ClaudeStreamAdapter {
     std::string permission_request;
     std::map<std::string, std::string> tool_items;
     std::map<std::string, std::string> prompts;
-    std::atomic<bool> received_content{false};
-    std::atomic<bool> in_flight{false};
+    std::mutex turn_mu;
+    std::set<std::string> pending_steers;
+    bool held_abort = false;
+    bool received_content = false;
+    bool in_flight = false;
+
+    void result(const json& frame);
+    void end_turn(const std::string& outcome, const std::string& error = "");
   };
 
   void receive(const std::shared_ptr<LiveClaude>& live, const json& frame);

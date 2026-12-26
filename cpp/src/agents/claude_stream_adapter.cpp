@@ -91,6 +91,7 @@ std::vector<std::string> ClaudeStreamAdapter::build_launch_args(const std::strin
       "--verbose",
       "--permission-prompt-tool", "stdio",
       "--include-partial-messages",
+      "--replay-user-messages",
   };
   if (should_await_initialize(cli_version)) {
     args.push_back("--await-initialize");
@@ -318,6 +319,7 @@ void ClaudeStreamAdapter::receive(const std::shared_ptr<LiveClaude>& live, const
     }
     return;
   }
+  std::lock_guard turn(live->turn_mu);
   if (type == "control_request") return prompt(live, frame);
   if (type == "control_cancel_request") {
     auto entry = live->prompts.extract(string_field(frame, "request_id"));
@@ -328,7 +330,20 @@ void ClaudeStreamAdapter::receive(const std::shared_ptr<LiveClaude>& live, const
     return;
   }
   if (!live->in_flight) return;
-  if (type == "system" && (subtype == "status" || subtype == "compact_boundary")) {
+  const bool root = string_field(frame, "parent_tool_use_id").empty();
+  if (type == "user" && frame.value("isReplay", false)) {
+    if (root) live->pending_steers.erase(string_field(frame, "uuid"));
+    return;
+  }
+  if (type == "result") {
+    if (root) live->result(frame);
+    return;
+  }
+  if (root && type == "system" && subtype == "session_state_changed") {
+    if (live->held_abort && string_field(frame, "state") == "idle") live->end_turn("cancellation");
+    return;
+  }
+  if (root && type == "system" && (subtype == "status" || subtype == "compact_boundary")) {
     bool compacting = string_field(frame, "status") == "compacting";
     if (live->compacting.exchange(compacting) != compacting) {
       journal_.update_session_state(sid, compacting ? "compacting" : "working");
@@ -376,59 +391,7 @@ void ClaudeStreamAdapter::receive(const std::shared_ptr<LiveClaude>& live, const
       live->message_id.clear();
       live->received_content = true;
     }
-  } else if (type == "result") {
-    live->in_flight = false;
-    bool failed = frame.value("is_error", false) || subtype.starts_with("error");
-    auto result = string_field(frame, "result");
-    bool stopped = live->cancelling;
-    if (!stopped && !failed && !live->received_content && !result.empty()) {
-      live->flush("claude_" + generate_uuid_v4(), result);
-    }
-    if (failed && result.empty()) {
-      for (const auto& error : frame.value("errors", json::array())) {
-        if (!result.empty()) result += "\n";
-        result += provider_error(error);
-      }
-      if (result.empty()) result = "Claude Code failed: " + subtype;
-    }
-    live->message_id.clear();
-    live->prompts.clear();
-    live->tool_items.clear();
-    live->finish(stopped ? "cancellation" : failed ? "failure" : "success", failed && !stopped ? result : "");
   }
-}
-
-bool ClaudeStreamAdapter::send_prompt(const std::string& sid, const std::vector<std::string>& texts,
-                                       const json& images, const std::string& priority, std::string& err) {
-  auto live = sessions_.get(sid);
-  if (!live || !live->process.alive()) {
-    err = "Claude Code session not running";
-    return false;
-  }
-  for (const auto& s : texts) {
-    if (is_blocked_slash_command(s)) {
-      err = "This slash command cannot run inside structured chat";
-      return false;
-    }
-  }
-  if (!live->in_flight.exchange(true)) live->received_content = false;
-  json user{{"type", "user"}, {"priority", resolve_steer_priority(priority, live->compacting)},
-            {"session_id", live->claude_uuid}, {"parent_tool_use_id", nullptr},
-            {"message", {{"role", "user"}, {"content", build_user_message_content(texts, images)}}}};
-  if (live->process.send(user)) return true;
-  live->in_flight = false;
-  err = "Could not send prompt to Claude Code";
-  return false;
-}
-
-bool ClaudeStreamAdapter::cancel_turn(const std::string& sid) {
-  auto live = sessions_.get(sid);
-  if (!live || !live->in_flight) return false;
-  if (live->cancelling.exchange(true)) return true;
-  if (live->process.send({{"type", "control_request"}, {"request_id", generate_uuid_v4()},
-                          {"request", {{"subtype", "interrupt"}}}})) return true;
-  live->cancelling = false;
-  return false;
 }
 
 void ClaudeStreamAdapter::stop_session(const std::string& sid) {

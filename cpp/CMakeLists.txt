@@ -115,6 +115,7 @@ set(SUNSHINE_CORE_SOURCES
   src/agents/codex_appserver_adapter.cpp
   src/agents/claude_stream_adapter.cpp
   src/agents/claude_prompts.cpp
+  src/agents/claude_turns.cpp
   src/agents/agent_session_service.cpp
   src/agents/agent_conversations.cpp
   src/agents/session_delivery.cpp

@@ -108,6 +108,35 @@ export async function verifyQuestions(app) {
   )
 }
 
+export async function verifyClaudeSteering(app) {
+  const chat = await app.create('claude')
+  const starting = await chat.send('TOOL_WAIT')
+  await eventually(
+    async () => (await chat.history()).items.some((item) => item.body.kind === 'tool-call'),
+    'Claude tool in progress'
+  )
+  const correction = await chat.send('STEER_CUT', operation(), null)
+  const reply = await chat.done(correction)
+  const opener = await chat.done(starting)
+  assert.equal(reply.turnItemId, opener.turnItemId)
+  assert.equal(reply.turn, 'shared')
+  assert.equal(opener.turn, 'shared')
+  assert.equal(await chat.latestReply(), 'Kept the correction')
+  const rows = (await chat.history()).items
+  assert.equal(rows.filter((item) => item.body.role === 'user').length, 2)
+  assert.equal(rows.find((item) => item.body.kind === 'tool-call').body.state, 'failed')
+  const next = await chat.send('HOLD')
+  const canceled = await chat.send('STEER_IDLE', operation(), null)
+  await chat.done(next, 'cancellation')
+  await chat.done(canceled, 'cancellation')
+  assert.equal((await chat.done(await chat.send('next question'))).turn, 'own')
+  assert.equal(await chat.latestReply(), 'claude-echo:next question')
+  await chat.stop()
+  console.log(
+    'PASS Claude keeps a steered turn open through tool interruption and child results, idle ends a held Stop'
+  )
+}
+
 export async function verifyAgySteering(app) {
   const chat = await app.create('antigravity')
   assert.equal((await chat.read('options')).steering, 'inject')
