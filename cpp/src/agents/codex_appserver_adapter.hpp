@@ -1,6 +1,7 @@
 #pragma once
 
 #include "agents/agent_interaction.hpp"
+#include "agents/codex_skills.hpp"
 #include "common/json_canon.hpp"
 #include "common/process.hpp"
 #include "orchestration/worker_dock.hpp"
@@ -38,6 +39,7 @@ class CodexAppServerAdapter {
   static bool is_compact_not_steerable(const json& error_obj);
 
   bool start_session(const SessionMeta& meta, std::string& err, proc::ExecOptions opts);
+  json skill_commands(const SessionMeta& meta, const std::atomic<bool>* cancel);
   bool compact(const std::string& session_id, std::string& err);
   bool await_steerable_turn(const std::string& session_id);
   bool send_turn(const SessionMeta& turn,
@@ -65,6 +67,7 @@ class CodexAppServerAdapter {
     int compact_id = 0;
     int interrupt_id = 0;
     std::atomic<int> catalog_id{0};
+    CodexSkills skills;
     std::map<std::string, std::string> streamed_items;
     struct Output {
       std::string text;

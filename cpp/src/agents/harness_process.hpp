@@ -28,7 +28,7 @@ class HarnessProcess {
              const proc::ExecOptions& opts, Handler handler, OnExit on_exit, std::string& err);
   bool send(const json& frame);
   bool call(const json& request, json& result, std::string& err, int timeout_ms = 20000,
-            const std::atomic<bool>* cancel = nullptr);
+            const std::atomic<bool>* cancel = nullptr, int* rpc_error_code = nullptr);
   bool alive() const { return running_.load() && !stopping_.load(); }
   int next_id() { return next_id_.fetch_add(1); }
   void stop();

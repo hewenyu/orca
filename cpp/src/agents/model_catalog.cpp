@@ -12,11 +12,12 @@ namespace sunshine::agents {
 namespace {
 using namespace std::chrono_literals;
 
-json list_codex(const std::string& bin, const proc::ExecOptions& options) {
+json list_codex(const std::string& bin, const proc::ExecOptions& options, CatalogQuery query) {
   HarnessProcess process;
   std::string error;
-  auto args = CodexAppServerAdapter::build_launch_args(
-      {"sunshine-tui"}, {"-c", "approval_policy=\"on-request\"", "-c", "features.plugins=false"});
+  std::vector<std::string> extra{"-c", "approval_policy=\"on-request\""};
+  if (query == CatalogQuery::models) extra.insert(extra.end(), {"-c", "features.plugins=false"});
+  auto args = CodexAppServerAdapter::build_launch_args({"sunshine-tui"}, extra);
   if (!process.start(bin, args, options, [](const json&) {}, [](const std::string&) {}, error)) return {};
   auto deadline = std::chrono::steady_clock::now() + 20s;
   json result;
@@ -28,6 +29,9 @@ json list_codex(const std::string& bin, const proc::ExecOptions& options) {
   };
   if (!call("initialize", CodexAppServerAdapter::build_initialize_params()) ||
       !process.send({{"jsonrpc", "2.0"}, {"method", "initialized"}})) return {};
+  if (query == CatalogQuery::skills) {
+    return fetch_codex_skills(process, options.cwd, launch_variable(options, "CODEX_HOME"), false, options.cancel);
+  }
   json entries = json::array(), params = json::object();
   std::set<std::string> cursors;
   for (;;) {
@@ -78,8 +82,8 @@ json list_agy(const std::string& bin, const proc::ExecOptions& options) {
   return agy_model_options({{"availableModels", available}});
 }
 
-json list_models(const std::string& agent, const std::string& cwd, const ShellPolicy& policy,
-                 std::atomic<bool>& stop) {
+json probe_catalog(const std::string& agent, const std::string& cwd, const ShellPolicy& policy,
+                   std::atomic<bool>& stop, CatalogQuery query) {
   auto options = chat_environment(policy);
   auto bin = agent_executable(agent == "antigravity" ? "agy" : agent, options.env_override.at("PATH"));
   if (bin.empty() || stop.load()) return {};
@@ -87,7 +91,7 @@ json list_models(const std::string& agent, const std::string& cwd, const ShellPo
   options.timeout_ms = 20000;
   options.max_output_bytes = 2 * 1024 * 1024;
   options.cancel = &stop;
-  if (agent == "codex") return list_codex(bin, options);
+  if (agent == "codex") return list_codex(bin, options, query);
   if (agent == "claude") return list_claude(bin, options);
   options.env_override["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true";
   return list_agy(bin, options);
@@ -109,13 +113,14 @@ void ModelCatalog::stop() {
 }
 
 json ModelCatalog::read(const std::string& agent, const std::string& cwd, const json& live_models, const ShellPolicy& policy,
-                        bool relist, bool wait, const std::atomic<bool>* cancel) {
+                        bool relist, bool wait, const std::atomic<bool>* cancel, CatalogQuery query) {
   using namespace std::chrono_literals;
   const json unknown{{"origin", "unknown"}};
   if ((agent != "claude" && agent != "codex" && agent != "antigravity") || cwd.empty()) return unknown;
   std::unique_lock lock(mu_);
   if (stopping_.load()) return unknown;
-  auto key = std::make_pair(agent, cwd);
+  if (query == CatalogQuery::skills && agent != "codex") return unknown;
+  auto key = std::make_tuple(agent, cwd, query);
   if (!entries_.contains(key) && entries_.size() >= 64) {
     auto oldest = entries_.end();
     for (auto it = entries_.begin(); it != entries_.end(); ++it) {
@@ -140,18 +145,21 @@ json ModelCatalog::read(const std::string& agent, const std::string& cwd, const 
     if (probes_.size() >= 4) return listing->answer;
     listing->loading = true;
     try {
-      probes_.push_back(std::async(std::launch::async, [this, agent, cwd, listing, policy] {
+      probes_.push_back(std::async(std::launch::async, [this, agent, cwd, listing, policy, query] {
         json answer;
         try {
-          auto models = list_models(agent, cwd, policy, stopping_);
-          if (models.is_array() && !models.empty() && models.dump().size() < 1024 * 1024) {
-            answer = {{"origin", "probe"}, {"models", std::move(models)}, {"fetchedAt", now_epoch_ms()}};
+          auto rows = probe_catalog(agent, cwd, policy, stopping_, query);
+          if (query == CatalogQuery::skills && rows.is_array()) {
+            answer = {{"commands", std::move(rows)}};
+          } else if (rows.is_array() && !rows.empty() && rows.dump().size() < 1024 * 1024) {
+            answer = {{"origin", "probe"}, {"models", std::move(rows)}, {"fetchedAt", now_epoch_ms()}};
           }
         } catch (const std::exception&) {
           answer = nullptr;
         }
         std::lock_guard guard(mu_);
-        listing->expires = Clock::now() + (answer.is_null() ? 10s : 300s);
+        const auto lifetime = query == CatalogQuery::skills ? 60s : 300s;
+        listing->expires = Clock::now() + (answer.is_null() ? 10s : lifetime);
         if (!answer.is_null()) listing->answer = std::move(answer);
         listing->loading = false;
         changed_.notify_all();

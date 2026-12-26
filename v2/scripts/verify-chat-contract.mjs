@@ -6,6 +6,7 @@ import { verifyNodeHistory } from './chat-vault-node.mjs'
 import { verifyProviderHistory } from './chat-vault-files.mjs'
 import { verifyNativeHistory, verifyVaultPrivacy } from './chat-vault.mjs'
 import { verifyModelCatalog } from './chat-catalog.mjs'
+import { verifyCodexSkills } from './chat-skills.mjs'
 import { verifyTerminalStop } from './chat-terminal-stop.mjs'
 import { verifyColdTerminals, verifyTerminalWire } from './chat-terminal.mjs'
 import { verifyContext, verifyImages, verifyMail } from './chat-context.mjs'
@@ -394,6 +395,7 @@ try {
   app = await startHost(host)
   await verifyColdTerminals(app)
   await verifyModelCatalog(app, events)
+  await verifyCodexSkills(app, host.home, events)
   await verifyVaultPrivacy(app, host.home)
   await verifyTerminalStop(app, invoke)
   await verifyCli(app)

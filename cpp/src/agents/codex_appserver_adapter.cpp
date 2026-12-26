@@ -171,6 +171,7 @@ bool CodexAppServerAdapter::start_session(const SessionMeta& meta, std::string& 
   set_session_environment(opts, profile_dir_, meta.session_id, meta.worktree_id);
   auto live = std::make_shared<LiveCodex>(meta, journal_, dock_);
   live->model = meta.model;
+  live->skills.home = launch_variable(opts, "CODEX_HOME");
   auto& process = live->process;
   if (!process.start(bin, build_launch_args({"sunshine-tui"}), opts,
                      [this, live](const json& frame) { receive(live, frame); },
@@ -263,6 +264,10 @@ void CodexAppServerAdapter::receive(const std::shared_ptr<LiveCodex>& live, cons
   auto& process = live->process;
   const auto& sid = live->session_id;
   auto params = frame.value("params", json::object());
+  if (method == "skills/changed") {
+    live->skills.invalidate();
+    return;
+  }
   if (!params.is_object()) return;
   if (string_field(params, "threadId", live->thread_id) != live->thread_id) return;
   if (method.empty() && id == live->catalog_id.load()) {
@@ -492,6 +497,12 @@ bool CodexAppServerAdapter::await_steerable_turn(const std::string& sid) {
          !live->cancelling && !live->compacting;
 }
 
+json CodexAppServerAdapter::skill_commands(const SessionMeta& meta, const std::atomic<bool>* cancel) {
+  auto live = sessions_.get(meta.session_id);
+  if (!live || !live->ready || !live->process.alive()) return nullptr;
+  return live->skills.read(live->process, meta.cwd, cancel);
+}
+
 bool CodexAppServerAdapter::send_turn(const SessionMeta& turn, const json& body,
                                        const std::string& request_id, bool steer, std::string& err) {
   auto live = sessions_.get(turn.session_id);
@@ -506,6 +517,9 @@ bool CodexAppServerAdapter::send_turn(const SessionMeta& turn, const json& body,
     } else if (auto text = string_field(block, "text"); !text.empty()) {
       input.push_back({{"type", "text"}, {"text", std::move(text)}, {"text_elements", json::array()}});
     }
+  }
+  if (body.contains("skills") && body["skills"].is_array() && !body["skills"].empty()) {
+    append_codex_skills(input, body, live->skills.read(live->process, turn.cwd));
   }
   json params{{"threadId", live->thread_id}, {"clientUserMessageId", request_id}, {"input", std::move(input)}};
   std::unique_lock lock(live->turn_mu);

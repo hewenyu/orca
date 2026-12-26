@@ -60,7 +60,8 @@ class AgentSessionService {
   void add_receipt(json& result, const json& params, const std::string& fingerprint, bool create);
   json options(const SessionMeta& meta);
   json provider_info(const SessionMeta& meta);
-  json dispatch_session(const std::string& method, const json& params, bool& handled, bool replay_only = false);
+  json dispatch_session(const std::string& method, const json& params, bool& handled, bool replay_only = false,
+                        const std::atomic<bool>* cancel = nullptr);
   json mutate(const std::string& method, const json& params);
   json create_session(const json& params);
   json send_message(const json& params, bool from_queue = false, bool compact = false);

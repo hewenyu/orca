@@ -189,6 +189,16 @@ bool symlink_points_to(const std::string& link_path, const std::string& target_p
 
 }  // namespace
 
+json SkillsService::codex_folders(const std::string& cwd, const std::string& codex_home) {
+  std::set<std::string> seen;
+  json skills = json::array();
+  const auto home = codex_home.empty() ? fs::join_path(fs::home_dir(), ".codex") : codex_home;
+  scan_skills_root(fs::join_path(home, "skills"), "codex", seen, skills);
+  scan_skills_root(canonical_skills_root(), "user", seen, skills);
+  scan_skills_root(fs::join_path(cwd, ".agents/skills"), "project", seen, skills);
+  return skills;
+}
+
 json SkillsService::discover(const json& params) {
   std::set<std::string> seen;
   json skills = json::array();

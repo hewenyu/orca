@@ -175,7 +175,7 @@ json AgentSessionService::dispatch_rpc(const std::string& method, const json& p,
     if (method.starts_with("agent.")) return conversation_rpc(method, p, handled, cancel);
     if (method == "agentSession.modelCatalog") return read_catalog(p, cancel);
     if (method == "agentSession.history") return journal_.history(p);
-    if (method.starts_with("agentSession.")) return dispatch_session(method, p, handled);
+    if (method.starts_with("agentSession.")) return dispatch_session(method, p, handled, false, cancel);
     handled = false;
     return nullptr;
   } catch (const json::exception&) {
@@ -189,7 +189,8 @@ json AgentSessionService::dispatch_rpc(const std::string& method, const json& p,
   }
 }
 
-json AgentSessionService::dispatch_session(const std::string& method, const json& input, bool& handled, bool replay_only) {
+json AgentSessionService::dispatch_session(const std::string& method, const json& input, bool& handled,
+                                           bool replay_only, const std::atomic<bool>* cancel) {
   const bool structured = input.contains("envelope");
   const auto envelope = input.value("envelope", json::object());
   const auto& identity = structured ? envelope : input;
@@ -220,6 +221,18 @@ json AgentSessionService::dispatch_session(const std::string& method, const json
     if (!meta) return failure("not_found", "Agent session not found");
     if (method == "agentSession.options") return options(*meta);
     if (method == "agentSession.commands") {
+      if (meta->provider == "codex") {
+        auto skills = codex_.skill_commands(*meta, cancel);
+        if (skills.is_null() && fs::is_directory(meta->cwd)) {
+          auto listing = models_.read("codex", meta->cwd, json::array(), launch_policy(),
+                                      false, true, cancel, CatalogQuery::skills);
+          skills = listing.value("commands", json::array());
+        }
+        json commands = json::array({{{"name", "clear"}, {"kind", "command"}},
+                                     {{"name", "compact"}, {"kind", "command"}}});
+        for (auto& skill : skills) commands.push_back(std::move(skill));
+        return {{"commands", std::move(commands)}};
+      }
       auto commands = provider_info(*meta).value("commands", json::array());
       for (auto& cmd : commands) {
         if (!cmd.contains("kind")) cmd["kind"] = "command";

@@ -92,7 +92,7 @@ bool HarnessProcess::send(const json& frame) {
 }
 
 bool HarnessProcess::call(const json& request, json& result, std::string& err, int timeout_ms,
-                          const std::atomic<bool>* cancel) {
+                          const std::atomic<bool>* cancel, int* rpc_error_code) {
   const auto id = request.at(request.contains("request_id") ? "request_id" : "id").dump();
   {
     std::lock_guard lock(pending_mu_);
@@ -121,7 +121,11 @@ bool HarnessProcess::call(const json& request, json& result, std::string& err, i
     return false;
   }
   if (frame.contains("error") && !frame["error"].is_null()) {
-    err = provider_error(frame["error"]);
+    const auto& error = frame["error"];
+    if (rpc_error_code && error.contains("code") && error["code"].is_number_integer()) {
+      *rpc_error_code = error["code"].get<int>();
+    }
+    err = provider_error(error);
     return false;
   }
   result = frame.value("result", json::object());
