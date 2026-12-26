@@ -22,11 +22,29 @@ json from_db(const std::string& input) {
   if (result.is_discarded()) throw std::runtime_error("Unreadable journal entry");
   return result;
 }
+
+json render_body(const std::string& input, const std::string& id) {
+  auto body = from_db(input);
+  if (body.contains("role") && !body.contains("kind")) body["kind"] = "message";
+  const auto kind = body.value("kind", "");
+  // v4 wrote terminal turn rows without a provider ID. Use only the local journal identity on replay.
+  if (kind == "turn" && !body.contains("turnId")) {
+    body["turnId"] = id;
+    if (body.value("outcome", "") == "failed") body["outcome"] = "failure";
+  }
+  if ((kind == "approval" || kind == "question") && !body.contains("options") &&
+      body.contains("requestId") && body.contains("resolution") && !body.at("resolution").contains("selectedOptionId")) {
+    auto tool = body.value("toolName", "");
+    std::string title = kind == "question" ? "This earlier question" : "This earlier approval request";
+    if (!tool.empty()) title = "The earlier " + tool + " request";
+    return {{"kind", "status"}, {"text", title + " is no longer active."}};
+  }
+  return body;
+}
 }  // namespace
 
 json JournalEngine::read_row(storage::Stmt& st, int64_t epoch) {
-  auto body = from_db(st.col_text(4));
-  if (body.contains("role") && !body.contains("kind")) body["kind"] = "message";
+  auto body = render_body(st.col_text(4), st.col_text(0));
   json row{{"itemId", st.col_text(0)}, {"sequence", st.col_int64(1)},
            {"sequenceIndex", st.col_int64(2)}, {"observedAt", st.col_int64(3)},
            {"body", std::move(body)}, {"revision", st.col_int64(5)}, {"epoch", std::to_string(epoch ? epoch : st.col_int64(8))}};
@@ -75,7 +93,7 @@ json JournalEngine::latest_turn(const std::string& sid) {
   st.bind_text(1, sid);
   st.bind_int64(2, floor);
   if (!st || st.step() != SQLITE_ROW) return nullptr;
-  return {{"itemId", st.col_text(0)}, {"observedAt", st.col_int64(1)}, {"turn", from_db(st.col_text(2))}};
+  return {{"itemId", st.col_text(0)}, {"observedAt", st.col_int64(1)}, {"turn", render_body(st.col_text(2), st.col_text(0))}};
 }
 
 json JournalEngine::append_item(const std::string& sid, const std::string& id, const json& body, int index, const json& checkpoint) {
@@ -138,7 +156,10 @@ json JournalEngine::pending_items(const std::string& sid) {
   storage::Stmt st(db_.raw(), sql.c_str());
   st.bind_text(1, sid);
   json items = json::array();
-  while (st && st.step() == SQLITE_ROW) items.push_back(read_row(st, 0));
+  while (st && st.step() == SQLITE_ROW) {
+    auto item = read_row(st, 0);
+    if (item.at("body").contains("resolution")) items.push_back(std::move(item));
+  }
   return items;
 }
 

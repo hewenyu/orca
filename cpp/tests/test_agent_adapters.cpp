@@ -35,6 +35,25 @@ void run_agent_adapter_tests() {
   auto good_commit = att.upload_commit(json{{"uploadId", uid}});
   CHECK(!good_commit.contains("error") && good_commit["size"] == 0);
 
+  {
+    JournalEngine journal(tmp);
+    CHECK(journal.open());
+    SessionMeta legacy;
+    legacy.session_id = "v4";
+    legacy.provider = "claude";
+    CHECK(journal.upsert_session(legacy));
+    journal.append_item("v4", "old-turn", {{"kind", "turn"}, {"state", "completed"}, {"outcome", "failed"}});
+    journal.append_item("v4", "old-request", {{"kind", "approval"}, {"requestId", "r1"},
+                                               {"toolName", "ExitPlanMode"}, {"resolution", {{"state", "pending"}}}});
+    auto history = journal.history({{"sessionId", "v4"}});
+    auto turn = journal.latest_turn("v4").at("turn");
+    CHECK(turn.at("turnId") == "old-turn");
+    CHECK(turn.at("outcome") == "failure");
+    CHECK(history.at("page").at("items").at(0).at("body") == turn);
+    CHECK(journal.get_item("v4", "old-request").at("body").at("kind") == "status");
+    CHECK(journal.current_requests("v4").at("requests").empty());
+  }
+
   // JournalEngine: envelope fingerprints & DeltaAppendCache caps.
   std::string fp_a = JournalEngine::compute_envelope_fingerprint("agentSession.send", json{{"text", "hi   "}, {"from", "x"}, {"origin", "y"}});
   std::string fp_b = JournalEngine::compute_envelope_fingerprint("agentSession.send", json{{"text", "hi"}});

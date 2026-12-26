@@ -28,6 +28,8 @@ A settings confirmation can outlive its PTY. Recheck the ownership and incarnati
 
 A new chat has no provider process and the team picker has no chat. Query the installed CLI without starting a conversation. Keep results scoped to the agent and directory in memory, allow explicit refresh and keep the last valid list on a transient failure. Close pending probes with the daemon and keep waiting off its WebSocket reader.
 
+The v4 C++ adapters wrote completed turns without a turn ID and left some prompt records without the fields required for interaction. Restore the local row identity only on read and show obsolete requests as inactive. Retain the original records on disk. A row identity cannot prove a provider checkpoint or authorize an answer.
+
 Exercise the C++ daemon with the desktop request builders, event reducer and CLI. Keep a separate opt-in check for installed CLIs connected to a local inference server. Both paths use isolated homes.
 
 ## Alternatives considered
