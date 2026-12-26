@@ -122,7 +122,7 @@ ParsedTranscript parse_jsonl_preview(const std::string& content) {
         }
       }
     }
-    if (!role.empty() && !text.empty()) {
+    if ((role == "user" || role == "assistant") && !text.empty()) {
       out.message_count++;
       if (role == "user" && out.first_user.empty()) out.first_user = text;
       if (out.preview_messages.size() < 6) {
@@ -163,13 +163,12 @@ AiVaultService::AiVaultService(std::string profile_dir)
 bool AiVaultService::open() {
   if (!fs::ensure_dir(profile_dir_, 0700)) return false;
   if (!db_.open(db_path_, false)) return false;
-  ensure_schema();
-  return true;
+  return ensure_schema();
 }
 
-void AiVaultService::ensure_schema() {
+bool AiVaultService::ensure_schema() {
   std::lock_guard<std::mutex> lk(db_.mutex());
-  db_.exec(R"SQL(
+  if (!db_.exec(R"SQL(
     CREATE TABLE IF NOT EXISTS vault_meta (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
@@ -196,11 +195,20 @@ void AiVaultService::ensure_schema() {
       cwd,
       snippet
     );
-  )SQL");
+  )SQL")) return false;
+  storage::Stmt version(db_.raw(), "SELECT value FROM vault_meta WHERE key='opt_in_index';");
+  if (!version) return false;
+  if (version.step() == SQLITE_DONE && !db_.exec(
+          "BEGIN IMMEDIATE; DELETE FROM vault_fts; DELETE FROM vault_sessions; "
+          "INSERT OR IGNORE INTO vault_meta(key,value) VALUES('opt_in_index','1'); COMMIT;")) {
+    db_.exec("ROLLBACK");
+    return false;
+  }
   storage::Stmt st(db_.raw(), "SELECT value FROM vault_meta WHERE key='search_enabled';");
   if (st && st.step() == SQLITE_ROW) {
     search_enabled_.store(st.col_text(0) == "1");
   }
+  return true;
 }
 
 void AiVaultService::notify_progress(const json& state) {
@@ -248,23 +256,27 @@ json AiVaultService::search_status() {
 
 json AiVaultService::set_search_enabled(const json& params) {
   bool enabled = params.value("enabled", false);
-  search_enabled_.store(enabled);
   if (db_) {
+    std::lock_guard scan(scan_mu_);
     std::lock_guard<std::mutex> lk(db_.mutex());
     storage::Stmt st(db_.raw(),
                      "INSERT INTO vault_meta(key,value) VALUES('search_enabled',?1) "
                      "ON CONFLICT(key) DO UPDATE SET value=excluded.value;");
     st.bind_text(1, enabled ? "1" : "0");
-    st.step();
+    if (st.step() == SQLITE_DONE) search_enabled_.store(enabled);
   }
   if (enabled) reindex(json::object());
   return search_status();
 }
 
 json AiVaultService::clear_search_index() {
+  std::lock_guard scan(scan_mu_);
   if (db_) {
     std::lock_guard<std::mutex> lk(db_.mutex());
-    db_.exec("DELETE FROM vault_fts; DELETE FROM vault_sessions;");
+    if (!db_.exec("BEGIN IMMEDIATE; DELETE FROM vault_fts; DELETE FROM vault_sessions; COMMIT;")) {
+      db_.exec("ROLLBACK");
+      return json{{"ok", false}};
+    }
   }
   json st = search_status();
   st["ok"] = true;
@@ -307,12 +319,14 @@ void AiVaultService::upsert_session(const std::string& id,
                                     const std::string& prefix_hash,
                                     const std::string& snippet,
                                     const std::string& preview_json) {
+  const bool index = search_enabled_.load();
+  const auto key = (index ? "search:" : "browse:") + prefix_hash;
   std::lock_guard<std::mutex> lk(db_.mutex());
   {
     storage::Stmt check(db_.raw(), "SELECT prefix_hash, mtime_ms FROM vault_sessions WHERE id = ?1;");
     check.bind_text(1, id);
     if (check.step() == SQLITE_ROW) {
-      if (check.col_text(0) == prefix_hash && check.col_int64(1) == mtime_ms) return;
+      if (check.col_text(0) == key && check.col_int64(1) == mtime_ms) return;
     }
   }
   {
@@ -334,11 +348,12 @@ void AiVaultService::upsert_session(const std::string& id,
     up.bind_text(8, file_path);
     up.bind_int64(9, mtime_ms);
     up.bind_int64(10, message_count);
-    up.bind_text(11, prefix_hash);
-    up.bind_text(12, snippet);
+    up.bind_text(11, key);
+    up.bind_text(12, index ? snippet : "");
     up.bind_text(13, preview_json);
-    up.step();
+    if (up.step() != SQLITE_DONE) return;
   }
+  if (!index) return;
   {
     storage::Stmt del(db_.raw(), "DELETE FROM vault_fts WHERE id = ?1;");
     del.bind_text(1, id);
@@ -378,7 +393,7 @@ void AiVaultService::scan_claude_projects() {
       if (title.size() > 140) title.resize(140);
       upsert_session("claude:" + sid, sid, "claude", title, parsed.cwd, parsed.branch, "", full,
                      mtime_ms_of(st), parsed.message_count, read_prefix_hash(full),
-                     parsed.full_text.empty() ? head.substr(0, 4096) : parsed.full_text,
+                     parsed.full_text,
                      parsed.preview_messages.dump());
     }
     ::closedir(bd);
@@ -411,7 +426,7 @@ void AiVaultService::scan_codex_sessions() {
     std::string ch = fs::join_path(fs::home_dir(), ".codex");
     upsert_session("codex:" + crypto::sha256_hex(full).substr(0, 16), sid, "codex", title,
                    parsed.cwd, parsed.branch, ch, full, mtime_ms_of(st), parsed.message_count,
-                   read_prefix_hash(full), parsed.full_text.empty() ? data.substr(0, 4096) : parsed.full_text,
+                   read_prefix_hash(full), parsed.full_text,
                    parsed.preview_messages.dump());
   };
   // Search plain .jsonl across ALL homes before .jsonl.zst.
@@ -457,7 +472,7 @@ void AiVaultService::scan_antigravity_sessions() {
     upsert_session("antigravity:" + cid, cid, "antigravity",
                    parsed.first_user.empty() ? cid : parsed.first_user.substr(0, 140),
                    parsed.cwd, parsed.branch, "", transcript, mtime_ms_of(st), parsed.message_count,
-                   read_prefix_hash(transcript), parsed.full_text.empty() ? head.substr(0, 4096) : parsed.full_text,
+                   read_prefix_hash(transcript), parsed.full_text,
                    parsed.preview_messages.dump());
   }
   ::closedir(bd);
@@ -483,6 +498,7 @@ void AiVaultService::scan_sunshine_journals() {
 }
 
 json AiVaultService::reindex(const json&) {
+  std::lock_guard scan(scan_mu_);
   if (!db_) return json{{"ok", false}};
   std::string scan_id = generate_uuid_v4();
   std::string scan_key = "local";
@@ -634,6 +650,7 @@ json AiVaultService::resolve_session_titles(const json& params) {
 }
 
 json AiVaultService::delete_session(const json& params) {
+  std::lock_guard scan(scan_mu_);
   std::string id = params.value("id", "");
   std::string file_path = params.value("filePath", "");
   std::lock_guard<std::mutex> lk(db_.mutex());

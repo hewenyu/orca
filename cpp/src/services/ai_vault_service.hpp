@@ -38,7 +38,7 @@ class AiVaultService {
   static std::string decompress_zst(const std::string& path, size_t max_bytes = 64 * 1024 * 1024);
 
  private:
-  void ensure_schema();
+  bool ensure_schema();
   void notify_progress(const json& state);
   void scan_claude_projects();
   void scan_codex_sessions();
@@ -62,6 +62,7 @@ class AiVaultService {
   std::string db_path_;
   storage::SqliteDb db_;
   std::atomic<bool> search_enabled_{false};
+  std::mutex scan_mu_;
   std::mutex sub_mu_;
   uint64_t next_sub_ = 1;
   std::map<uint64_t, std::function<void(const json&)>> progress_subs_;

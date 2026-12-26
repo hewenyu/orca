@@ -1,5 +1,6 @@
 import { WorkerDockResult, WorkerDockSnapshot } from '../shared/orchestration/dock/worker-dock.ts'
 import { isAgentLaunchResult } from '../shared/agent-launch/contracts/agent-launch-intent.ts'
+import { verifyVaultPrivacy } from './chat-vault.mjs'
 import { verifyModelCatalog } from './chat-catalog.mjs'
 import { verifyTerminalStop } from './chat-terminal-stop.mjs'
 import { verifyColdTerminals, verifyTerminalWire } from './chat-terminal.mjs'
@@ -384,6 +385,7 @@ try {
   app = await startHost(host)
   await verifyColdTerminals(app)
   await verifyModelCatalog(app, events)
+  await verifyVaultPrivacy(app, host.home)
   await verifyTerminalStop(app, invoke)
   await verifyCli(app)
   await verifyTerminal(app)
