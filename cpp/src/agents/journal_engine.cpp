@@ -102,6 +102,9 @@ bool JournalEngine::ensure_schema() {
       PRIMARY KEY (session_id, epoch, sequence, sequence_index)
     );
     CREATE INDEX IF NOT EXISTS idx_journal_item_id ON journal_items(session_id, item_id);
+    CREATE INDEX IF NOT EXISTS idx_journal_pending_prompts ON journal_items(session_id,epoch,sequence)
+      WHERE json_extract(body_json,'$.kind') IN ('question','approval')
+        AND json_extract(body_json,'$.resolution.state')='pending';
     CREATE INDEX IF NOT EXISTS idx_journal_clears ON journal_items(session_id,epoch,sequence)
       WHERE json_extract(body_json,'$.contextClear') IS NOT NULL;
     CREATE INDEX IF NOT EXISTS idx_journal_running_tools ON journal_items(session_id,epoch,sequence)

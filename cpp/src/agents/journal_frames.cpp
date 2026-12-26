@@ -74,7 +74,11 @@ json JournalEngine::last_reply(const std::string& sid) {
 
 json JournalEngine::get_item(const std::string& sid, const std::string& id) {
   std::lock_guard lock(db_.mutex());
-  auto sql = std::string(kRow) + "WHERE session_id=?1 AND item_id=?2 AND epoch=(SELECT epoch FROM sessions WHERE session_id=?1) ORDER BY sequence DESC LIMIT 1";
+  // Every new item starts with a miss. A reverse sequence scan for ORDER BY
+  // would visit the whole chat on every append. Sort only rows for this ID.
+  auto sql = std::string(kRow) +
+      "INDEXED BY idx_journal_item_id WHERE session_id=?1 AND item_id=?2 "
+      "AND epoch=(SELECT epoch FROM sessions WHERE session_id=?1) ORDER BY sequence DESC LIMIT 1";
   storage::Stmt st(db_.raw(), sql.c_str());
   st.bind_text(1, sid);
   st.bind_text(2, id);
@@ -171,6 +175,8 @@ json JournalEngine::write_item(const std::string& sid, const std::string& id, co
 
 json JournalEngine::pending_items(const std::string& sid) {
   std::lock_guard lock(db_.mutex());
+  // Keep the predicate identical to idx_journal_pending_prompts. Both live
+  // frames and history pages need pending items even outside the visible page.
   std::string sql = std::string(kRow) +
       "WHERE session_id=?1 AND epoch=(SELECT epoch FROM sessions WHERE session_id=?1) "
       "AND json_extract(body_json,'$.kind') IN ('question','approval') "

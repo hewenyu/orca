@@ -136,6 +136,28 @@ void run_agent_adapter_tests() {
       dock.unsubscribe_approvals(worker);
     }
     journal.unsubscribe_status(status_sub);
+
+    // An old unanswered request remains actionable beyond the visible tail.
+    auto accept = [](const json&) { return true; };
+    live.ask("early", {{"kind", "approval"}, {"toolName", "Read"}}, json::object(), accept);
+    for (int i = 0; i < 220; ++i) {
+      auto id = "progress-" + std::to_string(i);
+      journal.append_item(sid, id, {{"kind", "status"}, {"text", id}});
+    }
+    live.ask("late", {{"kind", "question"}, {"title", "Choose"}}, json::object(), accept);
+    auto page = journal.history({{"sessionId", sid}, {"limit", 1}}).at("page");
+    CHECK(page.at("items").size() == 1);
+    CHECK(page.at("actionablePromptIds") == json::array({"early", "late"}));
+    CHECK(dock.answer_approval({{"sessionId", sid}, {"approvalId", "late"}, {"cancelled", true}}).at("ok"));
+    CHECK(journal.get_session(sid)->state == "waiting_input");
+    auto pending = journal.current_requests(sid).at("requests");
+    CHECK(pending.size() == 1 && pending.at(0).at("itemId") == "early");
+    CHECK(dock.answer_approval({{"sessionId", sid}, {"approvalId", "early"}, {"selectedOptionId", "deny"}}).at("ok"));
+    CHECK(journal.current_requests(sid).at("requests").empty());
+    CHECK(journal.get_session(sid)->state == "working");
+    CHECK(journal.get_item(sid, "early").at("revision") == 2);
+    CHECK(journal.get_item(sid, "late").at("body").at("resolution").at("state") == "cancelled");
+    CHECK(!journal.get_item(sid, "unknown").contains("body"));
     live.finish("success");
   }
 
