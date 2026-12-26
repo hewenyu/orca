@@ -5,6 +5,7 @@
 
 #include <regex>
 #include <string_view>
+#include <utility>
 
 namespace sunshine::agents {
 namespace {
@@ -87,25 +88,25 @@ bool is_failure(const std::string& text, bool keyed) {
 
 }  // namespace
 
-std::string AgyNotices::take_text() {
+std::vector<AgyNotices::Part> AgyNotices::take_text() {
   seen_.merge(pending_ids_);
   pending_ids_.clear();
-  std::string text;
-  for (const auto& candidate : pending_) text += candidate.text;
+  std::vector<Part> parts;
+  for (auto& item : pending_) parts.push_back({std::move(item.id), std::move(item.text)});
   pending_.clear();
-  return text;
+  return parts;
 }
 
-std::string AgyNotices::accept(const json& update) {
+std::vector<AgyNotices::Part> AgyNotices::accept(const json& update) {
   auto type = string_field(update, "sessionUpdate");
   const bool chunk = type == "agent_message_chunk";
   const bool thought = type == "agent_thought_chunk";
   const bool message = chunk || type == "agent_message";
-  const auto id = chunk || thought ? string_field(update, "messageId") : "";
+  const auto id = message || thought ? string_field(update, "messageId") : "";
   const bool keyed = !id.empty();
   auto content = update.find("content");
   const bool textual = content != update.end() && string_field(*content, "type") == "text";
-  const auto text = content == update.end() ? "" : string_field(*content, "text");
+  auto text = content == update.end() ? "" : string_field(*content, "text");
   const bool inline_text = open_line_ && !text.starts_with('\n') && !text.starts_with("\r\n") && !text.ends_with('\n');
   if (chunk && textual && !inline_text && !seen_.contains(id) && !pending_ids_.contains(id)) {
     const bool known = is_failure(text, keyed);
@@ -117,11 +118,13 @@ std::string AgyNotices::accept(const json& update) {
   }
   const bool model_output = type == "tool_call" || type == "plan" || pending_ids_.contains(id) ||
                             ((message || thought) && (!textual || !trim(text).empty()));
-  auto output = model_output && !pending_.empty() ? take_text() : std::string{};
+  auto output = model_output && !pending_.empty() ? take_text() : std::vector<Part>{};
   if (keyed) seen_.insert(id);
   if (message) {
-    output += text;
-    if (!text.empty()) open_line_ = !text.ends_with('\n');
+    if (!text.empty()) {
+      open_line_ = !text.ends_with('\n');
+      output.push_back({id, std::move(text), !chunk});
+    }
   } else if (thought || type == "usage_update" || type == "tool_call" || type == "tool_call_update" ||
              type == "plan" || type == "user_message_chunk") {
     open_line_ = false;
@@ -131,9 +134,9 @@ std::string AgyNotices::accept(const json& update) {
 
 AgyNotices::Ending AgyNotices::finish(bool cancelled, const std::string& slot, const std::string& session) {
   Ending result;
-  for (const auto& item : pending_) {
+  for (auto& item : pending_) {
     if (!cancelled && agy_step_failed(slot, session, item.id).value_or(item.known)) result.error = trim(item.text);
-    else result.text += item.text;
+    else result.parts.push_back({std::move(item.id), std::move(item.text)});
   }
   *this = {};
   return result;

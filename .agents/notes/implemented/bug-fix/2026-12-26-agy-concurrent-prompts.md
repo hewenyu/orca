@@ -14,6 +14,8 @@ Model usage after output can mark a step boundary. A first usage report before a
 
 Publish the end of one turn, the start of the next and the updated message scopes after a single SQLite commit. Open a turn for the first instruction and join later instructions read together to it. Keep the submission time and sequence for receipts. Move the promoted message rows after the previous reply so a fork or rewind at that reply cannot include the new prompt. Preserve earlier tool scopes through the last response, including any missing tool result. Leave the session busy across the boundary. A refusal before reading an instruction rejects only that submission. Stop and disconnect must settle pending submissions even if no new step starts.
 
+Even without an immediate instruction, one prompt can yield multiple named replies. When a model connection drops, agy 1.6.4 can emit a fragment and a replacement with distinct message IDs. Keep separate streams within the turn. Assign local rows as IDs first appear, including when a held warning proves to be quoted text. A repeated ID in a later turn starts a fresh row.
+
 ## Alternatives considered
 
 - Queue all follow-ups. This prevents the model from reading an immediate correction while the current prompt is active.

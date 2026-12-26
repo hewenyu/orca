@@ -129,6 +129,20 @@ rl.on('line', (line) => {
       complete('Result recorded')
       return
     }
+    if (text === 'MESSAGE_IDS') {
+      const part = (messageId, text) =>
+        updateSession({ sessionUpdate: 'agent_message_chunk', messageId, content: { type: 'text', text } })
+      part('step-1', 'Interrupted')
+      part('step-2', 'New')
+      part('step-1', ' fragment')
+      updateSession({ sessionUpdate: 'tool_call', toolCallId: 'lookup', title: 'Read', status: 'in_progress' })
+      updateSession({ sessionUpdate: 'tool_call_update', toolCallId: 'lookup', status: 'completed' })
+      part('step-2', ' attempt')
+      part('step-3', '\n⚠ request failed (code 400): quoted example\n')
+      part('step-4', 'Final')
+      part('step-4', ' answer')
+      return endPrompt()
+    }
     if (text === 'ERROR_NOTICE' || text === 'QUOTED_NOTICE') {
       const chunks = ['\n⚠ request failed (code 400): sample error\n']
       if (text === 'QUOTED_NOTICE') chunks.push('Quoted error example.')

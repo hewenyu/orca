@@ -266,23 +266,11 @@ void AgyAcpAdapter::receive(const std::shared_ptr<LiveAgy>& live, const json& fr
     if (!live->prompt_id) return;
     live->point.observe(update);
     live->advance();
-    auto text = live->notices.accept(update);
-    if (!text.empty()) {
-      if (live->message_id.empty()) live->message_id = "agy_" + generate_uuid_v4();
-      if (type == "agent_message") {
-        live->flush(live->message_id, text);
-        live->message_id.clear();
-      } else {
-        live->delta(live->message_id, text);
-      }
-    }
+    live->append_text(live->notices.accept(update));
     if (type == "tool_call" || type == "tool_call_update") {
       auto call_id = string_field(update, "toolCallId");
       if (call_id.empty()) return;
-      if (!live->message_id.empty()) {
-        live->flush(live->message_id);
-        live->message_id.clear();
-      }
+      live->flush_messages();
       auto& key = live->tool_items[call_id];
       if (key.empty()) key = "tool_" + generate_uuid_v4();
       auto body = journal_.get_item(live->session_id, key).value("body", json::object());

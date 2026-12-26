@@ -76,7 +76,14 @@ class AgyAcpAdapter {
     AgyReadPoint point;
     std::vector<Steer> steers;
     std::optional<json> held;
-    std::string message_id;
+    struct Message {
+      std::string row;
+      bool open = false;
+    };
+    std::map<std::string, Message> messages;
+    std::vector<std::string> open_messages;
+    void append_text(std::vector<AgyNotices::Part> parts);
+    void flush_messages();
     std::string finish_output(bool cancelled);
     void advance();
     void answer(const json& frame);

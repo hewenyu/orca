@@ -137,6 +137,35 @@ export async function verifyClaudeSteering(app) {
   )
 }
 
+async function verifyAgyMessages(chat) {
+  const replies = []
+  for (const shown of [false, true]) {
+    await chat.read('liveTextShown', { shown })
+    const id = await chat.send('MESSAGE_IDS')
+    await chat.done(id)
+    const { items } = await chat.history()
+    const rows = items
+      .slice(items.findIndex((row) => row.itemId === id) + 1)
+      .filter((row) => row.body.role === 'assistant')
+    assert.deepEqual(
+      rows.map((row) => row.body.blocks[0].text),
+      [
+        'Interrupted fragment',
+        'New attempt',
+        '\n⚠ request failed (code 400): quoted example\n',
+        'Final answer'
+      ]
+    )
+    assert.ok(rows.every((row) => row.body.state === 'completed'))
+    replies.push(...rows.map((row) => row.itemId))
+    assert.equal(await chat.latestReply(), 'Final answer')
+  }
+  assert.equal(new Set(replies).size, 8)
+  console.log(
+    'PASS agy message identities across interleaved chunks, tools, a quoted warning and reused IDs'
+  )
+}
+
 export async function verifyAgySteering(app) {
   const chat = await app.create('antigravity')
   assert.equal((await chat.read('options')).steering, 'inject')
@@ -244,6 +273,7 @@ export async function verifyFailure(app) {
       assert.match(JSON.stringify(refusal), /sample error/)
       await chat.done(await chat.send('QUOTED_NOTICE'))
       assert.match(await chat.latestReply(), /sample error\nQuoted error example/)
+      await verifyAgyMessages(chat)
     }
     if (agent === 'codex') {
       const previous = chat.current().latestTurn.turn.turnId

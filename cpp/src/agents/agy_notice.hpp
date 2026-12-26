@@ -14,12 +14,17 @@ std::optional<bool> agy_step_failed(const std::string& slot, const std::string& 
 
 class AgyNotices {
  public:
-  struct Ending {
+  struct Part {
+    std::string id;
     std::string text;
+    bool snapshot = false;
+  };
+  struct Ending {
+    std::vector<Part> parts;
     std::string error;
   };
 
-  std::string accept(const json& update);
+  std::vector<Part> accept(const json& update);
   Ending finish(bool cancelled, const std::string& slot, const std::string& session);
 
  private:
@@ -28,7 +33,7 @@ class AgyNotices {
     std::string text;
     bool known;
   };
-  std::string take_text();
+  std::vector<Part> take_text();
   std::set<std::string> seen_;
   std::set<std::string> pending_ids_;
   std::vector<Candidate> pending_;

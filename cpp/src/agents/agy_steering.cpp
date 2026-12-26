@@ -90,13 +90,46 @@ void AgyReadPoint::observe(const json& update) {
   text_ = message;
 }
 
+void AgyAcpAdapter::LiveAgy::append_text(std::vector<AgyNotices::Part> parts) {
+  for (auto& part : parts) {
+    auto& stream = messages[part.id];
+    if (stream.row.empty()) {
+      stream.row = "agy_" + generate_uuid_v4();
+    } else if (!stream.open && !part.snapshot) {
+      auto previous = journal.get_item(session_id, stream.row);
+      if (previous.contains("body")) {
+        auto& blocks = previous.at("body").at("blocks");
+        part.text.insert(0, string_field(blocks.at(0), "text"));
+      }
+    }
+    if (!stream.open) {
+      stream.open = true;
+      open_messages.push_back(part.id);
+    }
+    if (part.snapshot) {
+      flush(stream.row, part.text);
+      flush_messages();
+    } else {
+      delta(stream.row, part.text);
+    }
+  }
+}
+
+void AgyAcpAdapter::LiveAgy::flush_messages() {
+  for (const auto& id : open_messages) {
+    auto& stream = messages.at(id);
+    flush(stream.row);
+    stream.open = false;
+  }
+  open_messages.clear();
+  messages.erase("");
+}
+
 std::string AgyAcpAdapter::LiveAgy::finish_output(bool cancelled) {
   auto notice = notices.finish(cancelled, slot, acp_session_id);
-  if (!notice.text.empty()) {
-    if (message_id.empty()) message_id = "agy_" + generate_uuid_v4();
-    delta(message_id, notice.text);
-  }
-  if (!message_id.empty()) flush(std::exchange(message_id, {}));
+  append_text(std::move(notice.parts));
+  flush_messages();
+  messages.clear();
   return notice.error;
 }
 
