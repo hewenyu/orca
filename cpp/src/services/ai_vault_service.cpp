@@ -4,6 +4,29 @@
 #include "common/uuid.hpp"
 
 namespace sunshine::services {
+namespace {
+
+class IndexWrite {
+ public:
+  explicit IndexWrite(storage::SqliteDb& db)
+      : db_(db), lock_(db.mutex()), active_(db.exec("BEGIN IMMEDIATE")) {}
+  ~IndexWrite() {
+    if (active_) db_.exec("ROLLBACK");
+  }
+  explicit operator bool() const { return active_; }
+  bool commit() {
+    if (!active_ || !db_.exec("COMMIT")) return false;
+    active_ = false;
+    return true;
+  }
+
+ private:
+  storage::SqliteDb& db_;
+  std::lock_guard<std::mutex> lock_;
+  bool active_;
+};
+
+}  // namespace
 
 AiVaultService::AiVaultService(std::string profile_dir)
     : profile_dir_(std::move(profile_dir)),
@@ -16,14 +39,24 @@ bool AiVaultService::open() {
 }
 
 bool AiVaultService::ensure_schema() {
-  std::lock_guard<std::mutex> lk(db_.mutex());
+  IndexWrite change(db_);
+  if (!change || !db_.exec("CREATE TABLE IF NOT EXISTS vault_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)")) return false;
+  bool rebuild;
+  {
+    storage::Stmt version(db_.raw(), "SELECT value FROM vault_meta WHERE key='opt_in_index'");
+    if (!version) return false;
+    const int status = version.step();
+    if (status != SQLITE_DONE && status != SQLITE_ROW) return false;
+    if (status == SQLITE_ROW && version.col_text(0) != "1" && version.col_text(0) != "2") return false;
+    rebuild = status == SQLITE_DONE || version.col_text(0) == "1";
+  }
+  if (rebuild && !db_.exec(
+          "DROP TABLE IF EXISTS vault_fts; DROP TABLE IF EXISTS vault_sessions; "
+          "INSERT OR REPLACE INTO vault_meta(key,value) VALUES('opt_in_index','2');")) return false;
   if (!db_.exec(R"SQL(
-    CREATE TABLE IF NOT EXISTS vault_meta (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL
-    );
     CREATE TABLE IF NOT EXISTS vault_sessions (
-      id TEXT PRIMARY KEY,
+      row_id INTEGER PRIMARY KEY,
+      id TEXT NOT NULL UNIQUE,
       session_id TEXT NOT NULL,
       provider TEXT NOT NULL,
       title TEXT NOT NULL,
@@ -45,14 +78,7 @@ bool AiVaultService::ensure_schema() {
       snippet
     );
   )SQL")) return false;
-  storage::Stmt version(db_.raw(), "SELECT value FROM vault_meta WHERE key='opt_in_index';");
-  if (!version) return false;
-  if (version.step() == SQLITE_DONE && !db_.exec(
-          "BEGIN IMMEDIATE; DELETE FROM vault_fts; DELETE FROM vault_sessions; "
-          "INSERT OR IGNORE INTO vault_meta(key,value) VALUES('opt_in_index','1'); COMMIT;")) {
-    db_.exec("ROLLBACK");
-    return false;
-  }
+  if (!change.commit()) return false;
   storage::Stmt st(db_.raw(), "SELECT value FROM vault_meta WHERE key='search_enabled';");
   if (st && st.step() == SQLITE_ROW) {
     search_enabled_.store(st.col_text(0) == "1");
@@ -155,11 +181,12 @@ void AiVaultService::upsert_session(const std::string& id,
                                     const std::string& prefix_hash,
                                     const std::string& snippet,
                                     const std::string& preview_json) {
-  if (!id.starts_with("sunshine:") &&
-      (owned_source(provider, session_id, file_path) || current_entry(id, mtime_ms, prefix_hash))) return;
+  if (!id.starts_with("sunshine:") && owned_source(provider, session_id, file_path)) return;
   const bool index = search_enabled_.load();
   const auto key = (index ? "search:" : "browse:") + prefix_hash;
-  std::lock_guard<std::mutex> lk(db_.mutex());
+  IndexWrite change(db_);
+  if (!change) return;
+  int64_t row;
   {
     storage::Stmt up(db_.raw(),
                      "INSERT INTO vault_sessions(id,session_id,provider,title,cwd,branch,codex_home,"
@@ -168,7 +195,9 @@ void AiVaultService::upsert_session(const std::string& id,
                      "ON CONFLICT(id) DO UPDATE SET session_id=excluded.session_id,provider=excluded.provider,"
                      "title=excluded.title,cwd=excluded.cwd,branch=excluded.branch,codex_home=excluded.codex_home,"
                      "file_path=excluded.file_path,mtime_ms=excluded.mtime_ms,message_count=excluded.message_count,"
-                     "prefix_hash=excluded.prefix_hash,snippet=excluded.snippet,preview_json=excluded.preview_json;");
+                     "prefix_hash=excluded.prefix_hash,snippet=excluded.snippet,preview_json=excluded.preview_json "
+                     "RETURNING row_id");
+    if (!up) return;
     up.bind_text(1, id);
     up.bind_text(2, session_id);
     up.bind_text(3, provider);
@@ -180,25 +209,38 @@ void AiVaultService::upsert_session(const std::string& id,
     up.bind_int64(9, mtime_ms);
     up.bind_int64(10, message_count);
     up.bind_text(11, key);
-    up.bind_text(12, index ? snippet : "");
+    up.bind_text(12, "");
     up.bind_text(13, preview_json);
+    if (up.step() != SQLITE_ROW) return;
+    row = up.col_int64(0);
     if (up.step() != SQLITE_DONE) return;
   }
-  if (!index) return;
-  {
-    storage::Stmt del(db_.raw(), "DELETE FROM vault_fts WHERE id = ?1;");
+  if (index) {
+    storage::Stmt ins(db_.raw(), "INSERT OR REPLACE INTO vault_fts(rowid,id,provider,title,cwd,snippet) "
+                                "VALUES(?1,?2,?3,?4,?5,?6)");
+    if (!ins) return;
+    ins.bind_int64(1, row);
+    ins.bind_text(2, id);
+    ins.bind_text(3, provider);
+    ins.bind_text(4, title);
+    ins.bind_text(5, cwd);
+    ins.bind_text(6, snippet);
+    if (ins.step() != SQLITE_DONE) return;
+  }
+  change.commit();
+}
+
+void AiVaultService::remove_index_entry(const std::string& id) {
+  IndexWrite change(db_);
+  if (!change) return;
+  for (const auto* sql : {"DELETE FROM vault_fts WHERE rowid=(SELECT row_id FROM vault_sessions WHERE id=?1)",
+                          "DELETE FROM vault_sessions WHERE id=?1"}) {
+    storage::Stmt del(db_.raw(), sql);
+    if (!del) return;
     del.bind_text(1, id);
-    del.step();
+    if (del.step() != SQLITE_DONE) return;
   }
-  {
-    storage::Stmt ins(db_.raw(), "INSERT INTO vault_fts(id,provider,title,cwd,snippet) VALUES(?1,?2,?3,?4,?5);");
-    ins.bind_text(1, id);
-    ins.bind_text(2, provider);
-    ins.bind_text(3, title);
-    ins.bind_text(4, cwd);
-    ins.bind_text(5, snippet);
-    ins.step();
-  }
+  change.commit();
 }
 
 json AiVaultService::reindex(const json& params) {

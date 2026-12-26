@@ -105,7 +105,7 @@ json AiVaultService::search(const json& params) {
   if (!search_enabled_.load()) {
     return json{{"kind", "disabled"}, {"hits", json::array()}, {"page", {{"hasMore", false}}}};
   }
-  if (params.value("freshness", "") == "wait-until-current") {
+  if (!scanned_.load() || params.value("freshness", "") == "wait-until-current") {
     reindex(params);
   } else {
     std::lock_guard scan(scan_mu_);
@@ -147,7 +147,7 @@ json AiVaultService::search(const json& params) {
   std::string sql =
       "SELECT s.id,s.session_id,s.provider,s.title,s.cwd,s.branch,s.file_path,s.mtime_ms,s.message_count,"
       "snippet(vault_fts,4,'[[',']]',' … ',32),s.preview_json "
-      "FROM vault_fts JOIN vault_sessions s ON s.id=vault_fts.id "
+      "FROM vault_fts JOIN vault_sessions s ON s.row_id=vault_fts.rowid AND s.id=vault_fts.id "
       "WHERE vault_fts MATCH ?1 ORDER BY ";
   if (vault::field(filters, "sort") == "relevance") sql += "rank,";
   sql += "s.mtime_ms DESC,s.id";

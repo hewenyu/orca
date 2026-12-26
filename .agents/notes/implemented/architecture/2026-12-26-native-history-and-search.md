@@ -22,6 +22,8 @@ Parse message records as a stream. Only user and assistant text contributes to p
 
 A Node domain journal can describe a different runtime and provider handle. Show a closed, checkpointed copy as read-only history. Keep the copied database and the derived search cache separate. Only local rows in the current epoch after the latest clear count. Match the original treatment of hidden messages, forgotten chats and streamed text tails. An immutable SQLite URI prevents normal read-only WAL opens from creating sidecars. The bundled SQLite needs JSON expressions in the Node schema. Restrict queries to reads and the two functions used by the clear boundary.
 
+Keep the session row and its text index entry in one transaction. A failed text write must leave the previous file stamp in place so the next scan can retry. A stable integer key lets SQLite update and remove the associated text directly. Rebuild only the derived tables when this key changes. Preserve the search setting and original chat files.
+
 ## Alternatives considered
 
 - Hiding results in the search RPC still leaves copied transcript data on disk.

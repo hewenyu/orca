@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { historyRow, results, sessions } from '../desktop/vault/records.ts'
 import { eventually } from './chat-fixture.mjs'
 import { randomUUID } from 'node:crypto'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, writeFile } from 'node:fs/promises'
+import { DatabaseSync } from 'node:sqlite'
 import { dirname, join } from 'node:path'
 
 async function transcript(path, rows) {
@@ -36,6 +37,34 @@ export async function verifyVaultPrivacy(app, home) {
     }
     for (const query of ['HiddenTool', 'HiddenInternal']) {
       assert.deepEqual(await search(query), [])
+    }
+    const { dbPath } = await status()
+    assert.equal(dbPath, join(home, '.sunshine', 'ai-vault.db'))
+    const db = new DatabaseSync(dbPath)
+    try {
+      const messages = () =>
+        db.prepare('SELECT message_count FROM vault_sessions WHERE session_id=?').get(sessionId)
+          .message_count
+      db.exec('ALTER TABLE vault_fts RENAME TO unavailable')
+      try {
+        const next = {
+          type: 'assistant',
+          sessionId,
+          cwd,
+          message: { content: 'SunshineRecoveredReply' }
+        }
+        await appendFile(join(dir, `${sessionId}.jsonl`), `${JSON.stringify(next)}\n`)
+        await list()
+        assert.equal(messages(), 2)
+      } finally {
+        db.exec('ALTER TABLE unavailable RENAME TO vault_fts')
+      }
+      await list()
+      assert.equal(messages(), 3)
+      assert.equal((await search('SunshineRecoveredReply'))[0]?.sessionId, sessionId)
+      console.log('PASS interrupted full-text update rolls back the cursor and retries on refresh')
+    } finally {
+      db.close()
     }
   } finally {
     await call('aiVault.setSearchEnabled', { enabled: false })

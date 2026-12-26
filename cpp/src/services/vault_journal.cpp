@@ -5,16 +5,6 @@
 
 namespace sunshine::services {
 
-void AiVaultService::remove_index_entry(const std::string& id) {
-  std::lock_guard lock(db_.mutex());
-  for (const auto* sql : {"DELETE FROM vault_fts WHERE id=?1", "DELETE FROM vault_sessions WHERE id=?1"}) {
-    storage::Stmt del(db_.raw(), sql);
-    if (!del) return;
-    del.bind_text(1, id);
-    del.step();
-  }
-}
-
 bool AiVaultService::owned_source(const std::string& provider, const std::string& sid,
                                   const std::string& path) const {
   return chat_sources_.contains({provider, sid}) || chat_sources_.contains({provider, path}) ||
