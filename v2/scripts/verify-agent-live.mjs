@@ -7,7 +7,7 @@ import { AiVaultChatForkSourceSchema } from '../shared/ai-vault/contracts/ai-vau
 import { realHomeCodexResumeEnvDeletion } from '../shared/ai-vault/resume/ai-vault-resume-command.ts'
 import { quotePosixShellUnlessPlain } from '../shared/shell/launch/shell-argument-quoting.ts'
 import { TerminalStreamOpcode } from '../shared/terminal/stream/terminal-stream-protocol.ts'
-import { readFile, realpath, writeFile } from 'node:fs/promises'
+import { lstat, readFile, realpath, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { chatWorkspace, eventually, startHost } from './chat-fixture.mjs'
 import { temporaryRuntime } from './live-daemon.mjs'
@@ -82,7 +82,40 @@ async function verifyTerminalCopy(app, sessionId, executable) {
   }
 }
 
-async function sendAndWait(chat, prompt) {
+async function matchesProbeRead(app, chat, row) {
+  const { pendingApprovals } = await app.call('orchestration.status')
+  const entry = pendingApprovals.find(
+    (a) => a.sessionId === chat.sessionId && a.approvalId === row.itemId
+  )
+  const request = entry?.request
+  const tool = 'item/commandExecution/requestApproval'
+  if (entry?.toolName !== tool || row.body.toolName !== tool || request?.kind !== 'command') {
+    return false
+  }
+  const file = resolve(app.cwd, 'sunshine-probe.txt')
+  const actions = request.commandActions
+  const command = 'cat sunshine-probe.txt'
+  return (
+    request.environmentId === 'local' &&
+    request.cwd === app.cwd &&
+    request.command === row.body.title &&
+    [command, "/bin/bash -lc 'cat sunshine-probe.txt'"].includes(request.command) &&
+    !request.networkApprovalContext &&
+    !request.additionalPermissions &&
+    request.availableDecisions?.includes('accept') &&
+    row.body.options.some((o) => o.id === 'accept' && o.intent === 'allow_once') &&
+    Array.isArray(actions) &&
+    actions.length === 1 &&
+    actions[0].type === 'read' &&
+    actions[0].command === command &&
+    actions[0].path === file &&
+    (await lstat(file)).isFile() &&
+    (await realpath(file)) === file
+  )
+}
+
+async function sendAndWait(chat, prompt, readProbe) {
+  let approved = false
   const requestId = await chat.send(prompt)
   assert.deepEqual(await chat.read('sendRecorded', { clientMessageId: requestId }), {
     recorded: true
@@ -97,6 +130,22 @@ async function sendAndWait(chat, prompt) {
     assert.equal(result.status, 'timed_out', 'Unexpected wait verdict')
     if (result.blockedOn) {
       const row = await chat.pending()
+      if (
+        !approved &&
+        readProbe &&
+        row.body.kind === 'approval' &&
+        (await matchesProbeRead(readProbe, chat, row))
+      ) {
+        const result = await chat.mutate('respondToApproval', {
+          itemId: row.itemId,
+          expectedRevision: row.revision,
+          selectedOptionId: 'accept'
+        })
+        assert.equal(result.ok, true)
+        approved = true
+        console.log('PASS Codex one-time approval for the exact temporary file read')
+        continue
+      }
       const questions = row.body.questions
       const choice = questions?.[0]?.options?.find(
         (o) => o.label === process.env.SUNSHINE_TEST_LLM_MODEL
@@ -132,7 +181,8 @@ async function verifyFileRead(app, agent, chat) {
   const before = (await chat.history()).items
   const prior = new Set(before.map((item) => item.itemId))
   const prompt = `${instruction} Reply with just the single line from that file. Do not read other files, make changes or use the network.`
-  await sendAndWait(chat, prompt)
+  const allowRead = agent === 'codex' && process.argv.includes('--allow-probe-read')
+  await sendAndWait(chat, prompt, allowRead ? app : undefined)
   const rows = (await chat.history()).items.filter((item) => !prior.has(item.itemId))
   const calls = rows.filter((row) => row.body.kind === 'tool-call')
   assert.ok(
@@ -230,6 +280,12 @@ async function verifyCheckpoints(app, profile, agent, chat, original, messages) 
 const name = process.argv.slice(2).find((arg) => !arg.startsWith('--'))
 const requested = name === 'agy' ? 'antigravity' : name
 const selected = requested ? [requested] : clients
+if (process.argv.includes('--allow-probe-read')) {
+  assert.ok(
+    requested === 'codex' && process.argv.includes('--read-file'),
+    'Use --allow-probe-read only with codex --read-file'
+  )
+}
 if (process.argv.includes('--catalog-only')) {
   assert.ok(
     !process.argv

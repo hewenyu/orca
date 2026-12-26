@@ -88,7 +88,9 @@ With Node.js 22.13 or later, append `--restart` to send a second prompt after re
 
 Run `pnpm run verify:agent-live --catalog-only` to list and refresh models from all three installed CLIs. This verifies that settings and an empty chat share a workspace listing without sending a prompt. Pass a CLI name to check one.
 
-Use `--read-file` with a tool-capable local model to test a real file read. The script creates a temporary file with a random value, asks the CLI to read it and requires a completed tool event and the matching value in the answer. It grants no extra permissions.
+Use `--read-file` with a tool-capable local model to test a real file read. The script creates a temporary file with a random value, asks the CLI to read it and requires a completed tool event and the matching value in the answer. By default the test grants no extra permissions.
+
+If Codex asks before reading the file, use `pnpm run verify:agent-live codex --read-file --allow-probe-read`. This opts into one approval for the exact local `cat sunshine-probe.txt` command in the temporary workspace. The test checks the provider's command, read action and file path. It never approves session-wide access or a policy change.
 
 On Linux, run the GTK checks with `node --import tsx v2/scripts/verify-workbench.mjs --chat` for the signed-out scenarios or `node --import tsx v2/scripts/verify-workbench.mjs --local-model codex` for inference, branching and terminal continuation. Replace `codex` with `claude` or `antigravity` for the other reply checks. These scripts launch their own virtual displays.
 
