@@ -4,6 +4,7 @@
 #include "storage/sqlite_db.hpp"
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -27,6 +28,10 @@ struct DispatchContext {
   std::string summary;
   int64_t created_at = 0;
   int64_t updated_at = 0;
+
+  bool is_chat_worker() const {
+    return !assignee_orca_session_id.empty() && assignee_handle == "structured-agent-session-" + assignee_orca_session_id;
+  }
 };
 
 struct CallerIdentity {
@@ -73,6 +78,7 @@ class OrchestrationDb {
                       const std::string& body,
                       const std::string& reply_to = "",
                       const std::string& dispatch_id = "");
+  std::optional<json> message_header(const std::string& id);
   json list_inbox(const std::string& recipient, bool unread_only = false);
   bool acknowledge_message(const std::string& message_id, const std::string& recipient);
 
@@ -92,7 +98,7 @@ class OrchestrationDb {
   // Trigger-maintained worker_dock_facts & monotonic revision
   int64_t worker_dock_revision();
   json read_worker_dock(int64_t since_revision = 0);
-  bool acknowledge_worker_dock(const std::string& dispatch_id);
+  bool acknowledge_worker_dock(const std::map<std::string, int64_t>& settlements, bool acknowledged);
 
  private:
   void ensure_schema();

@@ -3,9 +3,11 @@
 #include "common/json_canon.hpp"
 #include "storage/profile_store.hpp"
 
+#include <atomic>
 #include <cstdint>
 #include <map>
 #include <mutex>
+#include <set>
 #include <string>
 
 namespace sunshine::storage {
@@ -21,6 +23,9 @@ class SessionStore {
   json patch_entries(uint64_t conn_id, const json& params, std::string& err_code, std::string& err_msg);
   json flush();
   json list_host_ids() const;
+  bool report_unsaved(uint64_t conn_id, const std::string& reporter, std::set<std::string> worktrees,
+                      const std::atomic<bool>* cancelled);
+  std::set<std::string> unsaved_worktrees() const;
   void drop_connection(uint64_t conn_id);
 
   // Tab management
@@ -45,6 +50,7 @@ class SessionStore {
   json closed_tabs_by_wt_;
   uint64_t version_ = 1;
   std::map<uint64_t, uint64_t> conn_baseline_;
+  std::map<uint64_t, std::map<std::string, std::set<std::string>>> unsaved_;
   std::map<std::string, std::string> scrollback_;
 };
 

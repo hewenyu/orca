@@ -1,11 +1,15 @@
+#include "agents/launch_environment.hpp"
 #include "daemon/rpc_workbench.hpp"
 
 #include "common/brand.hpp"
 #include "common/fs_atomic.hpp"
 #include "common/process.hpp"
 #include "common/uuid.hpp"
+#include "common/utf_hash.hpp"
 
+#include <algorithm>
 #include <dirent.h>
+#include <set>
 #include <sys/resource.h>
 #include <unistd.h>
 
@@ -16,8 +20,27 @@ json err_json(const std::string& code, const std::string& msg) {
   return json{{"error", {{"code", code}, {"message", msg}}}};
 }
 
-std::string cli_symlink_path() {
-  return fs::join_path(fs::home_dir(), ".local/bin/sunshine");
+void project_terminal_tabs(json& tabs, const json& workspace) {
+  if (!tabs.is_array()) tabs = json::array();
+  for (const auto& tab : workspace.at("tabs")) {
+    if (!tab.contains("terminal") || !tab.at("terminal").is_object()) continue;
+    const auto& term = tab.at("terminal");
+    const auto parent = tab.value("id", "");
+    for (const auto& pane : term.at("panes")) {
+      const auto leaf = pane.value("leafId", "");
+      if (parent.empty() || leaf.empty()) continue;
+      const std::string id = parent + "::" + leaf;
+      json view = {{"type", "terminal"}, {"id", id}, {"parentTabId", parent}, {"leafId", leaf},
+                   {"title", pane.value("title", term.value("defaultTitle", "Terminal"))},
+                   {"customTitle", tab.value("customTitle", json(nullptr))}};
+      if (pane.contains("ptyId")) view["ptyId"] = pane.at("ptyId");
+      if (pane.contains("terminalHandle")) view["terminal"] = pane.at("terminalHandle");
+      if (term.contains("launchAgent")) view["launchAgent"] = term.at("launchAgent");
+      auto it = std::find_if(tabs.begin(), tabs.end(), [&](const auto& t) { return t.value("id", "") == id; });
+      if (it == tabs.end()) tabs.push_back(std::move(view));
+      else *it = std::move(view);
+    }
+  }
 }
 
 }  // namespace
@@ -38,89 +61,6 @@ RpcWorkbench::RpcWorkbench(std::string profile_dir,
       secrets_(secrets),
       mobile_(mobile),
       subs_(subs) {}
-
-json RpcWorkbench::cli_install_status() const {
-  std::string link = cli_symlink_path();
-  std::string self_dir = proc::self_executable_dir();
-  std::string cli_bin = fs::join_path(self_dir, "sunshine");
-  bool installed = fs::is_executable(link);
-  return json{
-      {"state", installed ? "installed" : "not_installed"},
-      {"platform",
-#ifdef __APPLE__
-       "darwin"
-#else
-       "linux"
-#endif
-      },
-      {"commandName", "sunshine"},
-      {"commandPath", link},
-      {"launcherPath", cli_bin},
-      {"path", link},
-  };
-}
-
-json RpcWorkbench::cli_install() {
-  std::string bin_dir = fs::join_path(fs::home_dir(), ".local/bin");
-  fs::ensure_dir(bin_dir, 0755);
-  std::string self_dir = proc::self_executable_dir();
-  std::string cli_bin = fs::join_path(self_dir, "sunshine");
-  std::string link = cli_symlink_path();
-  ::unlink(link.c_str());
-  if (fs::is_executable(cli_bin) && ::symlink(cli_bin.c_str(), link.c_str()) == 0) {
-    return json{
-        {"state", "installed"},
-        {"platform",
-#ifdef __APPLE__
-         "darwin"
-#else
-         "linux"
-#endif
-        },
-        {"commandName", "sunshine"},
-        {"commandPath", link},
-        {"launcherPath", cli_bin},
-        {"path", link},
-        {"target", cli_bin},
-    };
-  }
-  return json{
-      {"state", "not_installed"},
-      {"platform",
-#ifdef __APPLE__
-       "darwin"
-#else
-       "linux"
-#endif
-      },
-      {"commandName", "sunshine"},
-      {"commandPath", link},
-      {"launcherPath", cli_bin},
-      {"path", link},
-      {"error", "sunshine CLI binary not found beside daemon"},
-  };
-}
-
-json RpcWorkbench::cli_uninstall() {
-  std::string link = cli_symlink_path();
-  ::unlink(link.c_str());
-  std::string self_dir = proc::self_executable_dir();
-  std::string cli_bin = fs::join_path(self_dir, "sunshine");
-  return json{
-      {"state", "not_installed"},
-      {"platform",
-#ifdef __APPLE__
-       "darwin"
-#else
-       "linux"
-#endif
-      },
-      {"commandName", "sunshine"},
-      {"commandPath", link},
-      {"launcherPath", cli_bin},
-      {"path", link},
-  };
-}
 
 json RpcWorkbench::dispatch(const std::string& method,
                             const json& params,
@@ -143,7 +83,16 @@ json RpcWorkbench::dispatch(const std::string& method,
         {"profileDir", profile_dir_},
         {"appName", std::string(brand::kProductName)},
         {"app", json{{"running", true}, {"restarting", false}}},
-        {"capabilities", json::array({"pairing.ticket-exchange.v1"})},
+        {"capabilities", json::array({"pairing.ticket-exchange.v1", "agent-session.structured.v1",
+                                       "agentSession.create.tab-id.v1", "agentSession.create.message.v1",
+                                       "agentSession.create.fork.v1", "agentSession.create.fork.original.v1",
+                                       "agent-session.create-options.v1",
+                                       "agent-session.question-answers.v1", "agent-session.prompt-cancel.v1",
+                                       "agent-session.permission-modes.v1", "agent-session.queued-messages.v2",
+                                       "agent-session.queued-message-edit.v1", "agent-session.queued-message-reorder.v1",
+                                       "agent-session.queued-message-image-edit.v1",
+                                       "agent-session.queued-message-skills-edit.v1",
+                                       "agent-session.rewind.v1", "agent-session.rewind-recovery.v1"})},
         {"floatingWorkspaceEnabled", floating},
         {"platform",
 #ifdef __APPLE__
@@ -167,9 +116,9 @@ json RpcWorkbench::dispatch(const std::string& method,
   if (method == "cli.install") return cli_install();
   if (method == "cli.uninstall" || method == "cli.remove") return cli_uninstall();
   if (method == "cli.localAgentPaths") {
-    std::vector<std::string> extra{"/opt/homebrew/bin", "/usr/local/bin"};
+    auto search = agents::agent_search_path();
     auto probe = [&](const char* bin) {
-      std::string p = proc::find_executable_in_path(bin, extra);
+      std::string p = agents::agent_executable(bin, search);
       if (p.empty()) return json{{"state", "missing"}};
       return json{{"state", "found"}, {"executablePath", p}};
     };
@@ -185,6 +134,10 @@ json RpcWorkbench::dispatch(const std::string& method,
     return settings_.get_settings(ctx.is_mobile);
   }
   if (method == "settings.update") {
+    if ((params.contains("desktopShell") || params.contains("nativeChatInheritShellEnvironment") ||
+         params.contains("nativeChatShellEnvironmentVariables")) && (ctx.is_mobile || ctx.caller.kind != "desktop")) {
+      return err_json("invalid_argument", "Changing the shell requires a local Unix desktop.");
+    }
     std::string ec, em;
     json updated = settings_.update_settings(params, ctx.is_mobile, ec, em);
     if (!ec.empty()) return err_json(ec, em);
@@ -341,7 +294,7 @@ json RpcWorkbench::dispatch(const std::string& method,
     return res;
   }
   if (method == "layout.reportView") {
-    layout_.report_view(params);
+    layout_.report_view(params, ctx.conn_id);
     return json{{"ok", true}};
   }
   if (method == "layout.subscribe") {
@@ -376,8 +329,31 @@ json RpcWorkbench::dispatch(const std::string& method,
   }
   if (method == "session.flush") return session_.flush();
   if (method == "session.listHostIds") return json::array({"local"});
-  if (method == "session.tabs.list") return session_.tabs_list(params.value("worktree", params.value("worktreeId", "")));
-  if (method == "session.tabs.listAll") return session_.tabs_list_all();
+  if (method == "session.tabs.list" || method == "session.tabs.listAll") {
+    auto layouts = layout_.snapshot();
+    if (method == "session.tabs.list") {
+      auto id = params.value("worktree", params.value("worktreeId", ""));
+      if (id.starts_with("id:")) id.erase(0, 3);
+      auto result = session_.tabs_list(id);
+      for (const auto& row : layouts.at("workspaces")) {
+        if (row.at("key") == id) project_terminal_tabs(result["tabs"], row.at("layout"));
+      }
+      if (result["activeTabId"].is_null() && !result["tabs"].empty()) {
+        result["activeTabId"] = result["tabs"][0]["id"];
+      }
+      return result;
+    }
+    auto result = session_.tabs_list_all();
+    auto& by_id = result["workspaces"];
+    for (const auto& row : layouts.at("workspaces")) {
+      project_terminal_tabs(by_id[row.value("key", "")], row.at("layout"));
+    }
+    result["snapshots"] = json::array();
+    for (auto& [id, tabs] : by_id.items()) {
+      result["snapshots"].push_back({{"worktree", id}, {"tabs", tabs}});
+    }
+    return result;
+  }
   if (method == "session.tabs.createTerminal") {
     std::string wt = params.value("worktree", params.value("worktreeId", ""));
     json tab = params.value("tab", json::object());
@@ -465,10 +441,34 @@ json RpcWorkbench::dispatch(const std::string& method,
 
   // Workspace cleanup
   if (method == "workspaceCleanup.reportUnsavedEditors") {
-    return json{{"recorded", true}};
+    if (!ctx.conn_id || !ctx.emit_event) return json{{"recorded", false}};
+    if (!params.contains("worktreeIds") || !params["worktreeIds"].is_array() || params["worktreeIds"].size() > 5000) {
+      return err_json("invalid_params", "Expected a list of workspace IDs.");
+    }
+    std::string reporter;
+    if (params.contains("reporterId")) {
+      if (!params["reporterId"].is_string() || (reporter = params["reporterId"].get<std::string>()).empty() ||
+          utf8_to_utf16(reporter).size() > 128) return err_json("invalid_params", "Invalid reporting window.");
+    }
+    std::set<std::string> worktrees;
+    for (const auto& id : params["worktreeIds"]) {
+      if (!id.is_string() || id.get_ref<const std::string&>().empty() ||
+          utf8_to_utf16(id.get_ref<const std::string&>()).size() > 4096) {
+        return err_json("invalid_params", "Invalid workspace ID.");
+      }
+      worktrees.insert(id.get<std::string>());
+    }
+    return json{{"recorded", session_.report_unsaved(ctx.conn_id, reporter, std::move(worktrees), ctx.cancel_flag)}};
   }
   if (method == "workspaceCleanup.report") {
-    return catalog_.cleanup_report();
+    auto report = catalog_.cleanup_report();
+    const auto unsaved = session_.unsaved_worktrees();
+    for (auto& row : report.at("candidates")) {
+      if (unsaved.contains(row.at("worktreeId").get<std::string>())) {
+        row["blockers"] = json::array({"dirty-editor-buffer"});
+      }
+    }
+    return report;
   }
   if (method == "workspaceCleanup.preview" || method == "workspaceCleanup.scan") {
     return json{{"rows", json::array()}};
@@ -478,7 +478,9 @@ json RpcWorkbench::dispatch(const std::string& method,
   }
   if (method == "workspaceCleanup.removeReviewed") {
     std::string err;
-    json res = catalog_.cleanup_remove_reviewed(params, err);
+    json res = catalog_.cleanup_remove_reviewed(params, err, [this](const std::string& id) {
+      return session_.unsaved_worktrees().contains(id);
+    });
     if (!err.empty()) return err_json("cleanup_failed", err);
     return res;
   }

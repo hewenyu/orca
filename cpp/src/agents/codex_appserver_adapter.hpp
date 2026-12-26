@@ -1,11 +1,13 @@
 #pragma once
 
-#include "agents/journal_engine.hpp"
+#include "agents/agent_interaction.hpp"
+#include "agents/codex_skills.hpp"
 #include "common/json_canon.hpp"
 #include "common/process.hpp"
 #include "orchestration/worker_dock.hpp"
 
 #include <atomic>
+#include <condition_variable>
 #include <map>
 #include <mutex>
 #include <string>
@@ -36,48 +38,50 @@ class CodexAppServerAdapter {
                                                     bool clamp_interrupt_or_end);
   static bool is_compact_not_steerable(const json& error_obj);
 
-  bool start_session(const SessionMeta& meta, std::string& err);
-  bool send_turn(const std::string& session_id,
-                 const std::string& text,
+  bool start_session(const SessionMeta& meta, std::string& err, proc::ExecOptions opts);
+  json skill_commands(const SessionMeta& meta, const std::atomic<bool>* cancel);
+  bool compact(const std::string& session_id, std::string& err);
+  bool await_steerable_turn(const std::string& session_id);
+  bool send_turn(const SessionMeta& turn,
+                 const json& body,
+                 const std::string& request_id,
                  bool steer,
                  std::string& err);
-  bool revert_before_turn(const std::string& session_id, const std::string& before_turn_id);
-  bool respond_user_input(const std::string& session_id,
-                          const std::string& request_id,
-                          const std::string& question_id,
-                          const std::string& answer);
+  bool revert_before_turn(const std::string& session_id, const std::string& before_turn_id, std::string& err);
   bool cancel_turn(const std::string& session_id);
   void stop_session(const std::string& session_id);
   void stop_all();
 
+  bool running(const std::string& session_id) { return sessions_.running(session_id); }
+  json info(const std::string& session_id) { return sessions_.info(session_id); }
+
  private:
-  struct PendingUserInputBatch {
-    json rpc_id;
-    std::vector<std::string> expected_question_ids;
-    std::map<std::string, std::string> answers;
-  };
-
-  struct LiveCodex {
-    std::string session_id;
+  struct LiveCodex : AgentInteraction {
+    using AgentInteraction::AgentInteraction;
     std::string thread_id;
-    std::string mode = "ask";
-    proc::PipedChild child;
-    std::mutex write_mu;
-    std::atomic<bool> stop{false};
-    std::thread reader;
-    int next_rpc_id = 1;
-    std::map<std::string, PendingUserInputBatch> pending_inputs;
-    bool compacting = false;
+    std::string turn_id;
+    std::string model;
+    std::mutex turn_mu;
+    std::condition_variable turn_ready;
+    int start_id = 0;
+    int compact_id = 0;
+    int interrupt_id = 0;
+    std::atomic<int> catalog_id{0};
+    CodexSkills skills;
+    std::map<std::string, std::string> streamed_items;
+    struct Output {
+      std::string text;
+      int64_t published = 0;
+    };
+    std::map<std::string, Output> command_output;
+    std::string last_error;
   };
 
-  bool send_rpc(LiveCodex& live, const json& msg);
-  void read_loop(std::shared_ptr<LiveCodex> live);
-
+  void receive(const std::shared_ptr<LiveCodex>& live, const json& frame);
+  SessionPool<LiveCodex> sessions_;
   std::string profile_dir_;
   JournalEngine& journal_;
   orchestration::WorkerDock& dock_;
-  std::mutex mu_;
-  std::map<std::string, std::shared_ptr<LiveCodex>> live_;
 };
 
 }  // namespace sunshine::agents

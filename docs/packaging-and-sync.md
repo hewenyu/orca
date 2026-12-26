@@ -11,7 +11,7 @@ Sunshine packages from `hewenyu/orca` on the `personal` branch and branches cut 
 | `productName`                                  | `Sunshine`                                | App bundle (`Sunshine.app`), launcher binary (`Sunshine`), window/menu title                      |
 | `appId`                                        | `com.hewenyu.sunshine`                    | macOS bundle ID, Linux `.desktop` ID (`com.hewenyu.sunshine.nsh.desktop`), managed preferences    |
 | `protocolScheme`                               | `sunshine`                                | Deep-link handler (`sunshine://pair?code=...`; parser also accepts legacy `orca://pair?code=...`) |
-| `userDataDirName`                              | `sunshine`                                | Default profile `~/.sunshine` (`SUNSHINE_USER_DATA*`, fallback `ORCA_USER_DATA*`)                 |
+| `userDataDirName`                              | `sunshine`                                | Default profile `~/.sunshine` ([CLI overrides](development.md#dev-profiles))                      |
 | `cliCommandName` / `devCliCommandName`         | `sunshine` / `sunshine-dev`               | Installed CLI at `~/.local/bin/sunshine`                                                          |
 | `cliCommandEnvVar`                             | `SUNSHINE_CLI_COMMAND`                    | Session CLI executable override (`SUNSHINE_*` + `ORCA_*` compat aliases exported)                 |
 | `cliSkillName` / `orchestrationSkillName`      | `sunshine-cli` / `sunshine-orchestration` | Bundled skills shipped with zero upstream aliases                                                 |
@@ -37,6 +37,27 @@ Runtime isolation and compatibility:
   - `Contents/MacOS/{Sunshine,sunshine-ui}`
   - `Contents/Resources/v2/bin/{sunshined,sunshine-headless-daemon -> sunshined,sunshine,sunshine-keep-awake}`
   - `Contents/Resources/AppIcon.icns`
+
+## Installed command
+
+Installation links the command in the identity table to the CLI beside the running daemon. Installation and removal return `conflict` if another file, directory or link occupies that path. When switching builds, remove the old link from its original build first or inspect it manually. Removal only accepts the direct link to the current executable.
+
+`sunshine open` locates the desktop using the package layout above. When `ORCA_BACKGROUND_LAUNCH=1`, `sunshine open --json` reports the resolved `launcherPath` or `null` without starting a window.
+
+## Try a Linux package with a separate profile
+
+The desktop discovers its daemon under the home directory. Setting `SUNSHINE_USER_DATA` alone can still open your usual desktop profile. Back up your existing data before testing a build that migrates the chat database.
+
+From the directory containing the extracted `Sunshine/` folder, run the following in a graphical session.
+
+```bash
+trial=$(mktemp -d) || exit 1
+printf 'Trial home %s\n' "$trial"
+HOME="$trial" XDG_CONFIG_HOME="$trial/config" XDG_CACHE_HOME="$trial/cache" \
+  XDG_DATA_HOME="$trial/data" XDG_STATE_HOME="$trial/state" ./Sunshine/Sunshine
+```
+
+The profile is now under `$trial/.sunshine`. Keep this directory while the daemon or terminals are running. This separates desktop settings and history. It still uses your OS account and may inherit agent configuration or credentials. Use a separate OS account for stronger isolation.
 
 ## Kiln CI and macOS Release Pipeline
 

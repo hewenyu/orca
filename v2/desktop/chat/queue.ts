@@ -17,7 +17,11 @@ import {
   startQueuedEditLease,
   type QueuedEditLease
 } from '../../shared/native-chat/input/queued-messages/queued-message-edit-lease'
-import { queuedMessageEditableText } from '../../shared/native-chat/input/queued-messages/queued-message-edit'
+import { checkBlocks, messageSizeNotice } from './messageLimits'
+import {
+  queuedMessageEditableText,
+  queuedMessageWithEdit
+} from '../../shared/native-chat/input/queued-messages/queued-message-edit'
 import { record } from '../shell/catalog'
 import type { Chat } from './session'
 import { operationId } from './open'
@@ -154,6 +158,15 @@ export function followUps(chat: Chat) {
     const copy = edits()[sessionId]
     if (!alive || !held || !value || changed()) {
       return
+    }
+    const row = items().find((item) => item.messageId === value.id)
+    if (row) {
+      const edit = queuedMessageWithEdit(row.body, { text: draft() })
+      if (edit.ok) {
+        checkBlocks(edit.body.blocks)
+      } else if (edit.reason === 'too-large') {
+        throw new Error(messageSizeNotice())
+      }
     }
     const result = await stream.write('agentSession.queuedMessageUpdate', {
       messageId: value.id,

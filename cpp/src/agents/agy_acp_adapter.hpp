@@ -1,13 +1,15 @@
 #pragma once
 
-#include "agents/journal_engine.hpp"
+#include "agents/agent_interaction.hpp"
+#include "agents/agy_notice.hpp"
+#include "agents/agy_steering.hpp"
 #include "common/json_canon.hpp"
 #include "common/process.hpp"
 #include "orchestration/worker_dock.hpp"
 
-#include <atomic>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -42,39 +44,56 @@ class AgyAcpAdapter {
 
   bool start_session(const SessionMeta& meta,
                      const std::string& system_prompt,
-                     std::string& err);
-  bool send_prompt(const std::string& session_id,
-                   const std::string& text,
-                   const json& attachments,
-                   std::string& err);
-  bool respond_permission(const std::string& session_id,
-                          const std::string& request_id,
-                          const json& response,
-                          std::string& err);
+                     std::string& err, proc::ExecOptions opts);
+  bool send_prompt(const std::string& session_id, json attachments,
+                   const std::string& request_id, const json& body, bool steer, json& submission, std::string& err);
   bool cancel_turn(const std::string& session_id);
   void stop_session(const std::string& session_id);
   void stop_all();
 
+  bool running(const std::string& session_id) { return sessions_.running(session_id); }
+  json info(const std::string& session_id) { return sessions_.info(session_id); }
+  bool accepts_images(const std::string& session_id) {
+    auto live = sessions_.get(session_id);
+    return !live || live->accepts_images;
+  }
+
  private:
-  struct LiveAgy {
-    std::string session_id;
-    proc::PipedChild child;
-    std::mutex write_mu;
-    std::atomic<bool> stop{false};
-    std::thread reader;
-    int next_rpc_id = 1;
-    std::string mode = "ask";
+  struct LiveAgy : AgentInteraction {
+    using AgentInteraction::AgentInteraction;
+    bool accepts_images = false;
+    AgyNotices notices;
+    std::string slot;
     std::string acp_session_id;
+    std::map<std::string, std::string> tool_items;
+    struct Steer {
+      int rpc;
+      std::string request;
+      std::optional<json> answer;
+    };
+    std::mutex prompt_mu;
+    int prompt_id = 0;
+    AgyReadPoint point;
+    std::vector<Steer> steers;
+    std::optional<json> held;
+    struct Message {
+      std::string row;
+      bool open = false;
+    };
+    std::map<std::string, Message> messages;
+    std::vector<std::string> open_messages;
+    void append_text(std::vector<AgyNotices::Part> parts);
+    void flush_messages();
+    std::string finish_output(bool cancelled);
+    void advance();
+    void answer(const json& frame);
   };
 
-  bool send_rpc(LiveAgy& live, const json& msg);
-  void read_loop(std::shared_ptr<LiveAgy> live);
-
+  void receive(const std::shared_ptr<LiveAgy>& live, const json& frame);
+  SessionPool<LiveAgy> sessions_;
   std::string profile_dir_;
   JournalEngine& journal_;
   orchestration::WorkerDock& dock_;
-  std::mutex mu_;
-  std::map<std::string, std::shared_ptr<LiveAgy>> live_;
 };
 
 }  // namespace sunshine::agents

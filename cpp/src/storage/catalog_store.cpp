@@ -6,6 +6,8 @@
 #include "common/uuid.hpp"
 #include "crypto/crypto.hpp"
 
+#include <unistd.h>
+
 #include <algorithm>
 
 namespace sunshine::storage {
@@ -143,7 +145,7 @@ json CatalogStore::add_repo(const std::string& raw_path, const std::string& kind
         {"instanceId", generate_uuid_v4()},
         {"repoId", rid},
         {"path", path},
-        {"displayName", name},
+        {"displayName", branch.empty() ? name : ""},
         {"branch", branch},
         {"isMainWorktree", true},
         {"isArchived", false},
@@ -638,7 +640,8 @@ json CatalogStore::cleanup_report() const {
   return {{"candidates", candidates}};
 }
 
-json CatalogStore::cleanup_remove_reviewed(const json& params, std::string& err_msg) {
+json CatalogStore::cleanup_remove_reviewed(const json& params, std::string& err_msg,
+                                            const std::function<bool(const std::string&)>& has_unsaved) {
   std::string wtid = params.value("worktreeId", "");
   std::string exp_inst = params.value("instanceId", "");
   std::string exp_fp = params.value("fingerprint", "");
@@ -647,6 +650,13 @@ json CatalogStore::cleanup_remove_reviewed(const json& params, std::string& err_
     err_msg = "Worktree not found";
     return json();
   }
+  const auto id = wt->at("id").get<std::string>();
+  auto protected_now = [&] {
+    if (!has_unsaved(id)) return false;
+    err_msg = "Another window has unsaved work or a chat draft in this workspace.";
+    return true;
+  };
+  if (protected_now()) return json();
   if (!exp_inst.empty() && wt->value("instanceId", "") != exp_inst) {
     err_msg = "Worktree instance changed since review";
     return json();
@@ -662,7 +672,8 @@ json CatalogStore::cleanup_remove_reviewed(const json& params, std::string& err_
     return json();
   }
   // Keep branch intact on reviewed cleanup.
-  return remove_worktree(wtid, false, false, err_msg);
+  if (protected_now()) return json();
+  return remove_worktree(id, false, false, err_msg);
 }
 
 bool CatalogStore::is_registered_repo_path(const std::string& raw_path) const {

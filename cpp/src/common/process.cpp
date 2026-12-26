@@ -30,9 +30,17 @@ void set_nonblock(int fd) {
   if (flags >= 0) fcntl(fd, F_SETFL, flags | O_NONBLOCK);
 }
 
-void set_cloexec(int fd) {
-  int flags = fcntl(fd, F_GETFD, 0);
-  if (flags >= 0) fcntl(fd, F_SETFD, flags | FD_CLOEXEC);
+bool pipe_cloexec(int (&ends)[2]) {
+#if defined(__linux__)
+  return pipe2(ends, O_CLOEXEC) == 0;
+#else
+  if (pipe(ends) != 0) return false;
+  for (auto fd : ends) {
+    auto flags = fcntl(fd, F_GETFD, 0);
+    if (flags < 0 || fcntl(fd, F_SETFD, flags | FD_CLOEXEC) < 0) return false;
+  }
+  return true;
+#endif
 }
 
 std::vector<char*> to_cargv(const std::string& exe, const std::vector<std::string>& args,
@@ -132,14 +140,12 @@ PipedChild spawn_piped(const std::string& executable,
                        const ExecOptions& opts) {
   PipedChild child;
   int in_p[2]{-1, -1}, out_p[2]{-1, -1}, err_p[2]{-1, -1}, exec_p[2]{-1, -1};
-  if (pipe(in_p) != 0 || pipe(out_p) != 0 || pipe(err_p) != 0 || pipe(exec_p) != 0) {
+  if (!pipe_cloexec(in_p) || !pipe_cloexec(out_p) || !pipe_cloexec(err_p) || !pipe_cloexec(exec_p)) {
     for (int fd : {in_p[0], in_p[1], out_p[0], out_p[1], err_p[0], err_p[1], exec_p[0], exec_p[1]}) {
       if (fd >= 0) close(fd);
     }
     return child;
   }
-  set_cloexec(exec_p[0]);
-  set_cloexec(exec_p[1]);
 
   auto env_storage = build_env_vec(opts);
   std::vector<char*> envp;
@@ -185,19 +191,20 @@ PipedChild spawn_piped(const std::string& executable,
   close(err_p[1]);
   close(exec_p[1]);
   int exec_err = 0;
-  ssize_t er = read(exec_p[0], &exec_err, sizeof(exec_err));
+  ssize_t er;
+  do {
+    er = read(exec_p[0], &exec_err, sizeof(exec_err));
+  } while (er < 0 && errno == EINTR);
   close(exec_p[0]);
-  if (er == sizeof(exec_err)) {
+  if (er != 0) {
+    if (er < 0) kill(pid, SIGKILL);
     int st = 0;
-    waitpid(pid, &st, 0);
+    while (waitpid(pid, &st, 0) < 0 && errno == EINTR) {}
     close(in_p[1]);
     close(out_p[0]);
     close(err_p[0]);
     return child;
   }
-  set_cloexec(in_p[1]);
-  set_cloexec(out_p[0]);
-  set_cloexec(err_p[0]);
   child.pid = pid;
   child.stdin_fd = in_p[1];
   child.stdout_fd = out_p[0];
@@ -272,7 +279,8 @@ ExecResult run_sync(const std::string& executable,
       } else if ((p.fd == child.stdout_fd || p.fd == child.stderr_fd) &&
                  (p.revents & (POLLIN | POLLHUP | POLLERR))) {
         std::string& dst = (p.fd == child.stdout_fd) ? res.stdout_data : res.stderr_data;
-        while (true) {
+        while (std::chrono::steady_clock::now() < deadline &&
+               !(opts.cancel && opts.cancel->load(std::memory_order_relaxed))) {
           ssize_t n = read(p.fd, buf, sizeof(buf));
           if (n > 0) {
             if (dst.size() < opts.max_output_bytes) {
@@ -304,20 +312,27 @@ ExecResult run_sync(const std::string& executable,
   if (child.stderr_fd >= 0) close(child.stderr_fd);
 
   int status = 0;
-  auto wait_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+  auto grace = std::chrono::steady_clock::now() + std::chrono::seconds(2);
   while (true) {
-    pid_t w = waitpid(child.pid, &status, (res.timed_out || res.cancelled) ? WNOHANG : 0);
+    pid_t w = waitpid(child.pid, &status, WNOHANG);
     if (w == child.pid) break;
     if (w < 0) {
       if (errno == EINTR) continue;
-      break;
+      return res;
     }
-    if (std::chrono::steady_clock::now() >= wait_deadline) {
+    auto now = std::chrono::steady_clock::now();
+    if (!res.cancelled && opts.cancel && opts.cancel->load(std::memory_order_relaxed)) {
+      res.cancelled = true;
+      grace = now + std::chrono::seconds(2);
+      kill_process_group(child.pid, SIGTERM);
+    }
+    if (res.timed_out || now >= deadline || (res.cancelled && now >= grace)) {
+      if (!res.cancelled) res.timed_out = true;
       kill_process_group(child.pid, SIGKILL);
-      waitpid(child.pid, &status, 0);
+      while (waitpid(child.pid, &status, 0) < 0 && errno == EINTR) {}
       break;
     }
-    poll(nullptr, 0, 20);
+    poll(nullptr, 0, 2);
   }
   if (WIFEXITED(status)) {
     res.exit_code = WEXITSTATUS(status);
@@ -354,7 +369,7 @@ void close_piped_child(PipedChild& child, int grace_ms) {
     poll(nullptr, 0, 20);
   }
   kill_process_group(child.pid, SIGKILL);
-  waitpid(child.pid, &st, 0);
+  while (waitpid(child.pid, &st, 0) < 0 && errno == EINTR) {}
   child.pid = -1;
 }
 

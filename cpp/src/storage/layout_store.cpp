@@ -281,6 +281,8 @@ void LayoutStore::load() {
     }
   }
   reported_views_ = json::object();
+  pane_resumes_ = profile_.load_document("terminalResumeRecords", json::object());
+  if (!pane_resumes_.is_object()) pane_resumes_ = json::object();
 }
 
 void LayoutStore::reconcile_live_ptys() {
@@ -350,7 +352,7 @@ json LayoutStore::snapshot() const {
   };
 }
 
-json LayoutStore::apply(const json& params, std::string& err_msg) {
+json LayoutStore::apply(const json& params, std::string& err_msg, const std::string& bound_pty) {
   json cmd = params.contains("command") && params["command"].is_object() ? params["command"] : params;
   std::string type = cmd.value("type", "");
   std::string ws_id = strip_id_prefix(cmd.value("workspace", params.value("workspaceId", "")));
@@ -391,6 +393,7 @@ json LayoutStore::apply(const json& params, std::string& err_msg) {
 
   // Pane start/restart spawns/stops PTY outside mu_ to avoid blocking concurrent layout reads.
   if (type == "startPane" || type == "restartPane") {
+    std::lock_guard lifecycle(pane_lifecycle_mu_);
     auto [tab_id, leaf_id] = parse_pane_key(cmd);
     bool restart = (type == "restartPane");
     std::string old_pty;
@@ -487,6 +490,9 @@ json LayoutStore::apply(const json& params, std::string& err_msg) {
             (*pane)["ptyId"] = new_pty;
             (*pane)["terminalHandle"] = new_pty;
             (*pane)["ptyGeneration"] = gen;
+            if (pane_resumes_.erase(tab_id + ":" + leaf_id)) {
+              profile_.save_document("terminalResumeRecords", pane_resumes_);
+            }
             pane->erase("status");
             pane->erase("statusReason");
             ++seq_;
@@ -528,6 +534,9 @@ json LayoutStore::apply(const json& params, std::string& err_msg) {
         return json{{"ok", true}, {"frameSeq", seq_}, {"result", {{"refused", json::array()}}}};
       }
       std::string tid = cmd.value("tabId", generate_uuid_v4());
+      if (!bound_pty.empty() && find_tab(ws, tid)) {
+        return json{{"ok", false}, {"code", "tab_exists"}, {"message", "Terminal tab already exists"}};
+      }
       std::string lid = cmd.value("leafId", generate_uuid_v4());
       std::string gid = cmd.value("groupId", "");
       bool has_split = cmd.contains("split") && cmd["split"].is_object();
@@ -552,6 +561,9 @@ json LayoutStore::apply(const json& params, std::string& err_msg) {
           {"root", json{{"type", "leaf"}, {"leafId", lid}}},
           {"panes", json::array({json{{"leafId", lid}, {"status", "starting"}}})},
       };
+      if (!bound_pty.empty()) {
+        term["panes"][0] = {{"leafId", lid}, {"ptyId", bound_pty}, {"terminalHandle", bound_pty}, {"ptyGeneration", 1}};
+      }
       if (cmd.contains("creation") && cmd["creation"].is_object()) {
         const auto& cr = cmd["creation"];
         if (cr.contains("launchAgent") && cr["launchAgent"].is_string() &&
@@ -925,10 +937,93 @@ json LayoutStore::apply(const json& params, std::string& err_msg) {
   return json{{"ok", true}, {"frameSeq", frame_seq}, {"result", result}};
 }
 
-void LayoutStore::report_view(const json& params) {
-  std::lock_guard<std::mutex> lock(mu_);
-  std::string cid = params.value("clientId", "default");
-  reported_views_[cid] = params;
+void LayoutStore::report_view(const json& params, uint64_t conn_id) {
+  std::lock_guard lock(mu_);
+  reported_views_[std::to_string(conn_id)] = params;
+}
+
+void LayoutStore::drop_view(uint64_t conn_id) {
+  std::lock_guard lock(mu_);
+  reported_views_.erase(std::to_string(conn_id));
+}
+
+json LayoutStore::pane_resume(const std::string& workspace, const std::string& pane_key) const {
+  std::lock_guard lock(mu_);
+  auto it = pane_resumes_.find(pane_key);
+  if (it == pane_resumes_.end() || it->value("worktreeId", "") != workspace) return nullptr;
+  return *it;
+}
+
+bool LayoutStore::hibernate_pane(const json& row, uint64_t conn_id, const std::function<bool()>& stop) {
+  std::lock_guard lifecycle(pane_lifecycle_mu_);
+  auto ws = row.value("worktreeId", "");
+  auto key = row.value("paneKey", "");
+  auto [tab_id, leaf_id] = parse_pane_key(row);
+  json event;
+  {
+    std::lock_guard lock(mu_);
+    if (ws.empty() || !layouts_.contains(ws) || key != tab_id + ":" + leaf_id) return false;
+    auto tab = find_tab(layouts_[ws], tab_id);
+    auto pane = tab ? find_pane(*tab, leaf_id) : nullptr;
+    if (!pane || pane->contains("status") || pane->value("ptyId", "") != row.value("terminalHandle", "")) {
+      return false;
+    }
+    bool background = false;
+    for (const auto& [id, report] : reported_views_.items()) {
+      if (!report.contains("viewByWorkspace") || !report.at("viewByWorkspace").is_object()) continue;
+      const auto& views = report.at("viewByWorkspace");
+      for (const auto& view : views) {
+        if (!view.contains("activeTabByGroup") || !view.at("activeTabByGroup").is_object()) continue;
+        for (const auto& selected : view.at("activeTabByGroup")) {
+          if (selected == tab_id) return false;
+          if (id == std::to_string(conn_id) && selected.is_string()) background = true;
+        }
+      }
+    }
+    if (!background) return false;
+    // Persist the proven anchor before asking the PTY host to stop that incarnation.
+    pane_resumes_[key] = {{"worktreeId", ws}, {"session", row.at("providerSession")}};
+    if (!profile_.save_document("terminalResumeRecords", pane_resumes_) || !stop()) {
+      pane_resumes_.erase(key);
+      profile_.save_document("terminalResumeRecords", pane_resumes_);
+      return false;
+    }
+    pane->erase("terminalHandle");
+    pane->erase("ptyId");
+    (*pane)["status"] = "sleeping";
+    profile_.save_parts_document("workspaceSession", 2, layouts_);
+    event = {{"type", "workspace"}, {"key", ws}, {"seq", ++seq_}, {"layout", layouts_[ws]}};
+  }
+  notify(event);
+  return true;
+}
+
+void LayoutStore::mark_stopped(const std::string& ws, const std::set<std::string>& ids) {
+  json event;
+  {
+    std::lock_guard lock(mu_);
+    if (!layouts_.contains(ws)) return;
+    auto& layout = layouts_[ws];
+    if (!layout.contains("tabs") || !layout["tabs"].is_array()) return;
+    bool dirty = false;
+    for (auto& tab : layout["tabs"]) {
+      if (!tab.contains("terminal")) continue;
+      auto& term = tab["terminal"];
+      if (!term.contains("panes") || !term["panes"].is_array()) continue;
+      for (auto& pane : term["panes"]) {
+        if (!ids.contains(pane.value("ptyId", ""))) continue;
+        pane.erase("ptyId");
+        pane.erase("terminalHandle");
+        pane.erase("statusReason");
+        pane["status"] = "sleeping";
+        dirty = true;
+      }
+    }
+    if (!dirty) return;
+    profile_.save_parts_document("workspaceSession", 2, layouts_);
+    event = {{"type", "workspace"}, {"key", ws}, {"seq", ++seq_}, {"layout", layout}};
+  }
+  notify(event);
 }
 
 uint64_t LayoutStore::subscribe(std::function<void(const json&)> cb) {

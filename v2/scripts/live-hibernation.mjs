@@ -69,10 +69,23 @@ export async function hibernationFixture(client, path) {
         return output.includes('SUN_READY') && output.includes('Ask Codex')
       })
       const next = 'Respond only with SUN_AGAIN. Do not call tools or read files.'
-      await client.call('terminal.send', { terminal: view.terminal, text: next, enter: true })
+      const receipt = await client.call('terminal.send', {
+        terminal: view.terminal,
+        expectedIncarnationId: resumed.incarnationId,
+        text: next,
+        enter: true
+      })
+      assert.equal(receipt.send.accepted, true)
       const row = await until(async () => {
         const r = await current()
-        return r?.state === 'done' && r.stateStartedAt > first.stateStartedAt && r
+        return (
+          r?.state === 'done' &&
+          !r.sessionBoundary &&
+          r.stateStartedAt > first.stateStartedAt &&
+          r.providerSession?.id &&
+          r.mainAgent?.outcome === 'success' &&
+          r
+        )
       })
       assert.equal(row.providerSession?.id, first.providerSession.id)
       const reply = await screen(view.terminal)

@@ -7,6 +7,7 @@ import { agentChatPermissionModeCopy } from '../../shared/agent-session/options/
 import { completion } from './completion'
 import { Suggestions } from './Suggestions'
 import { DraftPreview } from './DraftPreview'
+import { messageSizeNotice } from './messageLimits'
 import { FileChips } from './FileChips'
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
 import { effect, View, signal, computed, token, type JSX, type InputRef } from 'nsh'
@@ -141,6 +142,13 @@ export function Composer(props: ChatProps & { children: JSX.Element }) {
         }}
       >
         <FileChips chat={chat} />
+        <If when={chat.overLimit()}>
+          <View testID="chat-message-limit" style={{ paddingBottom: 4 }}>
+            <Label ink="destructive" size={12}>
+              {messageSizeNotice()}
+            </Label>
+          </View>
+        </If>
         <If when={app.prefs.device.flag('chatMarkdown') && !list.composing()}>
           <DraftPreview value={chat.text()} />
         </If>

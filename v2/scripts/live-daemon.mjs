@@ -12,6 +12,9 @@ import { stageLocales } from './stage-locales.mjs'
 const root = join(import.meta.dirname, '../..')
 
 export function daemonExecutable() {
+  if (process.env.SUNSHINE_TEST_BIN_DIR) {
+    return join(process.env.SUNSHINE_TEST_BIN_DIR, 'sunshined')
+  }
   const candidates = [
     join(root, 'cpp/build/sunshined'),
     join(root, 'cpp/build-clang/sunshined'),

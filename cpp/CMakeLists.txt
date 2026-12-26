@@ -53,6 +53,11 @@ set(SUNSHINE_CORE_SOURCES
   src/net/ndjson_unix.cpp
   src/net/mobile_e2ee_listener.cpp
   src/pty/vt_emulator.cpp
+  src/pty/program_status.cpp
+  src/pty/program_activity.cpp
+  src/pty/prompt_receipts.cpp
+  src/pty/codex_activity.cpp
+  src/pty/terminal_tail.cpp
   src/pty/pty_host.cpp
   src/pty/pty_client.cpp
   src/pty/terminal_multiplex.cpp
@@ -69,23 +74,65 @@ set(SUNSHINE_CORE_SOURCES
   src/services/link_preview_service.cpp
   src/services/skills_service.cpp
   src/services/ai_vault_service.cpp
+  src/services/vault_transcript.cpp
+  src/services/vault_journal.cpp
+  src/services/vault_node.cpp
+  src/services/vault_listing.cpp
+  src/services/vault_provider.cpp
+  src/services/vault_agy.cpp
+  src/services/vault_claude.cpp
+  src/services/vault_sources.cpp
+  src/services/vault_files.cpp
+  src/services/vault_actions.cpp
   src/orchestration/orchestration_db.cpp
   src/orchestration/two_layer_guard.cpp
   src/orchestration/personal_service.cpp
   src/orchestration/worker_dock.cpp
+  src/orchestration/worker_frames.cpp
   src/orchestration/rpc_orchestration.cpp
   src/agents/journal_engine.cpp
+  src/agents/journal_frames.cpp
+  src/agents/journal_turns.cpp
+  src/agents/journal_steers.cpp
+  src/agents/journal_queue.cpp
+  src/agents/journal_rewind.cpp
+  src/agents/journal_continuation.cpp
+  src/agents/session_queue.cpp
+  src/agents/harness_process.cpp
+  src/agents/launch_environment.cpp
+  src/agents/model_catalog.cpp
+  src/agents/model_options.cpp
+  src/agents/agent_interaction.cpp
+  src/agents/provider_retry.cpp
+  src/agents/tool_journal.cpp
+  src/agents/codex_tools.cpp
+  src/agents/codex_file_diff.cpp
+  src/agents/agent_forms.cpp
   src/agents/attachment_store.cpp
   src/agents/agent_hook_server.cpp
   src/agents/agy_acp_adapter.cpp
+  src/agents/agy_notice.cpp
+  src/agents/agy_step.cpp
+  src/agents/agy_steering.cpp
   src/agents/codex_appserver_adapter.cpp
+  src/agents/codex_skills.cpp
+  src/agents/message_skills.cpp
   src/agents/claude_stream_adapter.cpp
+  src/agents/claude_prompts.cpp
+  src/agents/claude_turns.cpp
   src/agents/agent_session_service.cpp
+  src/agents/agent_conversations.cpp
+  src/agents/session_delivery.cpp
+  src/agents/session_mutations.cpp
   src/daemon/rpc_server.cpp
+  src/daemon/cli_installation.cpp
   src/daemon/rpc_workbench.cpp
   src/daemon/rpc_git_files.cpp
   src/daemon/rpc_terminal.cpp
+  src/daemon/terminal_io.cpp
+  src/daemon/terminal_stop.cpp
   src/daemon/daemon_app.cpp
+  src/daemon/worker_launch.cpp
 )
 
 add_library(sunshine_core STATIC ${SUNSHINE_CORE_SOURCES})

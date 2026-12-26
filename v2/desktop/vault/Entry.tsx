@@ -6,7 +6,7 @@ import type { ShellProps } from '../shell/desktop'
 import { errorText, record } from '../shell/catalog'
 import { Action, Icon, Label, Tool } from '../ui/controls'
 import { agentNames } from '../workspaces/agents'
-import { actions, canResume, resume } from './actions'
+import { actions, canResume, handoff, resume } from './actions'
 import type { History } from './history'
 import { readMatch, sessions, type Row, type Session } from './records'
 
@@ -155,6 +155,11 @@ function Preview(props: Props) {
       >
         {(session) => (
           <View style={{ gap: 6 }}>
+            <If when={session().legacyJournal}>
+              <Label size={12} weight={500}>
+                {tr('Node history · read only')}
+              </Label>
+            </If>
             <If when={session().model}>
               <Label size={11} ink="muted-foreground">
                 {session().model ?? ''} ·{' '}
@@ -193,6 +198,16 @@ function Preview(props: Props) {
         )}
       </If>
       <View class="flex-row items-center" style={{ gap: 7 }}>
+        <If when={item()?.legacyJournal ? item() : undefined}>
+          {(archive) => (
+            <Action
+              primary
+              label={tr('Prepare handoff…')}
+              testID={`vault-handoff-${props.index}`}
+              onPress={() => app.run(handoff(app, archive(), false))}
+            />
+          )}
+        </If>
         <If when={canResume(row())}>
           <Action
             primary
@@ -230,7 +245,14 @@ export function Entry(props: Props) {
         onContextMenu={() => actions(app, h, props.row)}
       >
         <View class="flex-row items-center" style={{ gap: 6 }}>
-          <Icon name={props.row.structured ? 'MessageSquare' : 'SquareTerminal'} size={13} />
+          <Icon
+            name={
+              props.row.structured || props.row.session?.legacyJournal
+                ? 'MessageSquare'
+                : 'SquareTerminal'
+            }
+            size={13}
+          />
           <Label size={11} ink="muted-foreground" grow>
             {agentNames[props.row.agent]}
           </Label>

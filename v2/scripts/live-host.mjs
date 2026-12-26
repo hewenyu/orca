@@ -2,7 +2,7 @@ import { testEnvironment } from './live-daemon.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { realpath } from 'node:fs/promises'
+import { lstat, readFile, readlink, realpath, symlink, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 export async function verifyHost(client, home, until, failure) {
@@ -59,12 +59,32 @@ export async function verifyHost(client, home, until, failure) {
     const installed = await client.call('cli.install')
     assert.equal(installed.state, 'installed')
     assert.equal(await realpath(installed.commandPath), await realpath(installed.launcherPath))
+    const before = await lstat(installed.commandPath)
+    assert.ok(before.isSymbolicLink())
+    assert.equal((await client.call('cli.install')).state, 'installed')
+    assert.equal((await lstat(installed.commandPath)).ino, before.ino)
     execFileSync(installed.commandPath, ['--help'], {
       env: testEnvironment(home),
       timeout: 10000
     })
     assert.equal((await client.call('cli.remove')).state, 'not_installed')
-    console.log('PASS Linux CLI installation, invocation and removal in isolated HOME')
+    const path = installed.commandPath
+    await writeFile(path, 'existing tool', { flag: 'wx', mode: 0o700 })
+    for (const method of ['cli.getInstallStatus', 'cli.install', 'cli.remove', 'cli.uninstall']) {
+      const result = await client.call(method)
+      assert.equal(result.state, 'conflict')
+      assert.ok(result.detail)
+      assert.equal(await readFile(path, 'utf8'), 'existing tool')
+    }
+    await unlink(path)
+    await symlink('absent-tool', path)
+    assert.equal((await client.call('cli.install')).state, 'conflict')
+    assert.equal((await client.call('cli.remove')).state, 'conflict')
+    assert.equal(await readlink(path), 'absent-tool')
+    await unlink(path)
+    console.log(
+      'PASS Linux CLI installation, invocation, removal and conflicting commands in isolated HOME'
+    )
   }
   const snapshots = []
   const stopBindings = client.subscribe(

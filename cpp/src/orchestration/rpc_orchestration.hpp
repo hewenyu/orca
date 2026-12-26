@@ -12,6 +12,7 @@
 namespace sunshine::orchestration {
 
 struct OrchestrationHooks {
+  std::function<json(const json&, const CallerIdentity&)> start_worker;
   // Delivers mail-notice into a structured agent chat journal when targeting sunshine_session_id:/orca_session_id:.
   std::function<bool(const std::string& session_id, const json& mail_notice)> deliver_chat_mail;
   // Stops a worker process/terminal when workerDockStop / workerStop is called.

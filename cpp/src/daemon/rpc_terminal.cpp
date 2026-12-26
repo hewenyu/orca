@@ -1,11 +1,16 @@
 #include "daemon/rpc_terminal.hpp"
+#include "agents/launch_environment.hpp"
+#include "agents/agent_hook_server.hpp"
 
+#include "agents/harness_process.hpp"
 #include "common/brand.hpp"
 #include "common/fs_atomic.hpp"
+#include "common/process.hpp"
 #include "common/uuid.hpp"
 #include "crypto/crypto.hpp"
 #include "pty/pty_host.hpp"
 #include "pty/terminal_multiplex.hpp"
+#include "pty/terminal_selector.hpp"
 
 #include <cstdlib>
 #include <span>
@@ -28,11 +33,6 @@ std::optional<json> unwrap_pty(const std::optional<json>& res) {
   return (*res)["result"];
 }
 
-std::string encode_b64(std::string_view bytes) {
-  return crypto::base64_encode(
-      std::span<const uint8_t>(reinterpret_cast<const uint8_t*>(bytes.data()), bytes.size()));
-}
-
 std::string encode_b64(const std::vector<uint8_t>& bytes) {
   return crypto::base64_encode(std::span<const uint8_t>(bytes.data(), bytes.size()));
 }
@@ -47,10 +47,13 @@ std::string agent_command(const std::string& launch_agent) {
 }  // namespace
 
 RpcTerminal::RpcTerminal(pty::PtyClient& pty,
+                         agents::AgentHookServer& hooks,
+                         storage::SettingsStore& settings,
                          storage::CatalogStore& catalog,
                          storage::SessionStore& session,
+                         storage::LayoutStore& layout,
                          RpcSubscriptionTable& subs)
-    : pty_(pty), catalog_(catalog), session_(session), subs_(subs) {
+    : pty_(pty), hooks_(hooks), settings_(settings), catalog_(catalog), session_(session), layout_(layout), subs_(subs) {
   pty_.set_event_callback([this](const json& ev) { handle_pty_event(ev); });
 }
 
@@ -87,11 +90,31 @@ std::string RpcTerminal::spawn_for_pane(const std::string& ws_id,
       {"tabId", tab_id},
       {"paneKey", tab_id + ":" + leaf_id},
   };
+  auto saved = layout_.pane_resume(ws_id, tab_id + ":" + leaf_id);
+  if (saved.is_object()) {
+    const auto& session = saved.at("session");
+    auto cwd = catalog_.resolve_worktree_path("id:" + ws_id);
+    auto executable = agents::agent_executable("codex");
+    auto id = session.value("id", "");
+    if (executable.empty() || !cwd || *cwd != session.value("cwd", "") || id.size() != 36 ||
+        id.front() == '-' || id.find_first_not_of("0123456789abcdefABCDEF-") != id.npos) return "";
+    params["cwd"] = *cwd;
+    auto created = create_terminal(params, executable, json::array({"resume", id}));
+    return created.value("ptyId", "");
+  }
   std::string cmd = agent_command(launch_agent);
   if (!cmd.empty()) params["command"] = cmd;
   json created = create_terminal(params);
   if (created.contains("error")) return "";
   return created.value("ptyId", created.value("handle", ""));
+}
+
+bool RpcTerminal::has_terminal(const std::string& handle) {
+  const auto list = list_terminals(json::object());
+  for (const auto& row : list.at("terminals")) {
+    if (row.at("handle") == handle) return true;
+  }
+  return false;
 }
 
 json RpcTerminal::list_terminals(const json& params) {
@@ -130,7 +153,106 @@ json RpcTerminal::list_terminals(const json& params) {
   return json{{"terminals", out}};
 }
 
-json RpcTerminal::create_terminal(const json& params) {
+json RpcTerminal::launch_agent(const json& p) {
+  using agents::string_field;
+  auto agent = string_field(p, "agent");
+  if (agent == "agy") agent = "antigravity";
+  if (agent == "claude-code") agent = "claude";
+  auto name = agent_command(agent);
+  if (name.empty()) return err_json("unsupported", "Choose Claude Code, Codex or Antigravity");
+  auto program = agents::agent_executable(name);
+  if (program.empty()) return err_json("agent_launch_surface_unavailable", "Install " + name + " first");
+  auto workspace = catalog_.find_worktree(string_field(p, "worktree", string_field(p, "worktreeId")));
+  if (!workspace) return err_json("not_found", "Select an existing workspace for this terminal");
+  auto ws = string_field(*workspace, "id");
+  auto cwd = string_field(*workspace, "path");
+  if (ws.empty() || !fs::is_directory(cwd) || string_field(p, "cwd", cwd) != cwd) {
+    return err_json("invalid_argument", "Launch from the workspace directory");
+  }
+
+  auto options = p.value("options", json::object());
+  if (!options.is_object()) return err_json("invalid_argument", "Invalid terminal options");
+  auto model = string_field(options, "model", string_field(p, "model"));
+  auto effort = string_field(options, "effort", string_field(p, "effort"));
+  auto mode = string_field(options, "permissionMode", string_field(p, "mode"));
+  auto prompt = p.value("prompt", "");
+  for (const auto* value : {&model, &effort, &prompt}) {
+    if (value->find('\0') != std::string::npos) return err_json("invalid_argument", "Invalid argument");
+  }
+  if ((!model.empty() && model.front() == '-') || (!effort.empty() && effort.front() == '-')) {
+    return err_json("invalid_argument", "Invalid model or effort");
+  }
+  if ((!mode.empty() && mode != "ask") || string_field(options, "interactionMode", "default") != "default") {
+    return err_json("unsupported", "Select this mode in the interactive agent");
+  }
+  std::vector<std::string> args;
+  if (!model.empty()) args.insert(args.end(), {"--model", model});
+  if (!effort.empty()) {
+    if (agent == "codex") args.insert(args.end(), {"-c", "model_reasoning_effort=" + json(effort).dump()});
+    else args.insert(args.end(), {"--effort", effort});
+  }
+  if (mode == "ask" && agent == "codex") {
+    args.insert(args.end(), {"--sandbox", "read-only", "--ask-for-approval", "on-request"});
+  } else if (mode == "ask" && agent == "claude") {
+    args.insert(args.end(), {"--permission-mode", "default"});
+  } else if (mode == "ask") {
+    return err_json("unsupported", "Select this permission mode in Antigravity");
+  }
+  if (!prompt.empty()) args.insert(args.end(), {agent == "antigravity" ? "--prompt-interactive" : "--", prompt});
+
+  auto pane = string_field(p, "paneKey", generate_uuid_v4() + ":" + generate_uuid_v4());
+  auto colon = pane.find(':');
+  if (colon == std::string::npos || colon == 0 || colon + 1 == pane.size() ||
+      pane.find(':', colon + 1) != std::string::npos || pane.find('\0') != std::string::npos) {
+    return err_json("invalid_argument", "Invalid terminal pane");
+  }
+  auto tab = pane.substr(0, colon);
+  auto leaf = pane.substr(colon + 1);
+  auto placement = p.value("placement", json::object());
+  auto group = string_field(placement, "groupId");
+  auto anchor = string_field(placement, "afterTabId");
+  std::string selected, anchored;
+  int index = -1;
+  auto snapshot = layout_.snapshot();
+  for (const auto& entry : snapshot.at("workspaces")) {
+    if (entry.at("key") != ws) continue;
+    for (const auto& row : entry.at("layout").at("groups")) {
+      auto gid = string_field(row, "id");
+      if (gid == group) selected = gid;
+      int i = 0;
+      for (const auto& id : row.at("tabIds")) {
+        if (id == tab) return err_json("tab_exists", "Terminal tab already exists");
+        if (id == anchor) {
+          anchored = gid;
+          index = i + 1;
+        }
+        ++i;
+      }
+    }
+  }
+  if (selected.empty()) selected = anchored;
+  json create{{"type", "createTerminalTab"}, {"workspace", ws}, {"tabId", tab}, {"leafId", leaf},
+              {"groupId", selected}, {"creation", {{"launchAgent", agent}}}};
+  if (index >= 0 && anchored == selected) create["index"] = index;
+  auto result = create_terminal({{"worktreeId", ws}, {"tabId", tab}, {"leafId", leaf}, {"cwd", cwd},
+                                 {"windowTabCreate", create}}, program, args);
+  if (result.contains("error")) return result;
+  auto op = p.at("clientOperationId");
+  auto actual = result.at("terminal").at("groupId");
+  json receipt{{"operationId", op}, {"launchId", op}, {"worktreeId", ws}, {"placement", {{"groupId", actual}}},
+               {"outcome", {{"kind", "terminal"}, {"handle", result.at("handle")}, {"paneKey", pane}}},
+               {"receipt", {{"mode", "terminal"}, {"preferred", "terminal"}, {"reason", "requested"},
+                            {"detail", "Opened the agent in a terminal."}}}};
+  if (!group.empty() && actual != group) {
+    receipt["placement"]["fallback"] = anchored.empty() ? "active-group" : "anchor-group";
+  }
+  if (p.contains("prompt")) {
+    receipt["prompt"] = {{"delivery", "submit"}, {"outcome", prompt.empty() ? "not-delivered" : "handed-to-terminal"}};
+  }
+  return receipt;
+}
+
+json RpcTerminal::create_terminal(const json& params, const std::string& program, const json& args) {
   if (!pty_.ensure_connected(5000)) {
     return err_json("pty_unavailable", "Unable to connect to persistent PTY host");
   }
@@ -145,6 +267,23 @@ json RpcTerminal::create_terminal(const json& params) {
   std::string pty_id = params.value("ptyId", params.value("handle", "pty_" + generate_uuid_v4()));
   std::string pane_key = params.value("paneKey", "");
   std::string tab_id = params.value("tabId", "");
+  auto leaf = params.value("leafId", "");
+  const bool place = !params.contains("windowTabCreate") && !params.contains("paneKey") &&
+                     !tab_id.empty() && !leaf.empty() && !worktree_id.empty();
+  const bool attach = params.contains("windowTabCreate") || place;
+  auto tab = place ? json{{"type", "createTerminalTab"}, {"workspace", worktree_id},
+                          {"tabId", tab_id}, {"leafId", leaf}}
+                   : params.value("windowTabCreate", json::object());
+  if (pane_key.empty() && !tab_id.empty() && !leaf.empty()) pane_key = tab_id + ":" + leaf;
+  if (attach) {
+    if (!tab.is_object() || tab.value("type", "") != "createTerminalTab" || tab.contains("initial") ||
+        tab.contains("command") || worktree_id.empty() || !catalog_.find_worktree("id:" + worktree_id) ||
+        tab.value("workspace", "") != worktree_id || tab_id.empty() || tab.value("tabId", "") != tab_id ||
+        leaf.empty() || tab.value("leafId", "") != leaf) {
+      return err_json("invalid_argument", "The terminal must match its workspace, tab and pane");
+    }
+    pane_key = tab_id + ":" + leaf;
+  }
 
   json env = params.value("env", json::object());
   if (!env.is_object()) env = json::object();
@@ -170,15 +309,41 @@ json RpcTerminal::create_terminal(const json& params) {
       {"rows", params.value("rows", 36)},
       {"env", env},
   };
+  auto config = settings_.get_settings(false).at("settings");
+  const auto experiments = config.value("desktopExperiments", json::object());
+  if (!worktree_id.empty() && !pane_key.empty() && experiments.is_object() &&
+      experiments.value("agentHibernation", false) && config.value("agentStatusHooksEnabled", true)) {
+    create_params["trackIdleCodex"] = true;
+    create_params["trackedCodexPath"] = agents::agent_executable("codex");
+  }
   if (params.contains("title") && params["title"].is_string()) {
     create_params["title"] = params["title"];
   }
-  if (params.contains("command") && params["command"].is_string() &&
+  if (program.empty()) {
+    auto shell = settings_.get_desktop_shell();
+    if (!shell.is_object()) return err_json("invalid_argument", "Choose an executable shell on this computer.");
+    auto custom = shell.value("path", "");
+    if (!custom.empty()) {
+      create_params["shellPath"] = custom;
+      create_params["env"]["SHELL"] = custom;
+      if (shell.contains("args") && shell["args"].is_array()) create_params["shellArgs"] = shell["args"];
+    }
+  }
+  if (!program.empty()) {
+    create_params["shellPath"] = program;
+    create_params["shellArgs"] = args;
+  } else if (params.contains("command") && params["command"].is_string() &&
       !params["command"].get<std::string>().empty()) {
     create_params["command"] = params["command"];
   } else if (params.contains("launchAgent") && params["launchAgent"].is_string()) {
     std::string cmd = agent_command(params["launchAgent"].get<std::string>());
     if (!cmd.empty()) create_params["command"] = cmd;
+  }
+  if ((!program.empty() || create_params.contains("command")) && !env.contains("PATH")) {
+    create_params["env"]["PATH"] = agents::agent_search_path();
+  }
+  if (params.contains("envToDelete") && params["envToDelete"].is_array()) {
+    create_params["envToDelete"] = params["envToDelete"];
   }
   if (params.contains("startupCommandDelivery") && params["startupCommandDelivery"].is_string()) {
     create_params["startupCommandDelivery"] = params["startupCommandDelivery"];
@@ -193,6 +358,24 @@ json RpcTerminal::create_terminal(const json& params) {
     }
     return err_json("pty_create_failed", msg);
   }
+  if (attach) {
+    std::string error;
+    try {
+      auto created = layout_.apply(tab, error, pty_id);
+      if (!error.empty() || !created.value("ok", false)) {
+        kill_pty(pty_id);
+        return err_json("layout_apply_failed", error.empty() ? created.value("message", "Cannot attach terminal") : error);
+      }
+      (*r)["groupId"] = created.at("result").at("groupId");
+    } catch (...) {
+      kill_pty(pty_id);
+      throw;
+    }
+    (*r)["leafId"] = leaf;
+    (*r)["tabId"] = tab_id;
+    (*r)["paneKey"] = pane_key;
+  }
+  if (!leaf.empty()) (*r)["leafId"] = leaf;
   (*r)["handle"] = pty_id;
   (*r)["executionHostId"] = "local";
   if (!worktree_id.empty()) (*r)["worktreePath"] = cwd;
@@ -204,27 +387,18 @@ json RpcTerminal::create_terminal(const json& params) {
   };
 }
 
-json RpcTerminal::stop_terminal(const std::string& handle) {
-  if (handle.empty()) return json{{"ok", true}, {"stopped", 0}, {"stoppedPtyIds", json::array()}};
-  if (!pty_.is_connected() && !fs::path_exists(pty::pty_socket_path(pty_.profile_dir()))) {
-    return json{{"ok", false}, {"stopped", 0}, {"stoppedPtyIds", json::array()}};
-  }
-  if (!pty_.ensure_connected(3000)) {
-    return json{{"ok", false}, {"stopped", 0}, {"stoppedPtyIds", json::array()}};
-  }
-  auto r = unwrap_pty(pty_.request("kill", json{{"ptyId", handle}}, 5000));
-  bool stopped = r && r->value("stopped", false);
-  json ids = json::array();
-  if (stopped) ids.push_back(handle);
-  return json{{"ok", true}, {"stopped", stopped ? 1 : 0}, {"stoppedPtyIds", ids}};
-}
-
 json RpcTerminal::dispatch(const std::string& method,
                            const json& params,
                            const RpcContext& ctx,
                            bool& handled) {
   handled = true;
 
+  if (method == "agentStatus.hibernate") {
+    if (ctx.is_mobile || !ctx.conn_id || ctx.caller.kind != "desktop") {
+      return err_json("invalid_argument", "Local desktop required");
+    }
+    return {{"hibernated", hibernate_terminal(params, ctx.conn_id)}};
+  }
   if (method == "terminal.multiplex") {
     std::lock_guard<std::mutex> lk(mu_);
     // Contract: max 1 terminal.multiplex per /local-ws connection (runtime_busy).
@@ -234,6 +408,7 @@ json RpcTerminal::dispatch(const std::string& method,
     std::string sid = params.value("subscriptionId", "mux_" + generate_uuid_v4().substr(0, 8));
     MultiplexConn mc;
     mc.conn_id = ctx.conn_id;
+    mc.mobile = ctx.is_mobile;
     mc.sub_id = sid;
     mc.emit_event = ctx.emit_event;
     mc.send_binary = ctx.send_binary;
@@ -247,62 +422,11 @@ json RpcTerminal::dispatch(const std::string& method,
 
   if (method == "terminal.list") return list_terminals(params);
   if (method == "terminal.create") return create_terminal(params);
-  if (method == "terminal.send" || method == "terminal.paste") {
-    std::string handle = params.value("handle", params.value("terminalHandle", params.value("ptyId", "")));
-    std::string text = params.value("text", params.value("data", ""));
-    if (!pty_.ensure_connected(3000)) return err_json("pty_unavailable", "PTY host unavailable");
-    auto r = unwrap_pty(pty_.request("write", json{{"ptyId", handle}, {"dataB64", encode_b64(text)}}, 5000));
-    return r ? json{{"ok", r->value("written", true)}} : json{{"ok", false}};
-  }
-  if (method == "terminal.read") {
-    std::string handle = params.value("handle", params.value("terminalHandle", params.value("ptyId", "")));
-    if (!pty_.is_connected() && !fs::path_exists(pty::pty_socket_path(pty_.profile_dir()))) {
-      return json{{"output", ""}};
-    }
-    if (!pty_.ensure_connected(3000)) return json{{"output", ""}};
-    auto r = unwrap_pty(pty_.request("read", json{{"ptyId", handle}, {"screen", params.value("screen", false)}, {"limit", params.value("limit", 200)}}, 5000));
-    if (!r) return json{{"output", ""}};
-    std::string out;
-    if (r->contains("tail") && (*r)["tail"].is_array()) {
-      bool first = true;
-      for (const auto& ln : (*r)["tail"]) {
-        if (!first) out.push_back('\n');
-        first = false;
-        if (ln.is_string()) out += ln.get<std::string>();
-      }
-    }
-    return json{{"output", out}, {"tail", r->value("tail", json::array())}, {"seq", r->value("seq", uint64_t(0))}};
+  if (method == "terminal.send" || method == "terminal.paste" || method == "terminal.read") {
+    return terminal_io(method, params, ctx.cancel_flag);
   }
   if (method == "terminal.stopExact" || method == "terminal.closePane" || method == "terminal.stop") {
-    std::vector<std::string> targets;
-    if (params.contains("expectedPtyIds") && params["expectedPtyIds"].is_array()) {
-      for (const auto& item : params["expectedPtyIds"]) {
-        if (item.is_string() && !item.get<std::string>().empty()) {
-          targets.push_back(item.get<std::string>());
-        }
-      }
-    }
-    if (targets.empty()) {
-      std::string single = params.value("handle", params.value("terminalHandle", params.value("ptyId", "")));
-      if (!single.empty()) targets.push_back(single);
-    }
-    if (targets.empty()) return json{{"ok", true}, {"stopped", 0}, {"stoppedPtyIds", json::array()}};
-    int stopped = 0;
-    json stopped_ids = json::array();
-    if (!pty_.is_connected() && !fs::path_exists(pty::pty_socket_path(pty_.profile_dir()))) {
-      return json{{"ok", true}, {"stopped", 0}, {"stoppedPtyIds", stopped_ids}};
-    }
-    if (!pty_.ensure_connected(3000)) {
-      return json{{"ok", false}, {"stopped", 0}, {"stoppedPtyIds", stopped_ids}};
-    }
-    for (const auto& id : targets) {
-      auto r = unwrap_pty(pty_.request("kill", json{{"ptyId", id}}, 5000));
-      if (r && r->value("stopped", false)) {
-        ++stopped;
-        stopped_ids.push_back(id);
-      }
-    }
-    return json{{"ok", true}, {"stopped", stopped}, {"stoppedPtyIds", stopped_ids}};
+    return stop_terminals(method, params);
   }
   if (method == "terminal.subscribe") {
     std::string sid = params.value("subscriptionId", "tsub_" + generate_uuid_v4().substr(0, 8));
@@ -319,15 +443,17 @@ json RpcTerminal::dispatch(const std::string& method,
     return json{{"subscriptionId", sid}, {"terminals", list_terminals(params)["terminals"]}};
   }
   if (method == "terminal.inspectProcess") {
-    std::string handle = params.value("handle", params.value("terminalHandle", params.value("ptyId", "")));
+    std::string handle = pty::terminal_selector(params);
     if (!pty_.is_connected() && !fs::path_exists(pty::pty_socket_path(pty_.profile_dir()))) {
       return json{{"alive", false}, {"isAlive", false}};
     }
     if (!pty_.ensure_connected(3000)) return json{{"alive", false}, {"isAlive", false}};
-    auto r = unwrap_pty(pty_.request("inspectProcess", json{{"ptyId", handle}}, 5000));
+    auto r = unwrap_pty(pty_.request("inspectProcess", json{{"ptyId", handle}, {"incarnationId", params.value("expectedIncarnationId", "")}}, 5000));
     if (!r) return json{{"alive", false}, {"isAlive", false}};
     (*r)["alive"] = r->value("isAlive", false);
-    return *r;
+    auto process = *r;
+    process["process"] = *r;
+    return process;
   }
   if (method == "terminal.restoreFit") {
     return json{{"ok", true}, {"restored", true}};
@@ -551,6 +677,14 @@ void RpcTerminal::handle_binary_frame(uint64_t conn_id, const std::vector<uint8_
 void RpcTerminal::handle_pty_event(const json& ev) {
   std::string type = ev.value("event", ev.value("type", ""));
   std::string handle = ev.value("ptyId", ev.value("sessionId", ev.value("handle", "")));
+  if (type == "programStatus") {
+    hooks_.publish_activity("osc:" + ev.value("incarnationId", ""), ev.at("row"));
+    return;
+  }
+  if (type == "programSnapshot") {
+    hooks_.restore_terminal_activity(ev.at("rows"));
+    return;
+  }
   if (type == "output" || type == "data") {
     std::vector<uint8_t> raw;
     if (ev.contains("dataB64") && ev["dataB64"].is_string()) {

@@ -1,390 +1,322 @@
 #include "agents/agent_session_service.hpp"
+#include "agents/tool_journal.hpp"
 
 #include "common/fs_atomic.hpp"
-#include "common/process.hpp"
 #include "common/uuid.hpp"
 
+#include <algorithm>
+#include <set>
+
 namespace sunshine::agents {
-namespace {
 
-std::string normalize_provider(const std::string& raw) {
-  if (raw == "agy" || raw == "antigravity") return "antigravity";
-  if (raw == "codex") return "codex";
-  if (raw == "claude" || raw == "claude-code") return "claude";
-  return raw;
+AgentSessionService::AgentSessionService(std::string profile_dir, JournalEngine& journal,
+                                         AttachmentStore& attachments, AgentHookServer& hooks,
+                                         orchestration::WorkerDock& dock, storage::CatalogStore& catalog,
+                                         storage::SessionStore& tabs, const storage::SettingsStore& settings)
+    : journal_(journal), attachments_(attachments), hooks_(hooks), dock_(dock),
+      catalog_(catalog), tabs_(tabs), settings_(settings), agy_(profile_dir, journal, dock),
+      codex_(profile_dir, journal, dock), claude_(profile_dir, journal, dock) {}
+
+AgentSessionService::~AgentSessionService() { stop_all(); }
+
+void AgentSessionService::start() {
+  status_subscription_ = journal_.subscribe_status([this](const json& ev) {
+    const auto sid = string_field(ev, "sessionId");
+    if (sid.empty()) return;
+    record_activity(sid);
+    if (string_field(ev, "state") == "idle") schedule(sid);
+  });
+  queue_thread_ = std::thread([this]() { watch_queue(); });
 }
-
-json session_to_json(const SessionMeta& m) {
-  return json{
-      {"sessionId", m.session_id},
-      {"agent", m.provider},
-      {"provider", m.provider},
-      {"worktreeId", m.worktree_id},
-      {"cwd", m.cwd},
-      {"title", m.title},
-      {"state", m.state},
-      {"mode", m.mode},
-      {"model", m.model},
-      {"effort", m.effort},
-      {"epoch", m.epoch},
-      {"liveTextShown", m.live_text_shown},
-      {"updatedAt", m.updated_at},
-  };
-}
-
-}  // namespace
-
-AgentSessionService::AgentSessionService(std::string profile_dir,
-                                         JournalEngine& journal,
-                                         AttachmentStore& attachments,
-                                         AgentHookServer& hooks,
-                                         orchestration::WorkerDock& dock)
-    : profile_dir_(std::move(profile_dir)),
-      journal_(journal),
-      attachments_(attachments),
-      hooks_(hooks),
-      dock_(dock),
-      agy_(profile_dir_, journal_, dock_),
-      codex_(profile_dir_, journal_, dock_),
-      claude_(profile_dir_, journal_, dock_) {}
 
 void AgentSessionService::stop_all() {
+  {
+    std::lock_guard lock(queue_mu_);
+    if (stopping_) return;
+    stopping_ = true;
+    queue_cv_.notify_all();
+  }
+  journal_.stop_waits();
+  models_.stop();
+  if (status_subscription_) journal_.unsubscribe_status(status_subscription_);
+  if (queue_thread_.joinable()) queue_thread_.join();
   agy_.stop_all();
   codex_.stop_all();
   claude_.stop_all();
 }
 
+AgentSessionService::SessionGate& AgentSessionService::gate(const std::string& sid) {
+  return sessions_[std::hash<std::string>{}(sid) % sessions_.size()];
+}
+
+json AgentSessionService::failure(const std::string& code, const std::string& message) {
+  return {{"ok", false}, {"error", {{"code", code}, {"message", message}}}};
+}
+
+json AgentSessionService::session_info(const SessionMeta& m) {
+  return {{"sessionId", m.session_id}, {"orcaSessionId", m.session_id},
+          {"agent", m.provider}, {"provider", m.provider}, {"kind", "chat"},
+          {"worktreeId", m.worktree_id}, {"tabId", m.tab_id}, {"cwd", m.cwd},
+          {"title", m.title}, {"state", m.state}, {"mode", m.mode}, {"model", m.model},
+          {"interactionMode", m.planning ? "plan" : "default"}, {"effort", m.effort}, {"epoch", m.epoch}, {"liveTextShown", m.live_text_shown},
+          {"updatedAt", m.updated_at}};
+}
+
+bool AgentSessionService::active(const SessionMeta& m) {
+  return m.state != "idle" && m.state != "error";
+}
+
+bool AgentSessionService::valid_mode(const std::string& agent, const std::string& mode) {
+  return mode == "ask" || mode == "full-access" || mode == "auto" ||
+         (mode == "accept-edits" && agent != "codex");
+}
+
+ShellPolicy AgentSessionService::launch_policy() const {
+  return shell_policy(settings_.get_settings().at("settings"));
+}
+
 json AgentSessionService::installed_agents() {
-  std::vector<std::string> extra{"/opt/homebrew/bin", "/usr/local/bin"};
-  auto check = [&](const char* id, const char* bin, const char* label, bool is_default) {
-    std::string p = proc::find_executable_in_path(bin, extra);
-    return json{
-        {"id", id},
-        {"label", label},
-        {"installed", !p.empty()},
-        {"executable", p},
-        {"default", is_default},
-        {"supportsChat", true},
-    };
+  auto search = agent_search_path();
+  auto check = [&](const std::string& id, const char* bin, const char* label) {
+    auto path = agent_executable(bin, search);
+    json capabilities{{"steering", "inject"}, {"imagePrompts", true},
+                      {"approvalEnforcement", id == "codex" ? "provider" : "orca"}};
+    capabilities["fork"] = id == "antigravity" ? "portable" : "checkpoint";
+    capabilities["rewind"] = true;
+    if (id == "antigravity") capabilities["portableRewind"] = true;
+    return json{{"id", id}, {"agent", id}, {"label", label}, {"installed", !path.empty()},
+                {"executable", path}, {"default", id == "claude"}, {"supportsChat", true},
+                {"capabilities", capabilities}};
   };
-  return json{
-      {"agents",
-       json::array({
-           check("antigravity", "agy", "Antigravity", false),
-           check("claude", "claude", "Claude Code", true),
-           check("codex", "codex", "Codex", false),
-       })},
-  };
+  return {{"agents", json::array({check("antigravity", "agy", "Antigravity"),
+                                  check("claude", "claude", "Claude Code"),
+                                  check("codex", "codex", "Codex")})}};
 }
 
-json AgentSessionService::model_catalog(const json&) {
-  return json{
-      {"providers",
-       {
-           {"antigravity", json::array({json{{"id", "gemini-2.5-pro"}, {"label", "Gemini 2.5 Pro"}}})},
-           {"claude", json::array({json{{"id", "claude-sonnet-4"}, {"label", "Claude Sonnet 4"}}})},
-           {"codex", json::array({json{{"id", "gpt-5.4"}, {"label", "GPT-5.4"}}})},
-       }},
-  };
+json AgentSessionService::provider_info(const SessionMeta& m) {
+  if (m.provider == "antigravity") return agy_.info(m.session_id);
+  if (m.provider == "codex") return codex_.info(m.session_id);
+  return claude_.info(m.session_id);
 }
 
-json AgentSessionService::create_session(const json& params) {
-  std::string client_op_id = params.value("clientOperationId", "");
-  std::string fp = JournalEngine::compute_envelope_fingerprint("agentSession.create", params);
-  if (auto cached = journal_.lookup_envelope(client_op_id, fp)) return *cached;
+json AgentSessionService::options(const SessionMeta& m) {
+  json current{{"permissionMode", m.mode}};
+  json rewind_support{{"supported", true}};
+  if (m.provider == "antigravity") rewind_support["portable"] = true;
+  if (!m.model.empty()) current["model"] = m.model;
+  if (!m.effort.empty()) current["effort"] = m.effort;
+  if (m.provider != "antigravity") current["interactionMode"] = m.planning ? "plan" : "default";
+  return {{"current", current}, {"models", provider_info(m).value("models", json::array())},
+          {"conversationCommands", m.provider == "antigravity" ? json::array({"clear"}) : json::array({"clear", "compact"})},
+          {"acceptsImages", m.provider != "antigravity" || agy_.accepts_images(m.session_id)},
+          {"compactInstructions", m.provider == "claude"},
+          {"rewind", rewind_support}, {"sessionNeverStarted", m.resume_cursor.empty()},
+          {"forkSupport", "supported"},
+          {"steering", "inject"},
+          {"options", {{"mode", m.mode}, {"model", m.model}, {"effort", m.effort}}}};
+}
 
-  std::string provider = normalize_provider(params.value("agent", params.value("provider", "claude")));
-  if (provider != "antigravity" && provider != "codex" && provider != "claude") {
-    return json{{"error", {{"code", "unsupported_agent"}, {"message", "Only antigravity, codex, and claude are supported"}}}};
+json AgentSessionService::read_catalog(const json& p, const std::atomic<bool>* cancel) {
+  auto sid = string_field(p, "sessionId");
+  auto agent = string_field(p, "agent");
+  if (agent == "agy") agent = "antigravity";
+  if (agent == "claude-code") agent = "claude";
+  auto selector = string_field(p, "worktree", string_field(p, "worktreeId"));
+  auto cwd = fs::home_dir();
+  json models = json::array();
+  const json unknown{{"origin", "unknown"}};
+  if (!selector.empty()) {
+    auto wt = catalog_.find_worktree(selector);
+    if (!wt) return unknown;
+    cwd = string_field(*wt, "path");
   }
-  SessionMeta meta;
-  meta.session_id = params.value("sessionId", "sess_" + generate_uuid_v4().substr(0, 12));
-  meta.provider = provider;
-  meta.worktree_id = params.value("worktreeId", params.value("worktree", ""));
-  meta.cwd = params.value("cwd", fs::home_dir());
-  meta.title = params.value("title", provider + " chat");
-  meta.mode = params.value("mode", "ask");
-  meta.model = params.value("model", "");
-  meta.effort = params.value("effort", "");
-  meta.state = "idle";
-  meta.created_at = now_epoch_ms();
-  meta.updated_at = meta.created_at;
-  journal_.upsert_session(meta);
-
-  std::string start_err;
-  bool started = false;
-  if (provider == "antigravity") started = agy_.start_session(meta, params.value("systemPrompt", ""), start_err);
-  else if (provider == "codex") started = codex_.start_session(meta, start_err);
-  else started = claude_.start_session(meta, start_err);
-
-  if (params.contains("prompt") && params["prompt"].is_string() && !params["prompt"].get<std::string>().empty()) {
-    std::string p = params["prompt"].get<std::string>();
-    journal_.append_item(meta.session_id, "u_" + generate_uuid_v4().substr(0, 8), json{
-        {"role", "user"},
-        {"blocks", json::array({json{{"type", "text"}, {"text", p}}})},
-    });
-    if (started) {
-      std::string send_err;
-      if (provider == "antigravity") agy_.send_prompt(meta.session_id, p, json::array(), send_err);
-      else if (provider == "codex") codex_.send_turn(meta.session_id, p, false, send_err);
-      else claude_.send_prompt(meta.session_id, {p}, json::array(), "next", send_err);
-    }
+  if (!sid.empty()) {
+    auto meta = journal_.get_session(sid);
+    if (!meta || (!agent.empty() && meta->provider != agent) || (!selector.empty() && cwd != meta->cwd)) return unknown;
+    agent = meta->provider;
+    cwd = meta->cwd;
+    models = provider_info(*meta).value("models", json::array());
   }
-
-  json res{
-      {"ok", true},
-      {"session", session_to_json(meta)},
-      {"sessionId", meta.session_id},
-      {"started", started},
-      {"startError", start_err.empty() ? json(nullptr) : json(start_err)},
-  };
-  journal_.save_envelope(client_op_id, fp, res);
-  return res;
+  if (!fs::is_directory(cwd)) return unknown;
+  return models_.read(agent, cwd, models, launch_policy(), p.value("relist", false), p.value("waitForListing", false), cancel);
 }
 
-json AgentSessionService::send_message(const json& params) {
-  std::string client_op_id = params.value("clientOperationId", params.value("retryRequestId", ""));
-  std::string fp = JournalEngine::compute_envelope_fingerprint("agentSession.send", params);
-  if (auto cached = journal_.lookup_envelope(client_op_id, fp)) return *cached;
-
-  std::string sid = params.value("sessionId", "");
-  auto meta = journal_.get_session(sid);
-  if (!meta) return json{{"error", {{"code", "not_found"}, {"message", "Agent session not found"}}}};
-  std::string text = params.value("text", params.value("body", ""));
-  std::string priority = params.value("priority", "next");
-
-  if (meta->provider == "claude" && ClaudeStreamAdapter::is_blocked_slash_command(text)) {
-    return json{{"error", {{"code", "blocked_command"}, {"message", "Cannot send /clear, /reset, or /new"}}}};
-  }
-
-  std::string item_id = "u_" + generate_uuid_v4().substr(0, 8);
-  journal_.append_item(sid, item_id, json{
-      {"role", "user"},
-      {"blocks", json::array({json{{"type", "text"}, {"text", text}}})},
-  });
-
-  std::string send_err;
-  bool ok = false;
-  if (meta->provider == "antigravity") ok = agy_.send_prompt(sid, text, json::array(), send_err);
-  else if (meta->provider == "codex") ok = codex_.send_turn(sid, text, priority == "now", send_err);
-  else ok = claude_.send_prompt(sid, {text}, json::array(), priority, send_err);
-
-  json res{
-      {"ok", true},
-      {"accepted", true},
-      {"dispatchedLive", ok},
-      {"sessionId", sid},
-      {"requestId", item_id},
-      {"dispatchError", send_err.empty() ? json(nullptr) : json(send_err)},
-  };
-  journal_.save_envelope(client_op_id, fp, res);
-  return res;
-}
-
-bool AgentSessionService::deliver_chat_mail(const std::string& session_id, const json& mail_notice) {
-  auto meta = journal_.get_session(session_id);
-  if (!meta) return false;
-  std::string body_txt = mail_notice.value("body", "");
-  journal_.append_item(session_id, "mail_" + generate_uuid_v4().substr(0, 8), json{
-      {"role", "user"},
-      {"from", mail_notice.value("from", json::object())},
-      {"subject", mail_notice.value("subject", "")},
-      {"blocks", json::array({json{{"type", "text"}, {"text", body_txt}}})},
-  });
-  std::string err;
-  if (meta->provider == "antigravity") agy_.send_prompt(session_id, body_txt, json::array(), err);
-  else if (meta->provider == "codex") codex_.send_turn(session_id, body_txt, false, err);
-  else claude_.send_prompt(session_id, {body_txt}, json::array(), "next", err);
-  return true;
-}
-
-json AgentSessionService::list_agents() {
-  json arr = json::array();
-  for (const auto& s : journal_.list_sessions()) {
-    arr.push_back(json{
-        {"orcaSessionId", s.session_id},
-        {"sessionId", s.session_id},
-        {"kind", "chat"},
-        {"agent", s.provider},
-        {"state", s.state},
-        {"title", s.title},
-        {"worktreeId", s.worktree_id},
-        {"cwd", s.cwd},
-    });
-  }
-  return json{{"agents", arr}};
-}
-
-json AgentSessionService::show_agent(const json& params) {
-  std::string sid = params.value("sessionId", "");
-  auto s = journal_.get_session(sid);
-  if (!s) return json{{"error", {{"code", "not_found"}, {"message", "Agent not found"}}}};
-  return json{{"agent", session_to_json(*s)}};
-}
-
-json AgentSessionService::dispatch_rpc(const std::string& method, const json& params, bool& handled) {
+json AgentSessionService::dispatch_rpc(const std::string& method, const json& p, bool& handled,
+                                        const std::atomic<bool>* cancel) {
   handled = true;
-
-  // Attachments.
-  if (method == "agentSessionAttachment.uploadStart") return attachments_.upload_start(params);
-  if (method == "agentSessionAttachment.uploadAppend") return attachments_.upload_append(params);
-  if (method == "agentSessionAttachment.uploadCommit") return attachments_.upload_commit(params);
-  if (method == "agentSessionAttachment.uploadAbort") return attachments_.upload_abort(params);
-  if (method == "agentSessionAttachment.read") return attachments_.read(params);
-  if (method == "agentSessionAttachment.readTextChunk") return attachments_.read_text_chunk(params);
-
-  // Agent status.
-  if (method == "agentStatus.getAuthority") {
-    if (params.contains("paneKey") && params["paneKey"].is_string()) {
-      std::string pk = params["paneKey"].get<std::string>();
-      auto snap = hooks_.get_snapshot();
-      for (const auto& row : snap) {
-        if (row.is_object() && row.value("sessionId", "") == pk) return row;
-      }
-      return json(nullptr);
-    }
-    return hooks_.get_authority();
-  }
-  if (method == "agentStatus.getSnapshot") return hooks_.get_snapshot();
-  if (method == "agentStatus.hibernate") return hooks_.hibernate(params);
-
-  // Agent top-level CLI helpers.
-  if (method == "preflight.detectAgents") {
-    std::vector<std::string> extra{"/opt/homebrew/bin", "/usr/local/bin"};
-    json found = json::array();
-    if (!proc::find_executable_in_path("claude", extra).empty()) found.push_back("claude");
-    if (!proc::find_executable_in_path("codex", extra).empty()) found.push_back("codex");
-    if (!proc::find_executable_in_path("agy", extra).empty()) found.push_back("antigravity");
-    return json{{"agents", found}};
-  }
-  if (method == "agent.installed" || method == "agentSession.agents") return installed_agents();
-  if (method == "agent.list") return list_agents();
-  if (method == "agent.show") return show_agent(params);
-  if (method == "agent.read") return journal_.history(params);
-  if (method == "agent.launch" || method == "agent.launchReplay") return create_session(params);
-  if (method == "agent.send") return send_message(params);
-  if (method == "agent.wait") {
-    return json{{"state", "done"}, {"outcome", "success"}, {"requestId", params.value("requestId", "")}};
-  }
-
-  // agentSession.*
-  if (method == "agentSession.create" || method == "agentSession.ensure") return create_session(params);
-  if (method == "agentSession.send" || method == "agentSession.sendRecorded") return send_message(params);
-  if (method == "agentSession.history") return journal_.history(params);
-  if (method == "agentSession.item") return journal_.get_item(params.value("sessionId", ""), params.value("itemId", ""));
-  if (method == "agentSession.currentRequests") return journal_.current_requests(params.value("sessionId", ""));
-  if (method == "agentSession.modelCatalog") return model_catalog(params);
-  if (method == "agentSession.commands") return json{{"commands", json::array()}};
-  if (method == "agentSession.options") {
-    auto s = journal_.get_session(params.value("sessionId", ""));
-    if (!s) return json{{"options", json::object()}};
-    return json{{"options", {{"mode", s->mode}, {"model", s->model}, {"effort", s->effort}}}};
-  }
-  if (method == "agentSession.setOption") {
-    auto s = journal_.get_session(params.value("sessionId", ""));
-    if (!s) return json{{"error", {{"code", "not_found"}, {"message", "Session not found"}}}};
-    std::string key = params.value("key", "");
-    std::string val = params.value("value", "");
-    if (key == "mode") s->mode = val;
-    else if (key == "model") s->model = val;
-    else if (key == "effort") s->effort = val;
-    journal_.upsert_session(*s);
-    return json{{"ok", true}, {"options", {{"mode", s->mode}, {"model", s->model}, {"effort", s->effort}}}};
-  }
-  if (method == "agentSession.liveTextShown") {
-    journal_.set_live_text_shown(params.value("sessionId", ""), params.value("shown", true));
-    return json{{"ok", true}};
-  }
-  if (method == "agentSession.cancel") {
-    std::string sid = params.value("sessionId", "");
-    auto s = journal_.get_session(sid);
-    if (s) {
-      if (s->provider == "antigravity") agy_.cancel_turn(sid);
-      else if (s->provider == "codex") codex_.cancel_turn(sid);
-      else claude_.cancel_turn(sid);
-    }
-    journal_.update_session_state(sid, "idle");
-    return json{{"ok", true}};
-  }
-  if (method == "agentSession.delete") {
-    std::string sid = params.value("sessionId", "");
-    agy_.stop_session(sid);
-    codex_.stop_session(sid);
-    claude_.stop_session(sid);
-    journal_.delete_session(sid);
-    return json{{"ok", true}};
-  }
-  if (method == "agentSession.respondToApproval" || method == "agentSession.respondToQuestion") {
-    std::string cid = params.value("clientOperationId", "");
-    std::string fp = JournalEngine::compute_envelope_fingerprint(method, params);
-    if (auto cached = journal_.lookup_envelope(cid, fp)) return *cached;
-    json res;
-    std::string sid = params.value("sessionId", "");
-    auto s = journal_.get_session(sid);
-    if (method == "agentSession.respondToQuestion" && s && s->provider == "codex") {
-      std::string req_id = params.value("requestId", params.value("approvalId", ""));
-      bool ok = false;
-      if (params.contains("answers") && params["answers"].is_object()) {
-        for (const auto& [qid, aval] : params["answers"].items()) {
-          std::string a = aval.is_string() ? aval.get<std::string>() : aval.dump();
-          ok = codex_.respond_user_input(sid, req_id, qid, a) || ok;
+  try {
+    if (method == "aiVault.prepareSessionResume") return terminal_fork(p);
+    if (method == "agentSessionAttachment.uploadStart") return attachments_.upload_start(p);
+    if (method == "agentSessionAttachment.uploadAppend") return attachments_.upload_append(p);
+    if (method == "agentSessionAttachment.uploadCommit") return attachments_.upload_commit(p);
+    if (method == "agentSessionAttachment.uploadAbort") return attachments_.upload_abort(p);
+    if (method == "agentSessionAttachment.read") return attachments_.read(p);
+    if (method == "agentSessionAttachment.readTextChunk") return attachments_.read_text_chunk(p);
+    if (method == "agentStatus.getAuthority") {
+      auto pk = string_field(p, "paneKey");
+      if (pk.empty()) return hooks_.get_authority();
+      for (const auto& row : hooks_.get_snapshot()) {
+        if (string_field(row, "paneKey") == pk && !row.contains("structuredHost")) {
+          return {{"status", row}, {"ended", false}};
         }
-      } else {
-        std::string qid = params.value("questionId", "");
-        std::string a = params.value("answer", params.value("selectedOptionId", ""));
-        ok = codex_.respond_user_input(sid, req_id, qid, a);
       }
-      res = ok ? json{{"ok", true}, {"requestId", req_id}}
-               : json{{"ok", false}, {"error", {{"code", "not_found"}, {"message", "Pending question not found"}}}};
-    } else {
-      res = dock_.answer_approval(params);
+      return nullptr;
     }
-    journal_.save_envelope(cid, fp, res);
-    return res;
+    if (method == "agentStatus.getSnapshot") return hooks_.get_snapshot();
+    if (method == "preflight.detectAgents") {
+      auto agents = installed_agents();
+      json found = json::array();
+      for (const auto& agent : agents["agents"]) {
+        if (agent["installed"] == true) found.push_back(agent["agent"]);
+      }
+      return {{"agents", found}};
+    }
+    if (method == "agent.installed" || method == "agentSession.agents") return installed_agents();
+    if (method.starts_with("agent.")) return conversation_rpc(method, p, handled, cancel);
+    if (method == "agentSession.modelCatalog") return read_catalog(p, cancel);
+    if (method == "agentSession.history") return journal_.history(p);
+    if (method.starts_with("agentSession.")) return dispatch_session(method, p, handled, false, cancel);
+    handled = false;
+    return nullptr;
+  } catch (const json::exception&) {
+    if (p.contains("envelope")) {
+      return {{"ok", false}, {"refusal", {{"code", "agent_session_operation_invalid"},
+                                           {"message", "Malformed agent session request"}}}};
+    }
+    return failure("invalid_params", "Malformed agent session request");
+  } catch (const std::exception& e) {
+    return failure("agent_session_failed", e.what());
   }
-  if (method == "agentSession.rewind") {
-    std::string sid = params.value("sessionId", "");
-    std::string turn_id = params.value("beforeTurnId", params.value("turnId", ""));
-    auto s = journal_.get_session(sid);
-    if (s && s->provider == "codex") codex_.revert_before_turn(sid, turn_id);
-    return journal_.rewind_session(sid, turn_id);
-  }
-  if (method == "agentSession.rewindCheckpoint") {
-    return journal_.rewind_checkpoint(params.value("sessionId", ""), params.value("turnId", ""));
-  }
-  if (method == "agentSession.reveal" || method == "agentSession.backgroundCommand" ||
-      method == "agentSession.conversationCommand") {
-    return json{{"ok", true}};
-  }
-  if (method == "agentSession.queuedMessageDelete") {
-    return journal_.delete_queued_message(params.value("sessionId", ""), params.value("id", ""));
-  }
-  if (method == "agentSession.queuedMessageEditHold") {
-    return journal_.hold_queued_message(params.value("sessionId", ""), params.value("id", ""), params.value("leaseMs", int64_t{10000}));
-  }
-  if (method == "agentSession.queuedMessageMove") {
-    return journal_.move_queued_message(params.value("sessionId", ""), params.value("id", ""), params.value("toIndex", 0));
-  }
-  if (method == "agentSession.queuedMessageUpdate") {
-    return journal_.update_queued_message(params.value("sessionId", ""), params.value("id", ""), params.value("patch", json::object()));
-  }
-  if (method == "agentSession.queuedMessageSend") {
-    auto msg = journal_.pop_next_queued_message(params.value("sessionId", ""));
-    if (!msg) return json{{"ok", false}};
-    return send_message(json{{"sessionId", params.value("sessionId", "")}, {"text", msg->value("text", "")}});
-  }
-  if (method == "agentSession.queuedMessagesResume") {
-    return json{{"ok", true}, {"queued", journal_.list_queued_messages(params.value("sessionId", ""))}};
-  }
-  if (method == "agentSession.toolCaller") {
-    std::string sid = params.value("sessionId", "");
-    auto s = journal_.get_session(sid);
-    if (!s) return json{{"error", {{"code", "session_tool_caller_ended"}, {"message", "Session not found or ended"}}}};
-    return json{{"ok", true}, {"sessionId", sid}, {"provider", s->provider}};
-  }
+}
 
-  handled = false;
-  return json{};
+json AgentSessionService::dispatch_session(const std::string& method, const json& input, bool& handled,
+                                           bool replay_only, const std::atomic<bool>* cancel) {
+  const bool structured = input.contains("envelope");
+  const auto envelope = input.value("envelope", json::object());
+  const auto& identity = structured ? envelope : input;
+  const auto sid = string_field(identity, "sessionId");
+  auto op = string_field(identity, "clientOperationId");
+  const bool create = method == "agentSession.create" || method == "agentSession.ensure";
+  auto refuse = [&](const std::string& code, const std::string& message) -> json {
+    if (!structured) return failure(code, message);
+    return {{"ok", false}, {"refusal", {{"code", code}, {"message", message}}}};
+  };
+  if (method == "agentSession.sendRecorded") {
+    auto id = string_field(input, "clientMessageId");
+    return {{"recorded", !sid.empty() && !id.empty() && !journal_.request_status(id, sid).is_null()}};
+  }
+  if (method == "agentSession.currentRequests") return journal_.current_requests(sid);
+  if (method == "agentSession.item") {
+    auto item = journal_.get_item(sid, string_field(input, "itemId"));
+    if (item.contains("error")) return item;
+    const auto kind = string_field(item.at("body"), "kind");
+    if ((kind == "tool-call" || kind == "diff") && item.dump().size() > 7 * 1024 * 1024) {
+      limit_tool_details(item, 512 * 1024);
+    }
+    return {{"ok", true}, {"item", std::move(item)}};
+  }
+  if (method == "agentSession.options" || method == "agentSession.commands" ||
+      method == "agentSession.toolCaller" || method == "agentSession.liveTextShown") {
+    auto meta = journal_.get_session(sid);
+    if (!meta) return failure("not_found", "Agent session not found");
+    if (method == "agentSession.options") return options(*meta);
+    if (method == "agentSession.commands") {
+      if (meta->provider == "codex") {
+        auto skills = codex_.skill_commands(*meta, cancel);
+        if (skills.is_null() && fs::is_directory(meta->cwd)) {
+          auto listing = models_.read("codex", meta->cwd, json::array(), launch_policy(),
+                                      false, true, cancel, CatalogQuery::skills);
+          skills = listing.value("commands", json::array());
+        }
+        json commands = json::array({{{"name", "clear"}, {"kind", "command"}},
+                                     {{"name", "compact"}, {"kind", "command"}}});
+        for (auto& skill : skills) commands.push_back(std::move(skill));
+        return {{"commands", std::move(commands)}};
+      }
+      auto commands = provider_info(*meta).value("commands", json::array());
+      for (auto& cmd : commands) {
+        if (!cmd.contains("kind")) cmd["kind"] = "command";
+      }
+      return {{"commands", commands}};
+    }
+    if (method == "agentSession.toolCaller") return {{"ok", true}, {"sessionId", sid}, {"provider", meta->provider}};
+    journal_.set_live_text_shown(sid, input.value("shown", true));
+    return {{"ok", true}};
+  }
+  static const std::set<std::string> mutations = {
+      "agentSession.send", "agentSession.setOption", "agentSession.cancel", "agentSession.delete",
+      "agentSession.respondToApproval", "agentSession.respondToQuestion", "agentSession.rewind",
+      "agentSession.rewindCheckpoint", "agentSession.reveal", "agentSession.backgroundCommand",
+      "agentSession.conversationCommand", "agentSession.queuedMessageDelete", "agentSession.queuedMessageEditHold",
+      "agentSession.queuedMessageMove", "agentSession.queuedMessageUpdate", "agentSession.queuedMessageSend",
+      "agentSession.queuedMessagesResume"};
+  if (!create && method != "agent.launch" && !mutations.contains(method)) {
+    handled = false;
+    return nullptr;
+  }
+  if (structured && (sid.empty() || op.empty() || !envelope.contains("expectedRuntimeFence") ||
+                     input.contains("sessionId") || input.contains("clientOperationId"))) {
+    return refuse("agent_session_operation_invalid", "Incomplete or ambiguous agent session identity");
+  }
+  auto fingerprint = JournalEngine::compute_envelope_fingerprint(method, input);
+  if (structured && string_field(envelope, "payloadFingerprint") != fingerprint) {
+    return refuse("agent_session_operation_invalid", "The operation fingerprint does not match its payload");
+  }
+  std::unique_lock operation(operations_[std::hash<std::string>{}(op) % operations_.size()], std::defer_lock);
+  if (!op.empty()) operation.lock();
+  std::lock_guard lock(gate(sid).mutex);
+  if (auto cached = journal_.lookup_envelope(op, fingerprint)) {
+    if (cached->contains("error")) {
+      return refuse("agent_session_operation_conflict", "Operation ID already used with another payload");
+    }
+    return *cached;
+  }
+  if (replay_only) return failure("agent_replay_unavailable", "No matching receipt. Nothing was sent.");
+  if (method == "agent.launch") {
+    if (!launch_terminal_) return failure("agent_launch_surface_unavailable", "Terminal service unavailable");
+    auto result = launch_terminal_(input);
+    if (!result.contains("error")) journal_.save_envelope(op, fingerprint, result);
+    return result;
+  }
+  if (structured) {
+    auto fence = envelope.at("expectedRuntimeFence");
+    auto meta = journal_.get_session(sid);
+    if ((create && !fence.is_null()) || (!create && (!meta || fence != journal_.fence(meta->epoch)))) {
+      auto stale = refuse("agent_session_checkpoint_stale", "Chat has changed. Refresh it before retrying.");
+      if (meta) stale["refusal"]["currentFence"] = journal_.fence(meta->epoch);
+      return stale;
+    }
+  }
+  auto p = input;
+  if (!sid.empty()) p["sessionId"] = sid;
+  if (!op.empty()) p["clientOperationId"] = op;
+  json result;
+  auto existing = method == "agentSession.ensure" ? journal_.get_session(sid) : std::nullopt;
+  if (existing) {
+    result = {{"ok", true}, {"value", {{"sessionId", sid}, {"tabId", existing->tab_id}}},
+              {"sessionId", sid}, {"session", session_info(*existing)}};
+  } else {
+    result = create ? create_session(p) : mutate(method, p);
+  }
+  if (result.contains("error")) {
+    if (!structured) return result;
+    const auto& detail = result.at("error");
+    auto code = string_field(detail, "code");
+    if (code == "unsupported") code = "structured_agent_session_unsupported";
+    else if (!code.starts_with("agent_session_")) code = "agent_session_operation_invalid";
+    return refuse(code, string_field(detail, "message", "Could not perform chat operation"));
+  }
+  if (structured && !result.contains("value")) {
+    result.erase("ok");
+    result = {{"ok", true}, {"value", std::move(result)}};
+  }
+  if (result.value("ok", true)) {
+    if (!structured && !op.empty() && (create || method == "agentSession.send")) {
+      add_receipt(result, p, fingerprint, create);
+    }
+    journal_.save_envelope(op, fingerprint, result);
+  }
+  return result;
 }
 
 }  // namespace sunshine::agents

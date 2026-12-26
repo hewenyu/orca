@@ -229,9 +229,32 @@ json SessionStore::list_host_ids() const {
   return json::array({"local"});
 }
 
+bool SessionStore::report_unsaved(uint64_t conn_id, const std::string& reporter, std::set<std::string> worktrees,
+                                  const std::atomic<bool>* cancelled) {
+  std::lock_guard lock(mu_);
+  if (!conn_id || (cancelled && cancelled->load())) return false;
+  if (!worktrees.empty()) {
+    unsaved_[conn_id][reporter] = std::move(worktrees);
+  } else if (auto it = unsaved_.find(conn_id); it != unsaved_.end()) {
+    it->second.erase(reporter);
+    if (it->second.empty()) unsaved_.erase(it);
+  }
+  return true;
+}
+
+std::set<std::string> SessionStore::unsaved_worktrees() const {
+  std::lock_guard lock(mu_);
+  std::set<std::string> ids;
+  for (const auto& [connection, reports] : unsaved_) {
+    for (const auto& [window, worktrees] : reports) ids.insert(worktrees.begin(), worktrees.end());
+  }
+  return ids;
+}
+
 void SessionStore::drop_connection(uint64_t conn_id) {
   std::lock_guard<std::mutex> lock(mu_);
   conn_baseline_.erase(conn_id);
+  unsaved_.erase(conn_id);
 }
 
 json SessionStore::tabs_list(const std::string& worktree_id) {

@@ -57,7 +57,8 @@ class CatalogStore {
 
   // Cleanup
   json cleanup_report() const;
-  json cleanup_remove_reviewed(const json& params, std::string& err_msg);
+  json cleanup_remove_reviewed(const json& params, std::string& err_msg,
+                               const std::function<bool(const std::string&)>& has_unsaved);
 
   bool is_registered_repo_path(const std::string& path) const;
   uint64_t subscribe(std::function<void(const json&)> cb);

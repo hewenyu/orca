@@ -59,8 +59,13 @@ export function completion(chat: Chat, field: () => InputRef | undefined) {
     }
     for (const row of [...chat.menu.commands(), ...(chat.state().commands ?? [])]) {
       if (!row.mcp && !row.unavailableReason) {
-        commands.set(row.name, row)
+        const key = row.kind === 'skill' && row.path ? `skill\u0000${row.path}` : row.name
+        commands.set(key, row)
       }
+    }
+    const counts = new Map<string, number>()
+    for (const { name } of commands.values()) {
+      counts.set(name, (counts.get(name) ?? 0) + 1)
     }
     return [...commands.values()]
       .filter((item) => item.name.toLowerCase().includes(target.query.toLowerCase()))
@@ -69,7 +74,10 @@ export function completion(chat: Chat, field: () => InputRef | undefined) {
       )
       .map((item) => ({
         label: `/${item.name}`,
-        description: item.description,
+        description:
+          item.kind === 'skill' && item.path && (counts.get(item.name) ?? 0) > 1
+            ? item.path
+            : item.description,
         value: item.kind === 'skill' && item.path ? `$${item.name}` : `/${item.name}`,
         command: item
       }))

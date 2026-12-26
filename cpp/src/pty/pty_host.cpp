@@ -8,6 +8,10 @@
 #include "crypto/crypto.hpp"
 #include "net/ndjson_unix.hpp"
 #include "pty/vt_emulator.hpp"
+#include "pty/program_status.hpp"
+#include "pty/prompt_receipts.hpp"
+#include "pty/codex_activity.hpp"
+#include "agents/launch_environment.hpp"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -25,8 +29,10 @@
 #endif
 
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -70,6 +76,9 @@ struct PtySession {
   int64_t created_at = 0;
   std::string display_mode = "auto";
   std::mutex mu;
+  std::mutex input_mu;
+  CodexActivity codex;
+  PromptReceipts prompts;
   VtEmulator vt;
   ViewerColors colors;
   std::map<uint64_t, net::NdjsonConnPtr> subscribers;
@@ -151,18 +160,21 @@ std::string make_shell_wrapper(const std::string& profile_dir,
   return "";
 }
 
-bool write_master_all(int fd, std::string_view data) {
+size_t write_master_all(int fd, std::string_view data) {
+  using namespace std::chrono;
+  const auto until = steady_clock::now() + seconds(3);
   size_t off = 0;
   while (off < data.size()) {
     ssize_t n = write(fd, data.data() + off, data.size() - off);
     if (n > 0) off += static_cast<size_t>(n);
     else if (n < 0 && errno == EINTR) continue;
     else if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-      poll(nullptr, 0, 5);
-      continue;
-    } else return false;
+      if (steady_clock::now() >= until) break;
+      pollfd ready{fd, POLLOUT, 0};
+      poll(&ready, 1, 10);
+    } else break;
   }
-  return true;
+  return off;
 }
 
 json session_summary(const PtySessionPtr& s) {
@@ -202,7 +214,9 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
   fs::write_secure_file_atomic(pty_pid_path(profile_dir), std::to_string(getpid()) + "\n");
 
   std::mutex sessions_mu;
+  std::mutex creation_mu;
   std::map<std::string, PtySessionPtr> sessions;
+  std::deque<std::string> retained_history;
   std::map<net::NdjsonConn*, uint64_t> conn_ids;
   std::atomic<uint64_t> next_conn_id{1};
   std::atomic<bool> shutdown_requested{false};
@@ -218,6 +232,37 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
     return id;
   };
 
+  // Activity is observed for all panes, even if no renderer is viewing their output.
+  // Keep one snapshot per live incarnation so reconnecting daemons catch up before
+  // the next status change. No socket writes while holding a session lock.
+  std::mutex activity_mu;
+  std::map<uint64_t, net::NdjsonConnPtr> observers;
+  std::map<std::string, json> activity;
+  auto publish = [&](const PtySessionPtr& s, json row) {
+    if (s->pane_key.empty()) return;
+    if (row.is_object()) {
+      row["programStatus"]["observedAt"] = now_epoch_ms();
+      row["paneKey"] = s->pane_key;
+      row["tabId"] = s->tab_id;
+      row["worktreeId"] = s->worktree_id;
+      row["terminalHandle"] = s->pty_id;
+      row["incarnationId"] = s->incarnation_id;
+      row["source"] = "osc7501";
+    }
+    std::vector<net::NdjsonConnPtr> destinations;
+    {
+      std::lock_guard lock(activity_mu);
+      if (row.is_null()) {
+        if (!activity.erase(s->incarnation_id)) return;
+      } else {
+        activity[s->incarnation_id] = row;
+      }
+      for (auto& [_, c] : observers) destinations.push_back(c);
+    }
+    json event = {{"event", "programStatus"}, {"incarnationId", s->incarnation_id}, {"row", std::move(row)}};
+    for (auto& dest : destinations) dest->send_json(event);
+  };
+
   auto detach_conn = [&](const net::NdjsonConnPtr& c) {
     uint64_t cid = 0;
     std::vector<PtySessionPtr> list;
@@ -231,6 +276,10 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       for (auto& [_, s] : sessions) list.push_back(s);
     }
     if (cid == 0) return;
+    {
+      std::lock_guard lock(activity_mu);
+      observers.erase(cid);
+    }
     for (auto& s : list) {
       std::lock_guard<std::mutex> sl(s->mu);
       s->subscribers.erase(cid);
@@ -238,14 +287,18 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
   };
 
   auto start_reader = [&](const PtySessionPtr& s) {
-    s->reader_thread = std::thread([s]() {
+    s->reader_thread = std::thread([s, publish]() {
+      ProgramStatus program;
       char buf[16384];
       while (!s->stop_reader.load(std::memory_order_acquire)) {
         int fd = -1;
+        std::optional<json> confirmed;
         {
           std::lock_guard<std::mutex> sl(s->mu);
           fd = s->master_fd;
+          if (s->codex.enabled && fd >= 0) confirmed = s->codex.probe(s->pid, fd, s->cwd, now_epoch_ms());
         }
+        if (confirmed) publish(s, std::move(*confirmed));
         if (fd < 0) break;
         struct pollfd pfd{fd, POLLIN | POLLHUP | POLLERR, 0};
         int pr = poll(&pfd, 1, 100);
@@ -261,7 +314,7 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
           std::string replies;
           std::optional<std::string> new_cwd;
           std::optional<std::string> new_title;
-          std::optional<Osc7501Status> pstat;
+          std::vector<json> reports;
           uint64_t cur_seq = 0;
           {
             std::lock_guard<std::mutex> sl(s->mu);
@@ -269,7 +322,7 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
             replies = std::move(res.query_replies);
             new_cwd = std::move(res.new_cwd);
             new_title = std::move(res.new_title);
-            pstat = std::move(res.program_status);
+            reports = std::move(res.program_reports);
             s->seq += static_cast<uint64_t>(n);
             cur_seq = s->seq;
             if (!replies.empty() && s->master_fd >= 0) {
@@ -292,15 +345,16 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
               json tev = {{"event", "title"}, {"ptyId", s->pty_id}, {"title", *new_title}};
               for (auto& c : subs) c->send_json(tev);
             }
-            if (pstat && pstat->seen) {
-              json pev = {{"event", "programStatus"},
-                          {"ptyId", s->pty_id},
-                          {"paneKey", s->pane_key},
-                          {"state", pstat->state},
-                          {"message", pstat->message},
-                          {"blockedKind", pstat->blocked_kind},
-                          {"progress", pstat->progress}};
-              for (auto& c : subs) c->send_json(pev);
+          }
+          for (const auto& report : reports) {
+            auto now = now_epoch_ms();
+            if (auto change = program.apply(report, now)) {
+              {
+                std::lock_guard lock(s->mu);
+                s->codex.observe(*change, now);
+                s->prompts.observe(*change);
+              }
+              publish(s, std::move(*change));
             }
           }
         } else if (n == 0 || (errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK)) {
@@ -328,6 +382,7 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
         for (auto& [_, c] : s->subscribers) subs.push_back(c);
         s->subscribers.clear();
       }
+      publish(s, nullptr);
       json ev = {{"event", "exit"}, {"ptyId", s->pty_id}, {"exitCode", s->exit_code}};
       for (auto& c : subs) c->send_json(ev);
     });
@@ -340,6 +395,13 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       conn->send_json({{"id", id}, {"ok", false}, {"error", "unauthorized"}});
       conn->close();
       return;
+    }
+    if (msg.value("observeProgramStatus", false)) {
+      auto cid = get_conn_id(conn);
+      std::lock_guard lock(activity_mu);
+      if (observers.try_emplace(cid, conn).second) {
+        conn->send_json({{"event", "programSnapshot"}, {"rows", activity}});
+      }
     }
     std::string cmd = msg.value("cmd", "");
     json p = msg.value("params", json::object());
@@ -355,12 +417,25 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       return;
     }
     if (cmd == "create") {
+      std::lock_guard create_lock(creation_mu);
+      const auto requested_id = p.value("ptyId", generate_uuid_v4());
+      {
+        std::lock_guard lock(sessions_mu);
+        if (requested_id.empty() || sessions.contains(requested_id)) {
+          conn->send_json({{"id", id}, {"ok", false}, {"error", "Terminal identity is already in use"}});
+          return;
+        }
+      }
       int cols = std::max(1, std::min(500, p.value("cols", 120)));
       int rows = std::max(1, std::min(500, p.value("rows", 36)));
       std::string cwd = p.value("cwd", fs::home_dir());
-      if (!fs::is_directory(cwd)) cwd = fs::home_dir();
       std::string shell = p.value("shellPath", "");
-      if (shell.empty() || !fs::is_executable(shell)) shell = default_shell_path();
+      if (!shell.empty() && (!fs::is_executable(shell) || !fs::is_directory(cwd))) {
+        conn->send_json({{"id", id}, {"ok", false}, {"error", "Program or working directory is unavailable"}});
+        return;
+      }
+      if (!fs::is_directory(cwd)) cwd = fs::home_dir();
+      if (shell.empty()) shell = default_shell_path();
       std::vector<std::string> shell_args;
       if (p.contains("shellArgs") && p.at("shellArgs").is_array()) {
         for (const auto& a : p.at("shellArgs")) {
@@ -385,12 +460,34 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       std::string startup_cmd = p.value("command", "");
       std::string delivery = p.value("startupCommandDelivery", "shell-ready");
       if (!startup_cmd.empty() && delivery == "shell-ready") {
-        make_shell_wrapper(profile_dir, shell, startup_cmd, env_ov, shell_args);
+        auto base = fs::base_name(shell);
+        if (base == "sh" || base == "dash" || base == "ash" || base == "ksh" ||
+            ((base == "bash" || base == "zsh") && p.contains("shellArgs"))) {
+          // --norc and the POSIX shells cannot rely on a Bash rcfile. Keep argv intact
+          // and replace the startup interpreter with a normal shell after the CLI exits.
+          auto original = shell_args;
+          env_ov["SUNSHINE_STARTUP_CMD"] = startup_cmd;
+          shell_args.insert(shell_args.end(), {"-ic",
+              "_sun_cmd=$SUNSHINE_STARTUP_CMD; unset SUNSHINE_STARTUP_CMD; eval \"$_sun_cmd\"; exec \"$0\" \"$@\"",
+              shell});
+          shell_args.insert(shell_args.end(), original.begin(), original.end());
+        } else if (base == "bash" || base == "zsh" || base == "fish") {
+          make_shell_wrapper(profile_dir, shell, startup_cmd, env_ov, shell_args);
+        } else {
+          delivery = "input";
+        }
       }
 
       proc::ExecOptions eopts;
-      eopts.env_override = env_ov;
       eopts.env_unset = {"ELECTRON_RUN_AS_NODE", "BUN_BE_BUN", "NO_COLOR"};
+      agents::strip_parent_session(eopts);
+      eopts.env_override = env_ov;
+      for (const auto& name : p.value("envToDelete", json::array())) {
+        if (name == "CODEX_HOME" || name == "ORCA_CODEX_HOME") {
+          eopts.env_override.erase(name.get<std::string>());
+          eopts.env_unset.push_back(name.get<std::string>());
+        }
+      }
       auto env_vec = proc::build_env_vec(eopts);
       std::vector<char*> envp;
       for (auto& s : env_vec) envp.push_back(s.data());
@@ -423,9 +520,12 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       fcntl(master_fd, F_SETFD, FD_CLOEXEC);
 
       auto s = std::make_shared<PtySession>();
-      s->pty_id = p.value("ptyId", generate_uuid_v4());
+      s->pty_id = requested_id;
       s->incarnation_id = generate_uuid_v4();
       s->worktree_id = p.value("worktreeId", "");
+      s->codex.binary = p.value("trackedCodexPath", "");
+      s->codex.enabled = p.value("trackIdleCodex", false) && !env_ov.contains("CODEX_HOME") &&
+                         !std::getenv("CODEX_HOME");
       s->pane_key = p.value("paneKey", "");
       s->tab_id = p.value("tabId", "");
       s->title = p.value("title", fs::base_name(shell));
@@ -440,13 +540,16 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       {
         std::lock_guard<std::mutex> lock(sessions_mu);
         s->colors = global_colors;
-        sessions[s->pty_id] = s;
       }
       if (!startup_cmd.empty() && delivery != "shell-ready") {
         std::string line = startup_cmd + "\r";
         (void)write_master_all(master_fd, line);
       }
       start_reader(s);
+      {
+        std::lock_guard lock(sessions_mu);
+        sessions.emplace(s->pty_id, s);
+      }
       conn->send_json({{"id", id}, {"ok", true}, {"result", session_summary(s)}});
       return;
     }
@@ -505,20 +608,85 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       return;
     }
 
-    if (cmd == "write") {
+    if (auto expected = p.value("incarnationId", ""); cmd != "kill" && !expected.empty() && s->incarnation_id != expected) {
+      conn->send_json({{"id", id}, {"ok", false}, {"error", "pty_incarnation_changed"}});
+      return;
+    }
+    if (cmd == "write" || cmd == "promptWrite" || cmd == "promptReceipt") {
+      std::lock_guard input(s->input_mu);
+      bool tracked = cmd != "write";
+      auto key = p.value("requestId", "");
+      auto fingerprint = p.value("fingerprint", "");
+      if (tracked) {
+        if (key.empty() || key.size() > 160 || fingerprint.size() != 64) {
+          conn->send_json({{"id", id}, {"ok", false}, {"error", "invalid_argument"}});
+          return;
+        }
+        std::optional<json> cached;
+        {
+          std::lock_guard lock(s->mu);
+          cached = s->prompts.lookup(key, fingerprint);
+        }
+        if (cached && !cached->contains("error")) {
+          conn->send_json({{"id", id}, {"ok", true}, {"result", *cached}});
+          return;
+        }
+        if (cached || cmd == "promptReceipt") {
+          auto reason = cached ? cached->value("error", "") : "terminal_prompt_not_found";
+          conn->send_json({{"id", id}, {"ok", false}, {"error", reason}});
+          return;
+        }
+      }
       auto raw = crypto::base64_decode(p.value("dataB64", ""));
       if (!raw) {
         conn->send_json({{"id", id}, {"ok", false}, {"error", "bad_base64"}});
         return;
       }
-      std::lock_guard<std::mutex> sl(s->mu);
-      if (!s->alive || s->master_fd < 0) {
+      if (tracked && (raw->empty() || !p.value("enter", false) || crypto::sha256_hex(*raw) != fingerprint)) {
+        conn->send_json({{"id", id}, {"ok", false}, {"error", "invalid_argument"}});
+        return;
+      }
+      int fd = -1;
+      bool paste = false;
+      {
+        std::lock_guard lock(s->mu);
+        if (s->alive && s->master_fd >= 0) fd = fcntl(s->master_fd, F_DUPFD_CLOEXEC, 3);
+        paste = p.value("agentPrompt", false) && s->vt.bracketed_paste();
+        if (fd >= 0) {
+          s->codex.input(now_epoch_ms());
+          if (!p.value("queryReply", false)) s->prompts.supersede();
+        }
+      }
+      if (fd < 0) {
         conn->send_json({{"id", id}, {"ok", false}, {"error", "pty_closed"}});
         return;
       }
-      bool ok = write_master_all(s->master_fd,
-                                 std::string_view(reinterpret_cast<const char*>(raw->data()), raw->size()));
-      conn->send_json({{"id", id}, {"ok", ok}, {"result", {{"written", ok}}}});
+      std::string bytes(raw->begin(), raw->end());
+      if (paste && !bytes.empty()) {
+        std::replace(bytes.begin(), bytes.end(), '\x1b', ' ');
+        bytes = "\x1b[200~" + bytes + "\x1b[201~";
+      }
+      // The reader must be able to drain echoed output during a long paste.
+      auto pasted_at = now_epoch_ms();
+      size_t sent = write_master_all(fd, bytes);
+      bool ok = sent == bytes.size();
+      if (ok && p.value("enter", false) && paste) poll(nullptr, 0, 90);
+      if (tracked) {
+        std::lock_guard lock(s->mu);
+        s->prompts.begin(key, fingerprint, s->incarnation_id, pasted_at, now_epoch_ms());
+      }
+      if (ok && p.value("enter", false)) {
+        auto enter = write_master_all(fd, "\r");
+        sent += enter;
+        ok = enter == 1;
+      }
+      close(fd);
+      json written{{"written", ok}, {"bytesWritten", sent}};
+      if (tracked) {
+        std::lock_guard lock(s->mu);
+        written = s->prompts.settle(key, ok, sent);
+      }
+      conn->send_json({{"id", id}, {"ok", true}, {"result", written}});
       return;
     }
     if (cmd == "resize") {
@@ -559,11 +727,28 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       return;
     }
     if (cmd == "read") {
-      bool screen_only = p.value("screen", false);
-      size_t count = static_cast<size_t>(std::max(1, p.value("limit", 200)));
-      std::lock_guard<std::mutex> sl(s->mu);
-      auto lines = s->vt.tail_lines(count, screen_only);
-      conn->send_json({{"id", id}, {"ok", true}, {"result", {{"tail", lines}, {"seq", s->seq}}}});
+      int limit = p.value("limit", 0);
+      json result;
+      {
+        std::lock_guard lock(s->mu);
+        if (p.value("screen", false)) {
+          auto lines = s->vt.tail_lines(0, true);
+          size_t count = limit <= 0 ? 120 : std::min(2000, limit);
+          bool limited = lines.size() > count;
+          if (limited) lines.erase(lines.begin(), lines.end() - count);
+          result = {{"tail", lines}, {"source", "screen"}, {"nextCursor", nullptr},
+                    {"returnedLineCount", lines.size()}, {"limited", limited}, {"truncated", false}};
+        } else {
+          std::optional<uint64_t> cursor;
+          if (p.contains("cursor")) cursor = p["cursor"].get<uint64_t>();
+          result = s->vt.stream().read(cursor, limit);
+        }
+        result["seq"] = s->seq;
+        result["handle"] = s->pty_id;
+        result["incarnationId"] = s->incarnation_id;
+        result["status"] = s->alive ? "running" : "exited";
+      }
+      conn->send_json({{"id", id}, {"ok", true}, {"result", std::move(result)}});
       return;
     }
     if (cmd == "subscribe") {
@@ -586,12 +771,36 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       conn->send_json({{"id", id}, {"ok", true}, {"result", {{"pid", static_cast<int>(s->pid)}, {"foregroundProcessName", fg}, {"isAlive", s->alive}}}});
       return;
     }
-    if (cmd == "kill") {
+    if (cmd == "kill" || cmd == "hibernate" || cmd == "stopScoped") {
+      std::lock_guard input(s->input_mu);
       std::string expected_inc = p.value("incarnationId", "");
+      const bool scoped = cmd == "stopScoped";
+      const bool retain = scoped && p.value("keepHistory", false);
       bool killed = false;
       {
+        // A new peer must not appear between checking the single-PTY inventory and stopping it.
+        std::unique_lock inventory(creation_mu, std::defer_lock);
+        bool has_peer = false;
+        if (scoped && p.value("onlyLiveInWorktree", false)) {
+          inventory.lock();
+          std::lock_guard lock(sessions_mu);
+          for (const auto& [_, peer] : sessions) {
+            if (peer == s || peer->worktree_id != s->worktree_id) continue;
+            std::lock_guard other(peer->mu);
+            if (peer->alive) {
+              has_peer = true;
+              break;
+            }
+          }
+        }
         std::lock_guard<std::mutex> sl(s->mu);
-        if (!expected_inc.empty() && s->incarnation_id != expected_inc) {
+        if (s->stop_reader.load() || (!expected_inc.empty() && s->incarnation_id != expected_inc) ||
+            (scoped && (expected_inc.empty() || has_peer || !s->alive || s->worktree_id.empty() ||
+                        s->worktree_id != p.value("worktreeId", ""))) ||
+            (cmd == "hibernate" &&
+             (expected_inc.empty() || !s->alive || s->master_fd < 0 || s->pane_key != p.value("paneKey", "") ||
+              s->worktree_id != p.value("worktreeId", "") ||
+              !s->codex.can_sleep(p, s->pid, s->master_fd, s->cwd, now_epoch_ms())))) {
           conn->send_json({{"id", id}, {"ok", true}, {"result", {{"stopped", false}}}});
           return;
         }
@@ -608,7 +817,19 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       if (s->reader_thread.joinable()) s->reader_thread.join();
       {
         std::lock_guard<std::mutex> lock(sessions_mu);
-        sessions.erase(pty_id);
+        auto it = sessions.find(pty_id);
+        if (it != sessions.end() && it->second == s) {
+          if (retain && killed) {
+            // Keep scrollback readable for recently stopped sessions without retaining live handles.
+            retained_history.push_back(pty_id);
+            if (retained_history.size() > 16) {
+              sessions.erase(retained_history.front());
+              retained_history.pop_front();
+            }
+          } else {
+            sessions.erase(it);
+          }
+        }
       }
       conn->send_json({{"id", id}, {"ok", true}, {"result", {{"stopped", killed}}}});
       return;

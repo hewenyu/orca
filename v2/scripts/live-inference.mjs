@@ -1,18 +1,37 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { testEnvironment } from './live-daemon.mjs'
 import { requireChatAgent } from './live-chat.mjs'
 
 export const clients = ['codex', 'claude', 'antigravity']
 
-export function localInference(agent) {
+async function waitForModel(url) {
+  const deadline = Date.now() + 90000
+  for (;;) {
+    const status = await fetch(`${url}/health`, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(5000)
+    })
+    await status.body?.cancel()
+    if (status.status !== 503) {
+      return
+    }
+    if (Date.now() >= deadline) {
+      throw new Error('The local inference server is still unavailable after 90 seconds')
+    }
+    await delay(500)
+  }
+}
+
+export function localInference(agent, settings = process.env) {
   assert.ok(clients.includes(agent), 'Expected codex, claude or antigravity')
   const {
     SUNSHINE_TEST_LLM_PORT: port,
     SUNSHINE_TEST_LLM_MODEL: model,
     SUNSHINE_TEST_LLM_KEY: key = 'sunshine-local'
-  } = process.env
+  } = settings
   assert.ok(
     port && /^[1-9]\d{0,4}$/.test(port) && Number(port) <= 65535,
     'Set SUNSHINE_TEST_LLM_PORT'
@@ -44,7 +63,8 @@ export function localInference(agent) {
   }
   return {
     env: { ...cli, ...providers[agent] },
-    async setup(home) {
+    async setup(home, workspace = 'Sunshine') {
+      await waitForModel(url)
       if (agent !== 'codex') {
         return
       }
@@ -57,6 +77,8 @@ model_context_window = 32768
 approval_policy = "on-request"
 sandbox_mode = "read-only"
 check_for_update_on_startup = false
+[features]
+daemon_auto_start = false
 [model_providers.sunshine_local]
 name = "Sunshine offline test"
 base_url = "${url}/v1"
@@ -64,9 +86,10 @@ wire_api = "responses"
 env_key = "SUNSHINE_LLM_KEY"
 request_max_retries = 0
 stream_max_retries = 0
+stream_idle_timeout_ms = 700000
 [analytics]
 enabled = false
-[projects.${JSON.stringify(join(home, 'Sunshine'))}]
+[projects.${JSON.stringify(join(home, workspace))}]
 trust_level = "trusted"
 `
       )

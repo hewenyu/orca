@@ -1,5 +1,10 @@
 import { tr } from '../i18n/language'
 import { cleanup, computed, signal, View, Text } from 'nsh'
+import {
+  describeNativeChatRetryStatus,
+  NATIVE_CHAT_RETRY_STATUS_COPY,
+  remainingNativeChatRetrySeconds
+} from '../../shared/native-chat/transcript/turns/native-chat-retry-status'
 import { Icon } from '../ui/controls'
 import { ChatAppearance } from './appearance'
 import type { ChatProps } from './session'
@@ -25,14 +30,11 @@ export function TurnActivity(props: ChatProps) {
     const time = seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`
     const next = retry()
     if (next) {
-      const attempt = next.attempt
-        ? ` ${next.attempt}${next.maxAttempts ? `/${next.maxAttempts}` : ''}`
-        : ''
-      const delay = next.retryAt ? Math.ceil((next.retryAt - tick()) / 1000) : 0
-      return [
-        next.kind.replaceAll('_', ' ') + (next.httpStatus ? ` (${next.httpStatus})` : ''),
-        tr('Retry') + attempt + (delay > 0 ? ` ${tr('in {{count}}s', { count: delay })}` : '…')
-      ].join(' · ')
+      const { key, params } = describeNativeChatRetryStatus(
+        next,
+        remainingNativeChatRetrySeconds(next.retryAt, tick())
+      )
+      return tr(NATIVE_CHAT_RETRY_STATUS_COPY[key], params)
     }
     return `${activity?.text || tr('Working')} · ${time}`
   })

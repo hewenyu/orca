@@ -1,4 +1,5 @@
 #include "agents/agent_hook_server.hpp"
+#include "agents/agent_interaction.hpp"
 #include "agents/agy_acp_adapter.hpp"
 #include "agents/attachment_store.hpp"
 #include "agents/claude_stream_adapter.hpp"
@@ -7,6 +8,8 @@
 #include "common/fs_atomic.hpp"
 #include "orchestration/orchestration_db.hpp"
 #include "orchestration/worker_dock.hpp"
+
+#include <unistd.h>
 
 #include <filesystem>
 #include <string>
@@ -35,6 +38,25 @@ void run_agent_adapter_tests() {
   auto good_commit = att.upload_commit(json{{"uploadId", uid}});
   CHECK(!good_commit.contains("error") && good_commit["size"] == 0);
 
+  {
+    JournalEngine journal(tmp);
+    CHECK(journal.open());
+    SessionMeta legacy;
+    legacy.session_id = "v4";
+    legacy.provider = "claude";
+    CHECK(journal.upsert_session(legacy));
+    journal.append_item("v4", "old-turn", {{"kind", "turn"}, {"state", "completed"}, {"outcome", "failed"}});
+    journal.append_item("v4", "old-request", {{"kind", "approval"}, {"requestId", "r1"},
+                                               {"toolName", "ExitPlanMode"}, {"resolution", {{"state", "pending"}}}});
+    auto history = journal.history({{"sessionId", "v4"}});
+    auto turn = journal.latest_turn("v4").at("turn");
+    CHECK(turn.at("turnId") == "old-turn");
+    CHECK(turn.at("outcome") == "failure");
+    CHECK(history.at("page").at("items").at(0).at("body") == turn);
+    CHECK(journal.get_item("v4", "old-request").at("body").at("kind") == "status");
+    CHECK(journal.current_requests("v4").at("requests").empty());
+  }
+
   // JournalEngine: envelope fingerprints & DeltaAppendCache caps.
   std::string fp_a = JournalEngine::compute_envelope_fingerprint("agentSession.send", json{{"text", "hi   "}, {"from", "x"}, {"origin", "y"}});
   std::string fp_b = JournalEngine::compute_envelope_fingerprint("agentSession.send", json{{"text", "hi"}});
@@ -47,6 +69,7 @@ void run_agent_adapter_tests() {
 
   // Antigravity ACP invariants (#7-#12).
   auto agy_args = AgyAcpAdapter::build_launch_args("/home/u/.gemini", "/abs/slot");
+  CHECK(agy_args[0] == "acp");
   CHECK(agy_args[3] == "--app-data-dir" && !agy_args[4].empty() && agy_args[4][0] != '/');
   auto agy_init = AgyAcpAdapter::build_initialize_params();
   CHECK(agy_init["clientCapabilities"]["fs"]["readTextFile"] == false);
@@ -60,10 +83,85 @@ void run_agent_adapter_tests() {
   CHECK(AgyAcpAdapter::should_auto_approve("full-access", "call_42"));
   CHECK(AgyAcpAdapter::escape_slash_commands_in_context("try /clear now").find("/\xE2\x80\x8B" "clear") != std::string::npos);
 
-  // Agy TUI hooks (#13 & #14).
   orchestration::OrchestrationDb odb(tmp);
   odb.open();
   orchestration::WorkerDock dock(odb);
+  // The first notification from either surface must be actionable, even synchronously.
+  {
+    JournalEngine journal(tmp);
+    CHECK(journal.open());
+    SessionMeta meta;
+    meta.session_id = "immediate";
+    meta.provider = "claude";
+    CHECK(journal.upsert_session(meta));
+    const auto& sid = meta.session_id;
+    journal.begin_turn(sid, "start", {{"kind", "message"}, {"role", "user"}, {"text", "go"}});
+    AgentInteraction live(meta, journal, dock);
+    int deliveries = 0;
+    std::vector<std::string> statuses;
+    auto status_sub = journal.subscribe_status([&](const json& event) {
+      if (event.value("sessionId", "") == sid) statuses.push_back(event.at("state"));
+    });
+    for (std::string id : {"worker", "chat", "later"}) {
+      statuses.clear();
+      json answer{{"sessionId", sid}, {"approvalId", id}, {"selectedOptionId", "deny"}};
+      auto respond = [&] {
+        CHECK(journal.get_session(sid)->state == "waiting_input");
+        auto requests = journal.current_requests(sid).at("requests");
+        CHECK(requests.size() == 1 && requests.at(0).at("itemId") == id);
+        CHECK(dock.answer_approval(answer).value("ok", false));
+      };
+      auto worker = dock.subscribe_approvals([&](const json& event) {
+        if (id == "worker" && !event.at("approvals").empty()) respond();
+      });
+      auto chat = journal.subscribe(sid, [&](const json& frame) {
+        if (id == "chat" && !frame.at("actionablePromptIds").empty()) respond();
+      });
+      int before = deliveries;
+      live.ask(id, {{"kind", "approval"}, {"toolName", "Read"}}, json::object(), [&](const json& reply) {
+        ++deliveries;
+        return reply.at("selectedOptionId") == "deny";
+      });
+      if (id == "later") {
+        CHECK(statuses.size() == 1 && statuses.front() == "waiting_input");
+        respond();
+      }
+      CHECK(!statuses.empty() && statuses.back() == "working");
+      CHECK(journal.get_session(sid)->state == "working");
+      CHECK(journal.current_requests(sid).at("requests").empty());
+      CHECK(dock.list_approvals().at("approvals").empty());
+      CHECK(!dock.answer_approval(answer).value("ok", false));
+      CHECK(deliveries == before + 1);
+      journal.unsubscribe(chat);
+      dock.unsubscribe_approvals(worker);
+    }
+    journal.unsubscribe_status(status_sub);
+
+    // An old unanswered request remains actionable beyond the visible tail.
+    auto accept = [](const json&) { return true; };
+    live.ask("early", {{"kind", "approval"}, {"toolName", "Read"}}, json::object(), accept);
+    for (int i = 0; i < 220; ++i) {
+      auto id = "progress-" + std::to_string(i);
+      journal.append_item(sid, id, {{"kind", "status"}, {"text", id}});
+    }
+    live.ask("late", {{"kind", "question"}, {"title", "Choose"}}, json::object(), accept);
+    auto page = journal.history({{"sessionId", sid}, {"limit", 1}}).at("page");
+    CHECK(page.at("items").size() == 1);
+    CHECK(page.at("actionablePromptIds") == json::array({"early", "late"}));
+    CHECK(dock.answer_approval({{"sessionId", sid}, {"approvalId", "late"}, {"cancelled", true}}).at("ok"));
+    CHECK(journal.get_session(sid)->state == "waiting_input");
+    auto pending = journal.current_requests(sid).at("requests");
+    CHECK(pending.size() == 1 && pending.at(0).at("itemId") == "early");
+    CHECK(dock.answer_approval({{"sessionId", sid}, {"approvalId", "early"}, {"selectedOptionId", "deny"}}).at("ok"));
+    CHECK(journal.current_requests(sid).at("requests").empty());
+    CHECK(journal.get_session(sid)->state == "working");
+    CHECK(journal.get_item(sid, "early").at("revision") == 2);
+    CHECK(journal.get_item(sid, "late").at("body").at("resolution").at("state") == "cancelled");
+    CHECK(!journal.get_item(sid, "unknown").contains("body"));
+    live.finish("success");
+  }
+
+  // Agy TUI hooks (#13 & #14).
   AgentHookServer hooks(tmp, dock);
   int status = 0;
   std::string ct;
@@ -99,6 +197,8 @@ void run_agent_adapter_tests() {
   CHECK(std::find(cl_args_res.begin(), cl_args_res.end(), "--resume") != cl_args_res.end());
   auto cl_blocks = ClaudeStreamAdapter::build_user_message_content({"first", "second"}, json::array({json{{"type", "image"}}}));
   CHECK(cl_blocks.size() == 2 && cl_blocks[0]["type"] == "image" && cl_blocks[1]["type"] == "text");
+  CHECK(cl_blocks[1]["text"] == "first\nsecond");
+  CHECK(ClaudeStreamAdapter::build_user_message_content({""}, json::array({cl_blocks[0]})).size() == 1);
   CHECK(!ClaudeStreamAdapter::should_auto_approve("full-access", "AskUserQuestion", false));
   CHECK(!ClaudeStreamAdapter::should_auto_approve("full-access", "ExitPlanMode", false));
   CHECK(!ClaudeStreamAdapter::should_auto_approve("full-access", "Bash", true));

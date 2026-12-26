@@ -7,7 +7,11 @@
   "scripts": {
     "build:cpp": "cmake -B cpp/build -S cpp -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build cpp/build",
     "test:cpp": "ctest --test-dir cpp/build --output-on-failure",
-    "verify:harnesses": "ORCA_BACKGROUND_LAUNCH=1 tsx v2/scripts/verify-agent-harnesses.mjs",
+    "verify:harnesses": "ORCA_BACKGROUND_LAUNCH=1 tsx v2/scripts/verify-agent-harnesses.mjs && pnpm run verify:chat-contract",
+    "verify:chat-contract": "ORCA_BACKGROUND_LAUNCH=1 tsx v2/scripts/verify-chat-contract.mjs",
+    "verify:agent-steering": "ORCA_BACKGROUND_LAUNCH=1 tsx v2/scripts/verify-agent-steering.mjs",
+    "verify:agent-errors": "ORCA_BACKGROUND_LAUNCH=1 tsx v2/scripts/verify-agent-errors.mjs",
+    "verify:agent-live": "ORCA_BACKGROUND_LAUNCH=1 tsx v2/scripts/verify-agent-live.mjs",
     "verify:local": "ORCA_BACKGROUND_LAUNCH=1 tsx v2/scripts/verify-local.mjs",
     "verify:reconnect": "ORCA_BACKGROUND_LAUNCH=1 tsx v2/scripts/verify-reconnect.mjs",
     "verify:macos-entitlements": "node v2/scripts/macos/verify-macos-entitlements.mjs",

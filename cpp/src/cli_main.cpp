@@ -6,8 +6,11 @@
 #include "net/ndjson_unix.hpp"
 #include "services/skills_service.hpp"
 
+#include <fcntl.h>
+#include <spawn.h>
 #include <unistd.h>
 
+#include <charconv>
 #include <cstdlib>
 #include <iostream>
 #include <map>
@@ -16,9 +19,53 @@
 #include <string>
 #include <vector>
 
+extern char** environ;
+
 namespace {
 
 using sunshine::json;
+
+std::string desktop_launcher() {
+  const auto cli = sunshine::proc::self_executable_path();
+  if (cli.empty()) return {};
+  auto dir = sunshine::fs::parent_dir(cli);
+  if (sunshine::fs::base_name(dir) == "bin" &&
+      sunshine::fs::base_name(sunshine::fs::parent_dir(dir)) == "v2") {
+    dir = sunshine::fs::parent_dir(sunshine::fs::parent_dir(dir));
+    if (sunshine::fs::base_name(dir) == "Resources" &&
+        sunshine::fs::base_name(sunshine::fs::parent_dir(dir)) == "Contents") {
+      dir = sunshine::fs::join_path(sunshine::fs::parent_dir(dir), "MacOS");
+    }
+  }
+  auto launcher = sunshine::fs::join_path(dir, sunshine::brand::kProductName);
+  if (!sunshine::fs::is_executable(launcher) ||
+      sunshine::fs::file_identity(launcher, true) == sunshine::fs::file_identity(cli, true)) return {};
+  if (!sunshine::fs::is_executable(sunshine::fs::join_path(dir, "sunshine-ui")) &&
+      !sunshine::fs::is_executable(sunshine::fs::join_path(dir, "../lib/sunshine/sunshine-ui"))) return {};
+  return launcher;
+}
+
+bool start_desktop(const std::string& path) {
+  posix_spawn_file_actions_t actions;
+  if (posix_spawn_file_actions_init(&actions) != 0) return false;
+  posix_spawnattr_t attributes;
+  if (posix_spawnattr_init(&attributes) != 0) {
+    posix_spawn_file_actions_destroy(&actions);
+    return false;
+  }
+  pid_t pid = 0;
+  char* argv[] = {const_cast<char*>(path.c_str()), nullptr};
+  const bool started =
+      posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0) == 0 &&
+      posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0) == 0 &&
+      posix_spawn_file_actions_adddup2(&actions, STDOUT_FILENO, STDERR_FILENO) == 0 &&
+      posix_spawnattr_setpgroup(&attributes, 0) == 0 &&
+      posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETPGROUP) == 0 &&
+      posix_spawn(&pid, path.c_str(), &actions, &attributes, argv, environ) == 0;
+  posix_spawnattr_destroy(&attributes);
+  posix_spawn_file_actions_destroy(&actions);
+  return started;
+}
 
 int emit_error(const std::string& code, const std::string& msg, bool json_mode, int exit_code = 1) {
   if (json_mode) {
@@ -214,6 +261,7 @@ ParsedArgs parse_args(int argc, char** argv) {
         static const std::set<std::string> kStandalone = {
             "json", "help", "full", "references", "no-parent", "now", "all",
             "unread-only", "wait", "version", "create", "force", "amend", "draft",
+            "enter", "interrupt", "screen",
         };
         if (kStandalone.count(key)) {
           out.bool_flags.insert(key);
@@ -269,7 +317,9 @@ std::optional<json> rpc_call(const std::string& profile_dir,
     err_msg = "Failed to send request to Sunshine daemon";
     return std::nullopt;
   }
-  auto resp = client.recv_json(60000);
+  int timeout_ms = method == "agent.wait" ? params.value("timeoutSeconds", 60) * 1000 + 5000 : 60000;
+  if (method == "terminal.sendPrompt") timeout_ms += params.value("waitSubmitMs", 0);
+  auto resp = client.recv_json(timeout_ms);
   client.close();
   if (!resp) {
     err_code = "runtime_unavailable";
@@ -369,6 +419,7 @@ void print_help() {
             << "  sunshine repo list|add|show|rm|update ...\n"
             << "  sunshine worktree list|create|show|rm|set ...\n"
             << "  sunshine terminal list|create|read|send|split|stop ...\n"
+            << "  sunshine terminal send --terminal <handle> --text <text> --enter [--wait-submit <seconds>] [--retry-request <id>]\n"
             << "  sunshine agent installed|list|show|read|launch|send|wait ...\n"
             << "  sunshine orchestration <subcommand> [--slot-id <id>] [--full] [--json] [--retry-request <id>]\n"
             << "  sunshine mcp connect --id <id> --agent antigravity\n";
@@ -425,7 +476,7 @@ int main(int argc, char** argv) {
   }
 
   if (has_flag(args, "version")) {
-    std::cout << "sunshine 1.0.0\n";
+    std::cout << sunshine::brand::kCliCommand << " " << sunshine::brand::kVersion << "\n";
     return 0;
   }
   if (args.pos.empty() || has_flag(args, "help")) {
@@ -463,15 +514,19 @@ int main(int argc, char** argv) {
 
   std::string profile_dir = sunshine::fs::default_profile_dir();
   if (root == "open") {
-    if (std::getenv("ORCA_BACKGROUND_LAUNCH") && std::string(std::getenv("ORCA_BACKGROUND_LAUNCH")) == "1") {
-      return emit_result(json{{"opened", false}, {"suppressedBackground", true}}, json_mode);
+    auto launcher = desktop_launcher();
+    if (const auto* background = std::getenv("ORCA_BACKGROUND_LAUNCH");
+        background && std::string_view(background) == "1") {
+      return emit_result(json{{"opened", false}, {"suppressedBackground", true},
+                              {"launcherPath", launcher.empty() ? json(nullptr) : json(launcher)}}, json_mode);
     }
-    std::string launcher = sunshine::fs::join_path(sunshine::proc::self_executable_dir(), "Sunshine");
-    if (!sunshine::fs::is_executable(launcher)) {
-      return emit_error("launcher_missing", "Sunshine executable not found beside CLI", json_mode);
+    if (launcher.empty()) {
+      return emit_error("launcher_missing", "No Sunshine desktop found with this CLI", json_mode);
     }
-    auto p = sunshine::proc::spawn_piped(launcher, {});
-    return emit_result(json{{"opened", p.valid()}}, json_mode);
+    if (!start_desktop(launcher)) {
+      return emit_error("launch_failed", "Could not start the Sunshine desktop", json_mode);
+    }
+    return emit_result(json{{"opened", true}}, json_mode);
   }
 
   json caller;
@@ -503,10 +558,47 @@ int main(int argc, char** argv) {
   } else if (root == "terminal") {
     method = "terminal." + (sub.empty() ? "list" : sub);
     if (args.pos.size() > 2) params["handle"] = args.pos[2];
+    if (has_flag(args, "terminal")) params["terminal"] = get_flag(args, "terminal");
+    for (auto key : {"enter", "interrupt", "screen"}) {
+      if (has_flag(args, key)) params[key] = true;
+    }
+    for (auto key : {"cursor", "limit"}) {
+      if (!has_flag(args, key)) continue;
+      auto text = get_flag(args, key);
+      auto end = text.data() + text.size();
+      int64_t value = 0;
+      auto parsed = std::from_chars(text.data(), end, value);
+      if (parsed.ec != std::errc{} || parsed.ptr != end || value < 0 ||
+          (std::string_view(key) == "limit" && (value < 1 || value > 2000))) {
+        return emit_error("invalid_argument", std::string("Invalid terminal --") + key, json_mode);
+      }
+      params[key] = value;
+    }
+    if (has_flag(args, "expected-incarnation-id")) params["expectedIncarnationId"] = get_flag(args, "expected-incarnation-id");
     if (has_flag(args, "worktree")) params["worktree"] = get_flag(args, "worktree");
     if (has_flag(args, "command")) params["command"] = get_flag(args, "command");
     if (has_flag(args, "text")) params["text"] = get_flag(args, "text");
     if (args.pos.size() > 3 && sub == "send") params["text"] = args.pos[3];
+    bool prompt = sub == "send" && !params.value("text", "").empty() &&
+                  params.value("enter", false) && !params.value("interrupt", false);
+    if (!prompt && (has_flag(args, "retry-request") || has_flag(args, "wait-submit"))) {
+      return emit_error("invalid_argument", "Prompt recovery requires text and Enter without interrupt", json_mode);
+    }
+    if (prompt) {
+      method = "terminal.sendPrompt";
+      if (has_flag(args, "retry-request")) params["retryRequestId"] = get_flag(args, "retry-request");
+      else params["promptRequestId"] = sunshine::generate_uuid_v4();
+      if (has_flag(args, "wait-submit")) {
+        auto text = get_flag(args, "wait-submit");
+        auto end = text.data() + text.size();
+        int seconds = 0;
+        auto parsed = std::from_chars(text.data(), end, seconds);
+        if (parsed.ec != std::errc{} || parsed.ptr != end || seconds < 1 || seconds > 3600) {
+          return emit_error("invalid_argument", "Use an integer from 1 to 3600 for --wait-submit", json_mode);
+        }
+        params["waitSubmitMs"] = seconds * 1000;
+      }
+    }
   } else if (root == "agent") {
     method = "agent." + (sub.empty() ? "list" : sub);
     if (sub == "show" || sub == "read" || sub == "send" || sub == "wait") {
@@ -525,7 +617,24 @@ int main(int argc, char** argv) {
     if (has_flag(args, "now")) params["priority"] = "now";
     if (has_flag(args, "retry-launch")) params["retryLaunch"] = get_flag(args, "retry-launch");
     if (has_flag(args, "retry-request")) params["retryRequestId"] = get_flag(args, "retry-request");
-    if (has_flag(args, "timeout")) params["timeoutSeconds"] = std::stoi(get_flag(args, "timeout", "30"));
+    if (has_flag(args, "cwd")) params["cwd"] = get_flag(args, "cwd");
+    if (has_flag(args, "mode")) params["mode"] = get_flag(args, "mode");
+    if (has_flag(args, "text")) params["text"] = get_flag(args, "text");
+    if (has_flag(args, "id")) params["sessionId"] = get_flag(args, "id");
+    if (has_flag(args, "request-id")) params["requestId"] = get_flag(args, "request-id");
+    for (const auto& key : {"timeout", "limit"}) {
+      if (!has_flag(args, key)) continue;
+      auto text = get_flag(args, key);
+      int value = 0;
+      auto end = text.data() + text.size();
+      auto parsed = std::from_chars(text.data(), end, value);
+      bool timeout = std::string_view(key) == "timeout";
+      int max = timeout ? 600 : 100;
+      if (parsed.ec != std::errc{} || parsed.ptr != end || value < 1 || value > max) {
+        return emit_error("invalid_argument", std::string("--") + key + " must be between 1 and " + std::to_string(max), json_mode);
+      }
+      params[timeout ? "timeoutSeconds" : "limit"] = value;
+    }
   } else if (root == "orchestration") {
     method = map_orchestration_verb(sub);
     if (method.empty()) {
@@ -533,6 +642,8 @@ int main(int argc, char** argv) {
     }
     for (const auto& [k, v] : args.flags) {
       if (k == "slot-id") params["slotId"] = v;
+      else if (k == "request-id") params["requestId"] = v;
+      else if (k == "task-title") params["taskTitle"] = v;
       else if (k == "run-id") params["runId"] = v;
       else if (k == "task-id") params["taskId"] = v;
       else if (k == "dispatch-id") params["dispatchId"] = v;
@@ -551,6 +662,17 @@ int main(int argc, char** argv) {
   }
 
   auto res = rpc_call(profile_dir, method, params, caller, err_code, err_msg);
-  if (!res) return emit_error(err_code, err_msg, json_mode, 1);
-  return emit_result(*res, json_mode);
+  if (!res) {
+    if (params.contains("promptRequestId")) {
+      err_msg += ". Check the same input with --retry-request " + params.at("promptRequestId").get<std::string>();
+    }
+    return emit_error(err_code, err_msg, json_mode, 1);
+  }
+  int rc = emit_result(*res, json_mode);
+  if (!rc && (method == "terminal.send" || method == "terminal.sendPrompt") &&
+      res->contains("send") && !res->at("send").value("accepted", false)) return 1;
+  if (rc == 0 && method == "agent.wait" && res->contains("status")) {
+    return (*res)["status"] == "done" ? 0 : (*res)["status"] == "timed_out" ? 2 : 1;
+  }
+  return rc;
 }

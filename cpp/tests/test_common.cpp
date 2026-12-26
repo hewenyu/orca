@@ -39,6 +39,13 @@ void run_common_tests() {
   // Claude 200-char bucket name hashing.
   std::string short_b = claude_project_bucket_name("/tmp/demo");
   CHECK(short_b == "-tmp-demo");
+  CHECK(claude_project_bucket_name("/tmp//demo///") == short_b);
+  CHECK(claude_project_bucket_name("/tmp/工作 文档🎯/") == "-tmp--------");
+  CHECK(claude_project_bucket_name("/a/é..字") == "-a-----");
+  auto unicode = "/tmp/" + std::string(193, 'a') + "中文";
+  CHECK(claude_project_bucket_name(unicode) == "-tmp-" + std::string(193, 'a') + "--");
+  CHECK(claude_project_bucket_name(unicode + "🎯") ==
+        "-tmp-" + std::string(193, 'a') + "---" + java31_hash_base36(unicode + "🎯"));
   std::string long_p = "/home/user/" + std::string(250, 'a');
   std::string long_b = claude_project_bucket_name(long_p);
   CHECK(long_b.size() > 200 && long_b.find('-') != std::string::npos);

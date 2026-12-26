@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/json_canon.hpp"
+#include "pty/terminal_tail.hpp"
 
 #include <array>
 #include <cstdint>
@@ -25,19 +26,11 @@ struct ViewerColors {
   bool configured = false;
 };
 
-struct Osc7501Status {
-  bool seen = false;
-  std::string state;  // working, waiting, done, idle, error
-  std::string message;
-  std::string blocked_kind;  // permission, question, auth
-  int progress = -1;
-};
-
 struct VtIngestResult {
   std::string query_replies;         // Bytes to write straight back to PTY master fd
   std::optional<std::string> new_cwd;
   std::optional<std::string> new_title;
-  std::optional<Osc7501Status> program_status;
+  std::vector<json> program_reports;
   bool program_status_probed = false;
 };
 
@@ -57,6 +50,8 @@ class VtEmulator {
   int cols() const { return cols_; }
   int rows() const { return rows_; }
   bool alternate_screen() const { return alt_screen_; }
+  const TerminalTail& stream() const { return stream_; }
+  bool bracketed_paste() const { return bracketed_paste_; }
   bool osc7501_answered() const { return osc7501_answered_; }
   const std::string& cwd() const { return cwd_; }
   const std::string& title() const { return title_; }
@@ -72,7 +67,7 @@ class VtEmulator {
 
   void reset_color_overrides();
   void newline();
-  void put_char(char c);
+  void put_char(std::string_view ch);
   void handle_csi(std::string_view params, char final_ch, const ViewerColors& vc, VtIngestResult& out);
   void handle_osc(std::string_view body, const ViewerColors& vc, VtIngestResult& out);
   std::string format_osc_rgb(int slot, Rgb rgb) const;
@@ -97,8 +92,10 @@ class VtEmulator {
   bool origin_mode_ = false;
   bool autowrap_pending_ = false;
   bool osc7501_answered_ = false;
+  bool bracketed_paste_ = false;
+  TerminalTail stream_;
   std::string cur_sgr_;
-  std::string raw_tail_;  // recent raw ANSI tail for lossless color/attribute replay
+  std::string utf8_pending_;
 
   std::deque<Line> scrollback_;
   std::vector<Line> main_grid_;

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { once, on } from 'node:events'
+import { setTimeout as delay } from 'node:timers/promises'
 import WebSocket from 'ws'
 import { RuntimeRpcClient } from '../desktop/runtime.ts'
 
@@ -23,6 +24,56 @@ export async function connectDesktop(url, headers) {
       socket.close()
     }
   })
+}
+
+export async function verifyDraftProtection(client, url, headers, repo) {
+  const { worktree } = await client.call('worktree.create', {
+    repo: `id:${repo}`,
+    name: 'draft-workspace',
+    baseBranch: 'HEAD',
+    runHooks: false
+  })
+  const read = async () =>
+    (await client.call('workspaceCleanup.report')).candidates.find(
+      (item) => item.worktreeId === worktree.id
+    )
+  const blocked = async () => Boolean((await read()).blockers?.includes('dirty-editor-buffer'))
+  const peer = await connectDesktop(url, headers)
+  const report = async (connection, reporterId, worktreeIds) => {
+    const answer = await connection.call('workspaceCleanup.reportUnsavedEditors', {
+      reporterId,
+      worktreeIds
+    })
+    assert.equal(answer.recorded, true)
+  }
+  const ids = [worktree.id]
+  try {
+    assert.equal(await blocked(), false)
+    await report(peer, 'one', ids)
+    await report(peer, 'two', ids)
+    await report(peer, 'one', [])
+    assert.equal(await blocked(), true)
+    await assert.rejects(
+      client.call('workspaceCleanup.removeReviewed', {
+        ...(await read()),
+        fingerprint: 'intentionally-invalid-review'
+      }),
+      /unsaved|draft/i
+    )
+    await report(client, 'two', ids)
+    await report(peer, 'two', [])
+    assert.equal(await blocked(), true)
+    await report(peer, 'one', ids)
+    await report(client, 'two', [])
+    assert.equal(await blocked(), true)
+  } finally {
+    peer.close()
+  }
+  for (let i = 0; i < 20 && (await blocked()); i++) {
+    await delay(50)
+  }
+  assert.equal(await blocked(), false)
+  console.log('PASS unsaved draft protection across workspaces, reporters and connection closure')
 }
 
 export async function verifySession(client, other, repoId, worktreeId) {

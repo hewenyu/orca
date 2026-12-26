@@ -288,7 +288,7 @@ json OrchestrationDb::list_tasks(const std::string& run_id) {
 bool OrchestrationDb::insert_dispatch(const DispatchContext& ctx) {
   std::lock_guard<std::mutex> lk(db_.mutex());
   storage::Stmt st(db_.raw(),
-                   "INSERT OR REPLACE INTO dispatch_contexts("
+                   "INSERT OR IGNORE INTO dispatch_contexts("
                    "dispatch_id,run_id,task_id,depth,coordinator_address,"
                    "assignee_orca_session_id,assignee_handle,assignee_pane_key,process_incarnation,"
                    "slot_id,worktree_id,status,outcome,summary,created_at,updated_at) "
@@ -310,7 +310,17 @@ bool OrchestrationDb::insert_dispatch(const DispatchContext& ctx) {
   st.bind_text(14, ctx.summary);
   st.bind_int64(15, ctx.created_at ? ctx.created_at : now);
   st.bind_int64(16, ctx.updated_at ? ctx.updated_at : now);
-  return st.step() == SQLITE_DONE;
+  if (!ctx.is_chat_worker()) return st.step() == SQLITE_DONE && sqlite3_changes(db_.raw()) == 1;
+  if (!db_.exec("BEGIN IMMEDIATE")) return false;
+  storage::Stmt claim(db_.raw(),
+      "UPDATE tasks SET status='in_progress',updated_at=?3 WHERE task_id=?1 AND run_id=?2 AND status='pending'");
+  claim.bind_text(1, ctx.task_id);
+  claim.bind_text(2, ctx.run_id);
+  claim.bind_int64(3, now);
+  if (claim.step() == SQLITE_DONE && sqlite3_changes(db_.raw()) == 1 &&
+      st.step() == SQLITE_DONE && sqlite3_changes(db_.raw()) == 1 && db_.exec("COMMIT")) return true;
+  db_.exec("ROLLBACK");
+  return false;
 }
 
 bool OrchestrationDb::update_dispatch_status(const std::string& dispatch_id,
@@ -458,6 +468,14 @@ json OrchestrationDb::record_message(const std::string& id,
   };
 }
 
+std::optional<json> OrchestrationDb::message_header(const std::string& id) {
+  std::lock_guard lock(db_.mutex());
+  storage::Stmt st(db_.raw(), "SELECT from_addr,to_addr,subject,run_id FROM messages WHERE id=?1");
+  st.bind_text(1, id);
+  if (!st || st.step() != SQLITE_ROW) return std::nullopt;
+  return json{{"from", st.col_text(0)}, {"to", st.col_text(1)}, {"subject", st.col_text(2)}, {"runId", st.col_text(3)}};
+}
+
 json OrchestrationDb::list_inbox(const std::string& recipient, bool unread_only) {
   json out = json::array();
   std::lock_guard<std::mutex> lk(db_.mutex());
@@ -592,8 +610,10 @@ json OrchestrationDb::read_worker_dock(int64_t) {
   json workers = json::array();
   storage::Stmt st(db_.raw(),
                    "SELECT dispatch_id,run_id,task_id,slot_id,worktree_id,assignee_handle,"
-                   "assignee_orca_session_id,status,outcome,summary,acked,updated_at "
-                   "FROM worker_dock_facts ORDER BY updated_at DESC;");
+                   "assignee_orca_session_id,status,outcome,summary,acked,updated_at,"
+                   "(SELECT coordinator_address FROM dispatch_contexts d WHERE d.dispatch_id=f.dispatch_id),"
+                   "(SELECT created_at FROM dispatch_contexts d WHERE d.dispatch_id=f.dispatch_id) "
+                   "FROM worker_dock_facts f ORDER BY updated_at DESC;");
   while (st && st.step() == SQLITE_ROW) {
     workers.push_back(json{
         {"dispatchId", st.col_text(0)},
@@ -608,20 +628,32 @@ json OrchestrationDb::read_worker_dock(int64_t) {
         {"summary", st.col_text(9)},
         {"acked", st.col_int64(10) != 0},
         {"updatedAt", st.col_int64(11)},
+        {"coordinatorAddress", st.col_text(12)},
+        {"createdAt", st.col_int64(13)},
     });
   }
   return json{{"revision", rev}, {"workers", workers}};
 }
 
-bool OrchestrationDb::acknowledge_worker_dock(const std::string& dispatch_id) {
+bool OrchestrationDb::acknowledge_worker_dock(const std::map<std::string, int64_t>& settlements,
+                                              bool acknowledged) {
   std::lock_guard<std::mutex> lk(db_.mutex());
-  {
-    storage::Stmt st(db_.raw(), "UPDATE worker_dock_facts SET acked=1 WHERE dispatch_id=?1;");
-    st.bind_text(1, dispatch_id);
-    st.step();
+  if (settlements.empty() || !db_.exec("BEGIN IMMEDIATE")) return false;
+  storage::Stmt st(db_.raw(), "UPDATE worker_dock_facts SET acked=?1 WHERE dispatch_id=?2 AND updated_at=?3 "
+                              "AND status IN ('failed','circuit_broken')");
+  for (const auto& [id, at] : settlements) {
+    st.reset();
+    st.bind_int64(1, acknowledged ? 1 : 0);
+    st.bind_text(2, id);
+    st.bind_int64(3, at);
+    if (st.step() != SQLITE_DONE || sqlite3_changes(db_.raw()) != 1) {
+      db_.exec("ROLLBACK");
+      return false;
+    }
   }
-  db_.exec("UPDATE worker_dock_meta SET revision = revision + 1 WHERE id = 1;");
-  return true;
+  if (db_.exec("UPDATE worker_dock_meta SET revision=revision+1 WHERE id=1") && db_.exec("COMMIT")) return true;
+  db_.exec("ROLLBACK");
+  return false;
 }
 
 }  // namespace sunshine::orchestration

@@ -751,26 +751,64 @@ json FilesService::list(const json& params) {
   return json{{"files", files}, {"truncated", files.size() >= max_files}};
 }
 
+namespace {
+std::set<std::string> path_filter(const json& params, const std::string& key) {
+  std::set<std::string> paths;
+  if (params.contains(key) && params[key].is_array()) {
+    for (const auto& item : params[key]) {
+      if (item.is_string()) paths.insert(item.get<std::string>());
+    }
+  }
+  return paths;
+}
+}  // namespace
+
 json FilesService::list_all(const json& params) {
-  json p = params;
-  p["includeIgnored"] = params.value("includeIgnored", true);
-  p["includeHidden"] = params.value("includeHidden", true);
-  return list(p);
+  auto exclude = path_filter(params, "excludePaths");
+  auto candidates = path_filter(params, "candidatePaths");
+  auto limit = static_cast<size_t>(std::clamp(params.value("maxResults", kDefaultMaxListFiles), 0, kDefaultMaxListFiles));
+  json paths = json::array();
+  if (!limit || (params.contains("candidatePaths") && candidates.empty())) return paths;
+  const auto listed = list(params);
+  for (const auto& file : listed.at("files")) {
+    auto rel = file.get<std::string>();
+    if (exclude.contains(rel) || (!candidates.empty() && !candidates.contains(rel))) continue;
+    paths.push_back(rel);
+    if (paths.size() == limit) break;
+  }
+  return paths;
 }
 
 json FilesService::search_paths(const json& params) {
-  std::string query = to_lower(params.value("query", ""));
-  size_t limit = static_cast<size_t>(params.value("limit", 100));
-  json listed = list(params);
-  json out = json::array();
-  for (const auto& f : listed["files"]) {
-    std::string rel = f.get<std::string>();
-    if (query.empty() || to_lower(rel).find(query) != std::string::npos) {
-      out.push_back(rel);
-      if (out.size() >= limit) break;
+  static const std::set<std::string> binary{
+      ".avif", ".bmp", ".gif", ".heic", ".ico", ".jpeg", ".jpg", ".mov", ".mp3", ".mp4", ".pdf",
+      ".png", ".webp", ".zip"};
+  auto query = to_lower(trim(params.value("query", "")));
+  auto limit = static_cast<size_t>(std::clamp(params.value("limit", 100), 0, kDefaultMaxListFiles));
+  auto exclude = path_filter(params, "excludePaths");
+  auto worktree = params.value("worktree", "");
+  if (worktree.starts_with("id:")) worktree.erase(0, 3);
+  bool quick = params.value("mode", "") == "quick-open";
+  json paths = json::array(), files = json::array();
+  size_t count = 0;
+  bool truncated = false;
+  if (limit && (!query.empty() || !quick)) {
+    auto listed = list(params);
+    truncated = listed.value("truncated", false);
+    for (const auto& file : listed.at("files")) {
+      auto rel = file.get<std::string>();
+      if (exclude.contains(rel) || to_lower(rel).find(query) == std::string::npos) continue;
+      if (++count > limit) continue;
+      auto path = std::filesystem::path(rel);
+      paths.push_back(rel);
+      files.push_back({{"relativePath", rel}, {"basename", path.filename().string()},
+                       {"kind", binary.contains(to_lower(path.extension().string())) ? "binary" : "text"}});
     }
   }
-  return json{{"paths", out}};
+  json result{{"worktree", worktree}, {"rootPath", pick_root(params)}, {"files", std::move(files)},
+              {"paths", std::move(paths)}, {"totalCount", count}, {"truncated", truncated || count > limit}};
+  if (quick) result["quickOpenSearchVersion"] = 0;
+  return result;
 }
 
 json FilesService::search(const json& params, std::atomic<bool>* cancel) {

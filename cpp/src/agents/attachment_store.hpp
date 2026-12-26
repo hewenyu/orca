@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <string>
 
 namespace sunshine::agents {
@@ -35,6 +36,7 @@ class AttachmentStore {
     std::string mime_type;
     std::string temp_path;
     int fd = -1;
+    std::optional<uint64_t> expected_size;
     uint64_t bytes_written = 0;
     uint32_t append_count = 0;  // 0-byte upload still requires >= 1 uploadAppend at offset 0.
   };
@@ -49,10 +51,11 @@ class AttachmentStore {
     std::string sha256;
   };
 
+  std::optional<StoredAttachment> lookup(const json& params) const;
   std::string root_dir_;
+  std::string index_dir_;
   std::mutex mu_;
   std::map<std::string, PendingUpload> pending_;
-  std::map<std::string, StoredAttachment> stored_;
 };
 
 }  // namespace sunshine::agents

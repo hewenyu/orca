@@ -10,6 +10,8 @@
 #include "storage/profile_store.hpp"
 #include "storage/settings_store.hpp"
 
+#include <unistd.h>
+
 #include <cstdlib>
 #include <filesystem>
 #include <string>
@@ -71,6 +73,16 @@ void run_storage_orchestration_tests() {
   // Cross-pane terminal.send denied.
   auto v5 = guard.check_rpc("terminal.send", json{{"handle", "term_other"}}, l2);
   CHECK(!v5.allowed && v5.error_code == "two_layer_topology_violation");
+
+  CHECK(guard.check_rpc("terminal.send", json{{"terminal", "term_worker_1"}}, l2).allowed);
+  CHECK(!guard.check_rpc("terminal.paste", json{{"terminal", "term_other"}}, l2).allowed);
+  CHECK(!guard.check_rpc("terminal.send", json{{"handle", "term_worker_1"}, {"terminal", "term_other"}}, l2).allowed);
+
+  CHECK(guard.check_rpc("terminal.stop", json{{"terminal", "term_worker_1"}}, l2).allowed);
+  CHECK(!guard.check_rpc("terminal.stop", json{{"worktree", "current"}}, l2).allowed);
+  CHECK(!guard.check_rpc("terminal.closePane", json{{"handle", "term_other"}}, l2).allowed);
+  CHECK(!guard.check_rpc("terminal.stopExact", json{{"expectedPtyIds", {"term_other"}}}, l2).allowed);
+  CHECK(guard.check_rpc("terminal.stopExact", json{{"expectedPtyIds", {"term_worker_1"}}}, l2).allowed);
 
   // Recycled pane guarded by process_incarnation.
   orchestration::CallerIdentity recycled{"cli", "", "term_worker_1", "", "inc_NEW"};

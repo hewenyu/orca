@@ -25,10 +25,14 @@ class LayoutStore {
 
   void set_pty_hooks(SpawnPaneFn spawn_fn, ListLivePtysFn list_fn, StopPtyFn stop_fn);
   void reconcile_live_ptys();
+  void mark_stopped(const std::string& workspace, const std::set<std::string>& ids);
 
   json snapshot() const;
-  json apply(const json& params, std::string& err_msg);
-  void report_view(const json& params);
+  json apply(const json& params, std::string& err_msg, const std::string& bound_pty = {});
+  void report_view(const json& params, uint64_t conn_id = 0);
+  void drop_view(uint64_t conn_id);
+  bool hibernate_pane(const json& row, uint64_t conn_id, const std::function<bool()>& stop);
+  json pane_resume(const std::string& workspace, const std::string& pane_key) const;
 
   uint64_t subscribe(std::function<void(const json&)> cb);
   void unsubscribe(uint64_t id);
@@ -43,6 +47,8 @@ class LayoutStore {
   int64_t seq_ = 1;
   json layouts_;  // workspaceId -> PublishedWorkspaceLayout
   json reported_views_;
+  json pane_resumes_ = json::object();
+  std::mutex pane_lifecycle_mu_;
   SpawnPaneFn spawn_fn_;
   ListLivePtysFn list_fn_;
   StopPtyFn stop_fn_;

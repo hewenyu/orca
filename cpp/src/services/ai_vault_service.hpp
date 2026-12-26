@@ -2,12 +2,15 @@
 
 #include "common/json_canon.hpp"
 #include "storage/sqlite_db.hpp"
+#include "services/vault_transcript.hpp"
 
 #include <atomic>
 #include <functional>
 #include <map>
 #include <mutex>
+#include <set>
 #include <string>
+#include <vector>
 
 namespace sunshine::services {
 
@@ -35,15 +38,23 @@ class AiVaultService {
   json resume_session(const json& params);
   json build_handoff_prompt(const json& params);
 
-  static std::string decompress_zst(const std::string& path, size_t max_bytes = 64 * 1024 * 1024);
-
  private:
-  void ensure_schema();
+  bool ensure_schema();
+  json lookup_session(const json& params);
   void notify_progress(const json& state);
+  void scan_file(const std::string& agent, const std::string& path, const std::string& source_id,
+                 const std::string& codex_home = "", const std::string& cwd = "", const std::string& title = "");
+  void prune_files();
+  std::optional<vault::Source> current_file(const json& entry);
   void scan_claude_projects();
   void scan_codex_sessions();
   void scan_antigravity_sessions();
   void scan_sunshine_journals();
+  void scan_node_journal();
+  json read_node_journal(json entry);
+  bool owned_source(const std::string& provider, const std::string& sid, const std::string& path) const;
+  void remove_index_entry(const std::string& id);
+  bool current_entry(const std::string& id, int64_t mtime_ms, const std::string& prefix_hash);
   void upsert_session(const std::string& id,
                       const std::string& session_id,
                       const std::string& provider,
@@ -62,6 +73,10 @@ class AiVaultService {
   std::string db_path_;
   storage::SqliteDb db_;
   std::atomic<bool> search_enabled_{false};
+  std::mutex scan_mu_;
+  std::set<std::pair<std::string, std::string>> chat_sources_;
+  std::atomic<bool> scanned_{false};
+  std::atomic<bool> include_ide_{false};
   std::mutex sub_mu_;
   uint64_t next_sub_ = 1;
   std::map<uint64_t, std::function<void(const json&)>> progress_subs_;

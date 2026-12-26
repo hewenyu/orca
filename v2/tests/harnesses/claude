@@ -1,6 +1,9 @@
 #!/usr/bin/env node
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { join } from 'node:path'
 import readline from 'node:readline'
+import assert from 'node:assert/strict'
 
 const args = process.argv.slice(2)
 if (args.includes('--version')) {
@@ -29,51 +32,168 @@ function send(msg) {
 
 const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity })
 
-rl.on('line', (line) => {
-  if (!line.trim()) return
+let initialized = false
+let pending
+function finish(text) {
+  send({
+    type: 'stream_event',
+    event: { type: 'content_block_delta', delta: { type: 'text_delta', text: text.slice(0, 4) } }
+  })
+  const uuid = randomUUID()
+  const sessionId = args[args.indexOf(args.includes('--session-id') ? '--session-id' : '--resume') + 1]
+  const message = { role: 'assistant', content: [{ type: 'text', text }] }
+  log({event: 'reply', uuid, sessionId, text})
+  if (process.env.SUNSHINE_HARNESS_TRANSCRIPTS === process.env.HOME && process.env.HOME) {
+    const bucket = process.cwd().replace(/[^a-zA-Z0-9]/g, '-')
+    const dir = join(process.env.HOME, '.claude', 'projects', bucket)
+    mkdirSync(dir, { recursive: true })
+    appendFileSync(join(dir, sessionId + '.jsonl'), JSON.stringify({type:'assistant',uuid,sessionId,message}) + '\n')
+  }
+  send({ type: 'assistant', uuid, session_id:sessionId, message })
+  send({ type: 'result', subtype: 'success', is_error: false, result: text })
+}
+function ask(id, tool, input, extra = {}) {
+  pending = id
+  send({
+    type: 'control_request',
+    request_id: id,
+    request: {
+      subtype: 'can_use_tool',
+      tool_name: tool,
+      tool_use_id: 'tool_' + id,
+      input,
+      ...extra
+    }
+  })
+}
+for await (const line of rl) {
+  if (!line.trim()) continue
   const msg = JSON.parse(line)
   log({ event: 'recv', msg })
-
   if (msg.type === 'control_request') {
-    const sub = msg.request?.subtype
-    if (sub === 'initialize' || sub === 'set_permission_mode' || sub === 'interrupt') {
-      send({ type: 'control_response', response: { subtype: 'success', request_id: msg.request_id, response: {} } })
+    const sub = msg.request.subtype
+    if (sub === 'list_models') {
+      assert.ok(args.includes('--strict-mcp-config'))
+      assert.ok(args.includes('{"disableAllHooks":true}'))
+      const sendList = (request_id, models) =>
+        send({ type: 'control_response', response: { subtype: 'success', request_id, response: { models } } })
+      sendList('different-request', [{ value: 'wrong-result' }])
+      sendList(msg.request_id, [
+        { value: 'default', resolvedModel: 'claude-test-1[1m]' },
+        {
+          value: 'quality',
+          resolvedModel: 'claude-test-1',
+          displayName: 'Claude Test 1',
+          supportsEffort: true,
+          supportedEffortLevels: ['low', 'high']
+        }
+      ])
+      continue
+    }
+    if (sub === 'initialize') initialized = true
+    const response =
+      sub === 'initialize' && args.includes('signed-out')
+        ? { account: { apiProvider: 'firstParty', tokenSource: 'none' } }
+        : {}
+    send({
+      type: 'control_response',
+      response: { subtype: 'success', request_id: msg.request_id, response }
+    })
+    if (sub === 'interrupt') {
+      if (pending) send({ type: 'control_cancel_request', request_id: pending })
+      pending = undefined
+      send({
+        type: 'result',
+        subtype: 'error_during_execution',
+        is_error: true,
+        errors: ['Interrupted']
+      })
     }
   } else if (msg.type === 'user') {
-    const content = msg.message?.content || []
+    assert.equal(initialized, true)
+    const content = msg.message.content
     const text = content
       .filter((b) => b.type === 'text')
       .map((b) => b.text)
       .join('')
-    send({
-      type: 'stream_event',
-      event: { type: 'content_block_delta', delta: { text: 'claude-delta:' } }
-    })
-    if (text.includes('TRIGGER_EXIT_PLAN')) {
-      send({
-        type: 'control_request',
-        request_id: 'req_exit_plan_1',
-        request: {
-          subtype: 'can_use_tool',
-          tool_name: 'ExitPlanMode',
-          input: { plan: 'Ship C++20' }
-        }
-      })
-    } else {
-      send({
-        type: 'assistant',
-        message: { role: 'assistant', content: [{ type: 'text', text: `claude-echo:${text}` }] }
-      })
-      send({ type: 'result', is_error: false })
-    }
-  } else if (msg.type === 'control_response' && msg.response?.request_id === 'req_exit_plan_1') {
-    send({
-      type: 'assistant',
-      message: {
-        role: 'assistant',
-        content: [{ type: 'text', text: `plan:${msg.response?.response?.behavior || ''}` }]
+    if (text === 'RETRY_WAIT') {
+      const retry = {
+        type: 'system', subtype: 'api_retry', attempt: 2, max_retries: 10,
+        retry_delay_ms: 12000, error_status: 429
       }
-    })
-    send({ type: 'result', is_error: false })
+      send(retry)
+      send({ ...retry, parent_tool_use_id: 'other', error_status: 503 })
+      send({ type: 'stream_event', parent_tool_use_id: 'other', event: { type: 'message_start' } })
+      continue
+    }
+    if (text === 'STEER_CUT' || text === 'STEER_IDLE') {
+      assert.equal(msg.priority, 'now')
+      assert.ok(args.includes('--replay-user-messages'))
+      assert.match(msg.uuid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+      send({
+        type: 'result',
+        subtype: 'error_during_execution',
+        terminal_reason: text === 'STEER_IDLE' ? 'aborted_streaming' : 'aborted_tools',
+        is_error: true
+      })
+      if (text === 'STEER_IDLE') {
+        send({ type: 'system', subtype: 'session_state_changed', state: 'idle' })
+        continue
+      }
+      send({ ...msg, isReplay: true })
+      send({ type: 'result', parent_tool_use_id: 'child', is_error: true, result: 'Child stopped' })
+      finish('Kept the correction')
+      continue
+    }
+    if (text === 'TOOL_REPORT' || text === 'TOOL_WAIT') {
+      const tool = { type: 'tool_use', id: 'probe', name: 'Read', input: { file_path: 'report.txt' } }
+      send({ type: 'assistant', message: { role: 'assistant', content: [tool] } })
+      if (text === 'TOOL_WAIT') continue
+      const content = [{ type: 'text', text: 'ToolResultOnly 工具详情' }]
+      const result = { type: 'tool_result', tool_use_id: tool.id, content }
+      send({ type: 'user', message: { role: 'user', content: [result] } })
+      finish('Result recorded')
+      continue
+    }
+    if (text === 'TRIGGER_EXIT_PLAN') {
+      ask('req_exit_plan_1', 'ExitPlanMode', { plan: 'Ship C++20' })
+    } else if (text === 'TRIGGER_ASK') {
+      ask('req_ask', 'AskUserQuestion', {
+        questions: [
+          {
+            question: 'Which color?',
+            header: 'Color',
+            options: [{ label: 'Blue', description: 'Ocean' }, { label: 'Red' }]
+          },
+          {
+            question: 'Which sizes?',
+            header: 'Sizes',
+            multiSelect: true,
+            options: [{ label: 'S' }, { label: 'M' }, { label: 'L' }]
+          }
+        ]
+      })
+    } else if (text === 'APPROVE') {
+      ask(
+        'req_approve',
+        'Write',
+        { file_path: 'hello.txt', content: 'hello' },
+        {
+          requires_user_interaction: true,
+          permission_suggestions: [{ type: 'addRules', destination: 'localSettings', rules: [] }]
+        }
+      )
+    } else if (text === 'TRIGGER_ERROR') {
+      send({ type: 'result', subtype: 'success', is_error: true, result: 'Not logged in' })
+    } else if (text === 'HOLD') {
+      send({ type: 'system', subtype: 'status', status: null })
+    } else {
+      finish('claude-echo:' + text)
+    }
+  } else if (msg.type === 'control_response') {
+    assert.equal(msg.response.request_id, pending)
+    assert.equal(msg.response.response.toolUseID, 'tool_' + pending)
+    pending = undefined
+    finish('decision:' + JSON.stringify(msg.response.response))
   }
-})
+}

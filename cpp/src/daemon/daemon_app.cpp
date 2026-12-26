@@ -42,7 +42,7 @@ DaemonApp::DaemonApp(DaemonConfig cfg)
       journal_(cfg_.profile_dir),
       attachments_(cfg_.profile_dir),
       hook_server_(cfg_.profile_dir, dock_),
-      agent_sessions_(cfg_.profile_dir, journal_, attachments_, hook_server_, dock_),
+      agent_sessions_(cfg_.profile_dir, journal_, attachments_, hook_server_, dock_, catalog_, session_, settings_),
       pty_client_(cfg_.profile_dir) {}
 
 DaemonApp::~DaemonApp() { stop(); }
@@ -73,6 +73,7 @@ int DaemonApp::start() {
   catalog_.ensure_default_home_workspace();
   layout_.load();
   session_.load();
+  agent_sessions_.start();
   secrets_.load();
   personal_.set_repo_registered_check([this](const std::string& p) {
     return catalog_.is_registered_repo_path(p);
@@ -81,21 +82,62 @@ int DaemonApp::start() {
   hook_server_.start();
 
   // Wire orchestration hooks into structured chats and PTY host.
+  for (const auto& d : orch_db_.list_dispatches()) {
+    if (d.is_chat_worker() && (d.status == "dispatched" || d.status == "pending")) {
+      settle_worker(d.assignee_orca_session_id, true);
+    }
+  }
+  worker_status_ = journal_.subscribe_status([this](const json& ev) {
+    auto state = ev.value("state", "");
+    if (state == "idle" || state == "error") settle_worker(ev.at("sessionId"));
+  });
   orchestration::OrchestrationHooks ohooks;
+  ohooks.start_worker = [this](const auto& p, const auto& caller) { return start_worker(p, caller); };
   ohooks.deliver_chat_mail = [this](const std::string& sid, const json& mail_notice) {
     return agent_sessions_.deliver_chat_mail(sid, mail_notice);
   };
   ohooks.stop_worker = [this](const orchestration::DispatchContext& ctx) {
+    if (ctx.is_chat_worker()) {
+      auto turn = journal_.latest_turn(ctx.assignee_orca_session_id);
+      if (!turn.is_object() || turn.at("turn").value("state", "") != "running") return false;
+      bool handled = false;
+      auto result = agent_sessions_.dispatch_rpc("agentSession.cancel",
+          {{"sessionId", ctx.assignee_orca_session_id}, {"turnId", turn.at("turn").at("turnId")}}, handled);
+      if (!handled || !result.value("cancelled", false)) return false;
+      auto ended = journal_.wait_for_request(turn.at("turn").at("userItemId"), 5000, nullptr);
+      return ended.value("status", "") == "done" && ended.value("outcome", "") == "cancellation";
+    }
     if (!ctx.assignee_handle.empty() && pty_client_.is_connected()) {
       pty_client_.request("kill", json{{"ptyId", ctx.assignee_handle}}, 3000);
     }
     return true;
   };
   ohooks.locate_party = [this](const std::string& party) {
-    if (auto s = journal_.get_session(party)) {
-      return json{{"party", party}, {"found", true}, {"kind", "chat"}, {"worktreeId", s->worktree_id}};
+    std::string sid = party;
+    if (party.starts_with("dispatch:")) {
+      if (auto entry = orch_db_.find_dispatch(party.substr(9))) {
+        sid = entry->assignee_orca_session_id;
+        if (sid.empty() && !entry->assignee_handle.empty() && entry->status == "dispatched") {
+          return json{{"party", party}, {"found", true},
+                      {"location", {{"kind", "terminal"}, {"handle", entry->assignee_handle}}}};
+        }
+      }
     }
-    return json{{"party", party}, {"found", false}};
+    for (auto prefix : {brand::kSessionAddressPrefix, brand::kLegacySessionAddressPrefix}) {
+      if (sid.starts_with(prefix)) {
+        sid.erase(0, prefix.size());
+        break;
+      }
+    }
+    if (auto s = journal_.get_session(sid)) {
+      return json{{"party", party}, {"found", true}, {"kind", "chat"}, {"worktreeId", s->worktree_id},
+                  {"location", {{"kind", "chat"}, {"sessionId", sid}, {"worktreeId", s->worktree_id}}}};
+    }
+    if (rpc_terminal_ && (party.starts_with("term_") || party.starts_with("pty_")) &&
+        rpc_terminal_->has_terminal(party)) {
+      return json{{"party", party}, {"found", true}, {"location", {{"kind", "terminal"}, {"handle", party}}}};
+    }
+    return json{{"party", party}, {"found", false}, {"location", nullptr}};
   };
   rpc_orch_.set_hooks(std::move(ohooks));
 
@@ -180,7 +222,9 @@ int DaemonApp::start() {
       cfg_.profile_dir, catalog_, layout_, session_, settings_, secrets_, *mobile_, subs_);
   rpc_git_files_ = std::make_unique<RpcGitFiles>(
       files_, trash_, git_, ports_, links_, skills_, vault_, subs_);
-  rpc_terminal_ = std::make_unique<RpcTerminal>(pty_client_, catalog_, session_, subs_);
+  rpc_terminal_ = std::make_unique<RpcTerminal>(pty_client_, hook_server_, settings_, catalog_, session_, layout_, subs_);
+  rpc_terminal_->list_live_pty_ids_if_running();
+  agent_sessions_.set_terminal_launcher([this](const json& p) { return rpc_terminal_->launch_agent(p); });
   layout_.set_pty_hooks(
       [this](const std::string& ws_id,
              const std::string& tab_id,
@@ -218,8 +262,16 @@ int DaemonApp::start() {
     handle_local_ws_message(std::move(conn), is_binary, std::move(payload));
   };
   ws_cfg.on_ws_close = [this](net::WsConnectionPtr conn, uint16_t) {
+    {
+      std::lock_guard lock(cancel_mu_);
+      for (auto& [key, flag] : request_cancels_) {
+        if (key.first == conn->id()) flag->store(true);
+      }
+    }
+    journal_.wake_waits();
     subs_.drop_conn(conn->id());
     session_.drop_connection(conn->id());
+    layout_.drop_view(conn->id());
     if (rpc_terminal_) rpc_terminal_->drop_conn(conn->id());
   };
 
@@ -268,10 +320,11 @@ void DaemonApp::remove_runtime_metadata() {
 }
 
 json DaemonApp::dispatch_rpc(const std::string& method, const json& params, const RpcContext& ctx) {
+  if (method == "terminal.sendPrompt") return dispatch_rpc("terminal.send", params, ctx);
   if (method == "rpc.cancel") {
     std::string req_id = params.value("id", params.value("requestId", ""));
     std::lock_guard<std::mutex> lk(cancel_mu_);
-    if (auto it = request_cancels_.find(req_id); it != request_cancels_.end()) {
+    if (auto it = request_cancels_.find({ctx.conn_id, req_id}); it != request_cancels_.end()) {
       it->second->store(true);
     }
     return json{{"ok", true}};
@@ -301,24 +354,32 @@ json DaemonApp::dispatch_rpc(const std::string& method, const json& params, cons
   if (method == "orchestration.workerDockSubscribe") {
     std::string sid = params.value("subscriptionId", "dock_" + generate_uuid_v4().substr(0, 8));
     auto emit = ctx.emit_event;
-    uint64_t id = dock_.subscribe_dock([emit, sid](const json& snap) {
-      if (emit) emit(sid, snap);
-    });
+    auto refresh = [this, emit, sid, params, order = std::make_shared<std::mutex>()](const json&) {
+      std::lock_guard lock(*order);
+      if (emit) emit(sid, dock_.read(params));
+    };
+    uint64_t id = dock_.subscribe_dock(refresh);
     subs_.add(ctx.conn_id, sid, [this, id]() { dock_.unsubscribe_dock(id); });
-    json initial = dock_.read(params);
-    if (emit) emit(sid, initial);
-    return json{{"subscriptionId", sid}, {"snapshot", initial}};
+    refresh(nullptr);
+    return json{{"subscriptionId", sid}};
   }
   if (method == "orchestration.workerApprovalsSubscribe") {
     std::string sid = params.value("subscriptionId", "appr_" + generate_uuid_v4().substr(0, 8));
-    auto emit = ctx.emit_event;
-    uint64_t id = dock_.subscribe_approvals([emit, sid](const json& ev) {
-      if (emit) emit(sid, ev);
+    auto party = params.value("party", "");
+    auto refresh = [this, emit = ctx.emit_event, sid, party, order = std::make_shared<std::mutex>()](const json&) {
+      if (!emit) return;
+      std::lock_guard lock(*order);
+      if (party.empty()) return emit(sid, dock_.list_approvals());
+      for (const auto& frame : dock_.approval_frames(party)) emit(sid, frame);
+    };
+    uint64_t id = dock_.subscribe_approvals(refresh);
+    uint64_t owners = dock_.subscribe_dock(refresh);
+    subs_.add(ctx.conn_id, sid, [this, id, owners]() {
+      dock_.unsubscribe_approvals(id);
+      dock_.unsubscribe_dock(owners);
     });
-    subs_.add(ctx.conn_id, sid, [this, id]() { dock_.unsubscribe_approvals(id); });
-    json initial = dock_.list_approvals();
-    if (emit) emit(sid, initial);
-    return json{{"subscriptionId", sid}, {"approvals", initial["approvals"]}};
+    refresh(nullptr);
+    return json{{"subscriptionId", sid}};
   }
   if (method == "agentSession.subscribe") {
     std::string sid = params.value("subscriptionId", "as_" + generate_uuid_v4().substr(0, 8));
@@ -328,7 +389,6 @@ json DaemonApp::dispatch_rpc(const std::string& method, const json& params, cons
       if (emit) emit(sid, ev);
     });
     subs_.add(ctx.conn_id, sid, [this, id]() { journal_.unsubscribe(id); });
-    if (emit) emit(sid, json{{"type", "ready"}});
     return json{{"subscriptionId", sid}};
   }
   if (method == "agentSession.subscribeStatus") {
@@ -338,7 +398,7 @@ json DaemonApp::dispatch_rpc(const std::string& method, const json& params, cons
       if (emit) emit(sid, ev);
     });
     subs_.add(ctx.conn_id, sid, [this, id]() { journal_.unsubscribe_status(id); });
-    if (emit) emit(sid, json{{"type", "snapshot"}, {"sessions", json::array()}});
+
     return json{{"subscriptionId", sid}};
   }
   if (method == "agentStatus.subscribe") {
@@ -391,6 +451,10 @@ json DaemonApp::dispatch_rpc(const std::string& method, const json& params, cons
   json res = rpc_workbench_->dispatch(method, params, ctx, handled);
   if (handled) return res;
 
+  if (method == "aiVault.prepareSessionResume" && params.contains("sourceChat")) {
+    return agent_sessions_.dispatch_rpc(method, params, handled);
+  }
+
   res = rpc_git_files_->dispatch(method, params, ctx, handled);
   if (handled) return res;
 
@@ -400,7 +464,7 @@ json DaemonApp::dispatch_rpc(const std::string& method, const json& params, cons
   res = rpc_orch_.dispatch_rpc(method, params, ctx.caller, handled);
   if (handled) return res;
 
-  res = agent_sessions_.dispatch_rpc(method, params, handled);
+  res = agent_sessions_.dispatch_rpc(method, params, handled, ctx.cancel_flag);
   if (handled) return res;
 
   return err_json("method_not_found", "Unknown RPC method: " + method);
@@ -424,10 +488,11 @@ void DaemonApp::handle_local_ws_message(net::WsConnectionPtr conn, bool is_binar
     std::string target = params.value("id", params.value("requestId", ""));
     {
       std::lock_guard<std::mutex> lk(cancel_mu_);
-      if (auto it = request_cancels_.find(target); it != request_cancels_.end()) {
+      if (auto it = request_cancels_.find({conn->id(), target}); it != request_cancels_.end()) {
         it->second->store(true);
       }
     }
+    journal_.wake_waits();
     subs_.cancel_sub(conn->id(), target);
     conn->send_text(json{{"id", req_id}, {"ok", true}, {"result", json{{"ok", true}}}}.dump());
     return;
@@ -452,7 +517,12 @@ void DaemonApp::handle_local_ws_message(net::WsConnectionPtr conn, bool is_binar
   auto cancel = std::make_shared<std::atomic<bool>>(false);
   {
     std::lock_guard<std::mutex> lk(cancel_mu_);
-    request_cancels_[req_key] = cancel;
+    if (!request_cancels_.try_emplace(std::make_pair(conn->id(), req_key), cancel).second) {
+      inflight_count_.fetch_sub(1);
+      conn->send_text(json{{"id", req_id}, {"ok", false}, {"error", {{"code", "invalid_argument"},
+                      {"message", "Request ID already in use"}}}}.dump());
+      return;
+    }
   }
 
   if (is_stream) {
@@ -471,18 +541,38 @@ void DaemonApp::handle_local_ws_message(net::WsConnectionPtr conn, bool is_binar
     conn->send_binary(frame);
   };
 
-  json res = dispatch_rpc(method, params, ctx);
-  {
-    std::lock_guard<std::mutex> lk(cancel_mu_);
-    request_cancels_.erase(req_key);
+  auto finish = [this, conn, req_id, req_key, cancel, is_stream](json res) {
+    {
+      std::lock_guard lock(cancel_mu_);
+      request_cancels_.erase({conn->id(), req_key});
+    }
+    inflight_count_.fetch_sub(1);
+    if (cancel->load()) return;
+    if (res.contains("error")) {
+      conn->send_text(json{{"id", req_id}, {"ok", false}, {"error", res["error"]}}.dump());
+    } else if (!is_stream) {
+      conn->send_text(json{{"id", req_id}, {"ok", true}, {"result", res}}.dump());
+    }
+  };
+  if (method == "agent.wait" || method == "agentSession.commands" ||
+      (method == "agentSession.modelCatalog" && params.contains("waitForListing")) ||
+      ((method == "terminal.send" || method == "terminal.sendPrompt") && params.contains("waitSubmitMs"))) {
+    std::lock_guard lock(waiters_mu_);
+    std::erase_if(waiters_, [](auto& waiter) {
+      return waiter.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+    });
+    if (waiters_.size() < kMaxInflight / 2 && !stopping_.load()) {
+      try {
+        waiters_.push_back(std::async(std::launch::async, [this, method, params, ctx, finish] {
+          finish(dispatch_rpc(method, params, ctx));
+        }));
+        return;
+      } catch (const std::system_error&) {
+      }
+    }
+    return finish(err_json("runtime_busy", "Too many concurrent waits"));
   }
-  inflight_count_.fetch_sub(1);
-
-  if (res.contains("error")) {
-    conn->send_text(json{{"id", req_id}, {"ok", false}, {"error", res["error"]}}.dump());
-  } else if (!is_stream) {
-    conn->send_text(json{{"id", req_id}, {"ok", true}, {"result", res}}.dump());
-  }
+  finish(dispatch_rpc(method, params, ctx));
 }
 
 void DaemonApp::handle_unix_message(net::NdjsonConnPtr conn, const json& req) {
@@ -499,6 +589,7 @@ void DaemonApp::handle_unix_message(net::NdjsonConnPtr conn, const json& req) {
 
   RpcContext ctx;
   ctx.conn_id = 2000000ULL;
+  ctx.cancel_flag = &stopping_;
   ctx.is_mobile = false;
   ctx.caller.kind = cobj.value("kind", "cli");
   ctx.caller.orca_session_id = cobj.value("orcaSessionId", "");
@@ -514,20 +605,26 @@ void DaemonApp::handle_unix_message(net::NdjsonConnPtr conn, const json& req) {
   }
 }
 
-void DaemonApp::wait_until_stopped() {
-  while (!stopping_.load()) {
+void DaemonApp::wait_until_stopped(const std::atomic<bool>& requested) {
+  while (!stopping_.load() && !requested.load(std::memory_order_relaxed)) {
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
   }
+  stop();
 }
 
 void DaemonApp::stop() {
   if (stopping_.exchange(true)) return;
   files_.stop_all_watches();
+  if (worker_status_) journal_.unsubscribe_status(worker_status_);
   agent_sessions_.stop_all();
   hook_server_.stop();
   if (mobile_) mobile_->stop();
   if (unix_server_) unix_server_->stop();
   if (local_server_) local_server_->stop(1012);
+  {
+    std::lock_guard lock(waiters_mu_);
+    waiters_.clear();
+  }
   pty_client_.disconnect();
   remove_runtime_metadata();
   if (lock_fd_ >= 0) {

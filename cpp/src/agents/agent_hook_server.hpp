@@ -6,10 +6,12 @@
 #include <atomic>
 #include <condition_variable>
 #include <functional>
+#include <future>
 #include <map>
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace sunshine::agents {
 
@@ -39,8 +41,8 @@ class AgentHookServer {
   // agentStatus.* RPCs + OSC 7501 hybrid status facet.
   json get_authority();
   json get_snapshot();
-  json hibernate(const json& params);
-  void update_osc7501_activity(const std::string& session_id, const std::string& activity);
+  void publish_activity(const std::string& key, json row);
+  void restore_terminal_activity(const json& rows);
   void set_swarm_wait_parked(const std::string& session_id, bool parked);
   uint64_t subscribe_status(std::function<void(const json&)> cb);
   void unsubscribe_status(uint64_t id);
@@ -50,7 +52,8 @@ class AgentHookServer {
                                 const std::string& body,
                                 const std::map<std::string, std::string>& headers,
                                 int& http_status,
-                                std::string& content_type);
+                                std::string& content_type,
+                                int client_fd = -1);
 
  private:
   void accept_loop();
@@ -66,6 +69,7 @@ class AgentHookServer {
   uint16_t port_ = 0;
   std::atomic<bool> running_{false};
   std::thread accept_thread_;
+  std::vector<std::future<void>> clients_;
 
   std::mutex mu_;
   std::map<std::string, json> statuses_;

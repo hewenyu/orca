@@ -32,7 +32,10 @@ class PtyClient {
 
  private:
   bool spawn_detached_host();
-  void reader_loop();
+  void reader_loop(int fd);
+  bool connect_locked(int timeout_ms);
+  void disconnect_locked();
+  void cancel_pending();
 
   std::string profile_dir_;
   std::string token_;
@@ -40,10 +43,10 @@ class PtyClient {
   std::atomic<bool> connected_{false};
   std::atomic<bool> stopping_{false};
   std::atomic<uint64_t> next_id_{1};
-  std::mutex write_mu_;
+  std::mutex connection_mu_;
   std::mutex wait_mu_;
   std::condition_variable wait_cv_;
-  std::map<std::string, json> replies_;
+  std::map<std::string, std::optional<json>> replies_;
   std::mutex cb_mu_;
   EventCallback event_cb_;
   std::thread reader_;

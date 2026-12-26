@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { appendFileSync, existsSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
 import readline from 'node:readline'
 
 const logFile = process.env.SUNSHINE_HARNESS_LOG
@@ -10,12 +11,26 @@ function log(entry) {
 }
 
 const args = process.argv.slice(2)
+if (args[0] === 'models') {
+  log({ event: 'listing', cwd: process.cwd() })
+  if (existsSync(join(process.cwd(), 'fail-listing'))) process.exit(1)
+  process.stdout.write('Warning\nagy-test\tTest agy\r\ninvalid\tthree\tfields\nagy-test\tDuplicate\n')
+  process.exit(0)
+}
+if (args.includes('--prompt-interactive')) {
+  log({ event: 'launch', args, cwd: process.cwd() })
+  process.stdin.resume()
+  await new Promise(() => {})
+}
+if (args[0] !== 'acp') process.exit(2)
 const geminiIdx = args.indexOf('--gemini-dir')
 const appDataIdx = args.indexOf('--app-data-dir')
 const geminiDir = geminiIdx >= 0 ? args[geminiIdx + 1] : ''
 const appDataDir = appDataIdx >= 0 ? args[appDataIdx + 1] : ''
 const slotDir = geminiDir && appDataDir ? join(geminiDir, appDataDir) : ''
-const hasMcpSymlink = slotDir ? existsSync(join(slotDir, 'mcp')) && lstatSync(join(slotDir, 'mcp')).isSymbolicLink() : false
+const hasMcpSymlink = slotDir
+  ? existsSync(join(slotDir, 'mcp')) && lstatSync(join(slotDir, 'mcp')).isSymbolicLink()
+  : false
 const hasAuthLink = slotDir ? existsSync(join(slotDir, 'auth')) : false
 
 log({
@@ -33,7 +48,28 @@ function send(msg) {
 }
 
 const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity })
-let activeSessionId = 'agy-sess-1'
+let activeSessionId
+let promptId
+let initialized = false
+function updateSession(update) {
+  send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: activeSessionId, update } })
+}
+
+function replyPart(text) {
+  updateSession({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } })
+}
+
+function endPrompt(stopReason = 'end_turn') {
+  send({ jsonrpc: '2.0', id: promptId, result: { stopReason } })
+  promptId = undefined
+}
+
+function complete(text) {
+  for (const chunk of [text.slice(0, 3), text.slice(3)]) {
+    replyPart(chunk)
+  }
+  endPrompt()
+}
 
 rl.on('line', (line) => {
   if (!line.trim()) return
@@ -41,25 +77,112 @@ rl.on('line', (line) => {
   log({ event: 'recv', msg })
 
   if (msg.method === 'initialize') {
+    initialized = true
     send({
       jsonrpc: '2.0',
       id: msg.id,
-      result: { protocolVersion: 1, agentInfo: { name: 'mock-agy', version: '1.0.0' } }
-    })
-  } else if (msg.method === 'session/new' || msg.method === 'session/resume') {
-    activeSessionId = msg.params?.sessionId || 'agy-sess-1'
-    send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: activeSessionId } })
-  } else if (msg.method === 'session/prompt') {
-    const text = (msg.params?.prompt || []).map((b) => b.text || '').join('')
-    send({
-      jsonrpc: '2.0',
-      method: 'session/update',
-      params: {
-        sessionId: activeSessionId,
-        update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'agy-delta:' } }
+      result: {
+        protocolVersion: 1,
+        agentInfo: { name: 'mock-agy', version: '1.0.0' },
+        agentCapabilities: { promptCapabilities: { image: !existsSync('.agy-text-only') } }
       }
     })
-    if (text.includes('TRIGGER_INTERACTION')) {
+  } else if (msg.method === 'session/new' || msg.method === 'session/resume') {
+    if (!initialized || !Array.isArray(msg.params?.mcpServers)) process.exit(3)
+    activeSessionId = msg.params?.sessionId || 'agy-' + randomUUID()
+    send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: activeSessionId } })
+  } else if (msg.method === 'session/prompt') {
+    if (!activeSessionId || activeSessionId !== msg.params.sessionId) process.exit(4)
+    const text = (msg.params?.prompt || []).map((b) => b.text || '').join('')
+    if (promptId) {
+      if (text === 'STEER_REFUSED') {
+        send({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: 'Invalid prompt' } })
+        return
+      }
+      if (!['STEER_WAIT', 'STEER_LAST', 'STEER_AFTER_TOOL'].includes(text)) process.exit(4)
+      endPrompt()
+      promptId = msg.id
+      if (text === 'STEER_AFTER_TOOL') return complete('After tool')
+      if (text === 'STEER_LAST') {
+        replyPart(' in full')
+        updateSession({ sessionUpdate: 'usage_update', used: 15, size: 1000 })
+        complete('Next reply')
+      }
+      return
+    }
+    promptId = msg.id
+    if (text === 'STEER_START') return replyPart('First reply')
+    if (text === 'REFUSAL') return endPrompt('refusal')
+    if (text === 'TOOL_REPORT' || text === 'TOOL_WAIT' || text === 'TOOL_DENY') {
+      const emit = (update) => send({
+        jsonrpc: '2.0', method: 'session/update',
+        params: { sessionId: activeSessionId, update: { toolCallId: 'probe', ...update } }
+      })
+      emit({ sessionUpdate: 'tool_call', title: 'Read', status: 'in_progress' })
+      if (text === 'TOOL_WAIT') return
+      if (text === 'TOOL_DENY') {
+        emit({ sessionUpdate: 'tool_call_update', status: 'failed' })
+        return endPrompt()
+      }
+      emit({ sessionUpdate: 'tool_call_update', rawOutput: { stdout: 'ToolResultOnly 工具详情' } })
+      emit({ sessionUpdate: 'tool_call_update', status: 'completed' })
+      complete('Result recorded')
+      return
+    }
+    if (text === 'MESSAGE_IDS') {
+      const part = (messageId, text) =>
+        updateSession({ sessionUpdate: 'agent_message_chunk', messageId, content: { type: 'text', text } })
+      part('step-1', 'Interrupted')
+      part('step-2', 'New')
+      part('step-1', ' fragment')
+      updateSession({ sessionUpdate: 'tool_call', toolCallId: 'lookup', title: 'Read', status: 'in_progress' })
+      updateSession({ sessionUpdate: 'tool_call_update', toolCallId: 'lookup', status: 'completed' })
+      part('step-2', ' attempt')
+      part('step-3', '\n⚠ request failed (code 400): quoted example\n')
+      part('step-4', 'Final')
+      part('step-4', ' answer')
+      return endPrompt()
+    }
+    if (text === 'ERROR_NOTICE' || text === 'QUOTED_NOTICE') {
+      const chunks = ['\n⚠ request failed (code 400): sample error\n']
+      if (text === 'QUOTED_NOTICE') chunks.push('Quoted error example.')
+      for (const part of chunks) {
+        send({ jsonrpc: '2.0', method: 'session/update', params: {
+          sessionId: activeSessionId,
+          update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: part }, messageId: 'step-3' }
+        } })
+      }
+      endPrompt()
+      return
+    }
+    if (text === 'FORM') {
+      send({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'elicitation/create',
+        params: {
+          sessionId: activeSessionId,
+          mode: 'form',
+          message: 'Choose a model.',
+          requestedSchema: {
+            type: 'object',
+            required: ['q1', 'q2'],
+            properties: {
+              q1: {
+                type: 'string',
+                title: 'Which model?',
+                oneOf: [
+                  { const: '1', title: 'First' },
+                  { const: '2', title: 'Second' }
+                ]
+              },
+              q1_other: { type: 'string', title: 'Other' },
+              q2: { type: 'boolean', title: 'Enable?' }
+            }
+          }
+        }
+      })
+    } else if (text.includes('TRIGGER_INTERACTION')) {
       send({
         jsonrpc: '2.0',
         id: 901,
@@ -73,38 +196,28 @@ rl.on('line', (line) => {
           ]
         }
       })
-    } else {
+    } else if (text === 'TRIGGER_ERROR') {
       send({
         jsonrpc: '2.0',
-        method: 'session/update',
-        params: {
-          sessionId: activeSessionId,
-          update: { sessionUpdate: 'agent_message', content: { type: 'text', text: `echo:${text}` } }
-        }
+        id: promptId,
+        error: { code: -32000, message: 'Authentication required' }
       })
-      send({
-        jsonrpc: '2.0',
-        method: 'session/update',
-        params: { sessionId: activeSessionId, update: { sessionUpdate: 'turn_end', outcome: 'success' } }
-      })
+      promptId = undefined
+    } else if (text !== 'HOLD') {
+      complete(`echo:${text}`)
     }
-    send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } })
+  } else if (msg.id === 1 && msg.result) {
+    complete('form:' + JSON.stringify(msg.result))
   } else if (msg.id === 901 && msg.result) {
-    send({
-      jsonrpc: '2.0',
-      method: 'session/update',
-      params: {
-        sessionId: activeSessionId,
-        update: {
-          sessionUpdate: 'agent_message',
-          content: { type: 'text', text: `answered:${msg.result?.outcome?.optionId || ''}` }
-        }
-      }
-    })
-    send({
-      jsonrpc: '2.0',
-      method: 'session/update',
-      params: { sessionId: activeSessionId, update: { sessionUpdate: 'turn_end', outcome: 'success' } }
-    })
+    complete(`answered:${msg.result?.outcome?.optionId || ''}`)
+  } else if (msg.method === 'session/cancel') {
+    send({ jsonrpc: '2.0', id: promptId, result: { stopReason: 'cancelled' } })
+    promptId = undefined
+  } else if (
+    msg.method === 'session/set_model' ||
+    msg.method === 'session/set_mode' ||
+    msg.method === 'session/set_config_option'
+  ) {
+    send({ jsonrpc: '2.0', id: msg.id, result: {} })
   }
 })

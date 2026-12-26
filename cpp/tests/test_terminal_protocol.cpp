@@ -1,4 +1,6 @@
 #include "pty/terminal_multiplex.hpp"
+#include "pty/vt_emulator.hpp"
+#include "pty/program_status.hpp"
 
 #include <cstdint>
 #include <string>
@@ -36,4 +38,79 @@ void run_terminal_protocol_tests() {
   CHECK(is_valid_terminal_opcode(20));
   CHECK(!is_valid_terminal_opcode(0));
   CHECK(!is_valid_terminal_opcode(21));
+
+  VtEmulator vt(120, 36);
+  CHECK(vt.feed("\x1b]7501; ?", {}).query_replies.empty());
+  auto probe = vt.feed(" \x1b\\", {});
+  CHECK(probe.program_status_probed && probe.query_replies == kProgramStatusReply);
+  auto batch = vt.feed("\x1b]7501;state=idle:app=codex\x1b\\"
+                       "\x1b]7501;state=blocked:kind=question:progress=000028:app=claude-code:msg=562J5b6F5Zue562U\a", {});
+  CHECK(batch.program_reports.size() == 2);
+  if (batch.program_reports.size() != 2) return;
+  const auto& blocked = batch.program_reports.back();
+  CHECK(blocked.at("msg") == "等待回答");
+  CHECK(blocked.at("kind") == "question" && blocked.at("progress") == 28);
+  CHECK(!parse_program_status("state=blocked:id=bad//id:id=good"));
+  CHECK(!parse_program_status("state=blocked:msg=QQo=:msg=QQ=="));
+  CHECK(!parse_program_status("state=working:msg=/w=="));
+  CHECK(!parse_program_status("state=done:msg=X"));
+  CHECK(!parse_program_status("state=oops"));
+  CHECK(!parse_program_status("state=idle:" + std::string(4077, 'x')));
+  CHECK(!parse_program_status("state=working:app=" + std::string(33, 'a')));
+  CHECK(!parse_program_status("state=working:progress=101")->contains("progress"));
+  CHECK(!parse_program_status("state=done:kind=auth:progress=1")->contains("kind"));
+
+  ProgramStatus program;
+  auto idle = program.apply(batch.program_reports.front(), 1000);
+  CHECK(idle && idle->at("sessionBoundary") && !idle->at("mainAgent").contains("outcome"));
+  auto question = program.apply(blocked, 1010);
+  CHECK(question && question->at("agentType") == "claude" && question->at("state") == "waiting");
+  CHECK(!program.apply(blocked, 1020));
+  auto apply = [&](const std::string& text) { return program.apply(parse_program_status(text).value(), 1050); };
+  auto auth = apply("state=blocked:kind=auth:msg=YeKAi2I");
+  CHECK(auth && auth->at("state") == "blocked" && auth->at("toolInput") == "ab");
+  apply("state=working:id=worker/task");
+  auto held = apply("state=done:app=codex:progress=50");
+  CHECK(held && held->at("state") == "working" && held->at("mainAgent").at("outcome") == "success");
+  CHECK(held && held->at("subagents")[0].at("agentType") == "codex");
+  auto complete = apply("state=clear:id=worker");
+  CHECK(complete && complete->at("state") == "done" && !complete->contains("subagents"));
+  CHECK(complete && !complete->at("programStatus").contains("progress"));
+  CHECK(apply("state=idle:app=codex")->at("mainAgent").at("outcome") == "success");
+  auto reset = vt.feed("\x1b]133;A\a\x1b" "c", {});
+  CHECK(reset.program_reports.size() == 2);
+  CHECK(program.apply(reset.program_reports.at(0), 1100)->is_null());
+  CHECK(apply("state=error")->at("mainAgent").at("outcome") == "failure");
+  CHECK(!program.apply(reset.program_reports.at(0), 1200));
+  CHECK(program.apply(reset.program_reports.at(1), 1300)->is_null());
+  VtEmulator stream(80, 10);
+  stream.feed("one\r\n\x1b[31mtwo\x1b[0m\npartial", {});
+  CHECK(stream.stream().read(0, 1).at("tail") == sunshine::json::array({"one"}));
+  CHECK(stream.stream().read(1, 10).at("tail") == sunshine::json::array({"two"}));
+  CHECK(stream.stream().read(2, 0).at("tail").empty());
+  CHECK(stream.stream().read({}, 1).at("tail") == sunshine::json::array({"partial"}));
+  stream.feed(" ✓\r\n", {});
+  stream.resize(4, 6);
+  CHECK(stream.stream().read(2, 0).at("tail") == sunshine::json::array({"partial ✓"}));
+  CHECK(stream.stream().read(2, 0).at("nextCursor") == "3");
+  TerminalTail ring;
+  for (int i = 0; i < 2001; ++i) ring.control('\n');
+  CHECK(ring.read(0, 1).at("truncated") && ring.read(0, 1).at("oldestCursor") == "1");
+
+  vt.feed("parent", {});
+  vt.resize(89, 44);
+  vt.feed("\x1b[?1049h\x1b[44;1Hready", {});
+  CHECK(vt.alternate_screen());
+  auto screen = vt.tail_lines(44, true);
+  CHECK(screen.size() == 44 && screen.back() == "ready");
+  VtEmulator restored(89, 44);
+  restored.feed(vt.serialize_snapshot(), {});
+  CHECK(restored.alternate_screen() && restored.tail_lines(44, true) == screen);
+  vt.feed("\x1b[?1049l", {});
+  CHECK(vt.tail_lines(1, true) == std::vector<std::string>{"parent"});
+  vt.resize(4, 3);
+  vt.feed("\x1b[2J\x1b[1;1Habc\xe2", {});
+  CHECK(vt.tail_lines(1, true) == std::vector<std::string>{"abc"});
+  vt.feed("\x9c\x93\x1b[1;2H\xe2\x97\x8f", {});
+  CHECK(vt.tail_lines(1, true) == std::vector<std::string>{"a●c✓"});
 }

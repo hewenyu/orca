@@ -12,6 +12,7 @@
 #include <cctype>
 #include <cstring>
 #include <regex>
+#include <sstream>
 
 namespace sunshine::services {
 namespace {

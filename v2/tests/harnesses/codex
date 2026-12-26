@@ -1,6 +1,11 @@
 #!/usr/bin/env node
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { homedir } from 'node:os'
 import readline from 'node:readline'
+import { randomUUID } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
+import assert from 'node:assert/strict'
 
 const logFile = process.env.SUNSHINE_HARNESS_LOG
 function log(entry) {
@@ -23,75 +28,267 @@ function send(msg) {
 }
 
 const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity })
-let threadId = 'codex-thread-1'
-
-rl.on('line', (line) => {
-  if (!line.trim()) return
+let threadId
+let turnId
+let turnNumber = 0
+let handshake = 'new'
+let failRevert = false
+let foreignRevert = false
+let forkBoundary
+let transcript
+const result = (id, data) => send({ jsonrpc: '2.0', id, result: data })
+const failure = (id, message) => send({ jsonrpc: '2.0', id, error: { code: -32001, message } })
+const notify = (method, params) => send({ jsonrpc: '2.0', method, params: { threadId, ...params } })
+function finish(status = 'completed', message) {
+  const turn = { id: turnId, status, error: message ? { message } : null }
+  notify('turn/completed', { turn })
+  turnId = undefined
+}
+function complete(text) {
+  if (transcript) appendFileSync(transcript, JSON.stringify({ text }) + '\n')
+  const id = 'item_' + turnNumber
+  notify('item/agentMessage/delta', { turnId, itemId: id, delta: text.slice(0, 3) })
+  notify('item/agentMessage/delta', { turnId, itemId: id, delta: text.slice(3) })
+  notify('item/completed', { turnId, item: { id, type: 'agentMessage', text } })
+  finish()
+}
+for await (const line of rl) {
+  if (!line.trim()) continue
   const msg = JSON.parse(line)
   log({ event: 'recv', msg })
-
-  if (msg.method === 'initialize') {
-    send({ jsonrpc: '2.0', id: msg.id, result: { serverInfo: { name: 'mock-codex', version: '1.0.0' } } })
-  } else if (msg.method === 'thread/start' || msg.method === 'thread/resume') {
-    threadId = msg.params?.threadId || 'codex-thread-1'
-    send({ jsonrpc: '2.0', id: msg.id, result: { thread: { id: threadId } } })
-  } else if (msg.method === 'turn/start' || msg.method === 'turn/steer') {
-    const text = (msg.params?.input || []).map((b) => b.text || '').join('')
-    send({
-      jsonrpc: '2.0',
-      method: 'item/agentMessage/delta',
-      params: { threadId, itemId: 'c_item_1', delta: 'codex-delta:' }
+  const { id, method, params } = msg
+  if (method === 'initialize') {
+    assert.equal(handshake, 'new')
+    handshake = 'initializing'
+    result(id, { serverInfo: { name: 'harness-codex', version: '1.0.0' } })
+  } else if (method === 'initialized') {
+    assert.equal(handshake, 'initializing')
+    handshake = 'ready'
+  } else if (method === 'config/read') {
+    result(id, { config: { mcp_servers: {} } })
+  } else if (method === 'model/list' && args.includes('features.plugins=false')) {
+    assert.equal(handshake, 'ready')
+    if (params.cursor === 'page-2') {
+      result(id, { data: [{ id: 'codex-small' }, { id: 'codex-test' }] })
+    } else {
+      const deadline = Date.now() + 7000
+      const root = process.env.SUNSHINE_HARNESS_TRANSCRIPTS
+      while (root && existsSync(join(root, '.hold-catalog')) && !existsSync(join(root, '.release-catalog'))) {
+        assert.ok(Date.now() < deadline, 'The daemon did not serve a second request during model discovery')
+        await delay(20)
+      }
+      result(id, {
+        data: [
+          {
+            id: 'codex-test',
+            displayName: 'Test',
+            isDefault: true,
+            defaultReasoningEffort: 'medium',
+            supportedReasoningEfforts: [{ reasoningEffort: 'medium' }, { reasoningEffort: 'high' }]
+          },
+          { id: 'codex-hidden', hidden: true }
+        ],
+        nextCursor: 'page-2'
+      })
+    }
+  } else if (method === 'skills/list') {
+    assert.equal(handshake, 'ready')
+    assert.deepEqual(params.cwds, [process.cwd()])
+    if (existsSync('.unsupported-skills')) {
+      send({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } })
+      continue
+    }
+    const skills = []
+    for (const root of [homedir(), process.cwd()]) {
+      const dir = join(root, '.agents', 'skills')
+      if (!existsSync(dir)) continue
+      for (const name of readdirSync(dir)) {
+        const path = join(dir, name, 'SKILL.md')
+        if (!existsSync(path)) continue
+        skills.push({
+          name, path, enabled: name !== 'disabled',
+          description: 'Long description', interface: { shortDescription: 'Short description' }
+        })
+      }
+    }
+    result(id, {
+      data: [
+        { cwd: '/other', skills: [{ name: 'wrong-dir', path: '/other/SKILL.md' }] },
+        { cwd: process.cwd(), skills: [...skills, { name: 'missing-path' }] }
+      ]
     })
-    if (text.includes('TRIGGER_USER_INPUT')) {
+  } else if (method === 'model/list') {
+    result(id, {
+      data: [{ id: 'codex-test', model: 'codex-test', displayName: 'Test', isDefault: true }]
+    })
+  } else if (['thread/start', 'thread/resume', 'thread/fork'].includes(method)) {
+    assert.equal(handshake, 'ready')
+    if (method !== 'thread/start') assert.ok(params.threadId)
+    if (method === 'thread/fork') {
+      assert.ok(params.lastTurnId)
+      assert.equal(params.threadSource, 'user')
+      forkBoundary = params.lastTurnId
+      turnNumber = Number(forkBoundary.replace(/^turn_/, '')) || 0
+    }
+    await delay(30)
+    threadId = method === 'thread/resume' ? params.threadId : randomUUID()
+    if (process.env.SUNSHINE_HARNESS_TRANSCRIPTS) {
+      transcript = join(process.env.SUNSHINE_HARNESS_TRANSCRIPTS, 'rollout-' + threadId + '.jsonl')
+    }
+    const type = {
+      'read-only': 'readOnly',
+      'workspace-write': 'workspaceWrite',
+      'danger-full-access': 'dangerFullAccess'
+    }[params.sandbox]
+    result(id, {
+      thread: { id: threadId, path: transcript },
+      model: 'codex-test',
+      sandbox: { type }
+    })
+  } else if (method === 'thread/turns/list') {
+    assert.equal(params.threadId, threadId)
+    assert.equal(params.limit, 1)
+    assert.equal(params.sortDirection, 'desc')
+    assert.ok(forkBoundary)
+    result(id, {data:[{id:forkBoundary,status:'completed'}]})
+  } else if (method === 'thread/compact/start') {
+    assert.equal(params.threadId, threadId)
+    assert.equal(turnId, undefined)
+    notify('thread/tokenUsage/updated', { turnId: 'turn_' + turnNumber })
+    turnId = 'compact_' + ++turnNumber
+    result(id, {})
+    notify('turn/started', { turn: { id: turnId, status: 'inProgress' } })
+    const item = { type: 'contextCompaction', id: 'compact_item_' + turnNumber }
+    notify('item/started', { turnId, item })
+    notify('item/completed', { turnId, item })
+    finish()
+  } else if (method === 'turn/start' || method === 'turn/steer') {
+    assert.ok(threadId)
+    assert.equal(params.threadId, threadId)
+    const text = params.input.map((b) => b.text || '').join('')
+    if (text === 'REFRESH_SKILLS') send({ jsonrpc: '2.0', method: 'skills/changed', params: null })
+    if (method === 'turn/steer') {
+      assert.ok(turnId)
+      assert.equal(params.expectedTurnId, turnId)
+      if (text === 'STEER_ERROR') {
+        failure(id, 'Cannot steer this turn')
+        continue
+      }
+      result(id, { turnId })
+      complete('steered:' + text)
+      continue
+    }
+    assert.equal(turnId, undefined)
+    if (text === 'TRIGGER_ERROR') {
+      failure(id, 'Turn rejected')
+      continue
+    }
+    if (text === 'TRIGGER_EOF') process.exit(1)
+    const previous = 'turn_' + turnNumber
+    if (text === 'LATE_START' || text === 'EARLY_REPLY') {
+      notify('thread/tokenUsage/updated', { turnId: previous })
+    }
+    if (text === 'LATE_START') await delay(250)
+    turnId = 'turn_' + ++turnNumber
+    const turn = { id: turnId, status: 'inProgress' }
+    if (text === 'EARLY_REPLY') {
+      const item = { type: 'agentMessage', id: 'early' }
+      notify('item/agentMessage/delta', { turnId: previous, itemId: item.id, delta: 'obsolete' })
+      notify('turn/completed', { turn: { id: previous, status: 'completed' } })
+      notify('turn/started', { turn })
+      notify('item/agentMessage/delta', { turnId, itemId: item.id, delta: 'early ' })
+      result(id, { turn })
+      notify('turn/completed', { turn: { id: previous, status: 'completed' } })
+      notify('item/agentMessage/delta', { turnId, itemId: item.id, delta: 'reply' })
+      notify('item/completed', { turnId, item })
+      finish()
+      continue
+    }
+    result(id, { turn })
+    notify('turn/started', { turn })
+    if (text === 'RETRY_WAIT') {
+      const error = {
+        message: 'Reconnecting… 2/10',
+        additionalDetails: 'stream disconnected before completion: websocket closed'
+      }
+      notify('error', { turnId, error, willRetry: true })
+      notify('error', { turnId: previous, error: { message: 'stale' }, willRetry: true })
+      notify('item/started', { turnId: previous, item: { type: 'agentMessage', id: 'old' } })
+      continue
+    }
+    if (text === 'LATE_START' || text === 'HOLD') continue
+    if (['TOOL_WAIT', 'TOOL_EXIT', 'TOOL_DENY', 'TOOL_STREAM', 'TOOL_REPORT', 'TOOL_LONG'].includes(text)) {
+      const item = {
+        type: 'commandExecution', id: 'probe', command: 'cat report.txt',
+        cwd: process.cwd(), status: 'inProgress'
+      }
+      notify('item/started', { turnId, item })
+      if (text === 'TOOL_WAIT') continue
+      const status = text === 'TOOL_DENY' ? 'declined' : 'completed'
+      const exitCode = text === 'TOOL_EXIT' ? 1 : 0
+      const prefix = 'preview\n' + 'a'.repeat(16374) + '🧭\n'
+      const output = (text === 'TOOL_LONG' ? prefix : '') + 'ToolResultOnly 工具详情'
+      const streamed = text === 'TOOL_STREAM'
+      if (streamed) {
+        for (const delta of [output.slice(0, 7), output.slice(7)]) {
+          notify('item/commandExecution/outputDelta', { turnId, itemId: item.id, delta })
+        }
+      }
+      notify('item/completed', {
+        turnId, item: { ...item, status, exitCode, aggregatedOutput: streamed ? null : output }
+      })
+      complete('Result recorded')
+      continue
+    }
+    if (text === 'TRIGGER_USER_INPUT') {
       send({
         jsonrpc: '2.0',
         id: 701,
         method: 'item/tool/requestUserInput',
         params: {
           threadId,
+          turnId,
           questions: [
-            { id: 'q1', prompt: 'First choice?' },
-            { id: 'q2', prompt: 'Second choice?' }
+            { id: 'q1', question: 'First choice?', options: null, isOther: true },
+            { id: 'q2', question: 'Second choice?', options: null, isOther: true }
           ]
         }
       })
-    } else {
+    } else if (text === 'APPROVE') {
       send({
         jsonrpc: '2.0',
-        method: 'item/completed',
+        id: 'approval-1',
+        method: 'item/commandExecution/requestApproval',
         params: {
           threadId,
-          item: { id: 'c_msg_1', type: 'agentMessage', text: `codex-echo:${text}` }
+          turnId,
+          command: 'echo test',
+          availableDecisions: ['accept', 'decline', 'cancel']
         }
       })
-      send({
-        jsonrpc: '2.0',
-        method: 'turn/completed',
-        params: { threadId, turn: { id: 'turn_1', status: 'completed' } }
-      })
+    } else if (text === 'FAIL') {
+      finish('failed', 'Provider failed')
+    } else {
+      failRevert = text === 'FAIL_REVERT'
+      foreignRevert = text === 'FOREIGN_REVERT'
+      if (text === 'STDERR') process.stderr.write('x'.repeat(256 * 1024))
+      if (text === 'SLOW') await delay(400)
+      complete('codex-echo:' + text)
     }
-    send({ jsonrpc: '2.0', id: msg.id, result: { turn: { id: 'turn_1' } } })
-  } else if (msg.method === 'thread/revert') {
-    send({ jsonrpc: '2.0', id: msg.id, result: { reverted: true } })
-  } else if (msg.method === 'turn/interrupt') {
-    send({ jsonrpc: '2.0', id: msg.id, result: {} })
-  } else if (msg.id === 701 && msg.result) {
-    send({
-      jsonrpc: '2.0',
-      method: 'item/completed',
-      params: {
-        threadId,
-        item: {
-          id: 'c_msg_q',
-          type: 'agentMessage',
-          text: `batched:${JSON.stringify(msg.result.answers)}`
-        }
-      }
-    })
-    send({
-      jsonrpc: '2.0',
-      method: 'turn/completed',
-      params: { threadId, turn: { id: 'turn_q', status: 'completed' } }
-    })
+  } else if (method === 'thread/revert') {
+    assert.equal(params.threadId, threadId)
+    assert.ok(params.beforeTurnId)
+    if (failRevert) failure(id, 'Revert refused')
+    else result(id, { thread: { id: foreignRevert ? 'other-thread' : threadId } })
+  } else if (method === 'turn/interrupt') {
+    assert.ok(turnId)
+    assert.equal(params.threadId, threadId)
+    assert.equal(params.turnId, turnId)
+    result(id, {})
+    finish('interrupted')
+  } else if (id === 701 && msg.result) {
+    complete('batched:' + JSON.stringify(msg.result.answers))
+  } else if (id === 'approval-1' && msg.result) {
+    complete('approved:' + msg.result.decision)
   }
-})
+}
