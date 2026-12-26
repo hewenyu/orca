@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, readlink } from 'node:fs/promises'
+import { mkdir, readFile, readlink, realpath } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { temporaryRuntime, testEnvironment } from './live-daemon.mjs'
@@ -74,11 +74,35 @@ async function exercise(client, home, until) {
   console.log('PASS packaged session, project, Git and binary PTY')
 }
 
+async function stopPackagedDaemon(pid, executable) {
+  if (!Number.isSafeInteger(pid) || pid <= 1) {
+    return
+  }
+  const proc = `/proc/${pid}/exe`
+  try {
+    if ((await readlink(proc)) !== executable) {
+      return
+    }
+    process.kill(pid, 'SIGTERM')
+    for (let i = 0; i < 100; i++) {
+      await delay(50)
+      if ((await readlink(proc)) !== executable) {
+        return
+      }
+    }
+    throw new Error('The packaged test daemon did not stop')
+  } catch (error) {
+    if (error.code !== 'ENOENT' && error.code !== 'ESRCH') {
+      throw error
+    }
+  }
+}
+
 async function verify() {
   assert.match(process.env.XAUTHORITY ?? '', /xvfb-run\./)
   const host = await temporaryRuntime()
   const { home, profile } = host
-  const install = join(home, '应用 My Applications')
+  const install = join(await realpath(home), '应用 My Applications')
   const app = join(install, name)
   const env = {
     ...testEnvironment(home),
@@ -91,8 +115,10 @@ async function verify() {
     SHELL: '/bin/bash',
     XDG_RUNTIME_DIR: home
   }
+  const executable = join(app, 'v2/bin/sunshined')
   let child
   let client
+  let daemonPid
   try {
     await mkdir(install)
     execFileSync('tar', ['-xzf', archive, '-C', install])
@@ -113,16 +139,14 @@ async function verify() {
     const info = join(profile, 'sunshine-runtime.json')
     await until(() => existsSync(info), 'packaged runtime')
     const meta = JSON.parse(await readFile(info, 'utf8'))
+    daemonPid = meta.pid
     const url = meta.transports.find((t) => t.kind === 'websocket').endpoint
     assert.match(url, /^ws:\/\/127\.0\.0\.1:\d+$/)
     client = await connectDesktop(`${url}/local-ws`, { Authorization: `Bearer ${meta.authToken}` })
     const status = await client.call('status.get')
-    assert.equal(status.pid, meta.pid)
+    assert.equal(status.pid, daemonPid)
     const exe = await readlink(`/proc/${status.pid}/exe`)
-    assert.ok(
-      exe.startsWith(join(app, 'v2/bin/')),
-      `Expected C++20 binary under v2/bin/, got ${exe}`
-    )
+    assert.equal(exe, executable)
     assert.equal(
       existsSync(join(app, 'out/runtimes')),
       false,
@@ -142,17 +166,21 @@ async function verify() {
     assert.ok((await readFile(output)).length > 12000, 'Missing packaged window')
     console.log(`PASS Linux package screenshot ${output}`)
   } finally {
-    client?.close()
-    if (child?.pid && child.exitCode === null && child.signalCode === null) {
-      const exit = once(child, 'exit')
-      process.kill(-child.pid, 'SIGTERM')
-      await exit
+    try {
+      client?.close()
+      if (child?.pid && child.exitCode === null && child.signalCode === null) {
+        const exit = once(child, 'exit')
+        process.kill(-child.pid, 'SIGTERM')
+        await exit
+      }
+    } finally {
+      await stopPackagedDaemon(daemonPid, executable).finally(host.cleanup)
     }
-    await host.cleanup()
   }
 }
 if (process.argv[3] === '--isolated') {
   await verify()
+  console.log('PASS packaged daemon and temporary profile cleanup')
 } else {
   execFileSync(
     'xvfb-run',

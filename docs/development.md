@@ -111,7 +111,7 @@ v2/bin/sunshine
 
 ## Dev Profiles
 
-Default profile directory is `~/.sunshine`. Override with `SUNSHINE_USER_DATA` / `SUNSHINE_USER_DATA_PATH` (fallback `ORCA_USER_DATA` / `ORCA_USER_DATA_PATH`). All test scripts allocate isolated `/tmp/sunshine-live-*` homes and cleanly shut down temporary `--pty-host` processes on exit.
+Direct CLI and daemon launches default to `~/.sunshine`. Override with `SUNSHINE_USER_DATA` or `SUNSHINE_USER_DATA_PATH` (fallback `ORCA_USER_DATA` or `ORCA_USER_DATA_PATH`). For the [Linux desktop](packaging-and-sync.md#try-a-linux-package-with-a-separate-profile), use a separate `HOME`.
 
 ### Browse a Node chat archive
 

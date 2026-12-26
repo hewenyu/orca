@@ -1,6 +1,7 @@
 // The same entry point runs locally and on Kiln. Never publish or use signing credentials here.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { delimiter, join } from 'node:path'
 import { artifact } from './artifact.mjs'
@@ -41,6 +42,10 @@ try {
     SUNSHINE_OUTPUT_DIR: output,
     NSH_RUNTIME: join(temp, 'nsh/runtime'),
     PATH: join(temp, 'nsh/bin') + delimiter + process.env.PATH
+  }
+  const tsc = join(root, 'node_modules/.bin/tsc')
+  if (desktop === 'linux' && !env.NSH_TSC && existsSync(tsc)) {
+    env.NSH_TSC = tsc
   }
   for (const name of Object.keys(env)) {
     if (/^SUNSHINE_(UPDATE|ANDROID|IOS)_/.test(name)) {
