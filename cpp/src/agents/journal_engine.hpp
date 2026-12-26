@@ -95,7 +95,7 @@ class JournalEngine {
   void resolve_prompt(const std::string& session_id, const std::string& item_id, const json& answer,
                       bool cancelled = false);
   void update_stream(const std::string& session_id, const std::string& item_id,
-                     const std::string& text, bool completed);
+                     const std::string& text, bool completed, const json& checkpoint = nullptr);
   bool delete_session(const std::string& session_id);
   bool update_session_state(const std::string& session_id, const std::string& state);
   bool update_resume_cursor(const std::string& session_id, const json& cursor);
@@ -106,7 +106,7 @@ class JournalEngine {
   json append_item(const std::string& session_id,
                    const std::string& item_id,
                    const json& body,
-                   int sequence_index = 0);
+                   int sequence_index = 0, const json& checkpoint = nullptr);
   json get_item(const std::string& session_id, const std::string& item_id);
   json history(const json& params);
   json current_requests(const std::string& session_id);
@@ -122,11 +122,14 @@ class JournalEngine {
   std::string queue_pause(const std::string& sid);
   bool pause_queue(const std::string& sid, const std::string& reason);
   std::string original_source(const std::string& source, int64_t sequence);
-  bool copy_history(const std::string& source, const std::string& dest, const std::string& through);
+  bool copy_history(const std::string& source, const std::string& dest, const std::string& through, int64_t epoch);
+  json checkpoint_cursor(const SessionMeta& source, int64_t through);
+  std::string portable_history(const SessionMeta& source, int64_t through);
+  bool consume_history(const std::string& sid, int64_t through);
   json clear_context(const std::string& sid, const std::string& operation);
   int64_t context_floor(const std::string& sid);
   json rewind_target(const std::string& sid, const std::string& target);
-  json rewind_session(const std::string& session_id, const std::string& before_turn_id);
+  json rewind_session(const std::string& session_id, const std::string& before_turn_id, const json& cursor);
   json rewind_checkpoint(const std::string& session_id, const std::string& turn_id);
 
   // Subscriptions.

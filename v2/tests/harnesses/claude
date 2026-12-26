@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { join } from 'node:path'
 import readline from 'node:readline'
 import assert from 'node:assert/strict'
 
@@ -37,7 +39,17 @@ function finish(text) {
     type: 'stream_event',
     event: { type: 'content_block_delta', delta: { type: 'text_delta', text: text.slice(0, 4) } }
   })
-  send({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }] } })
+  const uuid = randomUUID()
+  const sessionId = args[args.indexOf(args.includes('--session-id') ? '--session-id' : '--resume') + 1]
+  const message = { role: 'assistant', content: [{ type: 'text', text }] }
+  log({event: 'reply', uuid, sessionId, text})
+  if (process.env.SUNSHINE_HARNESS_TRANSCRIPTS === process.env.HOME && process.env.HOME) {
+    const bucket = process.cwd().replace(/[^a-zA-Z0-9]/g, '-')
+    const dir = join(process.env.HOME, '.claude', 'projects', bucket)
+    mkdirSync(dir, { recursive: true })
+    appendFileSync(join(dir, sessionId + '.jsonl'), JSON.stringify({type:'assistant',uuid,sessionId,message}) + '\n')
+  }
+  send({ type: 'assistant', uuid, session_id:sessionId, message })
   send({ type: 'result', subtype: 'success', is_error: false, result: text })
 }
 function ask(id, tool, input, extra = {}) {

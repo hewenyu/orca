@@ -68,11 +68,11 @@ void AgentInteraction::delta(const std::string& id, const std::string& text) {
   }
 }
 
-void AgentInteraction::flush(std::string id, const std::string& text) {
+void AgentInteraction::flush(std::string id, const std::string& text, const json& checkpoint) {
   std::string final = text.empty() ? std::move(chunks_[id]) : text;
   chunks_.erase(id);
   last_publish_.erase(id);
-  if (!final.empty()) journal.update_stream(session_id, id, final, true);
+  if (!final.empty()) journal.update_stream(session_id, id, final, true, checkpoint);
 }
 
 void AgentInteraction::flush_all() {

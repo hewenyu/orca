@@ -27,6 +27,7 @@ class ClaudeStreamAdapter {
                                                     const std::string& mode = "ask");
   static json build_user_message_content(const std::vector<std::string>& text_segments,
                                          const json& image_blocks);
+  static bool checkpoint_exists(const std::string& cwd, const json& cursor);
   static bool should_auto_approve(const std::string& mode,
                                   const std::string& tool_name,
                                   bool requires_user_interaction);

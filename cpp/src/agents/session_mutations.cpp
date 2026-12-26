@@ -144,7 +144,7 @@ json AgentSessionService::change_option(SessionMeta m, const json& p) {
 
 json AgentSessionService::rewind(const SessionMeta& m, const json& p) {
   const auto& sid = m.session_id;
-  if (m.provider != "codex" || p.value("restoreFiles", false)) return failure("unsupported", "Only Codex conversation rewind is available");
+  if (p.value("restoreFiles", false)) return failure("unsupported", "File restoration is unavailable");
   if (active(m) || !journal_.list_queued_messages(sid).empty()) {
     return failure("agent_session_conflict", "Finish the current turn and clear the queue before rewinding");
   }
@@ -153,12 +153,25 @@ json AgentSessionService::rewind(const SessionMeta& m, const json& p) {
   }
   auto requested = string_field(p, "itemId", string_field(p, "beforeTurnId", string_field(p, "turnId")));
   auto target = journal_.rewind_target(sid, requested);
-  if (target.is_null()) return failure("invalid_params", "No matching Codex turn to rewind");
-  std::string err;
-  if (!ensure_running(m, err) || !codex_.revert_before_turn(sid, target.at("providerTurnId"), err)) {
-    return failure("agent_session_operation_invalid", err);
+  if (target.is_null()) return failure("invalid_params", "No matching turn to rewind");
+  json cursor = nullptr;
+  if (m.provider == "codex") {
+    if (string_field(target, "providerTurnId").empty()) return failure("invalid_params", "Missing Codex turn");
+    std::string err;
+    if (!ensure_running(m, err) || !codex_.revert_before_turn(sid, target.at("providerTurnId"), err)) {
+      return failure("agent_session_operation_invalid", err);
+    }
+  } else {
+    auto item = journal_.get_item(sid, target.at("userItemId"));
+    if (!item.contains("sequence")) return failure("invalid_params", "No matching message to rewind");
+    cursor = journal_.checkpoint_cursor(m, item.at("sequence").get<int64_t>() - 1);
+    if (cursor.is_null() || (m.provider == "claude" && !cursor.empty() &&
+                             !ClaudeStreamAdapter::checkpoint_exists(m.cwd, cursor))) {
+      return failure("agent_session_operation_invalid", "The retained conversation has no usable checkpoint");
+    }
+    stop_session(m);
   }
-  auto result = journal_.rewind_session(sid, target.at("userItemId"));
+  auto result = journal_.rewind_session(sid, target.at("userItemId"), cursor);
   if (!result.contains("error")) hooks_.publish_activity("chat:" + sid, nullptr);
   return result;
 }

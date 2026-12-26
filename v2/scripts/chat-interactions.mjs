@@ -121,6 +121,10 @@ export async function verifyFailure(app) {
     await chat.done(await chat.send('recovered'))
     assert.match(await chat.latestReply(), /echo:recovered$/)
     if (agent === 'codex') {
+      const starting = await chat.send('LATE_START')
+      await chat.done(await chat.send('early instruction', operation(), null))
+      await chat.done(starting)
+      assert.equal(await chat.latestReply(), 'steered:early instruction')
       await chat.done(await chat.send('STDERR'))
       await chat.done(await chat.send('FAIL'), 'failure')
       await chat.done(await chat.send('TRIGGER_EOF'), 'failure')

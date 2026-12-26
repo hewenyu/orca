@@ -84,7 +84,7 @@ pnpm run verify:agent-live agy
 
 Add `--terminal` on Linux to open a copy of the saved Codex conversation and check the terminal stream after resizing. Set `SUNSHINE_TEST_LLM_KEY` if your local server requires a key. Each command uses a temporary home and the C++ daemon. The Codex test disables automatic startup of its shared background server in that temporary home. It checks the reply against `SUN_READY`, then compares the receipt, saved history and desktop state. Omit the agent name to test all three. The script rejects the repository's CLI doubles. It can answer a matching local model picker and cancels unexpected requests for permission.
 
-With Node.js 22.13 or later, append `--restart` to send a second prompt after restarting Sunshine. This also checks that the saved CLI session ID is unchanged and both turns survive in history.
+With Node.js 22.13 or later, append `--restart` to send a second prompt after restarting Sunshine. This also checks that the saved CLI session ID is unchanged and both turns survive in history. Use `--checkpoints` to include that restart, fork at the first reply, rewind the parent and send another prompt on each branch. Conversation rewind leaves the files alone.
 
 On Linux, run the GTK checks with `node --import tsx v2/scripts/verify-workbench.mjs --chat` for the signed-out scenarios or `node --import tsx v2/scripts/verify-workbench.mjs --local-model codex` for inference, branching and terminal continuation. Replace `codex` with `claude` or `antigravity` for the other reply checks. These scripts launch their own virtual displays.
 

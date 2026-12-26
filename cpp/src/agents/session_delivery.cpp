@@ -136,25 +136,26 @@ json AgentSessionService::create_session(const json& p) {
   m.created_at = m.updated_at = now_epoch_ms();
   if (p.contains("resumeFrom")) return failure("unsupported", "Importing an external conversation is unavailable");
   json fork = nullptr;
+  int64_t source_epoch = 0;
   if (p.contains("forkFrom")) {
     auto source = string_field(p["forkFrom"], "sessionId");
     auto through = string_field(p["forkFrom"], "throughItemId");
     auto parent = journal_.get_session(source);
-    if (m.provider != "codex" || !parent || parent->provider != m.provider ||
+    if (!parent || parent->provider != m.provider || parent->cwd != m.cwd ||
         parent->worktree_id != m.worktree_id || parent->session_id == m.session_id) {
-      return failure("unsupported", "Fork requires a Codex chat in this workspace");
+      return failure("unsupported", "Fork requires the same agent and workspace");
     }
     if (active(*parent)) return failure("agent_session_conflict", "Wait for the source chat to finish");
     auto row = journal_.get_item(source, through);
     if (!row.contains("sequence") || row["sequence"] <= journal_.context_floor(source)) {
       return failure("not_found", "Source message is unavailable in this conversation");
     }
-    auto original = journal_.original_source(source, row.at("sequence"));
+    auto original = m.provider == "antigravity" ? source : journal_.original_source(source, row.at("sequence"));
     if (source != original) {
       source = original;
       parent = journal_.get_session(source);
       auto saved = journal_.get_item(source, through);
-      if (!parent || parent->provider != m.provider || parent->worktree_id != m.worktree_id ||
+      if (!parent || parent->provider != m.provider || active(*parent) || parent->cwd != m.cwd || parent->worktree_id != m.worktree_id ||
           !saved.contains("body") || saved["body"] != row["body"] || saved["sequence"] <= journal_.context_floor(source)) {
         return failure("agent_session_conflict", "The original reply is unavailable");
       }
@@ -162,18 +163,25 @@ json AgentSessionService::create_session(const json& p) {
     }
     auto scope = string_field(row.value("turnScope", json::object()), "turnItemId");
     auto turn = journal_.get_item(source, scope).value("body", json::object());
-    auto thread = string_field(parent->resume_cursor, "threadId");
-    auto last = string_field(turn, "providerTurnId");
-    if (thread.empty() || last.empty() || turn.value("state", "") != "completed" ||
+    if (turn.value("state", "") != "completed" ||
         string_field(row.value("body", json::object()), "role") != "assistant") {
-      return failure("invalid_params", "Choose an assistant response from a completed Codex turn");
+      return failure("invalid_params", "Choose an assistant response from a completed turn");
+    }
+    source_epoch = parent->epoch;
+    if (m.provider == "codex") {
+      auto thread = string_field(parent->resume_cursor, "threadId");
+      auto last = string_field(turn, "providerTurnId");
+      if (thread.empty() || last.empty()) return failure("invalid_params", "Missing Codex checkpoint");
+      m.resume_cursor = {{"forkThreadId", thread}, {"lastTurnId", last}};
+    } else {
+      m.resume_cursor = journal_.checkpoint_cursor(*parent, row.at("sequence"));
+      if (m.resume_cursor.empty()) return failure("invalid_params", "The reply has no usable checkpoint");
     }
     m.mode = parent->mode;
     m.planning = parent->planning;
     m.model = parent->model;
     m.effort = parent->effort;
     m.system_prompt = parent->system_prompt;
-    m.resume_cursor = {{"forkThreadId", thread}, {"lastTurnId", last}};
     fork = {{"kind", "status"}, {"text", "Forked from " + parent->title}, {"presentation", "forked-from"},
             {"forkedFrom", {{"sessionId", source}, {"throughItemId", through}, {"agent", parent->provider},
                             {"worktreeId", parent->worktree_id}, {"title", parent->title}}}};
@@ -197,7 +205,7 @@ json AgentSessionService::create_session(const json& p) {
   if (started && !ensure_running(m, err)) return rollback(failure("agent_session_owner_restart_failed", err));
   if (!fork.is_null()) {
     const auto& origin = fork.at("forkedFrom");
-    if (!journal_.copy_history(origin.at("sessionId"), m.session_id, origin.at("throughItemId"))) {
+    if (!journal_.copy_history(origin.at("sessionId"), m.session_id, origin.at("throughItemId"), source_epoch)) {
       return rollback(failure("agent_session_conflict", "Source chat changed while forking"));
     }
     journal_.append_item(m.session_id, "fork_" + generate_uuid_v4(), fork);
@@ -333,8 +341,17 @@ json AgentSessionService::send_message(const json& p, bool from_queue, bool comp
     return {{"ok", true}, {"accepted", false}, {"sessionId", sid}, {"requestId", id},
             {"dispatchedLive", false}, {"value", {{"clientMessageId", id}, {"submission", refusal}}}};
   }
+  if (busy && codex && !codex_.await_steerable_turn(sid)) {
+    return failure("agent_session_operation_invalid", "The active Codex turn is unavailable. Queue the message instead.");
+  }
   if (selected == defaults) overrides.erase(sid);
   else overrides[sid] = selected;
+  auto through = meta->resume_cursor.value("portableThrough", int64_t{0});
+  if (through) {
+    auto history = journal_.portable_history(*meta, through);
+    if (history.empty()) return failure("storage_error", "Could not load the retained conversation");
+    images.insert(images.begin(), json{{"type", "text"}, {"text", std::move(history)}});
+  }
   auto submission = journal_.begin_turn(sid, id, body, busy);
   bool sent;
   if (meta->provider == "antigravity") sent = agy_.send_prompt(sid, text, images, err);
@@ -345,6 +362,12 @@ json AgentSessionService::send_message(const json& p, bool from_queue, bool comp
     if (busy) journal_.reject_request(sid, id, err);
     else journal_.finish_turn(sid, "failure", err);
     return failure("agent_session_operation_invalid", err);
+  }
+  if (through) {
+    auto notice = journal_.consume_history(sid, through)
+        ? "Antigravity received the retained conversation as text in a fresh session."
+        : "The retained conversation was sent but its receipt could not be saved.";
+    journal_.append_item(sid, "history_" + id, {{"kind", "status"}, {"text", notice}});
   }
   return {{"ok", true}, {"accepted", true}, {"dispatchedLive", true}, {"sessionId", sid},
           {"requestId", id}, {"dispatchError", nullptr},

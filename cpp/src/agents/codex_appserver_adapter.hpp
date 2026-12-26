@@ -6,6 +6,7 @@
 #include "orchestration/worker_dock.hpp"
 
 #include <atomic>
+#include <condition_variable>
 #include <map>
 #include <mutex>
 #include <string>
@@ -38,6 +39,7 @@ class CodexAppServerAdapter {
 
   bool start_session(const SessionMeta& meta, std::string& err);
   bool compact(const std::string& session_id, std::string& err);
+  bool await_steerable_turn(const std::string& session_id);
   bool send_turn(const SessionMeta& turn,
                  const std::string& text,
                  const json& attachments,
@@ -59,6 +61,7 @@ class CodexAppServerAdapter {
     std::string turn_id;
     std::string model;
     std::mutex turn_mu;
+    std::condition_variable turn_ready;
     int start_id = 0;
     int compact_id = 0;
     int interrupt_id = 0;

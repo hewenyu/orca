@@ -18,7 +18,7 @@ struct AgentInteraction {
   void finish(const std::string& outcome, const std::string& error = "");
   void disconnected(const std::string& error);
   void delta(const std::string& id, const std::string& text);
-  void flush(std::string id, const std::string& text = "");
+  void flush(std::string id, const std::string& text = "", const json& checkpoint = nullptr);
   void flush_all();
 
   const std::string session_id;

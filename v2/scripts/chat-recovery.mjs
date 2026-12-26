@@ -1,3 +1,4 @@
+import { prepareCheckpoints } from './chat-checkpoints.mjs'
 import { decodeAgentSessionAgentsResult } from '../shared/agent-session/agent-discovery/agent-session-registered-agents.ts'
 import { isCommittedAgentSessionAttachmentPath } from '../shared/agent-session/agent-session-attachments.ts'
 import assert from 'node:assert/strict'
@@ -166,6 +167,12 @@ export async function verifyForks(app, events) {
   const rejected = await parent.mutate('rewind', { itemId: stay, expectedEpoch: snapshot.epoch })
   assert.equal(rejected.ok, false)
   assert.deepEqual((await parent.history()).items, snapshot.items)
+  const foreign = await parent.send('FOREIGN_REVERT')
+  await parent.done(foreign)
+  const refused = await parent.mutate('rewind', { itemId: foreign, expectedEpoch: snapshot.epoch })
+  assert.equal(refused.ok, false)
+  assert.equal((await parent.history()).epoch, snapshot.epoch)
+  assert.equal(await parent.latestReply(), 'codex-echo:FOREIGN_REVERT')
   const dropped = await parent.send('undo')
   await parent.done(dropped)
   const stale = parent.request('stale')
@@ -175,7 +182,7 @@ export async function verifyForks(app, events) {
   await eventually(() => parent.current().epoch !== before, 'rewound epoch')
   assert.equal((await parent.wait(dropped, 0)).status, 'fenced')
   assert.equal((await app.session('send', stale)).refusal.code, 'agent_session_checkpoint_stale')
-  assert.equal(await parent.latestReply(), 'codex-echo:FAIL_REVERT')
+  assert.equal(await parent.latestReply(), 'codex-echo:FOREIGN_REVERT')
   assert.equal(await side.latestReply(), 'codex-echo:side')
   for (const chat of [parent, child, side]) {
     await chat.stop()
@@ -238,6 +245,7 @@ export async function verifyQueue(app) {
 }
 
 export async function verifyRestart(app, host, events, verifyTerminal) {
+  const verifyCheckpoints = await prepareCheckpoints(app, events)
   const chat = await app.create('codex')
   const sessionId = chat.sessionId
   const done = chat.request('saved')
@@ -284,6 +292,7 @@ export async function verifyRestart(app, host, events, verifyTerminal) {
   app = await startHost(host, true)
   try {
     await verifyTerminal(app)
+    await verifyCheckpoints(app)
     const resumed = await app.observe(sessionId)
     assert.notEqual(resumed.current().fence, old.envelope.expectedRuntimeFence)
     assert.equal((await app.session('send', old)).refusal.code, 'agent_session_checkpoint_stale')

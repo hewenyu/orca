@@ -158,13 +158,17 @@ std::string java31_hash_base36(std::string_view utf8) {
 std::string claude_project_bucket_name(std::string_view path) {
   std::string norm;
   norm.reserve(path.size());
-  for (char c : path) norm.push_back(c == '\\' ? '/' : c);
+  for (char c : path) {
+    if (c == '\\') c = '/';
+    if (c != '/' || norm.empty() || norm.back() != '/') norm.push_back(c);
+  }
+  if (norm.size() > 1 && (path.starts_with("//") || path.starts_with("\\\\"))) norm.insert(norm.begin(), '/');
   while (norm.size() > 1 && norm.back() == '/' && !(norm.size() == 3 && norm[1] == ':')) {
     norm.pop_back();
   }
   std::string encoded;
   encoded.reserve(norm.size());
-  for (unsigned char c : norm) {
+  for (uint16_t c : utf8_to_utf16(norm)) {
     if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
       encoded.push_back(static_cast<char>(c));
     } else {
@@ -172,7 +176,7 @@ std::string claude_project_bucket_name(std::string_view path) {
     }
   }
   if (encoded.size() > 200) {
-    return encoded.substr(0, 200) + "-" + java31_hash_base36(norm);
+    return encoded.substr(0, 200) + "-" + java31_hash_base36(path);
   }
   return encoded;
 }

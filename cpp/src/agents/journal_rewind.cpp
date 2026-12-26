@@ -6,23 +6,26 @@ namespace sunshine::agents {
 namespace {
 
 bool copy_range(storage::SqliteDb& db, const SessionMeta& source, const std::string& target,
-                int64_t epoch, int64_t through) {
+                int64_t epoch, int64_t through, int64_t floor, const json& cursor) {
   if (!db.exec("BEGIN IMMEDIATE")) return false;
   storage::Stmt copy(db.raw(),
       "INSERT INTO journal_items(session_id,epoch,sequence,sequence_index,item_id,body_json,observed_at,"
-      "revision,changed_seq,turn_item_id) SELECT ?3,?4,sequence,sequence_index,item_id,body_json,"
-      "observed_at,revision,sequence,turn_item_id FROM journal_items "
-      "WHERE session_id=?1 AND epoch=?2 AND sequence<=?5 AND COALESCE(json_extract(body_json,'$.isMeta'),0)=0");
+      "revision,changed_seq,turn_item_id,provider_checkpoint) SELECT ?3,?4,sequence,sequence_index,item_id,body_json,"
+      "observed_at,revision,sequence,turn_item_id,provider_checkpoint FROM journal_items "
+      "WHERE session_id=?1 AND epoch=?2 AND sequence<=?5 AND sequence>?6 AND COALESCE(json_extract(body_json,'$.isMeta'),0)=0");
   copy.bind_text(1, source.session_id);
   copy.bind_int64(2, source.epoch);
   copy.bind_text(3, target);
   copy.bind_int64(4, epoch);
   copy.bind_int64(5, through);
-  storage::Stmt update(db.raw(), "UPDATE sessions SET epoch=?2,next_seq=?3,updated_at=?4 WHERE session_id=?1");
+  copy.bind_int64(6, floor);
+  storage::Stmt update(db.raw(), "UPDATE sessions SET epoch=?2,next_seq=?3,updated_at=?4,"
+                                 "resume_cursor_json=COALESCE(?5,resume_cursor_json),state='idle' WHERE session_id=?1");
   update.bind_text(1, target);
   update.bind_int64(2, epoch);
   update.bind_int64(3, through + 1);
   update.bind_int64(4, now_epoch_ms());
+  if (!cursor.is_null()) update.bind_text(5, cursor.dump());
   if (copy.step() != SQLITE_DONE || update.step() != SQLITE_DONE ||
       sqlite3_changes(db.raw()) != 1 || !db.exec("COMMIT")) {
     db.exec("ROLLBACK");
@@ -44,14 +47,15 @@ std::string JournalEngine::original_source(const std::string& source, int64_t se
   return find.step() == SQLITE_ROW ? find.col_text(0) : source;
 }
 
-bool JournalEngine::copy_history(const std::string& source, const std::string& dest, const std::string& through) {
+bool JournalEngine::copy_history(const std::string& source, const std::string& dest, const std::string& through, int64_t epoch) {
   std::lock_guard events(events_mu_);
   auto src = get_session(source);
   auto target = get_session(dest);
   auto last = get_item(source, through);
-  if (!src || !target || target->next_seq != 1 || !last.contains("sequence")) return false;
+  auto floor = context_floor(source);
+  if (!src || src->epoch != epoch || !target || target->next_seq != 1 || last.value("sequence", int64_t{0}) <= floor) return false;
   std::lock_guard lock(db_.mutex());
-  return copy_range(db_, *src, dest, target->epoch, last.at("sequence"));
+  return copy_range(db_, *src, dest, target->epoch, last.at("sequence"), floor, nullptr);
 }
 
 int64_t JournalEngine::context_floor(const std::string& sid) {
@@ -113,22 +117,22 @@ json JournalEngine::clear_context(const std::string& sid, const std::string& ope
 
 json JournalEngine::rewind_target(const std::string& sid, const std::string& target) {
   if (target.empty()) return nullptr;
-  auto floor = context_floor(sid);
   std::lock_guard lock(db_.mutex());
   storage::Stmt find(db_.raw(),
       "SELECT body_json FROM journal_items WHERE session_id=?1 AND epoch=(SELECT epoch FROM sessions WHERE session_id=?1) "
-      "AND sequence>?3 AND json_extract(body_json,'$.kind')='turn' AND (item_id=?2 OR json_extract(body_json,'$.userItemId')=?2 "
+      "AND sequence>COALESCE((SELECT MAX(h.sequence) FROM journal_items h WHERE h.session_id=?1 AND h.epoch=journal_items.epoch "
+      "AND (json_extract(h.body_json,'$.contextClear') IS NOT NULL OR json_extract(h.body_json,'$.presentation')='forked-from')),0) "
+      "AND json_extract(body_json,'$.kind')='turn' AND (item_id=?2 OR json_extract(body_json,'$.userItemId')=?2 "
       "OR json_extract(body_json,'$.providerTurnId')=?2) ORDER BY sequence DESC LIMIT 1");
   find.bind_text(1, sid);
   find.bind_text(2, target);
-  find.bind_int64(3, floor);
   if (find.step() != SQLITE_ROW) return nullptr;
   auto turn = json::parse(find.col_text(0));
-  if (!turn.contains("providerTurnId") || !turn.contains("userItemId") || turn["state"] == "running") return nullptr;
+  if (!turn.contains("userItemId") || turn["state"] == "running") return nullptr;
   return turn;
 }
 
-json JournalEngine::rewind_session(const std::string& sid, const std::string& before) {
+json JournalEngine::rewind_session(const std::string& sid, const std::string& before, const json& cursor) {
   std::lock_guard events(events_mu_);
   auto meta = get_session(sid);
   auto target = get_item(sid, before);
@@ -139,7 +143,10 @@ json JournalEngine::rewind_session(const std::string& sid, const std::string& be
   int64_t next_epoch = meta->epoch + 1;
   {
     std::lock_guard lock(db_.mutex());
-    if (!copy_range(db_, *meta, sid, next_epoch, last)) {
+    if (!copy_range(db_, *meta, sid, next_epoch, last, 0, cursor)) {
+      if (meta->provider != "codex") {
+        return {{"error", {{"code", "storage_error"}, {"message", "Could not save the conversation rewind"}}}};
+      }
       return {{"error", {{"code", "agent_session_operation_unknown"},
                          {"message", "Codex rewound the thread but the journal could not be updated"}}}};
     }
@@ -148,6 +155,7 @@ json JournalEngine::rewind_session(const std::string& sid, const std::string& be
     std::lock_guard lock(sub_mu_);
     delta_caches_.erase(sid);
   }
+  pause_reasons_.erase(sid);
   notify_reset(sid);
   wake_waits();
   return {{"ok", true}, {"sessionId", sid}, {"itemId", before},

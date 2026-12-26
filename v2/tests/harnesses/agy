@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { appendFileSync, existsSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
 import readline from 'node:readline'
 
 const logFile = process.env.SUNSHINE_HARNESS_LOG
@@ -73,7 +74,7 @@ rl.on('line', (line) => {
     })
   } else if (msg.method === 'session/new' || msg.method === 'session/resume') {
     if (!initialized || !Array.isArray(msg.params?.mcpServers)) process.exit(3)
-    activeSessionId = msg.params?.sessionId || 'agy-sess-1'
+    activeSessionId = msg.params?.sessionId || 'agy-' + randomUUID()
     send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: activeSessionId } })
   } else if (msg.method === 'session/prompt') {
     if (!activeSessionId || activeSessionId !== msg.params.sessionId || promptId) process.exit(4)

@@ -12,6 +12,8 @@ Keep a single reader for each provider process and correlate replies by protocol
 
 Use the journal for per-request outcomes, queue order and conversation boundaries. A provider thread can change while its Sunshine chat stays open. A new journal epoch invalidates old operations after a rewind or clear. Preserve earlier messages behind a clear divider and start the next provider with a fresh cursor. Pause saved work on restart and expire prompts owned by a dead process.
 
+Persist each Claude checkpoint beside the assistant message that produced it. A stream delta ID or a turn ID cannot select a Claude transcript boundary. For portable ACP copies, store the last kept sequence until the first successful write. Rebuild the text from the new history after restart and keep content before the latest clear out of the copy.
+
 The terminal path returns a separate handoff receipt. It binds the PTY to the requested pane, passes prompt text as a single argument and records the actual group. A viewport change can precede the first alternate-screen frame, so resizing must update both grids.
 
 Starting a worker claims its task and registers the dispatch in one transaction before the provider can run. The coordinator gets distinct identifiers for a launch replay, a first-turn wait and the worker result. A terminal state in the journal settles the dispatch. The host checks the settlement again before clearing a failed result.

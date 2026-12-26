@@ -6,7 +6,7 @@ import { AiVaultChatForkSourceSchema } from '../shared/ai-vault/contracts/ai-vau
 import { realHomeCodexResumeEnvDeletion } from '../shared/ai-vault/resume/ai-vault-resume-command.ts'
 import { quotePosixShellUnlessPlain } from '../shared/shell/launch/shell-argument-quoting.ts'
 import { TerminalStreamOpcode } from '../shared/terminal/stream/terminal-stream-protocol.ts'
-import { realpath } from 'node:fs/promises'
+import { readFile, realpath } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { eventually, startHost } from './chat-fixture.mjs'
 import { temporaryRuntime } from './live-daemon.mjs'
@@ -119,17 +119,79 @@ async function sendAndWait(chat, prompt) {
   return requestId
 }
 
-async function providerSession(profile, agent, id) {
+async function readCursor(profile, id) {
   const { DatabaseSync } = await import('node:sqlite')
   const db = new DatabaseSync(resolve(profile, 'agent-journals.db'), { readOnly: true })
   try {
     const row = db.prepare('SELECT resume_cursor_json FROM sessions WHERE session_id=?').get(id)
-    const key = { codex: 'threadId', claude: 'claudeSessionId', antigravity: 'sessionId' }[agent]
-    const providerId = JSON.parse(row.resume_cursor_json)[key]
-    assert.ok(providerId, 'Missing saved provider session')
-    return providerId
+    return JSON.parse(row.resume_cursor_json)
   } finally {
     db.close()
+  }
+}
+
+async function providerSession(profile, agent, id) {
+  const key = { codex: 'threadId', claude: 'claudeSessionId', antigravity: 'sessionId' }[agent]
+  const providerId = (await readCursor(profile, id))[key]
+  assert.ok(providerId, 'Missing saved provider session')
+  return providerId
+}
+
+async function verifyCheckpoints(app, profile, agent, chat, original, messages) {
+  const prompt = 'Respond only with SUN_BRANCH. Do not read any files, use tools, or run commands.'
+  const child = await app.create(agent, {}, undefined, {
+    sessionId: chat.sessionId,
+    throughItemId: messages[1].itemId
+  })
+  const check = async (copy) => {
+    await sendAndWait(copy, prompt)
+    const items = (await copy.history()).items.filter((r) => r.body.kind === 'message')
+    assert.equal(items.length, 4)
+    assert.deepEqual(
+      items.slice(0, 2).map((r) => r.body),
+      messages.slice(0, 2).map((r) => r.body)
+    )
+    assert.equal(items[2].body.blocks[0].text, prompt)
+    assert.match((await copy.latestReply()).trim(), /^SUN_BRANCH[.!]?$/)
+    const cursor = await readCursor(profile, copy.sessionId)
+    assert.equal(cursor.portableThrough, undefined)
+    if (agent === 'claude') {
+      const transcript = (await readFile(cursor.transcriptPath, 'utf8'))
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line))
+        .filter((row) => row.type === 'user' || row.type === 'assistant')
+        .map((row) => JSON.stringify(row.message.content))
+        .join('\n')
+      assert.match(transcript, /SUN_READY/)
+      assert.doesNotMatch(transcript, /SUN_AGAIN/)
+      assert.match(transcript, /SUN_BRANCH/)
+    }
+    return providerSession(profile, agent, copy.sessionId)
+  }
+  try {
+    assert.match((await child.latestReply()).trim(), /^SUN_READY[.!]?$/)
+    const branch = await check(child)
+    assert.notEqual(branch, original)
+    assert.match((await chat.latestReply()).trim(), /^SUN_AGAIN[.!]?$/)
+    console.log('PASS', agent, 'independent fork at an earlier reply and live follow-up')
+    const before = (await chat.history()).epoch
+    const result = await chat.mutate('rewind', {
+      itemId: messages[2].itemId,
+      expectedEpoch: before
+    })
+    assert.ok(result.ok, JSON.stringify(result.refusal))
+    await eventually(() => chat.current().epoch !== before, 'rewound live conversation')
+    assert.match((await chat.latestReply()).trim(), /^SUN_READY[.!]?$/)
+    assert.equal((await chat.wait(messages[2].itemId, 0)).status, 'fenced')
+    const rewind = await check(chat)
+    assert.notEqual(branch, rewind)
+    if (agent !== 'codex') {
+      assert.notEqual(rewind, original)
+    }
+    console.log('PASS', agent, 'rewind, old receipt fenced and live follow-up')
+  } finally {
+    await child.stop()
   }
 }
 
@@ -182,7 +244,7 @@ for (const agent of selected) {
     }
     await chat.stop()
     console.log('PASS', agent, 'live CLI, local model, stream, receipt and persisted reply')
-    if (process.argv.includes('--restart')) {
+    if (process.argv.includes('--restart') || process.argv.includes('--checkpoints')) {
       const original = await providerSession(host.profile, agent, chat.sessionId)
       app.close()
       await host.stop()
@@ -207,12 +269,15 @@ for (const agent of selected) {
         () => !resumed.current().working && resumed.current().latestTurn.turn.outcome === 'success',
         'resumed turn'
       )
-      await resumed.stop()
       console.log(
         'PASS',
         agent,
         'daemon restart, same provider session, second reply, intact history'
       )
+      if (process.argv.includes('--checkpoints')) {
+        await verifyCheckpoints(app, host.profile, agent, resumed, original, messages)
+      }
+      await resumed.stop()
     }
   } finally {
     app?.close()

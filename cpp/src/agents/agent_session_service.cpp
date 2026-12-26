@@ -73,10 +73,9 @@ json AgentSessionService::installed_agents() {
     auto path = agent_executable(bin);
     json capabilities{{"steering", id == "antigravity" ? "queue" : "inject"}, {"imagePrompts", true},
                       {"approvalEnforcement", id == "codex" ? "provider" : "orca"}};
-    if (id == "codex") {
-      capabilities["fork"] = "checkpoint";
-      capabilities["rewind"] = true;
-    }
+    capabilities["fork"] = id == "antigravity" ? "portable" : "checkpoint";
+    capabilities["rewind"] = true;
+    if (id == "antigravity") capabilities["portableRewind"] = true;
     return json{{"id", id}, {"agent", id}, {"label", label}, {"installed", !path.empty()},
                 {"executable", path}, {"default", id == "claude"}, {"supportsChat", true},
                 {"capabilities", capabilities}};
@@ -94,15 +93,16 @@ json AgentSessionService::provider_info(const SessionMeta& m) {
 
 json AgentSessionService::options(const SessionMeta& m) {
   json current{{"permissionMode", m.mode}};
+  json rewind_support{{"supported", true}};
+  if (m.provider == "antigravity") rewind_support["portable"] = true;
   if (!m.model.empty()) current["model"] = m.model;
   if (!m.effort.empty()) current["effort"] = m.effort;
   if (m.provider != "antigravity") current["interactionMode"] = m.planning ? "plan" : "default";
   return {{"current", current}, {"models", provider_info(m).value("models", json::array())},
           {"conversationCommands", m.provider == "antigravity" ? json::array({"clear"}) : json::array({"clear", "compact"})},
           {"acceptsImages", true}, {"compactInstructions", m.provider == "claude"},
-          {"rewind", m.provider == "codex" ? json{{"supported", true}} :
-                                            json{{"supported", false}, {"reason", "unsupported"}}},
-          {"sessionNeverStarted", m.resume_cursor.empty()}, {"forkSupport", m.provider == "codex" ? "supported" : "unsupported"},
+          {"rewind", rewind_support}, {"sessionNeverStarted", m.resume_cursor.empty()},
+          {"forkSupport", "supported"},
           {"steering", m.provider == "antigravity" ? "queue" : "inject"},
           {"options", {{"mode", m.mode}, {"model", m.model}, {"effort", m.effort}}}};
 }

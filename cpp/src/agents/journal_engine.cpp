@@ -156,6 +156,7 @@ bool JournalEngine::ensure_schema() {
          add_column("journal_items", "revision", "INTEGER NOT NULL DEFAULT 1") &&
          add_column("journal_items", "changed_seq", "INTEGER NOT NULL DEFAULT 0") &&
          add_column("journal_items", "turn_item_id", "TEXT NOT NULL DEFAULT ''") &&
+         add_column("journal_items", "provider_checkpoint", "TEXT") &&
          add_column("agent_requests", "request_epoch", "INTEGER NOT NULL DEFAULT 1") &&
          add_column("sessions", "planning", "INTEGER NOT NULL DEFAULT 0") &&
          db_.exec(R"SQL(
@@ -164,7 +165,7 @@ bool JournalEngine::ensure_schema() {
                WHERE session_id=NEW.session_id AND request_id=NEW.request_id;
            END;
            UPDATE sessions SET mode='ask',planning=1 WHERE mode='plan' AND provider IN ('codex','claude');
-           PRAGMA user_version = 7;
+           PRAGMA user_version = 8;
          )SQL");
 }
 

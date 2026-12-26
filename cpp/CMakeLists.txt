@@ -84,6 +84,7 @@ set(SUNSHINE_CORE_SOURCES
   src/agents/journal_turns.cpp
   src/agents/journal_queue.cpp
   src/agents/journal_rewind.cpp
+  src/agents/journal_continuation.cpp
   src/agents/session_queue.cpp
   src/agents/harness_process.cpp
   src/agents/agent_interaction.cpp

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <fstream>
 #include <map>
 #include <sstream>
 
@@ -208,6 +209,21 @@ std::string ClaudeStreamAdapter::follow_logical_parent(const std::vector<json>& 
   return cur;
 }
 
+bool ClaudeStreamAdapter::checkpoint_exists(const std::string& cwd, const json& cursor) {
+  auto source = string_field(cursor, "forkClaudeSessionId");
+  auto uuid = string_field(cursor, "resumeSessionAt");
+  if (source.size() != 36 || source.find_first_not_of("0123456789abcdefABCDEF-") != std::string::npos ||
+      uuid.size() != 36 || uuid.find_first_not_of("0123456789abcdefABCDEF-") != std::string::npos) return false;
+  std::ifstream stream(claude_transcript_path(cwd, source));
+  for (std::string line; std::getline(stream, line);) {
+    if (line.find(uuid) == std::string::npos) continue;
+    auto record = json::parse(line, nullptr, false);
+    if (record.is_object() && string_field(record, "type") == "assistant" &&
+        string_field(record, "uuid") == uuid && string_field(record, "sessionId") == source) return true;
+  }
+  return false;
+}
+
 bool ClaudeStreamAdapter::start_session(const SessionMeta& meta, std::string& err, bool& signed_out) {
   signed_out = false;
   auto bin = agent_executable("claude");
@@ -222,6 +238,18 @@ bool ClaudeStreamAdapter::start_session(const SessionMeta& meta, std::string& er
   live->claude_uuid = string_field(meta.resume_cursor, "claudeSessionId", generate_uuid_v4());
   bool resume = fs::is_regular_file(claude_transcript_path(meta.cwd, live->claude_uuid));
   auto args = build_launch_args(live->claude_uuid, resume, ver, meta.model, meta.planning ? "plan" : meta.mode);
+  auto cursor = meta.resume_cursor;
+  if (!resume && cursor.contains("forkClaudeSessionId")) {
+    if (!checkpoint_exists(meta.cwd, cursor)) {
+      err = "The saved Claude Code reply is unavailable. Restore its transcript before continuing.";
+      return false;
+    }
+    args.insert(args.end(), {"--resume", cursor.at("forkClaudeSessionId").get<std::string>(),
+                             "--fork-session", "--resume-session-at", cursor.at("resumeSessionAt").get<std::string>()});
+  } else if (resume) {
+    cursor.erase("forkClaudeSessionId");
+    cursor.erase("resumeSessionAt");
+  }
   if (!meta.system_prompt.empty()) args.insert(args.end(), {"--append-system-prompt", meta.system_prompt});
   if (!meta.effort.empty()) args.insert(args.end(), {"--effort", meta.effort});
   proc::ExecOptions opts;
@@ -259,8 +287,12 @@ bool ClaudeStreamAdapter::start_session(const SessionMeta& meta, std::string& er
       }
     }
   }
-  journal_.update_resume_cursor(meta.session_id,
-      {{"claudeSessionId", live->claude_uuid}, {"transcriptPath", claude_transcript_path(meta.cwd, live->claude_uuid)}});
+  cursor["claudeSessionId"] = live->claude_uuid;
+  cursor["transcriptPath"] = claude_transcript_path(meta.cwd, live->claude_uuid);
+  if (!journal_.update_resume_cursor(meta.session_id, cursor)) {
+    err = "Cannot save Claude Code session";
+    return false;
+  }
   live->ready = true;
   return sessions_.add(live, startup, err);
 }
@@ -339,7 +371,10 @@ void ClaudeStreamAdapter::receive(const std::shared_ptr<LiveClaude>& live, const
     }
     if (!text.empty()) {
       if (live->message_id.empty()) live->message_id = "claude_" + generate_uuid_v4();
-      live->flush(live->message_id, text);
+      auto uuid = string_field(frame, "uuid");
+      json checkpoint = nullptr;
+      if (!uuid.empty()) checkpoint = {{"forkClaudeSessionId", live->claude_uuid}, {"resumeSessionAt", uuid}};
+      live->flush(live->message_id, text, checkpoint);
       live->message_id.clear();
       live->received_content = true;
     }

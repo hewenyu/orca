@@ -32,6 +32,8 @@ let turnId
 let turnNumber = 0
 let handshake = 'new'
 let failRevert = false
+let foreignRevert = false
+let forkBoundary
 let transcript
 const result = (id, data) => send({ jsonrpc: '2.0', id, result: data })
 const failure = (id, message) => send({ jsonrpc: '2.0', id, error: { code: -32001, message } })
@@ -70,7 +72,12 @@ for await (const line of rl) {
   } else if (['thread/start', 'thread/resume', 'thread/fork'].includes(method)) {
     assert.equal(handshake, 'ready')
     if (method !== 'thread/start') assert.ok(params.threadId)
-    if (method === 'thread/fork') assert.ok(params.lastTurnId)
+    if (method === 'thread/fork') {
+      assert.ok(params.lastTurnId)
+      assert.equal(params.threadSource, 'user')
+      forkBoundary = params.lastTurnId
+      turnNumber = Number(forkBoundary.replace(/^turn_/, '')) || 0
+    }
     await delay(30)
     threadId = method === 'thread/resume' ? params.threadId : randomUUID()
     if (process.env.SUNSHINE_HARNESS_TRANSCRIPTS) {
@@ -86,6 +93,12 @@ for await (const line of rl) {
       model: 'codex-test',
       sandbox: { type }
     })
+  } else if (method === 'thread/turns/list') {
+    assert.equal(params.threadId, threadId)
+    assert.equal(params.limit, 1)
+    assert.equal(params.sortDirection, 'desc')
+    assert.ok(forkBoundary)
+    result(id, {data:[{id:forkBoundary,status:'completed'}]})
   } else if (method === 'thread/compact/start') {
     assert.equal(params.threadId, threadId)
     assert.equal(turnId, undefined)
@@ -153,6 +166,7 @@ for await (const line of rl) {
       finish('failed', 'Provider failed')
     } else {
       failRevert = text === 'FAIL_REVERT'
+      foreignRevert = text === 'FOREIGN_REVERT'
       if (text === 'STDERR') process.stderr.write('x'.repeat(256 * 1024))
       if (text === 'SLOW') await delay(400)
       complete('codex-echo:' + text)
@@ -161,7 +175,7 @@ for await (const line of rl) {
     assert.equal(params.threadId, threadId)
     assert.ok(params.beforeTurnId)
     if (failRevert) failure(id, 'Revert refused')
-    else result(id, { reverted: true })
+    else result(id, { thread: { id: foreignRevert ? 'other-thread' : threadId } })
   } else if (method === 'turn/interrupt') {
     assert.ok(turnId)
     assert.equal(params.threadId, threadId)

@@ -166,7 +166,10 @@ bool CodexAppServerAdapter::start_session(const SessionMeta& meta, std::string& 
   auto& process = live->process;
   if (!process.start(bin, build_launch_args({"sunshine-tui"}), opts,
                      [this, live](const json& frame) { receive(live, frame); },
-                     [live](const auto& reason) { live->disconnected(reason); }, err)) return false;
+                     [live](const auto& reason) {
+                       live->turn_ready.notify_all();
+                       live->disconnected(reason);
+                     }, err)) return false;
   SessionStartup startup(live->process);
 
   json result;
@@ -186,6 +189,9 @@ bool CodexAppServerAdapter::start_session(const SessionMeta& meta, std::string& 
   if (!parent.empty()) {
     policy["threadId"] = parent;
     policy["lastTurnId"] = meta.resume_cursor.at("lastTurnId");
+    policy["excludeTurns"] = true;
+    policy["threadSource"] = "user";
+    if (!meta.model.empty()) policy["model"] = meta.model;
     if (!call("thread/fork", policy)) return fail(err);
   } else if (!thread.empty()) {
     policy["threadId"] = thread;
@@ -211,6 +217,18 @@ bool CodexAppServerAdapter::start_session(const SessionMeta& meta, std::string& 
   if (live->thread_id.empty() || (!thread.empty() && thread != live->thread_id) || parent == live->thread_id) {
     return fail("App server returned a missing or mismatched thread ID");
   }
+  if (!parent.empty()) {
+    auto source = string_field(result.at("thread"), "forkedFromId");
+    if (!source.empty() && source != parent) return fail("Codex copied a different source thread");
+    json page;
+    auto request = rpc_message(process.next_id(), "thread/turns/list",
+        {{"threadId", live->thread_id}, {"sortDirection", "desc"}, {"limit", 1}, {"itemsView", "summary"}});
+    if (!process.call(request, page, err)) return fail(err);
+    if (!page.contains("data") || !page.at("data").is_array() || page.at("data").size() != 1 ||
+        string_field(page.at("data").front(), "id") != string_field(meta.resume_cursor, "lastTurnId")) {
+      return fail("Codex could not confirm the selected fork boundary");
+    }
+  }
   if (live->model.empty()) live->model = string_field(result, "model");
   auto sandbox = string_field(result.value("sandbox", json::object()), "type");
   if (policy["sandbox"] == "read-only" && !sandbox.empty() && sandbox != "readOnly") {
@@ -223,7 +241,7 @@ bool CodexAppServerAdapter::start_session(const SessionMeta& meta, std::string& 
     cursor["codexHome"] = home;
   }
   if (meta.resume_cursor.value("realHome", false)) cursor["realHome"] = true;
-  journal_.update_resume_cursor(meta.session_id, cursor);
+  if (!journal_.update_resume_cursor(meta.session_id, cursor)) return fail("Cannot save Codex thread");
   live->ready = true;
   live->catalog_id = process.next_id();
   process.send(rpc_message(live->catalog_id, "model/list", json::object()));
@@ -262,6 +280,7 @@ void CodexAppServerAdapter::receive(const std::shared_ptr<LiveCodex>& live, cons
     if (turn.empty() || !live->turn_id.empty()) return;
     live->turn_id = turn;
     journal_.identify_turn(sid, turn);
+    live->turn_ready.notify_all();
     if (live->cancelling && !live->interrupt_id) {
       live->interrupt_id = process.next_id();
       process.send(rpc_message(live->interrupt_id, "turn/interrupt",
@@ -273,6 +292,7 @@ void CodexAppServerAdapter::receive(const std::shared_ptr<LiveCodex>& live, cons
     live->last_error.clear();
     live->start_id = live->compact_id = live->interrupt_id = 0;
     live->streamed_items.clear();
+    live->turn_ready.notify_all();
     lock.unlock();
     live->finish(outcome, error);
   };
@@ -436,6 +456,19 @@ bool CodexAppServerAdapter::compact(const std::string& sid, std::string& err) {
   return false;
 }
 
+bool CodexAppServerAdapter::await_steerable_turn(const std::string& sid) {
+  auto live = sessions_.get(sid);
+  if (!live) return false;
+  std::unique_lock lock(live->turn_mu);
+  auto start = live->start_id;
+  if (!start || live->cancelling || live->compacting) return false;
+  live->turn_ready.wait_for(lock, std::chrono::seconds(2), [&] {
+    return !live->turn_id.empty() || live->start_id != start || !live->process.alive();
+  });
+  return live->process.alive() && live->start_id == start && !live->turn_id.empty() &&
+         !live->cancelling && !live->compacting;
+}
+
 bool CodexAppServerAdapter::send_turn(const SessionMeta& turn, const std::string& text,
                                        const json& attachments, const std::string& request_id,
                                        bool steer, std::string& err) {
@@ -454,10 +487,14 @@ bool CodexAppServerAdapter::send_turn(const SessionMeta& turn, const std::string
       err = "The Codex turn cannot accept steering right now";
       return false;
     }
-    params["expectedTurnId"] = live->turn_id;
+    auto expected = live->turn_id;
+    params["expectedTurnId"] = expected;
     lock.unlock();
     json result;
-    return live->process.call(rpc_message(id, "turn/steer", params), result, err);
+    if (!live->process.call(rpc_message(id, "turn/steer", params), result, err)) return false;
+    if (string_field(result, "turnId") == expected) return true;
+    err = "Codex did not confirm the active turn for steering";
+    return false;
   }
   if (live->start_id) {
     err = "A Codex turn is already in progress";
@@ -503,8 +540,8 @@ bool CodexAppServerAdapter::revert_before_turn(const std::string& sid, const std
   json result;
   auto request = build_revert_request(live->process.next_id(), live->thread_id, before);
   if (!live->process.call(request, result, err)) return false;
-  if (!result.is_object() || !result.value("reverted", true)) {
-    err = "Codex did not confirm the rewind";
+  if (!result.contains("thread") || string_field(result.at("thread"), "id") != live->thread_id) {
+    err = "Codex did not confirm the rewind for this thread";
     return false;
   }
   return true;

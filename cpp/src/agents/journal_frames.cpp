@@ -78,7 +78,7 @@ json JournalEngine::latest_turn(const std::string& sid) {
   return {{"itemId", st.col_text(0)}, {"observedAt", st.col_int64(1)}, {"turn", from_db(st.col_text(2))}};
 }
 
-json JournalEngine::append_item(const std::string& sid, const std::string& id, const json& body, int index) {
+json JournalEngine::append_item(const std::string& sid, const std::string& id, const json& body, int index, const json& checkpoint) {
   std::lock_guard events(events_mu_);
   auto session = get_session(sid);
   if (!session) throw std::runtime_error("Unknown journal session");
@@ -99,16 +99,17 @@ json JournalEngine::append_item(const std::string& sid, const std::string& id, c
     std::lock_guard lock(db_.mutex());
     if (!db_.exec("BEGIN IMMEDIATE")) throw std::runtime_error("Cannot start journal write");
     storage::Stmt write(db_.raw(), revision
-        ? "UPDATE journal_items SET body_json=?6,revision=revision+1,changed_seq=?3 "
+        ? "UPDATE journal_items SET body_json=?6,revision=revision+1,changed_seq=?3,provider_checkpoint=?9 "
           "WHERE session_id=?1 AND epoch=?2 AND item_id=?5 AND sequence=?4"
-        : "INSERT INTO journal_items(session_id,epoch,sequence,sequence_index,item_id,body_json,observed_at,turn_item_id) "
-          "VALUES(?1,?2,?3,?4,?5,?6,?7,?8)");
+        : "INSERT INTO journal_items(session_id,epoch,sequence,sequence_index,item_id,body_json,observed_at,turn_item_id,provider_checkpoint) "
+          "VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)");
     write.bind_text(1, sid);
     write.bind_int64(2, session->epoch);
     write.bind_int64(3, seq);
     write.bind_int64(4, revision ? previous.at("sequence").get<int64_t>() : index);
     write.bind_text(5, id);
     write.bind_text(6, body.dump());
+    if (!checkpoint.is_null()) write.bind_text(9, checkpoint.dump());
     if (!revision) {
       write.bind_int64(7, now);
       write.bind_text(8, turn);
@@ -265,11 +266,11 @@ void JournalEngine::publish(const std::string& sid, const json& items, const jso
 }
 
 void JournalEngine::update_stream(const std::string& sid, const std::string& item_id,
-                                  const std::string& text, bool completed) {
+                                  const std::string& text, bool completed, const json& checkpoint) {
   if (!completed && !is_live_text_shown(sid)) return;
   append_item(sid, item_id, {{"kind", "message"}, {"role", "assistant"},
                              {"state", completed ? "completed" : "running"},
-                             {"blocks", json::array({json{{"type", "text"}, {"text", text}}})}});
+                             {"blocks", json::array({json{{"type", "text"}, {"text", text}}})}}, 0, checkpoint);
 }
 
 }  // namespace sunshine::agents

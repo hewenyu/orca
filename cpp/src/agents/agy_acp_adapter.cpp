@@ -231,8 +231,12 @@ bool AgyAcpAdapter::start_session(const SessionMeta& meta, const std::string& sy
   if (mode != current &&
       !call("session/set_mode", {{"sessionId", id}, {"modeId", mode}}, result)) return false;
 
-  journal_.update_resume_cursor(meta.session_id, {{"auth", "agy-login"}, {"sessionId", id},
-                                                  {"model", model}, {"thoughtLevel", effort}});
+  json cursor{{"auth", "agy-login"}, {"sessionId", id}, {"model", model}, {"thoughtLevel", effort}};
+  if (meta.resume_cursor.contains("portableThrough")) cursor["portableThrough"] = meta.resume_cursor.at("portableThrough");
+  if (!journal_.update_resume_cursor(meta.session_id, cursor)) {
+    err = "Cannot save Antigravity session";
+    return false;
+  }
   return sessions_.add(live, startup, err);
 }
 
