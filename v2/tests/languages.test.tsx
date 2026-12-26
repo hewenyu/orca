@@ -1,5 +1,5 @@
 import { open, test, expect } from 'nsh/test'
-import { SUPPORTED_UI_LOCALES } from '../../src/shared/i18n/ui-locale'
+import { SUPPORTED_UI_LOCALES } from '../shared/i18n/ui-locale'
 
 test('switching catalogs preserves placeholders, percent order and plural categories', async () => {
   const app = await open('../desktop/i18n/LanguageSample.tsx', { width: 840, height: 600 })

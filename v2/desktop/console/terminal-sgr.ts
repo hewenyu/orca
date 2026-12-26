@@ -2,7 +2,7 @@ import { terminalAttributes } from './terminal-attributes'
 import {
   classifyTerminalEscapeIntroducer,
   findTerminalEscapeSequenceEnd
-} from '../../../src/shared/terminal/protocol/escape/terminal-escape-introducer'
+} from '../../shared/terminal/protocol/escape/terminal-escape-introducer'
 import type { TerminalColors } from './terminal-colors'
 
 const esc = '\x1b'

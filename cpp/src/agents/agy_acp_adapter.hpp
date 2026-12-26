@@ -1,0 +1,80 @@
+#pragma once
+
+#include "agents/journal_engine.hpp"
+#include "common/json_canon.hpp"
+#include "common/process.hpp"
+#include "orchestration/worker_dock.hpp"
+
+#include <atomic>
+#include <map>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace sunshine::agents {
+
+class AgyAcpAdapter {
+ public:
+  AgyAcpAdapter(std::string profile_dir, JournalEngine& journal, orchestration::WorkerDock& dock);
+  ~AgyAcpAdapter();
+
+  // Pure contract builders (directly unit-tested in cpp/tests/test_agent_adapters.cpp).
+  static std::vector<std::string> build_launch_args(const std::string& gemini_dir,
+                                                    const std::string& relative_app_data_slot,
+                                                    const std::vector<std::string>& extra_args = {});
+  static void prepare_slot_symlinks(const std::string& shared_gemini_dir,
+                                    const std::string& slot_dir);
+  static json build_initialize_params();
+  static json build_session_request(bool is_resume,
+                                    const std::string& cwd,
+                                    const std::string& system_prompt_append,
+                                    const json& resume_cursor,
+                                    const std::string& model,
+                                    const std::string& thought_level,
+                                    std::string& out_method);
+  static bool needs_auth_route_migration(const json& resume_cursor);
+  static std::string escape_slash_commands_in_context(const std::string& text);
+  static bool should_auto_approve(const std::string& mode, const std::string& tool_call_id);
+  static json build_context_capabilities();
+  static std::vector<std::string> poll_swarm_members(const std::string& brain_dir,
+                                                     const std::string& conversation_id);
+
+  bool start_session(const SessionMeta& meta,
+                     const std::string& system_prompt,
+                     std::string& err);
+  bool send_prompt(const std::string& session_id,
+                   const std::string& text,
+                   const json& attachments,
+                   std::string& err);
+  bool respond_permission(const std::string& session_id,
+                          const std::string& request_id,
+                          const json& response,
+                          std::string& err);
+  bool cancel_turn(const std::string& session_id);
+  void stop_session(const std::string& session_id);
+  void stop_all();
+
+ private:
+  struct LiveAgy {
+    std::string session_id;
+    proc::PipedChild child;
+    std::mutex write_mu;
+    std::atomic<bool> stop{false};
+    std::thread reader;
+    int next_rpc_id = 1;
+    std::string mode = "ask";
+    std::string acp_session_id;
+  };
+
+  bool send_rpc(LiveAgy& live, const json& msg);
+  void read_loop(std::shared_ptr<LiveAgy> live);
+
+  std::string profile_dir_;
+  JournalEngine& journal_;
+  orchestration::WorkerDock& dock_;
+  std::mutex mu_;
+  std::map<std::string, std::shared_ptr<LiveAgy>> live_;
+};
+
+}  // namespace sunshine::agents

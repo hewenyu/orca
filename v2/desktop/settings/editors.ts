@@ -1,5 +1,5 @@
 import { tr } from '../i18n/language'
-import type { BuiltInEditorId } from '../../../src/shared/editor/launch/open-in-applications'
+import type { BuiltInEditorId } from '../../shared/editor/launch/open-in-applications'
 import { record } from '../shell/records'
 import type { Desktop } from '../shell/desktop'
 

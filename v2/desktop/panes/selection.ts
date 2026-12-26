@@ -2,7 +2,7 @@ import { computed, effect, type Accessor, type Signal } from 'nsh'
 import type {
   PublishedWorkspaceLayout,
   PublishedTab
-} from '../../../src/shared/workspace-layout/published-layout/workspace-layout-published'
+} from '../../shared/workspace-layout/published-layout/workspace-layout-published'
 import type { RuntimeRpcClient } from '../runtime'
 import type { Documents } from '../editor/buffers'
 import { record } from '../shell/catalog'

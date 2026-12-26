@@ -1,4 +1,4 @@
-import { classifyRemotePairingHostname } from '../../../src/shared/remote-runtime/pairing/remote-pairing-address'
+import { classifyRemotePairingHostname } from '../../shared/remote-runtime/pairing/remote-pairing-address'
 
 export function destination(raw: string) {
   const error = new Error('Use a direct LAN or Tailscale pairing code.')

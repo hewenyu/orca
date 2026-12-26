@@ -3,7 +3,7 @@ import { tr } from '../i18n/language'
 import { computed, Image, token } from 'nsh'
 import { Menu } from 'nsh/desktop'
 import { Button } from 'nsh/base'
-import { selectStructuredAgentSessionContextUsage } from '../../../src/shared/agent-session/conversation-context/structured-agent-session-context-usage'
+import { selectStructuredAgentSessionContextUsage } from '../../shared/agent-session/conversation-context/structured-agent-session-context-usage'
 import { Hint } from '../ui/controls'
 import type { ChatProps } from './session'
 

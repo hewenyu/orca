@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 export function rosterFixture(home, client, repoPath) {
-  const path = join(repoPath, '.orca', 'orchestration.json')
+  const path = join(repoPath, '.sunshine', 'orchestration.json')
   const call = (name, fields = {}) => client.call(`personal.${name}`, { repoPath, ...fields })
   async function during(child) {
     async function checkpoint(name) {

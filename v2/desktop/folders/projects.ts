@@ -1,5 +1,5 @@
-import { isPathInsideOrEqual } from '../../../src/shared/file-access/cross-platform-path'
-import { getProjectGroupSubtreeIds } from '../../../src/shared/project/groups/project-groups'
+import { isPathInsideOrEqual } from '../../shared/file-access/cross-platform-path'
+import { getProjectGroupSubtreeIds } from '../../shared/project/groups/project-groups'
 import type { Project } from '../shell/catalog'
 
 export function sourceProjects(group: Project | undefined, projects: Project[]) {

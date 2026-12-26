@@ -1,9 +1,9 @@
 import type {
   AgentSessionMutationResult,
   AgentSessionSendResult
-} from '../../../src/shared/agent-session/agent-session-wire'
-import { isAgentSessionWireRefusalCode } from '../../../src/shared/agent-session/failures/agent-session-wire-refusals'
-import { createStructuredAgentSessionOperationId } from '../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
+} from '../../shared/agent-session/agent-session-wire'
+import { isAgentSessionWireRefusalCode } from '../../shared/agent-session/failures/agent-session-wire-refusals'
+import { createStructuredAgentSessionOperationId } from '../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import { record } from '../shell/records'
 import { tr } from '../i18n/language'
 export function operationId() {

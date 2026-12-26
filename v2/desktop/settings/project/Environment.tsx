@@ -3,8 +3,8 @@ import { Picker, signal, View, cleanup } from 'nsh'
 import {
   parseDotenvBlock,
   PROJECT_ENV_NAME_RE
-} from '../../../../src/shared/project/config/parse-dotenv-block'
-import { isAllowedProjectSecretEnvName } from '../../../../src/shared/project/config/project-runtime-secret-env'
+} from '../../../shared/project/config/parse-dotenv-block'
+import { isAllowedProjectSecretEnvName } from '../../../shared/project/config/project-runtime-secret-env'
 import { Section, Empty } from './Section'
 import { tr } from '../../i18n/language'
 import { Action, Tool } from '../../ui/controls'

@@ -2,11 +2,11 @@ import { tr } from '../i18n/language'
 import { status, type Status } from './status'
 import { compareIndex } from './guards'
 import { computed, effect, signal, type Accessor, type Signal } from 'nsh'
-import type { GitStatusEntry } from '../../../src/shared/git/status/git-status-types'
+import type { GitStatusEntry } from '../../shared/git/status/git-status-types'
 import {
   canStageStatusEntry,
   canUnstageStatusEntry
-} from '../../../src/shared/source-control/listing/source-control-entry-actions'
+} from '../../shared/source-control/listing/source-control-entry-actions'
 import type { RuntimeRpcClient } from '../runtime'
 import type { Documents } from '../editor/buffers'
 import { errorText, record, records, type Workspace } from '../shell/catalog'

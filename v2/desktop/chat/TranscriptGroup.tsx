@@ -1,12 +1,12 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
-import { nativeChatToolRunOutcome } from '../../../src/shared/native-chat/tools/native-chat-tool-run-outcome'
+import { nativeChatToolRunOutcome } from '../../shared/native-chat/tools/native-chat-tool-run-outcome'
 import {
   continueNativeChatToolRunClause,
   nativeChatToolRunSentence,
   NATIVE_CHAT_TOOL_RUN_LIVE_SENTENCE_COPY,
   NATIVE_CHAT_TOOL_RUN_SENTENCE_COPY,
   NATIVE_CHAT_TOOL_RUN_SENTENCE_JOINERS as joiners
-} from '../../../src/shared/native-chat/tools/native-chat-tool-run-sentence'
+} from '../../shared/native-chat/tools/native-chat-tool-run-sentence'
 import { activityDetails, type Group } from './activity'
 import { ChatAppearance } from './appearance'
 import { activeLanguage, tr } from '../i18n/language'

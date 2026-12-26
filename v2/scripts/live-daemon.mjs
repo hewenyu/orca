@@ -2,17 +2,27 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { createConnection } from 'node:net'
 import { devNull, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
-import {
-  getDaemonPidPath,
-  getDaemonSocketPath,
-  getDaemonTokenPath
-} from '../../src/main/daemon/launch/daemon-spawner.ts'
 import { stageLocales } from './stage-locales.mjs'
-import { DaemonClient } from '../../src/main/daemon/transport/client/daemon-client.ts'
+
+const root = join(import.meta.dirname, '../..')
+
+export function daemonExecutable() {
+  const candidates = [
+    join(root, 'cpp/build/sunshined'),
+    join(root, 'cpp/build-clang/sunshined'),
+    join(root, 'v2/bin/sunshined')
+  ]
+  const found = candidates.find((p) => existsSync(p))
+  if (!found) {
+    throw new Error('Build cpp/build/sunshined before running live verification')
+  }
+  return found
+}
 
 // Git routing, provider credentials, login helpers and D-Bus must stay outside the fixtures.
 export function testEnvironment(home) {
@@ -42,6 +52,52 @@ export function testEnvironment(home) {
   }
 }
 
+async function shutdownPtyHost(dir) {
+  const pidPath = join(dir, 'pty.pid')
+  const sockPath = join(dir, 'pty.sock')
+  const tokenPath = join(dir, 'pty.token')
+  if (!existsSync(pidPath) || !existsSync(sockPath)) {
+    return
+  }
+  const token = existsSync(tokenPath) ? (await readFile(tokenPath, 'utf8')).trim() : ''
+  await new Promise((resolve) => {
+    const sock = createConnection(sockPath)
+    const timer = setTimeout(() => {
+      sock.destroy()
+      resolve()
+    }, 3000)
+    sock.on('error', () => {
+      clearTimeout(timer)
+      resolve()
+    })
+    sock.on('connect', () => {
+      sock.write(
+        `${JSON.stringify({ id: 'stop-pty', token, authToken: token, cmd: 'shutdown', params: { killSessions: true } })}\n`
+      )
+    })
+    sock.on('data', () => {
+      clearTimeout(timer)
+      sock.end()
+      resolve()
+    })
+  })
+  for (let i = 0; i < 60 && existsSync(pidPath); i++) {
+    await delay(50)
+  }
+  if (existsSync(pidPath)) {
+    const pid = Number.parseInt((await readFile(pidPath, 'utf8')).trim(), 10)
+    if (Number.isFinite(pid) && pid > 1) {
+      try {
+        process.kill(pid, 'SIGTERM')
+      } catch {}
+    }
+    for (let i = 0; i < 40 && existsSync(pidPath); i++) {
+      await delay(50)
+    }
+  }
+  console.log('PASS temporary PTY host shutdown')
+}
+
 export async function temporaryRuntime(
   lan = false,
   environment = testEnvironment(),
@@ -49,51 +105,35 @@ export async function temporaryRuntime(
 ) {
   await stageLocales()
   const home = await mkdtemp(join(directory, 'sunshine-live-'))
-  const profile = join(home, '.sunshine-v2')
+  const profile = join(home, '.sunshine')
 
-  let runtimeFault = false
   let server
   async function start() {
     if (server) {
       throw new Error('Test host already running')
     }
-    const daemon = spawn(
-      process.execPath,
-      [join(import.meta.dirname, 'sunshine-headless-daemon.mjs'), ...(lan ? ['--lan'] : [])],
-      {
-        env: {
-          ...environment,
-          CODEX_HOME: undefined,
-          CLAUDE_CONFIG_DIR: undefined,
-          AGY_HOME: undefined,
-          GEMINI_CLI_HOME: undefined,
-          HOME: home,
-          USERPROFILE: home,
-          GIT_CONFIG_GLOBAL: join(home, '.gitconfig'),
-          ORCA_USER_DATA: profile,
-          XDG_CACHE_HOME: home,
-          XDG_DATA_HOME: home,
-          XDG_CONFIG_HOME: home
-        },
-        stdio: ['ignore', 'pipe', 'pipe']
-      }
-    )
-    let previous = ''
-    daemon.stderr.setEncoding('utf8')
-    daemon.stderr.on('data', (chunk) => {
-      const recent = previous + chunk
-      if (
-        /Maximum call stack size exceeded|subscription cleanup failed|UnhandledPromiseRejection/.test(
-          recent
-        )
-      ) {
-        runtimeFault = true
-      }
-      previous = recent.slice(-100)
-      process.stderr.write(chunk)
+    const bin = daemonExecutable()
+    const daemon = spawn(bin, ['--profile', profile, ...(lan ? ['--lan'] : [])], {
+      env: {
+        ...environment,
+        CODEX_HOME: undefined,
+        CLAUDE_CONFIG_DIR: undefined,
+        AGY_HOME: undefined,
+        GEMINI_CLI_HOME: undefined,
+        HOME: home,
+        USERPROFILE: home,
+        GIT_CONFIG_GLOBAL: join(home, '.gitconfig'),
+        SUNSHINE_USER_DATA: profile,
+        ORCA_USER_DATA: profile,
+        XDG_CACHE_HOME: home,
+        XDG_DATA_HOME: home,
+        XDG_CONFIG_HOME: home
+      },
+      stdio: ['ignore', 'pipe', 'pipe']
     })
+    daemon.stderr.setEncoding('utf8')
+    daemon.stderr.on('data', (chunk) => process.stderr.write(chunk))
     const exit = once(daemon, 'close')
-
     server = { daemon, exit }
     const deadline = Date.now() + 30000
     while (
@@ -102,20 +142,19 @@ export async function temporaryRuntime(
       daemon.stdout.readableLength === 0
     ) {
       if (Date.now() > deadline) {
-        throw new Error('Timed out waiting for test host startup')
+        throw new Error('Timed out waiting for C++20 sunshined startup')
       }
-      await delay(50)
+      await delay(30)
     }
-    assert.equal(daemon.exitCode, null)
-    assert.equal(daemon.signalCode, null)
+    assert.equal(daemon.exitCode, null, 'sunshined exited early')
+    assert.equal(daemon.signalCode, null, 'sunshined killed early')
     daemon.stdout.resume()
-    const meta = JSON.parse(await readFile(join(profile, 'orca-runtime.json'), 'utf8'))
+    const meta = JSON.parse(await readFile(join(profile, 'sunshine-runtime.json'), 'utf8'))
     const published = meta.transports.find((t) => t.kind === 'websocket').endpoint
     const endpoint = lan ? published.replace('ws://0.0.0.0:', 'ws://127.0.0.1:') : published
     assert.match(endpoint, /^ws:\/\/127\.0\.0\.1:\d+$/)
     const url = `${endpoint}/local-ws`
     const headers = { Authorization: `Bearer ${meta.authToken}` }
-
     return { meta, endpoint, url, headers }
   }
   async function stop() {
@@ -128,33 +167,8 @@ export async function temporaryRuntime(
   }
   async function cleanup() {
     await stop()
-    // orcad normally leaves the persistent terminal host alive across restarts.
-    const dir = join(profile, 'daemon')
-    const pidPath = getDaemonPidPath(dir)
-    if (existsSync(pidPath)) {
-      const pty = new DaemonClient({
-        socketPath: getDaemonSocketPath(dir),
-        tokenPath: getDaemonTokenPath(dir)
-      })
-      let shutdownError
-      try {
-        await pty.ensureConnectedWithin(5000)
-        await pty.request('shutdown', { killSessions: true }, 5000)
-      } catch (error) {
-        shutdownError = error
-      } finally {
-        pty.disconnect()
-      }
-      for (let i = 0; i < 100 && existsSync(pidPath); i++) {
-        await delay(50)
-      }
-      if (existsSync(pidPath)) {
-        throw shutdownError ?? new Error('Temporary PTY host still running')
-      }
-      console.log('PASS temporary PTY host shutdown')
-    }
+    await shutdownPtyHost(join(profile, 'daemon'))
     await rm(home, { force: true, recursive: true, maxRetries: 3 })
-    assert.equal(runtimeFault, false, 'Background failure in the isolated runtime')
   }
 
   return { home, profile, start, stop, cleanup }

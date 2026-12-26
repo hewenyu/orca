@@ -2,9 +2,9 @@ import { z } from 'zod'
 import {
   renderSourceControlActionCommandTemplate,
   type SourceControlLaunchActionId
-} from '../../../../src/shared/source-control/ai/recipes/source-control-ai-actions'
-import type { DesktopSourceControlPatch } from '../../../../src/shared/rpc-contract/client-ui/desktop-source-control'
-import { isSupportedPersonalTuiAgent } from '../../../../src/shared/personal/phase1-surface-policy'
+} from '../../../shared/source-control/ai/recipes/source-control-ai-actions'
+import type { DesktopSourceControlPatch } from '../../../shared/rpc-contract/client-ui/desktop-source-control'
+import { isSupportedPersonalTuiAgent } from '../../../shared/personal/phase1-surface-policy'
 import { tr } from '../../i18n/language'
 import { draftMenu, openChat } from '../../chat/open'
 import { agentNames } from '../../workspaces/agents'

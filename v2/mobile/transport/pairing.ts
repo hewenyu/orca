@@ -1,7 +1,7 @@
-import { parsePairingCodeDetailed } from '../../../src/shared/remote-runtime/pairing/pairing'
+import { parsePairingCodeDetailed } from '../../shared/remote-runtime/pairing/pairing'
 import { destination } from './address'
 import { record } from '../../desktop/shell/records'
-import { EXCHANGE_PAIRING_TICKET_METHOD } from '../../../src/shared/remote-runtime/pairing/ticket-exchange-capability'
+import { EXCHANGE_PAIRING_TICKET_METHOD } from '../../shared/remote-runtime/pairing/ticket-exchange-capability'
 import { connectPhone, publicKey, type Peer } from './handshake'
 import type { RuntimeRpcClient } from '../../desktop/runtime'
 

@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 
-const source = fileURLToPath(new URL('../../src/renderer/src/i18n/locales/', import.meta.url))
+const source = fileURLToPath(new URL('../i18n/desktop-locales/', import.meta.url))
 const desktop = fileURLToPath(new URL('../desktop/i18n/', import.meta.url))
 const aliasesFile = join(desktop, 'aliases.json')
 const supplement = (locale) => join(desktop, 'locales', `${locale}.json`)

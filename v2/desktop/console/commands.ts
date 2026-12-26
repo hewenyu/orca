@@ -1,8 +1,8 @@
 import { tr } from '../i18n/language'
-import { isSupportedPersonalTuiAgent } from '../../../src/shared/personal/phase1-surface-policy'
-import { makePaneKey, parsePaneKey } from '../../../src/shared/workspace-layout/stable-pane-id'
-import { terminalQuickCommandMatchesWorkspaceProject } from '../../../src/shared/terminal/quick-commands/terminal-quick-command-project-scope'
-import type { TerminalQuickCommand } from '../../../src/shared/terminal/quick-commands/terminal-quick-command-types'
+import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
+import { makePaneKey, parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
+import { terminalQuickCommandMatchesWorkspaceProject } from '../../shared/terminal/quick-commands/terminal-quick-command-project-scope'
+import type { TerminalQuickCommand } from '../../shared/terminal/quick-commands/terminal-quick-command-types'
 import {
   buildTerminalQuickCommandInput,
   flattenTerminalQuickCommand,
@@ -10,7 +10,7 @@ import {
   isTerminalQuickCommandComplete,
   normalizeTerminalQuickCommands,
   type TerminalQuickCommandMutation
-} from '../../../src/shared/terminal/quick-commands/terminal-quick-commands'
+} from '../../shared/terminal/quick-commands/terminal-quick-commands'
 import { operationId } from '../chat/open'
 import type { Desktop } from '../shell/desktop'
 import { record } from '../shell/catalog'

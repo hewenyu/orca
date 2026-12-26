@@ -1,7 +1,7 @@
 /* oxlint-disable react/jsx-no-undef -- NSH compiles Each and If. */
 import { tr } from '../i18n/language'
 import { cleanup, Scroll, View, signal } from 'nsh'
-import { folderWorkspaceKey } from '../../../src/shared/workspace/identity/workspace-scope'
+import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { errorText, record, records } from '../shell/catalog'
 import type { ShellProps } from '../shell/desktop'
 import { switchPanel } from '../shell/menus'

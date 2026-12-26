@@ -1,7 +1,7 @@
 import { signal, computed, cleanup } from 'nsh'
 import { z } from 'zod'
-import { mergeSecretDeclarations } from '../../../../src/shared/project/config/project-runtime-secret-env'
-import type { ProjectSecretDeclaration } from '../../../../src/shared/project/project-config-types'
+import { mergeSecretDeclarations } from '../../../shared/project/config/project-runtime-secret-env'
+import type { ProjectSecretDeclaration } from '../../../shared/project/project-config-types'
 import { tr } from '../../i18n/language'
 import type { ProjectState } from './state'
 

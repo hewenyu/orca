@@ -1,6 +1,6 @@
 import { cleanup, signal } from 'nsh'
-import { MAX_CONFIGURED_TERMINALS } from '../../../src/shared/terminal/runtime-policy/terminal-limit-policy'
-import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../src/shared/workspace/identity/floating-workspace-id'
+import { MAX_CONFIGURED_TERMINALS } from '../../shared/terminal/runtime-policy/terminal-limit-policy'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../shared/workspace/identity/floating-workspace-id'
 import { tr } from '../i18n/language'
 import { record, records, errorText } from '../shell/catalog'
 import type { Desktop } from '../shell/desktop'

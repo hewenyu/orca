@@ -1,13 +1,13 @@
-import { hexToRgb, readableOn, rgbaToHex } from '../../../src/shared/color/rgba-contrast'
-import type { TerminalViewRgb } from '../../../src/shared/terminal/protocol/queries/terminal-view-attributes'
+import { hexToRgb, readableOn, rgbaToHex } from '../../shared/color/rgba-contrast'
+import type { TerminalViewRgb } from '../../shared/terminal/protocol/queries/terminal-view-attributes'
 import { ansiPalette, terminalContrast } from './terminal-contrast'
-import { TERMINAL_THEME_CATALOG } from '../../../src/shared/terminal-themes/terminal-theme-catalog'
+import { TERMINAL_THEME_CATALOG } from '../../shared/terminal-themes/terminal-theme-catalog'
 import {
   DEFAULT_TERMINAL_THEME_DARK,
   DEFAULT_TERMINAL_THEME_LIGHT
-} from '../../../src/shared/terminal-themes/terminal-theme-defaults'
-import { isTerminalBackgroundLight } from '../../../src/shared/terminal-themes/terminal-title-contrast'
-import { resolveTerminalMinimumContrastRatio } from '../../../src/shared/terminal-themes/terminal-contrast-correction'
+} from '../../shared/terminal-themes/terminal-theme-defaults'
+import { isTerminalBackgroundLight } from '../../shared/terminal-themes/terminal-title-contrast'
+import { resolveTerminalMinimumContrastRatio } from '../../shared/terminal-themes/terminal-contrast-correction'
 
 const indexes = [
   'black',

@@ -23,7 +23,7 @@ Put project-owned types in `.ts` files. Reserve `.d.ts` for ambient shims (such 
 
 ## Checks Before Opening a PR
 
-Run the scoped checks in [`AGENTS.md`](../AGENTS.md) and [`docs/development.md`](../docs/development.md#validation-and-checks) while iterating, then run `pnpm run check:governance` and `pnpm check:changed` before pushing.
+Run the scoped checks in [`AGENTS.md`](../AGENTS.md) and [`docs/development.md`](../docs/development.md#local-verification-matrix) while iterating, then run `pnpm run check:governance` and `pnpm check:changed` before pushing.
 
 Use `pnpm test` instead of raw `vitest` so Vitest reuses its transform cache:
 

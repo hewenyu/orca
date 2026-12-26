@@ -3,7 +3,7 @@ import { tr } from '../i18n/language'
 import {
   reviewRefreshIntervalMs,
   normalizePRAutoRefreshCadence
-} from '../../../src/shared/source-control/hosted-review/review-refresh-policy'
+} from '../../shared/source-control/hosted-review/review-refresh-policy'
 import { View, effect, signal, untracked, computed, cleanup, batch } from 'nsh'
 import { Label, Tool } from '../ui/controls'
 import type { ShellProps } from '../shell/desktop'

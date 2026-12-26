@@ -1,4 +1,4 @@
-import type { SupportedUiLocale } from '../../../src/shared/i18n/ui-locale'
+import type { SupportedUiLocale } from '../../shared/i18n/ui-locale'
 import en from '../.nsh/languages/en.json?url'
 import zh from '../.nsh/languages/zh.json?url'
 import traditional from '../.nsh/languages/zh-Hant.json?url'

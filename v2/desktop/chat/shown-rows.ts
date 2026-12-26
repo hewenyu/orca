@@ -1,6 +1,6 @@
-import { nativeChatShowsCiResultLines } from '../../../src/shared/native-chat/settings/native-chat-appearance-settings'
-import { withoutPullRequestEventRows } from '../../../src/shared/native-chat/transcript/notices/native-chat-pull-request-event'
-import type { NativeChatMessage } from '../../../src/shared/native-chat/native-chat-types'
+import { nativeChatShowsCiResultLines } from '../../shared/native-chat/settings/native-chat-appearance-settings'
+import { withoutPullRequestEventRows } from '../../shared/native-chat/transcript/notices/native-chat-pull-request-event'
+import type { NativeChatMessage } from '../../shared/native-chat/native-chat-types'
 
 export function shownRows(
   messages: readonly NativeChatMessage[],

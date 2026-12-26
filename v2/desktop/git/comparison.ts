@@ -1,7 +1,7 @@
 import { comparison, type Comparison } from './compare-files'
 export type { Comparison } from './compare-files'
 import { createTwoFilesPatch } from 'diff'
-import type { EditorTabView } from '../../../src/shared/editor/views/editor-tab-view-types'
+import type { EditorTabView } from '../../shared/editor/views/editor-tab-view-types'
 import type { GitService } from './service'
 
 export type DiffSpec = Extract<EditorTabView, { mode: 'diff' }>

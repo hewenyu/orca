@@ -2,9 +2,9 @@ import { platform } from 'nsh'
 import {
   agentForksConversations,
   getAgentForkArgv
-} from '../../../src/shared/agent-launch/startup/agent-resume-argv'
-import { AiVaultChatForkSourceSchema } from '../../../src/shared/ai-vault/contracts/ai-vault-chat-fork-contract'
-import { quotePosixShellUnlessPlain } from '../../../src/shared/shell/launch/shell-argument-quoting'
+} from '../../shared/agent-launch/startup/agent-resume-argv'
+import { AiVaultChatForkSourceSchema } from '../../shared/ai-vault/contracts/ai-vault-chat-fork-contract'
+import { quotePosixShellUnlessPlain } from '../../shared/shell/launch/shell-argument-quoting'
 import { tr } from '../i18n/language'
 import { record } from '../shell/records'
 import { launchLocalTerminal, localCommand } from '../workspaces/agents'

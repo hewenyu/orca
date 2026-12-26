@@ -5,7 +5,7 @@ import {
   canStageStatusEntry,
   canUnstageStatusEntry,
   canDiscardStatusEntry
-} from '../../../src/shared/source-control/listing/source-control-entry-actions'
+} from '../../shared/source-control/listing/source-control-entry-actions'
 import { openFile } from '../panes/files'
 import { reviewDiscard, reviewFiles } from './guards'
 import { status } from './status'

@@ -36,7 +36,7 @@ async function labels(directory, keys = new Set()) {
 
 export async function stagePhone() {
   await stageLocales()
-  const source = join(root, '../mobile/src/i18n/locales')
+  const source = join(root, 'i18n/mobile-locales')
   const target = join(root, 'mobile/.nsh/languages')
   const english = await read(join(source, 'en.json'))
   const { name } = await read(join(root, 'mobile/nsh.json'))

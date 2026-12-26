@@ -1,5 +1,13 @@
 #!/bin/sh
 set -eu
+bin=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+root=$(dirname "$(dirname "$bin")")
+if [ -x "$root/cpp/build/sunshine-keep-awake" ]; then
+  exec "$root/cpp/build/sunshine-keep-awake" "$@"
+fi
+if [ -x "$root/cpp/build-clang/sunshine-keep-awake" ]; then
+  exec "$root/cpp/build-clang/sunshine-keep-awake" "$@"
+fi
 if [ "$(uname -s)" = Darwin ]; then
   exec /usr/bin/caffeinate -i sh -c 'echo ready; exec cat >/dev/null'
 fi

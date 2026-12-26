@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { BUNDLED_SKILL_SOURCES } from '../../src/main/skills/bundled-skill-install/bundled-skill-sources.ts'
+import { BUNDLED_SKILL_SOURCES } from '../shared/bundled-skill-sources.ts'
 
 export async function skillsFixture(home) {
   const root = join(home, '.agents', 'skills')

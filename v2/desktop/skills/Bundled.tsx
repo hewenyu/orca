@@ -2,7 +2,7 @@
 import { View, Scroll, windowSize, signal, cleanup, effect } from 'nsh'
 import { Menu } from 'nsh/desktop'
 import { Frame, operation } from '../ui/dialog'
-import { SKILL_INSTALL_PROVIDERS } from '../../../src/shared/skills/installation/skill-install-providers'
+import { SKILL_INSTALL_PROVIDERS } from '../../shared/skills/installation/skill-install-providers'
 import type { ShellProps } from '../shell/desktop'
 import { errorText } from '../shell/catalog'
 import { tr } from '../i18n/language'

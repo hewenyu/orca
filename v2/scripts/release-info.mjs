@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 const v2 = join(import.meta.dirname, '..')
 export const dist = resolve(process.env.SUNSHINE_OUTPUT_DIR || join(v2, '../out/nsh-dist'))
 const read = async (path) => JSON.parse(await readFile(path, 'utf8'))
-const identity = await read(join(v2, '../src/shared/app-lifecycle/identity/personal-brand.json'))
+const identity = await read(join(v2, 'brand/personal-brand.json'))
 
 export async function releaseInfo(source = join(v2, 'desktop'), mobile = false) {
   const app = await read(join(source, 'nsh.json'))

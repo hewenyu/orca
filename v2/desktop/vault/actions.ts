@@ -4,10 +4,10 @@ import { Menu, type MenuItem } from 'nsh/desktop'
 import {
   buildAiVaultResumeCommand,
   realHomeCodexResumeEnvDeletion
-} from '../../../src/shared/ai-vault/resume/ai-vault-resume-command'
-import { isAiVaultSessionResumableContent } from '../../../src/shared/ai-vault/contracts/ai-vault-types'
-import { isAiVaultDeletableAgent } from '../../../src/shared/ai-vault/contracts/ai-vault-session-deletion'
-import { isSupportedPersonalTuiAgent } from '../../../src/shared/personal/phase1-surface-policy'
+} from '../../shared/ai-vault/resume/ai-vault-resume-command'
+import { isAiVaultSessionResumableContent } from '../../shared/ai-vault/contracts/ai-vault-types'
+import { isAiVaultDeletableAgent } from '../../shared/ai-vault/contracts/ai-vault-session-deletion'
+import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
 import { draftMenu, placeChat } from '../chat/open'
 import type { Desktop } from '../shell/desktop'
 import { record } from '../shell/catalog'

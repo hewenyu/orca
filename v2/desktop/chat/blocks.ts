@@ -1,20 +1,20 @@
 import {
   pairToolBlocks,
   type NativeChatToolPair
-} from '../../../src/shared/native-chat/tools/native-chat-tool-pairs'
-import { buildEditCards } from '../../../src/shared/native-chat/tools/native-chat-edit-cards'
-import type { NativeChatEditFile } from '../../../src/shared/native-chat/tools/native-chat-edit-model'
+} from '../../shared/native-chat/tools/native-chat-tool-pairs'
+import { buildEditCards } from '../../shared/native-chat/tools/native-chat-edit-cards'
+import type { NativeChatEditFile } from '../../shared/native-chat/tools/native-chat-edit-model'
 import type {
   NativeChatBlock,
   NativeChatMessage,
   NativeChatSubagentEntry
-} from '../../../src/shared/native-chat/native-chat-types'
-import { buildNativeChatTaskListRows } from '../../../src/shared/native-chat/input/task-lists/native-chat-task-list-history'
-import type { NativeChatTaskList } from '../../../src/shared/native-chat/input/task-lists/native-chat-task-list'
+} from '../../shared/native-chat/native-chat-types'
+import { buildNativeChatTaskListRows } from '../../shared/native-chat/input/task-lists/native-chat-task-list-history'
+import type { NativeChatTaskList } from '../../shared/native-chat/input/task-lists/native-chat-task-list'
 import {
   agentMessageDisplayText,
   agentMessageTranscriptText
-} from '../../../src/shared/agent-session/view/messages/agent-message-display-text'
+} from '../../shared/agent-session/view/messages/agent-message-display-text'
 
 export type Part = {
   text?: string

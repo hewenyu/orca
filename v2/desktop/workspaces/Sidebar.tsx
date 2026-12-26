@@ -2,7 +2,7 @@
 import { tr } from '../i18n/language'
 import { Scroll, View, computed, signal, token } from 'nsh'
 import { Threads } from '../settings/experiments/Threads'
-import { DEFAULT_WORKSPACE_STATUSES } from '../../../src/shared/workspace/status/workspace-status-defaults'
+import { DEFAULT_WORKSPACE_STATUSES } from '../../shared/workspace/status/workspace-status-defaults'
 import { projectMenu, sidebarMenu } from './project-menus'
 import { Menu } from 'nsh/desktop'
 import { Button } from 'nsh/base'

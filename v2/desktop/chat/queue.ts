@@ -5,19 +5,19 @@ import {
   projectQueuedMessageCards,
   queuedMessageCardLine,
   type QueuedMessageCard
-} from '../../../src/shared/agent-session/view/structured-agent-session-queued-cards'
+} from '../../shared/agent-session/view/structured-agent-session-queued-cards'
 import { queuedSend } from './queuedSend'
 import {
   queueBatchOffer,
   queueBatchLive,
   QUEUE_BATCH_METHOD
-} from '../../../src/shared/agent-session/view/structured-agent-session-queue-batch'
-import { agentSessionSendBodyFingerprint } from '../../../src/shared/agent-session/requests/structured-agent-session-send-mutation'
+} from '../../shared/agent-session/view/structured-agent-session-queue-batch'
+import { agentSessionSendBodyFingerprint } from '../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import {
   startQueuedEditLease,
   type QueuedEditLease
-} from '../../../src/shared/native-chat/input/queued-messages/queued-message-edit-lease'
-import { queuedMessageEditableText } from '../../../src/shared/native-chat/input/queued-messages/queued-message-edit'
+} from '../../shared/native-chat/input/queued-messages/queued-message-edit-lease'
+import { queuedMessageEditableText } from '../../shared/native-chat/input/queued-messages/queued-message-edit'
 import { record } from '../shell/catalog'
 import type { Chat } from './session'
 import { operationId } from './open'

@@ -5,7 +5,7 @@ import {
   structuredAgentSessionCreateParams,
   type StructuredAgentSessionForkSource,
   type StructuredAgentSessionFirstMessage
-} from '../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-create'
+} from '../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
 import { accepted } from './receipt'
 export { accepted, operationId } from './receipt'
 import type { Desktop } from '../shell/desktop'

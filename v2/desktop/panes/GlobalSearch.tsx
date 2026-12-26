@@ -22,7 +22,7 @@ import { selection } from '../ui/surfaces'
 import {
   getSearchMatchPreviewParts,
   type SearchMatchPreviewParts
-} from '../../../src/shared/file-search/search-match-preview'
+} from '../../shared/file-search/search-match-preview'
 import { openFile } from './files'
 
 type Hit = {

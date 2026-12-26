@@ -2,7 +2,7 @@
 import { computed, effect, signal, token, View } from 'nsh'
 import { Button } from 'nsh/base'
 import { z } from 'zod'
-import type { NativeChatOpenedPullRequest as PullRequest } from '../../../src/shared/native-chat/tools/native-chat-opened-pull-requests'
+import type { NativeChatOpenedPullRequest as PullRequest } from '../../shared/native-chat/tools/native-chat-opened-pull-requests'
 import { Icon, Label } from '../ui/controls'
 import { tr } from '../i18n/language'
 import type { Chat, ChatProps } from './session'

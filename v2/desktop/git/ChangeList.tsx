@@ -7,7 +7,7 @@ import {
   canStageStatusEntry,
   canUnstageStatusEntry,
   canDiscardStatusEntry
-} from '../../../src/shared/source-control/listing/source-control-entry-actions'
+} from '../../shared/source-control/listing/source-control-entry-actions'
 import type { ShellProps } from '../shell/desktop'
 import { FileIcon } from '../ui/FileIcon'
 import { metadata, reviewItems } from './file-review'

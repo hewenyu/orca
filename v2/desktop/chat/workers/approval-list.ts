@@ -1,5 +1,5 @@
 import { computed, effect, signal } from 'nsh'
-import { workerApprovalLapsesAt } from '../../../../src/shared/orchestration/approvals/worker-approval-time-left'
+import { workerApprovalLapsesAt } from '../../../shared/orchestration/approvals/worker-approval-time-left'
 import type { Approval } from './feed'
 
 export function terminalOnly(entry: Approval) {

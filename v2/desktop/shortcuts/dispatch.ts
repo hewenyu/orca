@@ -1,4 +1,4 @@
-import { isKeybindingActionId } from '../../../src/shared/keybindings/definitions'
+import { isKeybindingActionId } from '../../shared/keybindings/definitions'
 import { keymap, platform } from 'nsh'
 import type { Desktop } from '../shell/desktop'
 import type { ActionId } from './registry'

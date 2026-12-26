@@ -1,6 +1,6 @@
-import { compareAgentJournalPositions } from '../../../src/shared/agent-session/journal/agent-session-journal-position'
-import type { AgentJournalPosition } from '../../../src/shared/agent-session/journal/agent-session-journal-types'
-import type { NativeChatMessage } from '../../../src/shared/native-chat/native-chat-types'
+import { compareAgentJournalPositions } from '../../shared/agent-session/journal/agent-session-journal-position'
+import type { AgentJournalPosition } from '../../shared/agent-session/journal/agent-session-journal-types'
+import type { NativeChatMessage } from '../../shared/native-chat/native-chat-types'
 
 type Position = {
   epoch: string

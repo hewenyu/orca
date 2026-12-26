@@ -6,7 +6,7 @@ import {
   readableOn,
   rgbaToHex,
   type Rgba
-} from '../../../src/shared/color/rgba-contrast'
+} from '../../shared/color/rgba-contrast'
 import type { TerminalColors } from '../console/terminal-colors'
 import type { Desktop } from '../shell/desktop'
 import config from '../nsh.json'

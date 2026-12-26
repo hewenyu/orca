@@ -6,17 +6,17 @@ import {
   decodeBase64Bytes,
   decodeCanonicalBase64Bytes,
   encodeBase64Bytes
-} from '../../../mobile/src/transport/encryption/base64-byte-codec'
-import { createPairedE2EEClientHandshake } from '../../../src/shared/remote-runtime/e2ee/paired-e2ee-client-handshake'
-import { derivePairedE2EEV2KeySchedule } from '../../../src/shared/remote-runtime/e2ee/paired-e2ee-v2-key-schedule'
-import type { PairedE2EEPrimitives } from '../../../src/shared/remote-runtime/e2ee/paired-e2ee-primitives'
-import { AGENT_SESSION_CURRENT_REQUESTS_CLIENT_CAPABILITY } from '../../../src/shared/agent-session/requests/agent-session-current-requests-capability'
+} from '../../shared/mobile-src/transport/encryption/base64-byte-codec'
+import { createPairedE2EEClientHandshake } from '../../shared/remote-runtime/e2ee/paired-e2ee-client-handshake'
+import { derivePairedE2EEV2KeySchedule } from '../../shared/remote-runtime/e2ee/paired-e2ee-v2-key-schedule'
+import type { PairedE2EEPrimitives } from '../../shared/remote-runtime/e2ee/paired-e2ee-primitives'
+import { AGENT_SESSION_CURRENT_REQUESTS_CLIENT_CAPABILITY } from '../../shared/agent-session/requests/agent-session-current-requests-capability'
 import {
   STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
   CLAUDE_STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
   AGENT_SESSION_TURN_ITEM_CAPABILITY,
   AGENT_SESSION_BOUNDARY_RUNTIME_CAPABILITY
-} from '../../../src/shared/agent-session/capabilities/agent-session-runtime-capabilities'
+} from '../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { RuntimeRpcClient, type RuntimeSocket } from '../../desktop/runtime'
 
 export type Peer = {

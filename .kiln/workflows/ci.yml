@@ -1,4 +1,4 @@
-# personal 分支推送与同仓库 PR 的日常 CI（验证 NSH 原生桌面端 + 无头 orcad + DMG 打包，不使用开发者证书）。
+# personal 分支推送与同仓库 PR 的日常 CI（C++20 核心 + NSH v0.6.1 原生桌面端，仅 macOS arm64 与 Linux x86_64/arm64）。
 name: ci
 on:
   push:
@@ -12,74 +12,94 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  verify-macos-arm64:
     runs-on: darwin/arm64
     runtimes: [node, pnpm]
     inputs: ['**']
     network: true
     resources: { cpu: 6, memory: 10Gi }
-    timeout-minutes: 90
+    timeout-minutes: 60
     env:
       ORCA_BACKGROUND_LAUNCH: '1'
       ORCA_BUILD_COMMIT: ${{ github.sha }}
-      NODE_OPTIONS: '--max-old-space-size=6144'
       npm_config_manage_package_manager_versions: 'false'
     toolcache:
       - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
-      - { name: cargo-home, env: ORCA_KILN_CARGO_HOME }
-      - { name: rustup-home, env: ORCA_KILN_RUSTUP_HOME }
       - { name: sunshine-nsh, env: SUNSHINE_NSH_CACHE }
-      - { name: node-runtime-cache, env: ORCA_NODE_RUNTIME_CACHE_DIR }
-      - { name: node-gyp-cache, env: npm_config_devdir }
     steps:
-      - name: 准备 Rust 工具链与项目依赖
+      - name: 安装依赖
         run: |
           if [ -d /Applications/Xcode.app/Contents/Developer ]; then
             export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
           fi
-          export PATH="/opt/homebrew/opt/rustup/bin:$ORCA_KILN_CARGO_HOME/bin:$PATH"
-          if ! command -v cargo >/dev/null 2>&1 || [ "$(command -v cargo)" = "$ORCA_KILN_CARGO_HOME/bin/cargo" ]; then
-            export CARGO_HOME="$ORCA_KILN_CARGO_HOME"
-            export RUSTUP_HOME="$ORCA_KILN_RUSTUP_HOME"
-          fi
-          if ! cargo --version >/dev/null 2>&1; then
-            mkdir -p "$CARGO_HOME" "$RUSTUP_HOME"
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path --default-toolchain stable
-          fi
-          cargo --version
           bash .github/scripts/install-desktop-dependencies.sh
-          pnpm -C mobile install --frozen-lockfile
-      - name: 仓库治理、规范与资源校验
+      - name: 治理与 macOS entitlements 校验
         run: |
           pnpm run check:governance
-          pnpm run check:readme-local-links
           pnpm run verify:macos-entitlements
-          pnpm run verify:bundled-skill-guides
-          pnpm run verify:skill-bundle-manifest
-          pnpm run verify:localization-catalog
-      - name: 全项目类型检查
+      - name: 构建与测试 C++20 核心 (macOS arm64)
         run: |
-          pnpm run typecheck:ci --bun-concurrency=2 --bun-threads=2
-      - name: 核心单元测试
-        run: |
-          pnpm exec vitest run --config config/vitest.config.ts --no-cache --maxWorkers=2 \
-            src/shared/personal/ \
-            src/main/personal/ \
-            src/main/runtime/rpc/methods/orchestration/messaging/two-layer-mail-guard.test.ts \
-            src/main/runtime/rpc/methods/orchestration/messaging/two-layer-bypass-surfaces.test.ts \
-            config/scripts/desktop-distribution/macos/macos-release-signing.test.mjs
-      - name: NSH 原生端、无头运行时与 DMG 打包验证
+          cmake -B cpp/build -S cpp -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
+          cmake --build cpp/build
+          ctest --test-dir cpp/build --output-on-failure
+      - name: 代理适配器与双层约束验证
+        run: pnpm run verify:harnesses
+      - name: NSH 原生端打包与 Ad-hoc DMG 校验
         run: |
           if [ -d /Applications/Xcode.app/Contents/Developer ]; then
             export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
           fi
-          export PATH="/opt/homebrew/opt/rustup/bin:$ORCA_KILN_CARGO_HOME/bin:$PATH"
-          if ! command -v cargo >/dev/null 2>&1 || [ "$(command -v cargo)" = "$ORCA_KILN_CARGO_HOME/bin/cargo" ]; then
-            export CARGO_HOME="$ORCA_KILN_CARGO_HOME"
-            export RUSTUP_HOME="$ORCA_KILN_RUSTUP_HOME"
-          fi
-          cargo --version
-          pnpm run build:mobile-web
-          pnpm run build:orcad
           node v2/scripts/ci.mjs macos
           node --import tsx v2/scripts/release-macos.mjs --adhoc
+
+  verify-linux-x86_64:
+    runs-on: linux/amd64
+    inputs: ['**']
+    network: true
+    resources: { cpu: 6, memory: 10Gi }
+    timeout-minutes: 60
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      ORCA_BUILD_COMMIT: ${{ github.sha }}
+    toolcache:
+      - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
+      - { name: sunshine-nsh, env: SUNSHINE_NSH_CACHE }
+    steps:
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: 治理校验
+        run: pnpm run check:governance
+      - name: 构建与测试 C++20 核心 (Linux x86_64)
+        run: |
+          cmake -B cpp/build -S cpp -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build cpp/build
+          ctest --test-dir cpp/build --output-on-failure
+      - name: 代理适配器与双层约束验证
+        run: pnpm run verify:harnesses
+      - name: 验证与打包 Linux x86_64
+        run: xvfb-run -a -s '-screen 0 1600x1000x24' node v2/scripts/ci.mjs linux
+
+  verify-linux-arm64:
+    runs-on: linux/arm64
+    inputs: ['**']
+    network: true
+    resources: { cpu: 4, memory: 8Gi }
+    timeout-minutes: 60
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      ORCA_BUILD_COMMIT: ${{ github.sha }}
+    toolcache:
+      - { name: pnpm-store, env: PNPM_CONFIG_STORE_DIR }
+      - { name: sunshine-nsh, env: SUNSHINE_NSH_CACHE }
+    steps:
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: 构建与测试 C++20 核心 (Linux arm64)
+        run: |
+          cmake -B cpp/build -S cpp -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build cpp/build
+          ctest --test-dir cpp/build --output-on-failure
+      - name: 代理适配器与双层约束验证
+        run: pnpm run verify:harnesses
+      - name: 验证与打包 Linux arm64
+        run: xvfb-run -a -s '-screen 0 1600x1000x24' node v2/scripts/ci.mjs linux

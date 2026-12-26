@@ -1,12 +1,12 @@
 import { tr } from '../i18n/language'
 import { batch, cleanup, computed, effect, signal, untracked, type Accessor } from 'nsh'
-import { readWorkspaceLayoutStreamFrame } from '../../../src/shared/workspace-layout/published-layout/workspace-layout-stream-frames'
-import { applyWorkspaceLayoutRecordChange } from '../../../src/shared/workspace-layout/published-layout/workspace-layout-records'
-import { makePaneKey } from '../../../src/shared/workspace-layout/stable-pane-id'
+import { readWorkspaceLayoutStreamFrame } from '../../shared/workspace-layout/published-layout/workspace-layout-stream-frames'
+import { applyWorkspaceLayoutRecordChange } from '../../shared/workspace-layout/published-layout/workspace-layout-records'
+import { makePaneKey } from '../../shared/workspace-layout/stable-pane-id'
 import type {
   PublishedTab,
   PublishedWorkspaceLayout
-} from '../../../src/shared/workspace-layout/published-layout/workspace-layout-published'
+} from '../../shared/workspace-layout/published-layout/workspace-layout-published'
 import type { RuntimeRpcClient } from '../runtime'
 import type { Documents } from '../editor/buffers'
 import { dockSelection } from './selection'

@@ -1,25 +1,25 @@
 import { tr } from '../i18n/language'
 import { trackRewind } from './rewind'
-import { runningStructuredAgentSessionTurnId } from '../../../src/shared/agent-session/view/structured-agent-session-live-turn'
+import { runningStructuredAgentSessionTurnId } from '../../shared/agent-session/view/structured-agent-session-live-turn'
 import { controller } from './workers/controller'
 import { requests } from './requests'
 import { turnDetails } from './turns'
 import { timeline } from './timeline'
 import { historyActions } from './branches'
-import { parseNativeChatSideChatDraft } from '../../../src/shared/native-chat/input/commands/native-chat-side-chat-command'
-import { agentSessionLatestFailureLine } from '../../../src/shared/agent-session/failures/agent-session-visible-failures'
+import { parseNativeChatSideChatDraft } from '../../shared/native-chat/input/commands/native-chat-side-chat-command'
+import { agentSessionLatestFailureLine } from '../../shared/agent-session/failures/agent-session-visible-failures'
 import {
   agentSessionConversationCommandFields,
   isAgentSessionConversationCommandResult,
   AGENT_SESSION_CONVERSATION_COMMAND_TIMEOUT_MS
-} from '../../../src/shared/agent-session/conversation-context/agent-session-conversation-command'
-import type { AgentJournalSkillRef } from '../../../src/shared/agent-session/journal/agent-session-journal-types'
+} from '../../shared/agent-session/conversation-context/agent-session-conversation-command'
+import type { AgentJournalSkillRef } from '../../shared/agent-session/journal/agent-session-journal-types'
 import { attachments, messageWithFiles } from './attachments'
 import { cleanup, computed, effect, signal } from 'nsh'
 import {
   structuredAgentSessionMessageSendMutation,
   structuredAgentSessionSendBody
-} from '../../../src/shared/agent-session/requests/structured-agent-session-send-mutation'
+} from '../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import type { ShellProps } from '../shell/desktop'
 import { agentNames, launchLocalTerminal, localCommand, type Agent } from '../workspaces/agents'
 import { operationId } from './open'

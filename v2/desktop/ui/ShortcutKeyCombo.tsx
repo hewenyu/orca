@@ -1,6 +1,6 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
 import { Text, View, platform, token } from 'nsh'
-import { formatKeybinding } from '../../../src/shared/keybindings/formatting'
+import { formatKeybinding } from '../../shared/keybindings/formatting'
 import { uiScale, uiFamily } from '../settings/device'
 import Geist from './Geist-Variable.woff2'
 

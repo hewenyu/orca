@@ -12,7 +12,7 @@ import { pairMobile } from './live-mobile.mjs'
 import { temporaryRuntime, testEnvironment } from './live-daemon.mjs'
 import { connectDesktop, verifySession, verifyBackpressure } from './live-session.mjs'
 import { terminalMultiplex } from '../desktop/terminal.ts'
-import { TerminalStreamOpcode as Op } from '../../src/shared/terminal/stream/terminal-stream-protocol.ts'
+import { TerminalStreamOpcode as Op } from '../shared/terminal/stream/terminal-stream-protocol.ts'
 
 const lan = process.argv.includes('--lan')
 const host = await temporaryRuntime(lan)

@@ -1,16 +1,16 @@
 import { tr } from '../i18n/language'
-import type { StructuredAgentSessionLiveTextViewer } from '../../../src/shared/agent-session/view/live-read/structured-agent-session-live-text-viewer'
-import { createCommandDetailAuthority } from '../../../src/shared/agent-session/view/live-read/command-detail-authority'
+import type { StructuredAgentSessionLiveTextViewer } from '../../shared/agent-session/view/live-read/structured-agent-session-live-text-viewer'
+import { createCommandDetailAuthority } from '../../shared/agent-session/view/live-read/command-detail-authority'
 import { cleanup, signal } from 'nsh'
 import { isEvent, isHistory, isPiece } from './wire'
-import { startStructuredAgentSessionLiveRead } from '../../../src/shared/agent-session/view/live-read/structured-agent-session-live-read'
+import { startStructuredAgentSessionLiveRead } from '../../shared/agent-session/view/live-read/structured-agent-session-live-read'
 import {
   EMPTY_STRUCTURED_AGENT_SESSION,
   oldestStructuredAgentSessionCursor,
   reduceStructuredAgentSession,
   type StructuredAgentSessionAction
-} from '../../../src/shared/agent-session/view/live-read/structured-agent-session-reducer'
-import { structuredAgentSessionPayloadFingerprint } from '../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
+} from '../../shared/agent-session/view/live-read/structured-agent-session-reducer'
+import { structuredAgentSessionPayloadFingerprint } from '../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import type { RuntimeRpcClient } from '../runtime'
 import { accepted, operationId } from './receipt'
 

@@ -5,7 +5,7 @@ import {
   encodeTerminalStreamJson,
   encodeTerminalStreamText,
   type TerminalStreamFrame
-} from '../../src/shared/terminal/stream/terminal-stream-protocol'
+} from '../shared/terminal/stream/terminal-stream-protocol'
 import type { RuntimeRpcClient } from './runtime'
 
 type Stream = {

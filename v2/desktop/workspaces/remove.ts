@@ -1,4 +1,4 @@
-import { folderIdOfSelector } from '../../../src/shared/workspace/identity/workspace-scope'
+import { folderIdOfSelector } from '../../shared/workspace/identity/workspace-scope'
 import type { Desktop } from '../shell/desktop'
 import { label, record, type Workspace } from '../shell/catalog'
 import { tr } from '../i18n/language'

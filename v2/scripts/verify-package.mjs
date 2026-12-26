@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { temporaryRuntime, testEnvironment } from './live-daemon.mjs'
 import { connectDesktop } from './live-session.mjs'
 import { terminalMultiplex } from '../desktop/terminal.ts'
-import { TerminalStreamOpcode as Op } from '../../src/shared/terminal/stream/terminal-stream-protocol.ts'
+import { TerminalStreamOpcode as Op } from '../shared/terminal/stream/terminal-stream-protocol.ts'
 
 const root = join(import.meta.dirname, '../..')
 const { name, id, version } = JSON.parse(await readFile(join(root, 'v2/desktop/nsh.json'), 'utf8'))
@@ -110,7 +110,7 @@ async function verify() {
         await delay(100)
       }
     }
-    const info = join(profile, 'orca-runtime.json')
+    const info = join(profile, 'sunshine-runtime.json')
     await until(() => existsSync(info), 'packaged runtime')
     const meta = JSON.parse(await readFile(info, 'utf8'))
     const url = meta.transports.find((t) => t.kind === 'websocket').endpoint
@@ -118,8 +118,18 @@ async function verify() {
     client = await connectDesktop(`${url}/local-ws`, { Authorization: `Bearer ${meta.authToken}` })
     const status = await client.call('status.get')
     assert.equal(status.pid, meta.pid)
-    assert.ok((await readlink(`/proc/${status.pid}/exe`)).startsWith(join(app, 'out/runtimes/')))
-    console.log('PASS desktop entry, automatic startup on bundled Node and loopback RPC')
+    const exe = await readlink(`/proc/${status.pid}/exe`)
+    assert.ok(
+      exe.startsWith(join(app, 'v2/bin/')),
+      `Expected C++20 binary under v2/bin/, got ${exe}`
+    )
+    assert.equal(
+      existsSync(join(app, 'out/runtimes')),
+      false,
+      'Bundled Node runtime must not be packaged'
+    )
+    assert.equal(existsSync(join(app, 'out/orcad')), false, 'Legacy out/orcad must not be packaged')
+    console.log('PASS desktop entry, automatic startup on C++20 sunshined and loopback RPC')
     const cli = await client.call('cli.install')
     assert.equal(cli.state, 'installed')
     execFileSync(cli.commandPath, ['--help'], { cwd: home, env, timeout: 10000 })

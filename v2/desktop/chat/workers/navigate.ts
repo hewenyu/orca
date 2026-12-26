@@ -1,5 +1,5 @@
 import { tr } from '../../i18n/language'
-import { isSupportedPersonalTuiAgent } from '../../../../src/shared/personal/phase1-surface-policy'
+import { isSupportedPersonalTuiAgent } from '../../../shared/personal/phase1-surface-policy'
 import { record } from '../../shell/records'
 import type { Desktop } from '../../shell/desktop'
 import { placeChat } from '../open'

@@ -1,7 +1,7 @@
 import { tr } from '../i18n/language'
-import type { QueuedMessageCard } from '../../../src/shared/agent-session/view/structured-agent-session-queued-cards'
-import { queuedMessageCardSendNowAction } from '../../../src/shared/agent-session/view/queued-message-send-now-action'
-import { agentSessionSendBodyFingerprint } from '../../../src/shared/agent-session/requests/structured-agent-session-send-mutation'
+import type { QueuedMessageCard } from '../../shared/agent-session/view/structured-agent-session-queued-cards'
+import { queuedMessageCardSendNowAction } from '../../shared/agent-session/view/queued-message-send-now-action'
+import { agentSessionSendBodyFingerprint } from '../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import type { Chat } from './session'
 export function queuedSend(
   chat: Chat,

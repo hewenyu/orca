@@ -1,5 +1,5 @@
 import { cleanup, signal } from 'nsh'
-import { agentSessionStatusSleptAt } from '../../../src/shared/agent-session/view/agent-session-status-slept-at'
+import { agentSessionStatusSleptAt } from '../../shared/agent-session/view/agent-session-status-slept-at'
 import type { RuntimeRpcClient } from '../runtime'
 import { record } from '../shell/catalog'
 import type { Desktop } from '../shell/desktop'

@@ -6,27 +6,27 @@ import {
   isNewerApprovalSubject,
   isPlanApprovalSubject,
   isUrlApprovalSubject
-} from '../../../src/shared/agent-session/requests/prompts/agent-session-approval-subject'
+} from '../../shared/agent-session/requests/prompts/agent-session-approval-subject'
 import {
   approvalDeclineOptionId,
   APPROVAL_DECLINE_WORDS_MAX_LENGTH
-} from '../../../src/shared/agent-session/requests/prompts/agent-session-approval-decline'
+} from '../../shared/agent-session/requests/prompts/agent-session-approval-decline'
 import {
   agentSessionPromptQuestions,
   isValidAgentSessionQuestionAnswers
-} from '../../../src/shared/agent-session/requests/prompts/agent-session-question-answer'
+} from '../../shared/agent-session/requests/prompts/agent-session-question-answer'
 import type {
   AgentJournalApprovalItem,
   AgentJournalQuestionItem
-} from '../../../src/shared/agent-session/journal/agent-session-journal-types'
-import { structuredQuestionAnswers } from '../../../src/shared/native-chat/input/questions/structured-agent-question-card'
-import { toggleAskOption } from '../../../src/shared/native-chat/input/questions/native-chat-ask-card-rules'
-import type { AskAnswerSelection } from '../../../src/shared/native-chat/input/questions/native-chat-ask-answer'
+} from '../../shared/agent-session/journal/agent-session-journal-types'
+import { structuredQuestionAnswers } from '../../shared/native-chat/input/questions/structured-agent-question-card'
+import { toggleAskOption } from '../../shared/native-chat/input/questions/native-chat-ask-card-rules'
+import type { AskAnswerSelection } from '../../shared/native-chat/input/questions/native-chat-ask-answer'
 import {
   workerApprovalOfferedDecisions,
   type WorkerApprovalAnswerDecision
-} from '../../../src/shared/orchestration/approvals/worker-approval-payload'
-import { workerApprovalTimeLeft } from '../../../src/shared/orchestration/approvals/worker-approval-time-left'
+} from '../../shared/orchestration/approvals/worker-approval-payload'
+import { workerApprovalTimeLeft } from '../../shared/orchestration/approvals/worker-approval-time-left'
 import { approvalKey, type Approval } from '../../desktop/chat/workers/feed'
 import { terminalOnly } from '../../desktop/chat/workers/approval-list'
 import { canAnswer } from '../../desktop/chat/workers/answer'

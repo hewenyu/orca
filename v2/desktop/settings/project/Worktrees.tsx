@@ -1,6 +1,6 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
 import { View, signal, cleanup } from 'nsh'
-import { DEFAULT_FORMATTER_INCLUDE } from '../../../../src/shared/editor/formatting/editor-formatter'
+import { DEFAULT_FORMATTER_INCLUDE } from '../../../shared/editor/formatting/editor-formatter'
 import { Section } from './Section'
 import { tr } from '../../i18n/language'
 import { errorText } from '../../shell/catalog'

@@ -8,7 +8,7 @@ import { Icon, Label, Tool } from '../ui/controls'
 import type {
   NativeChatMessage,
   NativeChatSubagentEntry
-} from '../../../src/shared/native-chat/native-chat-types'
+} from '../../shared/native-chat/native-chat-types'
 import type { ChatProps } from './session'
 import { parts, prose } from './blocks'
 import { visit } from './links'

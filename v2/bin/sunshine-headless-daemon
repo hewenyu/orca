@@ -1,1 +1,12 @@
-../scripts/sunshine-headless-daemon.mjs
+#!/bin/sh
+set -eu
+bin=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+root=$(dirname "$(dirname "$bin")")
+if [ -x "$root/cpp/build/sunshined" ]; then
+  exec "$root/cpp/build/sunshined" "$@"
+fi
+if [ -x "$root/cpp/build-clang/sunshined" ]; then
+  exec "$root/cpp/build-clang/sunshined" "$@"
+fi
+echo 'Sunshine C++20 daemon missing. Build cpp/build with CMake first.' >&2
+exit 1

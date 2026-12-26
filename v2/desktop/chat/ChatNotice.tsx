@@ -5,13 +5,13 @@ import { Button } from 'nsh/base'
 import {
   formatOrcaSessionAddress,
   isOrcaSessionId
-} from '../../../src/shared/agent-session/identity/orca-session-address'
+} from '../../shared/agent-session/identity/orca-session-address'
 import {
   nativeChatNoticeBlock,
   nativeChatNoticeLook,
   NATIVE_CHAT_NOTICE_COPY
-} from '../../../src/shared/native-chat/transcript/notices/native-chat-notice'
-import type { NativeChatMessage } from '../../../src/shared/native-chat/native-chat-types'
+} from '../../shared/native-chat/transcript/notices/native-chat-notice'
+import type { NativeChatMessage } from '../../shared/native-chat/native-chat-types'
 import { Icon, Label } from '../ui/controls'
 import type { ChatProps } from './session'
 import { openParty } from './workers/navigate'

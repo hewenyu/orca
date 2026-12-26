@@ -40,7 +40,8 @@ public final class MainActivity extends Activity {
 
     private void openLink(Intent intent) {
         if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null
-                && "orca".equals(intent.getData().getScheme())
+                && ("sunshine".equals(intent.getData().getScheme())
+                    || "orca".equals(intent.getData().getScheme()))
                 && "pair".equals(intent.getData().getHost())) {
             // Native.load in the 0.6.1 AAR reads only the id from app.json and
             // drops URL_SCHEME events. Host events also queue before first load.

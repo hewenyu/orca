@@ -7,7 +7,7 @@ import {
   NATIVE_CHAT_TURN_DIFF_FILE_LIMIT,
   type NativeChatTurnDiff,
   type NativeChatTurnDiffFile
-} from '../../../src/shared/native-chat/tools/native-chat-turn-diffs'
+} from '../../shared/native-chat/tools/native-chat-turn-diffs'
 import { Icon, Label, Action } from '../ui/controls'
 import { InlineEdit, type EditActions } from './InlineEdit'
 

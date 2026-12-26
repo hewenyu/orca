@@ -1,12 +1,11 @@
-import '../../../mobile/src/i18n/plural-rules-polyfill'
 import { batch, effect, localeSettings, signal, type Accessor } from 'nsh'
 import { setLocale } from 'nsh/i18n'
 import {
   matchUiLocaleParts,
   SUPPORTED_UI_LOCALES,
   type SupportedUiLocale
-} from '../../../src/shared/i18n/ui-locale'
-import { UI_LANGUAGE_NATIVE_NAMES } from '../../../src/shared/i18n/ui-language'
+} from '../../shared/i18n/ui-locale'
+import { UI_LANGUAGE_NATIVE_NAMES } from '../../shared/i18n/ui-language'
 import { record } from '../shell/records'
 export type Language = SupportedUiLocale | 'system'
 export const languages: Language[] = ['system', ...SUPPORTED_UI_LOCALES]
@@ -35,11 +34,54 @@ function preferred(tags: readonly string[]): SupportedUiLocale {
   return 'en'
 }
 
+function selectCardinalPlural(locale: SupportedUiLocale, count: number): string {
+  if (!Number.isFinite(count)) {
+    return 'other'
+  }
+  const n = Math.abs(count)
+  const isInt = Number.isInteger(n)
+  const i = Math.trunc(n)
+  switch (locale) {
+    case 'en':
+    case 'de':
+      return isInt && i === 1 ? 'one' : 'other'
+    case 'tr':
+      return n === 1 ? 'one' : 'other'
+    case 'es':
+      return n === 1 ? 'one' : isInt && i !== 0 && i % 1000000 === 0 ? 'many' : 'other'
+    case 'fr':
+    case 'pt':
+      return i === 0 || i === 1 ? 'one' : isInt && i !== 0 && i % 1000000 === 0 ? 'many' : 'other'
+    case 'ru': {
+      if (!isInt) {
+        return 'other'
+      }
+      const i10 = i % 10
+      const i100 = i % 100
+      if (i10 === 1 && i100 !== 11) {
+        return 'one'
+      }
+      if (i10 >= 2 && i10 <= 4 && (i100 < 12 || i100 > 14)) {
+        return 'few'
+      }
+      if (i10 === 0 || (i10 >= 5 && i10 <= 9) || (i100 >= 11 && i100 <= 14)) {
+        return 'many'
+      }
+      return 'other'
+    }
+    case 'zh':
+    case 'zh-Hant':
+    case 'ko':
+    case 'ja':
+      return 'other'
+  }
+}
+
 type Catalog = {
   locale: SupportedUiLocale
   translations: Record<string, unknown>
   plurals: Record<string, unknown>
-  rules: Intl.PluralRules
+  selectPlural: (count: number) => string
 }
 const current = signal<Catalog>()
 export function activeLanguage() {
@@ -74,11 +116,17 @@ export function followLanguage(
         throw new Error(`Cannot load the ${locale} language catalog.`)
       }
       const { translations, plurals } = data
-      // NSH 0.6.1 exposes getCanonicalLocales but lacks Intl.Locale for best-fit matching.
-      const rules = new Intl.PluralRules(locale, { localeMatcher: 'lookup' })
+      // NSH 0.6.1 QuickJS lacks Intl.PluralRules and Intl.Locale.
+      const rules =
+        typeof Intl.PluralRules === 'function'
+          ? new Intl.PluralRules(locale, { localeMatcher: 'lookup' })
+          : undefined
+      const selectPlural = rules
+        ? (count: number) => rules.select(count)
+        : (count: number) => selectCardinalPlural(locale, count)
       batch(() => {
         setLocale(selected === 'system' ? null : locale)
-        current.set({ locale, translations, plurals, rules })
+        current.set({ locale, translations, plurals, selectPlural })
       })
     }
     void load().catch((error) => {
@@ -102,7 +150,7 @@ export function tr(source: string, values?: Values) {
   }
   const forms = catalog?.plurals[source]
   if (catalog && record(forms) && typeof values.count === 'number') {
-    const form = forms[catalog.rules.select(values.count)] ?? forms.other
+    const form = forms[catalog.selectPlural(values.count)] ?? forms.other
     if (typeof form === 'string') {
       text = form
     }

@@ -5,7 +5,7 @@ import { Button } from 'nsh/base'
 import {
   canStageStatusEntry,
   canUnstageStatusEntry
-} from '../../../src/shared/source-control/listing/source-control-entry-actions'
+} from '../../shared/source-control/listing/source-control-entry-actions'
 import { Badge } from '../workspaces/Sidebar'
 import { errorText, label, type Workspace } from '../shell/catalog'
 import type { ShellProps } from '../shell/desktop'

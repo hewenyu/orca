@@ -1,6 +1,6 @@
 import { mount, signal, Text, View } from 'nsh'
 import { Button } from 'nsh/base'
-import { SUPPORTED_UI_LOCALES } from '../../../src/shared/i18n/ui-locale'
+import { SUPPORTED_UI_LOCALES } from '../../shared/i18n/ui-locale'
 import { activeLanguage, followLanguage, tr } from './language'
 import { urls } from './catalogs'
 

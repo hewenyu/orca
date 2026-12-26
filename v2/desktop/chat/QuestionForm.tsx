@@ -2,17 +2,17 @@
 import { tr } from '../i18n/language'
 import { computed, signal, View, token } from 'nsh'
 import { Button, Input } from 'nsh/base'
-import type { AgentJournalQuestionItem } from '../../../src/shared/agent-session/journal/agent-session-journal-types'
+import type { AgentJournalQuestionItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import {
   agentSessionPromptQuestions,
   isValidAgentSessionQuestionAnswers,
   type AgentSessionPromptResponse,
   AGENT_SESSION_QUESTION_ANSWER_MAX_BYTES,
   AGENT_SESSION_QUESTION_ANSWER_MAX_ATTACHMENTS
-} from '../../../src/shared/agent-session/requests/prompts/agent-session-question-answer'
-import type { AskAnswerSelection } from '../../../src/shared/native-chat/input/questions/native-chat-ask-answer'
-import { toggleAskOption } from '../../../src/shared/native-chat/input/questions/native-chat-ask-card-rules'
-import { structuredQuestionAnswers } from '../../../src/shared/native-chat/input/questions/structured-agent-question-card'
+} from '../../shared/agent-session/requests/prompts/agent-session-question-answer'
+import type { AskAnswerSelection } from '../../shared/native-chat/input/questions/native-chat-ask-answer'
+import { toggleAskOption } from '../../shared/native-chat/input/questions/native-chat-ask-card-rules'
+import { structuredQuestionAnswers } from '../../shared/native-chat/input/questions/structured-agent-question-card'
 import { Icon, Geist, Tool, Action, Label } from '../ui/controls'
 import { Formatted } from './Formatted'
 

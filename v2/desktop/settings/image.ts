@@ -1,5 +1,5 @@
 import { Picker } from 'nsh'
-import { buildImageDataUri } from '../../../src/shared/file-preview/image-data-uri'
+import { buildImageDataUri } from '../../shared/file-preview/image-data-uri'
 import { tr } from '../i18n/language'
 
 export async function pickImage(maximum: number) {

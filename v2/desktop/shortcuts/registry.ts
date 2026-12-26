@@ -4,12 +4,12 @@ import { z } from 'zod'
 import {
   KEYBINDING_DEFINITIONS,
   getKeybindingDefinition
-} from '../../../src/shared/keybindings/definitions'
-import { getEffectiveKeybindingsForAction } from '../../../src/shared/keybindings/effective'
-import { findKeybindingConflictsForDefinitions } from '../../../src/shared/keybindings/formatting'
-import { normalizeKeybindingListForAction } from '../../../src/shared/keybindings/normalization'
-import type { KeybindingActionId, KeybindingOverrides } from '../../../src/shared/keybindings/types'
-import { isSupportedPersonalTuiAgent } from '../../../src/shared/personal/phase1-surface-policy'
+} from '../../shared/keybindings/definitions'
+import { getEffectiveKeybindingsForAction } from '../../shared/keybindings/effective'
+import { findKeybindingConflictsForDefinitions } from '../../shared/keybindings/formatting'
+import { normalizeKeybindingListForAction } from '../../shared/keybindings/normalization'
+import type { KeybindingActionId, KeybindingOverrides } from '../../shared/keybindings/types'
+import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
 import type { RuntimeRpcClient } from '../runtime'
 import type { hostSettings } from '../settings/host'
 import { errorText } from '../shell/catalog'

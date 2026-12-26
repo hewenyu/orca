@@ -2,17 +2,17 @@ import {
   nativeChatWorkRunEntries,
   nativeChatWorkRunMember,
   nativeChatWorkRunSpans
-} from '../../../src/shared/native-chat/transcript/folding/native-chat-work-run'
-import { splitNativeChatBlocks } from '../../../src/shared/native-chat/tools/native-chat-tool-fold'
-import type { NativeChatMessage } from '../../../src/shared/native-chat/native-chat-types'
-import { companionDiffCallId } from '../../../src/shared/native-chat/tools/native-chat-companion-diff'
-import { buildEditCards } from '../../../src/shared/native-chat/tools/native-chat-edit-cards'
-import type { NativeChatEditFile } from '../../../src/shared/native-chat/tools/native-chat-edit-model'
+} from '../../shared/native-chat/transcript/folding/native-chat-work-run'
+import { splitNativeChatBlocks } from '../../shared/native-chat/tools/native-chat-tool-fold'
+import type { NativeChatMessage } from '../../shared/native-chat/native-chat-types'
+import { companionDiffCallId } from '../../shared/native-chat/tools/native-chat-companion-diff'
+import { buildEditCards } from '../../shared/native-chat/tools/native-chat-edit-cards'
+import type { NativeChatEditFile } from '../../shared/native-chat/tools/native-chat-edit-model'
 import {
   pairToolBlocks,
   type NativeChatToolPair
-} from '../../../src/shared/native-chat/tools/native-chat-tool-pairs'
-import { buildNativeChatTaskListRows } from '../../../src/shared/native-chat/input/task-lists/native-chat-task-list-history'
+} from '../../shared/native-chat/tools/native-chat-tool-pairs'
+import { buildNativeChatTaskListRows } from '../../shared/native-chat/input/task-lists/native-chat-task-list-history'
 
 type Step =
   | { kind: 'thought'; message: NativeChatMessage }

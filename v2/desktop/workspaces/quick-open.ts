@@ -1,6 +1,6 @@
 import { tr } from '../i18n/language'
-import { isQuickOpenRemoteQueryTooLarge } from '../../../src/shared/quick-open/quick-open-query-size'
-import { parseQuickOpenQueryTarget } from '../../../src/shared/quick-open/quick-open-query-target'
+import { isQuickOpenRemoteQueryTooLarge } from '../../shared/quick-open/quick-open-query-size'
+import { parseQuickOpenQueryTarget } from '../../shared/quick-open/quick-open-query-target'
 import { openFile } from '../panes/files'
 import { record, records } from '../shell/catalog'
 import type { Desktop } from '../shell/desktop'

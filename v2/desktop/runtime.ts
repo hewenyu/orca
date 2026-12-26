@@ -1,5 +1,5 @@
-import { isOrchestrationMutation } from '../../src/shared/orchestration/orchestration-rpc-contract'
-import { ORCHESTRATION_CONTRACT_VERSION } from '../../src/shared/orchestration/orchestration-runtime-capabilities'
+import { isOrchestrationMutation } from '../shared/orchestration/orchestration-rpc-contract'
+import { ORCHESTRATION_CONTRACT_VERSION } from '../shared/orchestration/orchestration-runtime-capabilities'
 
 export type RuntimeSocket = {
   write(data: string | Uint8Array): Promise<void>

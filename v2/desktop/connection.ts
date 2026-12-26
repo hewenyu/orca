@@ -33,8 +33,24 @@ export function preventSleep(started: () => void, stopped: () => void) {
   return () => child.kill()
 }
 export async function openRuntime() {
-  const file = `${homedir()}/.sunshine-v2/orca-runtime.json`
-  const meta = JSON.parse(await readFile(file, 'utf8'))
+  const candidates = [
+    `${homedir()}/.sunshine/sunshine-runtime.json`,
+    `${homedir()}/.sunshine/orca-runtime.json`,
+    `${homedir()}/.sunshine-v2/orca-runtime.json`
+  ]
+  let meta
+  let lastError
+  for (const file of candidates) {
+    try {
+      meta = JSON.parse(await readFile(file, 'utf8'))
+      break
+    } catch (error) {
+      lastError = error
+    }
+  }
+  if (!meta) {
+    throw lastError ?? new Error(tr('Missing local endpoint'))
+  }
   const published = meta.transports.find((t: { kind: string }) => t.kind === 'websocket')?.endpoint
   if (typeof published !== 'string') {
     throw new Error(tr('Missing local endpoint'))

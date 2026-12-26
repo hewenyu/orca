@@ -2,13 +2,13 @@ import { tr } from '../i18n/language'
 import {
   folderWorkspaceRepoId,
   folderWorkspaceToWorktree
-} from '../../../src/shared/folder-workspaces/folder-workspace-worktree'
-import type { FolderWorkspace } from '../../../src/shared/folder-workspaces/folder-workspace-types'
+} from '../../shared/folder-workspaces/folder-workspace-worktree'
+import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
 import {
   folderIdOfSelector,
   workspaceKeyOfRow,
   worktreeWorkspaceKey
-} from '../../../src/shared/workspace/identity/workspace-scope'
+} from '../../shared/workspace/identity/workspace-scope'
 import type { RuntimeRpcClient } from '../runtime'
 import type { Project, Workspace } from '../shell/catalog'
 import { record, records } from '../shell/records'

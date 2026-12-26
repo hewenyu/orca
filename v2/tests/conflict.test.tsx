@@ -1,4 +1,4 @@
-import { hasGitConflictMarkers } from '../../src/shared/git/diff/conflict-markers'
+import { hasGitConflictMarkers } from '../shared/git/diff/conflict-markers'
 import { expect, test } from 'nsh/test'
 import { sourceWindow } from './git'
 import { parseConflicts, resolveText } from '../desktop/git/conflicts'

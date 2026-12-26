@@ -4,8 +4,8 @@ import {
   workerDockClearable,
   WorkerDockResult,
   type WorkerDockEntry
-} from '../../../../src/shared/orchestration/dock/worker-dock'
-import type { WorkerApprovalAnswerDecision } from '../../../../src/shared/orchestration/approvals/worker-approval-payload'
+} from '../../../shared/orchestration/dock/worker-dock'
+import type { WorkerApprovalAnswerDecision } from '../../../shared/orchestration/approvals/worker-approval-payload'
 import type { SessionProps } from '../session'
 import { record } from '../../shell/records'
 import { approvalKey, workerFeed, type Approval } from './feed'

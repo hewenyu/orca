@@ -1,38 +1,38 @@
 import { computed, signal } from 'nsh'
-import { projectStructuredAgentSessionMessages } from '../../../src/shared/agent-session/view/structured-agent-session-message-projection'
-import { projectNativeChatTranscript } from '../../../src/shared/native-chat/transcript/native-chat-transcript-projection'
+import { projectStructuredAgentSessionMessages } from '../../shared/agent-session/view/structured-agent-session-message-projection'
+import { projectNativeChatTranscript } from '../../shared/native-chat/transcript/native-chat-transcript-projection'
 import { shownRows } from './shown-rows'
-import { nativeChatTurnMembership } from '../../../src/shared/native-chat/transcript/turns/native-chat-turn-membership'
+import { nativeChatTurnMembership } from '../../shared/native-chat/transcript/turns/native-chat-turn-membership'
 import {
   nativeChatForkInventory,
   nativeChatForkSupport,
   nativeChatRowOffersFork
-} from '../../../src/shared/native-chat/transcript/turns/native-chat-fork-offer'
-import { nativeChatRowOffersRewind } from '../../../src/shared/native-chat/transcript/turns/native-chat-rewind-eligibility'
+} from '../../shared/native-chat/transcript/turns/native-chat-fork-offer'
+import { nativeChatRowOffersRewind } from '../../shared/native-chat/transcript/turns/native-chat-rewind-eligibility'
 import {
   agentSessionRewindContextFloor,
   agentSessionRewindTargetIds
-} from '../../../src/shared/agent-session/lifecycle/rewind/agent-session-rewind-targets'
+} from '../../shared/agent-session/lifecycle/rewind/agent-session-rewind-targets'
 import {
   agentSessionContextFloorSequence,
   latestAgentSessionContextClearSequence
-} from '../../../src/shared/agent-session/conversation-context/agent-session-context-clear'
+} from '../../shared/agent-session/conversation-context/agent-session-context-clear'
 import {
   AGENT_SESSION_REWIND_RUNTIME_CAPABILITY,
   AGENT_SESSION_REWIND_RECOVERY_CAPABILITY,
   AGENT_SESSION_REWIND_FILES_RUNTIME_CAPABILITY
-} from '../../../src/shared/agent-session/capabilities/agent-session-runtime-capabilities'
+} from '../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import {
   AGENT_SESSION_CREATE_FORK_RUNTIME_CAPABILITY,
   AGENT_SESSION_CREATE_FORK_ORIGINAL_RUNTIME_CAPABILITY,
   AGENT_SESSION_CREATE_MESSAGE_RUNTIME_CAPABILITY
-} from '../../../src/shared/agent-session/lifecycle/operations/agent-session-create-capabilities'
+} from '../../shared/agent-session/lifecycle/operations/agent-session-create-capabilities'
 import {
   AGENT_SESSION_AGENTS_METHOD,
   decodeAgentSessionAgentsResult,
   type AgentSessionRegisteredAgent
-} from '../../../src/shared/agent-session/agent-discovery/agent-session-registered-agents'
-import type { NativeChatMessage } from '../../../src/shared/native-chat/native-chat-types'
+} from '../../shared/agent-session/agent-discovery/agent-session-registered-agents'
+import type { NativeChatMessage } from '../../shared/native-chat/native-chat-types'
 import type { journal } from './journal'
 import type { selection } from './selection'
 import type { SessionProps } from './session'

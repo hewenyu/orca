@@ -1,7 +1,7 @@
 import { tr } from '../i18n/language'
-import { STATUS_LABELS } from '../../../src/shared/git/status/git-status-labels'
+import { STATUS_LABELS } from '../../shared/git/status/git-status-labels'
 import { record } from '../shell/catalog'
-import type { GitStatusEntry as Change } from '../../../src/shared/git/status/git-status-types'
+import type { GitStatusEntry as Change } from '../../shared/git/status/git-status-types'
 function isChange(value: unknown): value is Change {
   return (
     record(value) &&
