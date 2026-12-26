@@ -998,6 +998,34 @@ bool LayoutStore::hibernate_pane(const json& row, uint64_t conn_id, const std::f
   return true;
 }
 
+void LayoutStore::mark_stopped(const std::string& ws, const std::set<std::string>& ids) {
+  json event;
+  {
+    std::lock_guard lock(mu_);
+    if (!layouts_.contains(ws)) return;
+    auto& layout = layouts_[ws];
+    if (!layout.contains("tabs") || !layout["tabs"].is_array()) return;
+    bool dirty = false;
+    for (auto& tab : layout["tabs"]) {
+      if (!tab.contains("terminal")) continue;
+      auto& term = tab["terminal"];
+      if (!term.contains("panes") || !term["panes"].is_array()) continue;
+      for (auto& pane : term["panes"]) {
+        if (!ids.contains(pane.value("ptyId", ""))) continue;
+        pane.erase("ptyId");
+        pane.erase("terminalHandle");
+        pane.erase("statusReason");
+        pane["status"] = "sleeping";
+        dirty = true;
+      }
+    }
+    if (!dirty) return;
+    profile_.save_parts_document("workspaceSession", 2, layouts_);
+    event = {{"type", "workspace"}, {"key", ws}, {"seq", ++seq_}, {"layout", layout}};
+  }
+  notify(event);
+}
+
 uint64_t LayoutStore::subscribe(std::function<void(const json&)> cb) {
   std::lock_guard<std::mutex> lock(mu_);
   uint64_t id = next_sub_++;

@@ -63,7 +63,7 @@ class RpcTerminal {
   bool hibernate_terminal(const json& params, uint64_t conn_id);
   json create_terminal(const json& params, const std::string& program = {},
                        const json& args = json::array());
-  json stop_terminal(const std::string& handle);
+  json stop_terminals(const std::string& method, const json& params);
 
   pty::PtyClient& pty_;
   agents::AgentHookServer& hooks_;

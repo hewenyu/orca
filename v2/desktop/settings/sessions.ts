@@ -13,7 +13,8 @@ function valid(row: Data): row is Session {
     typeof row.worktreeId === 'string' &&
     typeof row.ptyId === 'string' &&
     !!row.ptyId &&
-    typeof row.incarnationId === 'string'
+    typeof row.incarnationId === 'string' &&
+    !!row.incarnationId
   )
 }
 export function sessions(app: Desktop) {
@@ -133,12 +134,14 @@ export function sessions(app: Desktop) {
         const result = await request('terminal.stopExact', {
           worktree: `id:${row.worktreeId}`,
           expectedPtyIds: [row.ptyId],
+          expectedIncarnationId: row.incarnationId,
           targetOnly: true,
           keepHistory: true
         })
         await refresh()
         if (
           !record(result) ||
+          result.postStopVerified === false ||
           result.stopped !== 1 ||
           !Array.isArray(result.stoppedPtyIds) ||
           !result.stoppedPtyIds.includes(row.ptyId)

@@ -76,6 +76,12 @@ void run_storage_orchestration_tests() {
   CHECK(!guard.check_rpc("terminal.paste", json{{"terminal", "term_other"}}, l2).allowed);
   CHECK(!guard.check_rpc("terminal.send", json{{"handle", "term_worker_1"}, {"terminal", "term_other"}}, l2).allowed);
 
+  CHECK(guard.check_rpc("terminal.stop", json{{"terminal", "term_worker_1"}}, l2).allowed);
+  CHECK(!guard.check_rpc("terminal.stop", json{{"worktree", "current"}}, l2).allowed);
+  CHECK(!guard.check_rpc("terminal.closePane", json{{"handle", "term_other"}}, l2).allowed);
+  CHECK(!guard.check_rpc("terminal.stopExact", json{{"expectedPtyIds", {"term_other"}}}, l2).allowed);
+  CHECK(guard.check_rpc("terminal.stopExact", json{{"expectedPtyIds", {"term_worker_1"}}}, l2).allowed);
+
   // Recycled pane guarded by process_incarnation.
   orchestration::CallerIdentity recycled{"cli", "", "term_worker_1", "", "inc_NEW"};
   CHECK(guard.check_rpc("agent.launch", json::object(), recycled).allowed);

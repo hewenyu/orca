@@ -105,6 +105,7 @@ set(SUNSHINE_CORE_SOURCES
   src/daemon/rpc_git_files.cpp
   src/daemon/rpc_terminal.cpp
   src/daemon/terminal_io.cpp
+  src/daemon/terminal_stop.cpp
   src/daemon/daemon_app.cpp
   src/daemon/worker_launch.cpp
 )

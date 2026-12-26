@@ -24,6 +24,8 @@ Keep one PTY socket reader across simultaneous cold launches. Route activity eve
 
 An OSC report carries no provider session ID. For opt-in idle hibernation, verify the local Codex executable in the PTY foreground group and match its single open rollout to the workspace and completed turn. Recheck that evidence at stop time. Keep the resume ID outside the client-supplied layout and record it before stopping. Other platforms and ambiguous process groups keep running.
 
+A settings confirmation can outlive its PTY. Recheck the ownership and incarnation at the PTY host and serialize the inventory check against terminal creation for a single-session workspace stop. Use a distinct scoped command so older hosts reject it without attempting an unscoped kill. Only explicitly selected targets may be stopped while siblings remain live.
+
 Exercise the C++ daemon with the desktop request builders, event reducer and CLI. Keep a separate opt-in check for installed CLIs connected to a local inference server. Both paths use isolated homes.
 
 ## Alternatives considered

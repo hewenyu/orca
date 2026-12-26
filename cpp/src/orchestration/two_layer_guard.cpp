@@ -126,6 +126,19 @@ GuardVerdict TwoLayerGuard::check_rpc(const std::string& method,
     return GuardVerdict{true, "", ""};
   }
 
+  // A worker stopping its own terminal cannot extend that request to the whole workspace.
+  if (method == "terminal.stop" || method == "terminal.closePane" || method == "terminal.stopExact") {
+    std::string target = pty::terminal_selector(params);
+    if (method == "terminal.stopExact") {
+      const auto ids = params.value("expectedPtyIds", json::array());
+      target = ids.is_array() && ids.size() == 1 && ids.front().is_string() ? ids.front().get<std::string>() : "";
+    }
+    if (target.empty() || target != caller.handle) {
+      return GuardVerdict{false, "two_layer_topology_violation",
+                          "Layer 2 workers cannot stop other terminals."};
+    }
+  }
+
   // Invariant 4b: Cross-pane/session terminal.send or agentSession.send|sendRecorded.
   if (method == "terminal.send" || method == "terminal.paste") {
     std::string target = pty::terminal_selector(params);

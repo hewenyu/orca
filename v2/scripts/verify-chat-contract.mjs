@@ -1,5 +1,6 @@
 import { WorkerDockResult, WorkerDockSnapshot } from '../shared/orchestration/dock/worker-dock.ts'
 import { isAgentLaunchResult } from '../shared/agent-launch/contracts/agent-launch-intent.ts'
+import { verifyTerminalStop } from './chat-terminal-stop.mjs'
 import { verifyColdTerminals, verifyTerminalWire } from './chat-terminal.mjs'
 import { verifyContext, verifyImages, verifyMail } from './chat-context.mjs'
 import { verifyWorkers, verifyForks, verifyQueue, verifyRestart } from './chat-recovery.mjs'
@@ -381,6 +382,7 @@ let app
 try {
   app = await startHost(host)
   await verifyColdTerminals(app)
+  await verifyTerminalStop(app, invoke)
   await verifyCli(app)
   await verifyTerminal(app)
   for (const agent of ['codex', 'claude', 'antigravity']) {

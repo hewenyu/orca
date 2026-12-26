@@ -25,6 +25,7 @@ class LayoutStore {
 
   void set_pty_hooks(SpawnPaneFn spawn_fn, ListLivePtysFn list_fn, StopPtyFn stop_fn);
   void reconcile_live_ptys();
+  void mark_stopped(const std::string& workspace, const std::set<std::string>& ids);
 
   json snapshot() const;
   json apply(const json& params, std::string& err_msg, const std::string& bound_pty = {});

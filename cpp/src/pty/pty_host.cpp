@@ -31,6 +31,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -214,6 +215,7 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
   std::mutex sessions_mu;
   std::mutex creation_mu;
   std::map<std::string, PtySessionPtr> sessions;
+  std::deque<std::string> retained_history;
   std::map<net::NdjsonConn*, uint64_t> conn_ids;
   std::atomic<uint64_t> next_conn_id{1};
   std::atomic<bool> shutdown_requested{false};
@@ -766,13 +768,32 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       conn->send_json({{"id", id}, {"ok", true}, {"result", {{"pid", static_cast<int>(s->pid)}, {"foregroundProcessName", fg}, {"isAlive", s->alive}}}});
       return;
     }
-    if (cmd == "kill" || cmd == "hibernate") {
+    if (cmd == "kill" || cmd == "hibernate" || cmd == "stopScoped") {
       std::lock_guard input(s->input_mu);
       std::string expected_inc = p.value("incarnationId", "");
+      const bool scoped = cmd == "stopScoped";
+      const bool retain = scoped && p.value("keepHistory", false);
       bool killed = false;
       {
+        // A new peer must not appear between checking the single-PTY inventory and stopping it.
+        std::unique_lock inventory(creation_mu, std::defer_lock);
+        bool has_peer = false;
+        if (scoped && p.value("onlyLiveInWorktree", false)) {
+          inventory.lock();
+          std::lock_guard lock(sessions_mu);
+          for (const auto& [_, peer] : sessions) {
+            if (peer == s || peer->worktree_id != s->worktree_id) continue;
+            std::lock_guard other(peer->mu);
+            if (peer->alive) {
+              has_peer = true;
+              break;
+            }
+          }
+        }
         std::lock_guard<std::mutex> sl(s->mu);
         if (s->stop_reader.load() || (!expected_inc.empty() && s->incarnation_id != expected_inc) ||
+            (scoped && (expected_inc.empty() || has_peer || !s->alive || s->worktree_id.empty() ||
+                        s->worktree_id != p.value("worktreeId", ""))) ||
             (cmd == "hibernate" &&
              (expected_inc.empty() || !s->alive || s->master_fd < 0 || s->pane_key != p.value("paneKey", "") ||
               s->worktree_id != p.value("worktreeId", "") ||
@@ -794,7 +815,18 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       {
         std::lock_guard<std::mutex> lock(sessions_mu);
         auto it = sessions.find(pty_id);
-        if (it != sessions.end() && it->second == s) sessions.erase(it);
+        if (it != sessions.end() && it->second == s) {
+          if (retain && killed) {
+            // Keep scrollback readable for recently stopped sessions without retaining live handles.
+            retained_history.push_back(pty_id);
+            if (retained_history.size() > 16) {
+              sessions.erase(retained_history.front());
+              retained_history.pop_front();
+            }
+          } else {
+            sessions.erase(it);
+          }
+        }
       }
       conn->send_json({{"id", id}, {"ok", true}, {"result", {{"stopped", killed}}}});
       return;

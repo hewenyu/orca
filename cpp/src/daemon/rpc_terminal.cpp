@@ -382,21 +382,6 @@ json RpcTerminal::create_terminal(const json& params, const std::string& program
   };
 }
 
-json RpcTerminal::stop_terminal(const std::string& handle) {
-  if (handle.empty()) return json{{"ok", true}, {"stopped", 0}, {"stoppedPtyIds", json::array()}};
-  if (!pty_.is_connected() && !fs::path_exists(pty::pty_socket_path(pty_.profile_dir()))) {
-    return json{{"ok", false}, {"stopped", 0}, {"stoppedPtyIds", json::array()}};
-  }
-  if (!pty_.ensure_connected(3000)) {
-    return json{{"ok", false}, {"stopped", 0}, {"stoppedPtyIds", json::array()}};
-  }
-  auto r = unwrap_pty(pty_.request("kill", json{{"ptyId", handle}}, 5000));
-  bool stopped = r && r->value("stopped", false);
-  json ids = json::array();
-  if (stopped) ids.push_back(handle);
-  return json{{"ok", true}, {"stopped", stopped ? 1 : 0}, {"stoppedPtyIds", ids}};
-}
-
 json RpcTerminal::dispatch(const std::string& method,
                            const json& params,
                            const RpcContext& ctx,
@@ -436,35 +421,7 @@ json RpcTerminal::dispatch(const std::string& method,
     return terminal_io(method, params, ctx.cancel_flag);
   }
   if (method == "terminal.stopExact" || method == "terminal.closePane" || method == "terminal.stop") {
-    std::vector<std::string> targets;
-    if (params.contains("expectedPtyIds") && params["expectedPtyIds"].is_array()) {
-      for (const auto& item : params["expectedPtyIds"]) {
-        if (item.is_string() && !item.get<std::string>().empty()) {
-          targets.push_back(item.get<std::string>());
-        }
-      }
-    }
-    if (targets.empty()) {
-      std::string single = pty::terminal_selector(params);
-      if (!single.empty()) targets.push_back(single);
-    }
-    if (targets.empty()) return json{{"ok", true}, {"stopped", 0}, {"stoppedPtyIds", json::array()}};
-    int stopped = 0;
-    json stopped_ids = json::array();
-    if (!pty_.is_connected() && !fs::path_exists(pty::pty_socket_path(pty_.profile_dir()))) {
-      return json{{"ok", true}, {"stopped", 0}, {"stoppedPtyIds", stopped_ids}};
-    }
-    if (!pty_.ensure_connected(3000)) {
-      return json{{"ok", false}, {"stopped", 0}, {"stoppedPtyIds", stopped_ids}};
-    }
-    for (const auto& id : targets) {
-      auto r = unwrap_pty(pty_.request("kill", json{{"ptyId", id}, {"incarnationId", params.value("expectedIncarnationId", "")}}, 5000));
-      if (r && r->value("stopped", false)) {
-        ++stopped;
-        stopped_ids.push_back(id);
-      }
-    }
-    return json{{"ok", true}, {"stopped", stopped}, {"stoppedPtyIds", stopped_ids}};
+    return stop_terminals(method, params);
   }
   if (method == "terminal.subscribe") {
     std::string sid = params.value("subscriptionId", "tsub_" + generate_uuid_v4().substr(0, 8));
