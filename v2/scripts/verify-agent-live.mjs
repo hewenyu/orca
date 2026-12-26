@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { isCatalog } from '../desktop/chat/wire.ts'
 import { terminalMultiplex } from '../desktop/terminal.ts'
 import { getAgentForkArgv } from '../shared/agent-launch/startup/agent-resume-argv.ts'
@@ -185,10 +185,16 @@ async function verifyFileRead(app, agent, chat) {
   await sendAndWait(chat, prompt, allowRead ? app : undefined)
   const rows = (await chat.history()).items.filter((item) => !prior.has(item.itemId))
   const calls = rows.filter((row) => row.body.kind === 'tool-call')
-  assert.ok(
-    calls.some((row) => row.body.state === 'completed'),
-    'Expected a completed provider tool call'
+  const read = calls.find(
+    (row) => row.body.state === 'completed' && row.body.output?.head.includes(code)
   )
+  assert.ok(read, 'Expected a completed tool call with the fresh file contents')
+  const { item } = await chat.read('item', { itemId: read.itemId })
+  const { output } = item.body
+  assert.equal(output.head, read.body.output.head)
+  assert.equal(output.byteLength, Buffer.byteLength(output.head))
+  assert.equal(output.digest, createHash('sha256').update(output.head).digest('hex'))
+  assert.equal(output.truncated, false)
   assert.ok(
     (await chat.latestReply()).includes(code),
     'The reply must contain the random value stored only in the file'
