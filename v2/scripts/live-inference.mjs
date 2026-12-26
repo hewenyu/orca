@@ -25,13 +25,13 @@ async function waitForModel(url) {
   }
 }
 
-export function localInference(agent) {
+export function localInference(agent, settings = process.env) {
   assert.ok(clients.includes(agent), 'Expected codex, claude or antigravity')
   const {
     SUNSHINE_TEST_LLM_PORT: port,
     SUNSHINE_TEST_LLM_MODEL: model,
     SUNSHINE_TEST_LLM_KEY: key = 'sunshine-local'
-  } = process.env
+  } = settings
   assert.ok(
     port && /^[1-9]\d{0,4}$/.test(port) && Number(port) <= 65535,
     'Set SUNSHINE_TEST_LLM_PORT'

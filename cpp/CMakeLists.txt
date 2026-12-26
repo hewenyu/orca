@@ -108,6 +108,8 @@ set(SUNSHINE_CORE_SOURCES
   src/agents/attachment_store.cpp
   src/agents/agent_hook_server.cpp
   src/agents/agy_acp_adapter.cpp
+  src/agents/agy_notice.cpp
+  src/agents/agy_step.cpp
   src/agents/codex_appserver_adapter.cpp
   src/agents/claude_stream_adapter.cpp
   src/agents/claude_prompts.cpp

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "agents/agent_interaction.hpp"
+#include "agents/agy_notice.hpp"
 #include "common/json_canon.hpp"
 #include "common/process.hpp"
 #include "orchestration/worker_dock.hpp"
@@ -57,6 +58,8 @@ class AgyAcpAdapter {
  private:
   struct LiveAgy : AgentInteraction {
     using AgentInteraction::AgentInteraction;
+    AgyNotices notices;
+    std::string slot;
     std::string acp_session_id;
     std::map<std::string, std::string> tool_items;
     std::atomic<int> prompt_id{0};

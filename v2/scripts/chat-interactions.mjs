@@ -120,6 +120,12 @@ export async function verifyFailure(app) {
     await chat.done(id, 'cancellation')
     await chat.done(await chat.send('recovered'))
     assert.match(await chat.latestReply(), /echo:recovered$/)
+    if (agent === 'antigravity') {
+      const refusal = await chat.done(await chat.send('ERROR_NOTICE'), 'failure')
+      assert.match(JSON.stringify(refusal), /sample error/)
+      await chat.done(await chat.send('QUOTED_NOTICE'))
+      assert.match(await chat.latestReply(), /sample error\nQuoted error example/)
+    }
     if (agent === 'codex') {
       const starting = await chat.send('LATE_START')
       await chat.done(await chat.send('early instruction', operation(), null))

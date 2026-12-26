@@ -71,7 +71,9 @@ Screenshots land in `out/nsh-linux/` (`sunshine-connected.png`, `sunshine-reconn
 
 ## Test the installed agent CLIs
 
-Install the CLI you want to test on `PATH`. Start a local inference server on loopback. It must support the Responses API for Codex, the Messages API for Claude Code, or Chat Completions for agy. Use a model with room for the CLI system prompt and tool definitions. A context window of 32,768 tokens works for these checks.
+Put the CLIs on `PATH`. `pnpm run verify:agent-errors` tests cancellation and HTTP rejection with the installed clients and a temporary loopback server. Pass `claude`, `codex` or `agy` to select one. No model or account is needed.
+
+For conversations, start a local inference server on loopback. It must support the Responses API for Codex, the Messages API for Claude Code, or Chat Completions for agy. Use a model with room for the CLI system prompt and tool definitions. A context window of 32,768 tokens works for these checks.
 
 ```bash
 export ORCA_BACKGROUND_LAUNCH=1

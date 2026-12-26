@@ -98,6 +98,19 @@ rl.on('line', (line) => {
       complete('Result recorded')
       return
     }
+    if (text === 'ERROR_NOTICE' || text === 'QUOTED_NOTICE') {
+      const chunks = ['\n⚠ request failed (code 400): sample error\n']
+      if (text === 'QUOTED_NOTICE') chunks.push('Quoted error example.')
+      for (const part of chunks) {
+        send({ jsonrpc: '2.0', method: 'session/update', params: {
+          sessionId: activeSessionId,
+          update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: part }, messageId: 'step-3' }
+        } })
+      }
+      send({ jsonrpc: '2.0', id: promptId, result: { stopReason: 'end_turn' } })
+      promptId = undefined
+      return
+    }
     if (text === 'FORM') {
       send({
         jsonrpc: '2.0',
