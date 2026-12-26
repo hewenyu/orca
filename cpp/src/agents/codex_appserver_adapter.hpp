@@ -37,7 +37,7 @@ class CodexAppServerAdapter {
                                                     bool clamp_interrupt_or_end);
   static bool is_compact_not_steerable(const json& error_obj);
 
-  bool start_session(const SessionMeta& meta, std::string& err);
+  bool start_session(const SessionMeta& meta, std::string& err, proc::ExecOptions opts);
   bool compact(const std::string& session_id, std::string& err);
   bool await_steerable_turn(const std::string& session_id);
   bool send_turn(const SessionMeta& turn,

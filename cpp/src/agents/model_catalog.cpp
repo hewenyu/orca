@@ -78,10 +78,11 @@ json list_agy(const std::string& bin, const proc::ExecOptions& options) {
   return agy_model_options({{"availableModels", available}});
 }
 
-json list_models(const std::string& agent, const std::string& cwd, std::atomic<bool>& stop) {
-  auto bin = agent_executable(agent == "antigravity" ? "agy" : agent);
+json list_models(const std::string& agent, const std::string& cwd, const ShellPolicy& policy,
+                 std::atomic<bool>& stop) {
+  auto options = chat_environment(policy);
+  auto bin = agent_executable(agent == "antigravity" ? "agy" : agent, options.env_override.at("PATH"));
   if (bin.empty() || stop.load()) return {};
-  proc::ExecOptions options;
   options.cwd = cwd;
   options.timeout_ms = 20000;
   options.max_output_bytes = 2 * 1024 * 1024;
@@ -107,7 +108,7 @@ void ModelCatalog::stop() {
   for (auto& task : tasks) task.wait();
 }
 
-json ModelCatalog::read(const std::string& agent, const std::string& cwd, const json& live_models,
+json ModelCatalog::read(const std::string& agent, const std::string& cwd, const json& live_models, const ShellPolicy& policy,
                         bool relist, bool wait, const std::atomic<bool>* cancel) {
   using namespace std::chrono_literals;
   const json unknown{{"origin", "unknown"}};
@@ -126,7 +127,10 @@ json ModelCatalog::read(const std::string& agent, const std::string& cwd, const 
     entries_.erase(oldest);
   }
   auto& slot = entries_[key];
-  if (!slot) slot = std::make_shared<Listing>();
+  if (!slot || slot->policy != policy) {
+    slot = std::make_shared<Listing>();
+    slot->policy = policy;
+  }
   auto listing = slot;
   if (!listing->loading && !relist && listing->answer == unknown && !live_models.empty()) {
     return {{"origin", "live-session"}, {"models", live_models}, {"fetchedAt", now_epoch_ms()}};
@@ -136,10 +140,10 @@ json ModelCatalog::read(const std::string& agent, const std::string& cwd, const 
     if (probes_.size() >= 4) return listing->answer;
     listing->loading = true;
     try {
-      probes_.push_back(std::async(std::launch::async, [this, agent, cwd, listing] {
+      probes_.push_back(std::async(std::launch::async, [this, agent, cwd, listing, policy] {
         json answer;
         try {
-          auto models = list_models(agent, cwd, stopping_);
+          auto models = list_models(agent, cwd, policy, stopping_);
           if (models.is_array() && !models.empty() && models.dump().size() < 1024 * 1024) {
             answer = {{"origin", "probe"}, {"models", std::move(models)}, {"fetchedAt", now_epoch_ms()}};
           }

@@ -99,6 +99,7 @@ set(SUNSHINE_CORE_SOURCES
   src/agents/journal_continuation.cpp
   src/agents/session_queue.cpp
   src/agents/harness_process.cpp
+  src/agents/launch_environment.cpp
   src/agents/model_catalog.cpp
   src/agents/model_options.cpp
   src/agents/agent_interaction.cpp

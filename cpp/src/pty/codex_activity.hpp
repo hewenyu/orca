@@ -11,6 +11,7 @@ namespace sunshine::pty {
 class CodexActivity {
  public:
   bool enabled = false;
+  std::string binary;
   void observe(json& row, int64_t now);
   void input(int64_t now) { input_at_ = now; }
   std::optional<json> probe(pid_t root, int master, const std::string& cwd, int64_t now);

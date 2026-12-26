@@ -62,6 +62,8 @@ void run_crypto_e2ee_tests() {
   // Mobile settings redaction.
   CHECK(net::MobileE2eeListener::is_desktop_only_setting_key("desktopExperiments"));
   CHECK(net::MobileE2eeListener::is_desktop_only_setting_key("personalAgentSlots"));
+  CHECK(net::MobileE2eeListener::is_desktop_only_setting_key("nativeChatInheritShellEnvironment"));
+  CHECK(net::MobileE2eeListener::is_desktop_only_setting_key("nativeChatShellEnvironmentVariables"));
   CHECK(!net::MobileE2eeListener::is_desktop_only_setting_key("machineName"));
   CHECK(!net::MobileE2eeListener::is_mobile_rpc_allowed("pairing.pairedDesktop.createOffer"));
 }

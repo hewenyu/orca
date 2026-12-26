@@ -26,7 +26,7 @@ class ClaudeStreamAdapter {
                                                     const std::string& mode = "ask");
   static json build_user_message_content(const std::vector<std::string>& text_segments,
                                          const json& image_blocks);
-  static bool checkpoint_exists(const std::string& cwd, const json& cursor);
+  static bool checkpoint_exists(const std::string& cwd, const json& cursor, const proc::ExecOptions& opts);
   static bool should_auto_approve(const std::string& mode,
                                   const std::string& tool_name,
                                   bool requires_user_interaction);
@@ -39,7 +39,7 @@ class ClaudeStreamAdapter {
                                            const std::string& start_uuid);
   static bool should_await_initialize(const std::string& cli_version);
 
-  bool start_session(const SessionMeta& meta, std::string& err, bool& signed_out);
+  bool start_session(const SessionMeta& meta, std::string& err, bool& signed_out, proc::ExecOptions opts);
   bool send_prompt(const std::string& session_id,
                    const std::vector<std::string>& text_segments,
                    const json& image_blocks,

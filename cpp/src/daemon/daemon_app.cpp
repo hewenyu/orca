@@ -42,7 +42,7 @@ DaemonApp::DaemonApp(DaemonConfig cfg)
       journal_(cfg_.profile_dir),
       attachments_(cfg_.profile_dir),
       hook_server_(cfg_.profile_dir, dock_),
-      agent_sessions_(cfg_.profile_dir, journal_, attachments_, hook_server_, dock_, catalog_, session_),
+      agent_sessions_(cfg_.profile_dir, journal_, attachments_, hook_server_, dock_, catalog_, session_, settings_),
       pty_client_(cfg_.profile_dir) {}
 
 DaemonApp::~DaemonApp() { stop(); }

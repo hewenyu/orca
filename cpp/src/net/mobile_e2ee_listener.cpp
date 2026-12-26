@@ -249,6 +249,8 @@ const std::set<std::string> kDesktopOnlySettingKeys = {
     "desktopSourceControl",
     "desktopShell",
     "nativeChatInlineVisuals",
+    "nativeChatInheritShellEnvironment",
+    "nativeChatShellEnvironmentVariables",
     "nativeChatPromptSuggestions",
     "terminalDefaultShell",
     "terminalDefaultShellArgs",

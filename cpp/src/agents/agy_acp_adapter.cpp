@@ -1,4 +1,5 @@
 #include "agents/agy_acp_adapter.hpp"
+#include "agents/launch_environment.hpp"
 #include "agents/model_catalog.hpp"
 #include "agents/tool_journal.hpp"
 
@@ -160,8 +161,9 @@ std::vector<std::string> AgyAcpAdapter::poll_swarm_members(const std::string& br
 }
 
 bool AgyAcpAdapter::start_session(const SessionMeta& meta, const std::string& system_prompt,
-                                  std::string& err) {
-  auto bin = agent_executable("agy");
+                                  std::string& err,
+                                  proc::ExecOptions opts) {
+  auto bin = agent_executable("agy", opts.env_override.at("PATH"));
   if (bin.empty()) {
     err = "agy CLI not found in PATH";
     return false;
@@ -177,7 +179,6 @@ bool AgyAcpAdapter::start_session(const SessionMeta& meta, const std::string& sy
   prepare_slot_symlinks(fs::join_path(root, "antigravity-cli"), slot);
   prepare_slot_symlinks(root, slot);
 
-  proc::ExecOptions opts;
   opts.cwd = meta.cwd;
   set_session_environment(opts, profile_dir_, meta.session_id, meta.worktree_id);
   opts.env_override["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true";

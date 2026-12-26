@@ -1,4 +1,5 @@
 #include "agents/codex_appserver_adapter.hpp"
+#include "agents/launch_environment.hpp"
 #include "agents/model_catalog.hpp"
 #include "agents/tool_journal.hpp"
 
@@ -152,16 +153,21 @@ bool CodexAppServerAdapter::is_compact_not_steerable(const json& error_obj) {
   return data.value("turnKind", error_obj.value("turnKind", "")) == "compact";
 }
 
-bool CodexAppServerAdapter::start_session(const SessionMeta& meta, std::string& err) {
-  auto bin = agent_executable("codex");
+bool CodexAppServerAdapter::start_session(const SessionMeta& meta, std::string& err,
+                                          proc::ExecOptions opts) {
+  auto bin = agent_executable("codex", opts.env_override.at("PATH"));
   if (bin.empty()) {
     err = "codex CLI not found in PATH";
     return false;
   }
   stop_session(meta.session_id);
-  proc::ExecOptions opts;
   opts.cwd = meta.cwd;
-  if (meta.resume_cursor.value("realHome", false)) opts.env_unset = {"CODEX_HOME", "ORCA_CODEX_HOME"};
+  if (meta.resume_cursor.value("realHome", false)) {
+    for (auto key : {"CODEX_HOME", "ORCA_CODEX_HOME"}) {
+      opts.env_override.erase(key);
+      opts.env_unset.emplace_back(key);
+    }
+  }
   set_session_environment(opts, profile_dir_, meta.session_id, meta.worktree_id);
   auto live = std::make_shared<LiveCodex>(meta, journal_, dock_);
   live->model = meta.model;
@@ -239,7 +245,7 @@ bool CodexAppServerAdapter::start_session(const SessionMeta& meta, std::string& 
   json cursor{{"threadId", live->thread_id}};
   const auto path = string_field(result.at("thread"), "path");
   if (!path.empty()) cursor["transcriptPath"] = path;
-  if (const char* home = std::getenv("CODEX_HOME"); home && *home && !meta.resume_cursor.value("realHome", false)) {
+  if (auto home = launch_variable(opts, "CODEX_HOME"); !home.empty()) {
     cursor["codexHome"] = home;
   }
   if (meta.resume_cursor.value("realHome", false)) cursor["realHome"] = true;

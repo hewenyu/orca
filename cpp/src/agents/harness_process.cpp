@@ -21,12 +21,6 @@ std::string string_field(const json& object, const std::string& name, const std:
   return it != object.end() && it->is_string() ? it->get<std::string>() : fallback;
 }
 
-std::string agent_executable(const std::string& name) {
-  return proc::find_executable_in_path(name, {
-      fs::join_path(fs::home_dir(), ".local/bin"), fs::join_path(fs::home_dir(), ".gemini/bin"),
-      "/opt/homebrew/bin", "/usr/local/bin"});
-}
-
 void set_session_environment(proc::ExecOptions& options, const std::string& profile,
                              const std::string& session_id, const std::string& workspace_id) {
   auto& env = options.env_override;

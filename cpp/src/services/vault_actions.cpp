@@ -1,5 +1,6 @@
 #include "services/ai_vault_service.hpp"
 
+#include "agents/launch_environment.hpp"
 #include "common/fs_atomic.hpp"
 #include "common/process.hpp"
 #include "services/vault_transcript.hpp"
@@ -61,13 +62,16 @@ json AiVaultService::delete_session(const json& params) {
     if (vault::rollout_id(file) != sid) {
       return {{"ok", false}, {"outcome", "refused"}, {"reason", "The rollout does not match the thread"}};
     }
-    const auto cli = proc::find_executable_in_path("codex");
+    auto search = agents::agent_search_path();
+    const auto cli = agents::agent_executable("codex", search);
     if (cli.empty()) return {{"ok", false}, {"outcome", "failed"}, {"reason", "Codex is not installed"}};
     proc::ExecOptions options;
     options.timeout_ms = 20000;
     auto home = vault::field(entry, "codexHome");
     options.env_override["CODEX_HOME"] = home.empty() ? fs::join_path(fs::home_dir(), ".codex") : home;
     options.env_unset = {"ORCA_CODEX_HOME"};
+    options.env_override["PATH"] = search;
+    agents::strip_parent_session(options);
     auto result = proc::run_sync(cli, {"--no-daemon", "delete", "--force", sid}, options);
     removed = result.exit_code == 0 && !fs::path_exists(file);
   } else if (agent == "claude" && fs::base_name(file) == sid + ".jsonl") {

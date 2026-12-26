@@ -69,15 +69,15 @@ bool AgentSessionService::ensure_running(const SessionMeta& meta, std::string& e
     err = "Chat working directory no longer exists";
     return false;
   }
-  if (meta.provider == "codex") return codex_.running(sid) || codex_.start_session(meta, err);
+  if (meta.provider == "codex") return codex_.running(sid) || codex_.start_session(meta, err, chat_environment(launch_policy()));
   if (meta.provider == "claude") {
     bool missing_login = false;
-    if (claude_.running(sid) || claude_.start_session(meta, err, missing_login)) return true;
+    if (claude_.running(sid) || claude_.start_session(meta, err, missing_login, chat_environment(launch_policy()))) return true;
     if (!missing_login || !signed_out) return false;
     err.clear();
-    return claude_.start_session(meta, err, *signed_out);
+    return claude_.start_session(meta, err, *signed_out, chat_environment(launch_policy()));
   }
-  if (meta.provider == "antigravity") return agy_.running(sid) || agy_.start_session(meta, meta.system_prompt, err);
+  if (meta.provider == "antigravity") return agy_.running(sid) || agy_.start_session(meta, meta.system_prompt, err, chat_environment(launch_policy()));
   err = "Unsupported chat provider";
   return false;
 }

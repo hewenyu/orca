@@ -1,4 +1,5 @@
 #include "agents/claude_stream_adapter.hpp"
+#include "agents/launch_environment.hpp"
 #include "agents/model_catalog.hpp"
 #include "agents/tool_journal.hpp"
 
@@ -29,12 +30,12 @@ bool has_auth_header(const std::string& headers) {
   return false;
 }
 
-bool signed_out_at_start(const json& result, HarnessProcess& process) {
+bool signed_out_at_start(const json& result, HarnessProcess& process, const proc::ExecOptions& opts) {
   auto account = result.value("account", json::object());
   auto provider = string_field(account, "apiProvider", "firstParty");
   if (provider != "firstParty" || string_field(account, "tokenSource") != "none" ||
       string_field(account, "apiKeySource", "none") != "none") return false;
-  const char* headers = std::getenv("ANTHROPIC_CUSTOM_HEADERS");
+  auto headers = launch_variable(opts, "ANTHROPIC_CUSTOM_HEADERS");
   json settings;
   std::string ignored;
   if (process.call({{"type", "control_request"}, {"request_id", generate_uuid_v4()},
@@ -45,7 +46,7 @@ bool signed_out_at_start(const json& result, HarnessProcess& process) {
       return !has_auth_header(string_field(env, "ANTHROPIC_CUSTOM_HEADERS"));
     }
   }
-  return !headers || !has_auth_header(headers);
+  return !has_auth_header(headers);
 }
 
 bool version_at_least(const std::string& ver, int maj_req, int min_req, int pat_req) {
@@ -58,10 +59,10 @@ bool version_at_least(const std::string& ver, int maj_req, int min_req, int pat_
   return pat >= pat_req;
 }
 
-std::string claude_transcript_path(const std::string& cwd, const std::string& uuid) {
+std::string claude_transcript_path(const std::string& cwd, const std::string& uuid, const proc::ExecOptions& opts) {
   std::string bucket = claude_project_bucket_name(cwd);
-  const char* custom = std::getenv("CLAUDE_CONFIG_DIR");
-  auto root = custom && *custom ? std::string(custom) : fs::join_path(fs::home_dir(), ".claude");
+  auto root = launch_variable(opts, "CLAUDE_CONFIG_DIR");
+  if (root.empty()) root = fs::join_path(fs::home_dir(), ".claude");
   return fs::join_path(root, "projects/" + bucket + "/" + uuid + ".jsonl");
 }
 
@@ -212,12 +213,12 @@ std::string ClaudeStreamAdapter::follow_logical_parent(const std::vector<json>& 
   return cur;
 }
 
-bool ClaudeStreamAdapter::checkpoint_exists(const std::string& cwd, const json& cursor) {
+bool ClaudeStreamAdapter::checkpoint_exists(const std::string& cwd, const json& cursor, const proc::ExecOptions& opts) {
   auto source = string_field(cursor, "forkClaudeSessionId");
   auto uuid = string_field(cursor, "resumeSessionAt");
   if (source.size() != 36 || source.find_first_not_of("0123456789abcdefABCDEF-") != std::string::npos ||
       uuid.size() != 36 || uuid.find_first_not_of("0123456789abcdefABCDEF-") != std::string::npos) return false;
-  std::ifstream stream(claude_transcript_path(cwd, source));
+  std::ifstream stream(claude_transcript_path(cwd, source, opts));
   for (std::string line; std::getline(stream, line);) {
     if (line.find(uuid) == std::string::npos) continue;
     auto record = json::parse(line, nullptr, false);
@@ -227,23 +228,25 @@ bool ClaudeStreamAdapter::checkpoint_exists(const std::string& cwd, const json& 
   return false;
 }
 
-bool ClaudeStreamAdapter::start_session(const SessionMeta& meta, std::string& err, bool& signed_out) {
+bool ClaudeStreamAdapter::start_session(const SessionMeta& meta, std::string& err, bool& signed_out,
+                                        proc::ExecOptions opts) {
   signed_out = false;
-  auto bin = agent_executable("claude");
+  auto bin = agent_executable("claude", opts.env_override.at("PATH"));
   if (bin.empty()) {
     err = "Claude Code CLI not found in PATH";
     return false;
   }
   stop_session(meta.session_id);
-  auto version = proc::run_sync(bin, {"--version"}, {.timeout_ms = 5000});
+  opts.timeout_ms = 5000;
+  auto version = proc::run_sync(bin, {"--version"}, opts);
   auto ver = trim(version.stdout_data);
   auto live = std::make_shared<LiveClaude>(meta, journal_, dock_);
   live->claude_uuid = string_field(meta.resume_cursor, "claudeSessionId", generate_uuid_v4());
-  bool resume = fs::is_regular_file(claude_transcript_path(meta.cwd, live->claude_uuid));
+  bool resume = fs::is_regular_file(claude_transcript_path(meta.cwd, live->claude_uuid, opts));
   auto args = build_launch_args(live->claude_uuid, resume, ver, meta.model, meta.planning ? "plan" : meta.mode);
   auto cursor = meta.resume_cursor;
   if (!resume && cursor.contains("forkClaudeSessionId")) {
-    if (!checkpoint_exists(meta.cwd, cursor)) {
+    if (!checkpoint_exists(meta.cwd, cursor, opts)) {
       err = "The saved Claude Code reply is unavailable. Restore its transcript before continuing.";
       return false;
     }
@@ -255,12 +258,10 @@ bool ClaudeStreamAdapter::start_session(const SessionMeta& meta, std::string& er
   }
   if (!meta.system_prompt.empty()) args.insert(args.end(), {"--append-system-prompt", meta.system_prompt});
   if (!meta.effort.empty()) args.insert(args.end(), {"--effort", meta.effort});
-  proc::ExecOptions opts;
   opts.cwd = meta.cwd;
   opts.env_override["CLAUDE_CODE_ENTRYPOINT"] = "sunshine";
   opts.env_override["CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS"] = "1";
   set_session_environment(opts, profile_dir_, meta.session_id, meta.worktree_id);
-  opts.env_unset = {"CLAUDECODE"};
   if (!live->process.start(bin, args, opts, [this, live](const auto& frame) { receive(live, frame); },
                            [live](const auto& reason) { live->disconnected(reason); }, err)) return false;
   SessionStartup startup(live->process);
@@ -273,7 +274,7 @@ bool ClaudeStreamAdapter::start_session(const SessionMeta& meta, std::string& er
       return false;
     }
     if (result.is_object()) {
-      if (signed_out_at_start(result, live->process)) {
+      if (signed_out_at_start(result, live->process, opts)) {
         signed_out = true;
         err = "Claude Code is not signed in. Sign in with the Claude CLI and retry.";
         return false;
@@ -286,7 +287,7 @@ bool ClaudeStreamAdapter::start_session(const SessionMeta& meta, std::string& er
     }
   }
   cursor["claudeSessionId"] = live->claude_uuid;
-  cursor["transcriptPath"] = claude_transcript_path(meta.cwd, live->claude_uuid);
+  cursor["transcriptPath"] = claude_transcript_path(meta.cwd, live->claude_uuid, opts);
   if (!journal_.update_resume_cursor(meta.session_id, cursor)) {
     err = "Cannot save Claude Code session";
     return false;

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/json_canon.hpp"
+#include "agents/launch_environment.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -22,12 +22,13 @@ class ModelCatalog {
  public:
   ~ModelCatalog();
   void stop();
-  json read(const std::string& agent, const std::string& cwd, const json& live_models,
+  json read(const std::string& agent, const std::string& cwd, const json& live_models, const ShellPolicy& policy,
             bool relist, bool wait, const std::atomic<bool>* cancel);
 
  private:
   using Clock = std::chrono::steady_clock;
   struct Listing {
+    ShellPolicy policy;
     bool loading = false;
     Clock::time_point expires{};
     json answer{{"origin", "unknown"}};

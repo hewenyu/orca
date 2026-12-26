@@ -13,7 +13,6 @@
 namespace sunshine::agents {
 
 std::string string_field(const json& object, const std::string& name, const std::string& fallback = "");
-std::string agent_executable(const std::string& name);
 void set_session_environment(proc::ExecOptions& options, const std::string& profile,
                              const std::string& session_id, const std::string& workspace_id);
 json rpc_message(int id, const std::string& method, const json& params);

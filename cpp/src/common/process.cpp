@@ -279,7 +279,8 @@ ExecResult run_sync(const std::string& executable,
       } else if ((p.fd == child.stdout_fd || p.fd == child.stderr_fd) &&
                  (p.revents & (POLLIN | POLLHUP | POLLERR))) {
         std::string& dst = (p.fd == child.stdout_fd) ? res.stdout_data : res.stderr_data;
-        while (true) {
+        while (std::chrono::steady_clock::now() < deadline &&
+               !(opts.cancel && opts.cancel->load(std::memory_order_relaxed))) {
           ssize_t n = read(p.fd, buf, sizeof(buf));
           if (n > 0) {
             if (dst.size() < opts.max_output_bytes) {
@@ -311,20 +312,27 @@ ExecResult run_sync(const std::string& executable,
   if (child.stderr_fd >= 0) close(child.stderr_fd);
 
   int status = 0;
-  auto wait_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+  auto grace = std::chrono::steady_clock::now() + std::chrono::seconds(2);
   while (true) {
-    pid_t w = waitpid(child.pid, &status, (res.timed_out || res.cancelled) ? WNOHANG : 0);
+    pid_t w = waitpid(child.pid, &status, WNOHANG);
     if (w == child.pid) break;
     if (w < 0) {
       if (errno == EINTR) continue;
-      break;
+      return res;
     }
-    if (std::chrono::steady_clock::now() >= wait_deadline) {
+    auto now = std::chrono::steady_clock::now();
+    if (!res.cancelled && opts.cancel && opts.cancel->load(std::memory_order_relaxed)) {
+      res.cancelled = true;
+      grace = now + std::chrono::seconds(2);
+      kill_process_group(child.pid, SIGTERM);
+    }
+    if (res.timed_out || now >= deadline || (res.cancelled && now >= grace)) {
+      if (!res.cancelled) res.timed_out = true;
       kill_process_group(child.pid, SIGKILL);
-      waitpid(child.pid, &status, 0);
+      while (waitpid(child.pid, &status, 0) < 0 && errno == EINTR) {}
       break;
     }
-    poll(nullptr, 0, 20);
+    poll(nullptr, 0, 2);
   }
   if (WIFEXITED(status)) {
     res.exit_code = WEXITSTATUS(status);

@@ -1,5 +1,6 @@
 import { WorkerDockResult, WorkerDockSnapshot } from '../shared/orchestration/dock/worker-dock.ts'
 import { isAgentLaunchResult } from '../shared/agent-launch/contracts/agent-launch-intent.ts'
+import { verifyChatEnvironment } from './chat-environment.mjs'
 import { verifyToolResults } from './chat-tools.mjs'
 import { verifyNodeHistory } from './chat-vault-node.mjs'
 import { verifyProviderHistory } from './chat-vault-files.mjs'
@@ -28,6 +29,7 @@ import { eventually, message, operation, startHost } from './chat-fixture.mjs'
 
 const harnesses = resolve(import.meta.dirname, '../tests/harnesses')
 const env = { ...testEnvironment(), PATH: `${harnesses}:${process.env.PATH}` }
+await verifyChatEnvironment()
 const host = await temporaryRuntime(false, env)
 env.SUNSHINE_HARNESS_TRANSCRIPTS = host.home
 env.SUNSHINE_HARNESS_LOG = join(host.home, 'harness.jsonl')

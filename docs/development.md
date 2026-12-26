@@ -71,7 +71,9 @@ Screenshots land in `out/nsh-linux/` (`sunshine-connected.png`, `sunshine-reconn
 
 ## Test the installed agent CLIs
 
-Put the CLIs on `PATH`. `pnpm run verify:agent-steering` checks overlapping prompts, queues, Stop and restart. `pnpm run verify:agent-errors` checks cancellation and HTTP rejection. Both use installed clients and a local HTTP test server without an account or model. Append `claude`, `codex` or `agy` to select one.
+Put the CLIs on `PATH`. For a [desktop launch](../cpp/src/agents/launch_environment.cpp), export tool paths from your login shell. Under Chat, turn off **Share shell variables with chats** to select extra variables. Start a new chat after changing the selection.
+
+`pnpm run verify:agent-steering` checks overlapping prompts, queues, Stop and restart. `pnpm run verify:agent-errors` checks cancellation and HTTP rejection. Both use installed clients and a local HTTP test server without an account or model. Append `claude`, `codex` or `agy` to select one.
 
 For live conversations, use a loopback server supporting Responses for Codex, Messages for Claude Code or Chat Completions for agy. Allow room for system instructions and tool definitions. A 32,768-token context works.
 

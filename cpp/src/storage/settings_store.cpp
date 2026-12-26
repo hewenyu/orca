@@ -1,5 +1,6 @@
 #include "storage/settings_store.hpp"
 
+#include "agents/launch_environment.hpp"
 #include "common/brand.hpp"
 #include "common/fs_atomic.hpp"
 #include "common/process.hpp"
@@ -120,6 +121,8 @@ json default_settings() {
       {"agentDefaultSurface", "terminal"},
       {"orchestrationWorkerAutoReleaseEnabled", true},
       {"nativeChatQueueFollowUps", false},
+      {"nativeChatInheritShellEnvironment", true},
+      {"nativeChatShellEnvironmentVariables", json::array()},
       {"nativeChatInlineVisuals", false},
       {"nativeChatPromptSuggestions", false},
       {"sourceControlGroupOrder", "staged-first"},
@@ -151,6 +154,9 @@ void SettingsStore::load() {
   }
   settings_["nestedWorkerMaxDepth"] = brand::kStrictTwoLayerMaxDepth;
   settings_["personalAgentSlots"] = normalize_agent_slots(settings_["personalAgentSlots"]);
+  settings_["nativeChatInheritShellEnvironment"] = settings_["nativeChatInheritShellEnvironment"] != false;
+  auto& names = settings_["nativeChatShellEnvironmentVariables"];
+  names = agents::normalized_shell_names(names);
   auto& shell = settings_["desktopShell"];
   if (!shell.is_object() || !shell.contains("path") || !shell["path"].is_string()) shell = def["desktopShell"];
   shell["system"] = detect_system_shell();
@@ -218,6 +224,10 @@ json SettingsStore::update_settings(const json& patch, bool is_mobile,
         settings_["nestedWorkerMaxDepth"] = brand::kStrictTwoLayerMaxDepth;
       } else if (it.key() == "personalAgentSlots") {
         settings_["personalAgentSlots"] = normalize_agent_slots(it.value());
+      } else if (it.key() == "nativeChatShellEnvironmentVariables") {
+        settings_[it.key()] = agents::normalized_shell_names(it.value());
+      } else if (it.key() == "nativeChatInheritShellEnvironment") {
+        settings_[it.key()] = it.value() != false;
       } else if (it.key() == "desktopShell" && it.value().is_object()) {
         std::string sp = trim(it.value().value("path", ""));
         settings_["desktopShell"] = {

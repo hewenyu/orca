@@ -11,6 +11,7 @@
 #include "pty/program_status.hpp"
 #include "pty/prompt_receipts.hpp"
 #include "pty/codex_activity.hpp"
+#include "agents/launch_environment.hpp"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -478,8 +479,9 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       }
 
       proc::ExecOptions eopts;
-      eopts.env_override = env_ov;
       eopts.env_unset = {"ELECTRON_RUN_AS_NODE", "BUN_BE_BUN", "NO_COLOR"};
+      agents::strip_parent_session(eopts);
+      eopts.env_override = env_ov;
       for (const auto& name : p.value("envToDelete", json::array())) {
         if (name == "CODEX_HOME" || name == "ORCA_CODEX_HOME") {
           eopts.env_override.erase(name.get<std::string>());
@@ -521,6 +523,7 @@ int run_pty_host(const std::string& profile_dir, std::atomic<bool>& stop_flag) {
       s->pty_id = requested_id;
       s->incarnation_id = generate_uuid_v4();
       s->worktree_id = p.value("worktreeId", "");
+      s->codex.binary = p.value("trackedCodexPath", "");
       s->codex.enabled = p.value("trackIdleCodex", false) && !env_ov.contains("CODEX_HOME") &&
                          !std::getenv("CODEX_HOME");
       s->pane_key = p.value("paneKey", "");

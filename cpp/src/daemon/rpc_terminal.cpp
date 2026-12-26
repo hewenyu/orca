@@ -1,4 +1,5 @@
 #include "daemon/rpc_terminal.hpp"
+#include "agents/launch_environment.hpp"
 #include "agents/agent_hook_server.hpp"
 
 #include "agents/harness_process.hpp"
@@ -93,7 +94,7 @@ std::string RpcTerminal::spawn_for_pane(const std::string& ws_id,
   if (saved.is_object()) {
     const auto& session = saved.at("session");
     auto cwd = catalog_.resolve_worktree_path("id:" + ws_id);
-    auto executable = proc::find_executable_in_path("codex");
+    auto executable = agents::agent_executable("codex");
     auto id = session.value("id", "");
     if (executable.empty() || !cwd || *cwd != session.value("cwd", "") || id.size() != 36 ||
         id.front() == '-' || id.find_first_not_of("0123456789abcdefABCDEF-") != id.npos) return "";
@@ -313,6 +314,7 @@ json RpcTerminal::create_terminal(const json& params, const std::string& program
   if (!worktree_id.empty() && !pane_key.empty() && experiments.is_object() &&
       experiments.value("agentHibernation", false) && config.value("agentStatusHooksEnabled", true)) {
     create_params["trackIdleCodex"] = true;
+    create_params["trackedCodexPath"] = agents::agent_executable("codex");
   }
   if (params.contains("title") && params["title"].is_string()) {
     create_params["title"] = params["title"];
@@ -336,6 +338,9 @@ json RpcTerminal::create_terminal(const json& params, const std::string& program
   } else if (params.contains("launchAgent") && params["launchAgent"].is_string()) {
     std::string cmd = agent_command(params["launchAgent"].get<std::string>());
     if (!cmd.empty()) create_params["command"] = cmd;
+  }
+  if ((!program.empty() || create_params.contains("command")) && !env.contains("PATH")) {
+    create_params["env"]["PATH"] = agents::agent_search_path();
   }
   if (params.contains("envToDelete") && params["envToDelete"].is_array()) {
     create_params["envToDelete"] = params["envToDelete"];

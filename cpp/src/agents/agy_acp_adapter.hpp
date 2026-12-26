@@ -44,7 +44,7 @@ class AgyAcpAdapter {
 
   bool start_session(const SessionMeta& meta,
                      const std::string& system_prompt,
-                     std::string& err);
+                     std::string& err, proc::ExecOptions opts);
   bool send_prompt(const std::string& session_id, const std::string& text, const json& attachments,
                    const std::string& request_id, const json& body, bool steer, json& submission, std::string& err);
   bool cancel_turn(const std::string& session_id);

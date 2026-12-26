@@ -12,9 +12,9 @@ namespace sunshine::agents {
 AgentSessionService::AgentSessionService(std::string profile_dir, JournalEngine& journal,
                                          AttachmentStore& attachments, AgentHookServer& hooks,
                                          orchestration::WorkerDock& dock, storage::CatalogStore& catalog,
-                                         storage::SessionStore& tabs)
+                                         storage::SessionStore& tabs, const storage::SettingsStore& settings)
     : journal_(journal), attachments_(attachments), hooks_(hooks), dock_(dock),
-      catalog_(catalog), tabs_(tabs), agy_(profile_dir, journal, dock),
+      catalog_(catalog), tabs_(tabs), settings_(settings), agy_(profile_dir, journal, dock),
       codex_(profile_dir, journal, dock), claude_(profile_dir, journal, dock) {}
 
 AgentSessionService::~AgentSessionService() { stop_all(); }
@@ -71,9 +71,14 @@ bool AgentSessionService::valid_mode(const std::string& agent, const std::string
          (mode == "accept-edits" && agent != "codex");
 }
 
+ShellPolicy AgentSessionService::launch_policy() const {
+  return shell_policy(settings_.get_settings().at("settings"));
+}
+
 json AgentSessionService::installed_agents() {
-  auto check = [](const std::string& id, const char* bin, const char* label) {
-    auto path = agent_executable(bin);
+  auto search = agent_search_path();
+  auto check = [&](const std::string& id, const char* bin, const char* label) {
+    auto path = agent_executable(bin, search);
     json capabilities{{"steering", "inject"}, {"imagePrompts", true},
                       {"approvalEnforcement", id == "codex" ? "provider" : "orca"}};
     capabilities["fork"] = id == "antigravity" ? "portable" : "checkpoint";
@@ -132,7 +137,7 @@ json AgentSessionService::read_catalog(const json& p, const std::atomic<bool>* c
     models = provider_info(*meta).value("models", json::array());
   }
   if (!fs::is_directory(cwd)) return unknown;
-  return models_.read(agent, cwd, models, p.value("relist", false), p.value("waitForListing", false), cancel);
+  return models_.read(agent, cwd, models, launch_policy(), p.value("relist", false), p.value("waitForListing", false), cancel);
 }
 
 json AgentSessionService::dispatch_rpc(const std::string& method, const json& p, bool& handled,

@@ -177,7 +177,7 @@ json AgentSessionService::rewind(const SessionMeta& m, const json& p) {
     if (!item.contains("sequence")) return failure("invalid_params", "No matching message to rewind");
     cursor = journal_.checkpoint_cursor(m, item.at("sequence").get<int64_t>() - 1);
     if (cursor.is_null() || (m.provider == "claude" && !cursor.empty() &&
-                             !ClaudeStreamAdapter::checkpoint_exists(m.cwd, cursor))) {
+                             !ClaudeStreamAdapter::checkpoint_exists(m.cwd, cursor, chat_environment(launch_policy())))) {
       return failure("agent_session_operation_invalid", "The retained conversation has no usable checkpoint");
     }
     stop_session(m);

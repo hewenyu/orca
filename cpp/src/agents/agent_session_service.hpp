@@ -10,6 +10,7 @@
 #include "orchestration/worker_dock.hpp"
 #include "storage/catalog_store.hpp"
 #include "storage/session_store.hpp"
+#include "storage/settings_store.hpp"
 
 #include <array>
 #include <chrono>
@@ -25,7 +26,7 @@ class AgentSessionService {
   AgentSessionService(std::string profile_dir, JournalEngine& journal,
                       AttachmentStore& attachments, AgentHookServer& hooks,
                       orchestration::WorkerDock& dock, storage::CatalogStore& catalog,
-                      storage::SessionStore& tabs);
+                      storage::SessionStore& tabs, const storage::SettingsStore& settings);
   ~AgentSessionService();
   void start();
   void set_terminal_launcher(std::function<json(const json&)> launch) { launch_terminal_ = std::move(launch); }
@@ -79,6 +80,8 @@ class AgentSessionService {
   orchestration::WorkerDock& dock_;
   storage::CatalogStore& catalog_;
   storage::SessionStore& tabs_;
+  const storage::SettingsStore& settings_;
+  ShellPolicy launch_policy() const;
   ModelCatalog models_;
   AgyAcpAdapter agy_;
   CodexAppServerAdapter codex_;

@@ -1,4 +1,4 @@
-#include "agents/harness_process.hpp"
+#include "agents/launch_environment.hpp"
 #include "daemon/rpc_workbench.hpp"
 
 #include "common/brand.hpp"
@@ -199,8 +199,9 @@ json RpcWorkbench::dispatch(const std::string& method,
   if (method == "cli.install") return cli_install();
   if (method == "cli.uninstall" || method == "cli.remove") return cli_uninstall();
   if (method == "cli.localAgentPaths") {
-    auto probe = [](const char* bin) {
-      std::string p = agents::agent_executable(bin);
+    auto search = agents::agent_search_path();
+    auto probe = [&](const char* bin) {
+      std::string p = agents::agent_executable(bin, search);
       if (p.empty()) return json{{"state", "missing"}};
       return json{{"state", "found"}, {"executablePath", p}};
     };
@@ -216,7 +217,8 @@ json RpcWorkbench::dispatch(const std::string& method,
     return settings_.get_settings(ctx.is_mobile);
   }
   if (method == "settings.update") {
-    if (params.contains("desktopShell") && (ctx.is_mobile || ctx.caller.kind != "desktop")) {
+    if ((params.contains("desktopShell") || params.contains("nativeChatInheritShellEnvironment") ||
+         params.contains("nativeChatShellEnvironmentVariables")) && (ctx.is_mobile || ctx.caller.kind != "desktop")) {
       return err_json("invalid_argument", "Changing the shell requires a local Unix desktop.");
     }
     std::string ec, em;
