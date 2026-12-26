@@ -198,7 +198,7 @@ function Preview(props: Props) {
         )}
       </If>
       <View class="flex-row items-center" style={{ gap: 7 }}>
-        <If when={item()?.legacyJournal && item()}>
+        <If when={item()?.legacyJournal ? item() : undefined}>
           {(archive) => (
             <Action
               primary
