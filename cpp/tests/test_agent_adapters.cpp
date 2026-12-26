@@ -1,4 +1,5 @@
 #include "agents/agent_hook_server.hpp"
+#include "agents/agent_interaction.hpp"
 #include "agents/agy_acp_adapter.hpp"
 #include "agents/attachment_store.hpp"
 #include "agents/claude_stream_adapter.hpp"
@@ -82,10 +83,63 @@ void run_agent_adapter_tests() {
   CHECK(AgyAcpAdapter::should_auto_approve("full-access", "call_42"));
   CHECK(AgyAcpAdapter::escape_slash_commands_in_context("try /clear now").find("/\xE2\x80\x8B" "clear") != std::string::npos);
 
-  // Agy TUI hooks (#13 & #14).
   orchestration::OrchestrationDb odb(tmp);
   odb.open();
   orchestration::WorkerDock dock(odb);
+  // The first notification from either surface must be actionable, even synchronously.
+  {
+    JournalEngine journal(tmp);
+    CHECK(journal.open());
+    SessionMeta meta;
+    meta.session_id = "immediate";
+    meta.provider = "claude";
+    CHECK(journal.upsert_session(meta));
+    const auto& sid = meta.session_id;
+    journal.begin_turn(sid, "start", {{"kind", "message"}, {"role", "user"}, {"text", "go"}});
+    AgentInteraction live(meta, journal, dock);
+    int deliveries = 0;
+    std::vector<std::string> statuses;
+    auto status_sub = journal.subscribe_status([&](const json& event) {
+      if (event.value("sessionId", "") == sid) statuses.push_back(event.at("state"));
+    });
+    for (std::string id : {"worker", "chat", "later"}) {
+      statuses.clear();
+      json answer{{"sessionId", sid}, {"approvalId", id}, {"selectedOptionId", "deny"}};
+      auto respond = [&] {
+        CHECK(journal.get_session(sid)->state == "waiting_input");
+        auto requests = journal.current_requests(sid).at("requests");
+        CHECK(requests.size() == 1 && requests.at(0).at("itemId") == id);
+        CHECK(dock.answer_approval(answer).value("ok", false));
+      };
+      auto worker = dock.subscribe_approvals([&](const json& event) {
+        if (id == "worker" && !event.at("approvals").empty()) respond();
+      });
+      auto chat = journal.subscribe(sid, [&](const json& frame) {
+        if (id == "chat" && !frame.at("actionablePromptIds").empty()) respond();
+      });
+      int before = deliveries;
+      live.ask(id, {{"kind", "approval"}, {"toolName", "Read"}}, json::object(), [&](const json& reply) {
+        ++deliveries;
+        return reply.at("selectedOptionId") == "deny";
+      });
+      if (id == "later") {
+        CHECK(statuses.size() == 1 && statuses.front() == "waiting_input");
+        respond();
+      }
+      CHECK(!statuses.empty() && statuses.back() == "working");
+      CHECK(journal.get_session(sid)->state == "working");
+      CHECK(journal.current_requests(sid).at("requests").empty());
+      CHECK(dock.list_approvals().at("approvals").empty());
+      CHECK(!dock.answer_approval(answer).value("ok", false));
+      CHECK(deliveries == before + 1);
+      journal.unsubscribe(chat);
+      dock.unsubscribe_approvals(worker);
+    }
+    journal.unsubscribe_status(status_sub);
+    live.finish("success");
+  }
+
+  // Agy TUI hooks (#13 & #14).
   AgentHookServer hooks(tmp, dock);
   int status = 0;
   std::string ct;

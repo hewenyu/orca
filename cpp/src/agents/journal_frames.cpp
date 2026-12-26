@@ -98,6 +98,16 @@ json JournalEngine::latest_turn(const std::string& sid) {
 }
 
 json JournalEngine::append_item(const std::string& sid, const std::string& id, const json& body, int index, const json& checkpoint) {
+  return write_item(sid, id, body, index, checkpoint, {});
+}
+
+void JournalEngine::open_prompt(const std::string& sid, const std::string& id, const json& body,
+                                const std::function<void()>& register_approval) {
+  write_item(sid, id, body, 0, nullptr, register_approval);
+}
+
+json JournalEngine::write_item(const std::string& sid, const std::string& id, const json& body,
+                               int index, const json& checkpoint, const std::function<void()>& on_prompt_ready) {
   std::lock_guard events(events_mu_);
   auto session = get_session(sid);
   if (!session) throw std::runtime_error("Unknown journal session");
@@ -133,7 +143,9 @@ json JournalEngine::append_item(const std::string& sid, const std::string& id, c
       write.bind_int64(7, now);
       write.bind_text(8, turn);
     }
-    storage::Stmt update(db_.raw(), "UPDATE sessions SET next_seq=?2, updated_at=?3 WHERE session_id=?1");
+    storage::Stmt update(db_.raw(), on_prompt_ready
+        ? "UPDATE sessions SET next_seq=?2, updated_at=?3, state='waiting_input' WHERE session_id=?1"
+        : "UPDATE sessions SET next_seq=?2, updated_at=?3 WHERE session_id=?1");
     update.bind_text(1, sid);
     update.bind_int64(2, seq + 1);
     update.bind_int64(3, now);
@@ -142,9 +154,18 @@ json JournalEngine::append_item(const std::string& sid, const std::string& id, c
       throw std::runtime_error("Cannot persist journal item");
     }
   }
+  // Both subscribers may answer immediately. Install the handler after commit,
+  // before publishing chat frames, and keep concurrent replies behind events_mu_.
+  if (on_prompt_ready) on_prompt_ready();
   auto row = get_item(sid, id);
   row["epoch"] = std::to_string(session->epoch);
+  // A synchronous worker subscriber can already have published the resolution.
+  if (on_prompt_ready && (!row.contains("body") || row["body"]["resolution"]["state"] != "pending")) return row;
   publish(sid, json::array({row}));
+  if (on_prompt_ready) {
+    auto current = get_session(sid);
+    if (current && current->state == "waiting_input") notify_status(sid, current->state);
+  }
   return row;
 }
 

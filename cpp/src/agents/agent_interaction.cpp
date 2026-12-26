@@ -37,9 +37,7 @@ void AgentInteraction::ask(const std::string& id, json body, const json& request
   pending.deliver = [sid = session_id, id, &store = journal, reply = std::move(reply)](const json& answer) {
     return store.answer_prompt(sid, id, answer, reply);
   };
-  dock.register_approval(pending);
-  journal.append_item(session_id, id, body);
-  journal.update_session_state(session_id, "waiting_input");
+  journal.open_prompt(session_id, id, body, [&] { dock.register_approval(pending); });
 }
 
 void AgentInteraction::finish(const std::string& outcome, const std::string& error) {

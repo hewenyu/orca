@@ -93,6 +93,8 @@ class JournalEngine {
   void publish(const std::string& session_id, const json& items = json::array(),
                const json& submissions = json::array());
   json snapshot(const std::string& session_id);
+  void open_prompt(const std::string& session_id, const std::string& item_id, const json& body,
+                   const std::function<void()>& register_approval);
   bool answer_prompt(const std::string& session_id, const std::string& item_id, const json& answer,
                      const std::function<bool(const json&)>& reply);
   void resolve_prompt(const std::string& session_id, const std::string& item_id, const json& answer,
@@ -143,6 +145,8 @@ class JournalEngine {
   void unsubscribe_status(uint64_t sub_id);
 
  private:
+  json write_item(const std::string& session_id, const std::string& item_id, const json& body,
+                  int index, const json& checkpoint, const std::function<void()>& on_prompt_ready);
   bool ensure_schema();
   std::recursive_mutex events_mu_;
   int64_t generation_ = 0;
