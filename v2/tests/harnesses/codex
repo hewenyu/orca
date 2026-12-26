@@ -161,6 +161,29 @@ for await (const line of rl) {
     result(id, { turn })
     notify('turn/started', { turn })
     if (text === 'LATE_START' || text === 'HOLD') continue
+    if (['TOOL_WAIT', 'TOOL_EXIT', 'TOOL_DENY', 'TOOL_STREAM', 'TOOL_REPORT', 'TOOL_LONG'].includes(text)) {
+      const item = {
+        type: 'commandExecution', id: 'probe', command: 'cat report.txt',
+        cwd: process.cwd(), status: 'inProgress'
+      }
+      notify('item/started', { turnId, item })
+      if (text === 'TOOL_WAIT') continue
+      const status = text === 'TOOL_DENY' ? 'declined' : 'completed'
+      const exitCode = text === 'TOOL_EXIT' ? 1 : 0
+      const prefix = 'preview\n' + 'a'.repeat(16374) + '🧭\n'
+      const output = (text === 'TOOL_LONG' ? prefix : '') + 'ToolResultOnly 工具详情'
+      const streamed = text === 'TOOL_STREAM'
+      if (streamed) {
+        for (const delta of [output.slice(0, 7), output.slice(7)]) {
+          notify('item/commandExecution/outputDelta', { turnId, itemId: item.id, delta })
+        }
+      }
+      notify('item/completed', {
+        turnId, item: { ...item, status, exitCode, aggregatedOutput: streamed ? null : output }
+      })
+      complete('Result recorded')
+      continue
+    }
     if (text === 'TRIGGER_USER_INPUT') {
       send({
         jsonrpc: '2.0',

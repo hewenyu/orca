@@ -7,6 +7,25 @@
 #include <stdexcept>
 
 namespace sunshine::agents {
+namespace {
+
+std::vector<std::string> unfinished_tools(storage::SqliteDb& db, const SessionMeta& session,
+                                          const std::string& turn_id) {
+  std::lock_guard lock(db.mutex());
+  storage::Stmt query(db.raw(),
+      "SELECT item_id FROM journal_items WHERE session_id=?1 AND epoch=?2 AND sequence>"
+      "(SELECT sequence FROM journal_items WHERE session_id=?1 AND epoch=?2 AND item_id=?3 LIMIT 1) "
+      "AND turn_item_id=?3 AND json_extract(body_json,'$.kind')='tool-call' "
+      "AND json_extract(body_json,'$.state')='running' ORDER BY sequence");
+  query.bind_text(1, session.session_id);
+  query.bind_int64(2, session.epoch);
+  query.bind_text(3, turn_id);
+  std::vector<std::string> ids;
+  while (query && query.step() == SQLITE_ROW) ids.push_back(query.col_text(0));
+  return ids;
+}
+
+}  // namespace
 
 bool JournalEngine::update_options(const SessionMeta& meta) {
   std::lock_guard lock(db_.mutex());
@@ -124,6 +143,12 @@ void JournalEngine::finish_turn(const std::string& sid, const std::string& outco
                 {{"kind", "status"}, {"tone", "error"}, {"text", error}});
   }
   if (latest.is_object() && latest["turn"].value("state", "") == "running") {
+    for (const auto& id : unfinished_tools(db_, *session, latest.at("itemId"))) {
+      auto body = get_item(sid, id).at("body");
+      body["state"] = "failed";
+      body["endedAs"] = outcome == "interruption" || outcome == "cancellation" ? "interrupted" : "unverifiable";
+      append_item(sid, id, body);
+    }
     auto& turn = latest.at("turn");
     turn["completedAt"] = now_epoch_ms();
     turn["state"] = outcome == "interruption" ? "interrupted" : "completed";

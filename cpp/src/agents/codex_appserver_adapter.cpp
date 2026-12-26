@@ -1,5 +1,6 @@
 #include "agents/codex_appserver_adapter.hpp"
 #include "agents/model_catalog.hpp"
+#include "agents/tool_journal.hpp"
 
 #include "common/fs_atomic.hpp"
 #include "common/utf_hash.hpp"
@@ -283,6 +284,7 @@ void CodexAppServerAdapter::receive(const std::shared_ptr<LiveCodex>& live, cons
     live->last_error.clear();
     live->start_id = live->compact_id = live->interrupt_id = 0;
     live->streamed_items.clear();
+    live->command_output.clear();
     live->turn_ready.notify_all();
     lock.unlock();
     live->finish(outcome, error);
@@ -330,6 +332,24 @@ void CodexAppServerAdapter::receive(const std::shared_ptr<LiveCodex>& live, cons
     if (key.empty()) key = "codex_" + generate_uuid_v4();
     return key;
   };
+  if (method == "item/commandExecution/outputDelta") {
+    const auto item_id = string_field(params, "itemId");
+    const auto delta = string_field(params, "delta");
+    if (item_id.empty() || delta.empty()) return;
+    auto it = live->streamed_items.find(item_id);
+    if (it == live->streamed_items.end()) return;
+    auto& output = live->command_output[item_id];
+    output.text += delta;
+    auto now = now_epoch_ms();
+    if (now - output.published < 100 || (output.published && output.text.size() > kToolPreviewBytes)) return;
+    auto body = journal_.get_item(sid, it->second).value("body", json::object());
+    if (string_field(body, "kind") != "tool-call" || string_field(body, "state") != "running") return;
+    body["output"] = tool_payload(output.text);
+    limit_running_output(body);
+    journal_.append_item(sid, it->second, body);
+    output.published = now;
+    return;
+  }
   if (method == "item/agentMessage/delta") {
     live->delta(key_for(string_field(params, "itemId")), string_field(params, "delta"));
     return;
@@ -344,11 +364,17 @@ void CodexAppServerAdapter::receive(const std::shared_ptr<LiveCodex>& live, cons
     } else if (type == "contextCompaction") {
       live->compacting = !done;
       journal_.update_session_state(sid, done ? "working" : "compacting");
-    } else if (type == "commandExecution" || type == "fileChange" || type == "mcpToolCall") {
-      auto state = done ? (string_field(item, "status") == "failed" ? "failed" : "completed") : "running";
-      journal_.append_item(sid, key, {{"kind", "tool-call"}, {"name", string_field(item, "tool", type)},
-                                      {"callId", string_field(item, "id", key)}, {"state", state},
-                                      {"input", item.value("command", item.value("arguments", json::object()))}});
+    } else if (type == "commandExecution" || type == "fileChange" ||
+               type == "mcpToolCall" || type == "dynamicToolCall") {
+      auto call_id = string_field(item, "id");
+      if (call_id.empty()) return;
+      json previous = json::object();
+      if (done) {
+        previous = journal_.get_item(sid, key).value("body", json::object());
+        auto output = live->command_output.extract(call_id);
+        if (!output.empty()) previous["output"] = tool_payload(std::move(output.mapped().text));
+      }
+      journal_.append_item(sid, key, codex_tool_body(item, previous, done));
     }
     return;
   }

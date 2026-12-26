@@ -1,4 +1,5 @@
 #include "agents/journal_engine.hpp"
+#include "agents/tool_journal.hpp"
 
 #include "common/uuid.hpp"
 
@@ -206,6 +207,8 @@ json JournalEngine::history(const json& params) {
   const auto bound = direction == "before" || after ? requested.value("sequence", int64_t{0}) :
                      backwards ? session->next_seq : 0;
   auto items = json::array(), submissions = json::array();
+  constexpr size_t page_budget = (2048 - 64) * 1024;
+  size_t page_bytes = 0;
   int64_t last_change = bound;
   bool extra = false;
   {
@@ -222,7 +225,11 @@ json JournalEngine::history(const json& params) {
     st.bind_int64(5, params.value("fromSequence", int64_t{0}));
     while (st && st.step() == SQLITE_ROW) {
       if (items.size() == static_cast<size_t>(limit)) { extra = true; break; }
-      items.push_back(read_row(st, epoch));
+      auto row = read_row(st, epoch);
+      limit_tool_details(row);
+      page_bytes += row.dump().size() + 1;
+      if (!items.empty() && page_bytes > page_budget) { extra = true; break; }
+      items.push_back(std::move(row));
       last_change = st.col_int64(7);
     }
     if (backwards) std::reverse(items.begin(), items.end());
@@ -283,6 +290,7 @@ void JournalEngine::publish(const std::string& sid, const json& items, const jso
   event["type"] = "batch";
   event["batch"] = {{"cursor", cursor(session->epoch, session->next_seq - 1)}, {"items", items},
                     {"removedItemIds", json::array()}, {"submissions", submissions}};
+  for (auto& row : event["batch"]["items"]) limit_tool_details(row);
   notify_session(sid, event);
 }
 

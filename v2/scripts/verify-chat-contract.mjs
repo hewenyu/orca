@@ -1,5 +1,6 @@
 import { WorkerDockResult, WorkerDockSnapshot } from '../shared/orchestration/dock/worker-dock.ts'
 import { isAgentLaunchResult } from '../shared/agent-launch/contracts/agent-launch-intent.ts'
+import { verifyToolResults } from './chat-tools.mjs'
 import { verifyNodeHistory } from './chat-vault-node.mjs'
 import { verifyProviderHistory } from './chat-vault-files.mjs'
 import { verifyNativeHistory, verifyVaultPrivacy } from './chat-vault.mjs'
@@ -394,6 +395,7 @@ try {
   for (const agent of ['codex', 'claude', 'antigravity']) {
     await verifyDesktop(app, agent)
   }
+  await verifyToolResults(app)
   await verifyQuestions(app)
   await verifyActivity(app)
   await verifyModes(app, events)

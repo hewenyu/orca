@@ -1,5 +1,6 @@
 #include "agents/claude_stream_adapter.hpp"
 #include "agents/model_catalog.hpp"
+#include "agents/tool_journal.hpp"
 
 #include "common/fs_atomic.hpp"
 #include "common/utf_hash.hpp"
@@ -362,6 +363,7 @@ void ClaudeStreamAdapter::receive(const std::shared_ptr<LiveClaude>& live, const
         auto row = journal_.get_item(sid, entry.mapped());
         if (!row.contains("body")) continue;
         row["body"]["state"] = block.value("is_error", false) ? "failed" : "completed";
+        row["body"]["output"] = claude_result(block);
         journal_.append_item(sid, entry.mapped(), row["body"]);
       }
     }

@@ -67,6 +67,11 @@ class CodexAppServerAdapter {
     int interrupt_id = 0;
     std::atomic<int> catalog_id{0};
     std::map<std::string, std::string> streamed_items;
+    struct Output {
+      std::string text;
+      int64_t published = 0;
+    };
+    std::map<std::string, Output> command_output;
     std::string last_error;
   };
 

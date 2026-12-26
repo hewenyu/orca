@@ -119,6 +119,7 @@ export function ToolCard(
           </If>
           <If when={body()?.fullOutputItemId && !loaded()}>
             <Action
+              testID="chat-tool-full-output"
               label={loading() ? tr('Loading…') : tr('Show full output')}
               disabled={loading()}
               onPress={() => app.run(read())}

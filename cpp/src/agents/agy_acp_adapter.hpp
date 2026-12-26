@@ -58,6 +58,7 @@ class AgyAcpAdapter {
   struct LiveAgy : AgentInteraction {
     using AgentInteraction::AgentInteraction;
     std::string acp_session_id;
+    std::map<std::string, std::string> tool_items;
     std::atomic<int> prompt_id{0};
     std::string message_id;
     bool received_content = false;

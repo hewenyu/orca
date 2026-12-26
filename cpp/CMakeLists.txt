@@ -101,6 +101,9 @@ set(SUNSHINE_CORE_SOURCES
   src/agents/model_catalog.cpp
   src/agents/model_options.cpp
   src/agents/agent_interaction.cpp
+  src/agents/tool_journal.cpp
+  src/agents/codex_tools.cpp
+  src/agents/codex_file_diff.cpp
   src/agents/agent_forms.cpp
   src/agents/attachment_store.cpp
   src/agents/agent_hook_server.cpp

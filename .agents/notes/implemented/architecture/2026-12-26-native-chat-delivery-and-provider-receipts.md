@@ -32,6 +32,10 @@ The v4 C++ adapters wrote completed turns without a turn ID and left some prompt
 
 Exercise the C++ daemon with the desktop request builders, event reducer and CLI. Keep a separate opt-in check for installed CLIs connected to a local inference server. Both paths use isolated homes.
 
+Give each provider call a local journal item within the turn. The same provider ID can appear in a later turn. Prefer the final command output over streamed text and keep the last agy output when a status update omits it. A declined command or a nonzero Codex exit closes as failed. Closing a turn also ends its remaining calls. Explicit cancellation or interruption is distinguishable from a missing final result.
+
+Store tool output and patches with their byte count and digest. Publish a UTF-8 preview of up to 16 KiB and mark the item as shortened so the desktop can request the original by ID. Bound very large detail replies below the WebSocket frame budget and report truncation. Keep tool text out of conversation search and handoff.
+
 ## Alternatives considered
 
 - Derive success from process liveness or a successful write. Neither proves the provider accepted the request or produced an answer.

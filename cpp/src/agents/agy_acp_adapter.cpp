@@ -1,5 +1,6 @@
 #include "agents/agy_acp_adapter.hpp"
 #include "agents/model_catalog.hpp"
+#include "agents/tool_journal.hpp"
 
 #include "common/fs_atomic.hpp"
 #include "common/utf_hash.hpp"
@@ -242,6 +243,7 @@ void AgyAcpAdapter::receive(const std::shared_ptr<LiveAgy>& live, const json& fr
     const int prompt = live->prompt_id;
     if (!prompt || !frame.contains("id") || frame["id"] != prompt) return;
     live->prompt_id = 0;
+    live->tool_items.clear();
     if (frame.contains("error")) {
       live->finish("failure", provider_error(frame["error"]));
     } else {
@@ -291,14 +293,10 @@ void AgyAcpAdapter::receive(const std::shared_ptr<LiveAgy>& live, const json& fr
         live->flush(live->message_id);
         live->message_id.clear();
       }
-      auto key = "tool_" + call_id;
+      auto& key = live->tool_items[call_id];
+      if (key.empty()) key = "tool_" + generate_uuid_v4();
       auto body = journal_.get_item(live->session_id, key).value("body", json::object());
-      body["kind"] = "tool-call";
-      body["name"] = string_field(update, "title", string_field(body, "name", "Tool"));
-      body["callId"] = call_id;
-      auto status = string_field(update, "status");
-      body["state"] = status == "completed" || status == "failed" ? status : "running";
-      if (update.contains("rawInput")) body["input"] = update["rawInput"];
+      update_acp_tool(body, update);
       journal_.append_item(live->session_id, key, body);
     }
     return;

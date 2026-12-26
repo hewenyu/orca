@@ -1,4 +1,5 @@
 #include "agents/agent_session_service.hpp"
+#include "agents/tool_journal.hpp"
 
 #include "common/fs_atomic.hpp"
 #include "common/uuid.hpp"
@@ -201,7 +202,11 @@ json AgentSessionService::dispatch_session(const std::string& method, const json
   if (method == "agentSession.item") {
     auto item = journal_.get_item(sid, string_field(input, "itemId"));
     if (item.contains("error")) return item;
-    return {{"ok", true}, {"item", item}};
+    const auto kind = string_field(item.at("body"), "kind");
+    if ((kind == "tool-call" || kind == "diff") && item.dump().size() > 7 * 1024 * 1024) {
+      limit_tool_details(item, 512 * 1024);
+    }
+    return {{"ok", true}, {"item", std::move(item)}};
   }
   if (method == "agentSession.options" || method == "agentSession.commands" ||
       method == "agentSession.toolCaller" || method == "agentSession.liveTextShown") {
