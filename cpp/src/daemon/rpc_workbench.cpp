@@ -5,9 +5,11 @@
 #include "common/fs_atomic.hpp"
 #include "common/process.hpp"
 #include "common/uuid.hpp"
+#include "common/utf_hash.hpp"
 
 #include <algorithm>
 #include <dirent.h>
+#include <set>
 #include <sys/resource.h>
 #include <unistd.h>
 
@@ -526,10 +528,34 @@ json RpcWorkbench::dispatch(const std::string& method,
 
   // Workspace cleanup
   if (method == "workspaceCleanup.reportUnsavedEditors") {
-    return json{{"recorded", true}};
+    if (!ctx.conn_id || !ctx.emit_event) return json{{"recorded", false}};
+    if (!params.contains("worktreeIds") || !params["worktreeIds"].is_array() || params["worktreeIds"].size() > 5000) {
+      return err_json("invalid_params", "Expected a list of workspace IDs.");
+    }
+    std::string reporter;
+    if (params.contains("reporterId")) {
+      if (!params["reporterId"].is_string() || (reporter = params["reporterId"].get<std::string>()).empty() ||
+          utf8_to_utf16(reporter).size() > 128) return err_json("invalid_params", "Invalid reporting window.");
+    }
+    std::set<std::string> worktrees;
+    for (const auto& id : params["worktreeIds"]) {
+      if (!id.is_string() || id.get_ref<const std::string&>().empty() ||
+          utf8_to_utf16(id.get_ref<const std::string&>()).size() > 4096) {
+        return err_json("invalid_params", "Invalid workspace ID.");
+      }
+      worktrees.insert(id.get<std::string>());
+    }
+    return json{{"recorded", session_.report_unsaved(ctx.conn_id, reporter, std::move(worktrees), ctx.cancel_flag)}};
   }
   if (method == "workspaceCleanup.report") {
-    return catalog_.cleanup_report();
+    auto report = catalog_.cleanup_report();
+    const auto unsaved = session_.unsaved_worktrees();
+    for (auto& row : report.at("candidates")) {
+      if (unsaved.contains(row.at("worktreeId").get<std::string>())) {
+        row["blockers"] = json::array({"dirty-editor-buffer"});
+      }
+    }
+    return report;
   }
   if (method == "workspaceCleanup.preview" || method == "workspaceCleanup.scan") {
     return json{{"rows", json::array()}};
@@ -539,7 +565,9 @@ json RpcWorkbench::dispatch(const std::string& method,
   }
   if (method == "workspaceCleanup.removeReviewed") {
     std::string err;
-    json res = catalog_.cleanup_remove_reviewed(params, err);
+    json res = catalog_.cleanup_remove_reviewed(params, err, [this](const std::string& id) {
+      return session_.unsaved_worktrees().contains(id);
+    });
     if (!err.empty()) return err_json("cleanup_failed", err);
     return res;
   }

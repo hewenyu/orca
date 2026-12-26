@@ -49,7 +49,7 @@ export function reportUnsaved(app: Desktop) {
             worktreeIds,
             reporterId
           },
-          5000
+          15000
         )
         if (!record(result) || !result.recorded) {
           throw new Error('Could not report unsaved work to workspace cleanup.')
@@ -58,7 +58,7 @@ export function reportUnsaved(app: Desktop) {
         if (dead || key !== previous) {
           return
         }
-        if (attempt === 0) {
+        if (attempt === 1) {
           app.fail(error)
         }
         retry = setTimeout(

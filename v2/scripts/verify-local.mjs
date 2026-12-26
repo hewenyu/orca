@@ -10,7 +10,12 @@ import WebSocket from 'ws'
 import { verifyHost, verifyProject } from './live-host.mjs'
 import { pairMobile } from './live-mobile.mjs'
 import { temporaryRuntime, testEnvironment } from './live-daemon.mjs'
-import { connectDesktop, verifySession, verifyBackpressure } from './live-session.mjs'
+import {
+  connectDesktop,
+  verifySession,
+  verifyBackpressure,
+  verifyDraftProtection
+} from './live-session.mjs'
 import { terminalMultiplex } from '../desktop/terminal.ts'
 import { TerminalStreamOpcode as Op } from '../shared/terminal/stream/terminal-stream-protocol.ts'
 
@@ -123,6 +128,7 @@ async function run() {
     }),
     /terminal_scrollback_not_found/
   )
+  await verifyDraftProtection(client, url, headers, repo.id)
   const second = await connectDesktop(url, headers)
   try {
     await verifySession(client, second, repo.id, worktree.id)
