@@ -45,7 +45,7 @@ class AgyAcpAdapter {
   bool start_session(const SessionMeta& meta,
                      const std::string& system_prompt,
                      std::string& err, proc::ExecOptions opts);
-  bool send_prompt(const std::string& session_id, const std::string& text, const json& attachments,
+  bool send_prompt(const std::string& session_id, json attachments,
                    const std::string& request_id, const json& body, bool steer, json& submission, std::string& err);
   bool cancel_turn(const std::string& session_id);
   void stop_session(const std::string& session_id);
@@ -53,10 +53,15 @@ class AgyAcpAdapter {
 
   bool running(const std::string& session_id) { return sessions_.running(session_id); }
   json info(const std::string& session_id) { return sessions_.info(session_id); }
+  bool accepts_images(const std::string& session_id) {
+    auto live = sessions_.get(session_id);
+    return !live || live->accepts_images;
+  }
 
  private:
   struct LiveAgy : AgentInteraction {
     using AgentInteraction::AgentInteraction;
+    bool accepts_images = false;
     AgyNotices notices;
     std::string slot;
     std::string acp_session_id;

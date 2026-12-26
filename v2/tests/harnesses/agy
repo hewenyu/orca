@@ -81,7 +81,11 @@ rl.on('line', (line) => {
     send({
       jsonrpc: '2.0',
       id: msg.id,
-      result: { protocolVersion: 1, agentInfo: { name: 'mock-agy', version: '1.0.0' } }
+      result: {
+        protocolVersion: 1,
+        agentInfo: { name: 'mock-agy', version: '1.0.0' },
+        agentCapabilities: { promptCapabilities: { image: !existsSync('.agy-text-only') } }
+      }
     })
   } else if (msg.method === 'session/new' || msg.method === 'session/resume') {
     if (!initialized || !Array.isArray(msg.params?.mcpServers)) process.exit(3)

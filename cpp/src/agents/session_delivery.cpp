@@ -297,7 +297,8 @@ json AgentSessionService::send_message(const json& p, bool from_queue, bool comp
       } else if (meta->provider == "claude") {
         images.push_back({{"type", "image"}, {"source", {{"type", "base64"}, {"media_type", mime}, {"data", image["content"]}}}});
       } else {
-        images.push_back({{"type", "image"}, {"mimeType", mime}, {"data", image["content"]}});
+        images.push_back({{"type", "image"}, {"mimeType", mime}, {"size", image.at("size")}});
+        images.back()["data"] = std::move(image.at("content"));
       }
     } else {
       return failure("unsupported", "Unsupported chat content block");
@@ -355,7 +356,7 @@ json AgentSessionService::send_message(const json& p, bool from_queue, bool comp
   json submission;
   bool sent;
   if (meta->provider == "antigravity") {
-    sent = agy_.send_prompt(sid, text, images, id, body, busy, submission, err);
+    sent = agy_.send_prompt(sid, std::move(images), id, body, busy, submission, err);
   } else if (codex) {
     submission = journal_.begin_turn(sid, id, body, busy);
     sent = compact ? codex_.compact(sid, err) : codex_.send_turn(turn, text, images, id, busy, err);

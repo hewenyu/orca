@@ -199,6 +199,11 @@ bool AgyAcpAdapter::start_session(const SessionMeta& meta, const std::string& sy
   };
   json init, opened, result;
   if (!call("initialize", build_initialize_params(), init)) return false;
+  if (auto capabilities = init.find("agentCapabilities"); capabilities != init.end() && capabilities->is_object()) {
+    auto prompt = capabilities->find("promptCapabilities");
+    live->accepts_images = prompt != capabilities->end() && prompt->is_object() &&
+                           prompt->contains("image") && prompt->at("image") == true;
+  }
   bool resume = !string_field(meta.resume_cursor, "sessionId").empty();
   std::string method;
   auto params = build_session_request(resume, meta.cwd, system_prompt, meta.resume_cursor,
@@ -342,7 +347,70 @@ void AgyAcpAdapter::receive(const std::shared_ptr<LiveAgy>& live, const json& fr
              {"toolCallId", tool_id}, {"options", options}}, params, reply);
 }
 
-bool AgyAcpAdapter::send_prompt(const std::string& sid, const std::string& text, const json& images,
+namespace {
+
+constexpr size_t kAcpPromptBytes = 31 * 1024 * 1024 - 64 * 1024;
+constexpr size_t kAcpImageBytes = kAcpPromptBytes * 3 / 4 - 1024 * 1024;
+constexpr size_t kAcpSingleImageBytes = 20 * 1024 * 1024;
+
+std::string file_reference(const std::string& path) {
+  bool quote = path.find_first_of(" @\t\r\n\f\v") != path.npos;
+  for (const char* space : {"\u00a0", "\u1680", "\u2000", "\u2001", "\u2002", "\u2003", "\u2004",
+                            "\u2005", "\u2006", "\u2007", "\u2008", "\u2009", "\u200a", "\u2028",
+                            "\u2029", "\u202f", "\u205f", "\u3000", "\ufeff"}) {
+    if (path.find(space) != path.npos) quote = true;
+  }
+  if (!quote) return "@" + path;
+  if (path.find('"') == path.npos) return "@\"" + path + "\"";
+  if (path.find('\'') == path.npos) return "@'" + path + "'";
+  std::string out = "@\"";
+  for (char ch : path) {
+    if (ch == '"') out += '\\';
+    out += ch;
+  }
+  return out + '"';
+}
+
+json prompt_blocks(const json& body, json attachments, bool accepts_images) {
+  json blocks = json::array();
+  size_t index = 0;
+  if (!attachments.empty() && string_field(attachments.front(), "type") == "text") {
+    blocks.push_back(std::move(attachments.front()));
+    ++index;
+  }
+  std::vector<size_t> positions;
+  for (const auto& block : body.at("blocks")) {
+    const auto type = string_field(block, "type");
+    if (type == "text") {
+      blocks.push_back({{"type", "text"}, {"text", string_field(block, "text")}});
+    } else if (type == "image-ref") {
+      positions.push_back(blocks.size());
+      blocks.push_back({{"type", "text"}, {"text", file_reference(block.at("path").get_ref<const std::string&>())}});
+    }
+  }
+  size_t encoded = blocks.dump().size();
+  if (encoded > kAcpPromptBytes || index + positions.size() != attachments.size()) return nullptr;
+  if (!accepts_images) return blocks;
+  size_t remaining = kAcpImageBytes;
+  for (auto position : positions) {
+    auto& attachment = attachments.at(index++);
+    const auto bytes = attachment.at("size").get<uint64_t>();
+    if (!bytes || bytes > kAcpSingleImageBytes || bytes > remaining) continue;
+    json inline_image{{"type", "image"}, {"mimeType", attachment.at("mimeType")}, {"data", ""}};
+    const auto& data = attachment.at("data").get_ref<const std::string&>();
+    const auto next = encoded - blocks[position].dump().size() + inline_image.dump().size() + data.size();
+    if (next > kAcpPromptBytes) continue;
+    inline_image["data"] = std::move(attachment.at("data"));
+    blocks[position] = std::move(inline_image);
+    remaining -= bytes;
+    encoded = next;
+  }
+  return blocks;
+}
+
+}  // namespace
+
+bool AgyAcpAdapter::send_prompt(const std::string& sid, json attachments,
                                 const std::string& request, const json& body, bool steer, json& submission,
                                 std::string& err) {
   auto live = sessions_.get(sid);
@@ -350,8 +418,11 @@ bool AgyAcpAdapter::send_prompt(const std::string& sid, const std::string& text,
     err = "Antigravity session not running";
     return false;
   }
-  json blocks = images;
-  if (!text.empty()) blocks.push_back({{"type", "text"}, {"text", text}});
+  auto blocks = prompt_blocks(body, std::move(attachments), live->accepts_images);
+  if (blocks.is_null()) {
+    err = "The prompt exceeds the ACP frame limit";
+    return false;
+  }
   std::lock_guard lock(live->prompt_mu);
   if (steer != (live->prompt_id != 0) || live->cancelling) {
     err = "Antigravity turn changed before delivery";

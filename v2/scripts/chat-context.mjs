@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   structuredAgentSessionSendBody,
@@ -12,6 +12,7 @@ import {
 import { isAgentSessionConversationCommandResult } from '../shared/agent-session/conversation-context/agent-session-conversation-command.ts'
 import { readAgentMessageSource } from '../shared/agent-session/journal/agent-session-message-source.ts'
 import { orchestrationMailDisplayText } from '../shared/agent-session/view/messages/orchestration-mail-display-text.ts'
+import { formatNativeChatFileReference } from '../shared/native-chat/input/composer/agent-image-paste.ts'
 import { eventually, operation } from './chat-fixture.mjs'
 
 export async function verifyContext(app, events) {
@@ -122,14 +123,20 @@ export async function verifyImages(app, events) {
     maxResults: 2
   })
   assert.deepEqual(files, ['logo.png'])
-  for (const agent of ['codex', 'claude', 'antigravity']) {
+  const marker = join(app.cwd, '.agy-text-only')
+  for (const mode of ['codex', 'claude', 'antigravity', 'text-only']) {
+    const textOnly = mode === 'text-only'
+    const agent = textOnly ? 'antigravity' : mode
+    if (textOnly) {
+      await writeFile(marker, '')
+    }
     const chat = await app.create(agent)
     assert.equal((await chat.read('options')).acceptsImages, true)
     const { sessionId } = chat
     const upload = (method, fields) => app.call(`agentSessionAttachment.${method}`, fields)
     const { uploadId } = await upload('uploadStart', {
       sessionId,
-      name: 'logo.png',
+      name: 'logo @ 1.png',
       byteLength: png.length
     })
     await upload('uploadAppend', { uploadId, offset: 0, contentBase64: data })
@@ -152,8 +159,16 @@ export async function verifyImages(app, events) {
       assert.deepEqual(img.source, { type: 'base64', media_type: 'image/png', data })
     } else if (agent === 'antigravity') {
       const msg = (await events('agy')).findLast((row) => row.msg?.method === 'session/prompt').msg
-      const img = msg.params.prompt.find((block) => block.type === 'image')
-      assert.deepEqual(img, { type: 'image', mimeType: 'image/png', data })
+      assert.equal((await chat.read('options')).acceptsImages, !textOnly)
+      assert.deepEqual(msg.params.prompt, [
+        { type: 'text', text: 'image test' },
+        textOnly
+          ? { type: 'text', text: formatNativeChatFileReference(path) }
+          : { type: 'image', mimeType: 'image/png', data }
+      ])
+      if (textOnly) {
+        await unlink(marker)
+      }
     } else {
       const msg = (await events('codex')).findLast((row) => row.msg?.method === 'turn/start').msg
       const img = msg.params.input.find((block) => block.type === 'localImage')

@@ -108,7 +108,8 @@ json AgentSessionService::options(const SessionMeta& m) {
   if (m.provider != "antigravity") current["interactionMode"] = m.planning ? "plan" : "default";
   return {{"current", current}, {"models", provider_info(m).value("models", json::array())},
           {"conversationCommands", m.provider == "antigravity" ? json::array({"clear"}) : json::array({"clear", "compact"})},
-          {"acceptsImages", true}, {"compactInstructions", m.provider == "claude"},
+          {"acceptsImages", m.provider != "antigravity" || agy_.accepts_images(m.session_id)},
+          {"compactInstructions", m.provider == "claude"},
           {"rewind", rewind_support}, {"sessionNeverStarted", m.resume_cursor.empty()},
           {"forkSupport", "supported"},
           {"steering", "inject"},
