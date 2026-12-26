@@ -6,6 +6,8 @@
 #include "common/uuid.hpp"
 #include "crypto/crypto.hpp"
 
+#include <unistd.h>
+
 #include <algorithm>
 
 namespace sunshine::storage {

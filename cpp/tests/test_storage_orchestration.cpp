@@ -10,6 +10,8 @@
 #include "storage/profile_store.hpp"
 #include "storage/settings_store.hpp"
 
+#include <unistd.h>
+
 #include <cstdlib>
 #include <filesystem>
 #include <string>

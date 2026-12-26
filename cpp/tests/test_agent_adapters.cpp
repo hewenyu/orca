@@ -8,6 +8,8 @@
 #include "orchestration/orchestration_db.hpp"
 #include "orchestration/worker_dock.hpp"
 
+#include <unistd.h>
+
 #include <filesystem>
 #include <string>
 #include <vector>

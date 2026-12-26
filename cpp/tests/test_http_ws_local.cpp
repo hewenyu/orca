@@ -2,6 +2,8 @@
 #include "daemon/daemon_app.hpp"
 #include "net/http_ws_server.hpp"
 
+#include <unistd.h>
+
 #include <filesystem>
 #include <string>
 
