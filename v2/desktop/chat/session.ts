@@ -16,10 +16,8 @@ import {
 import type { AgentJournalSkillRef } from '../../shared/agent-session/journal/agent-session-journal-types'
 import { attachments, messageWithFiles } from './attachments'
 import { cleanup, computed, effect, signal } from 'nsh'
-import {
-  structuredAgentSessionMessageSendMutation,
-  structuredAgentSessionSendBody
-} from '../../shared/agent-session/requests/structured-agent-session-send-mutation'
+import { structuredAgentSessionMessageSendMutation } from '../../shared/agent-session/requests/structured-agent-session-send-mutation'
+import { checkedMessage, checkInstructions, oversizedDraft } from './messageLimits'
 import type { ShellProps } from '../shell/desktop'
 import { agentNames, launchLocalTerminal, localCommand, type Agent } from '../workspaces/agents'
 import { operationId } from './open'
@@ -59,8 +57,10 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
   const turns = turnDetails(rows, stream, props, app.catalog.active()?.path)
   const history = historyActions(props, stream, rows, working)
   const receipt = delivery(app, sessionId, stream)
+  const overLimit = computed(() => oversizedDraft(text()))
   const canSend = () =>
     ready() &&
+    !overLimit() &&
     !stream.stopping() &&
     !prompts.blocksSend() &&
     !uploads.uploading() &&
@@ -133,6 +133,9 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
     if (instructions && !menu.options()?.compactInstructions) {
       throw new Error(tr('This agent does not accept compaction instructions.'))
     }
+    if (instructions) {
+      checkInstructions(instructions)
+    }
     const fields = agentSessionConversationCommandFields(action, {
       instructions,
       ...(action === 'compact' ? { delivery: 'queue-if-active' } : {})
@@ -203,7 +206,7 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
       sessionId,
       clientOperationId: operationId(),
       expectedRuntimeFence: stream.fence(),
-      body: structuredAgentSessionSendBody(
+      body: checkedMessage(
         messageWithFiles(message, images),
         images.filter((row) => row.image),
         drafts.skills.get(sessionId)
@@ -233,6 +236,7 @@ export function createChat({ app, sessionId, agent, group }: SessionProps) {
     ready,
     working,
     canSend,
+    overLimit,
     receipt,
     rows,
     turns,

@@ -2,7 +2,7 @@ import { tr } from '../i18n/language'
 import { fullMessage, sendRewind } from './rewind'
 import { signal } from 'nsh'
 import { Menu } from 'nsh/desktop'
-import { structuredAgentSessionSendBody } from '../../shared/agent-session/requests/structured-agent-session-send-mutation'
+import { checkedMessage } from './messageLimits'
 import {
   appendNativeChatQuote,
   formatNativeChatQuote
@@ -72,7 +72,7 @@ export function historyActions(
         question
           ? {
               clientMessageId: operationId(),
-              body: structuredAgentSessionSendBody(question, [], drafts.skills.get(sessionId))
+              body: checkedMessage(question, [], drafts.skills.get(sessionId))
             }
           : undefined
       )

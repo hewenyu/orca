@@ -64,6 +64,7 @@ class AgentSessionService {
                         const std::atomic<bool>* cancel = nullptr);
   json mutate(const std::string& method, const json& params);
   json create_session(const json& params);
+  static json validate_message(const json& body, bool compact = false);
   json send_message(const json& params, bool from_queue = false, bool compact = false);
   json answer(const SessionMeta& meta, const json& params, const std::string& kind);
   json change_option(SessionMeta meta, const json& params);

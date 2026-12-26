@@ -7,6 +7,7 @@ import { verifyProviderHistory } from './chat-vault-files.mjs'
 import { verifyNativeHistory, verifyVaultPrivacy } from './chat-vault.mjs'
 import { verifyModelCatalog } from './chat-catalog.mjs'
 import { verifyCodexSkills } from './chat-skills.mjs'
+import { verifyMessageLimits } from './chat-limits.mjs'
 import { verifyTerminalStop } from './chat-terminal-stop.mjs'
 import { verifyColdTerminals, verifyTerminalWire } from './chat-terminal.mjs'
 import { verifyContext, verifyImages, verifyMail } from './chat-context.mjs'
@@ -418,6 +419,7 @@ try {
   await verifyImages(app, events)
   await verifyMail(app)
   await verifyQueue(app)
+  await verifyMessageLimits(app)
   await verifyNativeHistory(app)
   await verifyProviderHistory(app, host.home)
   await verifyNodeHistory(app, host.profile)

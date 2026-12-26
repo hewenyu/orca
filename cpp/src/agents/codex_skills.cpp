@@ -1,5 +1,6 @@
 #include "agents/codex_skills.hpp"
 
+#include "common/utf_hash.hpp"
 #include "services/skills_service.hpp"
 
 #include <algorithm>
@@ -17,7 +18,8 @@ json skill_rows(const json& entries, bool folders = false) {
     if (entry.contains("enabled") && entry["enabled"] == false) continue;
     auto name = string_field(entry, "name");
     auto path = string_field(entry, folders ? "skillFilePath" : "path");
-    if (name.empty() || name.size() > 512 || !path.starts_with('/') || path.size() > 4096 ||
+    if (name.empty() || utf8_to_utf16(name).size() > 512 || !path.starts_with('/') ||
+        utf8_to_utf16(path).size() > 4096 ||
         path.find('\0') != std::string::npos || !paths.insert(path).second) continue;
     json row{{"kind", "skill"}, {"name", std::move(name)}, {"path", std::move(path)}};
     std::string description;
@@ -86,7 +88,6 @@ json CodexSkills::read(HarnessProcess& process, const std::string& cwd, const st
 }
 
 void append_codex_skills(json& input, const json& body, const json& available) {
-  if (!body.contains("skills") || !body["skills"].is_array() || body["skills"].size() > 16) return;
   std::string text;
   for (const auto& block : input) {
     if (string_field(block, "type") == "text") text += string_field(block, "text") + "\n";
@@ -95,7 +96,7 @@ void append_codex_skills(json& input, const json& body, const json& available) {
   for (const auto& pick : body["skills"]) {
     auto name = string_field(pick, "name");
     auto path = string_field(pick, "path");
-    if (name.empty() || name.size() > 512 || path.empty() || sent.contains(path) || !mentions_skill(text, name)) continue;
+    if (sent.contains(path) || !mentions_skill(text, name)) continue;
     if (std::none_of(available.begin(), available.end(), [&](const json& row) {
           return row.at("name") == name && row.at("path") == path;
         })) continue;

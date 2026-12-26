@@ -121,6 +121,7 @@ json AgentSessionService::change_queue(const SessionMeta& m, const std::string& 
     }
     if (blocks.empty()) return failure("invalid_params", "Cannot queue an empty message");
     body["blocks"] = std::move(blocks);
+    if (auto error = validate_message(body); !error.is_null()) return error;
     auto result = journal_.update_queued_message(sid, id, {{"body", body}, {"state", "waiting"},
                                                             {"paused", nullptr}, {"pausedReason", nullptr},
                                                             {"returnedReason", nullptr}, {"returnedRejection", nullptr}});

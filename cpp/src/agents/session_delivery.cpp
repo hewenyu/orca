@@ -63,6 +63,39 @@ json message(const std::string& text) {
 
 }  // namespace
 
+json AgentSessionService::validate_message(const json& body, bool compact) {
+  if (string_field(body, "kind") != "message" || string_field(body, "role") != "user" ||
+      !body.contains("blocks") || !body["blocks"].is_array()) {
+    return failure("invalid_params", "Expected a user message with content blocks");
+  }
+  constexpr size_t max_bytes = 256 * 1024;
+  if (compact) {
+    if (string_field(body.at("command"), "instructions").size() > max_bytes) {
+      return failure("invalid_params", "Shorten the compaction instructions to 256 KiB or less.");
+    }
+    return nullptr;
+  }
+  const auto& blocks = body.at("blocks");
+  if (blocks.empty() || blocks.size() > 64) return failure("invalid_params", "Expected 1 to 64 message blocks.");
+  if (blocks.dump().size() > max_bytes) {
+    return failure("invalid_params", "Message exceeds 256 KiB. Shorten it or split it into smaller messages.");
+  }
+  if (!body.contains("skills")) return nullptr;
+  const auto& skills = body.at("skills");
+  if (!skills.is_array() || skills.empty() || skills.size() > 16) {
+    return failure("invalid_params", "Expected 1 to 16 selected skills.");
+  }
+  for (const auto& skill : skills) {
+    auto name = string_field(skill, "name");
+    auto path = string_field(skill, "path");
+    if (skill.size() != 2 || name.empty() || path.empty() ||
+        utf8_to_utf16(name).size() > 512 || utf8_to_utf16(path).size() > 4096) {
+      return failure("invalid_params", "A selected skill needs a valid name and path.");
+    }
+  }
+  return nullptr;
+}
+
 bool AgentSessionService::ensure_running(const SessionMeta& meta, std::string& err, bool* signed_out) {
   const auto& sid = meta.session_id;
   if (!fs::is_directory(meta.cwd)) {
@@ -194,6 +227,9 @@ json AgentSessionService::create_session(const json& p) {
       (!identifier(string_field(first, "clientMessageId")) || !first.contains("body")))) {
     return failure("invalid_params", "Invalid first message");
   }
+  if (!first.empty()) {
+    if (auto error = validate_message(first.at("body")); !error.is_null()) return error;
+  }
   if (!journal_.upsert_session(m)) return failure("storage_error", "Cannot create chat");
   auto rollback = [&](json error) {
     stop_session(m);
@@ -260,10 +296,7 @@ json AgentSessionService::send_message(const json& p, bool from_queue, bool comp
     compact = true;
   }
   if (body.is_null() || body.is_string()) body = message(string_field(p, "text", string_field(p, "body")));
-  if (string_field(body, "kind") != "message" || string_field(body, "role") != "user" ||
-      !body.contains("blocks") || !body["blocks"].is_array()) {
-    return failure("invalid_params", "Expected a user message with content blocks");
-  }
+  if (auto error = validate_message(body, compact); !error.is_null()) return error;
   if (p.contains("targetSelection") && string_field(p["targetSelection"], "agent") != meta->provider) {
     return failure("unsupported", "Switching agents for an existing conversation is unavailable");
   }
