@@ -206,6 +206,16 @@ for await (const line of rl) {
     }
     result(id, { turn })
     notify('turn/started', { turn })
+    if (text === 'RETRY_WAIT') {
+      const error = {
+        message: 'Reconnecting… 2/10',
+        additionalDetails: 'stream disconnected before completion: websocket closed'
+      }
+      notify('error', { turnId, error, willRetry: true })
+      notify('error', { turnId: previous, error: { message: 'stale' }, willRetry: true })
+      notify('item/started', { turnId: previous, item: { type: 'agentMessage', id: 'old' } })
+      continue
+    }
     if (text === 'LATE_START' || text === 'HOLD') continue
     if (['TOOL_WAIT', 'TOOL_EXIT', 'TOOL_DENY', 'TOOL_STREAM', 'TOOL_REPORT', 'TOOL_LONG'].includes(text)) {
       const item = {

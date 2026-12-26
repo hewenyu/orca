@@ -391,6 +391,7 @@ bool JournalEngine::delete_session(const std::string& session_id) {
       return false;
     }
   }
+  retry_activities_.erase(session_id);
   pause_reasons_.erase(session_id);
   std::erase_if(leases_, [&](const auto& key) { return key.first.first == session_id; });
   wake_waits();

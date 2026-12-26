@@ -109,6 +109,7 @@ json JournalEngine::clear_context(const std::string& sid, const std::string& ope
     std::lock_guard lock(sub_mu_);
     delta_caches_.erase(sid);
   }
+  retry_activities_.erase(sid);
   pause_reasons_.erase(sid);
   notify_reset(sid);
   wake_waits();
@@ -155,6 +156,7 @@ json JournalEngine::rewind_session(const std::string& sid, const std::string& be
     std::lock_guard lock(sub_mu_);
     delta_caches_.erase(sid);
   }
+  retry_activities_.erase(sid);
   pause_reasons_.erase(sid);
   notify_reset(sid);
   wake_waits();

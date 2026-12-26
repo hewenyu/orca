@@ -103,6 +103,7 @@ set(SUNSHINE_CORE_SOURCES
   src/agents/model_catalog.cpp
   src/agents/model_options.cpp
   src/agents/agent_interaction.cpp
+  src/agents/provider_retry.cpp
   src/agents/tool_journal.cpp
   src/agents/codex_tools.cpp
   src/agents/codex_file_diff.cpp

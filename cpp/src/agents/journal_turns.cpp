@@ -82,6 +82,7 @@ json JournalEngine::begin_turn(const std::string& sid, const std::string& id, co
   record_request(sid, id, turn, "working", submission);
   leases_.erase({sid, id});
   pause_reasons_.erase(sid);
+  if (!steer) retry_activities_.erase(sid);
   append_item(sid, id, body);
   if (!steer) {
     append_item(sid, turn, {{"kind", "turn"}, {"state", "running"}, {"turnId", turn},
@@ -143,6 +144,7 @@ void JournalEngine::finish_turn(const std::string& sid, const std::string& outco
   auto latest = latest_turn(sid);
   auto session = get_session(sid);
   if (!session) return;
+  retry_activities_.erase(sid);
   if (session->provider == "antigravity") settle_steers(sid, false, outcome, error);
   for (const auto& item : pending_items(sid)) resolve_prompt(sid, item.at("itemId"), json::object(), true);
   if (!error.empty()) {

@@ -40,7 +40,19 @@ void AgentInteraction::ask(const std::string& id, json body, const json& request
   journal.open_prompt(session_id, id, body, [&] { dock.register_approval(pending); });
 }
 
+void AgentInteraction::retry(json activity) {
+  retrying_ = true;
+  journal.set_retry_activity(session_id, std::move(activity));
+}
+
+void AgentInteraction::clear_retry() {
+  if (!retrying_) return;
+  retrying_ = false;
+  journal.set_retry_activity(session_id, nullptr);
+}
+
 void AgentInteraction::finish(const std::string& outcome, const std::string& error) {
+  retrying_ = false;
   flush_all();
   dock.drop_session_prompts(session_id);
   compacting = false;

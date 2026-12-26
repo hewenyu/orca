@@ -79,6 +79,7 @@ class JournalEngine {
                   const json& body, bool steer = false);
   void settle_steers(const std::string& sid, bool advance, const std::string& outcome,
                       const std::string& error = "");
+  void set_retry_activity(const std::string& session_id, json activity);
   void identify_turn(const std::string& session_id, const std::string& provider_id);
   void finish_turn(const std::string& session_id, const std::string& outcome,
                    const std::string& error = "");
@@ -157,6 +158,7 @@ class JournalEngine {
                       const std::string& state, const json& submission);
   json pending_items(const std::string& sid);
   json read_row(storage::Stmt& st, int64_t epoch);
+  json retry_activity(const std::string& session_id);
   json frame_fields(const SessionMeta& session);
   void notify_reset(const std::string& sid);
   void notify_session(const std::string& session_id, const json& event);
@@ -172,6 +174,7 @@ class JournalEngine {
   struct EditLease { std::string owner; int64_t until; };
   std::map<std::pair<std::string, std::string>, EditLease> leases_;
   std::map<std::string, std::string> pause_reasons_;
+  std::map<std::string, json> retry_activities_;
   std::map<std::string, DeltaAppendCache> delta_caches_;
 };
 

@@ -1,6 +1,7 @@
 #include "agents/claude_stream_adapter.hpp"
 #include "agents/launch_environment.hpp"
 #include "agents/model_catalog.hpp"
+#include "agents/provider_retry.hpp"
 #include "agents/tool_journal.hpp"
 
 #include "common/fs_atomic.hpp"
@@ -333,6 +334,10 @@ void ClaudeStreamAdapter::receive(const std::shared_ptr<LiveClaude>& live, const
   }
   if (!live->in_flight) return;
   const bool root = string_field(frame, "parent_tool_use_id").empty();
+  if (root && type == "system" && subtype == "api_retry") {
+    return live->retry(claude_retry_activity(frame, now_epoch_ms()));
+  }
+  if (root && (type == "assistant" || type == "tool_progress")) live->clear_retry();
   if (type == "user" && frame.value("isReplay", false)) {
     if (root) live->pending_steers.erase(string_field(frame, "uuid"));
     return;
@@ -347,12 +352,17 @@ void ClaudeStreamAdapter::receive(const std::shared_ptr<LiveClaude>& live, const
   }
   if (root && type == "system" && (subtype == "status" || subtype == "compact_boundary")) {
     bool compacting = string_field(frame, "status") == "compacting";
+    if (compacting) live->clear_retry();
     if (live->compacting.exchange(compacting) != compacting) {
       journal_.update_session_state(sid, compacting ? "compacting" : "working");
     }
   } else if (type == "stream_event" && frame.contains("event")) {
     const auto& event = frame.at("event");
-    if (string_field(event, "type") == "content_block_delta") {
+    auto kind = string_field(event, "type");
+    if (root && (kind == "message_start" || kind == "content_block_start" || kind == "content_block_delta")) {
+      live->clear_retry();
+    }
+    if (kind == "content_block_delta") {
       auto text = string_field(event.value("delta", json::object()), "text");
       if (text.empty()) return;
       if (live->message_id.empty()) live->message_id = "claude_" + generate_uuid_v4();

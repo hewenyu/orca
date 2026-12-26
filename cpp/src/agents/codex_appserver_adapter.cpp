@@ -1,6 +1,7 @@
 #include "agents/codex_appserver_adapter.hpp"
 #include "agents/launch_environment.hpp"
 #include "agents/model_catalog.hpp"
+#include "agents/provider_retry.hpp"
 #include "agents/tool_journal.hpp"
 
 #include "common/fs_atomic.hpp"
@@ -336,9 +337,15 @@ void CodexAppServerAdapter::receive(const std::shared_ptr<LiveCodex>& live, cons
   auto turn_id = string_field(params, "turnId");
   if (!turn_id.empty() && turn_id != live->turn_id) return;
   if (method == "error") {
-    if (!params.value("willRetry", false)) live->last_error = provider_error(params.value("error", json(nullptr)));
+    auto error = params.value("error", json(nullptr));
+    if (params.contains("willRetry") && params.at("willRetry") == true) {
+      return live->retry(codex_retry_activity(error));
+    }
+    live->clear_retry();
+    live->last_error = provider_error(error);
     return;
   }
+  if (method.starts_with("item/")) live->clear_retry();
   auto key_for = [&](const std::string& item_id) {
     auto& key = live->streamed_items[item_id];
     if (key.empty()) key = "codex_" + generate_uuid_v4();

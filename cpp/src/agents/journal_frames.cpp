@@ -285,11 +285,30 @@ json JournalEngine::history(const json& params) {
   return result;
 }
 
+void JournalEngine::set_retry_activity(const std::string& sid, json activity) {
+  std::lock_guard events(events_mu_);
+  if (activity.is_null()) {
+    if (!retry_activities_.erase(sid)) return;
+  } else {
+    auto latest = latest_turn(sid);
+    if (!latest.is_object() || latest.at("turn").value("state", "") != "running") return;
+    activity["turnId"] = latest.at("turn").at("turnId");
+    retry_activities_[sid] = std::move(activity);
+  }
+  publish(sid);
+}
+
+json JournalEngine::retry_activity(const std::string& sid) {
+  auto it = retry_activities_.find(sid);
+  return it == retry_activities_.end() ? json(nullptr) : it->second;
+}
+
 json JournalEngine::snapshot(const std::string& sid) {
+  std::lock_guard events(events_mu_);
   auto result = history({{"sessionId", sid}, {"limit", 100}});
   if (result.contains("error")) return result;
   auto& page = result["page"];
-  json event{{"type", "snapshot"}, {"sessionId", sid}};
+  json event{{"type", "snapshot"}, {"sessionId", sid}, {"activity", retry_activity(sid)}};
   for (const char* key : {"fence", "hostNow", "latestTurn", "actionablePromptIds", "working",
                           "queuedMessages", "queuePause", "nextQueuedMessageId"}) {
     event[key] = page.at(key);
@@ -315,6 +334,7 @@ void JournalEngine::publish(const std::string& sid, const json& items, const jso
   if (!session) return;
   auto event = frame_fields(*session);
   event["type"] = "batch";
+  event["activity"] = retry_activity(sid);
   event["batch"] = {{"cursor", cursor(session->epoch, session->next_seq - 1)}, {"items", items},
                     {"removedItemIds", json::array()}, {"submissions", submissions}};
   for (auto& row : event["batch"]["items"]) limit_tool_details(row);

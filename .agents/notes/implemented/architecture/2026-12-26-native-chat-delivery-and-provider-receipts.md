@@ -4,7 +4,7 @@ Status: implemented
 
 ## Problem
 
-A child process can accept a write and fail later. A permissive double may echo prompts with empty thread IDs, hiding startup races. RPC success hid incompatible desktop envelopes, unanswered prompts, lost queue entries and empty attachments.
+Successful writes can precede failures. Test doubles accepting empty thread IDs hid startup races. RPC success concealed incompatible envelopes, unanswered prompts, lost queue entries and empty attachments.
 
 ## Decision
 
@@ -30,11 +30,11 @@ An OSC report carries no provider session ID. For opt-in idle hibernation, verif
 
 A settings confirmation can outlive its PTY. Recheck the ownership and incarnation at the PTY host and serialize the inventory check against terminal creation for a single-session workspace stop. Use a distinct scoped command so older hosts reject it without attempting an unscoped kill. Only explicitly selected targets may be stopped while siblings remain live.
 
-A new chat has no provider process and the team picker has no chat. Query the installed CLI without starting a conversation. Keep results scoped to the agent and directory in memory, allow explicit refresh and keep the last valid list on a transient failure. Close pending probes with the daemon and keep waiting off its WebSocket reader.
+Probe installed CLIs before chat creation and for the team picker. Cache by agent and directory in memory. Support refresh and retain valid results on transient errors. Keep waits off the WebSocket reader and stop probes at shutdown.
 
-The v4 C++ adapters wrote completed turns without a turn ID and left some prompt records without the fields required for interaction. Restore the local row identity only on read and show obsolete requests as inactive. Retain the original records on disk. A row identity cannot prove a provider checkpoint or authorize an answer.
+Read v4 turns without IDs using local row identity. Treat incomplete prompts as inactive and preserve disk records. Row IDs cannot authorize answers or prove provider checkpoints.
 
-Test the C++ daemon with desktop request builders, the event reducer and CLI. Use installed clients with a loopback server to pause replies at exact steps. Local inference checks model-driven calls separately. Both use isolated homes.
+Exercise the daemon with desktop request builders, reducer and CLI. In isolated homes, use loopback replies for timing and local inference for model-driven calls.
 
 Identify tool calls within a turn because providers reuse IDs. Prefer final command output to streamed text and retain agy output across status-only updates. Declined and nonzero Codex commands fail. Close outstanding calls with the turn, distinguishing cancellation and interruption from missing results.
 
@@ -43,6 +43,8 @@ Store tool output and patches with their byte count and digest. Publish a UTF-8 
 agy 1.6.4 emits identical ACP warnings and `end_turn` for some HTTP failures and quoted model replies. Hold complete warnings until further output or completion. For a final warning with a `step-N` ID, match the completed step and cascade ID in the active slot. Read only step metadata and identity without creating a database or waiting for locks. Otherwise use the original text rules.
 
 A denied agy command can be the last event before `end_turn`. Keep the failed tool and resolved permission visible. An explicit `end_turn` completes the conversation turn even when no assistant text follows, unless a cancellation or provider error takes precedence.
+
+Show provider retries in live snapshots. Recording each attempt would advance the journal and leave expired countdowns in history.
 
 ## Alternatives considered
 

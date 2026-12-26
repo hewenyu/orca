@@ -15,6 +15,8 @@ struct AgentInteraction {
       : session_id(meta.session_id), mode(meta.mode), planning(meta.planning), journal(j), dock(d) {}
   void ask(const std::string& id, json body, const json& request, Reply reply);
   bool ask_form(const json& params, Reply reply);
+  void retry(json activity);
+  void clear_retry();
   void finish(const std::string& outcome, const std::string& error = "");
   void disconnected(const std::string& error);
   void delta(const std::string& id, const std::string& text);
@@ -35,6 +37,7 @@ struct AgentInteraction {
   json commands = json::array();
 
  private:
+  bool retrying_ = false;
   std::map<std::string, std::string> chunks_;
   std::map<std::string, int64_t> last_publish_;
 };

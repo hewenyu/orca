@@ -198,10 +198,39 @@ export async function verifyAgySteering(app) {
   )
 }
 
+async function verifyRetry(app, agent, chat) {
+  const before = Date.now()
+  const id = await chat.send('RETRY_WAIT')
+  const run = await eventually(() => chat.current().activity, 'retry activity')
+  const other = await app.observe(chat.sessionId)
+  assert.deepEqual(other.current().activity, run)
+  assert.equal(run.turnId, chat.current().latestTurn.turn.turnId)
+  assert.equal(run.retry.attempt, 2)
+  assert.equal(run.retry.maxAttempts, 10)
+  if (agent === 'claude') {
+    assert.equal(run.retry.kind, 'rate_limited')
+    assert.ok(run.retry.retryAt >= before + 12000 && run.retry.retryAt <= Date.now() + 12000)
+  } else {
+    assert.equal(run.retry.kind, 'connection_error')
+    assert.equal(run.retry.retryAt, undefined)
+  }
+  assert.ok((await chat.mutate('cancel')).ok)
+  await chat.done(id, 'cancellation')
+  await eventually(() => !other.current().working, 'second window cancellation')
+  assert.equal(chat.current().activity, null)
+  assert.equal(other.current().activity, null)
+  assert.ok(!JSON.stringify((await chat.history()).items).includes('retrying'))
+  await other.stop()
+  console.log('PASS', agent, 'turn-scoped retry in two windows, cleared on cancellation')
+}
+
 export async function verifyFailure(app) {
   for (const agent of ['codex', 'claude', 'antigravity']) {
     const chat = await app.create(agent)
     await chat.done(await chat.send('TRIGGER_ERROR'), 'failure')
+    if (agent !== 'antigravity') {
+      await verifyRetry(app, agent, chat)
+    }
     const id = await chat.send(agent === 'codex' ? 'LATE_START' : 'HOLD')
     const [waiting, cancel] = await Promise.all([chat.wait(id, 5000), chat.mutate('cancel')])
     assert.ok(cancel.ok, JSON.stringify(cancel.refusal))
