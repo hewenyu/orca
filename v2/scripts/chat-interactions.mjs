@@ -217,6 +217,10 @@ export async function verifyFailure(app) {
       assert.match(await chat.latestReply(), /sample error\nQuoted error example/)
     }
     if (agent === 'codex') {
+      const previous = chat.current().latestTurn.turn.turnId
+      await chat.done(await chat.send('EARLY_REPLY'))
+      assert.notEqual(chat.current().latestTurn.turn.turnId, previous)
+      assert.equal(await chat.latestReply(), 'early reply')
       const starting = await chat.send('LATE_START')
       const early = await chat.send('early instruction', operation(), null)
       assert.equal((await chat.done(early)).turn, 'shared')

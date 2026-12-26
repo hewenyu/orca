@@ -317,23 +317,24 @@ void CodexAppServerAdapter::receive(const std::shared_ptr<LiveCodex>& live, cons
     }
     return;
   }
-  if (method == "turn/started" && live->start_id) {
+  if (!live->start_id) return;
+  if (method == "turn/started") {
     note_turn(string_field(params.value("turn", json::object()), "id"));
     return;
   }
-  auto turn_id = string_field(params, "turnId");
-  if (method == "turn/completed") turn_id = string_field(params.value("turn", json::object()), "id");
-  if (!turn_id.empty() && !live->turn_id.empty() && turn_id != live->turn_id) return;
-  if (!live->start_id) return;
-  if (!turn_id.empty()) note_turn(turn_id);
+  // thread/resume can replay the previous turn's usage after the next turn/start write.
+  if (live->turn_id.empty()) return;
   if (method == "turn/completed") {
     const auto& turn = params.at("turn");
+    if (string_field(turn, "id") != live->turn_id) return;
     const auto status = string_field(turn, "status");
     if (status == "interrupted" || status == "cancelled") return finish("cancellation");
     if (status == "completed") return finish("success");
     auto error = string_field(turn.value("error", json::object()), "message", live->last_error);
     return finish("failure", error.empty() ? "Codex turn failed" : error);
   }
+  auto turn_id = string_field(params, "turnId");
+  if (!turn_id.empty() && turn_id != live->turn_id) return;
   if (method == "error") {
     if (!params.value("willRetry", false)) live->last_error = provider_error(params.value("error", json(nullptr)));
     return;

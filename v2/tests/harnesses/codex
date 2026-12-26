@@ -154,6 +154,7 @@ for await (const line of rl) {
   } else if (method === 'thread/compact/start') {
     assert.equal(params.threadId, threadId)
     assert.equal(turnId, undefined)
+    notify('thread/tokenUsage/updated', { turnId: 'turn_' + turnNumber })
     turnId = 'compact_' + ++turnNumber
     result(id, {})
     notify('turn/started', { turn: { id: turnId, status: 'inProgress' } })
@@ -183,9 +184,26 @@ for await (const line of rl) {
       continue
     }
     if (text === 'TRIGGER_EOF') process.exit(1)
+    const previous = 'turn_' + turnNumber
+    if (text === 'LATE_START' || text === 'EARLY_REPLY') {
+      notify('thread/tokenUsage/updated', { turnId: previous })
+    }
     if (text === 'LATE_START') await delay(250)
     turnId = 'turn_' + ++turnNumber
     const turn = { id: turnId, status: 'inProgress' }
+    if (text === 'EARLY_REPLY') {
+      const item = { type: 'agentMessage', id: 'early' }
+      notify('item/agentMessage/delta', { turnId: previous, itemId: item.id, delta: 'obsolete' })
+      notify('turn/completed', { turn: { id: previous, status: 'completed' } })
+      notify('turn/started', { turn })
+      notify('item/agentMessage/delta', { turnId, itemId: item.id, delta: 'early ' })
+      result(id, { turn })
+      notify('turn/completed', { turn: { id: previous, status: 'completed' } })
+      notify('item/agentMessage/delta', { turnId, itemId: item.id, delta: 'reply' })
+      notify('item/completed', { turnId, item })
+      finish()
+      continue
+    }
     result(id, { turn })
     notify('turn/started', { turn })
     if (text === 'LATE_START' || text === 'HOLD') continue
