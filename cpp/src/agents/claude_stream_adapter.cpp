@@ -130,11 +130,12 @@ json ClaudeStreamAdapter::build_user_message_content(const std::vector<std::stri
     for (const auto& img : image_blocks) blocks.push_back(img);
   }
   std::string joined;
-  for (size_t i = 0; i < text_segments.size(); ++i) {
-    if (i > 0 && !joined.empty() && !text_segments[i].empty()) joined += "\n\n";
-    joined += text_segments[i];
+  for (const auto& segment : text_segments) {
+    if (segment.empty()) continue;
+    if (!joined.empty()) joined += '\n';
+    joined += segment;
   }
-  blocks.push_back(json{{"type", "text"}, {"text", joined}});
+  if (!joined.empty()) blocks.push_back(json{{"type", "text"}, {"text", std::move(joined)}});
   return blocks;
 }
 

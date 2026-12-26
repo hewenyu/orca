@@ -41,8 +41,7 @@ class CodexAppServerAdapter {
   bool compact(const std::string& session_id, std::string& err);
   bool await_steerable_turn(const std::string& session_id);
   bool send_turn(const SessionMeta& turn,
-                 const std::string& text,
-                 const json& attachments,
+                 const json& body,
                  const std::string& request_id,
                  bool steer,
                  std::string& err);

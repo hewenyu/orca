@@ -492,17 +492,22 @@ bool CodexAppServerAdapter::await_steerable_turn(const std::string& sid) {
          !live->cancelling && !live->compacting;
 }
 
-bool CodexAppServerAdapter::send_turn(const SessionMeta& turn, const std::string& text,
-                                       const json& attachments, const std::string& request_id,
-                                       bool steer, std::string& err) {
+bool CodexAppServerAdapter::send_turn(const SessionMeta& turn, const json& body,
+                                       const std::string& request_id, bool steer, std::string& err) {
   auto live = sessions_.get(turn.session_id);
   if (!live || !live->process.alive()) {
     err = "Codex session not running";
     return false;
   }
-  json input = attachments;
-  if (!text.empty()) input.push_back({{"type", "text"}, {"text", text}, {"text_elements", json::array()}});
-  json params{{"threadId", live->thread_id}, {"clientUserMessageId", request_id}, {"input", input}};
+  json input = json::array();
+  for (const auto& block : body.at("blocks")) {
+    if (block.at("type") == "image-ref") {
+      input.push_back({{"type", "localImage"}, {"path", block.at("path")}});
+    } else if (auto text = string_field(block, "text"); !text.empty()) {
+      input.push_back({{"type", "text"}, {"text", std::move(text)}, {"text_elements", json::array()}});
+    }
+  }
+  json params{{"threadId", live->thread_id}, {"clientUserMessageId", request_id}, {"input", std::move(input)}};
   std::unique_lock lock(live->turn_mu);
   int id = live->process.next_id();
   if (steer) {

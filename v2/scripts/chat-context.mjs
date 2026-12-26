@@ -171,6 +171,10 @@ export async function verifyImages(app, events) {
       }
     } else {
       const msg = (await events('codex')).findLast((row) => row.msg?.method === 'turn/start').msg
+      assert.deepEqual(
+        msg.params.input.map((block) => block.type),
+        ['text', 'localImage']
+      )
       const img = msg.params.input.find((block) => block.type === 'localImage')
       assert.equal(img.path, path)
       assert.equal((await readFile(img.path)).equals(png), true)

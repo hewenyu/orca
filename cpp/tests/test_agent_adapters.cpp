@@ -121,6 +121,8 @@ void run_agent_adapter_tests() {
   CHECK(std::find(cl_args_res.begin(), cl_args_res.end(), "--resume") != cl_args_res.end());
   auto cl_blocks = ClaudeStreamAdapter::build_user_message_content({"first", "second"}, json::array({json{{"type", "image"}}}));
   CHECK(cl_blocks.size() == 2 && cl_blocks[0]["type"] == "image" && cl_blocks[1]["type"] == "text");
+  CHECK(cl_blocks[1]["text"] == "first\nsecond");
+  CHECK(ClaudeStreamAdapter::build_user_message_content({""}, json::array({cl_blocks[0]})).size() == 1);
   CHECK(!ClaudeStreamAdapter::should_auto_approve("full-access", "AskUserQuestion", false));
   CHECK(!ClaudeStreamAdapter::should_auto_approve("full-access", "ExitPlanMode", false));
   CHECK(!ClaudeStreamAdapter::should_auto_approve("full-access", "Bash", true));

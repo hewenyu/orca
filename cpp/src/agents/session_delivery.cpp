@@ -273,28 +273,27 @@ json AgentSessionService::send_message(const json& p, bool from_queue, bool comp
   }
   auto selected = execution_options(turn);
   std::vector<std::string> segments;
-  std::string text;
+  bool has_text = false;
+  size_t image_count = 0;
   json images = json::array();
   uint64_t image_bytes = 0;
   for (const auto& block : body.at("blocks")) {
     auto type = string_field(block, "type");
     if (type == "text") {
       auto part = string_field(block, "text");
-      if (!text.empty() && !part.empty()) text += "\n\n";
-      segments.push_back(part);
-      text += part;
+      has_text = has_text || !trim(part).empty();
+      if (meta->provider == "claude") segments.push_back(std::move(part));
     } else if (type == "image-ref") {
       auto path = string_field(block, "path");
       auto image = attachments_.read({{"sessionId", sid}, {"path", path}});
       auto mime = string_field(image, "mimeType");
       if (!mime.starts_with("image/")) return failure("invalid_params", "The attached image is missing or unsupported");
       image_bytes += image.at("size").get<uint64_t>();
-      if (images.size() >= AttachmentStore::kMaxImagesPerSession || image_bytes > AttachmentStore::kMaxTotalImageBytes) {
+      if (++image_count > AttachmentStore::kMaxImagesPerSession || image_bytes > AttachmentStore::kMaxTotalImageBytes) {
         return failure("invalid_params", "Too many attached images");
       }
-      if (meta->provider == "codex") {
-        images.push_back({{"type", "localImage"}, {"path", path}});
-      } else if (meta->provider == "claude") {
+      if (meta->provider == "codex") continue;
+      if (meta->provider == "claude") {
         images.push_back({{"type", "image"}, {"source", {{"type", "base64"}, {"media_type", mime}, {"data", image["content"]}}}});
       } else {
         images.push_back({{"type", "image"}, {"mimeType", mime}, {"size", image.at("size")}});
@@ -304,7 +303,7 @@ json AgentSessionService::send_message(const json& p, bool from_queue, bool comp
       return failure("unsupported", "Unsupported chat content block");
     }
   }
-  if (trim(text).empty() && images.empty()) return failure("invalid_params", "Cannot send an empty message");
+  if (!has_text && !image_count) return failure("invalid_params", "Cannot send an empty message");
   if (meta->provider == "claude" &&
       std::any_of(segments.begin(), segments.end(), ClaudeStreamAdapter::is_blocked_slash_command)) {
     return failure("blocked_command", "Cannot send /clear, /reset, or /new");
@@ -359,7 +358,7 @@ json AgentSessionService::send_message(const json& p, bool from_queue, bool comp
     sent = agy_.send_prompt(sid, std::move(images), id, body, busy, submission, err);
   } else if (codex) {
     submission = journal_.begin_turn(sid, id, body, busy);
-    sent = compact ? codex_.compact(sid, err) : codex_.send_turn(turn, text, images, id, busy, err);
+    sent = compact ? codex_.compact(sid, err) : codex_.send_turn(turn, body, id, busy, err);
   } else {
     sent = claude_.send_prompt(sid, segments, images, id, body, busy, submission, err);
   }
