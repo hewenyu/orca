@@ -31,6 +31,7 @@ std::string disk_signature_of_utf8(std::string_view bytes);
 
 // Java 31-multiplier signed 32-bit hash over UTF-16 code units -> Math.abs(h).toString(36).
 std::string java31_hash_base36(std::string_view utf8);
+std::string claude_project_encoding(std::string_view path);
 // Claude Code ~/.claude/projects/<bucket> directory encoding with 200-char hash cut.
 std::string claude_project_bucket_name(std::string_view path);
 

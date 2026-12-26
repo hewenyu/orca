@@ -196,6 +196,7 @@ void AiVaultService::scan_file(const std::string& agent, const std::string& hint
   const auto& path = source->path();
   const auto id = vault::source_id(agent, path);
   auto key = crypto::sha256_hex(json::array({cwd, title, home, path}).dump()).substr(0, 16) + ":" + source->stamp.signature;
+  if (agent == "claude") key = "project-location:" + key;
   if (current_entry(id, source->stamp.modified, key)) return;
   auto parsed = vault::provider(*source, agent, false);
   if (!parsed) {

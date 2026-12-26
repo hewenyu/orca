@@ -3,6 +3,7 @@
 #include "common/fs_atomic.hpp"
 #include "crypto/crypto.hpp"
 #include "services/vault_transcript.hpp"
+#include "services/vault_claude.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -42,7 +43,12 @@ bool path_matches_scopes(const std::string& cwd, const std::string& file_path, c
     if (sp.empty()) continue;
     while (sp.size() > 1 && sp.back() == '/') sp.pop_back();
     if (sp == "/" && (cwd.starts_with('/') || file_path.starts_with('/'))) return true;
-    if (!cwd.empty() && (cwd == sp || cwd.starts_with(sp + "/"))) return true;
+    if (!cwd.empty()) {
+      if (cwd == sp || cwd.starts_with(sp + "/")) return true;
+      const auto normalized = vault::composed_path(cwd);
+      const auto scope = vault::composed_path(sp);
+      if (normalized == scope || normalized.starts_with(scope + "/")) return true;
+    }
     if (!file_path.empty() && file_path.starts_with(sp + "/")) return true;
   }
   return false;

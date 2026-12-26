@@ -24,6 +24,8 @@ A Node domain journal can describe a different runtime and provider handle. Show
 
 Keep the session row and its text index entry in one transaction. A failed text write must leave the previous file stamp in place so the next scan can retry. A stable integer key lets SQLite update and remove the associated text directly. Rebuild only the derived tables when this key changes. Preserve the search setting and original chat files.
 
+A Claude project can change during a conversation. Prefer the first recorded directory whose encoded name matches the transcript folder. If no match exists, keep the first directory. Compare original and composed Unicode spellings and both long folder formats. Always pass the original recorded spelling to the CLI. Skip only synthetic repair messages with the placeholder text and no usage, error or local command.
+
 ## Alternatives considered
 
 - Hiding results in the search RPC still leaves copied transcript data on disk.

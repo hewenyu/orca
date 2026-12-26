@@ -109,6 +109,7 @@ export async function verifyProviderHistory(app, home) {
     assert.equal((await call('aiVault.deleteSession', wrong)).outcome, 'refused')
     await readFile(filePath)
   }
+  await checkClaudeOrigin(call, home)
   const agy = examples.find((entry) => entry.name === 'Agy').identity
   await checkAgyVariants(
     call,
@@ -124,6 +125,48 @@ export async function verifyProviderHistory(app, home) {
   assert.ok(!(await listed()).sessions.some((row) => row.filePath === item.filePath))
   console.log(
     'PASS CLI history identities, long files, paginated zstd, handoff, resume and stale deletion'
+  )
+}
+
+async function checkClaudeOrigin(call, home) {
+  const sessionId = randomUUID()
+  const filePath = join(home, '.claude/projects/-repo-app', `${sessionId}.jsonl`)
+  await mkdir(dirname(filePath), { recursive: true })
+  const reply = { role: 'assistant', content: 'No response requested.' }
+  const records = [
+    { type: 'user', cwd: '/repo', gitBranch: 'base', message: { content: 'Review the project' } },
+    { type: 'system', cwd: '/repo/app' },
+    { type: 'assistant', message: { ...reply, model: '<synthetic>' } },
+    {
+      type: 'assistant',
+      cwd: '/repo-app',
+      gitBranch: 'work',
+      message: { ...reply, model: 'real' }
+    },
+    { type: 'ai-title', aiTitle: 'Project review' }
+  ]
+  const lines = records.map((row) => JSON.stringify({ sessionId, ...row }))
+  await writeFile(filePath, lines.join('\n'))
+  const result = await call('aiVault.listSessions', { force: true, scopePaths: ['/repo/app'] })
+  const row = result.sessions.find((item) => item.sessionId === sessionId)
+  assert.equal(row?.cwd, '/repo/app')
+  assert.equal(row.title, 'Project review')
+  assert.equal(row.branch, 'work')
+  assert.equal(row.messageCount, 2)
+  assert.deepEqual(
+    row.previewMessages.map((item) => item.text),
+    ['Review the project', reply.content]
+  )
+  const line = buildAiVaultResumeCommand({
+    agent: 'claude',
+    sessionId,
+    cwd: row.cwd,
+    platform: 'linux',
+    resumeFilePath: filePath
+  })
+  assert.ok(line.includes('/repo/app') && line.includes(sessionId))
+  console.log(
+    'PASS Claude restores a moved project and distinguishes a repair record from a real reply'
   )
 }
 

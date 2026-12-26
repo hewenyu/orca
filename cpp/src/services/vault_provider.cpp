@@ -1,5 +1,7 @@
 #include "services/vault_transcript.hpp"
 #include "services/vault_agy.hpp"
+#include "services/vault_claude.hpp"
+#include "common/fs_atomic.hpp"
 
 #include <zstd.h>
 
@@ -56,7 +58,9 @@ std::string codex_request(std::string text, bool initial) {
 
 class Parser {
  public:
-  Parser(std::string agent, bool full) : agent_(std::move(agent)), full_(full) {}
+  Parser(std::string agent, bool full, const std::string& path) : agent_(std::move(agent)), full_(full) {
+    if (agent_ == "claude") claude_.bucket = fs::base_name(fs::parent_dir(path));
+  }
 
   void line(std::string_view line) {
     auto obj = json::parse(line, nullptr, false);
@@ -66,16 +70,18 @@ class Parser {
       if (obj.contains("payload") && obj["payload"].is_object()) codex(type, obj["payload"]);
       return;
     }
-    if (data.cwd.empty()) data.cwd = field(obj, "cwd");
-    if (data.branch.empty()) data.branch = field(obj, "gitBranch");
     if (agent_ == "claude") {
-      if (type == "custom-title") data.title = field(obj, "customTitle");
+      claude_.observe(obj, type, data);
       if ((type != "user" && type != "assistant") || !obj.contains("message") ||
           (obj.contains("isMeta") && obj["isMeta"] == true) || (obj.contains("isSidechain") && obj["isSidechain"] == true)) return;
       auto& msg = obj["message"];
       if (!msg.contains("content")) return;
-      add(type, message_text(msg["content"]));
+      auto content = message_text(msg["content"]);
+      if (type == "assistant" && claude_placeholder(obj, msg, content)) return;
+      add(type, std::move(content));
     } else if (agent_ == "antigravity") {
+      if (data.cwd.empty()) data.cwd = field(obj, "cwd");
+      if (data.branch.empty()) data.branch = field(obj, "gitBranch");
       auto text = field(obj, "content");
       const auto source = field(obj, "source");
       if ((type == "USER_INPUT" || type == "REQUEST") && (source == "USER_EXPLICIT" || source == "USER")) {
@@ -139,6 +145,7 @@ class Parser {
 
   std::string agent_;
   bool full_;
+  ClaudeSession claude_;
   bool metadata_ = false;
   bool paginated_ = false;
   bool initial_ = true;
@@ -214,7 +221,7 @@ std::string rollout_id(const std::string& path) {
 
 std::optional<Transcript> provider(const Source& files, const std::string& agent, bool full) {
   for (const auto& variant : files.variants) {
-    Parser parser(agent, full);
+    Parser parser(agent, full, variant.front());
     bool valid = true;
     for (const auto& path : variant) {
       if (!parse_file(path, parser)) {

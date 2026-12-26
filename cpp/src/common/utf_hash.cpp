@@ -155,7 +155,7 @@ std::string java31_hash_base36(std::string_view utf8) {
   return to_base36(static_cast<uint64_t>(mag));
 }
 
-std::string claude_project_bucket_name(std::string_view path) {
+std::string claude_project_encoding(std::string_view path) {
   std::string norm;
   norm.reserve(path.size());
   for (char c : path) {
@@ -175,6 +175,11 @@ std::string claude_project_bucket_name(std::string_view path) {
       encoded.push_back('-');
     }
   }
+  return encoded;
+}
+
+std::string claude_project_bucket_name(std::string_view path) {
+  auto encoded = claude_project_encoding(path);
   if (encoded.size() > 200) {
     return encoded.substr(0, 200) + "-" + java31_hash_base36(path);
   }
