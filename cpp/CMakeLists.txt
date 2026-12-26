@@ -79,6 +79,7 @@ set(SUNSHINE_CORE_SOURCES
   src/services/vault_node.cpp
   src/services/vault_listing.cpp
   src/services/vault_provider.cpp
+  src/services/vault_agy.cpp
   src/services/vault_sources.cpp
   src/services/vault_files.cpp
   src/services/vault_actions.cpp

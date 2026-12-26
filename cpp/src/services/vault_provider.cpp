@@ -1,4 +1,5 @@
 #include "services/vault_transcript.hpp"
+#include "services/vault_agy.hpp"
 
 #include <zstd.h>
 
@@ -77,13 +78,10 @@ class Parser {
     } else if (agent_ == "antigravity") {
       auto text = field(obj, "content");
       const auto source = field(obj, "source");
-      if (type == "USER_INPUT" && (source.empty() || source == "USER_EXPLICIT")) {
-        auto prompt = element(text, "USER_REQUEST");
-        add("user", text.find("<USER_REQUEST>") == std::string::npos ? text : prompt);
-      } else if (type == "PLANNER_RESPONSE" && (source.empty() || source == "MODEL")) {
-        auto echo = text.find("user\n<USER_REQUEST>");
-        if (echo != std::string::npos) text.resize(echo);
-        add("assistant", trim(text));
+      if ((type == "USER_INPUT" || type == "REQUEST") && (source == "USER_EXPLICIT" || source == "USER")) {
+        add("user", agy_request(text));
+      } else if (type == "PLANNER_RESPONSE" && source == "MODEL") {
+        add("assistant", agy_reply(trim(text)));
       }
     }
   }
@@ -95,7 +93,7 @@ class Parser {
     if (role != "user" && role != "assistant") return;
     if (role == "user") {
       if (agent_ == "codex") text = codex_request(text, initial_);
-      text = user_text(std::move(text));
+      if (agent_ != "antigravity") text = user_text(std::move(text));
     }
     if (text.empty()) return;
     if (agent_ == "codex") {

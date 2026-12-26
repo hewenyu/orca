@@ -2,6 +2,7 @@
 
 #include "common/fs_atomic.hpp"
 #include "services/vault_transcript.hpp"
+#include "services/vault_agy.hpp"
 
 #include <sys/stat.h>
 
@@ -140,6 +141,7 @@ std::optional<vault::Transcript> history(sqlite3* db, const Header& h, bool full
       while ((tail_rc = tails.step()) == SQLITE_ROW) text += tails.col_text(0);
       if (tail_rc != SQLITE_DONE) return std::nullopt;
     }
+    if (role == "assistant" && rows.col_text(0).starts_with("legacy:antigravity:")) text = vault::agy_reply(text, true);
     result.append(role, text, full);
   }
   if (rc != SQLITE_DONE || !result.count) return std::nullopt;

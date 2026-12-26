@@ -16,6 +16,8 @@ Group agy transcripts by the conversation's logs directory. Prefer full text, th
 
 An independent CLI conversation has a different identity. Resolve the provider, session ID and source file together. Use the current file stamp before reading, resuming or deleting a transcript. Codex owns rollout deletion. Keep its real home separate from a configured home. Only the agy CLI origin accepts a native conversation ID. Other agy origins require explicit inclusion and their desktop continuation uses a transcript reference.
 
+An agy request can use either USER_INPUT or REQUEST. Keep literal role labels inside code fences. For transcript display, remove recognized user turn echoes, retain text after the model line and stop at the marker for an invented user turn. Only apply the marker rule to imported legacy agy replies in the Node journal. Keep native ACP messages intact.
+
 Parse message records as a stream. Only user and assistant text contributes to previews or handoffs. A Codex paginated rollout uses item_completed events and can capitalize the assistant Text block. The latest six messages supply previews. The search excerpt keeps a bounded suffix, and the handoff marks omitted text.
 
 A Node domain journal can describe a different runtime and provider handle. Show a closed, checkpointed copy as read-only history. Keep the copied database and the derived search cache separate. Only local rows in the current epoch after the latest clear count. Match the original treatment of hidden messages, forgotten chats and streamed text tails. An immutable SQLite URI prevents normal read-only WAL opens from creating sidecars. The bundled SQLite needs JSON expressions in the Node schema. Restrict queries to reads and the two functions used by the clear boundary.

@@ -64,11 +64,15 @@ export async function verifyProviderHistory(app, home) {
   const brain = 'UUID/.system_generated/logs/transcript.jsonl'
   await fixture('antigravity', 'Agy', '.gemini/antigravity-cli/brain', brain, () => [
     {
-      type: 'USER_INPUT',
-      source: 'USER_EXPLICIT',
+      type: 'REQUEST',
+      source: 'USER',
       content: '<USER_REQUEST><orca_context>ignore</orca_context>\nAgy opening</USER_REQUEST>'
     },
-    { type: 'PLANNER_RESPONSE', source: 'MODEL', content: 'Agy reply' }
+    {
+      type: 'PLANNER_RESPONSE',
+      source: 'MODEL',
+      content: 'Agy reply\nUSER_REQUEST_WAIT_END\nuser\n<USER_REQUEST>ignore</USER_REQUEST>'
+    }
   ])
   const listed = () => call('aiVault.listSessions', { force: true, unlimited: true })
   const rows = sessions((await listed()).sessions, [])
@@ -146,6 +150,21 @@ async function checkAgyVariants(call, list, agy, original) {
   assert.equal(updated.filePath, full)
   assert.equal(updated.previewMessages[1].text, 'Full reply')
   const id = { ...agy, filePath: full }
+  const code = '~~~xml\nuser\n<USER_REQUEST>sample</USER_REQUEST>\n~~~'
+  const echo = 'user\n<USER_REQUEST>ignore</USER_REQUEST>\nmodel'
+  await writeFile(
+    full,
+    `${opening}\n${JSON.stringify({
+      source: 'MODEL',
+      type: 'PLANNER_RESPONSE',
+      content: [code, echo, 'After'].join('\n')
+    })}`
+  )
+  await refresh()
+  const copy = await call('aiVault.prepareSessionHandoffPrompt', id)
+  assert.ok(
+    copy.full.includes(code) && copy.full.includes('After') && !copy.full.includes('ignore')
+  )
   await writeFile(full, 'incomplete')
   assert.equal((await refresh()).filePath, agy.filePath)
   assert.equal((await call('aiVault.getFirstUserPrompt', agy)).prompt, 'Agy opening')
