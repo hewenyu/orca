@@ -1,4 +1,5 @@
 #include "agents/claude_stream_adapter.hpp"
+#include "agents/model_catalog.hpp"
 
 #include "common/fs_atomic.hpp"
 #include "common/utf_hash.hpp"
@@ -275,12 +276,7 @@ bool ClaudeStreamAdapter::start_session(const SessionMeta& meta, std::string& er
         err = "Claude Code is not signed in. Sign in with the Claude CLI and retry.";
         return false;
       }
-      for (const auto& model : result.value("models", json::array())) {
-        auto id = string_field(model, "value");
-        if (id.empty()) continue;
-        live->models.push_back({{"id", id}, {"label", string_field(model, "displayName", id)},
-                                {"isDefault", id == "default"}, {"efforts", json::array()}});
-      }
+      live->models = claude_model_options(result.value("models", json::array()));
       for (const auto& cmd : result.value("commands", json::array())) {
         auto name = string_field(cmd, "name");
         if (!name.empty()) live->commands.push_back({{"name", name}, {"description", string_field(cmd, "description")}});

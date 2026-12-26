@@ -9,6 +9,7 @@
 #include <poll.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cerrno>
 #include <chrono>
 
@@ -96,7 +97,8 @@ bool HarnessProcess::send(const json& frame) {
   return off == line.size();
 }
 
-bool HarnessProcess::call(const json& request, json& result, std::string& err, int timeout_ms) {
+bool HarnessProcess::call(const json& request, json& result, std::string& err, int timeout_ms,
+                          const std::atomic<bool>* cancel) {
   const auto id = request.at(request.contains("request_id") ? "request_id" : "id").dump();
   {
     std::lock_guard lock(pending_mu_);
@@ -109,14 +111,19 @@ bool HarnessProcess::call(const json& request, json& result, std::string& err, i
     return false;
   }
   std::unique_lock lock(pending_mu_);
-  bool ready = changed_.wait_for(lock, std::chrono::milliseconds(timeout_ms), [&] {
-    return !pending_.at(id).is_null() || !alive();
-  });
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+  auto ready = [&] { return !pending_.at(id).is_null() || !alive(); };
+  while (!ready() && !(cancel && cancel->load())) {
+    auto now = std::chrono::steady_clock::now();
+    if (now >= deadline) break;
+    changed_.wait_until(lock, cancel ? std::min(deadline, now + 100ms) : deadline);
+  }
   auto frame = std::move(pending_.at(id));
   pending_.erase(id);
-  if (!ready || frame.is_null()) {
-    err = !ready ? "Timed out waiting for " + string_field(request, "method", "agent initialization")
-                 : exit_error_.empty() ? "Agent exited before replying" : exit_error_;
+  if (frame.is_null()) {
+    if (cancel && cancel->load()) err = "Agent request cancelled";
+    else if (alive()) err = "Timed out waiting for " + string_field(request, "method", "agent initialization");
+    else err = exit_error_.empty() ? "Agent exited before replying" : exit_error_;
     return false;
   }
   if (frame.contains("error") && !frame["error"].is_null()) {

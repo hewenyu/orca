@@ -1,4 +1,5 @@
 #include "agents/agy_acp_adapter.hpp"
+#include "agents/model_catalog.hpp"
 
 #include "common/fs_atomic.hpp"
 #include "common/utf_hash.hpp"
@@ -211,13 +212,7 @@ bool AgyAcpAdapter::start_session(const SessionMeta& meta, const std::string& sy
   auto models = opened.value("models", json::object());
   if (models.is_object() && models.contains("availableModels") && models["availableModels"].is_array()) {
     std::lock_guard lock(live->info_mu);
-    for (const auto& model : models["availableModels"]) {
-      auto key = string_field(model, "modelId");
-      if (key.empty()) continue;
-      live->models.push_back({{"id", key}, {"label", string_field(model, "name", key)},
-                              {"isDefault", key == string_field(models, "currentModelId")},
-                              {"efforts", json::array()}});
-    }
+    live->models = agy_model_options(models);
   }
   auto model = string_field(params, "model", meta.model);
   if (!model.empty() && model != string_field(models, "currentModelId") &&

@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { isCatalog } from '../desktop/chat/wire.ts'
 import { terminalMultiplex } from '../desktop/terminal.ts'
 import { getAgentForkArgv } from '../shared/agent-launch/startup/agent-resume-argv.ts'
 import { AiVaultChatForkSourceSchema } from '../shared/ai-vault/contracts/ai-vault-chat-fork-contract.ts'
 import { realHomeCodexResumeEnvDeletion } from '../shared/ai-vault/resume/ai-vault-resume-command.ts'
 import { quotePosixShellUnlessPlain } from '../shared/shell/launch/shell-argument-quoting.ts'
 import { TerminalStreamOpcode } from '../shared/terminal/stream/terminal-stream-protocol.ts'
-import { readFile, realpath } from 'node:fs/promises'
+import { readFile, realpath, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { eventually, startHost } from './chat-fixture.mjs'
+import { chatWorkspace, eventually, startHost } from './chat-fixture.mjs'
 import { temporaryRuntime } from './live-daemon.mjs'
 import { clients, localInference } from './live-inference.mjs'
 
@@ -119,6 +120,37 @@ async function sendAndWait(chat, prompt) {
   return requestId
 }
 
+async function verifyFileRead(app, agent, chat) {
+  const code = randomUUID().slice(0, 8).toUpperCase()
+  const file = resolve(app.cwd, 'sunshine-probe.txt')
+  await writeFile(file, `${code}\n`, { mode: 0o600, flag: 'wx' })
+  const instruction = {
+    codex: 'Use the shell tool to run exactly cat sunshine-probe.txt in the current directory.',
+    claude: `Use only the Read tool to read the file ${file}.`,
+    antigravity: `Use only the view_file tool to read the file ${file}.`
+  }[agent]
+  const before = (await chat.history()).items
+  const prior = new Set(before.map((item) => item.itemId))
+  const prompt = `${instruction} Reply with just the single line from that file. Do not read other files, make changes or use the network.`
+  await sendAndWait(chat, prompt)
+  const rows = (await chat.history()).items.filter((item) => !prior.has(item.itemId))
+  const calls = rows.filter((row) => row.body.kind === 'tool-call')
+  assert.ok(
+    calls.some((row) => row.body.state === 'completed'),
+    'Expected a completed provider tool call'
+  )
+  assert.ok(
+    (await chat.latestReply()).includes(code),
+    'The reply must contain the random value stored only in the file'
+  )
+  assert.equal(await readFile(file, 'utf8'), `${code}\n`)
+  console.log(
+    'PASS',
+    agent,
+    'read a temporary workspace file with a real tool and returned the unseen value'
+  )
+}
+
 async function readCursor(profile, id) {
   const { DatabaseSync } = await import('node:sqlite')
   const db = new DatabaseSync(resolve(profile, 'agent-journals.db'), { readOnly: true })
@@ -195,14 +227,25 @@ async function verifyCheckpoints(app, profile, agent, chat, original, messages) 
   }
 }
 
-const requested = process.argv[2] === 'agy' ? 'antigravity' : process.argv[2]
+const name = process.argv.slice(2).find((arg) => !arg.startsWith('--'))
+const requested = name === 'agy' ? 'antigravity' : name
 const selected = requested ? [requested] : clients
+if (process.argv.includes('--catalog-only')) {
+  assert.ok(
+    !process.argv
+      .slice(2)
+      .some((option) =>
+        ['--restart', '--checkpoints', '--terminal', '--read-file'].includes(option)
+      ),
+    'Use --catalog-only without conversation checks'
+  )
+}
 for (const agent of selected) {
   const inference = localInference(agent)
   const host = await temporaryRuntime(false, inference.env)
   let app
   try {
-    await inference.setup(host.home)
+    await inference.setup(host.home, chatWorkspace)
     app = await startHost(host)
     const paths = await app.call('cli.localAgentPaths')
     assert.equal(paths[agent]?.state, 'found', `Missing local CLI for ${agent}`)
@@ -214,6 +257,28 @@ for (const agent of selected) {
     )
     console.log('Testing', agent, 'with', executable)
     const chat = await app.create(agent)
+    if (process.argv.includes('--catalog-only')) {
+      const request = { agent, waitForListing: true }
+      const listing = await app.call('agentSession.modelCatalog', {
+        ...request,
+        worktree: app.worktree
+      })
+      assert.ok(isCatalog(listing) && listing.origin === 'probe' && listing.models.length > 0)
+      const session = { ...request, sessionId: chat.sessionId }
+      assert.deepEqual(await app.call('agentSession.modelCatalog', session), listing)
+      const fresh = await app.call('agentSession.modelCatalog', { ...session, relist: true })
+      assert.ok(isCatalog(fresh) && fresh.origin === 'probe' && fresh.models.length > 0)
+      assert.ok(fresh.fetchedAt > listing.fetchedAt)
+      assert.equal((await chat.history()).items.length, 0)
+      await chat.stop()
+      console.log(
+        'PASS',
+        agent,
+        'model discovery and refresh before the first turn in settings and chat, count',
+        fresh.models.length
+      )
+      continue
+    }
     const prompt = 'Respond only with SUN_READY. Do not read any files, use tools, or run commands.'
     const requestId = await sendAndWait(chat, prompt)
     const page = await chat.history()
@@ -242,9 +307,14 @@ for (const agent of selected) {
     if (agent === 'codex' && process.argv.includes('--terminal')) {
       await verifyTerminalCopy(app, chat.sessionId, paths.codex.executablePath)
     }
+    const restart = process.argv.includes('--restart') || process.argv.includes('--checkpoints')
+    const readProbe = process.argv.includes('--read-file')
+    if (readProbe && !restart) {
+      await verifyFileRead(app, agent, chat)
+    }
     await chat.stop()
     console.log('PASS', agent, 'live CLI, local model, stream, receipt and persisted reply')
-    if (process.argv.includes('--restart') || process.argv.includes('--checkpoints')) {
+    if (restart) {
       const original = await providerSession(host.profile, agent, chat.sessionId)
       app.close()
       await host.stop()
@@ -276,6 +346,9 @@ for (const agent of selected) {
       )
       if (process.argv.includes('--checkpoints')) {
         await verifyCheckpoints(app, host.profile, agent, resumed, original, messages)
+      }
+      if (readProbe) {
+        await verifyFileRead(app, agent, resumed)
       }
       await resumed.stop()
     }

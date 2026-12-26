@@ -35,8 +35,10 @@ export async function eventually(check, desc, timeout = 10000) {
   throw new Error(`Timed out waiting for ${desc}`)
 }
 
+export const chatWorkspace = 'Sunshine 工作区 🎯'
+
 export async function startHost(host, restart = false) {
-  const cwd = join(host.home, 'Sunshine 工作区 🎯')
+  const cwd = join(host.home, chatWorkspace)
   const { url, headers } = await host.start()
   const client = await connectDesktop(url, headers)
   const call = (method, params = {}) => client.call(method, params, 90000)

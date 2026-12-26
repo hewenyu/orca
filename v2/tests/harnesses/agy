@@ -11,6 +11,12 @@ function log(entry) {
 }
 
 const args = process.argv.slice(2)
+if (args[0] === 'models') {
+  log({ event: 'listing', cwd: process.cwd() })
+  if (existsSync(join(process.cwd(), 'fail-listing'))) process.exit(1)
+  process.stdout.write('Warning\nagy-test\tTest agy\r\ninvalid\tthree\tfields\nagy-test\tDuplicate\n')
+  process.exit(0)
+}
 if (args.includes('--prompt-interactive')) {
   log({ event: 'launch', args, cwd: process.cwd() })
   process.stdin.resume()

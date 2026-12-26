@@ -6,6 +6,7 @@
 #include "agents/claude_stream_adapter.hpp"
 #include "agents/codex_appserver_adapter.hpp"
 #include "agents/journal_engine.hpp"
+#include "agents/model_catalog.hpp"
 #include "orchestration/worker_dock.hpp"
 #include "storage/catalog_store.hpp"
 #include "storage/session_store.hpp"
@@ -48,6 +49,7 @@ class AgentSessionService {
   SessionGate& gate(const std::string& session_id);
   void record_activity(const std::string& session_id);
   json installed_agents();
+  json read_catalog(const json& params, const std::atomic<bool>* cancel);
   json list_agents();
   json terminal_fork(const json& params);
   json conversation_row(const SessionMeta& meta);
@@ -77,6 +79,7 @@ class AgentSessionService {
   orchestration::WorkerDock& dock_;
   storage::CatalogStore& catalog_;
   storage::SessionStore& tabs_;
+  ModelCatalog models_;
   AgyAcpAdapter agy_;
   CodexAppServerAdapter codex_;
   ClaudeStreamAdapter claude_;

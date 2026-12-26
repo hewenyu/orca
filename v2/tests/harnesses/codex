@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import readline from 'node:readline'
 import { randomUUID } from 'node:crypto'
@@ -65,6 +65,31 @@ for await (const line of rl) {
     handshake = 'ready'
   } else if (method === 'config/read') {
     result(id, { config: { mcp_servers: {} } })
+  } else if (method === 'model/list' && args.includes('features.plugins=false')) {
+    assert.equal(handshake, 'ready')
+    if (params.cursor === 'page-2') {
+      result(id, { data: [{ id: 'codex-small' }, { id: 'codex-test' }] })
+    } else {
+      const deadline = Date.now() + 7000
+      const root = process.env.SUNSHINE_HARNESS_TRANSCRIPTS
+      while (root && existsSync(join(root, '.hold-catalog')) && !existsSync(join(root, '.release-catalog'))) {
+        assert.ok(Date.now() < deadline, 'The daemon did not serve a second request during model discovery')
+        await delay(20)
+      }
+      result(id, {
+        data: [
+          {
+            id: 'codex-test',
+            displayName: 'Test',
+            isDefault: true,
+            defaultReasoningEffort: 'medium',
+            supportedReasoningEfforts: [{ reasoningEffort: 'medium' }, { reasoningEffort: 'high' }]
+          },
+          { id: 'codex-hidden', hidden: true }
+        ],
+        nextCursor: 'page-2'
+      })
+    }
   } else if (method === 'model/list') {
     result(id, {
       data: [{ id: 'codex-test', model: 'codex-test', displayName: 'Test', isDefault: true }]

@@ -1,4 +1,5 @@
 #include "agents/codex_appserver_adapter.hpp"
+#include "agents/model_catalog.hpp"
 
 #include "common/fs_atomic.hpp"
 #include "common/utf_hash.hpp"
@@ -261,17 +262,7 @@ void CodexAppServerAdapter::receive(const std::shared_ptr<LiveCodex>& live, cons
     auto result = frame.value("result", json::object());
     if (!result.is_object() || !result.contains("data") || !result["data"].is_array()) return;
     std::lock_guard lock(live->info_mu);
-    for (const auto& entry : result["data"]) {
-      auto model_id = string_field(entry, "model", string_field(entry, "id"));
-      if (model_id.empty()) continue;
-      json efforts = json::array();
-      for (const auto& level : entry.value("supportedReasoningEfforts", json::array())) {
-        auto name = string_field(level, "reasoningEffort");
-        if (!name.empty()) efforts.push_back({{"value", name}, {"label", name}});
-      }
-      live->models.push_back({{"id", model_id}, {"label", string_field(entry, "displayName", model_id)},
-                              {"isDefault", entry.value("isDefault", false)}, {"efforts", efforts}});
-    }
+    live->models = codex_model_options(result["data"]);
     return;
   }
 

@@ -554,8 +554,8 @@ void DaemonApp::handle_local_ws_message(net::WsConnectionPtr conn, bool is_binar
       conn->send_text(json{{"id", req_id}, {"ok", true}, {"result", res}}.dump());
     }
   };
-  if (method == "agent.wait" || ((method == "terminal.send" || method == "terminal.sendPrompt") &&
-                                 params.contains("waitSubmitMs"))) {
+  if (method == "agent.wait" || (method == "agentSession.modelCatalog" && params.contains("waitForListing")) ||
+      ((method == "terminal.send" || method == "terminal.sendPrompt") && params.contains("waitSubmitMs"))) {
     std::lock_guard lock(waiters_mu_);
     std::erase_if(waiters_, [](auto& waiter) {
       return waiter.wait_for(std::chrono::seconds(0)) == std::future_status::ready;

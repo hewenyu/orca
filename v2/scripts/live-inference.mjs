@@ -63,7 +63,7 @@ export function localInference(agent) {
   }
   return {
     env: { ...cli, ...providers[agent] },
-    async setup(home) {
+    async setup(home, workspace = 'Sunshine') {
       await waitForModel(url)
       if (agent !== 'codex') {
         return
@@ -89,7 +89,7 @@ stream_max_retries = 0
 stream_idle_timeout_ms = 700000
 [analytics]
 enabled = false
-[projects.${JSON.stringify(join(home, 'Sunshine'))}]
+[projects.${JSON.stringify(join(home, workspace))}]
 trust_level = "trusted"
 `
       )

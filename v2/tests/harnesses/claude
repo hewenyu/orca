@@ -72,6 +72,24 @@ for await (const line of rl) {
   log({ event: 'recv', msg })
   if (msg.type === 'control_request') {
     const sub = msg.request.subtype
+    if (sub === 'list_models') {
+      assert.ok(args.includes('--strict-mcp-config'))
+      assert.ok(args.includes('{"disableAllHooks":true}'))
+      const sendList = (request_id, models) =>
+        send({ type: 'control_response', response: { subtype: 'success', request_id, response: { models } } })
+      sendList('different-request', [{ value: 'wrong-result' }])
+      sendList(msg.request_id, [
+        { value: 'default', resolvedModel: 'claude-test-1[1m]' },
+        {
+          value: 'quality',
+          resolvedModel: 'claude-test-1',
+          displayName: 'Claude Test 1',
+          supportsEffort: true,
+          supportedEffortLevels: ['low', 'high']
+        }
+      ])
+      continue
+    }
     if (sub === 'initialize') initialized = true
     const response =
       sub === 'initialize' && args.includes('signed-out')

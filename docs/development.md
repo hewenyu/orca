@@ -86,6 +86,10 @@ Add `--terminal` on Linux to open a copy of the saved Codex conversation and che
 
 With Node.js 22.13 or later, append `--restart` to send a second prompt after restarting Sunshine. This also checks that the saved CLI session ID is unchanged and both turns survive in history. Use `--checkpoints` to include that restart, fork at the first reply, rewind the parent and send another prompt on each branch. Conversation rewind leaves the files alone.
 
+Run `pnpm run verify:agent-live --catalog-only` to list and refresh models from all three installed CLIs. This verifies that settings and an empty chat share a workspace listing without sending a prompt. Pass a CLI name to check one.
+
+Use `--read-file` with a tool-capable local model to test a real file read. The script creates a temporary file with a random value, asks the CLI to read it and requires a completed tool event and the matching value in the answer. It grants no extra permissions.
+
 On Linux, run the GTK checks with `node --import tsx v2/scripts/verify-workbench.mjs --chat` for the signed-out scenarios or `node --import tsx v2/scripts/verify-workbench.mjs --local-model codex` for inference, branching and terminal continuation. Replace `codex` with `claude` or `antigravity` for the other reply checks. These scripts launch their own virtual displays.
 
 To check idle hibernation on Linux with the same local model settings, run `node --import tsx v2/scripts/verify-workbench.mjs --hibernate`. The test waits for the idle interval, switches back to the sleeping pane and requires a new PTY process to answer in the original Codex session.

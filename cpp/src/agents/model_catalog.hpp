@@ -1,0 +1,43 @@
+#pragma once
+
+#include "common/json_canon.hpp"
+
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <future>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
+
+namespace sunshine::agents {
+
+json codex_model_options(const json& entries);
+json claude_model_options(const json& entries);
+json agy_model_options(const json& models);
+
+class ModelCatalog {
+ public:
+  ~ModelCatalog();
+  void stop();
+  json read(const std::string& agent, const std::string& cwd, const json& live_models,
+            bool relist, bool wait, const std::atomic<bool>* cancel);
+
+ private:
+  using Clock = std::chrono::steady_clock;
+  struct Listing {
+    bool loading = false;
+    Clock::time_point expires{};
+    json answer{{"origin", "unknown"}};
+  };
+
+  std::atomic<bool> stopping_{false};
+  std::mutex mu_;
+  std::condition_variable changed_;
+  std::map<std::pair<std::string, std::string>, std::shared_ptr<Listing>> entries_;
+  std::vector<std::future<void>> probes_;
+};
+
+}  // namespace sunshine::agents

@@ -1,5 +1,6 @@
 #include "agents/agent_session_service.hpp"
 
+#include "common/fs_atomic.hpp"
 #include "common/uuid.hpp"
 
 #include <algorithm>
@@ -35,6 +36,7 @@ void AgentSessionService::stop_all() {
     queue_cv_.notify_all();
   }
   journal_.stop_waits();
+  models_.stop();
   if (status_subscription_) journal_.unsubscribe_status(status_subscription_);
   if (queue_thread_.joinable()) queue_thread_.join();
   agy_.stop_all();
@@ -107,6 +109,31 @@ json AgentSessionService::options(const SessionMeta& m) {
           {"options", {{"mode", m.mode}, {"model", m.model}, {"effort", m.effort}}}};
 }
 
+json AgentSessionService::read_catalog(const json& p, const std::atomic<bool>* cancel) {
+  auto sid = string_field(p, "sessionId");
+  auto agent = string_field(p, "agent");
+  if (agent == "agy") agent = "antigravity";
+  if (agent == "claude-code") agent = "claude";
+  auto selector = string_field(p, "worktree", string_field(p, "worktreeId"));
+  auto cwd = fs::home_dir();
+  json models = json::array();
+  const json unknown{{"origin", "unknown"}};
+  if (!selector.empty()) {
+    auto wt = catalog_.find_worktree(selector);
+    if (!wt) return unknown;
+    cwd = string_field(*wt, "path");
+  }
+  if (!sid.empty()) {
+    auto meta = journal_.get_session(sid);
+    if (!meta || (!agent.empty() && meta->provider != agent) || (!selector.empty() && cwd != meta->cwd)) return unknown;
+    agent = meta->provider;
+    cwd = meta->cwd;
+    models = provider_info(*meta).value("models", json::array());
+  }
+  if (!fs::is_directory(cwd)) return unknown;
+  return models_.read(agent, cwd, models, p.value("relist", false), p.value("waitForListing", false), cancel);
+}
+
 json AgentSessionService::dispatch_rpc(const std::string& method, const json& p, bool& handled,
                                         const std::atomic<bool>* cancel) {
   handled = true;
@@ -139,6 +166,7 @@ json AgentSessionService::dispatch_rpc(const std::string& method, const json& p,
     }
     if (method == "agent.installed" || method == "agentSession.agents") return installed_agents();
     if (method.starts_with("agent.")) return conversation_rpc(method, p, handled, cancel);
+    if (method == "agentSession.modelCatalog") return read_catalog(p, cancel);
     if (method == "agentSession.history") return journal_.history(p);
     if (method.starts_with("agentSession.")) return dispatch_session(method, p, handled);
     handled = false;
@@ -174,13 +202,6 @@ json AgentSessionService::dispatch_session(const std::string& method, const json
     auto item = journal_.get_item(sid, string_field(input, "itemId"));
     if (item.contains("error")) return item;
     return {{"ok", true}, {"item", item}};
-  }
-  if (method == "agentSession.modelCatalog") {
-    auto meta = journal_.get_session(sid);
-    json models = json::array();
-    if (meta) models = provider_info(*meta).value("models", json::array());
-    if (models.empty()) return {{"origin", "unknown"}, {"models", models}};
-    return {{"origin", "live-session"}, {"models", models}, {"fetchedAt", now_epoch_ms()}};
   }
   if (method == "agentSession.options" || method == "agentSession.commands" ||
       method == "agentSession.toolCaller" || method == "agentSession.liveTextShown") {
