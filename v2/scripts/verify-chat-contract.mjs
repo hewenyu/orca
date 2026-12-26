@@ -1,6 +1,6 @@
 import { WorkerDockResult, WorkerDockSnapshot } from '../shared/orchestration/dock/worker-dock.ts'
 import { isAgentLaunchResult } from '../shared/agent-launch/contracts/agent-launch-intent.ts'
-import { verifyVaultPrivacy } from './chat-vault.mjs'
+import { verifyNativeHistory, verifyVaultPrivacy } from './chat-vault.mjs'
 import { verifyModelCatalog } from './chat-catalog.mjs'
 import { verifyTerminalStop } from './chat-terminal-stop.mjs'
 import { verifyColdTerminals, verifyTerminalWire } from './chat-terminal.mjs'
@@ -404,6 +404,7 @@ try {
   await verifyImages(app, events)
   await verifyMail(app)
   await verifyQueue(app)
+  await verifyNativeHistory(app)
   const afterRestart = await verifyTerminalWire(app, invoke)
   await verifyRestart(app, host, events, afterRestart)
 } finally {

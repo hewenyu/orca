@@ -1,4 +1,5 @@
 #include "agents/agent_session_service.hpp"
+#include "common/uuid.hpp"
 
 #include <algorithm>
 
@@ -69,10 +70,20 @@ json AgentSessionService::mutate(const std::string& method, const json& p) {
   if (method == "agentSession.rewind") return rewind(*m, p);
   if (method == "agentSession.rewindCheckpoint") return journal_.rewind_checkpoint(sid, string_field(p, "turnId"));
   if (method.starts_with("agentSession.queued")) return change_queue(*m, method, p);
-  if (method == "agentSession.reveal" && !m->tab_id.empty() && !m->worktree_id.empty()) {
+  if (method == "agentSession.reveal") {
+    auto workspace = catalog_.find_worktree(m->worktree_id);
+    if (m->worktree_id.empty() || !workspace || workspace->value("isArchived", false) ||
+        string_field(*workspace, "path") != m->cwd || string_field(*workspace, "id") != m->worktree_id) {
+      return failure("not_found", "The original workspace is unavailable");
+    }
+    if (m->tab_id.empty()) {
+      m->tab_id = generate_uuid_v4();
+      if (!journal_.bind_legacy_tab(sid, m->tab_id)) return failure("storage_error", "Cannot restore chat tab");
+    }
     tabs_.upsert_tab(m->worktree_id, {{"id", m->tab_id}, {"tabId", m->tab_id}, {"type", "agent-session"},
                                      {"agent", m->provider}, {"sessionId", sid}, {"title", m->title}});
-    return {{"ok", true}, {"tabId", m->tab_id}, {"sessionId", sid}};
+    return {{"ok", true}, {"tabId", m->tab_id}, {"sessionId", sid}, {"agent", m->provider},
+            {"workspaceId", m->worktree_id}};
   }
   return failure("unsupported", "Chat operation unavailable on this host");
 }

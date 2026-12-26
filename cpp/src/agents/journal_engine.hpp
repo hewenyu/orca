@@ -68,6 +68,7 @@ class JournalEngine {
   void save_envelope(const std::string& client_op_id, const std::string& fingerprint, const json& response);
 
   bool upsert_session(const SessionMeta& meta);
+  bool bind_legacy_tab(const std::string& sid, const std::string& tab_id);
   std::optional<SessionMeta> get_session(const std::string& session_id);
   std::vector<SessionMeta> list_sessions(const std::string& worktree_id = "");
   bool update_options(const SessionMeta& meta);

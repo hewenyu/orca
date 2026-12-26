@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { historyRow, results, sessions } from '../desktop/vault/records.ts'
+import { eventually } from './chat-fixture.mjs'
 import { randomUUID } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -42,4 +44,79 @@ export async function verifyVaultPrivacy(app, home) {
   await list()
   assert.equal((await status()).indexedSessions, 0)
   console.log('PASS browsing history keeps search off and opted-in indexing excludes tool logs')
+}
+
+export async function verifyNativeHistory(app) {
+  const { cwd, call, worktree } = app
+  const listing = async () => {
+    const response = await call('aiVault.listSessions', { force: true, scopePaths: [cwd] })
+    return sessions(response.sessions, [cwd])
+  }
+  const search = async (query, agent) => {
+    const response = await call('aiVault.searchSessions', {
+      query,
+      scope: 'conversation',
+      freshness: 'wait-until-current',
+      filters: { agents: [agent], scopePaths: [cwd], sort: 'relevance' }
+    })
+    return results(response, [], [cwd]).matches
+  }
+  await call('aiVault.setSearchEnabled', { enabled: true })
+  try {
+    for (const agent of ['claude', 'codex', 'antigravity']) {
+      const chat = await app.create(agent)
+      const { sessionId } = chat
+      const owner = { sessionId, workspaceId: worktree.slice(3) }
+      const first = 'HistoryOpeningProbe'
+      const second = '后续提问 HistoryLastProbe'
+      await chat.done(await chat.send(first))
+      const last = await chat.send(second)
+      await chat.done(last)
+      const row = (await listing()).find((r) => r.sessionId === sessionId)
+      assert.ok(row)
+      assert.deepEqual(historyRow(row).structured, owner)
+      assert.equal(row.messageCount, 4)
+      assert.equal(row.previewMessages.length, 4)
+      assert.equal(historyRow(row).excerpt, second)
+      for (const term of ['HistoryLastProbe', '后续提问']) {
+        const matches = await search(term, agent)
+        assert.deepEqual(
+          matches.map((hit) => hit.structured),
+          [owner]
+        )
+      }
+      const reveal = await app.session('reveal', { sessionId })
+      assert.equal(reveal.ok, true)
+      assert.equal(reveal.workspaceId, owner.workspaceId)
+      assert.equal(reveal.agent, agent)
+      assert.equal(reveal.tabId, chat.result.value.tabId)
+      const args = { agent, sessionId, filePath: row.filePath }
+      assert.equal((await call('aiVault.getFirstUserPrompt', args)).prompt, first)
+      const handoff = await call('aiVault.prepareSessionHandoffPrompt', args)
+      assert.ok(handoff.full.includes(first) && handoff.focused.includes(second))
+      assert.equal((await call('aiVault.deleteSession', args)).outcome, 'refused')
+      const epoch = (await chat.history()).epoch
+      const rewind = await chat.mutate('rewind', { itemId: last, expectedEpoch: epoch })
+      assert.equal(rewind.ok, true)
+      await eventually(() => chat.current().epoch !== epoch, 'history rewound')
+      assert.deepEqual(await search('HistoryLastProbe', agent), [])
+      assert.equal((await search(first, agent)).length, 1)
+      if (agent === 'codex') {
+        assert.equal((await chat.mutate('conversationCommand', { command: 'clear' })).ok, true)
+        assert.deepEqual(await search(first, agent), [])
+      }
+      await chat.stop()
+      assert.equal((await app.session('delete', { sessionId })).ok, true)
+      assert.ok(!(await listing()).some((r) => r.sessionId === sessionId))
+      assert.deepEqual(await search(first, agent), [])
+      console.log(
+        'PASS',
+        agent,
+        'history previews, Unicode search, owner, reveal, rewind and deletion'
+      )
+    }
+  } finally {
+    await call('aiVault.setSearchEnabled', { enabled: false })
+    await call('aiVault.clearSearchIndex')
+  }
 }

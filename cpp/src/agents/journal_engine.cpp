@@ -165,7 +165,22 @@ bool JournalEngine::ensure_schema() {
                WHERE session_id=NEW.session_id AND request_id=NEW.request_id;
            END;
            UPDATE sessions SET mode='ask',planning=1 WHERE mode='plan' AND provider IN ('codex','claude');
-           PRAGMA user_version = 8;
+           CREATE TABLE IF NOT EXISTS chat_sources(
+             provider TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY(provider,source)
+           ) WITHOUT ROWID;
+           CREATE VIEW IF NOT EXISTS active_chat_sources AS
+             SELECT session_id, provider,
+               COALESCE(NULLIF(json_extract(resume_cursor_json,'$.transcriptPath'),''),
+                        json_extract(resume_cursor_json,CASE provider
+                          WHEN 'codex' THEN '$.threadId' WHEN 'claude' THEN '$.claudeSessionId'
+                          ELSE '$.sessionId' END)) AS source
+             FROM sessions WHERE worktree_id<>'' AND json_valid(resume_cursor_json);
+           INSERT OR IGNORE INTO chat_sources SELECT provider,source FROM active_chat_sources WHERE source<>'';
+           CREATE TRIGGER IF NOT EXISTS remember_chat_source AFTER UPDATE OF resume_cursor_json ON sessions BEGIN
+             INSERT OR IGNORE INTO chat_sources SELECT provider,source FROM active_chat_sources
+             WHERE session_id=NEW.session_id AND source<>'';
+           END;
+           PRAGMA user_version = 9;
          )SQL");
 }
 
@@ -373,6 +388,15 @@ bool JournalEngine::delete_session(const std::string& session_id) {
   std::erase_if(leases_, [&](const auto& key) { return key.first.first == session_id; });
   wake_waits();
   return true;
+}
+
+bool JournalEngine::bind_legacy_tab(const std::string& sid, const std::string& tab_id) {
+  std::lock_guard lock(db_.mutex());
+  storage::Stmt st(db_.raw(), "UPDATE sessions SET tab_id=?2 WHERE session_id=?1 AND tab_id=''");
+  if (!st) return false;
+  st.bind_text(1, sid);
+  st.bind_text(2, tab_id);
+  return st.step() == SQLITE_DONE && sqlite3_changes(db_.raw()) == 1;
 }
 
 bool JournalEngine::update_session_state(const std::string& session_id, const std::string& state) {
