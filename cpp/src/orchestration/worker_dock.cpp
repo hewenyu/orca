@@ -1,5 +1,7 @@
 #include "orchestration/worker_dock.hpp"
 
+#include "common/uuid.hpp"
+
 #include <chrono>
 #include <vector>
 
@@ -11,35 +13,6 @@ WorkerDock::~WorkerDock() {
   std::lock_guard<std::mutex> lk(mu_);
   for (auto& [_, flag] : auto_close_cancels_) flag->store(true);
   auto_close_cancels_.clear();
-}
-
-json WorkerDock::read(const json& params) {
-  int64_t since = params.value("sinceRevision", int64_t{0});
-  return db_.read_worker_dock(since);
-}
-
-json WorkerDock::result(const json& params) {
-  std::string dispatch_id = params.value("dispatchId", "");
-  auto d = db_.find_dispatch(dispatch_id);
-  if (!d) {
-    return json{{"error", {{"code", "not_found"}, {"message", "Dispatch not found"}}}};
-  }
-  return json{
-      {"dispatchId", d->dispatch_id},
-      {"status", d->status},
-      {"outcome", d->outcome},
-      {"summary", d->summary},
-      {"worktreeId", d->worktree_id},
-      {"sessionId", d->assignee_orca_session_id},
-      {"handle", d->assignee_handle},
-  };
-}
-
-json WorkerDock::acknowledge(const json& params) {
-  std::string dispatch_id = params.value("dispatchId", "");
-  db_.acknowledge_worker_dock(dispatch_id);
-  notify_dock_changed();
-  return json{{"ok", true}, {"dispatchId", dispatch_id}, {"revision", db_.worker_dock_revision()}};
 }
 
 json WorkerDock::keep_open(const std::string& dispatch_id) {
@@ -102,8 +75,12 @@ void WorkerDock::register_approval(const PendingApproval& approval) {
   std::vector<std::function<void(const json&)>> cbs;
   {
     std::lock_guard<std::mutex> lk(mu_);
-    approvals_[approval.approval_id] = approval;
-    event = list_approvals();
+    auto& stored = approvals_[approval.approval_id] = approval;
+    stored.asked_at = now_iso8601_utc();
+    if (stored.answer_cb && stored.decisions.empty()) {
+      stored.decisions = {{"allow", "allow"}, {"deny", "deny"}};
+    }
+    event = approvals_locked();
     for (const auto& [_, cb] : approval_subs_) cbs.push_back(cb);
   }
   for (const auto& cb : cbs) {
@@ -117,16 +94,7 @@ void WorkerDock::remove_approval(const std::string& approval_id) {
   {
     std::lock_guard<std::mutex> lk(mu_);
     approvals_.erase(approval_id);
-    event = json{{"approvals", json::array()}};
-    for (const auto& [_, a] : approvals_) {
-      event["approvals"].push_back(json{
-          {"approvalId", a.approval_id},
-          {"sessionId", a.session_id},
-          {"dispatchId", a.dispatch_id},
-          {"toolName", a.tool_name},
-          {"request", a.request},
-      });
-    }
+    event = approvals_locked();
     for (const auto& [_, cb] : approval_subs_) cbs.push_back(cb);
   }
   for (const auto& cb : cbs) {
@@ -135,6 +103,11 @@ void WorkerDock::remove_approval(const std::string& approval_id) {
 }
 
 json WorkerDock::list_approvals() {
+  std::lock_guard lock(mu_);
+  return approvals_locked();
+}
+
+json WorkerDock::approvals_locked() const {
   json arr = json::array();
   for (const auto& [_, a] : approvals_) {
     arr.push_back(json{
@@ -148,25 +121,56 @@ json WorkerDock::list_approvals() {
   return json{{"approvals", arr}};
 }
 
-json WorkerDock::answer_approval(const json& params) {
-  std::string aid = params.value("approvalId", "");
-  PendingApproval pa;
-  bool found = false;
+void WorkerDock::drop_session_prompts(const std::string& session_id) {
+  std::vector<std::string> ids;
   {
-    std::lock_guard<std::mutex> lk(mu_);
-    auto it = approvals_.find(aid);
-    if (it != approvals_.end()) {
-      pa = std::move(it->second);
-      approvals_.erase(it);
-      found = true;
+    std::lock_guard lock(mu_);
+    for (const auto& [id, approval] : approvals_) {
+      if (approval.session_id == session_id && approval.deliver) ids.push_back(id);
     }
   }
-  if (!found) {
-    return json{{"ok", false}, {"error", {{"code", "not_found"}, {"message", "Pending approval not found"}}}};
+  for (const auto& id : ids) remove_approval(id);
+}
+
+json WorkerDock::answer_approval(const json& params) {
+  std::string aid = params.value("approvalId", params.value("prompt", ""));
+  PendingApproval pa;
+  {
+    std::lock_guard lock(mu_);
+    auto it = approvals_.find(aid);
+    if (it == approvals_.end() || it->second.answering ||
+        (params.contains("sessionId") && params["sessionId"] != it->second.session_id)) {
+      return {{"ok", false}, {"error", {{"code", "not_found"}, {"message", "Pending approval not found"}}}};
+    }
+    it->second.answering = true;
+    pa = it->second;
   }
-  if (pa.answer_cb) pa.answer_cb(params);
+  auto answer = params;
+  auto dispatch = params.value("dispatch", "");
+  auto decision = params.value("decision", "");
+  bool accepted = !params.contains("prompt") && !params.contains("dispatch");
+  try {
+    if (!dispatch.empty() && pa.decisions.contains(decision)) {
+      auto context = db_.find_dispatch(dispatch);
+      accepted = context && context->status == "dispatched" && !pa.session_id.empty() &&
+                 context->assignee_orca_session_id == pa.session_id &&
+                 (pa.dispatch_id.empty() || pa.dispatch_id == dispatch);
+      answer["selectedOptionId"] = pa.decisions.at(decision);
+      if (params.contains("reason")) answer["feedback"] = params["reason"];
+    }
+    if (accepted && pa.deliver) accepted = pa.deliver(answer);
+    else if (accepted && pa.answer_cb) pa.answer_cb(answer);
+  } catch (const std::exception&) {
+    accepted = false;
+  }
+  if (!accepted) {
+    std::lock_guard lock(mu_);
+    auto it = approvals_.find(aid);
+    if (it != approvals_.end()) it->second.answering = false;
+    return {{"ok", false}, {"error", {{"code", "invalid_answer"}, {"message", "Invalid or stale agent response"}}}};
+  }
   remove_approval(aid);
-  return json{{"ok", true}, {"approvalId", aid}};
+  return {{"ok", true}, {"approvalId", aid}, {"dispatchId", dispatch}, {"decision", decision}};
 }
 
 uint64_t WorkerDock::subscribe_approvals(std::function<void(const json&)> cb) {

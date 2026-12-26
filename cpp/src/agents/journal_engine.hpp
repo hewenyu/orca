@@ -3,10 +3,12 @@
 #include "common/json_canon.hpp"
 #include "storage/sqlite_db.hpp"
 
+#include <condition_variable>
 #include <cstdint>
 #include <functional>
 #include <list>
 #include <map>
+#include <atomic>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -20,8 +22,11 @@ struct SessionMeta {
   std::string worktree_id;
   std::string cwd;
   std::string title;
+  std::string tab_id;
+  std::string system_prompt;
   std::string state = "idle";  // "idle" | "working" | "waiting_input" | "compacting" | "error"
-  std::string mode = "ask";    // "ask" | "plan" | "auto" | "full-access"
+  std::string mode = "ask";
+  bool planning = false;
   std::string model;
   std::string effort;
   json resume_cursor = json::object();
@@ -65,6 +70,32 @@ class JournalEngine {
   bool upsert_session(const SessionMeta& meta);
   std::optional<SessionMeta> get_session(const std::string& session_id);
   std::vector<SessionMeta> list_sessions(const std::string& worktree_id = "");
+  bool update_options(const SessionMeta& meta);
+  int64_t fence(int64_t epoch) const { return generation_ + epoch; }
+  json return_signed_out(const SessionMeta& meta, const std::string& id, const json& body,
+                         const std::string& error, bool from_queue);
+  json begin_turn(const std::string& session_id, const std::string& request_id,
+                  const json& body, bool steer = false);
+  void identify_turn(const std::string& session_id, const std::string& provider_id);
+  void finish_turn(const std::string& session_id, const std::string& outcome,
+                   const std::string& error = "");
+  void fail_session(const std::string& session_id, const std::string& error);
+  json last_reply(const std::string& session_id);
+  json latest_turn(const std::string& session_id);
+  json request_status(const std::string& request_id, const std::string& session_id = "");
+  void wake_waits();
+  json wait_for_request(const std::string& request_id, int timeout_ms, const std::atomic<bool>* cancel = nullptr);
+  void stop_waits();
+  void reject_request(const std::string& sid, const std::string& id, const std::string& reason);
+  void publish(const std::string& session_id, const json& items = json::array(),
+               const json& submissions = json::array());
+  json snapshot(const std::string& session_id);
+  bool answer_prompt(const std::string& session_id, const std::string& item_id, const json& answer,
+                     const std::function<bool(const json&)>& reply);
+  void resolve_prompt(const std::string& session_id, const std::string& item_id, const json& answer,
+                      bool cancelled = false);
+  void update_stream(const std::string& session_id, const std::string& item_id,
+                     const std::string& text, bool completed);
   bool delete_session(const std::string& session_id);
   bool update_session_state(const std::string& session_id, const std::string& state);
   bool update_resume_cursor(const std::string& session_id, const json& cursor);
@@ -82,17 +113,19 @@ class JournalEngine {
 
   // Follow-up queue + 10s edit-hold lease.
   json enqueue_message(const std::string& session_id, const json& msg);
-  json list_queued_messages(const std::string& session_id);
+  json list_queued_messages(const std::string& session_id, bool with_options = false);
   json update_queued_message(const std::string& session_id, const std::string& id, const json& patch);
   json delete_queued_message(const std::string& session_id, const std::string& id);
   json move_queued_message(const std::string& session_id, const std::string& id, int to_index);
-  json hold_queued_message(const std::string& session_id, const std::string& id, int64_t lease_ms = 10000);
-  std::optional<json> pop_next_queued_message(const std::string& session_id);
-
-  // Fork & epoch-rotating rewind.
-  json fork_session(const std::string& source_session_id,
-                    const std::string& new_session_id,
-                    const std::string& up_to_item_id);
+  json hold_queued_message(const std::string& sid, const std::string& id, const json& params);
+  int64_t hold_remaining(const std::string& sid, const std::string& id);
+  std::string queue_pause(const std::string& sid);
+  bool pause_queue(const std::string& sid, const std::string& reason);
+  std::string original_source(const std::string& source, int64_t sequence);
+  bool copy_history(const std::string& source, const std::string& dest, const std::string& through);
+  json clear_context(const std::string& sid, const std::string& operation);
+  int64_t context_floor(const std::string& sid);
+  json rewind_target(const std::string& sid, const std::string& target);
   json rewind_session(const std::string& session_id, const std::string& before_turn_id);
   json rewind_checkpoint(const std::string& session_id, const std::string& turn_id);
 
@@ -104,7 +137,18 @@ class JournalEngine {
   void unsubscribe_status(uint64_t sub_id);
 
  private:
-  void ensure_schema();
+  bool ensure_schema();
+  std::recursive_mutex events_mu_;
+  int64_t generation_ = 0;
+  std::condition_variable waits_;
+  std::mutex wait_mu_;
+  bool stopping_ = false;
+  void record_request(const std::string& sid, const std::string& request_id, const std::string& turn,
+                      const std::string& state, const json& submission);
+  json pending_items(const std::string& sid);
+  json read_row(storage::Stmt& st, int64_t epoch);
+  json frame_fields(const SessionMeta& session);
+  void notify_reset(const std::string& sid);
   void notify_session(const std::string& session_id, const json& event);
   void notify_status(const std::string& session_id, const std::string& state);
 
@@ -115,7 +159,9 @@ class JournalEngine {
   uint64_t next_sub_ = 1;
   std::map<uint64_t, std::pair<std::string, std::function<void(const json&)>>> subs_;
   std::map<uint64_t, std::function<void(const json&)>> status_subs_;
-  std::map<std::string, int64_t> edit_hold_until_ms_;
+  struct EditLease { std::string owner; int64_t until; };
+  std::map<std::pair<std::string, std::string>, EditLease> leases_;
+  std::map<std::string, std::string> pause_reasons_;
   std::map<std::string, DeltaAppendCache> delta_caches_;
 };
 

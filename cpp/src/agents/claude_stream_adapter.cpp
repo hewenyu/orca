@@ -6,11 +6,44 @@
 
 #include <unistd.h>
 
+#include <algorithm>
+#include <cctype>
 #include <map>
 #include <sstream>
 
 namespace sunshine::agents {
 namespace {
+
+bool has_auth_header(const std::string& headers) {
+  std::istringstream input(headers);
+  for (std::string line; std::getline(input, line);) {
+    auto split = line.find(':');
+    if (split == std::string::npos || trim(line.substr(split + 1)).empty()) continue;
+    auto key = trim(line.substr(0, split));
+    std::transform(key.begin(), key.end(), key.begin(), [](unsigned char ch) { return std::tolower(ch); });
+    if (key == "authorization" || key == "x-api-key") return true;
+  }
+  return false;
+}
+
+bool signed_out_at_start(const json& result, HarnessProcess& process) {
+  auto account = result.value("account", json::object());
+  auto provider = string_field(account, "apiProvider", "firstParty");
+  if (provider != "firstParty" || string_field(account, "tokenSource") != "none" ||
+      string_field(account, "apiKeySource", "none") != "none") return false;
+  const char* headers = std::getenv("ANTHROPIC_CUSTOM_HEADERS");
+  json settings;
+  std::string ignored;
+  if (process.call({{"type", "control_request"}, {"request_id", generate_uuid_v4()},
+                    {"request", {{"subtype", "get_settings"}}}}, settings, ignored, 5000) &&
+      settings.contains("effective") && settings["effective"].is_object()) {
+    auto env = settings["effective"].value("env", json::object());
+    if (env.contains("ANTHROPIC_CUSTOM_HEADERS") && env["ANTHROPIC_CUSTOM_HEADERS"].is_string()) {
+      return !has_auth_header(string_field(env, "ANTHROPIC_CUSTOM_HEADERS"));
+    }
+  }
+  return !headers || !has_auth_header(headers);
+}
 
 bool version_at_least(const std::string& ver, int maj_req, int min_req, int pat_req) {
   int maj = 0, min = 0, pat = 0;
@@ -24,7 +57,9 @@ bool version_at_least(const std::string& ver, int maj_req, int min_req, int pat_
 
 std::string claude_transcript_path(const std::string& cwd, const std::string& uuid) {
   std::string bucket = claude_project_bucket_name(cwd);
-  return fs::join_path(fs::home_dir(), ".claude/projects/" + bucket + "/" + uuid + ".jsonl");
+  const char* custom = std::getenv("CLAUDE_CONFIG_DIR");
+  auto root = custom && *custom ? std::string(custom) : fs::join_path(fs::home_dir(), ".claude");
+  return fs::join_path(root, "projects/" + bucket + "/" + uuid + ".jsonl");
 }
 
 }  // namespace
@@ -68,7 +103,11 @@ std::vector<std::string> ClaudeStreamAdapter::build_launch_args(const std::strin
     args.push_back("--model");
     args.push_back(model);
   }
-  if (mode == "plan") {
+  if (mode == "accept-edits" || mode == "acceptEdits") {
+    args.insert(args.end(), {"--permission-mode", "acceptEdits"});
+  } else if (mode == "auto") {
+    args.insert(args.end(), {"--permission-mode", "auto"});
+  } else if (mode == "plan") {
     args.push_back("--permission-mode");
     args.push_back("plan");
   } else if (mode == "full-access") {
@@ -138,8 +177,8 @@ std::string ClaudeStreamAdapter::resolve_steer_priority(const std::string& reque
 // Pitfall #29: Block /clear, /reset, /new in send.
 bool ClaudeStreamAdapter::is_blocked_slash_command(const std::string& text) {
   std::string t = trim(text);
-  return t == "/clear" || t == "/reset" || t == "/new" ||
-         t.starts_with("/clear ") || t.starts_with("/reset ") || t.starts_with("/new ");
+  t = t.substr(0, t.find_first_of(" \t\r\n"));
+  return t == "/clear" || t == "/reset" || t == "/new";
 }
 
 // Pitfall #30: Follow logicalParentUuid across compact_boundary.
@@ -169,228 +208,201 @@ std::string ClaudeStreamAdapter::follow_logical_parent(const std::vector<json>& 
   return cur;
 }
 
-bool ClaudeStreamAdapter::send_ndjson(LiveClaude& live, const json& msg) {
-  std::string line = msg.dump() + "\n";
-  std::lock_guard<std::mutex> lk(live.write_mu);
-  size_t off = 0;
-  while (off < line.size()) {
-    ssize_t w = ::write(live.child.stdin_fd, line.data() + off, line.size() - off);
-    if (w <= 0) return false;
-    off += static_cast<size_t>(w);
-  }
-  return true;
-}
-
-bool ClaudeStreamAdapter::start_session(const SessionMeta& meta, std::string& err) {
-  std::string bin = proc::find_executable_in_path("claude", {"/opt/homebrew/bin", "/usr/local/bin"});
+bool ClaudeStreamAdapter::start_session(const SessionMeta& meta, std::string& err, bool& signed_out) {
+  signed_out = false;
+  auto bin = agent_executable("claude");
   if (bin.empty()) {
-    err = "claude CLI not found in PATH";
+    err = "Claude Code CLI not found in PATH";
     return false;
   }
-  std::string ver;
-  auto vr = proc::run_sync(bin, {"--version"}, {.timeout_ms = 5000});
-  if (vr.exit_code == 0) ver = trim(vr.stdout_data);
-
-  std::string claude_uuid = meta.resume_cursor.value("claudeSessionId", generate_uuid_v4());
-  bool exists_on_disk = fs::is_regular_file(claude_transcript_path(meta.cwd, claude_uuid));
-
+  stop_session(meta.session_id);
+  auto version = proc::run_sync(bin, {"--version"}, {.timeout_ms = 5000});
+  auto ver = trim(version.stdout_data);
+  auto live = std::make_shared<LiveClaude>(meta, journal_, dock_);
+  live->claude_uuid = string_field(meta.resume_cursor, "claudeSessionId", generate_uuid_v4());
+  bool resume = fs::is_regular_file(claude_transcript_path(meta.cwd, live->claude_uuid));
+  auto args = build_launch_args(live->claude_uuid, resume, ver, meta.model, meta.planning ? "plan" : meta.mode);
+  if (!meta.system_prompt.empty()) args.insert(args.end(), {"--append-system-prompt", meta.system_prompt});
+  if (!meta.effort.empty()) args.insert(args.end(), {"--effort", meta.effort});
   proc::ExecOptions opts;
   opts.cwd = meta.cwd;
-  // Pitfall #25: structured chat sets CLAUDE_CODE_ENTRYPOINT=sunshine and EMISSION flag.
   opts.env_override["CLAUDE_CODE_ENTRYPOINT"] = "sunshine";
   opts.env_override["CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS"] = "1";
-  opts.env_override["SUNSHINE_SESSION_ID"] = meta.session_id;
-  opts.env_override["ORCA_SESSION_ID"] = meta.session_id;
-
-  auto args = build_launch_args(claude_uuid, exists_on_disk, ver, meta.model, meta.mode);
-  auto child = proc::spawn_piped(bin, args, opts);
-  if (!child.valid()) {
-    err = "Failed to spawn claude stream-json";
-    return false;
-  }
-
-  auto live = std::make_shared<LiveClaude>();
-  live->session_id = meta.session_id;
-  live->claude_uuid = claude_uuid;
-  live->mode = meta.mode;
-  live->child = child;
-  journal_.update_resume_cursor(meta.session_id, json{{"claudeSessionId", claude_uuid}});
-
+  set_session_environment(opts, profile_dir_, meta.session_id, meta.worktree_id);
+  opts.env_unset = {"CLAUDECODE"};
+  if (!live->process.start(bin, args, opts, [this, live](const auto& frame) { receive(live, frame); },
+                           [live](const auto& reason) { live->disconnected(reason); }, err)) return false;
+  SessionStartup startup(live->process);
   if (should_await_initialize(ver)) {
-    send_ndjson(*live, json{{"type", "control_request"}, {"request_id", "init_" + generate_uuid_v4().substr(0, 6)}, {"request", {{"subtype", "initialize"}}}});
-  }
-
-  live->reader = std::thread([this, live]() { read_loop(live); });
-  std::lock_guard<std::mutex> lk(mu_);
-  live_[meta.session_id] = live;
-  return true;
-}
-
-void ClaudeStreamAdapter::read_loop(std::shared_ptr<LiveClaude> live) {
-  RawLineSplitter splitter;
-  char buf[8192];
-  while (!live->stop.load()) {
-    ssize_t n = ::read(live->child.stdout_fd, buf, sizeof(buf));
-    if (n <= 0) break;
-    for (const auto& line : splitter.push(std::string_view(buf, static_cast<size_t>(n)))) {
-      if (line.empty()) continue;
-      json msg = json::parse(line, nullptr, false);
-      if (msg.is_discarded() || !msg.is_object()) continue;
-      std::string type = msg.value("type", "");
-
-      if (type == "system" && msg.value("subtype", "") == "status") {
-        std::string st = msg.value("status", "");
-        live->compacting = (st == "compacting");
-        if (live->compacting) journal_.update_session_state(live->session_id, "compacting");
-      } else if (type == "stream_event") {
-        const auto& ev = msg.value("event", json::object());
-        if (ev.value("type", "") == "content_block_delta") {
-          std::string txt = ev.value("delta", json::object()).value("text", "");
-          if (!txt.empty()) journal_.emit_live_delta(live->session_id, "claude_live", txt, false);
-        }
-      } else if (type == "assistant") {
-        const auto& m = msg.value("message", json::object());
-        journal_.append_item(live->session_id, "cl_" + generate_uuid_v4().substr(0, 8), json{
-            {"role", "assistant"},
-            {"blocks", m.value("content", json::array())},
-        });
-      } else if (type == "result") {
-        bool is_err = msg.value("is_error", false);
-        journal_.append_item(live->session_id, "turn_" + generate_uuid_v4().substr(0, 8), json{
-            {"kind", "turn"},
-            {"state", "completed"},
-            {"outcome", is_err ? "failed" : "success"},
-        });
-        journal_.update_session_state(live->session_id, "idle");
-      } else if (type == "control_request") {
-        std::string rid = msg.value("request_id", "");
-        const auto& req = msg.value("request", json::object());
-        std::string subtype = req.value("subtype", "");
-        if (subtype == "can_use_tool") {
-          std::string tool = req.value("tool_name", "");
-          bool req_ui = req.value("requires_user_interaction", false);
-          if (should_auto_approve(live->mode, tool, req_ui)) {
-            send_ndjson(*live, json{
-                {"type", "control_response"},
-                {"response", {{"subtype", "success"}, {"request_id", rid}, {"response", {{"behavior", "allow"}}}}},
-            });
-          } else {
-            bool is_q = (tool == "AskUserQuestion");
-            std::string aid = "cl_perm_" + generate_uuid_v4().substr(0, 8);
-            journal_.append_item(live->session_id, aid, json{
-                {"kind", is_q ? "question" : "approval"},
-                {"approvalId", aid},
-                {"requestId", rid},
-                {"toolName", tool},
-                {"input", req.value("input", json::object())},
-                {"resolution", {{"state", "pending"}}},
-            });
-            journal_.update_session_state(live->session_id, "waiting_input");
-            orchestration::PendingApproval pa;
-            pa.approval_id = aid;
-            pa.session_id = live->session_id;
-            pa.tool_name = tool;
-            pa.request = req;
-            pa.answer_cb = [this, live, rid, tool](const json& ans) {
-              bool allow = ans.value("selectedOptionId", "deny") != "deny";
-              json decision = allow ? json{{"behavior", "allow"}}
-                                    : json{{"behavior", "deny"}, {"message", "Denied by operator"}};
-              decision = rewrite_session_approval(decision);
-              send_ndjson(*live, json{
-                  {"type", "control_response"},
-                  {"response", {{"subtype", "success"}, {"request_id", rid}, {"response", decision}}},
-              });
-              // Pitfall #28: Send set_permission_mode IMMEDIATELY after allowing ExitPlanMode.
-              if (allow && tool == "ExitPlanMode") {
-                send_ndjson(*live, json{
-                    {"type", "control_request"},
-                    {"request_id", "mode_" + generate_uuid_v4().substr(0, 6)},
-                    {"request", {{"subtype", "set_permission_mode"}, {"mode", "default"}}},
-                });
-              }
-              journal_.update_session_state(live->session_id, "working");
-            };
-            dock_.register_approval(pa);
-          }
-        }
+    json result;
+    json init{{"type", "control_request"}, {"request_id", generate_uuid_v4()},
+              {"request", {{"subtype", "initialize"}}}};
+    if (!live->process.call(init, result, err)) {
+      err = "Claude Code: " + err;
+      return false;
+    }
+    if (result.is_object()) {
+      if (signed_out_at_start(result, live->process)) {
+        signed_out = true;
+        err = "Claude Code is not signed in. Sign in with the Claude CLI and retry.";
+        return false;
+      }
+      for (const auto& model : result.value("models", json::array())) {
+        auto id = string_field(model, "value");
+        if (id.empty()) continue;
+        live->models.push_back({{"id", id}, {"label", string_field(model, "displayName", id)},
+                                {"isDefault", id == "default"}, {"efforts", json::array()}});
+      }
+      for (const auto& cmd : result.value("commands", json::array())) {
+        auto name = string_field(cmd, "name");
+        if (!name.empty()) live->commands.push_back({{"name", name}, {"description", string_field(cmd, "description")}});
       }
     }
   }
+  journal_.update_resume_cursor(meta.session_id,
+      {{"claudeSessionId", live->claude_uuid}, {"transcriptPath", claude_transcript_path(meta.cwd, live->claude_uuid)}});
+  live->ready = true;
+  return sessions_.add(live, startup, err);
 }
 
-bool ClaudeStreamAdapter::send_prompt(const std::string& session_id,
-                                      const std::vector<std::string>& text_segments,
-                                      const json& image_blocks,
-                                      const std::string& priority,
-                                      std::string& err) {
-  for (const auto& s : text_segments) {
+void ClaudeStreamAdapter::receive(const std::shared_ptr<LiveClaude>& live, const json& frame) {
+  const auto& sid = live->session_id;
+  auto type = string_field(frame, "type");
+  auto subtype = string_field(frame, "subtype");
+  if (type == "control_response") {
+    const auto& response = frame.at("response");
+    auto id = string_field(response, "request_id");
+    {
+      std::lock_guard lock(live->info_mu);
+      if (id.empty() || id != live->permission_request) return;
+      live->permission_request.clear();
+    }
+    if (string_field(response, "subtype") == "success") {
+      live->planning = false;
+      if (auto meta = journal_.get_session(sid)) {
+        meta->planning = false;
+        journal_.update_options(*meta);
+      }
+    } else {
+      journal_.append_item(sid, "status_" + id,
+          {{"kind", "status"}, {"tone", "error"}, {"text", "Claude Code rejected the permission mode change"}});
+    }
+    return;
+  }
+  if (type == "control_request") return prompt(live, frame);
+  if (type == "control_cancel_request") {
+    auto entry = live->prompts.extract(string_field(frame, "request_id"));
+    if (!entry.empty()) {
+      dock_.remove_approval(entry.mapped());
+      journal_.resolve_prompt(sid, entry.mapped(), json::object(), true);
+    }
+    return;
+  }
+  if (!live->in_flight) return;
+  if (type == "system" && (subtype == "status" || subtype == "compact_boundary")) {
+    bool compacting = string_field(frame, "status") == "compacting";
+    if (live->compacting.exchange(compacting) != compacting) {
+      journal_.update_session_state(sid, compacting ? "compacting" : "working");
+    }
+  } else if (type == "stream_event" && frame.contains("event")) {
+    const auto& event = frame.at("event");
+    if (string_field(event, "type") == "content_block_delta") {
+      auto text = string_field(event.value("delta", json::object()), "text");
+      if (text.empty()) return;
+      if (live->message_id.empty()) live->message_id = "claude_" + generate_uuid_v4();
+      live->delta(live->message_id, text);
+      live->received_content = true;
+    }
+  } else if ((type == "assistant" || type == "user") && frame.contains("message")) {
+    const auto& message = frame.at("message");
+    if (!message.contains("content") || !message.at("content").is_array()) return;
+    std::string text;
+    for (const auto& block : message.at("content")) {
+      auto kind = string_field(block, "type");
+      if (kind == "text" && type == "assistant") {
+        text += string_field(block, "text");
+      } else if (kind == "tool_use") {
+        auto call_id = string_field(block, "id");
+        if (call_id.empty()) continue;
+        auto key = "claude_tool_" + generate_uuid_v4();
+        live->tool_items[call_id] = key;
+        journal_.append_item(sid, key, {{"kind", "tool-call"}, {"callId", call_id}, {"state", "running"},
+                                        {"name", string_field(block, "name")}, {"input", block.value("input", json::object())}});
+      } else if (kind == "tool_result") {
+        auto entry = live->tool_items.extract(string_field(block, "tool_use_id"));
+        if (entry.empty()) continue;
+        auto row = journal_.get_item(sid, entry.mapped());
+        if (!row.contains("body")) continue;
+        row["body"]["state"] = block.value("is_error", false) ? "failed" : "completed";
+        journal_.append_item(sid, entry.mapped(), row["body"]);
+      }
+    }
+    if (!text.empty()) {
+      if (live->message_id.empty()) live->message_id = "claude_" + generate_uuid_v4();
+      live->flush(live->message_id, text);
+      live->message_id.clear();
+      live->received_content = true;
+    }
+  } else if (type == "result") {
+    live->in_flight = false;
+    bool failed = frame.value("is_error", false) || subtype.starts_with("error");
+    auto result = string_field(frame, "result");
+    bool stopped = live->cancelling;
+    if (!stopped && !failed && !live->received_content && !result.empty()) {
+      live->flush("claude_" + generate_uuid_v4(), result);
+    }
+    if (failed && result.empty()) {
+      for (const auto& error : frame.value("errors", json::array())) {
+        if (!result.empty()) result += "\n";
+        result += provider_error(error);
+      }
+      if (result.empty()) result = "Claude Code failed: " + subtype;
+    }
+    live->message_id.clear();
+    live->prompts.clear();
+    live->tool_items.clear();
+    live->finish(stopped ? "cancellation" : failed ? "failure" : "success", failed && !stopped ? result : "");
+  }
+}
+
+bool ClaudeStreamAdapter::send_prompt(const std::string& sid, const std::vector<std::string>& texts,
+                                       const json& images, const std::string& priority, std::string& err) {
+  auto live = sessions_.get(sid);
+  if (!live || !live->process.alive()) {
+    err = "Claude Code session not running";
+    return false;
+  }
+  for (const auto& s : texts) {
     if (is_blocked_slash_command(s)) {
-      err = "Blocked slash command in structured chat send";
+      err = "This slash command cannot run inside structured chat";
       return false;
     }
   }
-  std::shared_ptr<LiveClaude> live;
-  {
-    std::lock_guard<std::mutex> lk(mu_);
-    auto it = live_.find(session_id);
-    if (it == live_.end()) {
-      err = "Claude session not running";
-      return false;
-    }
-    live = it->second;
-  }
-  std::string eff_prio = resolve_steer_priority(priority, live->compacting);
-  journal_.update_session_state(session_id, "working");
-  return send_ndjson(*live, json{
-      {"type", "user"},
-      {"priority", eff_prio},
-      {"message", {{"role", "user"}, {"content", build_user_message_content(text_segments, image_blocks)}}},
-  });
+  if (!live->in_flight.exchange(true)) live->received_content = false;
+  json user{{"type", "user"}, {"priority", resolve_steer_priority(priority, live->compacting)},
+            {"session_id", live->claude_uuid}, {"parent_tool_use_id", nullptr},
+            {"message", {{"role", "user"}, {"content", build_user_message_content(texts, images)}}}};
+  if (live->process.send(user)) return true;
+  live->in_flight = false;
+  err = "Could not send prompt to Claude Code";
+  return false;
 }
 
-bool ClaudeStreamAdapter::respond_permission(const std::string&,
-                                             const std::string& request_id,
-                                             const json& response) {
-  dock_.answer_approval(json{{"approvalId", request_id}, {"selectedOptionId", response.value("selectedOptionId", "deny")}});
-  return true;
+bool ClaudeStreamAdapter::cancel_turn(const std::string& sid) {
+  auto live = sessions_.get(sid);
+  if (!live || !live->in_flight) return false;
+  if (live->cancelling.exchange(true)) return true;
+  if (live->process.send({{"type", "control_request"}, {"request_id", generate_uuid_v4()},
+                          {"request", {{"subtype", "interrupt"}}}})) return true;
+  live->cancelling = false;
+  return false;
 }
 
-bool ClaudeStreamAdapter::cancel_turn(const std::string& session_id) {
-  std::shared_ptr<LiveClaude> live;
-  {
-    std::lock_guard<std::mutex> lk(mu_);
-    auto it = live_.find(session_id);
-    if (it == live_.end()) return false;
-    live = it->second;
-  }
-  return send_ndjson(*live, json{
-      {"type", "control_request"},
-      {"request_id", "int_" + generate_uuid_v4().substr(0, 6)},
-      {"request", {{"subtype", "interrupt"}}},
-  });
+void ClaudeStreamAdapter::stop_session(const std::string& sid) {
+  sessions_.stop(sid);
+  dock_.drop_session_prompts(sid);
 }
 
-void ClaudeStreamAdapter::stop_session(const std::string& session_id) {
-  std::shared_ptr<LiveClaude> live;
-  {
-    std::lock_guard<std::mutex> lk(mu_);
-    auto it = live_.find(session_id);
-    if (it == live_.end()) return;
-    live = std::move(it->second);
-    live_.erase(it);
-  }
-  live->stop.store(true);
-  proc::close_piped_child(live->child);
-  if (live->reader.joinable()) live->reader.join();
-}
-
-void ClaudeStreamAdapter::stop_all() {
-  std::vector<std::string> ids;
-  {
-    std::lock_guard<std::mutex> lk(mu_);
-    for (const auto& [id, _] : live_) ids.push_back(id);
-  }
-  for (const auto& id : ids) stop_session(id);
-}
+void ClaudeStreamAdapter::stop_all() { sessions_.stop_all(); }
 
 }  // namespace sunshine::agents

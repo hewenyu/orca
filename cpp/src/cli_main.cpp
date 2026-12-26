@@ -8,6 +8,7 @@
 
 #include <unistd.h>
 
+#include <charconv>
 #include <cstdlib>
 #include <iostream>
 #include <map>
@@ -214,6 +215,7 @@ ParsedArgs parse_args(int argc, char** argv) {
         static const std::set<std::string> kStandalone = {
             "json", "help", "full", "references", "no-parent", "now", "all",
             "unread-only", "wait", "version", "create", "force", "amend", "draft",
+            "enter", "interrupt", "screen",
         };
         if (kStandalone.count(key)) {
           out.bool_flags.insert(key);
@@ -269,7 +271,8 @@ std::optional<json> rpc_call(const std::string& profile_dir,
     err_msg = "Failed to send request to Sunshine daemon";
     return std::nullopt;
   }
-  auto resp = client.recv_json(60000);
+  int timeout_ms = method == "agent.wait" ? params.value("timeoutSeconds", 60) * 1000 + 5000 : 60000;
+  auto resp = client.recv_json(timeout_ms);
   client.close();
   if (!resp) {
     err_code = "runtime_unavailable";
@@ -425,7 +428,7 @@ int main(int argc, char** argv) {
   }
 
   if (has_flag(args, "version")) {
-    std::cout << "sunshine 1.0.0\n";
+    std::cout << sunshine::brand::kCliCommand << " " << sunshine::brand::kVersion << "\n";
     return 0;
   }
   if (args.pos.empty() || has_flag(args, "help")) {
@@ -503,6 +506,23 @@ int main(int argc, char** argv) {
   } else if (root == "terminal") {
     method = "terminal." + (sub.empty() ? "list" : sub);
     if (args.pos.size() > 2) params["handle"] = args.pos[2];
+    if (has_flag(args, "terminal")) params["terminal"] = get_flag(args, "terminal");
+    for (auto key : {"enter", "interrupt", "screen"}) {
+      if (has_flag(args, key)) params[key] = true;
+    }
+    for (auto key : {"cursor", "limit"}) {
+      if (!has_flag(args, key)) continue;
+      auto text = get_flag(args, key);
+      auto end = text.data() + text.size();
+      int64_t value = 0;
+      auto parsed = std::from_chars(text.data(), end, value);
+      if (parsed.ec != std::errc{} || parsed.ptr != end || value < 0 ||
+          (std::string_view(key) == "limit" && (value < 1 || value > 2000))) {
+        return emit_error("invalid_argument", std::string("Invalid terminal --") + key, json_mode);
+      }
+      params[key] = value;
+    }
+    if (has_flag(args, "expected-incarnation-id")) params["expectedIncarnationId"] = get_flag(args, "expected-incarnation-id");
     if (has_flag(args, "worktree")) params["worktree"] = get_flag(args, "worktree");
     if (has_flag(args, "command")) params["command"] = get_flag(args, "command");
     if (has_flag(args, "text")) params["text"] = get_flag(args, "text");
@@ -525,7 +545,24 @@ int main(int argc, char** argv) {
     if (has_flag(args, "now")) params["priority"] = "now";
     if (has_flag(args, "retry-launch")) params["retryLaunch"] = get_flag(args, "retry-launch");
     if (has_flag(args, "retry-request")) params["retryRequestId"] = get_flag(args, "retry-request");
-    if (has_flag(args, "timeout")) params["timeoutSeconds"] = std::stoi(get_flag(args, "timeout", "30"));
+    if (has_flag(args, "cwd")) params["cwd"] = get_flag(args, "cwd");
+    if (has_flag(args, "mode")) params["mode"] = get_flag(args, "mode");
+    if (has_flag(args, "text")) params["text"] = get_flag(args, "text");
+    if (has_flag(args, "id")) params["sessionId"] = get_flag(args, "id");
+    if (has_flag(args, "request-id")) params["requestId"] = get_flag(args, "request-id");
+    for (const auto& key : {"timeout", "limit"}) {
+      if (!has_flag(args, key)) continue;
+      auto text = get_flag(args, key);
+      int value = 0;
+      auto end = text.data() + text.size();
+      auto parsed = std::from_chars(text.data(), end, value);
+      bool timeout = std::string_view(key) == "timeout";
+      int max = timeout ? 600 : 100;
+      if (parsed.ec != std::errc{} || parsed.ptr != end || value < 1 || value > max) {
+        return emit_error("invalid_argument", std::string("--") + key + " must be between 1 and " + std::to_string(max), json_mode);
+      }
+      params[timeout ? "timeoutSeconds" : "limit"] = value;
+    }
   } else if (root == "orchestration") {
     method = map_orchestration_verb(sub);
     if (method.empty()) {
@@ -533,6 +570,8 @@ int main(int argc, char** argv) {
     }
     for (const auto& [k, v] : args.flags) {
       if (k == "slot-id") params["slotId"] = v;
+      else if (k == "request-id") params["requestId"] = v;
+      else if (k == "task-title") params["taskTitle"] = v;
       else if (k == "run-id") params["runId"] = v;
       else if (k == "task-id") params["taskId"] = v;
       else if (k == "dispatch-id") params["dispatchId"] = v;
@@ -552,5 +591,9 @@ int main(int argc, char** argv) {
 
   auto res = rpc_call(profile_dir, method, params, caller, err_code, err_msg);
   if (!res) return emit_error(err_code, err_msg, json_mode, 1);
-  return emit_result(*res, json_mode);
+  int rc = emit_result(*res, json_mode);
+  if (rc == 0 && method == "agent.wait" && res->contains("status")) {
+    return (*res)["status"] == "done" ? 0 : (*res)["status"] == "timed_out" ? 2 : 1;
+  }
+  return rc;
 }

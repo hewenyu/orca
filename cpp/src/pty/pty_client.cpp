@@ -28,8 +28,13 @@ void PtyClient::set_event_callback(EventCallback cb) {
 }
 
 bool PtyClient::spawn_detached_host() {
+#ifdef __linux__
+  // readlink appends " (deleted)" when a running daemon has been replaced by a rebuild.
+  const std::string self = "/proc/self/exe";
+#else
   std::string self = proc::self_executable_path();
   if (self.empty()) return false;
+#endif
   pid_t pid = fork();
   if (pid < 0) return false;
   if (pid == 0) {
@@ -56,8 +61,13 @@ bool PtyClient::spawn_detached_host() {
 }
 
 bool PtyClient::ensure_connected(int timeout_ms) {
+  std::lock_guard lock(connection_mu_);
+  return connect_locked(timeout_ms);
+}
+
+bool PtyClient::connect_locked(int timeout_ms) {
   if (connected_.load(std::memory_order_acquire)) return true;
-  disconnect();
+  disconnect_locked();
   auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
   bool spawned = false;
   std::string sock_path = pty_socket_path(profile_dir_);
@@ -70,11 +80,13 @@ bool PtyClient::ensure_connected(int timeout_ms) {
         addr.sun_family = AF_UNIX;
         std::memcpy(addr.sun_path, sock_path.c_str(), sock_path.size() + 1);
         if (::connect(fd, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) == 0) {
+          timeval limit{5, 0};
+          setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof(limit));
           fd_ = fd;
           token_ = trim(*tok);
           stopping_.store(false, std::memory_order_release);
           connected_.store(true, std::memory_order_release);
-          reader_ = std::thread([this] { reader_loop(); });
+          reader_ = std::thread([this, fd] { reader_loop(fd); });
           return true;
         }
         ::close(fd);
@@ -89,32 +101,40 @@ bool PtyClient::ensure_connected(int timeout_ms) {
 }
 
 void PtyClient::disconnect() {
+  std::lock_guard lock(connection_mu_);
+  disconnect_locked();
+}
+
+void PtyClient::disconnect_locked() {
   stopping_.store(true, std::memory_order_release);
   connected_.store(false, std::memory_order_release);
-  {
-    std::lock_guard<std::mutex> lock(write_mu_);
-    if (fd_ >= 0) {
-      ::shutdown(fd_, SHUT_RDWR);
-      ::close(fd_);
-      fd_ = -1;
-    }
-  }
+  if (fd_ >= 0) ::shutdown(fd_, SHUT_RDWR);
   if (reader_.joinable()) reader_.join();
+  if (fd_ >= 0) ::close(fd_);
+  fd_ = -1;
+  cancel_pending();
+}
+
+void PtyClient::cancel_pending() {
+  {
+    std::lock_guard lock(wait_mu_);
+    std::erase_if(replies_, [](const auto& entry) { return !entry.second; });
+  }
   wait_cv_.notify_all();
 }
 
-void PtyClient::reader_loop() {
+void PtyClient::reader_loop(int fd) {
   std::string buf;
   char tmp[16384];
-  while (!stopping_.load(std::memory_order_acquire) && fd_ >= 0) {
-    struct pollfd pfd{fd_, POLLIN, 0};
+  while (!stopping_.load(std::memory_order_acquire) && fd >= 0) {
+    struct pollfd pfd{fd, POLLIN, 0};
     int pr = poll(&pfd, 1, 200);
     if (pr == 0) continue;
     if (pr < 0) {
       if (errno == EINTR) continue;
       break;
     }
-    ssize_t n = recv(fd_, tmp, sizeof(tmp), 0);
+    ssize_t n = recv(fd, tmp, sizeof(tmp), 0);
     if (n <= 0) break;
     buf.append(tmp, static_cast<size_t>(n));
     while (true) {
@@ -135,7 +155,9 @@ void PtyClient::reader_loop() {
         } else if (msg.contains("id") && msg["id"].is_string()) {
           std::string reply_id = msg["id"].get<std::string>();
           std::lock_guard<std::mutex> lock(wait_mu_);
-          replies_[reply_id] = std::move(msg);
+          auto it = replies_.find(reply_id);
+          if (it == replies_.end()) continue;
+          it->second = std::move(msg);
           wait_cv_.notify_all();
         }
       } catch (...) {
@@ -143,17 +165,21 @@ void PtyClient::reader_loop() {
     }
   }
   connected_.store(false, std::memory_order_release);
-  wait_cv_.notify_all();
+  cancel_pending();
 }
 
 std::optional<json> PtyClient::request(const std::string& cmd, const json& params, int timeout_ms) {
-  if (!ensure_connected(3000)) return std::nullopt;
   std::string id = std::to_string(next_id_++);
-  json req = {{"id", id}, {"token", token_}, {"cmd", cmd}, {"params", params}};
-  std::string line = req.dump() + "\n";
   {
-    std::lock_guard<std::mutex> lock(write_mu_);
-    if (fd_ < 0) return std::nullopt;
+    std::lock_guard lock(connection_mu_);
+    if (!connect_locked(3000)) return std::nullopt;
+    json req = {{"id", id}, {"token", token_}, {"cmd", cmd}, {"params", params}, {"observeProgramStatus", true}};
+    std::string line = req.dump() + "\n";
+    {
+      std::lock_guard wait_lock(wait_mu_);
+      if (!connected_.load(std::memory_order_acquire)) return std::nullopt;
+      replies_.try_emplace(id, std::nullopt);
+    }
     size_t off = 0;
     while (off < line.size()) {
       ssize_t n = send(fd_, line.data() + off, line.size() - off,
@@ -167,26 +193,20 @@ std::optional<json> PtyClient::request(const std::string& cmd, const json& param
       else if (n < 0 && errno == EINTR) continue;
       else {
         connected_.store(false, std::memory_order_release);
-        return std::nullopt;
+        ::shutdown(fd_, SHUT_RDWR);
+        cancel_pending();
+        break;
       }
     }
   }
-  std::unique_lock<std::mutex> lock(wait_mu_);
-  auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
-  while (true) {
+  std::unique_lock lock(wait_mu_);
+  wait_cv_.wait_for(lock, std::chrono::milliseconds(timeout_ms), [&] {
     auto it = replies_.find(id);
-    if (it != replies_.end()) {
-      json out = std::move(it->second);
-      replies_.erase(it);
-      return out;
-    }
-    if (!connected_.load(std::memory_order_acquire) || stopping_.load(std::memory_order_acquire)) {
-      return std::nullopt;
-    }
-    if (wait_cv_.wait_until(lock, deadline) == std::cv_status::timeout) {
-      return std::nullopt;
-    }
-  }
+    return it == replies_.end() || it->second.has_value();
+  });
+  auto entry = replies_.extract(id);
+  if (entry.empty()) return std::nullopt;
+  return std::move(entry.mapped());
 }
 
 }  // namespace sunshine::pty

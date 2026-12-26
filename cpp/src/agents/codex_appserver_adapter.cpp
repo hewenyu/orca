@@ -61,7 +61,7 @@ json CodexAppServerAdapter::build_thread_policy(const std::string& mode) {
     return json{
         {"sandbox", "workspace-write"},
         {"approvalPolicy", "on-request"},
-        {"approvalsReviewer", "user"},
+        {"approvalsReviewer", "auto_review"},
     };
   }
   // ask / plan default to read-only sandbox.
@@ -141,7 +141,7 @@ std::string CodexAppServerAdapter::patch_config_toml_trusted_hash(const std::str
 // Pitfall #21: Detect activeTurnNotSteerable with turnKind == 'compact'.
 bool CodexAppServerAdapter::is_compact_not_steerable(const json& error_obj) {
   if (!error_obj.is_object()) return false;
-  std::string code = error_obj.value("code", "");
+  std::string code = string_field(error_obj, "code");
   if (code != "activeTurnNotSteerable" &&
       error_obj.value("message", "").find("activeTurnNotSteerable") == std::string::npos) {
     return false;
@@ -150,245 +150,371 @@ bool CodexAppServerAdapter::is_compact_not_steerable(const json& error_obj) {
   return data.value("turnKind", error_obj.value("turnKind", "")) == "compact";
 }
 
-bool CodexAppServerAdapter::send_rpc(LiveCodex& live, const json& msg) {
-  std::string line = msg.dump() + "\n";
-  std::lock_guard<std::mutex> lk(live.write_mu);
-  size_t off = 0;
-  while (off < line.size()) {
-    ssize_t w = ::write(live.child.stdin_fd, line.data() + off, line.size() - off);
-    if (w <= 0) return false;
-    off += static_cast<size_t>(w);
-  }
-  return true;
-}
-
 bool CodexAppServerAdapter::start_session(const SessionMeta& meta, std::string& err) {
-  std::string bin = proc::find_executable_in_path("codex", {"/opt/homebrew/bin", "/usr/local/bin"});
+  auto bin = agent_executable("codex");
   if (bin.empty()) {
     err = "codex CLI not found in PATH";
     return false;
   }
+  stop_session(meta.session_id);
   proc::ExecOptions opts;
   opts.cwd = meta.cwd;
-  // Pitfall #22: unset CODEX_HOME / ORCA_CODEX_HOME when resuming real-home sessions.
-  if (meta.resume_cursor.value("realHome", false)) {
-    opts.env_unset = {"CODEX_HOME", "ORCA_CODEX_HOME"};
-  }
-  opts.env_override["SUNSHINE_SESSION_ID"] = meta.session_id;
-  opts.env_override["ORCA_SESSION_ID"] = meta.session_id;
+  if (meta.resume_cursor.value("realHome", false)) opts.env_unset = {"CODEX_HOME", "ORCA_CODEX_HOME"};
+  set_session_environment(opts, profile_dir_, meta.session_id, meta.worktree_id);
+  auto live = std::make_shared<LiveCodex>(meta, journal_, dock_);
+  live->model = meta.model;
+  auto& process = live->process;
+  if (!process.start(bin, build_launch_args({"sunshine-tui"}), opts,
+                     [this, live](const json& frame) { receive(live, frame); },
+                     [live](const auto& reason) { live->disconnected(reason); }, err)) return false;
+  SessionStartup startup(live->process);
 
-  auto args = build_launch_args({"sunshine-tui"});
-  auto child = proc::spawn_piped(bin, args, opts);
-  if (!child.valid()) {
-    err = "Failed to spawn codex app-server";
+  json result;
+  auto call = [&](const std::string& method, const json& params) {
+    return process.call(rpc_message(process.next_id(), method, params), result, err);
+  };
+  auto fail = [&](std::string message) {
+    err = "codex: " + message;
+    return false;
+  };
+  if (!call("initialize", build_initialize_params())) return fail(err);
+  if (!process.send({{"jsonrpc", "2.0"}, {"method", "initialized"}})) return fail("initialize failed");
+  auto policy = build_thread_policy(meta.mode);
+  policy["cwd"] = meta.cwd;
+  auto thread = string_field(meta.resume_cursor, "threadId");
+  auto parent = string_field(meta.resume_cursor, "forkThreadId");
+  if (!parent.empty()) {
+    policy["threadId"] = parent;
+    policy["lastTurnId"] = meta.resume_cursor.at("lastTurnId");
+    if (!call("thread/fork", policy)) return fail(err);
+  } else if (!thread.empty()) {
+    policy["threadId"] = thread;
+    policy["excludeTurns"] = true;
+    if (!call("thread/resume", policy)) {
+      if (err.find("archived") != std::string::npos && err.find(thread) != std::string::npos) {
+        if (!call("thread/unarchive", {{"threadId", thread}})) return fail(err);
+      } else if (should_retry_thread_error(err)) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+      } else {
+        return fail(err);
+      }
+      if (!call("thread/resume", policy)) return fail(err);
+    }
+  } else {
+    policy["threadSource"] = "user";
+    policy["historyMode"] = "paginated";
+    if (!meta.model.empty()) policy["model"] = meta.model;
+    if (!meta.system_prompt.empty()) policy["developerInstructions"] = meta.system_prompt;
+    if (!call("thread/start", policy)) return fail(err);
+  }
+  live->thread_id = string_field(result.value("thread", json::object()), "id");
+  if (live->thread_id.empty() || (!thread.empty() && thread != live->thread_id) || parent == live->thread_id) {
+    return fail("App server returned a missing or mismatched thread ID");
+  }
+  if (live->model.empty()) live->model = string_field(result, "model");
+  auto sandbox = string_field(result.value("sandbox", json::object()), "type");
+  if (policy["sandbox"] == "read-only" && !sandbox.empty() && sandbox != "readOnly") {
+    return fail("App server did not apply the requested read-only sandbox");
+  }
+  json cursor{{"threadId", live->thread_id}};
+  const auto path = string_field(result.at("thread"), "path");
+  if (!path.empty()) cursor["transcriptPath"] = path;
+  if (const char* home = std::getenv("CODEX_HOME"); home && *home && !meta.resume_cursor.value("realHome", false)) {
+    cursor["codexHome"] = home;
+  }
+  if (meta.resume_cursor.value("realHome", false)) cursor["realHome"] = true;
+  journal_.update_resume_cursor(meta.session_id, cursor);
+  live->ready = true;
+  live->catalog_id = process.next_id();
+  process.send(rpc_message(live->catalog_id, "model/list", json::object()));
+  return sessions_.add(live, startup, err);
+}
+
+void CodexAppServerAdapter::receive(const std::shared_ptr<LiveCodex>& live, const json& frame) {
+  if (!live->ready) return;
+  auto method = string_field(frame, "method");
+  auto id = frame.value("id", json(nullptr));
+  auto& process = live->process;
+  const auto& sid = live->session_id;
+  auto params = frame.value("params", json::object());
+  if (!params.is_object()) return;
+  if (string_field(params, "threadId", live->thread_id) != live->thread_id) return;
+  if (method.empty() && id == live->catalog_id.load()) {
+    auto result = frame.value("result", json::object());
+    if (!result.is_object() || !result.contains("data") || !result["data"].is_array()) return;
+    std::lock_guard lock(live->info_mu);
+    for (const auto& entry : result["data"]) {
+      auto model_id = string_field(entry, "model", string_field(entry, "id"));
+      if (model_id.empty()) continue;
+      json efforts = json::array();
+      for (const auto& level : entry.value("supportedReasoningEfforts", json::array())) {
+        auto name = string_field(level, "reasoningEffort");
+        if (!name.empty()) efforts.push_back({{"value", name}, {"label", name}});
+      }
+      live->models.push_back({{"id", model_id}, {"label", string_field(entry, "displayName", model_id)},
+                              {"isDefault", entry.value("isDefault", false)}, {"efforts", efforts}});
+    }
+    return;
+  }
+
+  std::unique_lock lock(live->turn_mu);
+  auto note_turn = [&](const std::string& turn) {
+    if (turn.empty() || !live->turn_id.empty()) return;
+    live->turn_id = turn;
+    journal_.identify_turn(sid, turn);
+    if (live->cancelling && !live->interrupt_id) {
+      live->interrupt_id = process.next_id();
+      process.send(rpc_message(live->interrupt_id, "turn/interrupt",
+                               {{"threadId", live->thread_id}, {"turnId", turn}}));
+    }
+  };
+  auto finish = [&](const std::string& outcome, const std::string& error = "") {
+    live->turn_id.clear();
+    live->last_error.clear();
+    live->start_id = live->compact_id = live->interrupt_id = 0;
+    live->streamed_items.clear();
+    lock.unlock();
+    live->finish(outcome, error);
+  };
+  if (method.empty()) {
+    if (id == live->start_id && live->start_id) {
+      if (frame.contains("error")) return finish("failure", provider_error(frame["error"]));
+      if (id == live->compact_id) return;
+      auto result = frame.value("result", json::object());
+      auto turn = string_field(result.value("turn", json::object()), "id");
+      if (turn.empty()) return finish("failure", "Codex did not return a turn ID");
+      note_turn(turn);
+    } else if (frame.contains("error") &&
+               live->interrupt_id && id == live->interrupt_id) {
+      live->cancelling = false;
+      live->interrupt_id = 0;
+      journal_.append_item(sid, "status_" + generate_uuid_v4(), {{"kind", "status"}, {"tone", "error"},
+                                                                 {"text", provider_error(frame["error"])}});
+    }
+    return;
+  }
+  if (method == "turn/started" && live->start_id) {
+    note_turn(string_field(params.value("turn", json::object()), "id"));
+    return;
+  }
+  auto turn_id = string_field(params, "turnId");
+  if (method == "turn/completed") turn_id = string_field(params.value("turn", json::object()), "id");
+  if (!turn_id.empty() && !live->turn_id.empty() && turn_id != live->turn_id) return;
+  if (!live->start_id) return;
+  if (!turn_id.empty()) note_turn(turn_id);
+  if (method == "turn/completed") {
+    const auto& turn = params.at("turn");
+    const auto status = string_field(turn, "status");
+    if (status == "interrupted" || status == "cancelled") return finish("cancellation");
+    if (status == "completed") return finish("success");
+    auto error = string_field(turn.value("error", json::object()), "message", live->last_error);
+    return finish("failure", error.empty() ? "Codex turn failed" : error);
+  }
+  if (method == "error") {
+    if (!params.value("willRetry", false)) live->last_error = provider_error(params.value("error", json(nullptr)));
+    return;
+  }
+  auto key_for = [&](const std::string& item_id) {
+    auto& key = live->streamed_items[item_id];
+    if (key.empty()) key = "codex_" + generate_uuid_v4();
+    return key;
+  };
+  if (method == "item/agentMessage/delta") {
+    live->delta(key_for(string_field(params, "itemId")), string_field(params, "delta"));
+    return;
+  }
+  if (method == "item/started" || method == "item/completed") {
+    const auto& item = params.at("item");
+    auto type = string_field(item, "type");
+    auto key = key_for(string_field(item, "id"));
+    const bool done = method == "item/completed";
+    if (type == "agentMessage" && done) {
+      live->flush(key, string_field(item, "text"));
+    } else if (type == "contextCompaction") {
+      live->compacting = !done;
+      journal_.update_session_state(sid, done ? "working" : "compacting");
+    } else if (type == "commandExecution" || type == "fileChange" || type == "mcpToolCall") {
+      auto state = done ? (string_field(item, "status") == "failed" ? "failed" : "completed") : "running";
+      journal_.append_item(sid, key, {{"kind", "tool-call"}, {"name", string_field(item, "tool", type)},
+                                      {"callId", string_field(item, "id", key)}, {"state", state},
+                                      {"input", item.value("command", item.value("arguments", json::object()))}});
+    }
+    return;
+  }
+  if (id.is_null()) return;
+  lock.unlock();
+  auto respond = [weak = std::weak_ptr(live), id](const json& value) {
+    auto session = weak.lock();
+    return session && session->process.send({{"jsonrpc", "2.0"}, {"id", id}, {"result", value}});
+  };
+  if (method == "item/tool/requestUserInput") {
+    auto questions = question_choices(params.at("questions"), false);
+    if (questions.empty()) {
+      respond({{"answers", json::object()}});
+      return;
+    }
+    auto key = "codex_q_" + generate_uuid_v4();
+    json body{{"kind", "question"}, {"question", questions[0]["question"]},
+              {"questions", questions}, {"options", questions[0]["options"]}};
+    live->ask(key, body, params, [respond, questions](const json& reply) {
+      json values = json::object(), answers = json::object();
+      if (reply.value("cancelled", false)) return respond({{"answers", answers}});
+      if (reply.contains("answers") && reply["answers"].is_object()) {
+        for (const auto& question : questions) {
+          const auto& qid = question["id"].get_ref<const std::string&>();
+          auto answer = string_field(reply.at("answers"), qid);
+          if (answer.empty()) return false;
+          values[qid] = json::array({answer});
+        }
+      } else if (!decode_answers(reply, questions, values, false)) {
+        return false;
+      }
+      for (const auto& [key, value] : values.items()) answers[key] = {{"answers", value}};
+      return respond({{"answers", answers}});
+    });
+  } else if (method == "item/commandExecution/requestApproval" ||
+             method == "item/fileChange/requestApproval" || method == "item/permissions/requestApproval") {
+    bool permissions = method == "item/permissions/requestApproval";
+    auto options = json::array({prompt_option("accept", "Allow once", "", "allow_once"),
+                                prompt_option("acceptForSession", "Allow for session", "", "allow_always"),
+                                prompt_option("decline", "Decline", "", "reject_once"),
+                                prompt_option("cancel", "Cancel")});
+    if (params.contains("availableDecisions") && params["availableDecisions"].is_array()) {
+      const auto& allowed = params["availableDecisions"];
+      json filtered = json::array();
+      for (const auto& option : options) {
+        if (std::find(allowed.begin(), allowed.end(), option["id"]) != allowed.end()) filtered.push_back(option);
+      }
+      options = std::move(filtered);
+    }
+    auto title = string_field(params, "command", permissions ? "Grant permissions" : "Apply file changes");
+    auto detail = string_field(params, "reason");
+    if (permissions && params.contains("permissions")) detail += "\n" + params["permissions"].dump(2);
+    live->ask("codex_perm_" + generate_uuid_v4(),
+              {{"kind", "approval"}, {"title", title}, {"toolName", method},
+               {"detail", detail}, {"options", options}}, params,
+              [respond, options, permissions, params](const json& answer) {
+      auto selected = string_field(answer, "selectedOptionId");
+      if (answer.value("cancelled", false)) selected = "cancel";
+      if (selected == "allow") selected = "accept";
+      if (selected == "deny") selected = "decline";
+      if (std::none_of(options.begin(), options.end(), [&](const json& o) { return o["id"] == selected; })) return false;
+      if (permissions) {
+        bool allow = selected == "accept" || selected == "acceptForSession";
+        return respond({{"permissions", allow ? params.at("permissions") : json::object()},
+                        {"scope", selected == "acceptForSession" ? "session" : "turn"}});
+      }
+      return respond({{"decision", selected}});
+    });
+  } else if (method == "mcpServer/elicitation/request") {
+    if (!live->ask_form(params, respond)) respond({{"action", "decline"}});
+  } else {
+    process.send({{"jsonrpc", "2.0"}, {"id", id},
+                  {"error", {{"code", -32601}, {"message", "Unsupported Codex client method"}}}});
+  }
+}
+
+bool CodexAppServerAdapter::compact(const std::string& sid, std::string& err) {
+  auto live = sessions_.get(sid);
+  if (!live || !live->process.alive()) {
+    err = "Codex session not running";
     return false;
   }
-
-  auto live = std::make_shared<LiveCodex>();
-  live->session_id = meta.session_id;
-  live->mode = meta.mode;
-  live->child = child;
-
-  send_rpc(*live, json{{"jsonrpc", "2.0"}, {"id", live->next_rpc_id++}, {"method", "initialize"}, {"params", build_initialize_params()}});
-  // Pitfall #17: MUST send initialized notification.
-  send_rpc(*live, json{{"jsonrpc", "2.0"}, {"method", "initialized"}});
-
-  json policy = build_thread_policy(meta.mode);
-  if (!meta.resume_cursor.empty() && meta.resume_cursor.contains("threadId")) {
-    std::string tid = meta.resume_cursor["threadId"].get<std::string>();
-    live->thread_id = tid;
-    if (meta.resume_cursor.value("archived", false)) {
-      send_rpc(*live, json{{"jsonrpc", "2.0"}, {"id", live->next_rpc_id++}, {"method", "thread/unarchive"}, {"params", {{"threadId", tid}}}});
-    }
-    policy["threadId"] = tid;
-    send_rpc(*live, json{{"jsonrpc", "2.0"}, {"id", live->next_rpc_id++}, {"method", "thread/resume"}, {"params", policy}});
-  } else {
-    policy["cwd"] = meta.cwd;
-    send_rpc(*live, json{{"jsonrpc", "2.0"}, {"id", live->next_rpc_id++}, {"method", "thread/start"}, {"params", policy}});
+  std::lock_guard lock(live->turn_mu);
+  if (live->start_id) {
+    err = "A Codex turn is already in progress";
+    return false;
   }
+  live->compacting = true;
+  live->start_id = live->compact_id = live->process.next_id();
+  if (live->process.send(rpc_message(live->start_id, "thread/compact/start", {{"threadId", live->thread_id}}))) {
+    return true;
+  }
+  live->start_id = live->compact_id = 0;
+  live->compacting = false;
+  err = "Could not request compaction from Codex";
+  return false;
+}
 
-  live->reader = std::thread([this, live]() { read_loop(live); });
-  std::lock_guard<std::mutex> lk(mu_);
-  live_[meta.session_id] = live;
+bool CodexAppServerAdapter::send_turn(const SessionMeta& turn, const std::string& text,
+                                       const json& attachments, const std::string& request_id,
+                                       bool steer, std::string& err) {
+  auto live = sessions_.get(turn.session_id);
+  if (!live || !live->process.alive()) {
+    err = "Codex session not running";
+    return false;
+  }
+  json input = attachments;
+  if (!text.empty()) input.push_back({{"type", "text"}, {"text", text}, {"text_elements", json::array()}});
+  json params{{"threadId", live->thread_id}, {"clientUserMessageId", request_id}, {"input", input}};
+  std::unique_lock lock(live->turn_mu);
+  int id = live->process.next_id();
+  if (steer) {
+    if (live->turn_id.empty() || live->compacting || live->cancelling) {
+      err = "The Codex turn cannot accept steering right now";
+      return false;
+    }
+    params["expectedTurnId"] = live->turn_id;
+    lock.unlock();
+    json result;
+    return live->process.call(rpc_message(id, "turn/steer", params), result, err);
+  }
+  if (live->start_id) {
+    err = "A Codex turn is already in progress";
+    return false;
+  }
+  const auto& model = turn.model.empty() ? live->model : turn.model;
+  if (!model.empty()) {
+    params["model"] = model;
+    json settings{{"model", model}, {"developer_instructions", nullptr},
+                  {"reasoning_effort", turn.effort.empty() ? json(nullptr) : json(turn.effort)}};
+    params["collaborationMode"] = {{"mode", turn.planning ? "plan" : "default"},
+                                   {"settings", std::move(settings)}};
+  }
+  if (!turn.effort.empty()) params["effort"] = turn.effort;
+  live->start_id = id;
+  if (live->process.send(rpc_message(id, "turn/start", params))) return true;
+  live->start_id = 0;
+  err = "Could not send turn to Codex";
+  return false;
+}
+
+bool CodexAppServerAdapter::cancel_turn(const std::string& sid) {
+  auto live = sessions_.get(sid);
+  if (!live) return false;
+  std::lock_guard lock(live->turn_mu);
+  if (!live->start_id) return false;
+  if (live->cancelling.exchange(true) || live->turn_id.empty()) return true;
+  live->interrupt_id = live->process.next_id();
+  if (live->process.send(rpc_message(live->interrupt_id, "turn/interrupt",
+                                    {{"threadId", live->thread_id}, {"turnId", live->turn_id}}))) return true;
+  live->cancelling = false;
+  live->interrupt_id = 0;
+  return false;
+}
+
+bool CodexAppServerAdapter::revert_before_turn(const std::string& sid, const std::string& before,
+                                               std::string& err) {
+  auto live = sessions_.get(sid);
+  if (!live || before.empty()) {
+    err = "Missing Codex session or turn ID";
+    return false;
+  }
+  json result;
+  auto request = build_revert_request(live->process.next_id(), live->thread_id, before);
+  if (!live->process.call(request, result, err)) return false;
+  if (!result.is_object() || !result.value("reverted", true)) {
+    err = "Codex did not confirm the rewind";
+    return false;
+  }
   return true;
 }
 
-void CodexAppServerAdapter::read_loop(std::shared_ptr<LiveCodex> live) {
-  RawLineSplitter splitter;
-  char buf[8192];
-  while (!live->stop.load()) {
-    ssize_t n = ::read(live->child.stdout_fd, buf, sizeof(buf));
-    if (n <= 0) break;
-    for (const auto& line : splitter.push(std::string_view(buf, static_cast<size_t>(n)))) {
-      if (line.empty()) continue;
-      json msg = json::parse(line, nullptr, false);
-      if (msg.is_discarded() || !msg.is_object()) continue;
-
-      if (msg.contains("result") && msg["result"].is_object()) {
-        const auto& res = msg["result"];
-        if (res.contains("thread") && res["thread"].is_object() && res["thread"].contains("id")) {
-          live->thread_id = res["thread"]["id"].get<std::string>();
-          journal_.update_resume_cursor(live->session_id, json{{"threadId", live->thread_id}});
-        }
-        continue;
-      }
-
-      std::string method = msg.value("method", "");
-      const auto& params = msg.value("params", json::object());
-      if (method == "item/agentMessage/delta") {
-        std::string delta = params.value("delta", "");
-        if (!delta.empty()) journal_.emit_live_delta(live->session_id, params.value("itemId", "msg"), delta, false);
-      } else if (method == "item/completed") {
-        const auto& item = params.value("item", json::object());
-        if (item.value("type", "") == "agentMessage") {
-          journal_.append_item(live->session_id, item.value("id", "codex_" + generate_uuid_v4().substr(0, 8)), json{
-              {"role", "assistant"},
-              {"blocks", json::array({json{{"type", "text"}, {"text", item.value("text", "")}}})},
-          });
-        }
-      } else if (method == "turn/completed") {
-        live->compacting = false;
-        std::string status = params.value("turn", json::object()).value("status", "completed");
-        std::string outcome = (status == "failed") ? "failed" : "success";
-        journal_.append_item(live->session_id, "turn_" + generate_uuid_v4().substr(0, 8), json{
-            {"kind", "turn"},
-            {"state", "completed"},
-            {"outcome", outcome},
-        });
-        journal_.update_session_state(live->session_id, "idle");
-      } else if (method == "item/tool/requestUserInput") {
-        // Pitfall #21: Batch split questions until all are answered.
-        std::string req_id = "codex_q_" + generate_uuid_v4().substr(0, 8);
-        PendingUserInputBatch batch;
-        batch.rpc_id = msg.value("id", json(nullptr));
-        if (params.contains("questions") && params["questions"].is_array()) {
-          for (const auto& q : params["questions"]) {
-            if (q.is_object() && q.contains("id")) {
-              batch.expected_question_ids.push_back(q["id"].get<std::string>());
-            }
-          }
-        }
-        {
-          std::lock_guard<std::mutex> lk(live->write_mu);
-          live->pending_inputs[req_id] = batch;
-        }
-        journal_.append_item(live->session_id, req_id, json{
-            {"kind", "question"},
-            {"requestId", req_id},
-            {"params", params},
-            {"resolution", {{"state", "pending"}}},
-        });
-        journal_.update_session_state(live->session_id, "waiting_input");
-      }
-    }
-  }
+void CodexAppServerAdapter::stop_session(const std::string& sid) {
+  sessions_.stop(sid);
+  dock_.drop_session_prompts(sid);
 }
 
-bool CodexAppServerAdapter::send_turn(const std::string& session_id,
-                                      const std::string& text,
-                                      bool steer,
-                                      std::string& err) {
-  std::shared_ptr<LiveCodex> live;
-  {
-    std::lock_guard<std::mutex> lk(mu_);
-    auto it = live_.find(session_id);
-    if (it == live_.end()) {
-      err = "Codex session not running";
-      return false;
-    }
-    live = it->second;
-  }
-  journal_.update_session_state(session_id, "working");
-  std::string method = (steer && !live->compacting) ? "turn/steer" : "turn/start";
-  return send_rpc(*live, json{
-      {"jsonrpc", "2.0"},
-      {"id", live->next_rpc_id++},
-      {"method", method},
-      {"params",
-       {
-           {"threadId", live->thread_id},
-           {"input", json::array({json{{"type", "text"}, {"text", text}}})},
-       }},
-  });
-}
-
-bool CodexAppServerAdapter::revert_before_turn(const std::string& session_id,
-                                               const std::string& before_turn_id) {
-  std::shared_ptr<LiveCodex> live;
-  {
-    std::lock_guard<std::mutex> lk(mu_);
-    auto it = live_.find(session_id);
-    if (it == live_.end()) return false;
-    live = it->second;
-  }
-  return send_rpc(*live, build_revert_request(live->next_rpc_id++, live->thread_id, before_turn_id));
-}
-
-bool CodexAppServerAdapter::respond_user_input(const std::string& session_id,
-                                               const std::string& request_id,
-                                               const std::string& question_id,
-                                               const std::string& answer) {
-  std::shared_ptr<LiveCodex> live;
-  {
-    std::lock_guard<std::mutex> lk(mu_);
-    auto it = live_.find(session_id);
-    if (it == live_.end()) return false;
-    live = it->second;
-  }
-  json rpc_id;
-  json answers_obj = json::object();
-  bool ready = false;
-  {
-    std::lock_guard<std::mutex> lk(live->write_mu);
-    auto bit = live->pending_inputs.find(request_id);
-    if (bit == live->pending_inputs.end()) return false;
-    bit->second.answers[question_id] = answer;
-    if (bit->second.answers.size() >= bit->second.expected_question_ids.size()) {
-      rpc_id = bit->second.rpc_id;
-      for (const auto& [k, v] : bit->second.answers) {
-        answers_obj[k] = json{{"answers", json::array({v})}};
-      }
-      live->pending_inputs.erase(bit);
-      ready = true;
-    }
-  }
-  if (!ready) return true;
-  journal_.update_session_state(session_id, "working");
-  return send_rpc(*live, json{{"jsonrpc", "2.0"}, {"id", rpc_id}, {"result", {{"answers", answers_obj}}}});
-}
-
-bool CodexAppServerAdapter::cancel_turn(const std::string& session_id) {
-  std::shared_ptr<LiveCodex> live;
-  {
-    std::lock_guard<std::mutex> lk(mu_);
-    auto it = live_.find(session_id);
-    if (it == live_.end()) return false;
-    live = it->second;
-  }
-  return send_rpc(*live, json{{"jsonrpc", "2.0"}, {"id", live->next_rpc_id++}, {"method", "turn/interrupt"}, {"params", {{"threadId", live->thread_id}}}});
-}
-
-void CodexAppServerAdapter::stop_session(const std::string& session_id) {
-  std::shared_ptr<LiveCodex> live;
-  {
-    std::lock_guard<std::mutex> lk(mu_);
-    auto it = live_.find(session_id);
-    if (it == live_.end()) return;
-    live = std::move(it->second);
-    live_.erase(it);
-  }
-  live->stop.store(true);
-  proc::close_piped_child(live->child);
-  if (live->reader.joinable()) live->reader.join();
-}
-
-void CodexAppServerAdapter::stop_all() {
-  std::vector<std::string> ids;
-  {
-    std::lock_guard<std::mutex> lk(mu_);
-    for (const auto& [id, _] : live_) ids.push_back(id);
-  }
-  for (const auto& id : ids) stop_session(id);
-}
+void CodexAppServerAdapter::stop_all() { sessions_.stop_all(); }
 
 }  // namespace sunshine::agents

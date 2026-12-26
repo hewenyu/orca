@@ -1,0 +1,221 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { terminalMultiplex } from '../desktop/terminal.ts'
+import { getAgentForkArgv } from '../shared/agent-launch/startup/agent-resume-argv.ts'
+import { AiVaultChatForkSourceSchema } from '../shared/ai-vault/contracts/ai-vault-chat-fork-contract.ts'
+import { realHomeCodexResumeEnvDeletion } from '../shared/ai-vault/resume/ai-vault-resume-command.ts'
+import { quotePosixShellUnlessPlain } from '../shared/shell/launch/shell-argument-quoting.ts'
+import { TerminalStreamOpcode } from '../shared/terminal/stream/terminal-stream-protocol.ts'
+import { realpath } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { eventually, startHost } from './chat-fixture.mjs'
+import { temporaryRuntime } from './live-daemon.mjs'
+import { clients, localInference } from './live-inference.mjs'
+
+async function verifyTerminalCopy(app, sessionId, executable) {
+  const workspace = app.worktree.slice(3)
+  const resume = await app.call('aiVault.prepareSessionResume', {
+    sourceChat: { sessionId, workspaceId: workspace },
+    executionHostId: 'local',
+    fork: true
+  })
+  const source = AiVaultChatForkSourceSchema.parse(resume.cliForkSource)
+  assert.equal(source.agent, 'codex')
+  assert.equal(source.cwd, app.cwd)
+  const argv = getAgentForkArgv('codex', { key: 'session_id', id: source.sessionId })
+  const tabId = randomUUID()
+  const leafId = randomUUID()
+  const { terminal } = await app.call('terminal.create', {
+    worktree: app.worktree,
+    tabId,
+    leafId,
+    cwd: source.cwd,
+    command: [executable, ...argv.slice(1)].map(quotePosixShellUnlessPlain).join(' '),
+    ...(source.codexHome ? { env: { CODEX_HOME: source.codexHome } } : {}),
+    ...realHomeCodexResumeEnvDeletion(source),
+    startupCommandDelivery: 'shell-ready',
+    windowTab: true,
+    windowTabCreate: { type: 'createTerminalTab', workspace, tabId, leafId }
+  })
+  const connection = await app.connect()
+  let error
+  let output = ''
+  const mux = terminalMultiplex(
+    connection,
+    () => {},
+    (frame) => {
+      if (
+        [TerminalStreamOpcode.Output, TerminalStreamOpcode.SnapshotChunk].includes(frame.opcode)
+      ) {
+        output = (output + Buffer.from(frame.payload).toString()).slice(-200000)
+      }
+    },
+    (cause) => {
+      error = cause
+    },
+    randomUUID()
+  )
+  const handle = terminal.handle
+  try {
+    await mux.attach(1, handle, { cols: 89, rows: 44 })
+    await eventually(
+      async () => {
+        if (error) {
+          throw error
+        }
+        const { tail } = await app.call('terminal.read', { handle, screen: true })
+        assert.ok(tail, 'The terminal disappeared while loading the Codex transcript')
+        return (
+          output.includes('SUN_READY') &&
+          tail.some((line) => line.trim().length <= 18 && /SUN_READY[.!]?$/.test(line.trim()))
+        )
+      },
+      'the original Codex response in the terminal',
+      45000
+    )
+    console.log('PASS Codex terminal copy through desktop multiplex, PTY resize and screen read')
+  } finally {
+    await mux.close()
+    connection.close()
+    await app.call('terminal.stop', { handle })
+  }
+}
+
+async function sendAndWait(chat, prompt) {
+  const requestId = await chat.send(prompt)
+  assert.deepEqual(await chat.read('sendRecorded', { clientMessageId: requestId }), {
+    recorded: true
+  })
+  const start = Date.now()
+  for (;;) {
+    const result = await chat.wait(requestId, 1500)
+    if (result.status === 'done') {
+      assert.equal(result.outcome, 'success', result.message)
+      break
+    }
+    assert.equal(result.status, 'timed_out', 'Unexpected wait verdict')
+    if (result.blockedOn) {
+      const row = await chat.pending()
+      const questions = row.body.questions
+      const choice = questions?.[0]?.options?.find(
+        (o) => o.label === process.env.SUNSHINE_TEST_LLM_MODEL
+      )
+      if (row.body.kind !== 'question' || questions?.length !== 1 || !choice) {
+        await chat.mutate('cancel')
+        throw new Error('The provider requested unanticipated input. No permission was granted.')
+      }
+      const answer = await chat.mutate('respondToQuestion', {
+        itemId: row.itemId,
+        expectedRevision: row.revision,
+        answers: [{ questionId: questions[0].id, optionIds: [choice.id] }]
+      })
+      assert.ok(answer.ok, 'Provider rejected the local model selection')
+    }
+    if (Date.now() - start > 1200000) {
+      await chat.mutate('cancel')
+      throw new Error('Timed out waiting for local generation')
+    }
+  }
+  return requestId
+}
+
+async function providerSession(profile, agent, id) {
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(resolve(profile, 'agent-journals.db'), { readOnly: true })
+  try {
+    const row = db.prepare('SELECT resume_cursor_json FROM sessions WHERE session_id=?').get(id)
+    const key = { codex: 'threadId', claude: 'claudeSessionId', antigravity: 'sessionId' }[agent]
+    const providerId = JSON.parse(row.resume_cursor_json)[key]
+    assert.ok(providerId, 'Missing saved provider session')
+    return providerId
+  } finally {
+    db.close()
+  }
+}
+
+const requested = process.argv[2] === 'agy' ? 'antigravity' : process.argv[2]
+const selected = requested ? [requested] : clients
+for (const agent of selected) {
+  const inference = localInference(agent)
+  const host = await temporaryRuntime(false, inference.env)
+  let app
+  try {
+    await inference.setup(host.home)
+    app = await startHost(host)
+    const paths = await app.call('cli.localAgentPaths')
+    assert.equal(paths[agent]?.state, 'found', `Missing local CLI for ${agent}`)
+    const executable = await realpath(paths[agent].executablePath)
+    const harnesses = resolve(import.meta.dirname, '../tests/harnesses')
+    assert.ok(
+      !executable.startsWith(`${harnesses}/`),
+      'Remove test harnesses from PATH for live inference'
+    )
+    console.log('Testing', agent, 'with', executable)
+    const chat = await app.create(agent)
+    const prompt = 'Respond only with SUN_READY. Do not read any files, use tools, or run commands.'
+    const requestId = await sendAndWait(chat, prompt)
+    const page = await chat.history()
+    const rows = page.items.filter((r) => r.body.kind === 'message')
+    assert.deepEqual(
+      rows.map((r) => r.body.role),
+      ['user', 'assistant']
+    )
+    const text = (row) =>
+      row.body.blocks
+        .filter((b) => b.type === 'text')
+        .map((b) => b.text)
+        .join('')
+        .trim()
+    assert.equal(text(rows[0]), prompt)
+    assert.match(text(rows[1]), /^SUN_READY[.!]?$/)
+    await eventually(
+      () => !chat.current().working && chat.current().items.length === page.items.length,
+      'desktop completion'
+    )
+    const assistant = chat.current().items.filter((item) => item.body.role === 'assistant')
+    assert.equal(assistant.length, 1)
+    assert.equal(text(assistant[0]), text(rows[1]))
+    assert.equal(chat.current().latestTurn.turn.outcome, 'success')
+    await chat.checkOptions()
+    if (agent === 'codex' && process.argv.includes('--terminal')) {
+      await verifyTerminalCopy(app, chat.sessionId, paths.codex.executablePath)
+    }
+    await chat.stop()
+    console.log('PASS', agent, 'live CLI, local model, stream, receipt and persisted reply')
+    if (process.argv.includes('--restart')) {
+      const original = await providerSession(host.profile, agent, chat.sessionId)
+      app.close()
+      await host.stop()
+      app = await startHost(host, true)
+      const resumed = await app.observe(chat.sessionId)
+      assert.equal((await resumed.wait(requestId, 0)).outcome, 'success')
+      assert.equal((await resumed.latestReply()).trim(), text(rows[1]))
+      const followUp =
+        'Respond only with SUN_AGAIN. Do not read any files, use tools, or run commands.'
+      await sendAndWait(resumed, followUp)
+      const messages = (await resumed.history()).items.filter((r) => r.body.kind === 'message')
+      assert.deepEqual(
+        messages.map((r) => r.body.role),
+        ['user', 'assistant', 'user', 'assistant']
+      )
+      assert.equal(text(messages[0]), prompt)
+      assert.equal(text(messages[1]), text(rows[1]))
+      assert.equal(text(messages[2]), followUp)
+      assert.match(text(messages[3]), /^SUN_AGAIN[.!]?$/)
+      assert.equal(await providerSession(host.profile, agent, chat.sessionId), original)
+      await eventually(
+        () => !resumed.current().working && resumed.current().latestTurn.turn.outcome === 'success',
+        'resumed turn'
+      )
+      await resumed.stop()
+      console.log(
+        'PASS',
+        agent,
+        'daemon restart, same provider session, second reply, intact history'
+      )
+    }
+  } finally {
+    app?.close()
+    await host.cleanup()
+  }
+}

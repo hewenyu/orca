@@ -5,15 +5,15 @@
 
 #include <atomic>
 #include <csignal>
-#include <cstring>
+#include <cstdio>
 #include <string>
 
 namespace {
+static_assert(std::atomic<bool>::is_always_lock_free);
 std::atomic<bool> g_stop{false};
-sunshine::daemon::DaemonApp* g_app = nullptr;
+
 void handle_signal(int) {
-  g_stop.store(true);
-  if (g_app) g_app->stop();
+  g_stop.store(true, std::memory_order_relaxed);
 }
 }  // namespace
 
@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
     else if (a == "--profile" && i + 1 < argc) profile_dir = argv[++i];
     else if (a == "--user-data" && i + 1 < argc) profile_dir = argv[++i];
     else if (a == "--version") {
-      std::printf("sunshined 1.0.0\n");
+      std::printf("sunshined %s\n", std::string(sunshine::brand::kVersion).c_str());
       return 0;
     }
   }
@@ -46,12 +46,9 @@ int main(int argc, char** argv) {
   cfg.profile_dir = profile_dir;
   cfg.lan = lan;
   sunshine::daemon::DaemonApp app(cfg);
-  g_app = &app;
-  std::signal(SIGINT, handle_signal);
-  std::signal(SIGTERM, handle_signal);
 
   int rc = app.start();
   if (rc != 0) return rc;
-  app.wait_until_stopped();
+  app.wait_until_stopped(g_stop);
   return 0;
 }

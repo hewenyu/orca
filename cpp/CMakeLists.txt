@@ -53,6 +53,10 @@ set(SUNSHINE_CORE_SOURCES
   src/net/ndjson_unix.cpp
   src/net/mobile_e2ee_listener.cpp
   src/pty/vt_emulator.cpp
+  src/pty/program_status.cpp
+  src/pty/program_activity.cpp
+  src/pty/codex_activity.cpp
+  src/pty/terminal_tail.cpp
   src/pty/pty_host.cpp
   src/pty/pty_client.cpp
   src/pty/terminal_multiplex.cpp
@@ -73,19 +77,34 @@ set(SUNSHINE_CORE_SOURCES
   src/orchestration/two_layer_guard.cpp
   src/orchestration/personal_service.cpp
   src/orchestration/worker_dock.cpp
+  src/orchestration/worker_frames.cpp
   src/orchestration/rpc_orchestration.cpp
   src/agents/journal_engine.cpp
+  src/agents/journal_frames.cpp
+  src/agents/journal_turns.cpp
+  src/agents/journal_queue.cpp
+  src/agents/journal_rewind.cpp
+  src/agents/session_queue.cpp
+  src/agents/harness_process.cpp
+  src/agents/agent_interaction.cpp
+  src/agents/agent_forms.cpp
   src/agents/attachment_store.cpp
   src/agents/agent_hook_server.cpp
   src/agents/agy_acp_adapter.cpp
   src/agents/codex_appserver_adapter.cpp
   src/agents/claude_stream_adapter.cpp
+  src/agents/claude_prompts.cpp
   src/agents/agent_session_service.cpp
+  src/agents/agent_conversations.cpp
+  src/agents/session_delivery.cpp
+  src/agents/session_mutations.cpp
   src/daemon/rpc_server.cpp
   src/daemon/rpc_workbench.cpp
   src/daemon/rpc_git_files.cpp
   src/daemon/rpc_terminal.cpp
+  src/daemon/terminal_io.cpp
   src/daemon/daemon_app.cpp
+  src/daemon/worker_launch.cpp
 )
 
 add_library(sunshine_core STATIC ${SUNSHINE_CORE_SOURCES})

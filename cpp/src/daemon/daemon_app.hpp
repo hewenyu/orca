@@ -32,8 +32,11 @@
 #include "storage/session_store.hpp"
 #include "storage/settings_store.hpp"
 
+#include <array>
 #include <atomic>
+#include <future>
 #include <map>
+#include <vector>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -54,7 +57,7 @@ class DaemonApp {
   // Returns 0 on clean start, 3 (brand::kSingleInstanceExitCode) on lock conflict, 1 on fatal error.
   int start();
   void stop();
-  void wait_until_stopped();
+  void wait_until_stopped(const std::atomic<bool>& requested);
 
   uint16_t local_port() const { return local_server_ ? local_server_->bound_port() : 0; }
   const std::string& auth_token() const { return auth_token_; }
@@ -64,6 +67,8 @@ class DaemonApp {
   json dispatch_rpc(const std::string& method, const json& params, const RpcContext& ctx);
   void handle_local_ws_message(net::WsConnectionPtr conn, bool is_binary, std::string payload);
   void handle_unix_message(net::NdjsonConnPtr conn, const json& msg);
+  json start_worker(const json& params, const orchestration::CallerIdentity& caller);
+  void settle_worker(const std::string& session_id, bool recovering = false);
   void write_runtime_metadata();
   void remove_runtime_metadata();
 
@@ -77,8 +82,12 @@ class DaemonApp {
   std::atomic<int> inflight_count_{0};
   static constexpr int kMaxInflight = 128;
 
+  std::array<std::mutex, 31> worker_starts_;
+  uint64_t worker_status_ = 0;
   std::mutex cancel_mu_;
-  std::map<std::string, std::shared_ptr<std::atomic<bool>>> request_cancels_;
+  std::map<std::pair<uint64_t, std::string>, std::shared_ptr<std::atomic<bool>>> request_cancels_;
+  std::mutex waiters_mu_;
+  std::vector<std::future<void>> waiters_;
 
   storage::ProfileStore profile_;
   storage::SettingsStore settings_;

@@ -2,8 +2,10 @@
 
 #include "common/brand.hpp"
 #include "common/fs_atomic.hpp"
+#include "common/process.hpp"
 #include "net/mobile_e2ee_listener.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <vector>
 
@@ -76,8 +78,28 @@ json normalize_agent_slots(const json& raw) {
 
 namespace {
 
+std::string shell_path(const std::string& name) {
+  if (name.empty() || name.size() > 4096 || name.find_first_of("\r\n\0", 0, 3) != name.npos) return {};
+  if (name.find('/') != name.npos && name.front() != '/') return {};
+  auto resolved = proc::find_executable_in_path(name);
+  return resolved.starts_with("/") ? resolved : "";
+}
+
+bool valid_shell(const json& profile) {
+  if (!profile.is_object() || !profile.contains("path") || !profile["path"].is_string()) return false;
+  auto name = trim(profile.value("path", ""));
+  if (!name.empty() && shell_path(name).empty()) return false;
+  if (!profile.contains("args") || profile["args"].is_null()) return true;
+  const auto& args = profile.at("args");
+  return args.is_array() && args.size() <= 128 && std::all_of(args.begin(), args.end(), [](const json& arg) {
+    if (!arg.is_string()) return false;
+    auto& value = arg.get_ref<const std::string&>();
+    return value.size() <= 8192 && value.find_first_of("\r\n\0", 0, 3) == value.npos;
+  });
+}
+
 std::string detect_system_shell() {
-  if (const char* s = std::getenv("SHELL"); s && *s) return std::string(s);
+  if (const char* s = std::getenv("SHELL"); s && !shell_path(s).empty()) return shell_path(s);
 #if defined(__APPLE__)
   return "/bin/zsh";
 #else
@@ -129,6 +151,9 @@ void SettingsStore::load() {
   }
   settings_["nestedWorkerMaxDepth"] = brand::kStrictTwoLayerMaxDepth;
   settings_["personalAgentSlots"] = normalize_agent_slots(settings_["personalAgentSlots"]);
+  auto& shell = settings_["desktopShell"];
+  if (!shell.is_object() || !shell.contains("path") || !shell["path"].is_string()) shell = def["desktopShell"];
+  shell["system"] = detect_system_shell();
   agent_launch_ = profile_.load_document("agentLaunch", json::object());
   quick_commands_ = profile_.load_document("terminalQuickCommands", json::array());
 
@@ -153,7 +178,14 @@ json SettingsStore::get_settings(bool is_mobile) const {
 
 json SettingsStore::get_desktop_shell() const {
   std::lock_guard<std::mutex> lock(mu_);
-  return settings_.value("desktopShell", json{{"system", detect_system_shell()}, {"path", ""}, {"args", nullptr}});
+  auto profile = settings_.at("desktopShell");
+  auto name = profile.value("path", "");
+  if (!name.empty()) {
+    auto resolved = shell_path(name);
+    if (resolved.empty() || !valid_shell(profile)) return nullptr;
+    profile["path"] = std::move(resolved);
+  }
+  return profile;
 }
 
 json SettingsStore::update_settings(const json& patch, bool is_mobile,
@@ -162,6 +194,11 @@ json SettingsStore::update_settings(const json& patch, bool is_mobile,
     err_code = "bad_request";
     err_msg = "Settings patch must be an object";
     return json();
+  }
+  if (patch.contains("desktopShell") && !valid_shell(patch.at("desktopShell"))) {
+    err_code = "invalid_argument";
+    err_msg = "Choose an executable shell on this computer.";
+    return nullptr;
   }
   if (is_mobile) {
     for (auto it = patch.begin(); it != patch.end(); ++it) {
@@ -182,16 +219,11 @@ json SettingsStore::update_settings(const json& patch, bool is_mobile,
       } else if (it.key() == "personalAgentSlots") {
         settings_["personalAgentSlots"] = normalize_agent_slots(it.value());
       } else if (it.key() == "desktopShell" && it.value().is_object()) {
-        std::string sp = it.value().value("path", "");
-        if (!sp.empty() && !fs::is_executable(sp)) {
-          err_code = "bad_request";
-          err_msg = "Shell path is not executable: " + sp;
-          return json();
-        }
+        std::string sp = trim(it.value().value("path", ""));
         settings_["desktopShell"] = {
             {"system", detect_system_shell()},
             {"path", sp},
-            {"args", it.value().value("args", json(nullptr))}};
+            {"args", sp.empty() ? json(nullptr) : it.value().value("args", json(nullptr))}};
       } else {
         settings_[it.key()] = it.value();
       }

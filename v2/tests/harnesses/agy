@@ -10,12 +10,20 @@ function log(entry) {
 }
 
 const args = process.argv.slice(2)
+if (args.includes('--prompt-interactive')) {
+  log({ event: 'launch', args, cwd: process.cwd() })
+  process.stdin.resume()
+  await new Promise(() => {})
+}
+if (args[0] !== 'acp') process.exit(2)
 const geminiIdx = args.indexOf('--gemini-dir')
 const appDataIdx = args.indexOf('--app-data-dir')
 const geminiDir = geminiIdx >= 0 ? args[geminiIdx + 1] : ''
 const appDataDir = appDataIdx >= 0 ? args[appDataIdx + 1] : ''
 const slotDir = geminiDir && appDataDir ? join(geminiDir, appDataDir) : ''
-const hasMcpSymlink = slotDir ? existsSync(join(slotDir, 'mcp')) && lstatSync(join(slotDir, 'mcp')).isSymbolicLink() : false
+const hasMcpSymlink = slotDir
+  ? existsSync(join(slotDir, 'mcp')) && lstatSync(join(slotDir, 'mcp')).isSymbolicLink()
+  : false
 const hasAuthLink = slotDir ? existsSync(join(slotDir, 'auth')) : false
 
 log({
@@ -33,7 +41,23 @@ function send(msg) {
 }
 
 const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity })
-let activeSessionId = 'agy-sess-1'
+let activeSessionId
+let promptId
+let initialized = false
+function complete(text) {
+  for (const chunk of [text.slice(0, 3), text.slice(3)]) {
+    send({
+      jsonrpc: '2.0',
+      method: 'session/update',
+      params: {
+        sessionId: activeSessionId,
+        update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: chunk } }
+      }
+    })
+  }
+  send({ jsonrpc: '2.0', id: promptId, result: { stopReason: 'end_turn' } })
+  promptId = undefined
+}
 
 rl.on('line', (line) => {
   if (!line.trim()) return
@@ -41,25 +65,48 @@ rl.on('line', (line) => {
   log({ event: 'recv', msg })
 
   if (msg.method === 'initialize') {
+    initialized = true
     send({
       jsonrpc: '2.0',
       id: msg.id,
       result: { protocolVersion: 1, agentInfo: { name: 'mock-agy', version: '1.0.0' } }
     })
   } else if (msg.method === 'session/new' || msg.method === 'session/resume') {
+    if (!initialized || !Array.isArray(msg.params?.mcpServers)) process.exit(3)
     activeSessionId = msg.params?.sessionId || 'agy-sess-1'
     send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: activeSessionId } })
   } else if (msg.method === 'session/prompt') {
+    if (!activeSessionId || activeSessionId !== msg.params.sessionId || promptId) process.exit(4)
+    promptId = msg.id
     const text = (msg.params?.prompt || []).map((b) => b.text || '').join('')
-    send({
-      jsonrpc: '2.0',
-      method: 'session/update',
-      params: {
-        sessionId: activeSessionId,
-        update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'agy-delta:' } }
-      }
-    })
-    if (text.includes('TRIGGER_INTERACTION')) {
+    if (text === 'FORM') {
+      send({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'elicitation/create',
+        params: {
+          sessionId: activeSessionId,
+          mode: 'form',
+          message: 'Choose a model.',
+          requestedSchema: {
+            type: 'object',
+            required: ['q1', 'q2'],
+            properties: {
+              q1: {
+                type: 'string',
+                title: 'Which model?',
+                oneOf: [
+                  { const: '1', title: 'First' },
+                  { const: '2', title: 'Second' }
+                ]
+              },
+              q1_other: { type: 'string', title: 'Other' },
+              q2: { type: 'boolean', title: 'Enable?' }
+            }
+          }
+        }
+      })
+    } else if (text.includes('TRIGGER_INTERACTION')) {
       send({
         jsonrpc: '2.0',
         id: 901,
@@ -73,38 +120,28 @@ rl.on('line', (line) => {
           ]
         }
       })
-    } else {
+    } else if (text === 'TRIGGER_ERROR') {
       send({
         jsonrpc: '2.0',
-        method: 'session/update',
-        params: {
-          sessionId: activeSessionId,
-          update: { sessionUpdate: 'agent_message', content: { type: 'text', text: `echo:${text}` } }
-        }
+        id: promptId,
+        error: { code: -32000, message: 'Authentication required' }
       })
-      send({
-        jsonrpc: '2.0',
-        method: 'session/update',
-        params: { sessionId: activeSessionId, update: { sessionUpdate: 'turn_end', outcome: 'success' } }
-      })
+      promptId = undefined
+    } else if (text !== 'HOLD') {
+      complete(`echo:${text}`)
     }
-    send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } })
+  } else if (msg.id === 1 && msg.result) {
+    complete('form:' + JSON.stringify(msg.result))
   } else if (msg.id === 901 && msg.result) {
-    send({
-      jsonrpc: '2.0',
-      method: 'session/update',
-      params: {
-        sessionId: activeSessionId,
-        update: {
-          sessionUpdate: 'agent_message',
-          content: { type: 'text', text: `answered:${msg.result?.outcome?.optionId || ''}` }
-        }
-      }
-    })
-    send({
-      jsonrpc: '2.0',
-      method: 'session/update',
-      params: { sessionId: activeSessionId, update: { sessionUpdate: 'turn_end', outcome: 'success' } }
-    })
+    complete(`answered:${msg.result?.outcome?.optionId || ''}`)
+  } else if (msg.method === 'session/cancel') {
+    send({ jsonrpc: '2.0', id: promptId, result: { stopReason: 'cancelled' } })
+    promptId = undefined
+  } else if (
+    msg.method === 'session/set_model' ||
+    msg.method === 'session/set_mode' ||
+    msg.method === 'session/set_config_option'
+  ) {
+    send({ jsonrpc: '2.0', id: msg.id, result: {} })
   }
 })

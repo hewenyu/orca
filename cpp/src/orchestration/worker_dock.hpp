@@ -19,6 +19,12 @@ struct PendingApproval {
   std::string tool_name;
   json request;
   std::function<void(const json&)> answer_cb;
+  std::function<bool(const json&)> deliver;
+  std::string asked_at;
+  std::map<std::string, std::string> decisions;
+  std::string title;
+  std::string detail;
+  bool answering = false;
 };
 
 class WorkerDock {
@@ -42,11 +48,14 @@ class WorkerDock {
   void register_approval(const PendingApproval& approval);
   void remove_approval(const std::string& approval_id);
   json list_approvals();
+  json approval_frames(const std::string& party);
+  void drop_session_prompts(const std::string& session_id);
   json answer_approval(const json& params);
   uint64_t subscribe_approvals(std::function<void(const json&)> cb);
   void unsubscribe_approvals(uint64_t id);
 
  private:
+  json approvals_locked() const;
   OrchestrationDb& db_;
   std::mutex mu_;
   uint64_t next_sub_ = 1;

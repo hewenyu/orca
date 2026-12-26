@@ -5,11 +5,12 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { connectDesktop } from './live-session.mjs'
+import { daemonExecutable, testEnvironment } from './live-daemon.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
 const harnessDir = join(root, 'v2/tests/harnesses')
-const daemonBin = join(root, 'cpp/build/sunshined')
-const cliBin = join(root, 'cpp/build/sunshine')
+const daemonBin = daemonExecutable()
+const cliBin = resolve(daemonBin, '../sunshine')
 
 function readHarnessLog(logFile) {
   if (!existsSync(logFile)) {
@@ -67,13 +68,16 @@ async function run() {
   writeFileSync(join(geminiDir, 'auth/token.json'), '{}')
   writeFileSync(join(geminiDir, 'mcp/do-not-link.json'), '{}')
 
+  const oldHook = join(profile, 'hook-spool', '100-claude.json')
+  const approval = (session_id) => ({
+    hook_event_name: 'PermissionRequest',
+    session_id,
+    tool_name: 'Write'
+  })
+  mkdirSync(join(profile, 'hook-spool'), { recursive: true })
+  writeFileSync(oldHook, JSON.stringify(approval('previous-run')))
   const env = {
-    ...process.env,
-    HOME: home,
-    USERPROFILE: home,
-    XDG_CONFIG_HOME: home,
-    XDG_DATA_HOME: home,
-    XDG_CACHE_HOME: home,
+    ...testEnvironment(home),
     SUNSHINE_USER_DATA: profile,
     ORCA_USER_DATA: profile,
     ORCA_BACKGROUND_LAUNCH: '1',
@@ -92,6 +96,7 @@ async function run() {
   try {
     await waitFor(() => existsSync(join(profile, 'sunshine-runtime.json')), 'sunshined startup')
     daemon.stdout.resume()
+    assert.ok(!existsSync(oldHook), 'Offline hook spool was not drained')
     const meta = JSON.parse(readFileSync(join(profile, 'sunshine-runtime.json'), 'utf8'))
     const wsEndpoint = meta.transports.find((t) => t.kind === 'websocket').endpoint
     client = await connectDesktop(`${wsEndpoint}/local-ws`, {
@@ -136,7 +141,7 @@ async function run() {
       () => readHarnessLog(logFile).find((e) => e.harness === 'agy' && e.event === 'launch'),
       'agy launch log'
     )
-    assert.equal(agyLaunch.args.includes('--acp'), true)
+    assert.equal(agyLaunch.args[0], 'acp')
     const appDataFlag = agyLaunch.args[agyLaunch.args.indexOf('--app-data-dir') + 1]
     assert.equal(
       appDataFlag.startsWith('/'),
@@ -271,7 +276,7 @@ async function run() {
     )
     assert.equal(codexAskThread.msg.params.sandbox, 'read-only')
 
-    await client.call('agentSession.send', {
+    const sentToCodex = await client.call('agentSession.send', {
       sessionId: codexAsk.sessionId,
       text: 'TRIGGER_USER_INPUT'
     })
@@ -308,6 +313,12 @@ async function run() {
       q2: { answers: ['beta'] }
     })
 
+    const verdict = await client.call('agent.wait', {
+      requestId: sentToCodex.requestId,
+      timeoutMs: 10000
+    })
+    assert.equal(verdict.status, 'done')
+    assert.equal(verdict.outcome, 'success')
     await client.call('agentSession.rewind', {
       sessionId: codexAsk.sessionId,
       beforeTurnId: 'turn_1'
@@ -403,11 +414,7 @@ async function run() {
     )
 
     // Held /hook/claude PermissionRequest resolved via orchestration.approvalAnswer.
-    const hookReq = postHook(hook.port, hook.token, '/hook/claude', {
-      hook_event_name: 'PermissionRequest',
-      session_id: 'claude-hook-sess',
-      tool_name: 'Write'
-    })
+    const hookReq = postHook(hook.port, hook.token, '/hook/claude', approval('claude-hook-sess'))
     const pendingHook = await waitFor(async () => {
       const snapRes = await client.call('orchestration.status', {})
       const approvals = snapRes.pendingApprovals || []
@@ -489,6 +496,18 @@ async function run() {
     console.log(
       'PASS strict two-layer CLI guard refusals (nested_worker_depth_exceeded, phase1_surface_disabled, two_layer_topology_violation)'
     )
+
+    const waiting = postHook(hook.port, hook.token, '/hook/claude', approval('shutdown'))
+    await waitFor(async () => {
+      const { pendingApprovals } = await client.call('orchestration.status', {})
+      return pendingApprovals?.some((a) => a.sessionId === 'shutdown')
+    }, 'pending Claude permission at shutdown')
+    daemon.kill('SIGTERM')
+    assert.deepEqual(JSON.parse((await waiting).text), {})
+    await waitFor(() => daemon.exitCode !== null, 'clean daemon exit')
+    assert.equal(daemon.exitCode, 0)
+    assert.equal(existsSync(join(profile, 'sunshine-runtime.json')), false)
+    console.log('PASS offline approval replay and clean shutdown with a live Claude hook')
   } finally {
     client?.close()
     if (daemon.exitCode === null && daemon.signalCode === null) {

@@ -143,7 +143,7 @@ json CatalogStore::add_repo(const std::string& raw_path, const std::string& kind
         {"instanceId", generate_uuid_v4()},
         {"repoId", rid},
         {"path", path},
-        {"displayName", name},
+        {"displayName", branch.empty() ? name : ""},
         {"branch", branch},
         {"isMainWorktree", true},
         {"isArchived", false},

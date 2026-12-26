@@ -47,6 +47,7 @@ void run_agent_adapter_tests() {
 
   // Antigravity ACP invariants (#7-#12).
   auto agy_args = AgyAcpAdapter::build_launch_args("/home/u/.gemini", "/abs/slot");
+  CHECK(agy_args[0] == "acp");
   CHECK(agy_args[3] == "--app-data-dir" && !agy_args[4].empty() && agy_args[4][0] != '/');
   auto agy_init = AgyAcpAdapter::build_initialize_params();
   CHECK(agy_init["clientCapabilities"]["fs"]["readTextFile"] == false);

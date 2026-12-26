@@ -7,11 +7,13 @@
 #include <arpa/inet.h>
 #include <dirent.h>
 #include <netinet/in.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
 #include <algorithm>
 #include <chrono>
+#include <cerrno>
 #include <cstring>
 #include <sstream>
 
@@ -107,12 +109,11 @@ bool AgentHookServer::start() {
 
 void AgentHookServer::stop() {
   if (!running_.exchange(false)) return;
-  if (listen_fd_ >= 0) {
-    ::shutdown(listen_fd_, SHUT_RDWR);
-    ::close(listen_fd_);
-    listen_fd_ = -1;
-  }
+  if (listen_fd_ >= 0) ::shutdown(listen_fd_, SHUT_RDWR);
   if (accept_thread_.joinable()) accept_thread_.join();
+  if (listen_fd_ >= 0) ::close(listen_fd_);
+  listen_fd_ = -1;
+  clients_.clear();
 }
 
 std::string AgentHookServer::write_curl_hook_script(const std::string& provider, const std::string& event_path) {
@@ -153,7 +154,12 @@ void AgentHookServer::replay_offline_spool() {
       int st = 0;
       std::string ct;
       std::map<std::string, std::string> hdrs{{"x-orca-agent-hook-token", token_}};
-      handle_hook_event("/hook/claude", *body, hdrs, st, ct);
+      auto path = n.ends_with("-codex.json") ? "/hook/codex" :
+                  n.ends_with("-agy.json") || n.ends_with("-antigravity.json") ? "/hook/antigravity" : "/hook/claude";
+      try {
+        handle_hook_event(path, *body, hdrs, st, ct);
+      } catch (const json::exception&) {
+      }
     }
     ::unlink(p.c_str());
   }
@@ -162,12 +168,24 @@ void AgentHookServer::replay_offline_spool() {
 
 void AgentHookServer::accept_loop() {
   while (running_.load()) {
+    pollfd socket{listen_fd_, POLLIN, 0};
+    if (::poll(&socket, 1, 200) <= 0 || !running_.load()) continue;
     int cfd = ::accept(listen_fd_, nullptr, nullptr);
-    if (cfd < 0) {
-      if (!running_.load()) break;
-      continue;
+    if (cfd < 0) continue;
+    std::erase_if(clients_, [](auto& client) {
+      return client.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+    });
+    try {
+      clients_.push_back(std::async(std::launch::async, [this, cfd] {
+        try {
+          handle_client(cfd);
+        } catch (const std::exception&) {
+        }
+        ::close(cfd);
+      }));
+    } catch (const std::system_error&) {
+      ::close(cfd);
     }
-    std::thread([this, cfd]() { handle_client(cfd); }).detach();
   }
 }
 
@@ -176,9 +194,16 @@ void AgentHookServer::handle_client(int fd) {
   char buf[8192];
   size_t content_len = 0;
   size_t header_end = std::string::npos;
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
   while (raw.size() < 2 * 1024 * 1024) {
+    if (!running_.load() || std::chrono::steady_clock::now() >= deadline) return;
+    pollfd socket{fd, POLLIN, 0};
+    int ready = ::poll(&socket, 1, 100);
+    if (ready == 0 || (ready < 0 && errno == EINTR)) continue;
+    if (ready < 0) return;
     ssize_t n = ::recv(fd, buf, sizeof(buf), 0);
-    if (n <= 0) break;
+    if (n < 0 && errno == EINTR) continue;
+    if (n <= 0) return;
     raw.append(buf, static_cast<size_t>(n));
     if (header_end == std::string::npos) {
       header_end = raw.find("\r\n\r\n");
@@ -190,18 +215,17 @@ void AgentHookServer::handle_client(int fd) {
           if (l.starts_with("content-length:")) {
             try {
               content_len = std::stoull(trim(l.substr(15)));
-            } catch (...) {
+            } catch (const std::exception&) {
+              return;
             }
+            if (content_len > 2 * 1024 * 1024) return;
           }
         }
       }
     }
     if (header_end != std::string::npos && raw.size() >= header_end + 4 + content_len) break;
   }
-  if (header_end == std::string::npos) {
-    ::close(fd);
-    return;
-  }
+  if (header_end == std::string::npos || raw.size() < header_end + 4 + content_len) return;
   std::string header_part = raw.substr(0, header_end);
   std::string body = raw.substr(header_end + 4, content_len);
   std::istringstream hs(header_part);
@@ -223,20 +247,20 @@ void AgentHookServer::handle_client(int fd) {
 
   int status = 200;
   std::string content_type = "application/json";
-  std::string resp_body = handle_hook_event(path, body, headers, status, content_type);
+  std::string resp_body = handle_hook_event(path, body, headers, status, content_type, fd);
   std::string resp = "HTTP/1.1 " + std::to_string(status) + " OK\r\n"
                      "Content-Type: " + content_type + "\r\n"
                      "Content-Length: " + std::to_string(resp_body.size()) + "\r\n"
                      "Connection: close\r\n\r\n" + resp_body;
   (void)::send(fd, resp.data(), resp.size(), 0);
-  ::close(fd);
 }
 
 std::string AgentHookServer::handle_hook_event(const std::string& path,
                                                const std::string& body,
                                                const std::map<std::string, std::string>& headers,
                                                int& http_status,
-                                               std::string& content_type) {
+                                               std::string& content_type,
+                                               int client_fd) {
   http_status = 200;
   content_type = "application/json";
 
@@ -302,12 +326,12 @@ std::string AgentHookServer::handle_hook_event(const std::string& path,
   }
 
   if (path == "/hook/claude" && event == "PermissionRequest") {
-    // Pitfall #31: Hold Claude PermissionRequest up to 122s awaiting desktop/mobile approval answer.
+    if (client_fd < 0 || !running_.load()) return "{}";
     std::string aid = "perm_" + generate_uuid_v4().substr(0, 8);
     auto done_mu = std::make_shared<std::mutex>();
     auto cv = std::make_shared<std::condition_variable>();
     auto answered = std::make_shared<bool>(false);
-    auto decision = std::make_shared<json>(json{{"behavior", "deny"}, {"message", "Timed out waiting for approval"}});
+    auto decision = std::make_shared<json>();
 
     orchestration::PendingApproval pa;
     pa.approval_id = aid;
@@ -328,9 +352,21 @@ std::string AgentHookServer::handle_hook_event(const std::string& path,
     dock_.register_approval(pa);
 
     std::unique_lock<std::mutex> lk(*done_mu);
-    cv->wait_for(lk, std::chrono::seconds(122), [&]() { return *answered || !running_.load(); });
+    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(122);
+    while (!*answered && running_.load() && std::chrono::steady_clock::now() < deadline) {
+      pollfd socket{client_fd, POLLIN, 0};
+      if (::poll(&socket, 1, 0) > 0) {
+        char byte;
+        if (::recv(client_fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT) == 0 ||
+            (socket.revents & (POLLERR | POLLHUP | POLLNVAL))) break;
+      }
+      cv->wait_for(lk, std::chrono::milliseconds(100));
+    }
+    auto response = *answered ? json{{"hookSpecificOutput", {{"hookEventName", "PermissionRequest"},
+                                                             {"decision", *decision}}}} : json::object();
+    lk.unlock();
     dock_.remove_approval(aid);
-    return json{{"hookSpecificOutput", {{"hookEventName", "PermissionRequest"}, {"decision", *decision}}}}.dump();
+    return response.dump();
   }
 
   if (!session_id.empty()) {
@@ -356,6 +392,41 @@ json AgentHookServer::get_authority() {
   return json{{"authority", "hybrid-hook-osc7501"}, {"port", port_}, {"running", running_.load()}};
 }
 
+void AgentHookServer::publish_activity(const std::string& key, json row) {
+  {
+    std::lock_guard lock(mu_);
+    if (row.is_null()) {
+      if (!statuses_.erase(key)) return;
+    } else {
+      auto now = now_epoch_ms();
+      auto prior = statuses_.find(key);
+      bool same_state = prior != statuses_.end() && prior->second["state"] == row["state"] &&
+                        prior->second.value("turnStartedAt", int64_t{}) == row.value("turnStartedAt", int64_t{});
+      row["stateStartedAt"] = same_state ? prior->second.value("stateStartedAt", now) : now;
+      row["stateHistory"] = json::array();
+      row["firstStateStartedAt"] = now;
+      if (prior != statuses_.end()) {
+        const auto& old = prior->second;
+        row["firstStateStartedAt"] = old.value("firstStateStartedAt", now);
+        auto& history = row["stateHistory"];
+        history = old.value("stateHistory", json::array());
+        if (!same_state) {
+          json entry = {{"state", old.at("state")}, {"prompt", old.value("prompt", "")},
+                        {"startedAt", old.at("stateStartedAt")}, {"observedAt", old.at("stateStartedAt")}};
+          if (old.contains("mainAgent")) entry["mainAgent"] = old.at("mainAgent");
+          history.push_back(std::move(entry));
+          if (history.size() > 20) history.erase(history.begin());
+        }
+      }
+      if (!row.contains("prompt")) row["prompt"] = "";
+      row["connectionId"] = nullptr;
+      row["receivedAt"] = row["updatedAt"] = now;
+      statuses_[key] = std::move(row);
+    }
+  }
+  notify_status();
+}
+
 json AgentHookServer::get_snapshot() {
   std::lock_guard<std::mutex> lk(mu_);
   json items = json::array();
@@ -363,28 +434,23 @@ json AgentHookServer::get_snapshot() {
   return items;
 }
 
-json AgentHookServer::hibernate(const json& params) {
-  std::string sid = params.value("sessionId", "");
+void AgentHookServer::restore_terminal_activity(const json& rows) {
+  if (!rows.is_object()) return;
   {
-    std::lock_guard<std::mutex> lk(mu_);
-    if (auto it = statuses_.find(sid); it != statuses_.end()) {
-      it->second["state"] = "sleeping";
-      it->second["updatedAt"] = now_epoch_ms();
+    std::lock_guard lock(mu_);
+    auto removed = std::erase_if(statuses_, [](const auto& item) { return item.first.starts_with("osc:"); });
+    if (!removed && rows.empty()) return;
+    auto now = now_epoch_ms();
+    for (auto& [id, record] : rows.items()) {
+      json row = record;
+      row["stateStartedAt"] = row.at("mainAgent").value("stateStartedAt", now);
+      row["stateHistory"] = json::array();
+      row["firstStateStartedAt"] = row["stateStartedAt"];
+      row["connectionId"] = nullptr;
+      row["receivedAt"] = row["updatedAt"] = now;
+      statuses_["osc:" + id] = std::move(row);
     }
   }
-  notify_status();
-  return json{{"ok", true}, {"sessionId", sid}};
-}
-
-void AgentHookServer::update_osc7501_activity(const std::string& session_id, const std::string& activity) {
-  // Pitfall #32: Consume OSC 7501 activity facet since answering OSC 7501;? disables Claude's spinner glyphs.
-  std::lock_guard<std::mutex> lk(mu_);
-  statuses_[session_id] = json{
-      {"sessionId", session_id},
-      {"state", activity},
-      {"source", "osc7501"},
-      {"updatedAt", now_epoch_ms()},
-  };
   notify_status();
 }
 

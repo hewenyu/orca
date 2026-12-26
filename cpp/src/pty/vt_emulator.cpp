@@ -1,4 +1,7 @@
 #include "pty/vt_emulator.hpp"
+#include "pty/program_status.hpp"
+
+#include "common/utf_hash.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -30,7 +33,7 @@ std::vector<int> parse_csi_ints(std::string_view s) {
     } else {
       int v = 0;
       for (char c : tok) {
-        if (c >= '0' && c <= '9') v = v * 10 + (c - '0');
+        if (c >= '0' && c <= '9') v = std::min(1000000, v * 10 + (c - '0'));
         else break;
       }
       vals.push_back(v);
@@ -267,10 +270,10 @@ void VtEmulator::resize(int cols, int rows, bool reflow) {
     cx_ = std::min(nc - 1, static_cast<int>(utf8_char_count(main_grid_[static_cast<size_t>(cy_)].text)));
   } else {
     main_grid_.resize(static_cast<size_t>(nr));
-    alt_grid_.resize(static_cast<size_t>(nr));
     cx_ = std::min(cx_, nc - 1);
     cy_ = std::min(cy_, nr - 1);
   }
+  alt_grid_.resize(static_cast<size_t>(nr));
   cols_ = nc;
   rows_ = nr;
   scroll_top_ = 0;
@@ -295,7 +298,8 @@ void VtEmulator::newline() {
   }
 }
 
-void VtEmulator::put_char(char c) {
+void VtEmulator::put_char(std::string_view ch) {
+  stream_.text(ch);
   auto& g = active_grid();
   if (autowrap_pending_) {
     g[static_cast<size_t>(cy_)].wrapped = true;
@@ -303,39 +307,20 @@ void VtEmulator::put_char(char c) {
     newline();
   }
   auto& ln = g[static_cast<size_t>(cy_)];
-  // Append or replace ASCII/UTF-8 byte at cx_.
-  unsigned char ub = static_cast<unsigned char>(c);
-  if (ub >= 0x80) {
-    // Multi-byte UTF-8 continuation bytes append without advancing column.
-    ln.text.push_back(c);
-    if ((ub & 0xc0) != 0x80) {
-      if (cx_ + 1 >= cols_) autowrap_pending_ = true;
-      else ++cx_;
-    }
-    return;
+  size_t offset = 0;
+  int column = 0;
+  while (offset < ln.text.size() && column < cx_) {
+    ++offset;
+    while (offset < ln.text.size() && (static_cast<unsigned char>(ln.text[offset]) & 0xc0) == 0x80) ++offset;
+    ++column;
   }
-  size_t col_count = utf8_char_count(ln.text);
-  if (static_cast<size_t>(cx_) >= col_count) {
-    while (col_count < static_cast<size_t>(cx_)) {
-      ln.text.push_back(' ');
-      ++col_count;
-    }
-    ln.text.push_back(c);
+  if (offset == ln.text.size()) {
+    ln.text.append(static_cast<size_t>(cx_ - column), ' ');
+    ln.text.append(ch);
   } else {
-    // Overwrite byte at column cx_.
-    size_t cur_col = 0;
-    size_t idx = 0;
-    while (idx < ln.text.size() && cur_col < static_cast<size_t>(cx_)) {
-      unsigned char ch = static_cast<unsigned char>(ln.text[idx]);
-      size_t step = (ch >= 0xf0) ? 4 : (ch >= 0xe0) ? 3 : (ch >= 0xc0) ? 2 : 1;
-      idx += std::min(step, ln.text.size() - idx);
-      ++cur_col;
-    }
-    if (idx < ln.text.size()) {
-      unsigned char ch = static_cast<unsigned char>(ln.text[idx]);
-      size_t step = (ch >= 0xf0) ? 4 : (ch >= 0xe0) ? 3 : (ch >= 0xc0) ? 2 : 1;
-      ln.text.replace(idx, std::min(step, ln.text.size() - idx), 1, c);
-    }
+    size_t end = offset + 1;
+    while (end < ln.text.size() && (static_cast<unsigned char>(ln.text[end]) & 0xc0) == 0x80) ++end;
+    ln.text.replace(offset, end - offset, ch);
   }
   if (cx_ + 1 >= cols_) autowrap_pending_ = true;
   else ++cx_;
@@ -449,6 +434,8 @@ void VtEmulator::handle_csi(std::string_view params, char final_ch, const Viewer
               cx_ = std::min(cols_ - 1, saved_cx_);
               cy_ = std::min(rows_ - 1, saved_cy_);
             }
+          } else if (m == 2004) {
+            bracketed_paste_ = enable;
           } else if (m == 6) {
             origin_mode_ = enable;
           }
@@ -462,6 +449,20 @@ void VtEmulator::handle_csi(std::string_view params, char final_ch, const Viewer
 }
 
 void VtEmulator::handle_osc(std::string_view body, const ViewerColors& vc, VtIngestResult& out) {
+  if (body.starts_with("7501;")) {
+    body.remove_prefix(5);
+    if (body.size() <= 4087 && trim(body) == "?") {
+      osc7501_answered_ = out.program_status_probed = true;
+      out.query_replies.append(kProgramStatusReply);
+    } else if (auto report = parse_program_status(body)) {
+      out.program_reports.push_back(std::move(*report));
+    }
+    return;
+  }
+  if (body == "133;A" || body.starts_with("133;A;")) {
+    out.program_reports.push_back({{"state", "prompt"}});
+    return;
+  }
   auto parts = split_semis(body);
   if (parts.empty()) return;
   int code = std::atoi(std::string(parts[0]).c_str());
@@ -531,61 +532,53 @@ void VtEmulator::handle_osc(std::string_view body, const ViewerColors& vc, VtIng
   if (code == 110) { fg_override_.reset(); return; }
   if (code == 111) { bg_override_.reset(); return; }
   if (code == 112) { cursor_override_.reset(); return; }
-
-  // OSC 7501 Program Status protocol
-  if (code == 7501 && parts.size() >= 2) {
-    std::string_view arg = body.substr(parts[0].size() + 1);
-    if (arg == "?") {
-      osc7501_answered_ = true;
-      out.program_status_probed = true;
-      out.query_replies.append("\x1b]7501;ok;v=1\x1b\\");
-      return;
-    }
-    Osc7501Status st;
-    st.seen = true;
-    for (auto kv : split_semis(arg)) {
-      size_t eq = kv.find('=');
-      if (eq == std::string_view::npos) continue;
-      auto k = kv.substr(0, eq);
-      auto v = kv.substr(eq + 1);
-      if (k == "state") st.state = std::string(v);
-      else if (k == "msg") st.message = percent_decode(v);
-      else if (k == "blocked") st.blocked_kind = std::string(v);
-      else if (k == "progress") st.progress = std::atoi(std::string(v).c_str());
-    }
-    out.program_status = std::move(st);
-  }
 }
 
 VtIngestResult VtEmulator::feed(std::string_view raw_bytes, const ViewerColors& viewer_colors) {
   VtIngestResult out;
-  raw_tail_.append(raw_bytes);
-  constexpr size_t kMaxRawTail = 256 * 1024;
-  if (raw_tail_.size() > kMaxRawTail) {
-    raw_tail_.erase(0, raw_tail_.size() - kMaxRawTail);
-  }
-
   for (unsigned char ub : raw_bytes) {
     char c = static_cast<char>(ub);
     switch (state_) {
       case State::Ground:
+        if (!utf8_pending_.empty()) {
+          if ((ub & 0xc0) == 0x80) {
+            utf8_pending_.push_back(c);
+            auto lead = static_cast<unsigned char>(utf8_pending_.front());
+            if (utf8_pending_.size() == (lead < 0xe0 ? 2u : lead < 0xf0 ? 3u : 4u)) {
+              if (is_valid_utf8(utf8_pending_)) put_char(utf8_pending_);
+              else put_char("\ufffd");
+              utf8_pending_.clear();
+            }
+            break;
+          }
+          utf8_pending_.clear();
+          put_char("\ufffd");
+        }
         if (ub == 0x1b) {
           state_ = State::Esc;
           seq_buf_.clear();
         } else if (c == '\r') {
+          stream_.control(c);
           cx_ = 0;
           autowrap_pending_ = false;
         } else if (c == '\n') {
+          stream_.control(c);
           newline();
         } else if (c == '\b') {
+          stream_.control(c);
           if (cx_ > 0) --cx_;
           autowrap_pending_ = false;
         } else if (c == '\t') {
+          stream_.control(c);
           int next_tab = ((cx_ / 8) + 1) * 8;
           cx_ = std::min(cols_ - 1, next_tab);
           autowrap_pending_ = false;
-        } else if (ub >= 0x20 || ub == 0x7f) {
-          if (ub != 0x7f) put_char(c);
+        } else if (ub >= 0xc2 && ub <= 0xf4) {
+          utf8_pending_.push_back(c);
+        } else if (ub >= 0x80) {
+          put_char("\ufffd");
+        } else if (ub >= 0x20 && ub != 0x7f) {
+          put_char(std::string_view(&c, 1));
         }
         break;
       case State::Esc:
@@ -600,6 +593,8 @@ VtIngestResult VtEmulator::feed(std::string_view raw_bytes, const ViewerColors& 
           seq_buf_.clear();
         } else if (c == 'c') {
           // RIS full reset
+          bracketed_paste_ = false;
+          out.program_reports.push_back({{"state", "clear"}});
           reset_color_overrides();
           cur_sgr_.clear();
           cx_ = cy_ = 0;
@@ -683,6 +678,8 @@ VtIngestResult VtEmulator::feed(std::string_view raw_bytes, const ViewerColors& 
 std::string VtEmulator::serialize_snapshot(int max_scrollback_rows) const {
   std::string out;
   out.reserve(4096);
+  if (alt_screen_) out.append("\x1b[?1049h");
+  if (bracketed_paste_) out.append("\x1b[?2004h");
   out.append("\x1b[0m\x1b[2J\x1b[H");
   if (!alt_screen_) {
     size_t sb_take = std::min(scrollback_.size(), static_cast<size_t>(std::max(0, max_scrollback_rows)));

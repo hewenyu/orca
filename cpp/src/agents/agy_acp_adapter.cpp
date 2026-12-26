@@ -30,7 +30,7 @@ std::vector<std::string> AgyAcpAdapter::build_launch_args(const std::string& gem
   while (!rel.empty() && rel[0] == '/') rel.erase(rel.begin());
   if (rel.empty()) rel = "antigravity";
   std::vector<std::string> args = {
-      "--acp",
+      "acp",
       "--gemini-dir", gemini_dir,
       "--app-data-dir", rel,
   };
@@ -90,7 +90,7 @@ json AgyAcpAdapter::build_session_request(bool is_resume,
   bool use_new = !is_resume || migrate;
   out_method = use_new ? "session/new" : "session/resume";
 
-  json params{{"cwd", cwd}};
+  json params{{"cwd", cwd}, {"mcpServers", json::array()}};
   if (!use_new) {
     params["sessionId"] = resume_cursor.value("sessionId", "");
     return params;
@@ -157,210 +157,242 @@ std::vector<std::string> AgyAcpAdapter::poll_swarm_members(const std::string& br
   return ids;
 }
 
-bool AgyAcpAdapter::send_rpc(LiveAgy& live, const json& msg) {
-  std::string line = msg.dump() + "\n";
-  std::lock_guard<std::mutex> lk(live.write_mu);
-  size_t off = 0;
-  while (off < line.size()) {
-    ssize_t w = ::write(live.child.stdin_fd, line.data() + off, line.size() - off);
-    if (w <= 0) return false;
-    off += static_cast<size_t>(w);
-  }
-  return true;
-}
-
-bool AgyAcpAdapter::start_session(const SessionMeta& meta,
-                                  const std::string& system_prompt,
+bool AgyAcpAdapter::start_session(const SessionMeta& meta, const std::string& system_prompt,
                                   std::string& err) {
-  std::string bin = proc::find_executable_in_path("agy", {"/opt/homebrew/bin", "/usr/local/bin"});
+  auto bin = agent_executable("agy");
   if (bin.empty()) {
     err = "agy CLI not found in PATH";
     return false;
   }
-  std::string gemini_dir = fs::join_path(fs::home_dir(), ".gemini");
-  std::string rel_slot = "sunshine-slots/" + meta.session_id;
-  std::string slot_dir = fs::join_path(gemini_dir, rel_slot);
-  prepare_slot_symlinks(gemini_dir, slot_dir);
+  stop_session(meta.session_id);
+  const auto root = fs::join_path(fs::home_dir(), ".gemini");
+  const auto rel = "sunshine-slots/" + meta.session_id;
+  const auto slot = fs::join_path(root, rel);
+  if (!fs::ensure_dir(slot, 0700) || !fs::is_trusted_private_dir(slot)) {
+    err = "Unable to prepare private agy session directory";
+    return false;
+  }
+  prepare_slot_symlinks(fs::join_path(root, "antigravity-cli"), slot);
+  prepare_slot_symlinks(root, slot);
 
   proc::ExecOptions opts;
   opts.cwd = meta.cwd;
-  opts.env_override["SUNSHINE_SESSION_ID"] = meta.session_id;
-  opts.env_override["ORCA_SESSION_ID"] = meta.session_id;
-  auto args = build_launch_args(gemini_dir, rel_slot);
-  auto child = proc::spawn_piped(bin, args, opts);
-  if (!child.valid()) {
-    err = "Failed to spawn agy --acp";
+  set_session_environment(opts, profile_dir_, meta.session_id, meta.worktree_id);
+  opts.env_override["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true";
+  auto args = build_launch_args(root, rel);
+  if (meta.mode == "full-access") args.push_back("--dangerously-skip-permissions");
+  auto live = std::make_shared<LiveAgy>(meta, journal_, dock_);
+  auto& process = live->process;
+  if (!process.start(bin, args, opts,
+                     [this, live](const json& frame) { receive(live, frame); },
+                     [live](const auto& reason) { live->disconnected(reason); }, err)) return false;
+  SessionStartup startup(live->process);
+
+  auto call = [&](const std::string& method, const json& params, json& result) {
+    if (process.call(rpc_message(process.next_id(), method, params), result, err) && result.is_object()) return true;
+    err = "agy " + method + ": " + (err.empty() ? "Invalid reply" : err);
+    return false;
+  };
+  json init, opened, result;
+  if (!call("initialize", build_initialize_params(), init)) return false;
+  bool resume = !string_field(meta.resume_cursor, "sessionId").empty();
+  std::string method;
+  auto params = build_session_request(resume, meta.cwd, system_prompt, meta.resume_cursor,
+                                      meta.model, meta.effort, method);
+  if (!call(method, params, opened)) return false;
+  auto existing = string_field(params, "sessionId");
+  live->acp_session_id = string_field(opened, "sessionId", existing);
+  live->ready = true;
+  if (live->acp_session_id.empty() || (!existing.empty() && existing != live->acp_session_id)) {
+    err = "agy returned a missing or mismatched session ID";
     return false;
   }
-
-  auto live = std::make_shared<LiveAgy>();
-  live->session_id = meta.session_id;
-  live->child = child;
-  live->mode = meta.mode;
-
-  // Send ACP initialize.
-  send_rpc(*live, json{{"jsonrpc", "2.0"}, {"id", live->next_rpc_id++}, {"method", "initialize"}, {"params", build_initialize_params()}});
-
-  bool is_resume = !meta.resume_cursor.empty() && meta.resume_cursor.contains("sessionId");
-  std::string req_method;
-  json req_params = build_session_request(is_resume, meta.cwd, system_prompt,
-                                          meta.resume_cursor, meta.model, meta.effort, req_method);
-  send_rpc(*live, json{{"jsonrpc", "2.0"}, {"id", live->next_rpc_id++}, {"method", req_method}, {"params", req_params}});
-
-  live->reader = std::thread([this, live]() { read_loop(live); });
-  std::lock_guard<std::mutex> lk(mu_);
-  live_[meta.session_id] = live;
-  return true;
-}
-
-void AgyAcpAdapter::read_loop(std::shared_ptr<LiveAgy> live) {
-  RawLineSplitter splitter;  // Pitfall #15: split on raw 0x0a before UTF-8 decoding.
-  char buf[8192];
-  while (!live->stop.load()) {
-    ssize_t n = ::read(live->child.stdout_fd, buf, sizeof(buf));
-    if (n <= 0) break;
-    auto lines = splitter.push(std::string_view(buf, static_cast<size_t>(n)));
-    for (const auto& line : lines) {
-      if (line.empty()) continue;
-      json msg = json::parse(line, nullptr, false);
-      if (msg.is_discarded() || !msg.is_object()) continue;
-
-      if (msg.contains("result") && msg["result"].is_object()) {
-        const auto& res = msg["result"];
-        if (res.contains("sessionId") && res["sessionId"].is_string()) {
-          live->acp_session_id = res["sessionId"].get<std::string>();
-          journal_.update_resume_cursor(live->session_id, json{
-              {"auth", "agy-login"},
-              {"sessionId", live->acp_session_id},
-          });
-        }
-        continue;
-      }
-
-      std::string method = msg.value("method", "");
-      if (method == "session/request_permission") {
-        json req_id = msg.value("id", json(nullptr));
-        const auto& p = msg.value("params", json::object());
-        std::string tc_id = p.value("toolCallId", p.value("toolCall", json::object()).value("toolCallId", ""));
-        if (should_auto_approve(live->mode, tc_id)) {
-          send_rpc(*live, json{{"jsonrpc", "2.0"}, {"id", req_id}, {"result", {{"outcome", {{"outcome", "selected"}, {"optionId", "allow_once"}}}}}});
-        } else {
-          std::string aid = "agy_perm_" + generate_uuid_v4().substr(0, 8);
-          bool is_question = tc_id.starts_with("interaction_");
-          journal_.append_item(live->session_id, aid, json{
-              {"kind", is_question ? "question" : "approval"},
-              {"approvalId", aid},
-              {"requestId", req_id},
-              {"toolCallId", tc_id},
-              {"params", p},
-              {"resolution", {{"state", "pending"}}},
-          });
-          journal_.update_session_state(live->session_id, "waiting_input");
-          orchestration::PendingApproval pa;
-          pa.approval_id = aid;
-          pa.session_id = live->session_id;
-          pa.tool_name = is_question ? "interaction" : "tool";
-          pa.request = p;
-          pa.answer_cb = [this, live, req_id](const json& ans) {
-            std::string opt = ans.value("selectedOptionId", "deny");
-            send_rpc(*live, json{{"jsonrpc", "2.0"}, {"id", req_id}, {"result", {{"outcome", {{"outcome", "selected"}, {"optionId", opt}}}}}});
-            journal_.update_session_state(live->session_id, "working");
-          };
-          dock_.register_approval(pa);
-        }
-      } else if (method == "session/update") {
-        const auto& upd = msg.value("params", json::object()).value("update", json::object());
-        std::string utype = upd.value("sessionUpdate", "");
-        if (utype == "agent_message_chunk") {
-          std::string txt = upd.value("content", json::object()).value("text", "");
-          if (!txt.empty()) journal_.emit_live_delta(live->session_id, "live_msg", txt, false);
-        } else if (utype == "agent_message") {
-          std::string txt = upd.value("content", json::object()).value("text", "");
-          journal_.append_item(live->session_id, "agy_" + generate_uuid_v4().substr(0, 8), json{
-              {"role", "assistant"},
-              {"blocks", json::array({json{{"type", "text"}, {"text", txt}}})},
-          });
-        } else if (utype == "turn_end") {
-          std::string outcome = upd.value("outcome", "success");
-          journal_.append_item(live->session_id, "turn_" + generate_uuid_v4().substr(0, 8), json{
-              {"kind", "turn"},
-              {"state", "completed"},
-              {"outcome", outcome},
-          });
-          journal_.update_session_state(live->session_id, "idle");
-        }
-      }
+  const auto& id = live->acp_session_id;
+  auto models = opened.value("models", json::object());
+  if (models.is_object() && models.contains("availableModels") && models["availableModels"].is_array()) {
+    std::lock_guard lock(live->info_mu);
+    for (const auto& model : models["availableModels"]) {
+      auto key = string_field(model, "modelId");
+      if (key.empty()) continue;
+      live->models.push_back({{"id", key}, {"label", string_field(model, "name", key)},
+                              {"isDefault", key == string_field(models, "currentModelId")},
+                              {"efforts", json::array()}});
     }
   }
+  auto model = string_field(params, "model", meta.model);
+  if (!model.empty() && model != string_field(models, "currentModelId") &&
+      !call("session/set_model", {{"sessionId", id}, {"modelId", model}}, result)) return false;
+  auto effort = string_field(params, "thought_level", meta.effort);
+  if (!effort.empty() &&
+      !call("session/set_config_option", {{"sessionId", id}, {"configId", "thought_level"},
+                                          {"value", effort}}, result)) return false;
+  auto mode = meta.mode == "ask" || meta.mode == "full-access" ? "default" : meta.mode;
+  auto current = string_field(opened.value("modes", json::object()), "currentModeId", "default");
+  if (mode != current &&
+      !call("session/set_mode", {{"sessionId", id}, {"modeId", mode}}, result)) return false;
+
+  journal_.update_resume_cursor(meta.session_id, {{"auth", "agy-login"}, {"sessionId", id},
+                                                  {"model", model}, {"thoughtLevel", effort}});
+  return sessions_.add(live, startup, err);
 }
 
-bool AgyAcpAdapter::send_prompt(const std::string& session_id,
-                                const std::string& text,
-                                const json&,
+void AgyAcpAdapter::receive(const std::shared_ptr<LiveAgy>& live, const json& frame) {
+  const auto method = string_field(frame, "method");
+  auto& process = live->process;
+  if (method.empty()) {
+    const int prompt = live->prompt_id;
+    if (!prompt || !frame.contains("id") || frame["id"] != prompt) return;
+    live->prompt_id = 0;
+    if (frame.contains("error")) {
+      live->finish("failure", provider_error(frame["error"]));
+    } else {
+      auto reason = string_field(frame.value("result", json::object()), "stopReason");
+      if (reason == "cancelled" || reason == "canceled" || live->cancelling) {
+        live->finish("cancellation");
+      } else if (reason == "end_turn" && live->received_content) {
+        live->finish("success");
+      } else {
+        live->finish("failure", reason == "end_turn" ? "agy returned no response" : "agy stopped: " + reason);
+      }
+    }
+    live->received_content = false;
+    live->message_id.clear();
+    return;
+  }
+  const auto& params = frame.value("params", json::object());
+  const auto session_id = string_field(params, "sessionId");
+  if (live->ready && !session_id.empty() && !live->acp_session_id.empty() && session_id != live->acp_session_id) return;
+  if (method == "session/update") {
+    const auto& update = params.value("update", json::object());
+    auto type = string_field(update, "sessionUpdate");
+    if (type == "available_commands_update") {
+      std::lock_guard lock(live->info_mu);
+      live->commands = json::array();
+      for (auto cmd : update.at("availableCommands")) {
+        if (string_field(cmd, "name").empty() || cmd["name"] == "logout") continue;
+        cmd["kind"] = "command";
+        live->commands.push_back(cmd);
+      }
+    }
+    if (!live->prompt_id) return;
+    if (type == "agent_message_chunk" || type == "agent_message") {
+      auto text = string_field(update.value("content", json::object()), "text");
+      if (text.empty()) return;
+      live->received_content = true;
+      if (live->message_id.empty()) live->message_id = "agy_" + generate_uuid_v4();
+      if (type == "agent_message_chunk") live->delta(live->message_id, text);
+      else {
+        live->flush(live->message_id, text);
+        live->message_id.clear();
+      }
+    } else if (type == "tool_call" || type == "tool_call_update") {
+      auto call_id = string_field(update, "toolCallId");
+      if (call_id.empty()) return;
+      if (!live->message_id.empty()) {
+        live->flush(live->message_id);
+        live->message_id.clear();
+      }
+      auto key = "tool_" + call_id;
+      auto body = journal_.get_item(live->session_id, key).value("body", json::object());
+      body["kind"] = "tool-call";
+      body["name"] = string_field(update, "title", string_field(body, "name", "Tool"));
+      body["callId"] = call_id;
+      auto status = string_field(update, "status");
+      body["state"] = status == "completed" || status == "failed" ? status : "running";
+      if (update.contains("rawInput")) body["input"] = update["rawInput"];
+      journal_.append_item(live->session_id, key, body);
+    }
+    return;
+  }
+  if (!frame.contains("id")) return;
+  const auto rpc_id = frame["id"];
+  if (method == "elicitation/create") {
+    auto respond = [weak = std::weak_ptr(live), rpc_id](const json& result) {
+      auto session = weak.lock();
+      return session && session->process.send({{"jsonrpc", "2.0"}, {"id", rpc_id}, {"result", result}});
+    };
+    if (!live->prompt_id || !live->ask_form(params, respond)) respond({{"action", "cancel"}});
+    return;
+  }
+  if (method != "session/request_permission") {
+    process.send({{"jsonrpc", "2.0"}, {"id", rpc_id},
+                  {"error", {{"code", -32601}, {"message", "Unsupported ACP client method"}}}});
+    return;
+  }
+  auto tool = params.value("toolCall", json::object());
+  auto tool_id = string_field(params, "toolCallId", string_field(tool, "toolCallId"));
+  const bool question = tool_id.starts_with("interaction_");
+  json options = json::array();
+  std::string auto_choice;
+  for (const auto& opt : params.at("options")) {
+    auto id = string_field(opt, "optionId");
+    if (id.empty()) continue;
+    auto intent = string_field(opt, "kind");
+    if (intent == "allow_once") auto_choice = id;
+    options.push_back(prompt_option(id, string_field(opt, "name", id), "", intent));
+  }
+  auto reply = [weak = std::weak_ptr(live), rpc_id, options](const json& answer) {
+    auto session = weak.lock();
+    if (!session) return false;
+    auto selected = string_field(answer, "selectedOptionId");
+    if (answer.contains("answers") && answer["answers"].is_array() && answer["answers"].size() == 1) {
+      auto keys = answer["answers"][0].value("optionIds", json::array());
+      if (keys.size() == 1) selected = keys.at(0).get<std::string>();
+    }
+    json outcome{{"outcome", "cancelled"}};
+    if (!answer.value("cancelled", false)) {
+      if (std::none_of(options.begin(), options.end(), [&](const json& o) { return o["id"] == selected; })) return false;
+      outcome = {{"outcome", "selected"}, {"optionId", selected}};
+    }
+    return session->process.send({{"jsonrpc", "2.0"}, {"id", rpc_id}, {"result", {{"outcome", outcome}}}});
+  };
+  if (!auto_choice.empty() && should_auto_approve(live->mode, tool_id)) {
+    reply({{"selectedOptionId", auto_choice}});
+    return;
+  }
+  auto title = string_field(tool, "title", question ? "Question" : "Tool permission");
+  live->ask("agy_perm_" + generate_uuid_v4(),
+            {{"kind", question ? "question" : "approval"}, {"question", title}, {"title", title},
+             {"toolCallId", tool_id}, {"options", options}}, params, reply);
+}
+
+bool AgyAcpAdapter::send_prompt(const std::string& sid, const std::string& text, const json& images,
                                 std::string& err) {
-  std::shared_ptr<LiveAgy> live;
-  {
-    std::lock_guard<std::mutex> lk(mu_);
-    auto it = live_.find(session_id);
-    if (it == live_.end()) {
-      err = "Antigravity session not running";
-      return false;
-    }
-    live = it->second;
+  auto live = sessions_.get(sid);
+  if (!live || !live->process.alive()) {
+    err = "Antigravity session not running";
+    return false;
   }
-  journal_.update_session_state(session_id, "working");
-  return send_rpc(*live, json{
-      {"jsonrpc", "2.0"},
-      {"id", live->next_rpc_id++},
-      {"method", "session/prompt"},
-      {"params",
-       {
-           {"sessionId", live->acp_session_id},
-           {"prompt", json::array({json{{"type", "text"}, {"text", text}}})},
-       }},
-  });
+  json blocks = images;
+  if (!text.empty()) blocks.push_back({{"type", "text"}, {"text", text}});
+  int id = live->process.next_id();
+  int previous = 0;
+  if (!live->prompt_id.compare_exchange_strong(previous, id)) {
+    err = "Antigravity session already has an active prompt";
+    return false;
+  }
+  if (live->process.send(rpc_message(id, "session/prompt", {{"sessionId", live->acp_session_id},
+                                                            {"prompt", blocks}}))) return true;
+  live->prompt_id = 0;
+  err = "Could not send prompt to agy";
+  return false;
 }
 
-bool AgyAcpAdapter::respond_permission(const std::string& session_id,
-                                       const std::string& request_id,
-                                       const json& response,
-                                       std::string&) {
-  dock_.answer_approval(json{{"approvalId", request_id}, {"selectedOptionId", response.value("selectedOptionId", "deny")}});
-  return true;
+bool AgyAcpAdapter::cancel_turn(const std::string& sid) {
+  auto live = sessions_.get(sid);
+  if (!live || !live->prompt_id) return false;
+  live->cancelling = true;
+  if (live->process.send({{"jsonrpc", "2.0"}, {"method", "session/cancel"},
+                          {"params", {{"sessionId", live->acp_session_id}}}})) return true;
+  live->cancelling = false;
+  return false;
 }
 
-bool AgyAcpAdapter::cancel_turn(const std::string& session_id) {
-  std::shared_ptr<LiveAgy> live;
-  {
-    std::lock_guard<std::mutex> lk(mu_);
-    auto it = live_.find(session_id);
-    if (it == live_.end()) return false;
-    live = it->second;
-  }
-  return send_rpc(*live, json{{"jsonrpc", "2.0"}, {"method", "session/cancel"}, {"params", {{"sessionId", live->acp_session_id}}}});
+void AgyAcpAdapter::stop_session(const std::string& sid) {
+  sessions_.stop(sid);
+  dock_.drop_session_prompts(sid);
 }
 
-void AgyAcpAdapter::stop_session(const std::string& session_id) {
-  std::shared_ptr<LiveAgy> live;
-  {
-    std::lock_guard<std::mutex> lk(mu_);
-    auto it = live_.find(session_id);
-    if (it == live_.end()) return;
-    live = std::move(it->second);
-    live_.erase(it);
-  }
-  live->stop.store(true);
-  proc::close_piped_child(live->child);
-  if (live->reader.joinable()) live->reader.join();
-}
-
-void AgyAcpAdapter::stop_all() {
-  std::vector<std::string> ids;
-  {
-    std::lock_guard<std::mutex> lk(mu_);
-    for (const auto& [id, _] : live_) ids.push_back(id);
-  }
-  for (const auto& id : ids) stop_session(id);
-}
+void AgyAcpAdapter::stop_all() { sessions_.stop_all(); }
 
 }  // namespace sunshine::agents

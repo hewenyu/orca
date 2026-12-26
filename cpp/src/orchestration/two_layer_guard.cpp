@@ -1,6 +1,7 @@
 #include "orchestration/two_layer_guard.hpp"
 
 #include "common/brand.hpp"
+#include "pty/terminal_selector.hpp"
 
 #include <set>
 
@@ -99,6 +100,9 @@ GuardVerdict TwoLayerGuard::check_rpc(const std::string& method,
   // Invariant 3b: Lifecycle control over other workers -> two_layer_topology_violation.
   static const std::set<std::string> kControlDenied = {
       "orchestration.workerStop",
+      "orchestration.workerDockStop",
+      "orchestration.workerDockAcknowledge",
+      "orchestration.approvalAnswer",
       "orchestration.workerAbandon",
       "orchestration.workerRelease",
       "orchestration.workerRetain",
@@ -123,15 +127,17 @@ GuardVerdict TwoLayerGuard::check_rpc(const std::string& method,
   }
 
   // Invariant 4b: Cross-pane/session terminal.send or agentSession.send|sendRecorded.
-  if (method == "terminal.send") {
-    std::string target = params.value("handle", params.value("terminalHandle", params.value("target", "")));
-    if (!is_self_target(caller, target)) {
+  if (method == "terminal.send" || method == "terminal.paste") {
+    std::string target = pty::terminal_selector(params);
+    if (target.empty() || !is_self_target(caller, target)) {
       return GuardVerdict{false, "two_layer_topology_violation",
                           "Layer 2 workers cannot send input to another terminal pane."};
     }
   }
   if (method == "agentSession.send" || method == "agentSession.sendRecorded") {
-    std::string target = params.value("sessionId", "");
+    const auto& identity = params.contains("envelope") ? params.at("envelope") : params;
+    std::string target = identity.is_object() && identity.contains("sessionId") && identity["sessionId"].is_string()
+        ? identity["sessionId"].get<std::string>() : "";
     if (!is_self_target(caller, target)) {
       return GuardVerdict{false, "two_layer_topology_violation",
                           "Layer 2 workers cannot send messages to another agent session."};

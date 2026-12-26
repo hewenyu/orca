@@ -4,6 +4,8 @@
 #include "common/uuid.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <stdexcept>
 
 namespace sunshine::agents {
 
@@ -57,14 +59,21 @@ JournalEngine::JournalEngine(std::string profile_dir)
 bool JournalEngine::open() {
   if (!fs::ensure_dir(profile_dir_, 0700)) return false;
   if (!db_.open(db_path_, false)) return false;
-  ensure_schema();
+  if (!ensure_schema()) return false;
+  generation_ = now_epoch_ms();
+  for (const auto& session : list_sessions()) {
+    if (!list_queued_messages(session.session_id).empty()) pause_reasons_[session.session_id] = "restarted";
+    if (session.state == "working" || session.state == "waiting_input" ||
+        session.state == "compacting" || session.state == "stopping") {
+      finish_turn(session.session_id, "interruption", "The agent disconnected when the daemon restarted.");
+    }
+  }
   return true;
 }
 
-void JournalEngine::ensure_schema() {
+bool JournalEngine::ensure_schema() {
   std::lock_guard<std::mutex> lk(db_.mutex());
-  db_.exec(R"SQL(
-    PRAGMA user_version = 4;
+  if (!db_.exec(R"SQL(
     CREATE TABLE IF NOT EXISTS sessions (
       session_id TEXT PRIMARY KEY,
       provider TEXT NOT NULL,
@@ -93,6 +102,8 @@ void JournalEngine::ensure_schema() {
       PRIMARY KEY (session_id, epoch, sequence, sequence_index)
     );
     CREATE INDEX IF NOT EXISTS idx_journal_item_id ON journal_items(session_id, item_id);
+    CREATE INDEX IF NOT EXISTS idx_journal_clears ON journal_items(session_id,epoch,sequence)
+      WHERE json_extract(body_json,'$.contextClear') IS NOT NULL;
     CREATE TABLE IF NOT EXISTS envelopes (
       client_operation_id TEXT PRIMARY KEY,
       fingerprint TEXT NOT NULL,
@@ -107,7 +118,54 @@ void JournalEngine::ensure_schema() {
       created_at INTEGER NOT NULL,
       PRIMARY KEY (session_id, msg_id)
     );
-  )SQL");
+    CREATE TABLE IF NOT EXISTS agent_requests (
+      session_id TEXT NOT NULL,
+      request_id TEXT NOT NULL,
+      request_epoch INTEGER NOT NULL DEFAULT 1,
+      turn_item_id TEXT NOT NULL,
+      state TEXT NOT NULL,
+      outcome TEXT NOT NULL DEFAULT '',
+      error TEXT NOT NULL DEFAULT '',
+      submission_json TEXT NOT NULL DEFAULT '{}',
+      PRIMARY KEY (session_id, request_id)
+    );
+    INSERT OR IGNORE INTO agent_requests(session_id,request_id,turn_item_id,state)
+      SELECT session_id,msg_id,'','queued' FROM queued_messages;
+    CREATE TRIGGER IF NOT EXISTS record_queued_request AFTER INSERT ON queued_messages BEGIN
+      INSERT INTO agent_requests(session_id,request_id,turn_item_id,state)
+        VALUES(NEW.session_id,NEW.msg_id,'','queued');
+    END;
+    CREATE TRIGGER IF NOT EXISTS cancel_queued_request AFTER DELETE ON queued_messages BEGIN
+      UPDATE agent_requests SET state='done',outcome='cancellation'
+        WHERE session_id=OLD.session_id AND request_id=OLD.msg_id AND state='queued';
+    END;
+    CREATE TRIGGER IF NOT EXISTS dequeue_dispatched_request AFTER UPDATE OF state ON agent_requests
+    WHEN OLD.state='queued' AND NEW.state='working' BEGIN
+      DELETE FROM queued_messages WHERE session_id=NEW.session_id AND msg_id=NEW.request_id;
+    END;
+    CREATE INDEX IF NOT EXISTS idx_agent_requests_id ON agent_requests(request_id);
+  )SQL")) return false;
+  auto add_column = [&](const char* table, const char* column, const char* spec) {
+    if (sqlite3_table_column_metadata(db_.raw(), nullptr, table, column, nullptr, nullptr,
+                                      nullptr, nullptr, nullptr) == SQLITE_OK) return true;
+    auto sql = std::string("ALTER TABLE ") + table + " ADD COLUMN " + column + " " + spec;
+    return db_.exec(sql.c_str());
+  };
+  return add_column("sessions", "tab_id", "TEXT NOT NULL DEFAULT ''") &&
+         add_column("sessions", "system_prompt", "TEXT NOT NULL DEFAULT ''") &&
+         add_column("journal_items", "revision", "INTEGER NOT NULL DEFAULT 1") &&
+         add_column("journal_items", "changed_seq", "INTEGER NOT NULL DEFAULT 0") &&
+         add_column("journal_items", "turn_item_id", "TEXT NOT NULL DEFAULT ''") &&
+         add_column("agent_requests", "request_epoch", "INTEGER NOT NULL DEFAULT 1") &&
+         add_column("sessions", "planning", "INTEGER NOT NULL DEFAULT 0") &&
+         db_.exec(R"SQL(
+           CREATE TRIGGER IF NOT EXISTS stamp_agent_request AFTER INSERT ON agent_requests BEGIN
+             UPDATE agent_requests SET request_epoch=(SELECT epoch FROM sessions WHERE session_id=NEW.session_id)
+               WHERE session_id=NEW.session_id AND request_id=NEW.request_id;
+           END;
+           UPDATE sessions SET mode='ask',planning=1 WHERE mode='plan' AND provider IN ('codex','claude');
+           PRAGMA user_version = 7;
+         )SQL");
 }
 
 // Pitfall #3: exact canonical SHA-256 request replay fingerprints.
@@ -119,6 +177,20 @@ std::string JournalEngine::compute_envelope_fingerprint(const std::string& metho
     canon_method = "agentSession.respondTo:question";
   }
   json norm = params.is_object() ? params : json::object();
+  if (norm.contains("envelope")) {
+    auto envelope = norm.at("envelope");
+    norm.erase("envelope");
+    if (method == "agentSession.create") norm.erase("tabPlacement");
+    if (method == "agentSession.send" && norm.contains("body") && norm["body"].is_object()) {
+      for (const char* key : {"from", "typedBy", "quoted", "origin", "asker", "connectorConversation",
+                              "leaveEligible", "connectorDelivery", "connectorClaim", "carriedCards",
+                              "carriedAskers", "memorySource", "triggeredBy", "automationRun", "itemOwner"}) {
+        norm["body"].erase(key);
+      }
+    }
+    return canonical_sha256(json{{"method", canon_method}, {"sessionId", envelope.at("sessionId")},
+                                 {"fields", norm}});
+  }
   if (method == "agentSession.create") {
     norm.erase("tabPlacement");
     if (!norm.contains("expectedRuntimeFence")) norm["expectedRuntimeFence"] = nullptr;
@@ -175,12 +247,12 @@ bool JournalEngine::upsert_session(const SessionMeta& meta) {
   std::lock_guard<std::mutex> lk(db_.mutex());
   storage::Stmt st(db_.raw(),
                    "INSERT INTO sessions(session_id,provider,worktree_id,cwd,title,state,mode,model,effort,"
-                   "resume_cursor_json,epoch,next_seq,live_text_shown,created_at,updated_at) "
-                   "VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15) "
+                   "resume_cursor_json,epoch,next_seq,live_text_shown,created_at,updated_at,tab_id,system_prompt,planning) "
+                   "VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18) "
                    "ON CONFLICT(session_id) DO UPDATE SET provider=excluded.provider,worktree_id=excluded.worktree_id,"
                    "cwd=excluded.cwd,title=excluded.title,state=excluded.state,mode=excluded.mode,model=excluded.model,"
                    "effort=excluded.effort,resume_cursor_json=excluded.resume_cursor_json,epoch=excluded.epoch,"
-                   "next_seq=excluded.next_seq,live_text_shown=excluded.live_text_shown,updated_at=excluded.updated_at;");
+                   "next_seq=excluded.next_seq,live_text_shown=excluded.live_text_shown,updated_at=excluded.updated_at,tab_id=excluded.tab_id,system_prompt=excluded.system_prompt,planning=excluded.planning;");
   st.bind_text(1, meta.session_id);
   st.bind_text(2, meta.provider);
   st.bind_text(3, meta.worktree_id);
@@ -196,6 +268,9 @@ bool JournalEngine::upsert_session(const SessionMeta& meta) {
   st.bind_int64(13, meta.live_text_shown ? 1 : 0);
   st.bind_int64(14, meta.created_at ? meta.created_at : now);
   st.bind_int64(15, meta.updated_at ? meta.updated_at : now);
+  st.bind_text(16, meta.tab_id);
+  st.bind_text(17, meta.system_prompt);
+  st.bind_int64(18, meta.planning ? 1 : 0);
   return st.step() == SQLITE_DONE;
 }
 
@@ -203,7 +278,7 @@ std::optional<SessionMeta> JournalEngine::get_session(const std::string& session
   std::lock_guard<std::mutex> lk(db_.mutex());
   storage::Stmt st(db_.raw(),
                    "SELECT session_id,provider,worktree_id,cwd,title,state,mode,model,effort,"
-                   "resume_cursor_json,epoch,next_seq,live_text_shown,created_at,updated_at "
+                   "resume_cursor_json,epoch,next_seq,live_text_shown,created_at,updated_at,tab_id,system_prompt,planning "
                    "FROM sessions WHERE session_id=?1;");
   st.bind_text(1, session_id);
   if (st && st.step() == SQLITE_ROW) {
@@ -224,6 +299,9 @@ std::optional<SessionMeta> JournalEngine::get_session(const std::string& session
     m.live_text_shown = st.col_int64(12) != 0;
     m.created_at = st.col_int64(13);
     m.updated_at = st.col_int64(14);
+    m.tab_id = st.col_text(15);
+    m.system_prompt = st.col_text(16);
+    m.planning = st.col_int64(17) != 0;
     return m;
   }
   return std::nullopt;
@@ -234,10 +312,10 @@ std::vector<SessionMeta> JournalEngine::list_sessions(const std::string& worktre
   std::lock_guard<std::mutex> lk(db_.mutex());
   const char* sql = worktree_id.empty()
                         ? "SELECT session_id,provider,worktree_id,cwd,title,state,mode,model,effort,"
-                          "resume_cursor_json,epoch,next_seq,live_text_shown,created_at,updated_at "
+                          "resume_cursor_json,epoch,next_seq,live_text_shown,created_at,updated_at,tab_id,system_prompt,planning "
                           "FROM sessions ORDER BY updated_at DESC;"
                         : "SELECT session_id,provider,worktree_id,cwd,title,state,mode,model,effort,"
-                          "resume_cursor_json,epoch,next_seq,live_text_shown,created_at,updated_at "
+                          "resume_cursor_json,epoch,next_seq,live_text_shown,created_at,updated_at,tab_id,system_prompt,planning "
                           "FROM sessions WHERE worktree_id=?1 ORDER BY updated_at DESC;";
   storage::Stmt st(db_.raw(), sql);
   if (!worktree_id.empty()) st.bind_text(1, worktree_id);
@@ -259,22 +337,40 @@ std::vector<SessionMeta> JournalEngine::list_sessions(const std::string& worktre
     m.live_text_shown = st.col_int64(12) != 0;
     m.created_at = st.col_int64(13);
     m.updated_at = st.col_int64(14);
+    m.tab_id = st.col_text(15);
+    m.system_prompt = st.col_text(16);
+    m.planning = st.col_int64(17) != 0;
     out.push_back(std::move(m));
   }
   return out;
 }
 
 bool JournalEngine::delete_session(const std::string& session_id) {
-  std::lock_guard<std::mutex> lk(db_.mutex());
-  for (const char* sql : {
-           "DELETE FROM journal_items WHERE session_id=?1;",
-           "DELETE FROM queued_messages WHERE session_id=?1;",
-           "DELETE FROM sessions WHERE session_id=?1;",
-       }) {
-    storage::Stmt st(db_.raw(), sql);
-    st.bind_text(1, session_id);
-    st.step();
+  std::lock_guard events(events_mu_);
+  {
+    std::lock_guard lock(db_.mutex());
+    if (!db_.exec("BEGIN IMMEDIATE")) return false;
+    for (const char* sql : {
+             "DELETE FROM journal_items WHERE session_id=?1;",
+             "DELETE FROM queued_messages WHERE session_id=?1;",
+             "DELETE FROM agent_requests WHERE session_id=?1;",
+             "DELETE FROM sessions WHERE session_id=?1;",
+         }) {
+      storage::Stmt st(db_.raw(), sql);
+      st.bind_text(1, session_id);
+      if (st.step() != SQLITE_DONE) {
+        db_.exec("ROLLBACK");
+        return false;
+      }
+    }
+    if (!db_.exec("COMMIT")) {
+      db_.exec("ROLLBACK");
+      return false;
+    }
   }
+  pause_reasons_.erase(session_id);
+  std::erase_if(leases_, [&](const auto& key) { return key.first.first == session_id; });
+  wake_waits();
   return true;
 }
 
@@ -287,6 +383,7 @@ bool JournalEngine::update_session_state(const std::string& session_id, const st
     st.bind_int64(3, now_epoch_ms());
     st.step();
   }
+  publish(session_id);
   notify_status(session_id, state);
   return true;
 }
@@ -316,321 +413,15 @@ bool JournalEngine::is_live_text_shown(const std::string& session_id) {
   return true;
 }
 
-json JournalEngine::append_item(const std::string& session_id,
-                                const std::string& item_id,
-                                const json& body,
-                                int sequence_index) {
-  int64_t seq = 1;
-  int64_t epoch = 1;
-  int64_t now = now_epoch_ms();
-  {
-    std::lock_guard<std::mutex> lk(db_.mutex());
-    storage::Stmt sel(db_.raw(), "SELECT epoch, next_seq FROM sessions WHERE session_id=?1;");
-    sel.bind_text(1, session_id);
-    if (sel && sel.step() == SQLITE_ROW) {
-      epoch = sel.col_int64(0);
-      seq = sel.col_int64(1);
-    }
-    storage::Stmt ins(db_.raw(),
-                      "INSERT INTO journal_items(session_id,epoch,sequence,sequence_index,item_id,body_json,observed_at) "
-                      "VALUES(?1,?2,?3,?4,?5,?6,?7);");
-    ins.bind_text(1, session_id);
-    ins.bind_int64(2, epoch);
-    ins.bind_int64(3, seq);
-    ins.bind_int64(4, sequence_index);
-    ins.bind_text(5, item_id);
-    ins.bind_text(6, body.dump());
-    ins.bind_int64(7, now);
-    ins.step();
-    storage::Stmt upd(db_.raw(), "UPDATE sessions SET next_seq=?2, updated_at=?3 WHERE session_id=?1;");
-    upd.bind_text(1, session_id);
-    upd.bind_int64(2, seq + 1);
-    upd.bind_int64(3, now);
-    upd.step();
-  }
-  json row{
-      {"itemId", item_id},
-      {"sequence", seq},
-      {"sequenceIndex", sequence_index},
-      {"epoch", epoch},
-      {"observedAt", now},
-      {"body", body},
-  };
-  notify_session(session_id, json{{"type", "item"}, {"sessionId", session_id}, {"item", row}});
-  return row;
-}
-
-json JournalEngine::get_item(const std::string& session_id, const std::string& item_id) {
-  std::lock_guard<std::mutex> lk(db_.mutex());
-  storage::Stmt st(db_.raw(),
-                   "SELECT sequence, sequence_index, epoch, observed_at, body_json "
-                   "FROM journal_items WHERE session_id=?1 AND item_id=?2 ORDER BY epoch DESC LIMIT 1;");
-  st.bind_text(1, session_id);
-  st.bind_text(2, item_id);
-  if (st && st.step() == SQLITE_ROW) {
-    json body = json::parse(st.col_text(4), nullptr, false);
-    return json{
-        {"itemId", item_id},
-        {"sequence", st.col_int64(0)},
-        {"sequenceIndex", st.col_int64(1)},
-        {"epoch", st.col_int64(2)},
-        {"observedAt", st.col_int64(3)},
-        {"body", body},
-    };
-  }
-  return json{{"error", {{"code", "not_found"}, {"message", "Journal item not found"}}}};
-}
-
-json JournalEngine::history(const json& params) {
-  std::string sid = params.value("sessionId", "");
-  int limit = std::clamp(params.value("limit", 40), 1, 500);
-  std::string direction = params.value("direction", "tail");
-
-  json items = json::array();
-  int64_t epoch = 1;
-  {
-    std::lock_guard<std::mutex> lk(db_.mutex());
-    storage::Stmt ep(db_.raw(), "SELECT epoch FROM sessions WHERE session_id=?1;");
-    ep.bind_text(1, sid);
-    if (ep && ep.step() == SQLITE_ROW) epoch = ep.col_int64(0);
-
-    // Pitfall #1: ALWAYS sort by (sequence, sequence_index), never observed_at.
-    const char* sql = (direction == "head")
-                          ? "SELECT item_id,sequence,sequence_index,observed_at,body_json FROM journal_items "
-                            "WHERE session_id=?1 AND epoch=?2 ORDER BY sequence ASC, sequence_index ASC LIMIT ?3;"
-                          : "SELECT item_id,sequence,sequence_index,observed_at,body_json FROM journal_items "
-                            "WHERE session_id=?1 AND epoch=?2 ORDER BY sequence DESC, sequence_index DESC LIMIT ?3;";
-    storage::Stmt st(db_.raw(), sql);
-    st.bind_text(1, sid);
-    st.bind_int64(2, epoch);
-    st.bind_int64(3, limit);
-    while (st && st.step() == SQLITE_ROW) {
-      json body = json::parse(st.col_text(4), nullptr, false);
-      items.push_back(json{
-          {"itemId", st.col_text(0)},
-          {"sequence", st.col_int64(1)},
-          {"sequenceIndex", st.col_int64(2)},
-          {"epoch", epoch},
-          {"observedAt", st.col_int64(3)},
-          {"body", body},
-      });
-    }
-  }
-  if (direction != "head") std::reverse(items.begin(), items.end());
-  return json{
-      {"page",
-       {
-           {"epoch", epoch},
-           {"items", items},
-           {"hasMore", false},
-       }},
-  };
-}
-
-json JournalEngine::current_requests(const std::string& session_id) {
-  json page = history(json{{"sessionId", session_id}, {"limit", 200}, {"direction", "tail"}});
-  json pending = json::array();
-  for (const auto& item : page["page"]["items"]) {
-    const auto& body = item["body"];
-    if (!body.is_object()) continue;
-    std::string kind = body.value("kind", "");
-    if (kind == "approval" || kind == "question") {
-      if (!body.contains("resolution") || body["resolution"].value("state", "pending") == "pending") {
-        pending.push_back(item);
-      }
-    }
-  }
-  return json{{"requests", pending}};
-}
-
-json JournalEngine::enqueue_message(const std::string& session_id, const json& msg) {
-  std::string msg_id = msg.value("id", "q_" + generate_uuid_v4().substr(0, 8));
-  int64_t now = now_epoch_ms();
-  int64_t pos = 0;
-  std::lock_guard<std::mutex> lk(db_.mutex());
-  {
-    storage::Stmt p(db_.raw(), "SELECT COALESCE(MAX(position),0)+1 FROM queued_messages WHERE session_id=?1;");
-    p.bind_text(1, session_id);
-    if (p && p.step() == SQLITE_ROW) pos = p.col_int64(0);
-  }
-  json stored = msg;
-  stored["id"] = msg_id;
-  storage::Stmt ins(db_.raw(),
-                    "INSERT INTO queued_messages(session_id,msg_id,position,body_json,created_at) "
-                    "VALUES(?1,?2,?3,?4,?5);");
-  ins.bind_text(1, session_id);
-  ins.bind_text(2, msg_id);
-  ins.bind_int64(3, pos);
-  ins.bind_text(4, stored.dump());
-  ins.bind_int64(5, now);
-  ins.step();
-  return stored;
-}
-
-json JournalEngine::list_queued_messages(const std::string& session_id) {
-  json out = json::array();
-  std::lock_guard<std::mutex> lk(db_.mutex());
-  storage::Stmt st(db_.raw(),
-                   "SELECT body_json FROM queued_messages WHERE session_id=?1 ORDER BY position ASC;");
-  st.bind_text(1, session_id);
-  while (st && st.step() == SQLITE_ROW) {
-    json b = json::parse(st.col_text(0), nullptr, false);
-    if (!b.is_discarded()) out.push_back(b);
-  }
-  return out;
-}
-
-json JournalEngine::update_queued_message(const std::string& session_id, const std::string& id, const json& patch) {
-  std::lock_guard<std::mutex> lk(db_.mutex());
-  storage::Stmt sel(db_.raw(), "SELECT body_json FROM queued_messages WHERE session_id=?1 AND msg_id=?2;");
-  sel.bind_text(1, session_id);
-  sel.bind_text(2, id);
-  if (!sel || sel.step() != SQLITE_ROW) return json{{"ok", false}};
-  json b = json::parse(sel.col_text(0), nullptr, false);
-  if (patch.is_object()) b.update(patch);
-  storage::Stmt upd(db_.raw(), "UPDATE queued_messages SET body_json=?3 WHERE session_id=?1 AND msg_id=?2;");
-  upd.bind_text(1, session_id);
-  upd.bind_text(2, id);
-  upd.bind_text(3, b.dump());
-  upd.step();
-  return json{{"ok", true}, {"message", b}};
-}
-
-json JournalEngine::delete_queued_message(const std::string& session_id, const std::string& id) {
-  std::lock_guard<std::mutex> lk(db_.mutex());
-  storage::Stmt del(db_.raw(), "DELETE FROM queued_messages WHERE session_id=?1 AND msg_id=?2;");
-  del.bind_text(1, session_id);
-  del.bind_text(2, id);
-  del.step();
-  return json{{"ok", true}};
-}
-
-json JournalEngine::move_queued_message(const std::string& session_id, const std::string& id, int to_index) {
-  auto cur = list_queued_messages(session_id);
-  json moved = nullptr;
-  std::vector<json> items;
-  for (const auto& m : cur) {
-    if (m.value("id", "") == id) moved = m;
-    else items.push_back(m);
-  }
-  if (moved.is_null()) return json{{"ok", false}};
-  int idx = std::clamp(to_index, 0, static_cast<int>(items.size()));
-  items.insert(items.begin() + idx, moved);
-  std::lock_guard<std::mutex> lk(db_.mutex());
-  storage::Stmt del(db_.raw(), "DELETE FROM queued_messages WHERE session_id=?1;");
-  del.bind_text(1, session_id);
-  del.step();
-  int64_t now = now_epoch_ms();
-  for (size_t i = 0; i < items.size(); ++i) {
-    storage::Stmt ins(db_.raw(), "INSERT INTO queued_messages(session_id,msg_id,position,body_json,created_at) VALUES(?1,?2,?3,?4,?5);");
-    ins.bind_text(1, session_id);
-    ins.bind_text(2, items[i].value("id", ""));
-    ins.bind_int64(3, static_cast<int64_t>(i + 1));
-    ins.bind_text(4, items[i].dump());
-    ins.bind_int64(5, now);
-    ins.step();
-  }
-  return json{{"ok", true}, {"messages", items}};
-}
-
-json JournalEngine::hold_queued_message(const std::string& session_id, const std::string& id, int64_t lease_ms) {
-  if (lease_ms <= 0) lease_ms = 10000;
-  int64_t until = now_epoch_ms() + lease_ms;
-  std::lock_guard<std::mutex> lk(sub_mu_);
-  edit_hold_until_ms_[session_id + ":" + id] = until;
-  return json{{"ok", true}, {"holdUntilMs", until}};
-}
-
-std::optional<json> JournalEngine::pop_next_queued_message(const std::string& session_id) {
-  auto msgs = list_queued_messages(session_id);
-  if (msgs.empty()) return std::nullopt;
-  std::string first_id = msgs[0].value("id", "");
-  {
-    std::lock_guard<std::mutex> lk(sub_mu_);
-    auto it = edit_hold_until_ms_.find(session_id + ":" + first_id);
-    if (it != edit_hold_until_ms_.end() && it->second > now_epoch_ms()) {
-      return std::nullopt;  // Respect 10s edit-hold lease.
-    }
-  }
-  delete_queued_message(session_id, first_id);
-  return msgs[0];
-}
-
-json JournalEngine::fork_session(const std::string& source_session_id,
-                                 const std::string& new_session_id,
-                                 const std::string& up_to_item_id) {
-  auto src = get_session(source_session_id);
-  if (!src) return json{{"error", {{"code", "not_found"}, {"message", "Source session not found"}}}};
-  SessionMeta dst = *src;
-  dst.session_id = new_session_id;
-  dst.epoch = 1;
-  dst.next_seq = 1;
-  dst.created_at = now_epoch_ms();
-  dst.updated_at = dst.created_at;
-  upsert_session(dst);
-
-  json marker{{"kind", "notice"}, {"presentation", "forked-from"}, {"sourceSessionId", source_session_id}, {"upToItemId", up_to_item_id}};
-  append_item(new_session_id, "fork_" + generate_uuid_v4().substr(0, 8), marker);
-  return json{{"ok", true}, {"sessionId", new_session_id}, {"presentation", "forked-from"}};
-}
-
-json JournalEngine::rewind_session(const std::string& session_id, const std::string& before_turn_id) {
-  auto meta = get_session(session_id);
-  if (!meta) return json{{"error", {{"code", "not_found"}, {"message", "Session not found"}}}};
-  int64_t new_epoch = meta->epoch + 1;
-  {
-    std::lock_guard<std::mutex> lk(db_.mutex());
-    // Rotate epoch and copy items before target turn into new epoch.
-    storage::Stmt st(db_.raw(),
-                     "SELECT item_id, sequence, sequence_index, observed_at, body_json FROM journal_items "
-                     "WHERE session_id=?1 AND epoch=?2 ORDER BY sequence ASC, sequence_index ASC;");
-    st.bind_text(1, session_id);
-    st.bind_int64(2, meta->epoch);
-    int64_t seq = 1;
-    while (st && st.step() == SQLITE_ROW) {
-      std::string iid = st.col_text(0);
-      json body = json::parse(st.col_text(4), nullptr, false);
-      // Pitfall #30: skip <local-command-caveat> (isMeta: true) on rewind.
-      if (body.is_object() && body.value("isMeta", false)) continue;
-      if (!before_turn_id.empty() &&
-          (iid == before_turn_id || body.value("turnId", "") == before_turn_id)) {
-        break;
-      }
-      storage::Stmt ins(db_.raw(),
-                        "INSERT INTO journal_items(session_id,epoch,sequence,sequence_index,item_id,body_json,observed_at) "
-                        "VALUES(?1,?2,?3,?4,?5,?6,?7);");
-      ins.bind_text(1, session_id);
-      ins.bind_int64(2, new_epoch);
-      ins.bind_int64(3, seq++);
-      ins.bind_int64(4, st.col_int64(2));
-      ins.bind_text(5, iid);
-      ins.bind_text(6, st.col_text(4));
-      ins.bind_int64(7, st.col_int64(3));
-      ins.step();
-    }
-    storage::Stmt upd(db_.raw(), "UPDATE sessions SET epoch=?2, next_seq=?3, updated_at=?4 WHERE session_id=?1;");
-    upd.bind_text(1, session_id);
-    upd.bind_int64(2, new_epoch);
-    upd.bind_int64(3, seq);
-    upd.bind_int64(4, now_epoch_ms());
-    upd.step();
-  }
-  {
-    std::lock_guard<std::mutex> lk(sub_mu_);
-    delta_caches_.erase(session_id);  // Clear delta LRU on epoch rotation (Pitfall #4).
-  }
-  notify_session(session_id, json{{"type", "epoch"}, {"sessionId", session_id}, {"epoch", new_epoch}});
-  return json{{"ok", true}, {"sessionId", session_id}, {"epoch", new_epoch}};
-}
-
-json JournalEngine::rewind_checkpoint(const std::string& session_id, const std::string& turn_id) {
-  return json{{"ok", true}, {"sessionId", session_id}, {"turnId", turn_id}};
-}
-
 uint64_t JournalEngine::subscribe(const std::string& session_id, std::function<void(const json&)> cb) {
-  std::lock_guard<std::mutex> lk(sub_mu_);
-  uint64_t id = next_sub_++;
-  subs_[id] = {session_id, std::move(cb)};
+  std::lock_guard events(events_mu_);
+  uint64_t id;
+  {
+    std::lock_guard lock(sub_mu_);
+    id = next_sub_++;
+    subs_[id] = {session_id, cb};
+  }
+  if (cb) cb(snapshot(session_id));
   return id;
 }
 
@@ -654,9 +445,19 @@ void JournalEngine::emit_live_delta(const std::string& session_id,
 }
 
 uint64_t JournalEngine::subscribe_status(std::function<void(const json&)> cb) {
-  std::lock_guard<std::mutex> lk(sub_mu_);
-  uint64_t id = next_sub_++;
-  status_subs_[id] = std::move(cb);
+  std::lock_guard events(events_mu_);
+  uint64_t id;
+  {
+    std::lock_guard lock(sub_mu_);
+    id = next_sub_++;
+    status_subs_[id] = cb;
+  }
+  json rows = json::array();
+  for (const auto& m : list_sessions()) {
+    rows.push_back({{"sessionId", m.session_id}, {"state", m.state}, {"agent", m.provider},
+                    {"worktreeId", m.worktree_id}, {"tabId", m.tab_id}});
+  }
+  if (cb) cb({{"type", "snapshot"}, {"sessions", rows}});
   return id;
 }
 

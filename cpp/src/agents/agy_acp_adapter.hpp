@@ -1,6 +1,6 @@
 #pragma once
 
-#include "agents/journal_engine.hpp"
+#include "agents/agent_interaction.hpp"
 #include "common/json_canon.hpp"
 #include "common/process.hpp"
 #include "orchestration/worker_dock.hpp"
@@ -47,34 +47,27 @@ class AgyAcpAdapter {
                    const std::string& text,
                    const json& attachments,
                    std::string& err);
-  bool respond_permission(const std::string& session_id,
-                          const std::string& request_id,
-                          const json& response,
-                          std::string& err);
   bool cancel_turn(const std::string& session_id);
   void stop_session(const std::string& session_id);
   void stop_all();
 
+  bool running(const std::string& session_id) { return sessions_.running(session_id); }
+  json info(const std::string& session_id) { return sessions_.info(session_id); }
+
  private:
-  struct LiveAgy {
-    std::string session_id;
-    proc::PipedChild child;
-    std::mutex write_mu;
-    std::atomic<bool> stop{false};
-    std::thread reader;
-    int next_rpc_id = 1;
-    std::string mode = "ask";
+  struct LiveAgy : AgentInteraction {
+    using AgentInteraction::AgentInteraction;
     std::string acp_session_id;
+    std::atomic<int> prompt_id{0};
+    std::string message_id;
+    bool received_content = false;
   };
 
-  bool send_rpc(LiveAgy& live, const json& msg);
-  void read_loop(std::shared_ptr<LiveAgy> live);
-
+  void receive(const std::shared_ptr<LiveAgy>& live, const json& frame);
+  SessionPool<LiveAgy> sessions_;
   std::string profile_dir_;
   JournalEngine& journal_;
   orchestration::WorkerDock& dock_;
-  std::mutex mu_;
-  std::map<std::string, std::shared_ptr<LiveAgy>> live_;
 };
 
 }  // namespace sunshine::agents

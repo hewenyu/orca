@@ -29,18 +29,24 @@ Sunshine is a single-user local IDE where the profile runtime socket token is th
 - **No Sunshine-layer Layer 3 spawning:** Active and settled Layer 2 workers are refused `agent.launch`, `orchestration.workerStart`, `runCreate`, `terminal.create`/`split`, and related kickoff calls with `nested_worker_depth_exceeded` or `two_layer_topology_violation`. Harness-native internal subagents remain allowed inside one Layer 2 task.
 - **No `agent.send` peer chat:** Refused with `phase1_surface_disabled`.
 
+Use `sunshine orchestration worker-start --worktree current --agent codex --spec "Review the current change"` from a Leader chat or terminal. A local start claims a task, registers the worker and submits the brief to a new chat. It returns the dispatch ID for the Worker Dock, the first request ID for `agent wait` and the orchestration request ID for `--retry-request`. Use an existing workspace and a pending task without dependencies when passing `--task`.
+
 ## Structured Agent Adapters & Hooks (`cpp/src/agents/`)
 
-- **`AgyAcpAdapter` (`agy_acp_adapter.cpp`):** Relative `--app-data-dir`, `fs.readTextFile=false` / `terminal=false`, `session/new` vs `session/resume`, manual approval on `interaction_*`, slash-command escaping (`/\u200Bclear`).
-- **`CodexAppServerAdapter` (`codex_appserver_adapter.cpp`):** Inline `-c hooks.state={...}`, `initialized` ordering, ask/full-access policy mapping, `thread/revert`, MDM-locked MCP guard, trusted TOML hash patching.
-- **`ClaudeStreamAdapter` (`claude_stream_adapter.cpp`):** `--await-initialize` gating, `--session-id` / `--resume`, blocked `/clear`, manual approval on `AskUserQuestion` / `ExitPlanMode` / held `PermissionRequest`, `logicalParentUuid` tracking.
-- **`AgentHookServer` (`agent_hook_server.cpp`):** `agy` `PreToolUse` (0-byte stdout) / `Stop` (`{"decision":""}`), `swarm_wait` working latch, `/btw` presence-lock filtering, and hybrid `OSC 7501` activity consumption. `agentStatus.getSnapshot` returns an array; `agentStatus.subscribe` pushes `{"rows": [...], "statuses": [...]}`.
+The [session service](../cpp/src/agents/agent_session_service.cpp) checks operation IDs, runtime fences and payload fingerprints. The [journal](../cpp/src/agents/journal_engine.cpp) stores messages, prompts, queued work and receipts. Use `agent wait` to check how a submitted turn ended. The chat ID survives a confirmed `/clear`, which retains the archive, resets the provider cursor and starts a new epoch.
+
+- [agy](../cpp/src/agents/agy_acp_adapter.cpp) starts with `agy acp`. It tracks the ACP session ID, handles form requests and waits for the prompt result. Interactive choices require an answer even with full access.
+- [Codex](../cpp/src/agents/codex_appserver_adapter.cpp) waits for app-server initialization and a thread ID. It uses the current turn ID for steering and interruption. It supports conversation rewind, checkpoint forks and provider compaction.
+- [Claude Code](../cpp/src/agents/claude_stream_adapter.cpp) negotiates stream initialization, resumes saved transcripts and distinguishes plan mode from permission mode. An unresolved first-party sign-in failure returns the unsent message to the queue.
+- [AgentHookServer](../cpp/src/agents/agent_hook_server.cpp) combines hook events, native chat turns and [OSC 7501](../cpp/src/pty/program_status.cpp) reports. `agentStatus.getSnapshot` and `agentStatus.subscribe` identify the pane, workspace, agent and active turn. A question or permission request is `waiting`. A sign-in block is `blocked`. An idle terminal alone carries no success verdict.
 
 ## Workspace Layout & Terminal Contracts
 
 - **`LayoutStore` (`cpp/src/storage/layout_store.cpp`):** Persists `PublishedWorkspaceLayout` (`worktreeId`, `groups: [{ id, tabIds }]`, `groupLayout`, `tabs`, `editorFiles`, `browserTabs`). Emits `{ type: "snapshot", epoch, seq, workspaces: [{ key, layout }] }` and `{ type: "workspace", key, seq, layout }`.
 - **Pane lifecycle:** `startPane` / `restartPane` spawns PTYs outside `mu_` and sets both `ptyId` and `terminalHandle`. Startup `reconcile_live_ptys()` keeps surviving PTYs attached and marks ended panes `sleeping`.
-- **`RpcTerminal` (`cpp/src/daemon/rpc_terminal.cpp`):** Translates binary `terminal.multiplex` frames (`Subscribe`, `Input`, `Resize`, `Unsubscribe`) into `pty_host` NDJSON/base64 commands, resizing before taking snapshots.
+- **`RpcTerminal` (`cpp/src/daemon/rpc_terminal.cpp`):** Translates binary `terminal.multiplex` frames (`Subscribe`, `Input`, `Resize`, `Unsubscribe`) into `pty_host` NDJSON/base64 commands, resizing before taking snapshots. Terminal launches in existing workspaces pass the submitted prompt as one argument to the selected CLI. A matching operation ID returns the saved pane and delivery receipt.
+- The PTY host tracks background panes and restores their latest activity when the daemon reconnects. [Terminal reads](../cpp/src/daemon/terminal_io.cpp) distinguish the rendered screen from a cursor over complete output lines. A send receipt records bytes written. Use an agent receipt to verify completion.
+- Linux supports [experimental idle hibernation](../cpp/src/pty/codex_activity.cpp) for a local Codex TUI using its default home. The host requires a completed turn, an inactive pane, no newer input and one matching session file held open by the foreground Codex process. If it cannot verify the binding, the process stays open. Selecting a sleeping pane starts `codex resume` with the saved ID.
 
 ## Disabled Upstream Features
 

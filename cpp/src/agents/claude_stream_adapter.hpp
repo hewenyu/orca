@@ -1,6 +1,6 @@
 #pragma once
 
-#include "agents/journal_engine.hpp"
+#include "agents/agent_interaction.hpp"
 #include "common/json_canon.hpp"
 #include "common/process.hpp"
 #include "orchestration/worker_dock.hpp"
@@ -39,39 +39,37 @@ class ClaudeStreamAdapter {
                                            const std::string& start_uuid);
   static bool should_await_initialize(const std::string& cli_version);
 
-  bool start_session(const SessionMeta& meta, std::string& err);
+  bool start_session(const SessionMeta& meta, std::string& err, bool& signed_out);
   bool send_prompt(const std::string& session_id,
                    const std::vector<std::string>& text_segments,
                    const json& image_blocks,
                    const std::string& priority,
                    std::string& err);
-  bool respond_permission(const std::string& session_id,
-                          const std::string& request_id,
-                          const json& response);
   bool cancel_turn(const std::string& session_id);
   void stop_session(const std::string& session_id);
   void stop_all();
 
+  bool running(const std::string& session_id) { return sessions_.running(session_id); }
+  json info(const std::string& session_id) { return sessions_.info(session_id); }
+
  private:
-  struct LiveClaude {
-    std::string session_id;
+  struct LiveClaude : AgentInteraction {
+    using AgentInteraction::AgentInteraction;
     std::string claude_uuid;
-    std::string mode = "ask";
-    proc::PipedChild child;
-    std::mutex write_mu;
-    std::atomic<bool> stop{false};
-    std::thread reader;
-    bool compacting = false;
+    std::string message_id;
+    std::string permission_request;
+    std::map<std::string, std::string> tool_items;
+    std::map<std::string, std::string> prompts;
+    std::atomic<bool> received_content{false};
+    std::atomic<bool> in_flight{false};
   };
 
-  bool send_ndjson(LiveClaude& live, const json& msg);
-  void read_loop(std::shared_ptr<LiveClaude> live);
-
+  void receive(const std::shared_ptr<LiveClaude>& live, const json& frame);
+  void prompt(const std::shared_ptr<LiveClaude>& live, const json& frame);
+  SessionPool<LiveClaude> sessions_;
   std::string profile_dir_;
   JournalEngine& journal_;
   orchestration::WorkerDock& dock_;
-  std::mutex mu_;
-  std::map<std::string, std::shared_ptr<LiveClaude>> live_;
 };
 
 }  // namespace sunshine::agents
