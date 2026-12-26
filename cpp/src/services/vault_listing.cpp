@@ -28,6 +28,12 @@ std::string normalize_agent_name(const std::string& p) {
   return p;
 }
 
+bool hidden_reference(const std::string& agent, const std::string& file, const json& params) {
+  return agent == "antigravity" && file.ends_with(".jsonl") &&
+         file.find("/antigravity-cli/brain/") == std::string::npos &&
+         !params.value("includeAntigravityIdeSessions", false);
+}
+
 bool path_matches_scopes(const std::string& cwd, const std::string& file_path, const json& scopes) {
   if (!scopes.is_array() || scopes.empty()) return true;
   for (const auto& s : scopes) {
@@ -45,8 +51,9 @@ bool path_matches_scopes(const std::string& cwd, const std::string& file_path, c
 }  // namespace
 
 json AiVaultService::list_sessions(const json& params) {
-  if (params.value("force", false) || !scanned_.load()) {
-    reindex(json::object());
+  if (params.value("force", false) || !scanned_.load() ||
+      include_ide_.load() != params.value("includeAntigravityIdeSessions", false)) {
+    reindex(params);
   } else {
     std::lock_guard scan(scan_mu_);
     scan_sunshine_journals();
@@ -62,7 +69,7 @@ json AiVaultService::list_sessions(const json& params) {
   while (out.size() < static_cast<size_t>(limit) && st.step() == SQLITE_ROW) {
     std::string cwd = st.col_is_null(4) ? "" : st.col_text(4);
     std::string fp = st.col_text(7);
-    if (!path_matches_scopes(cwd, fp, scope_paths)) continue;
+    if (hidden_reference(st.col_text(2), fp, params) || !path_matches_scopes(cwd, fp, scope_paths)) continue;
     std::string iso = iso_from_ms(st.col_int64(8));
     auto meta = json::parse(st.col_text(10), nullptr, false);
     auto prev = meta.is_object() ? meta.value("messages", json::array()) : meta;
@@ -98,7 +105,7 @@ json AiVaultService::search(const json& params) {
     return json{{"kind", "disabled"}, {"hits", json::array()}, {"page", {{"hasMore", false}}}};
   }
   if (params.value("freshness", "") == "wait-until-current") {
-    reindex(json::object());
+    reindex(params);
   }
   std::string query = trim(params.value("query", ""));
   int limit = std::clamp(params.value("limit", 50), 1, 200);
@@ -154,7 +161,7 @@ json AiVaultService::search(const json& params) {
     }
     std::string cwd = st.col_is_null(4) ? "" : st.col_text(4);
     std::string fp = st.col_text(6);
-    if (!path_matches_scopes(cwd, fp, scope_paths)) continue;
+    if (hidden_reference(agent, fp, params) || !path_matches_scopes(cwd, fp, scope_paths)) continue;
     if (seen++ < skip) continue;
     if (hits.size() == static_cast<size_t>(limit)) {
       page = {{"hasMore", true}, {"cursor", key + std::to_string(skip + hits.size())}};

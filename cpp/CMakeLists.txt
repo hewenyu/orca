@@ -77,6 +77,9 @@ set(SUNSHINE_CORE_SOURCES
   src/services/vault_transcript.cpp
   src/services/vault_journal.cpp
   src/services/vault_listing.cpp
+  src/services/vault_provider.cpp
+  src/services/vault_files.cpp
+  src/services/vault_actions.cpp
   src/orchestration/orchestration_db.cpp
   src/orchestration/two_layer_guard.cpp
   src/orchestration/personal_service.cpp

@@ -37,12 +37,14 @@ class AiVaultService {
   json resume_session(const json& params);
   json build_handoff_prompt(const json& params);
 
-  static std::string decompress_zst(const std::string& path, size_t max_bytes = 64 * 1024 * 1024);
-
  private:
   bool ensure_schema();
   json lookup_session(const json& params);
   void notify_progress(const json& state);
+  void scan_file(const std::string& agent, const std::string& path, const std::string& source_id,
+                 const std::string& codex_home = "", const std::string& cwd = "", const std::string& title = "");
+  void prune_files();
+  bool current_file(const json& entry);
   void scan_claude_projects();
   void scan_codex_sessions();
   void scan_antigravity_sessions();
@@ -71,6 +73,7 @@ class AiVaultService {
   std::mutex scan_mu_;
   std::set<std::pair<std::string, std::string>> chat_sources_;
   std::atomic<bool> scanned_{false};
+  std::atomic<bool> include_ide_{false};
   std::mutex sub_mu_;
   uint64_t next_sub_ = 1;
   std::map<uint64_t, std::function<void(const json&)>> progress_subs_;

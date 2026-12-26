@@ -4,6 +4,21 @@
 
 namespace sunshine::services::vault {
 
+std::string single_line(std::string_view text) {
+  std::string result;
+  bool space = false;
+  for (unsigned char c : text) {
+    if (c <= ' ') {
+      space = !result.empty();
+      continue;
+    }
+    if (space) result += ' ';
+    space = false;
+    result += static_cast<char>(c);
+  }
+  return result;
+}
+
 std::string prefix(std::string_view text, size_t bytes) {
   if (text.size() <= bytes) return std::string(text);
   while (bytes && (text[bytes] & 0xc0) == 0x80) --bytes;
@@ -28,7 +43,7 @@ std::string message_text(const json& content) {
   std::string result;
   for (const auto& block : content) {
     auto type = field(block, "type");
-    if (type != "text" && type != "input_text" && type != "output_text") continue;
+    if (type != "text" && type != "Text" && type != "input_text" && type != "output_text") continue;
     auto text = field(block, "text");
     if (text.empty()) continue;
     if (!result.empty()) result += '\n';
@@ -39,15 +54,18 @@ std::string message_text(const json& content) {
 
 void Transcript::append(const std::string& role, const std::string& text, bool collect_history) {
   if (text.empty() || (role != "assistant" && role != "user")) return;
+  auto display = single_line(prefix(text, 600));
+  if (display.empty()) return;
   ++count;
   if (role == "user") {
-    if (first_user.empty()) first_user = collect_history ? text : prefix(text, 600);
-    last_user = prefix(text, 600);
+    if (first_user.empty()) first_user = collect_history ? text : display;
+    last_user = display;
   }
   if (preview.size() == 6) preview.erase(preview.begin());
-  preview.push_back({{"role", role}, {"text", prefix(text, 600)}, {"timestamp", nullptr}});
+  preview.push_back({{"role", role}, {"text", display}, {"timestamp", nullptr}});
   if (collect_history) {
     handoff += role + ": " + suffix(text, 49152) + "\n";
+    if (handoff.size() > 49152 || text.size() > 49152) truncated = true;
     if (handoff.size() > 65536) handoff = suffix(handoff, 49152);
   } else {
     search_text += suffix(text, 32768);

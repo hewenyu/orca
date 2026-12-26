@@ -8,6 +8,7 @@ import {
 import { isAiVaultSessionResumableContent } from '../../shared/ai-vault/contracts/ai-vault-types'
 import { isAiVaultDeletableAgent } from '../../shared/ai-vault/contracts/ai-vault-session-deletion'
 import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
+import { quotePosixShellUnlessPlain } from '../../shared/shell/launch/shell-argument-quoting'
 import { draftMenu, placeChat } from '../chat/open'
 import type { Desktop } from '../shell/desktop'
 import { record } from '../shell/catalog'
@@ -165,11 +166,20 @@ async function command(app: Desktop, item: Session, launch = false) {
       ? prepared.substituteCodexHome
       : item.codexHome
   const deletion = realHomeCodexResumeEnvDeletion({ agent: item.agent, codexHome })
+  let commandOverride = launch ? await localCommand(app, item.agent) : undefined
+  if (
+    item.agent === 'claude' &&
+    typeof prepared.claudeConfigDir === 'string' &&
+    prepared.claudeConfigDir.startsWith('/')
+  ) {
+    const home = quotePosixShellUnlessPlain(prepared.claudeConfigDir)
+    commandOverride = `env CLAUDE_CONFIG_DIR=${home} ${commandOverride ?? 'claude'}`
+  }
   const line = buildAiVaultResumeCommand({
     ...identity(item),
     cwd: launch ? null : item.cwd,
     platform: 'linux',
-    commandOverride: launch ? await localCommand(app, item.agent) : undefined,
+    commandOverride,
     resumeFilePath: item.filePath,
     codexHome: launch ? undefined : codexHome,
     clearEnvNames: launch ? undefined : deletion.envToDelete
