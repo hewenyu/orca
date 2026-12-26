@@ -2,7 +2,7 @@ import type { Desktop } from '../shell/desktop'
 import type { Tab } from './layout'
 import { record } from '../shell/records'
 import { tr } from '../i18n/language'
-import { orcaChatDeleteRefusalText } from '../../../src/shared/agent-session/chat-deletion/orca-chat-delete'
+import { orcaChatDeleteRefusalText } from '../../shared/agent-session/chat-deletion/orca-chat-delete'
 
 export function requestDeleteChat(app: Desktop, tab: Tab) {
   const id = app.workspace()

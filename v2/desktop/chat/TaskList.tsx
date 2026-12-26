@@ -2,7 +2,7 @@
 import { tr } from '../i18n/language'
 import { View, token, computed, signal } from 'nsh'
 import { Button } from 'nsh/base'
-import type { NativeChatTaskList } from '../../../src/shared/native-chat/input/task-lists/native-chat-task-list'
+import type { NativeChatTaskList } from '../../shared/native-chat/input/task-lists/native-chat-task-list'
 import { Icon, Label } from '../ui/controls'
 
 export function TaskList(props: { list: NativeChatTaskList; compact?: boolean }) {

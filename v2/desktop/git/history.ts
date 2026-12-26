@@ -6,12 +6,12 @@ import {
   getGitHistoryItemColor,
   getGitHistoryItemLaneIndex,
   type GitHistoryItemViewModel
-} from '../../../src/shared/git/history/git-history-graph'
+} from '../../shared/git/history/git-history-graph'
 import type {
   GitHistoryGraphColorId,
   GitHistoryResult,
   GitHistoryItem
-} from '../../../src/shared/git/history/git-history-types'
+} from '../../shared/git/history/git-history-types'
 import type { Desktop } from '../shell/desktop'
 import { record, errorText } from '../shell/catalog'
 import { status } from './status'

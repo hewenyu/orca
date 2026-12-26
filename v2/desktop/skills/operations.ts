@@ -3,15 +3,15 @@ import {
   BUNDLED_SKILL_OP_KINDS,
   BUNDLED_SKILL_OP_STATUSES,
   LocalBundledSkillExecuteRequestSchema
-} from '../../../src/shared/skills/bundled/bundled-skill-plan'
+} from '../../shared/skills/bundled/bundled-skill-plan'
 import {
   SkillDeletePlanSchema,
   SkillDeleteResultSchema,
   SkillDeleteRequestSchema,
   type SkillDeleteBlockReason,
   type SkillDeleteRequest
-} from '../../../src/shared/skills/deletion/skill-delete-contract'
-import type { SkillDiscoveryTarget } from '../../../src/shared/skills/discovery/skills'
+} from '../../shared/skills/deletion/skill-delete-contract'
+import type { SkillDiscoveryTarget } from '../../shared/skills/discovery/skills'
 import type { Desktop } from '../shell/desktop'
 import { tr } from '../i18n/language'
 

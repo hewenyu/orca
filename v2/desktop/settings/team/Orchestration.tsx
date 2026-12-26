@@ -180,7 +180,7 @@ function Override(props: ShellProps & { project: Project }) {
               <Group>
                 <Disclosure
                   id="project-config-preview"
-                  title="View .orca/orchestration.json"
+                  title="View .sunshine/orchestration.json"
                   description="Read-only config file preview"
                   flush
                 >
@@ -312,7 +312,7 @@ export function Orchestration(props: ShellProps & { project?: Project }) {
             </Label>
             <Label ink="muted-foreground" size={13.5} lines={6}>
               {tr(
-                'Any project without its own .orca/orchestration.json automatically inherits this global default team. Opening a project starts with the Leader as the entry point and injects the frontline worker responsibilities automatically.'
+                'Any project without its own .sunshine/orchestration.json automatically inherits this global default team. Opening a project starts with the Leader as the entry point and injects the frontline worker responsibilities automatically.'
               )}
             </Label>
           </View>

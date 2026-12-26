@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+import { appendFileSync, existsSync, lstatSync } from 'node:fs'
+import { join } from 'node:path'
+import readline from 'node:readline'
+
+const logFile = process.env.SUNSHINE_HARNESS_LOG
+function log(entry) {
+  if (!logFile) return
+  appendFileSync(logFile, `${JSON.stringify({ harness: 'agy', ts: Date.now(), ...entry })}\n`)
+}
+
+const args = process.argv.slice(2)
+const geminiIdx = args.indexOf('--gemini-dir')
+const appDataIdx = args.indexOf('--app-data-dir')
+const geminiDir = geminiIdx >= 0 ? args[geminiIdx + 1] : ''
+const appDataDir = appDataIdx >= 0 ? args[appDataIdx + 1] : ''
+const slotDir = geminiDir && appDataDir ? join(geminiDir, appDataDir) : ''
+const hasMcpSymlink = slotDir ? existsSync(join(slotDir, 'mcp')) && lstatSync(join(slotDir, 'mcp')).isSymbolicLink() : false
+const hasAuthLink = slotDir ? existsSync(join(slotDir, 'auth')) : false
+
+log({
+  event: 'launch',
+  args,
+  cwd: process.cwd(),
+  hasMcpSymlink,
+  hasAuthLink,
+  sunshineSessionId: process.env.SUNSHINE_SESSION_ID || '',
+  orcaSessionId: process.env.ORCA_SESSION_ID || ''
+})
+
+function send(msg) {
+  process.stdout.write(`${JSON.stringify(msg)}\n`)
+}
+
+const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity })
+let activeSessionId = 'agy-sess-1'
+
+rl.on('line', (line) => {
+  if (!line.trim()) return
+  const msg = JSON.parse(line)
+  log({ event: 'recv', msg })
+
+  if (msg.method === 'initialize') {
+    send({
+      jsonrpc: '2.0',
+      id: msg.id,
+      result: { protocolVersion: 1, agentInfo: { name: 'mock-agy', version: '1.0.0' } }
+    })
+  } else if (msg.method === 'session/new' || msg.method === 'session/resume') {
+    activeSessionId = msg.params?.sessionId || 'agy-sess-1'
+    send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: activeSessionId } })
+  } else if (msg.method === 'session/prompt') {
+    const text = (msg.params?.prompt || []).map((b) => b.text || '').join('')
+    send({
+      jsonrpc: '2.0',
+      method: 'session/update',
+      params: {
+        sessionId: activeSessionId,
+        update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'agy-delta:' } }
+      }
+    })
+    if (text.includes('TRIGGER_INTERACTION')) {
+      send({
+        jsonrpc: '2.0',
+        id: 901,
+        method: 'session/request_permission',
+        params: {
+          sessionId: activeSessionId,
+          toolCallId: 'interaction_q1',
+          options: [
+            { optionId: 'opt_yes', name: 'Yes' },
+            { optionId: 'deny', name: 'No' }
+          ]
+        }
+      })
+    } else {
+      send({
+        jsonrpc: '2.0',
+        method: 'session/update',
+        params: {
+          sessionId: activeSessionId,
+          update: { sessionUpdate: 'agent_message', content: { type: 'text', text: `echo:${text}` } }
+        }
+      })
+      send({
+        jsonrpc: '2.0',
+        method: 'session/update',
+        params: { sessionId: activeSessionId, update: { sessionUpdate: 'turn_end', outcome: 'success' } }
+      })
+    }
+    send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } })
+  } else if (msg.id === 901 && msg.result) {
+    send({
+      jsonrpc: '2.0',
+      method: 'session/update',
+      params: {
+        sessionId: activeSessionId,
+        update: {
+          sessionUpdate: 'agent_message',
+          content: { type: 'text', text: `answered:${msg.result?.outcome?.optionId || ''}` }
+        }
+      }
+    })
+    send({
+      jsonrpc: '2.0',
+      method: 'session/update',
+      params: { sessionId: activeSessionId, update: { sessionUpdate: 'turn_end', outcome: 'success' } }
+    })
+  }
+})

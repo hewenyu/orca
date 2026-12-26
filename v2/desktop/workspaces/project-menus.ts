@@ -1,9 +1,9 @@
 import { tr } from '../i18n/language'
 import { openExternal, editorLabel } from '../settings/editors'
 import { requestRemove } from './remove'
-import { folderIdOfSelector } from '../../../src/shared/workspace/identity/workspace-scope'
+import { folderIdOfSelector } from '../../shared/workspace/identity/workspace-scope'
 import type { MenuItem } from 'nsh/desktop'
-import { DEFAULT_WORKSPACE_STATUSES } from '../../../src/shared/workspace/status/workspace-status-defaults'
+import { DEFAULT_WORKSPACE_STATUSES } from '../../shared/workspace/status/workspace-status-defaults'
 import type { Desktop } from '../shell/desktop'
 import type { Workspace, Project } from '../shell/catalog'
 export function treeMenu(app: Desktop, tree: Workspace): MenuItem[] {

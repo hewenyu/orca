@@ -25,6 +25,7 @@
     "docs/reference/plugin-theme-tokens.md",
     ".agents/skills/**",
     ".claude/skills/**",
-    "skills-lock.json"
+    "skills-lock.json",
+    "pnpm-lock.yaml"
   ]
 }

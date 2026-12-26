@@ -6,7 +6,7 @@ import {
   setLeaderSlot,
   upsertAgentSlot,
   type NormalizedAgentSlot as Slot
-} from '../../../../src/shared/personal/agent-slots'
+} from '../../../shared/personal/agent-slots'
 import { tr } from '../../i18n/language'
 import type { Desktop } from '../../shell/desktop'
 import { record } from '../../shell/records'

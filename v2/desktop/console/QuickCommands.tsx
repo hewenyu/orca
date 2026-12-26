@@ -3,15 +3,15 @@ import { tr } from '../i18n/language'
 import { View, Scroll, computed, signal, token } from 'nsh'
 import { Button, Input } from 'nsh/base'
 import { Menu } from 'nsh/desktop'
-import { searchTerminalQuickCommands } from '../../../src/shared/terminal/quick-commands/terminal-quick-command-search'
+import { searchTerminalQuickCommands } from '../../shared/terminal/quick-commands/terminal-quick-command-search'
 import {
   getTerminalQuickCommandBody,
   isTerminalAgentQuickCommand,
   isTerminalQuickCommandComplete,
   MAX_QUICK_COMMAND_LABEL_LENGTH,
   MAX_QUICK_COMMAND_TERMINAL_TEXT_LENGTH
-} from '../../../src/shared/terminal/quick-commands/terminal-quick-commands'
-import { isSupportedPersonalTuiAgent } from '../../../src/shared/personal/phase1-surface-policy'
+} from '../../shared/terminal/quick-commands/terminal-quick-commands'
+import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
 import type { ShellProps } from '../shell/desktop'
 import { agentNames, type Agent } from '../workspaces/agents'
 import { providers } from '../chat/open'

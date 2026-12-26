@@ -1,7 +1,7 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
 import { Image, signal, effect, token } from 'nsh'
 import { Button } from 'nsh/base'
-import { isCommittedAgentSessionAttachmentPath } from '../../../src/shared/agent-session/agent-session-attachments'
+import { isCommittedAgentSessionAttachmentPath } from '../../shared/agent-session/agent-session-attachments'
 import { record } from '../shell/records'
 import { Icon, Label } from '../ui/controls'
 import type { ChatProps } from './session'

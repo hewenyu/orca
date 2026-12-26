@@ -5,15 +5,15 @@ import {
   WorkerDockSnapshot,
   type WorkerDockEntry,
   workerDockNeedsAttention
-} from '../../../../src/shared/orchestration/dock/worker-dock'
+} from '../../../shared/orchestration/dock/worker-dock'
 import {
   WorkerApprovalsFrame,
   type OrchestrationWorkerApprovalEntry
-} from '../../../../src/shared/orchestration/orchestration-crew'
+} from '../../../shared/orchestration/orchestration-crew'
 import {
   formatOrcaSessionAddress,
   isOrcaSessionId
-} from '../../../../src/shared/agent-session/identity/orca-session-address'
+} from '../../../shared/agent-session/identity/orca-session-address'
 import { RuntimeRefusal, type RuntimeRpcClient } from '../../runtime'
 
 export type Approval = OrchestrationWorkerApprovalEntry

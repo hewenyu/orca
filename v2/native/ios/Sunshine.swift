@@ -73,7 +73,7 @@ final class SunshineController: UIViewController, DataScannerViewControllerDeleg
     }
 
     func receive(_ contexts: Set<UIOpenURLContext>) {
-        guard let url = contexts.first?.url, url.scheme == "orca", url.host == "pair" else { return }
+        guard let url = contexts.first?.url, url.scheme == "sunshine" || url.scheme == "orca", url.host == "pair" else { return }
         // The NSH client validates the ticket and asks for confirmation before dialing.
         app.send("pairingLink", url.absoluteString)
     }

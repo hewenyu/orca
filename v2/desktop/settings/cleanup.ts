@@ -4,7 +4,7 @@ import {
   getDefaultWorkspaceCleanupRules,
   hasEnabledGeneralWorkspaceCleanupRule,
   type WorkspaceCleanupRules as Rules
-} from '../../../src/shared/workspace-cleanup/workspace-cleanup-policy'
+} from '../../shared/workspace-cleanup/workspace-cleanup-policy'
 import type { Desktop } from '../shell/desktop'
 import { record, records } from '../shell/records'
 import { tr } from '../i18n/language'

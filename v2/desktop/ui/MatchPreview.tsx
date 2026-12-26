@@ -1,5 +1,5 @@
 import { Text, token } from 'nsh'
-import type { SearchMatchPreviewParts } from '../../../src/shared/file-search/search-match-preview'
+import type { SearchMatchPreviewParts } from '../../shared/file-search/search-match-preview'
 import { uiScale, uiFamily } from '../settings/device'
 import { Geist } from './controls'
 import { readable, tint } from './surfaces'

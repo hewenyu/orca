@@ -1,6 +1,6 @@
 /* oxlint-disable react/jsx-no-undef -- NSH compiles If and Each. */
 import { Clipboard, View, Scroll, cleanup, signal, token, windowSize } from 'nsh'
-import type { SkillDiscoveryTarget } from '../../../src/shared/skills/discovery/skills'
+import type { SkillDiscoveryTarget } from '../../shared/skills/discovery/skills'
 import type { ShellProps } from '../shell/desktop'
 import { errorText, record } from '../shell/catalog'
 import { tr } from '../i18n/language'

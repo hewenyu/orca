@@ -5,23 +5,23 @@ import { Input, Button } from 'nsh/base'
 import type {
   AgentJournalApprovalItem,
   AgentJournalPromptOption
-} from '../../../src/shared/agent-session/journal/agent-session-journal-types'
+} from '../../shared/agent-session/journal/agent-session-journal-types'
 import {
   approvalDeclineOptionId,
   APPROVAL_DECLINE_WORDS_MAX_LENGTH
-} from '../../../src/shared/agent-session/requests/prompts/agent-session-approval-decline'
+} from '../../shared/agent-session/requests/prompts/agent-session-approval-decline'
 import {
   isNewerApprovalSubject,
   isPlanApprovalSubject,
   isUrlApprovalSubject,
   readApprovalUrl,
   URL_APPROVAL_OPEN_OPTION_ID
-} from '../../../src/shared/agent-session/requests/prompts/agent-session-approval-subject'
+} from '../../shared/agent-session/requests/prompts/agent-session-approval-subject'
 import { Icon, Tool, Label, Geist } from '../ui/controls'
 import { RequestDetails, SecuritySurface } from './SecuritySurface'
 import { Formatted } from './Formatted'
 import { CodeFence } from './CodeFence'
-import type { AgentSessionPromptResponse } from '../../../src/shared/agent-session/requests/prompts/agent-session-question-answer'
+import type { AgentSessionPromptResponse } from '../../shared/agent-session/requests/prompts/agent-session-question-answer'
 
 import type { ReplyBinding } from './replies'
 
@@ -67,7 +67,7 @@ export function ApprovalForm(props: ApprovalProps) {
     denying()
       ? body().options.filter((item) => item.id === decline())
       : simple()
-        ? body().options.toSorted((a, b) => rank(a) - rank(b))
+        ? [...body().options].sort((a, b) => rank(a) - rank(b))
         : body().options
   const subject = props.body.subject
   const plan = isPlanApprovalSubject(subject) ? subject : undefined

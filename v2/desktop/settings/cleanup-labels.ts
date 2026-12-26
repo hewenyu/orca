@@ -2,12 +2,12 @@ import { tr } from '../i18n/language'
 import type {
   WorkspaceCleanupBlocker,
   WorkspaceCleanupReason
-} from '../../../src/shared/workspace-cleanup/workspace-cleanup'
+} from '../../shared/workspace-cleanup/workspace-cleanup'
 import type {
   WorkspaceCleanupKeepCause,
   WorkspaceCleanupEvaluation
-} from '../../../src/shared/workspace-cleanup/workspace-cleanup-evaluation'
-import type { WorkspaceCleanupRunTrigger } from '../../../src/shared/workspace-cleanup/workspace-cleanup-run'
+} from '../../shared/workspace-cleanup/workspace-cleanup-evaluation'
+import type { WorkspaceCleanupRunTrigger } from '../../shared/workspace-cleanup/workspace-cleanup-run'
 
 type Status =
   | WorkspaceCleanupBlocker

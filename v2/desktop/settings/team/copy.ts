@@ -1,5 +1,5 @@
-import { DEFAULT_AGENT_SLOTS } from '../../../../src/shared/personal/agent-slots'
-import { buildBuiltInSlotRoleDefaults } from '../../../../src/shared/personal/legacy-default-slot-migrations'
+import { DEFAULT_AGENT_SLOTS } from '../../../shared/personal/agent-slots'
+import { buildBuiltInSlotRoleDefaults } from '../../../shared/personal/legacy-default-slot-migrations'
 import { tr } from '../../i18n/language'
 import { roles } from '../../ui/roles.generated'
 import type { Slot } from './roster'

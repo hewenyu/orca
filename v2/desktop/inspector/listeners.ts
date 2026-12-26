@@ -1,6 +1,6 @@
 import { tr } from '../i18n/language'
 import { cleanup, computed, effect, signal, type Accessor } from 'nsh'
-import type { WorkspacePort } from '../../../src/shared/workspace/ports/workspace-ports'
+import type { WorkspacePort } from '../../shared/workspace/ports/workspace-ports'
 import type { RuntimeRpcClient } from '../runtime'
 import { record, errorText } from '../shell/catalog'
 import { webAddress } from './external'

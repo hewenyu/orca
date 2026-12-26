@@ -3,8 +3,8 @@ import type {
   EditorTabView,
   CommitCompareSnapshot,
   BranchCompareSnapshot
-} from '../../../src/shared/editor/views/editor-tab-view-types'
-import type { GitBranchChangeEntry } from '../../../src/shared/git/diff/git-diff-compare-types'
+} from '../../shared/editor/views/editor-tab-view-types'
+import type { GitBranchChangeEntry } from '../../shared/git/diff/git-diff-compare-types'
 import { record } from '../shell/catalog'
 import { language } from '../panes/files'
 import type { Desktop } from '../shell/desktop'

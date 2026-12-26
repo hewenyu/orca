@@ -2,15 +2,15 @@
 import { tr } from '../../i18n/language'
 import { computed, effect, Scroll, signal, View, token } from 'nsh'
 import { Button } from 'nsh/base'
-import { workerApprovalTimeLeft } from '../../../../src/shared/orchestration/approvals/worker-approval-time-left'
+import { workerApprovalTimeLeft } from '../../../shared/orchestration/approvals/worker-approval-time-left'
 import {
   workerApprovalOfferedDecisions,
   type WorkerApprovalAnswerDecision
-} from '../../../../src/shared/orchestration/approvals/worker-approval-payload'
+} from '../../../shared/orchestration/approvals/worker-approval-payload'
 import {
   workerApprovalRecord,
   type WorkerApprovalRecordSentence
-} from '../../../../src/shared/orchestration/approvals/worker-approval-record'
+} from '../../../shared/orchestration/approvals/worker-approval-record'
 import { Icon, Label, Tool } from '../../ui/controls'
 import { RequestDetails, SecuritySurface } from '../SecuritySurface'
 import { CodeFence } from '../CodeFence'

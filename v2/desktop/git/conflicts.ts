@@ -1,10 +1,10 @@
-import { hasGitConflictMarkers } from '../../../src/shared/git/diff/conflict-markers'
+import { hasGitConflictMarkers } from '../../shared/git/diff/conflict-markers'
 import { tr } from '../i18n/language'
-import { getDiskBaselineSignature } from '../../../src/shared/file-write/disk-baseline-signature'
+import { getDiskBaselineSignature } from '../../shared/file-write/disk-baseline-signature'
 import {
   getConflictResolutions,
   type ConflictResolution
-} from '../../../src/shared/source-control/listing/source-control-entry-actions'
+} from '../../shared/source-control/listing/source-control-entry-actions'
 import { mutations } from '../explorer/mutations'
 import type { Desktop } from '../shell/desktop'
 import { record } from '../shell/catalog'

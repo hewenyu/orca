@@ -2,13 +2,13 @@ import {
   AI_VAULT_SCOPE_PATHS_MAX_COUNT,
   type AiVaultSession,
   type AiVaultScope
-} from '../../../src/shared/ai-vault/contracts/ai-vault-types'
-import { deriveAiVaultScopeSessionPaths } from '../../../src/shared/ai-vault/scanning/ai-vault-scope-paths'
+} from '../../shared/ai-vault/contracts/ai-vault-types'
+import { deriveAiVaultScopeSessionPaths } from '../../shared/ai-vault/scanning/ai-vault-scope-paths'
 import {
   aiVaultSessionInScope,
   createAiVaultScopeCwdMatcher
-} from '../../../src/shared/ai-vault/scanning/ai-vault-scope-cwd-match'
-import { isSupportedPersonalTuiAgent } from '../../../src/shared/personal/phase1-surface-policy'
+} from '../../shared/ai-vault/scanning/ai-vault-scope-cwd-match'
+import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
 import { record, records } from '../shell/records'
 import type { Desktop } from '../shell/desktop'
 import type { Agent } from '../workspaces/agents'

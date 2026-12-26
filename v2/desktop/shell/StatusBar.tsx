@@ -12,7 +12,7 @@ import {
   mapBufferLinesToHead,
   splitBlameLines,
   UNCOMMITTED_LINE
-} from '../../../src/shared/git/blame/blame-line-mapping'
+} from '../../shared/git/blame/blame-line-mapping'
 import type { ShellProps } from './desktop'
 
 const blameResponse = z.union([

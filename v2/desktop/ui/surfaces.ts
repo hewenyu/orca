@@ -1,12 +1,6 @@
 import { reduceEffects } from '../settings/device'
 import { token } from 'nsh'
-import {
-  hexToRgb,
-  mix,
-  rgbaToHex,
-  luminance,
-  readableOn
-} from '../../../src/shared/color/rgba-contrast'
+import { hexToRgb, mix, rgbaToHex, luminance, readableOn } from '../../shared/color/rgba-contrast'
 
 export function surfaceScheme(background = token('background')) {
   return luminance(hexToRgb(background)) > 0.179 ? 'light' : 'dark'

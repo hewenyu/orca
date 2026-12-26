@@ -1,12 +1,11 @@
 # Sunshine
 
-> A local-first, two-layer dictator multi-agent desktop IDE built for long-lived software repositories.
+> A local-first, two-layer dictator multi-agent desktop IDE powered by a unified POSIX C++20 core and NSH v0.6.1 native UI.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)](#build--packaging)
-[![Upstream Base](https://img.shields.io/badge/Forked%20from-stablyai%2Forca%408b32a718cf-informational)](https://github.com/stablyai/orca/commit/8b32a718cf04d28a728e72bd70b4564dfdf5d295)
+[![Platform](https://img.shields.io/badge/Platform-macOS%20arm64%20%7C%20Linux%20x86__64%20%26%20arm64-lightgrey)](#build--packaging)
 
-**Sunshine** (`hewenyu/orca`, default branch `personal`) is an independent, opinionated customization of [Orca](https://github.com/stablyai/orca). It focuses the desktop shell on visual multi-agent orchestration under a **strict two-layer dictator topology**, keeping credentials, model routing, and MCP servers inside each local agent harness rather than inside the IDE.
+**Sunshine** (`hewenyu/orca`, default branch `personal`) pairs a native NSH v0.6.1 outer UI (`v2/desktop`, `v2/mobile`) with a C++20 client, daemon, persistent PTY host, and CLI (`cpp/`). There is zero bundled Node.js runtime or Electron shell. Credentials, model routing, and MCP servers remain inside each local agent harness (`agy`, `claude`, `codex`).
 
 ---
 
@@ -21,7 +20,7 @@ Multi-agent sessions often degrade through recursive delegation, unstructured pe
                                           │
                                           ▼
                         ┌────────────────────────────────────┐
-                        │    Layer 1 · Sole Dictator Slot    │
+                        │    Layer 1 · Sole Leader Slot      │
                         │  Plans · Dispatches · Reviews      │
                         └──────┬──────────┬──────────┬───────┘
                                │          │          │
@@ -33,22 +32,21 @@ Multi-agent sessions often degrade through recursive delegation, unstructured pe
                      No L3 spawning · No peer chat · Native subagents OK
 ```
 
-- **Strict two-layer dictator topology:** Layer 1 holds one Sole Dictator; Layer 2 holds frontline workers spawned directly by that dictator. Workers report only to their owning dictator and cannot spawn Sunshine Layer 3 workers, create/switch runs, or message siblings. Each harness may still use its own native internal subagents within a single Layer 2 task.
-- **Three first-class harnesses:** [`antigravity` (`agy`)], `claude` (Claude Code), and `codex` (Codex). Model configuration, authentication, and MCP servers stay inside each local harness.
-- **Agent Slots & multi-instance decoupling:** Define multiple named slots per harness with natural-language preference notes in `GlobalSettings.personalAgentSlots`. The same harness can concurrently back both the Layer 1 Dictator and independent Layer 2 Workers in isolated sessions and runtime states.
-- **Create Mode & Dev Mode:** Author versioned team bindings and workflow batons in repo-local `.orca/orchestration.json` (`schemaVersion: 1`, monotonic `revision`). Edits saved while Dev Mode workers are running queue a hot reload that activates automatically once the current wave drains (`inFlightWorkerDispatchIds`).
-- **Local-first & zero-friction:** No cloud sign-in, no cloud sharing, no remote pairing, no embedded browser, no provider account manager, no MCP manager, and no OS Keychain prompts. All state persists locally in SQLite and JSON.
-- **Full side-by-side isolation:** Packaged as `Sunshine` (`com.hewenyu.sunshine`, `sunshine://`, `sunshine` / `sunshine-dev` CLI, `sunshine` / `sunshine-dev` `userData`, and `Sunshine {Computer Use,Menu Bar,Agents}.app` helpers) so it runs cleanly alongside upstream `Orca.app` with zero collisions.
+- **Strict two-layer topology:** Layer 1 holds one Leader; Layer 2 holds frontline workers spawned directly by that Leader. Workers report only to their owning Leader and cannot spawn Sunshine Layer 3 workers, create/switch runs, or message siblings. Harness-native internal subagents remain allowed inside a single Layer 2 task.
+- **Three first-class harnesses:** `antigravity` (`agy`), `claude` (Claude Code), and `codex` (Codex).
+- **Agent Slots & roster config:** Read/write repo-local `.sunshine/orchestration.json` (schema v2) with read-only fallback to `.orca/orchestration.json` (v1/v2). Saving edits while workers run queues hot reload until the active wave drains.
+- **Native C++20 core (`cpp/`):** `Sunshine` (launcher), `sunshined` (headless daemon + detached `--pty-host`), `sunshine` (CLI), and `sunshine-keep-awake` (sleep inhibitor) with vendored `sqlite3`, `tweetnacl`, `zstd`, and `nlohmann/json`.
+- **Local-first & isolated:** Default profile `~/.sunshine`, `sunshine://` deep-links, `sunshine-mobile-e2ee` mobile E2EE v2 pairing, and zero cloud sign-in, embedded browser, remote SSH hosts, or OS Keychain prompts.
 
 ---
 
 ## Supported Harnesses
 
-| Harness | CLI / ID | Role Flexibility | Credentials & MCP |
-| --- | --- | --- | --- |
-| **Antigravity** | `agy` (`antigravity`) | Dictator or Worker (multi-slot, multi-instance) | Managed locally by `agy` |
-| **Claude Code** | `claude` | Dictator or Worker (multi-slot, multi-instance) | Managed locally in `~/.claude` |
-| **Codex** | `codex` | Dictator or Worker (multi-slot, multi-instance) | Managed locally in `~/.codex` |
+| Harness         | CLI / ID              | Role Flexibility | Credentials & MCP              |
+| --------------- | --------------------- | ---------------- | ------------------------------ |
+| **Antigravity** | `agy` (`antigravity`) | Leader or Worker | Managed locally by `agy`       |
+| **Claude Code** | `claude`              | Leader or Worker | Managed locally in `~/.claude` |
+| **Codex**       | `codex`               | Leader or Worker | Managed locally in `~/.codex`  |
 
 ---
 
@@ -56,68 +54,52 @@ Multi-agent sessions often degrade through recursive delegation, unstructured pe
 
 ### Prerequisites
 
-- **Node.js 24** (`>= 24.16.0`)
-- **pnpm** (exact version pinned in [`package.json`](package.json))
-- **Bun** (exact version pinned in [`config/.bun-version`](config/.bun-version))
-- Platform C++ / Swift / Rust toolchains for native helpers — see [`docs/development.md`](docs/development.md)
+- **CMake >= 3.20**, **Ninja**, and a **C++20 compiler** (GCC 13+ / Clang 18+ / Xcode Clang)
+- **NSH v0.6.1** (fetched automatically by `v2/scripts/ci.mjs`, or placed on `PATH`)
+- **Node.js 22+** and **pnpm** (only for `v2/scripts/` verification drivers, asset staging, and governance checks)
+- **Linux:** GTK 4, WebKitGTK 6, `xvfb-run`, and ImageMagick (`import`)
 
-### Run Locally
-
-```bash
-git clone -b personal https://github.com/hewenyu/orca.git sunshine
-cd sunshine
-pnpm install
-pnpm dev
-```
-
-For headless agent or automation runs that should not steal desktop focus, pass `ORCA_BACKGROUND_LAUNCH=1 pnpm dev`.
-
-### Common Checks
+### Build & Verify
 
 ```bash
-pnpm tc:node && pnpm tc:web && pnpm tc:cli   # Scoped typechecks (never raw tsc)
-pnpm test <path-to-test> --maxWorkers=2      # Scoped unit test run
-pnpm run check:governance                    # Doc budgets, notes, links, ownership, brand gate
-pnpm check:changed                           # Pre-push changed-scope verification
+pnpm install --frozen-lockfile --ignore-scripts
+cmake -B cpp/build -S cpp -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build cpp/build -j$(nproc)
+ctest --test-dir cpp/build --output-on-failure
+
+ORCA_BACKGROUND_LAUNCH=1 pnpm run verify:harnesses
+ORCA_BACKGROUND_LAUNCH=1 pnpm run verify:local
+ORCA_BACKGROUND_LAUNCH=1 pnpm run check:governance
 ```
 
 ---
 
 ## Build & Packaging
 
+Official targets are **macOS `arm64`** (`darwin/arm64`) and **Linux `x86_64` / `arm64`**:
+
 ```bash
-pnpm run build:mac      # Local macOS bundle (Sunshine.app, .dmg, .zip; isolated from cloud certs)
-pnpm run build:win      # Windows installer (sunshine-windows-setup*.exe)
-pnpm run build:linux    # Linux packages (sunshine-linux*.AppImage, .deb, .rpm)
+ORCA_BACKGROUND_LAUNCH=1 xvfb-run -a -s '-screen 0 1600x1000x24' node v2/scripts/ci.mjs linux
+node --import tsx v2/scripts/release-macos.mjs --adhoc   # on macOS arm64
 ```
 
-Official signed and notarized macOS Apple Silicon (`darwin/arm64`) releases are built via Kiln CI ([`.kiln/workflows/release.yml`](.kiln/workflows/release.yml)) when pushing `v*` tags (`v0.1.x` series) and published to [GitHub Releases](https://github.com/hewenyu/orca/releases). See [`docs/packaging-and-sync.md`](docs/packaging-and-sync.md) for signing contracts and selective upstream `git cherry-pick` sync.
+Signed macOS `arm64` releases (`sunshine-macos-arm64.dmg` and `sunshine-macos-arm64-mac.zip`) are built via Kiln CI ([`.kiln/workflows/release.yml`](.kiln/workflows/release.yml)) on `v*` tags. See [`docs/packaging-and-sync.md`](docs/packaging-and-sync.md) for identity isolation and selective upstream sync.
 
 ---
 
 ## Documentation
 
-| Document | Contents |
-| --- | --- |
-| [`docs/architecture.md`](docs/architecture.md) | Shell boundaries, two-layer threat model, disabled upstream features, Agent Slots, Create/Dev modes |
-| [`docs/packaging-and-sync.md`](docs/packaging-and-sync.md) | `personal-brand.json` identity table, CLI launcher contract, Kiln CI & macOS notarization, upstream sync |
-| [`docs/development.md`](docs/development.md) | Per-OS prerequisites, isolated dev profiles, builds, stack best-practice skills, troubleshooting |
-| [`AGENTS.md`](AGENTS.md) | Standing orders for agent sessions and the `agy` + `Codex` adversarial audit loop |
-| [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) · [`.github/SECURITY.md`](.github/SECURITY.md) | Contribution workflow and local security policy |
+| Document                                                                   | Contents                                                                                   |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [`docs/architecture.md`](docs/architecture.md)                             | C++20 + NSH architecture, two-layer threat model, disabled surfaces, Agent Slots           |
+| [`docs/packaging-and-sync.md`](docs/packaging-and-sync.md)                 | `personal-brand.json` identity table, CLI contract, Kiln CI & macOS signing, upstream sync |
+| [`docs/development.md`](docs/development.md)                               | Prerequisites, C++20 / NSH dev workflow, verification scripts                              |
+| [`docs/reference/nsh-distribution.md`](docs/reference/nsh-distribution.md) | Packaging, Linux/Android/iOS builds, mobile pairing, signed update manifests               |
+| [`AGENTS.md`](AGENTS.md)                                                   | Standing orders for agent sessions                                                         |
+| [`.agents/notes/`](.agents/notes/README.md)                                | Design rationale and rejected alternatives                                                 |
 
 ---
 
-## Upstream Lineage & Acknowledgements
+## Lineage
 
-Sunshine is forked from [**stablyai/orca**](https://github.com/stablyai/orca) at upstream release **`v1.4.214`**:
-
-- **Base Commit:** [`8b32a718cf04d28a728e72bd70b4564dfdf5d295`](https://github.com/stablyai/orca/commit/8b32a718cf04d28a728e72bd70b4564dfdf5d295) (`2026-12-21` — `perf(bots): read group composer options only for the addressed bot (#76313)`)
-- **Sync Policy:** `main` mirrors `upstream/main`; `personal` carries Sunshine customizations and pulls selected upstream fixes via `git cherry-pick`.
-
-Deep thanks to **Stably AI** and all [**Orca** contributors](https://github.com/stablyai/orca/graphs/contributors) for open-sourcing the desktop shell, terminal daemon host, worktree isolation engine, and orchestration foundation that made Sunshine possible.
-
----
-
-## License
-
-MIT — see [`LICENSE`](LICENSE).
+Sunshine derives its upstream design concepts from an earlier desktop IDE fork; see [`docs/packaging-and-sync.md`](docs/packaging-and-sync.md) for branch and cherry-pick sync policy.

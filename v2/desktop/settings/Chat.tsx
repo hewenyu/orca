@@ -5,7 +5,7 @@ import { AgentMark } from '../ui/AgentMark'
 import {
   isNativeChatShellEnvironmentName,
   normalizeNativeChatShellEnvironmentVariables
-} from '../../../src/shared/native-chat/settings/native-chat-shell-environment'
+} from '../../shared/native-chat/settings/native-chat-shell-environment'
 import { ChatAppearanceSettings } from './ChatAppearance'
 import { EditValue } from './EditValue'
 import { tr } from '../i18n/language'

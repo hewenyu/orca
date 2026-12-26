@@ -13,29 +13,25 @@ import {
   readSync,
   rmSync,
   statSync,
-  symlinkSync,
-  writeFileSync
+  symlinkSync
 } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { basename, join, relative, resolve, sep } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { computeOrcadFullVersion } from '../../config/scripts/orcad-distribution/server-bundle/orcad-artifact-version.mjs'
-import { validateMacosReleaseEnv } from '../../config/scripts/desktop-distribution/macos/verify-macos-release-env.mjs'
-import { orcadAgentBrowserNativeName } from '../../src/shared/remote-runtime/orcad-distribution/orcad-agent-browser-name.ts'
-import { ORCAD_VERSION_FILENAME } from '../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
+import { validateMacosReleaseEnv } from './macos/verify-macos-release-env.mjs'
 import { dist, releaseInfo } from './release-info.mjs'
 
 const require = createRequire(import.meta.url)
 const root = resolve(import.meta.dirname, '../..')
-const brand = require('../../src/shared/app-lifecycle/identity/personal-brand.json')
+const brand = require('../brand/personal-brand.json')
 const {
   readCodesignTeamIdentifier,
   resolveMacKeychainPath,
   resolveMacSigningIdentity,
   resolveMacTeamId,
   runCodesign
-} = require('../../config/scripts/desktop-distribution/macos/macos-signing-identity.cjs')
+} = require('./macos/macos-signing-identity.cjs')
 
 const MACH_O_MAGICS = new Set(['feedface', 'feedfacf', 'cefaedfe', 'cffaedfe', 'cafebabe'])
 
@@ -82,10 +78,7 @@ export function collectNestedMachOFiles(appPath, mainExecutableName) {
 
 export function needsJitEntitlements(filePath, appPath) {
   const rel = relative(appPath, filePath).split(sep).join('/')
-  return (
-    rel === 'Contents/MacOS/sunshine-ui' ||
-    (rel.startsWith('Contents/Resources/out/runtimes/node-') && basename(filePath) === 'node')
-  )
+  return rel === 'Contents/MacOS/sunshine-ui'
 }
 
 export function buildNotarytoolSubmitArgs(targetPath, env = process.env) {
@@ -162,11 +155,12 @@ export function assertNoGetTaskAllow(binaryPath) {
 export async function verifyPackagedDaemonHealth(appPath) {
   const daemonBin = join(appPath, 'Contents/Resources/v2/bin/sunshine-headless-daemon')
   const probeHome = mkdtempSync(join(tmpdir(), 'sunshine-dmg-health-'))
-  const profileDir = join(probeHome, '.sunshine-v2')
+  const profileDir = join(probeHome, '.sunshine')
   const child = spawn(daemonBin, [], {
     env: {
       PATH: '/usr/bin:/bin:/usr/sbin:/sbin',
       HOME: probeHome,
+      SUNSHINE_USER_DATA: profileDir,
       ORCA_USER_DATA: profileDir,
       ORCA_BACKGROUND_LAUNCH: '1'
     },
@@ -180,7 +174,7 @@ export async function verifyPackagedDaemonHealth(appPath) {
   child.stdout.resume()
   const closed = once(child, 'close')
   try {
-    const metaPath = join(profileDir, 'orca-runtime.json')
+    const metaPath = join(profileDir, 'sunshine-runtime.json')
     const deadline = Date.now() + 30_000
     while (!existsSync(metaPath)) {
       if (child.exitCode !== null || child.signalCode !== null) {
@@ -323,7 +317,7 @@ export async function finalizeNshMacRelease({
   const zipName = brand.macZipArtifactName.replaceAll('${arch}', arch).replaceAll('${ext}', 'zip')
   const dmgPath = join(outputDir, dmgName)
   const zipPath = join(outputDir, zipName)
-  const entitlementsPath = join(root, 'resources/build/entitlements.mac.plist')
+  const entitlementsPath = join(root, 'v2/brand/macos/entitlements.mac.plist')
 
   mkdirSync(outputDir, { recursive: true })
   const workDir = mkdtempSync(join(outputDir, '.mac-release-'))
@@ -350,16 +344,6 @@ export async function finalizeNshMacRelease({
         assertNoGetTaskAllow(binaryPath)
       }
     }
-    const orcadDir = join(appPath, 'Contents/Resources/out/orcad')
-    const serverTarget = `darwin-${arch}`
-    const agentBrowserFilename = orcadAgentBrowserNativeName('darwin', arch, 'glibc')
-    const resealedVersion = computeOrcadFullVersion(orcadDir, {
-      target: serverTarget,
-      agentBrowserFilename
-    })
-    writeFileSync(join(orcadDir, ORCAD_VERSION_FILENAME), resealedVersion)
-    console.log(`[release-macos] Updated packaged orcad .version to ${resealedVersion}`)
-
     runCodesign({
       identity,
       targetPath: appPath,

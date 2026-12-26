@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
-import { formatOrcaSessionAddress } from '../../src/shared/agent-session/identity/orca-session-address.ts'
+import { formatOrcaSessionAddress } from '../shared/agent-session/identity/orca-session-address.ts'
 import { glob, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -26,7 +26,7 @@ export async function chatFixture(home, client, agent) {
     async during() {},
     async verify() {
       const files = await Array.fromAsync(
-        glob(join(home, '.sunshine-v2/agent-session-attachments/*/*'))
+        glob(join(home, '.sunshine/agent-session-attachments/*/*'))
       )
       const bytes = await Promise.all(files.map((file) => readFile(file)))
       assert.ok(

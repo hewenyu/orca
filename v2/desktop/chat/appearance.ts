@@ -1,15 +1,9 @@
 import { computed, context, token, type Accessor } from 'nsh'
-import {
-  hexToRgb,
-  mix,
-  rgbaToHex,
-  readableOn,
-  luminance
-} from '../../../src/shared/color/rgba-contrast'
+import { hexToRgb, mix, rgbaToHex, readableOn, luminance } from '../../shared/color/rgba-contrast'
 import {
   nativeChatContrastMix,
   resolveNativeChatAppearanceSettings
-} from '../../../src/shared/native-chat/settings/native-chat-appearance-settings'
+} from '../../shared/native-chat/settings/native-chat-appearance-settings'
 import type { TerminalColors } from '../console/terminal-colors'
 import { terminalAppearance } from '../console/appearance'
 import type { Desktop } from '../shell/desktop'

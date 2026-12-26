@@ -19,13 +19,11 @@ Exit codes: 0 ok, 1 brand-isolation violation, 2 usage or environment error.`
 
 class UsageError extends Error {}
 
-const SCAN_DIRS = ['src', 'native', 'config/scripts', 'docs', 'resources']
+const SCAN_DIRS = ['cpp/src', 'v2', 'docs', 'scripts']
 
 const EXTRA_SCAN_FILES = [
-  'config/electron-builder.config.cjs',
-  'config/dev-app-update.yml',
-  'config/nsis/orca-installer-hooks.nsh',
-  'config/nsis/orca-process-check.nsh',
+  '.kiln/workflows/ci.yml',
+  '.kiln/workflows/nsh.yml',
   '.kiln/workflows/release.yml',
   'package.json'
 ]
@@ -41,9 +39,12 @@ const EXCLUDED_PATH_PATTERNS = [
   /\.(?:test|spec)\.[^/]+$/u,
   /\.(?:test-fixture|fixture)\.[^/]+$/u,
   /(?:-fixture-seeds|-test-fixtures)\.[^/]+$/u,
-  /^src\/cli\/bot-[^/]+-eval\//u,
-  /^src\/renderer\/src\/i18n\//u,
-  /^config\/scripts\/locale-catalog\//u,
+  /^v2\/i18n\//u,
+  /^v2\/desktop\/\.nsh\//u,
+  /^v2\/mobile\/\.nsh\//u,
+  /^v2\/shared\/bundled-skill-sources\.ts$/u,
+  /^v2\/tests\//u,
+  /^scripts\/governance\/verify-personal-brand-isolation\.mjs$/u,
   /^docs\/archive\//u,
   /^docs\/schemas\/plugins\//u,
   /^docs\/reference\/plugin-/u
@@ -54,58 +55,25 @@ function flattenAllowlist(groups) {
 }
 
 const UPSTREAM_BUNDLE_ID_ALLOWLIST = flattenAllowlist({
-  sideBySideUninstallCoexistence: ['src/main/uninstall/orca-install-identity.ts'],
   governanceAndTccReferenceDocs: [
     'docs/packaging-and-sync.md',
     'docs/agents-md-refs/macos-daemon-tcc-attribution.md'
-  ],
-  upstreamTerminalHostBundleHeaderComment: [
-    'config/scripts/macos/terminal-host-bundle/macos-terminal-host-bundle.cjs'
   ]
 })
 
-const UPSTREAM_WINDOWS_PUBLISHER_ALLOWLIST = flattenAllowlist({
-  upstreamWindowsSigningAndLegacyManifestScripts: [
-    'config/scripts/desktop-distribution/windows/verify-windows-azure-twin.mjs',
-    'config/scripts/release/publication/freeze-windows-legacy-manifests.mjs'
-  ]
-})
+const UPSTREAM_WINDOWS_PUBLISHER_ALLOWLIST = flattenAllowlist({})
 
 const UPSTREAM_REPO_ALLOWLIST = flattenAllowlist({
   upstreamRemoteSyncContractDoc: ['docs/packaging-and-sync.md'],
   upstreamPrAndIssueCitations: [
-    'src/shared/agent-launch/catalog/tui-agent-config.ts',
-    'src/main/ipc/ephemeral-vm/ephemeral-vm-recipe-context.ts',
-    'config/scripts/ci/sharding/ci-shard-timings.md',
-    'config/scripts/windows-apphang-repro/repro-windows-apphang-terminal-activation.mjs',
+    'v2/shared/agent-launch/catalog/tui-agent-config.ts',
     'docs/agents-md-refs/macos-daemon-tcc-attribution.md'
-  ],
-  pluginSchemaAndTemplateLinks: [
-    'src/shared/plugins/manifest/plugin-json-schema.ts',
-    'src/cli/plugins/authoring/plugin-template-files.ts'
-  ],
-  cliHelpTypeAndSkillExamples: [
-    'src/cli/specs/automations.ts',
-    'src/cli/specs/project.ts',
-    'src/cli/specs/worktree-create.ts',
-    'src/cli/skills/bundled-skill-guides.ts',
-    'src/shared/github/projects/project-types.ts'
-  ],
-  upstreamReleaseAndMobileScripts: [
-    'config/scripts/mobile-crash/symbolicate-mobile-crash.mjs',
-    'config/scripts/release/operations/setup-hourly-release-token.sh',
-    'config/scripts/release/publication/assert-github-release-is-draft.mjs',
-    'config/scripts/release/publication/create-draft-release.mjs',
-    'config/scripts/release/publication/freeze-windows-legacy-manifests.mjs',
-    'config/scripts/release/publication/publish-complete-draft-releases.mjs',
-    'config/scripts/release/publication/verify-release-required-assets.mjs',
-    'config/scripts/release/publication/windows-arm64-carry-forward.mjs',
-    'config/scripts/release/versioning/latest-stable-release.mjs'
   ]
 })
 
 const LEGACY_PERSONAL_BRAND_ALLOWLIST = flattenAllowlist({
-  packagingGovernanceGateDoc: ['docs/packaging-and-sync.md']
+  packagingGovernanceGateDoc: ['docs/packaging-and-sync.md'],
+  historicalNoteFilenameReference: ['scripts/governance/docs-ownership.manifest.json']
 })
 
 const RULES = [

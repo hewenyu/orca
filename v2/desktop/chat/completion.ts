@@ -1,6 +1,6 @@
 import { tr } from '../i18n/language'
 import { computed, effect, keymap, signal, type InputRef } from 'nsh'
-import type { AgentSessionSlashCommand } from '../../../src/shared/agent-session/agent-session-wire'
+import type { AgentSessionSlashCommand } from '../../shared/agent-session/agent-session-wire'
 import { matchingPaths } from '../workspaces/quick-open'
 import { fileReference } from './attachments'
 import type { Chat } from './session'

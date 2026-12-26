@@ -6,7 +6,7 @@ import { errorText } from '../../shell/catalog'
 import type { ShellProps } from '../../shell/desktop'
 import { Action } from '../../ui/controls'
 import { Toggle, Line } from '../controls'
-import type { BunAotRuntimeStatus } from '../../../../src/shared/runtime/bun-aot-runtime-contract'
+import type { BunAotRuntimeStatus } from '../../../shared/runtime/bun-aot-runtime-contract'
 
 type Status = Partial<BunAotRuntimeStatus> & { enabled?: boolean; busy?: boolean }
 export function Helpers(props: ShellProps) {

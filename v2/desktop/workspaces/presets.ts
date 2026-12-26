@@ -2,7 +2,7 @@ import {
   isAbsoluteSparseDirectoryPath,
   normalizeSparseDirectoryLines,
   hasSparseDirectoryParentSegment
-} from '../../../src/shared/worktree/creation/sparse-directory-paths'
+} from '../../shared/worktree/creation/sparse-directory-paths'
 import { record, records } from '../shell/records'
 import type { RuntimeRpcClient } from '../runtime'
 import { tr } from '../i18n/language'

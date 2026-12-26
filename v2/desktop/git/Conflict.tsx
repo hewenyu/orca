@@ -1,5 +1,5 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
-import { hasGitConflictMarkers } from '../../../src/shared/git/diff/conflict-markers'
+import { hasGitConflictMarkers } from '../../shared/git/diff/conflict-markers'
 import { tr } from '../i18n/language'
 import { Clipboard, View, Text, Scroll, computed, signal, effect, token } from 'nsh'
 import { Editor } from 'nsh/base'
@@ -7,7 +7,7 @@ import { Menu } from 'nsh/desktop'
 import {
   getConflictResolutions,
   type ConflictResolution
-} from '../../../src/shared/source-control/listing/source-control-entry-actions'
+} from '../../shared/source-control/listing/source-control-entry-actions'
 import { errorText } from '../shell/catalog'
 import type { ShellProps } from '../shell/desktop'
 import { editorTokens } from '../editor/code-colors'

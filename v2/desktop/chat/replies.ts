@@ -1,5 +1,5 @@
 import { signal } from 'nsh'
-import type { AskAnswerSelection } from '../../../src/shared/native-chat/input/questions/native-chat-ask-answer'
+import type { AskAnswerSelection } from '../../shared/native-chat/input/questions/native-chat-ask-answer'
 
 export type ReplyDraft = {
   index?: number

@@ -2,12 +2,12 @@ import { tr } from '../i18n/language'
 import { fullMessage, sendRewind } from './rewind'
 import { signal } from 'nsh'
 import { Menu } from 'nsh/desktop'
-import { structuredAgentSessionSendBody } from '../../../src/shared/agent-session/requests/structured-agent-session-send-mutation'
+import { structuredAgentSessionSendBody } from '../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import {
   appendNativeChatQuote,
   formatNativeChatQuote
-} from '../../../src/shared/native-chat/input/quotes/native-chat-quote-selection'
-import type { NativeChatMessage } from '../../../src/shared/native-chat/native-chat-types'
+} from '../../shared/native-chat/input/quotes/native-chat-quote-selection'
+import type { NativeChatMessage } from '../../shared/native-chat/native-chat-types'
 import { record } from '../shell/records'
 import { openChat, operationId } from './open'
 import type { SessionProps } from './session'

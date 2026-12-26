@@ -1,8 +1,8 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
 import { Image, View, Text, computed, token } from 'nsh'
 import { surfaceScheme } from '../ui/surfaces'
-import { softMarkColors } from '../../../src/shared/repository/appearance/repo-badge-color'
-import type { RepoIcon } from '../../../src/shared/repository/appearance/repo-icon'
+import { softMarkColors } from '../../shared/repository/appearance/repo-badge-color'
+import type { RepoIcon } from '../../shared/repository/appearance/repo-icon'
 import { Geist, Icon, type Glyph } from '../ui/controls'
 import { glyphs } from '../ui/glyphs.generated'
 

@@ -14,7 +14,7 @@ const run = (bin, args, cwd) => execFileSync(bin, args, { cwd, stdio: 'inherit' 
 // Validate this exact DEX input with the desktop QR encoder before packaging.
 async function testScanner(output, zxing) {
   const { default: QRCode } = await import('qrcode')
-  const input = `orca://pair?code=${'Sunshine_0123456789-test'.repeat(21)}`
+  const input = `sunshine://pair?code=${'Sunshine_0123456789-test'.repeat(21)}`
   const { modules } = QRCode.create(input, { errorCorrectionLevel: 'M' })
   const header = Buffer.alloc(4)
   header.writeUInt32BE(modules.size)

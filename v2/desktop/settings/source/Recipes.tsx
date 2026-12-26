@@ -1,9 +1,9 @@
 /* oxlint-disable react/jsx-no-undef -- NSH compiles If and Each. */
 import { View, signal, computed, cleanup } from 'nsh'
 import { z } from 'zod'
-import { getCommitMessageAgentCapability } from '../../../../src/shared/source-control/ai/generation/commit-message-agent-spec'
-import { SOURCE_CONTROL_ACTION_VARIABLES } from '../../../../src/shared/source-control/ai/recipes/source-control-ai-action-variables'
-import { isSupportedPersonalTuiAgent } from '../../../../src/shared/personal/phase1-surface-policy'
+import { getCommitMessageAgentCapability } from '../../../shared/source-control/ai/generation/commit-message-agent-spec'
+import { SOURCE_CONTROL_ACTION_VARIABLES } from '../../../shared/source-control/ai/recipes/source-control-ai-action-variables'
+import { isSupportedPersonalTuiAgent } from '../../../shared/personal/phase1-surface-policy'
 import { tr } from '../../i18n/language'
 import type { ShellProps } from '../../shell/desktop'
 import { record } from '../../shell/records'

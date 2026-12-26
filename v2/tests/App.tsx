@@ -3,7 +3,7 @@ import { cleanup, mount, signal, Text } from 'nsh'
 import { homedir } from 'os'
 import { openRuntime } from '../desktop/connection'
 import { terminalMultiplex } from '../desktop/terminal'
-import { TerminalStreamOpcode as Op } from '../../src/shared/terminal/stream/terminal-stream-protocol'
+import { TerminalStreamOpcode as Op } from '../shared/terminal/stream/terminal-stream-protocol'
 
 async function run() {
   if (!/\/sunshine-live-[\w-]+$/.test(homedir())) {

@@ -4,7 +4,7 @@ import type { RuntimeRpcClient } from '../../runtime'
 import {
   workerApprovalOfferedDecisions,
   type WorkerApprovalAnswerDecision
-} from '../../../../src/shared/orchestration/approvals/worker-approval-payload'
+} from '../../../shared/orchestration/approvals/worker-approval-payload'
 import { terminalOnly } from './approval-list'
 import type { Approval, WorkerFeed } from './feed'
 import type { workerOperations } from './operations'

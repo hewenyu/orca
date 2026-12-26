@@ -2,12 +2,12 @@ import type {
   AgentSessionSubscribeEvent,
   AgentSessionHistoryResult,
   AgentSessionSlashCommand
-} from '../../../src/shared/agent-session/agent-session-wire'
-import type { AgentSessionQueuedMessageEditHoldResult } from '../../../src/shared/agent-session/requests/agent-session-queued-message-wire'
-import type { AgentSessionCurrentRequestsPiece } from '../../../src/shared/agent-session/requests/agent-session-current-requests-wire'
-import { AGENT_SESSION_CURRENT_REQUESTS_CLIENT_CAPABILITY } from '../../../src/shared/agent-session/requests/agent-session-current-requests-capability'
-import type { AgentSessionOptionsResult } from '../../../src/shared/agent-session/options/protocol/agent-session-options-result'
-import type { AgentSessionModelCatalogResult } from '../../../src/shared/agent-session/agent-session-model-catalog-wire'
+} from '../../shared/agent-session/agent-session-wire'
+import type { AgentSessionQueuedMessageEditHoldResult } from '../../shared/agent-session/requests/agent-session-queued-message-wire'
+import type { AgentSessionCurrentRequestsPiece } from '../../shared/agent-session/requests/agent-session-current-requests-wire'
+import { AGENT_SESSION_CURRENT_REQUESTS_CLIENT_CAPABILITY } from '../../shared/agent-session/requests/agent-session-current-requests-capability'
+import type { AgentSessionOptionsResult } from '../../shared/agent-session/options/protocol/agent-session-options-result'
+import type { AgentSessionModelCatalogResult } from '../../shared/agent-session/agent-session-model-catalog-wire'
 import { record } from '../shell/records'
 
 // Validate the session and frame shape before handing the trusted local daemon's

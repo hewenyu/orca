@@ -4,8 +4,8 @@ import { Clipboard, Scroll, View, computed, effect } from 'nsh'
 import {
   formatOrcaSessionAddress,
   isOrcaSessionId
-} from '../../../../src/shared/agent-session/identity/orca-session-address'
-import type { WorkerDockEntry } from '../../../../src/shared/orchestration/dock/worker-dock'
+} from '../../../shared/agent-session/identity/orca-session-address'
+import type { WorkerDockEntry } from '../../../shared/orchestration/dock/worker-dock'
 import { Label, Action, Tool, Row } from '../../ui/controls'
 import { Formatted } from '../Formatted'
 import { visit } from '../links'

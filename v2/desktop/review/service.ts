@@ -1,11 +1,11 @@
 import { tr } from '../i18n/language'
-import type { PRCheckDetail } from '../../../src/shared/github/checks/check-types'
-import type { PRComment } from '../../../src/shared/github/comments/comment-types'
+import type { PRCheckDetail } from '../../shared/github/checks/check-types'
+import type { PRComment } from '../../shared/github/comments/comment-types'
 import type {
   HostedReviewInfo,
   HostedReviewCreationEligibility
-} from '../../../src/shared/source-control/hosted-review/hosted-review-contracts'
-import { supportsHostedReviewCreation } from '../../../src/shared/source-control/hosted-review/hosted-review-creation-providers'
+} from '../../shared/source-control/hosted-review/hosted-review-contracts'
+import { supportsHostedReviewCreation } from '../../shared/source-control/hosted-review/hosted-review-creation-providers'
 import { status, type Status } from '../git/status'
 import { record, type Workspace } from '../shell/catalog'
 import type { Desktop } from '../shell/desktop'

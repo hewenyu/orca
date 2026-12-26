@@ -6,7 +6,7 @@ import {
   workerDockClearable,
   workerDockNeedsAttention,
   type WorkerDockEntry
-} from '../../../../src/shared/orchestration/dock/worker-dock'
+} from '../../../shared/orchestration/dock/worker-dock'
 import { AgentMark } from '../../ui/AgentMark'
 import { Label, Icon, Tool, type Glyph } from '../../ui/controls'
 import { canStop } from './controller'

@@ -5,7 +5,7 @@ import type { TerminalRef } from 'nsh/base'
 import {
   TerminalStreamOpcode as Op,
   type TerminalStreamFrame
-} from '../../../src/shared/terminal/stream/terminal-stream-protocol'
+} from '../../shared/terminal/stream/terminal-stream-protocol'
 import type { RuntimeRpcClient } from '../runtime'
 import { terminalMultiplex } from '../terminal'
 import { record } from '../shell/catalog'

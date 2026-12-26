@@ -1,5 +1,5 @@
 import { computed, type Accessor } from 'nsh'
-import type { DiffComment } from '../../../src/shared/file-review/diff-comment-types'
+import type { DiffComment } from '../../shared/file-review/diff-comment-types'
 import type { Desktop } from '../shell/desktop'
 import { tr } from '../i18n/language'
 import {

@@ -4,12 +4,12 @@ import { Button } from 'nsh/base'
 import {
   REPO_COLORS,
   normalizeRepoBadgeColor
-} from '../../../../src/shared/repository/appearance/repo-badge-color'
+} from '../../../shared/repository/appearance/repo-badge-color'
 import {
   MAX_REPO_ICON_UPLOAD_BYTES,
   sanitizeRepoMonogramText,
   type RepoIcon
-} from '../../../../src/shared/repository/appearance/repo-icon'
+} from '../../../shared/repository/appearance/repo-icon'
 import { Section } from './Section'
 import { tr } from '../../i18n/language'
 import { Action, Label, Tool, type Glyph } from '../../ui/controls'

@@ -1,7 +1,7 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
 import { tr } from '../i18n/language'
 import { Scroll, Picker, View, token } from 'nsh'
-import { AGENT_SESSION_ATTACHMENT_MAX_BYTES } from '../../../src/shared/agent-session/agent-session-attachments'
+import { AGENT_SESSION_ATTACHMENT_MAX_BYTES } from '../../shared/agent-session/agent-session-attachments'
 import { Label } from '../ui/controls'
 import { upload } from './attachments'
 import type { ChatProps } from './session'

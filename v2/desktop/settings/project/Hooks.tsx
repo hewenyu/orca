@@ -1,8 +1,8 @@
 /* oxlint-disable react/jsx-no-undef -- NSH compiles If. */
 import { cleanup, signal } from 'nsh'
 import { z } from 'zod'
-import type { RepoHookSettings } from '../../../../src/shared/workspace-setup/orca-yaml-hook-types'
-import { resolveHookCommandSourcePolicy } from '../../../../src/shared/workspace-setup/hooks/hook-command-source-policy'
+import type { RepoHookSettings } from '../../../shared/workspace-setup/orca-yaml-hook-types'
+import { resolveHookCommandSourcePolicy } from '../../../shared/workspace-setup/hooks/hook-command-source-policy'
 import { Section } from './Section'
 import { tr } from '../../i18n/language'
 import { Action, Label } from '../../ui/controls'

@@ -22,6 +22,7 @@ dist/
 !examples/plugins/hello-components/dist/
 dist-electron/
 out/
+cpp/build*/
 /build/
 release/
 !config/scripts/release/

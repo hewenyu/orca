@@ -4,7 +4,7 @@ import { TextView } from 'nsh/base'
 import { tr } from '../../desktop/i18n/language'
 import { openPage } from '../../desktop/inspector/external'
 import { parts, prose, type Part } from '../../desktop/chat/blocks'
-import type { NativeChatMessage } from '../../../src/shared/native-chat/native-chat-types'
+import type { NativeChatMessage } from '../../shared/native-chat/native-chat-types'
 import { colors, Empty, Label, Row, Tool } from '../ui/controls'
 import type { Chat } from './session'
 

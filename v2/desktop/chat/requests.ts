@@ -3,27 +3,27 @@ import { computed, effect, untracked, cleanup } from 'nsh'
 import {
   pendingStructuredSessionPrompts,
   type StructuredPromptItem
-} from '../../../src/shared/agent-session/view/structured-agent-session-message-projection'
-import { awaitingCurrentRequestsAuthority } from '../../../src/shared/agent-session/requests/agent-session-current-requests'
-import { AGENT_SESSION_PROMPT_CANCEL_RUNTIME_CAPABILITY } from '../../../src/shared/agent-session/lifecycle/stopping/agent-session-stop-capabilities'
+} from '../../shared/agent-session/view/structured-agent-session-message-projection'
+import { awaitingCurrentRequestsAuthority } from '../../shared/agent-session/requests/agent-session-current-requests'
+import { AGENT_SESSION_PROMPT_CANCEL_RUNTIME_CAPABILITY } from '../../shared/agent-session/lifecycle/stopping/agent-session-stop-capabilities'
 import {
   AGENT_SESSION_QUESTION_ANSWERS_RUNTIME_CAPABILITY,
   AGENT_SESSION_QUESTION_ANSWER_ATTACHMENTS_RUNTIME_CAPABILITY
-} from '../../../src/shared/agent-session/capabilities/agent-session-runtime-capabilities'
+} from '../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import {
   agentSessionPromptQuestions,
   isValidAgentSessionQuestionAnswers,
   legacyAgentSessionSelectedOptionId,
   type AgentSessionPromptResponse
-} from '../../../src/shared/agent-session/requests/prompts/agent-session-question-answer'
-import { approvalDeclineOptionId } from '../../../src/shared/agent-session/requests/prompts/agent-session-approval-decline'
+} from '../../shared/agent-session/requests/prompts/agent-session-question-answer'
+import { approvalDeclineOptionId } from '../../shared/agent-session/requests/prompts/agent-session-approval-decline'
 import {
   pendingPromptsAllUnanswerableHere,
   isNewerApprovalSubject,
   isUrlApprovalSubject,
   readApprovalUrl,
   URL_APPROVAL_OPEN_OPTION_ID
-} from '../../../src/shared/agent-session/requests/prompts/agent-session-approval-subject'
+} from '../../shared/agent-session/requests/prompts/agent-session-approval-subject'
 import { openPage } from '../inspector/external'
 import { record } from '../shell/records'
 import type { replyDrafts } from './replies'

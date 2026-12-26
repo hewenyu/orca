@@ -1,4 +1,4 @@
-import type { KeybindingDefinition } from '../../../src/shared/keybindings/types'
+import type { KeybindingDefinition } from '../../shared/keybindings/types'
 import { tr } from '../i18n/language'
 
 // Preserve the settings captions and keep the original registry names as search terms.

@@ -1,11 +1,11 @@
 import { signal } from 'nsh'
-import { agentChatPermissionModes } from '../../../src/shared/agent-launch/permissions/agent-chat-permission-support'
-import { agentChatPermissionModeCopy } from '../../../src/shared/agent-session/options/permissions/structured-agent-session-permission-option'
+import { agentChatPermissionModes } from '../../shared/agent-launch/permissions/agent-chat-permission-support'
+import { agentChatPermissionModeCopy } from '../../shared/agent-session/options/permissions/structured-agent-session-permission-option'
 import {
   isSupportedPersonalTuiAgent,
   PERSONAL_SUPPORTED_TUI_AGENTS
-} from '../../../src/shared/personal/phase1-surface-policy'
-import type { AgentLaunchSettingsMutation } from '../../../src/shared/agent-launch/choices/agent-launch-settings'
+} from '../../shared/personal/phase1-surface-policy'
+import type { AgentLaunchSettingsMutation } from '../../shared/agent-launch/choices/agent-launch-settings'
 import type { Desktop } from '../shell/desktop'
 import { agentNames, type Agent } from '../workspaces/agents'
 import { record } from '../shell/records'

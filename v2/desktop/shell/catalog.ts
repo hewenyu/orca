@@ -2,9 +2,9 @@ import { tr } from '../i18n/language'
 import {
   workspaceKeyOfRow,
   folderIdOfSelector
-} from '../../../src/shared/workspace/identity/workspace-scope'
+} from '../../shared/workspace/identity/workspace-scope'
 import { attachedTrees, folderCatalog } from '../folders/catalog'
-import type { RepoIcon } from '../../../src/shared/repository/appearance/repo-icon'
+import type { RepoIcon } from '../../shared/repository/appearance/repo-icon'
 import { record } from './records'
 export { record, records } from './records'
 import { signal, batch, computed, cleanup } from 'nsh'

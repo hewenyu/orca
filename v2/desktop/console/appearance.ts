@@ -4,7 +4,7 @@ import type { Desktop } from '../shell/desktop'
 import {
   terminalViewColorQueryReplyColors,
   type TerminalViewAttributes
-} from '../../../src/shared/terminal/protocol/queries/terminal-view-attributes'
+} from '../../shared/terminal/protocol/queries/terminal-view-attributes'
 import { channels, terminalSelection, terminalColors } from './terminal-colors'
 
 export function terminalAppearance(app: Desktop) {

@@ -7,8 +7,8 @@ import {
   AGENT_SESSION_MESSAGE_IMAGE_MAX_TOTAL_BYTES,
   sanitizeAgentSessionAttachmentName,
   isCommittedAgentSessionAttachmentPath
-} from '../../../src/shared/agent-session/agent-session-attachments'
-import { formatNativeChatFileReference } from '../../../src/shared/native-chat/input/composer/agent-image-paste'
+} from '../../shared/agent-session/agent-session-attachments'
+import { formatNativeChatFileReference } from '../../shared/native-chat/input/composer/agent-image-paste'
 import { record } from '../shell/catalog'
 import type { Desktop } from '../shell/desktop'
 

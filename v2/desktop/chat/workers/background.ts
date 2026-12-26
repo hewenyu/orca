@@ -1,17 +1,17 @@
 import { tr } from '../../i18n/language'
 import { Clipboard, cleanup, computed, effect, signal } from 'nsh'
-import { agentChildWorkViewOffersStop } from '../../../../src/shared/agent-status/child-work/agent-child-work-stop-targets'
+import { agentChildWorkViewOffersStop } from '../../../shared/agent-status/child-work/agent-child-work-stop-targets'
 import {
   structuredSessionBackgroundTasksView,
   structuredSessionListedTaskRun
-} from '../../../../src/shared/agent-session/view/structured-session-background-tasks-view'
-import { structuredSessionForegroundCommands } from '../../../../src/shared/agent-session/view/structured-session-foreground-commands'
-import { runningStructuredAgentSessionTurnId } from '../../../../src/shared/agent-session/view/structured-agent-session-live-turn'
+} from '../../../shared/agent-session/view/structured-session-background-tasks-view'
+import { structuredSessionForegroundCommands } from '../../../shared/agent-session/view/structured-session-foreground-commands'
+import { runningStructuredAgentSessionTurnId } from '../../../shared/agent-session/view/structured-agent-session-live-turn'
 import {
   commandDetailTupleOf,
   type AgentSessionCommandDetailTuple
-} from '../../../../src/shared/agent-session/background-tasks/agent-session-command-details'
-import type { CommandDetailOpening } from '../../../../src/shared/agent-session/view/live-read/command-detail-authority'
+} from '../../../shared/agent-session/background-tasks/agent-session-command-details'
+import type { CommandDetailOpening } from '../../../shared/agent-session/view/live-read/command-detail-authority'
 import { record } from '../../shell/records'
 import type { Chat } from '../session'
 

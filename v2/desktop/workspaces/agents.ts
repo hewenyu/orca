@@ -1,10 +1,10 @@
-import { realHomeCodexResumeEnvDeletion } from '../../../src/shared/ai-vault/resume/ai-vault-resume-command'
+import { realHomeCodexResumeEnvDeletion } from '../../shared/ai-vault/resume/ai-vault-resume-command'
 import { tr } from '../i18n/language'
-import { quotePosixShellUnlessPlain } from '../../../src/shared/shell/launch/shell-argument-quoting'
+import { quotePosixShellUnlessPlain } from '../../shared/shell/launch/shell-argument-quoting'
 import {
   isSupportedPersonalTuiAgent,
   type PersonalSupportedTuiAgent
-} from '../../../src/shared/personal/phase1-surface-policy'
+} from '../../shared/personal/phase1-surface-policy'
 import { record } from '../shell/catalog'
 import type { Desktop } from '../shell/desktop'
 

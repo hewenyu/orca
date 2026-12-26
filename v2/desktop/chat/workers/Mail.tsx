@@ -7,12 +7,12 @@ import {
   agentMessageSenderCanOpen,
   agentMessageShownName,
   type AgentMessageHeading
-} from '../../../../src/shared/agent-session/view/messages/agent-message-presentation'
+} from '../../../shared/agent-session/view/messages/agent-message-presentation'
 import type {
   AgentMessageSender,
   AgentMessageSource
-} from '../../../../src/shared/agent-session/journal/agent-session-message-source'
-import type { NativeChatMessage } from '../../../../src/shared/native-chat/native-chat-types'
+} from '../../../shared/agent-session/journal/agent-session-message-source'
+import type { NativeChatMessage } from '../../../shared/native-chat/native-chat-types'
 import { AgentMark } from '../../ui/AgentMark'
 import { Label, Hint } from '../../ui/controls'
 import type { Desktop } from '../../shell/desktop'

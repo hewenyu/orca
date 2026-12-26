@@ -1,19 +1,19 @@
 import { signal, computed, effect, untracked, cleanup } from 'nsh'
-import type { AgentSessionModelOption } from '../../../../src/shared/agent-session/options/model-catalog/agent-session-model-option'
-import type { AgentSessionModelCatalogResult } from '../../../../src/shared/agent-session/agent-session-model-catalog-wire'
-import { joinHostModelListingWait } from '../../../../src/shared/agent-session/options/model-catalog/host-model-listing-waits'
-import { modelPickerSections } from '../../../../src/shared/agent-session/options/model-catalog/legacy-agent-models'
-import { withoutUnprovenNewLaunchDefault } from '../../../../src/shared/agent-session/options/model-catalog/host-model-catalog-snapshot-rules'
+import type { AgentSessionModelOption } from '../../../shared/agent-session/options/model-catalog/agent-session-model-option'
+import type { AgentSessionModelCatalogResult } from '../../../shared/agent-session/agent-session-model-catalog-wire'
+import { joinHostModelListingWait } from '../../../shared/agent-session/options/model-catalog/host-model-listing-waits'
+import { modelPickerSections } from '../../../shared/agent-session/options/model-catalog/legacy-agent-models'
+import { withoutUnprovenNewLaunchDefault } from '../../../shared/agent-session/options/model-catalog/host-model-catalog-snapshot-rules'
 import {
   toOrcaAgentId,
   PERSONAL_HARNESS_CATALOG,
   type PersonalHarnessId
-} from '../../../../src/shared/personal/harness-catalog'
+} from '../../../shared/personal/harness-catalog'
 import {
   normalizeEffortValue,
   reconcileSlotEffortForModel,
   resolveSlotEffortState
-} from '../../../../src/shared/personal/slot-effort'
+} from '../../../shared/personal/slot-effort'
 import { isCatalog } from '../../chat/wire'
 import { tr } from '../../i18n/language'
 import type { Desktop } from '../../shell/desktop'

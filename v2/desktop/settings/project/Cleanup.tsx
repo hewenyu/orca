@@ -5,7 +5,7 @@ import {
   getDefaultWorkspaceCleanupRules,
   hasEnabledGeneralWorkspaceCleanupRule,
   type WorkspaceCleanupRules
-} from '../../../../src/shared/workspace-cleanup/workspace-cleanup-policy'
+} from '../../../shared/workspace-cleanup/workspace-cleanup-policy'
 import { tr } from '../../i18n/language'
 import { Group, Line, Segments } from '../controls'
 import { RuleOptions, Protection } from '../Workspaces'

@@ -1,7 +1,7 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
 import { computed, Image, List, signal, View } from 'nsh'
 import { Editor } from 'nsh/base'
-import { compareDirEntries } from '../../../src/shared/file-listing/file-name-sort'
+import { compareDirEntries } from '../../shared/file-listing/file-name-sort'
 import { tr } from '../../desktop/i18n/language'
 import { entries, language } from '../../desktop/panes/file-metadata'
 import { record } from '../../desktop/shell/records'

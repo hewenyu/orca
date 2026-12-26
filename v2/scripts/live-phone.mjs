@@ -111,7 +111,7 @@ export function phoneFixture(home, client, repo) {
       'Enlarged QR must match the same offer'
     )
     const registry = JSON.parse(
-      await readFile(join(home, '.sunshine-v2', 'orca-devices.json'), 'utf8')
+      await readFile(join(home, '.sunshine', 'sunshine-devices.json'), 'utf8')
     )
     const device = (registry.devices ?? registry).find((d) => d.deviceId === offer.deviceId)
     assert.ok(

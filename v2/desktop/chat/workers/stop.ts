@@ -2,7 +2,7 @@ import { tr } from '../../i18n/language'
 import {
   HelperStopOutcome,
   isHelperStopDone
-} from '../../../../src/shared/orchestration/workers/orchestration-worker-stop-receipt'
+} from '../../../shared/orchestration/workers/orchestration-worker-stop-receipt'
 import { record } from '../../shell/records'
 
 export function checkStop(

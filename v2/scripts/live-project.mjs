@@ -232,7 +232,9 @@ export async function hubFixture(home, client, file, path, git) {
   if (file.endsWith('/project-team.test.tsx')) {
     return {
       async verify() {
-        const config = JSON.parse(await readFile(join(path, '.orca', 'orchestration.json'), 'utf8'))
+        const config = JSON.parse(
+          await readFile(join(path, '.sunshine', 'orchestration.json'), 'utf8')
+        )
         const member = config.slots.find((row) => row.name === 'Linux build')
         assert.equal(member?.role, 'worker')
         assert.equal(member?.responsibilities, 'Verify local GTK builds.')
@@ -254,7 +256,7 @@ export async function hubFixture(home, client, file, path, git) {
           fresh: true
         })
         assert.ok(summary.vaultAvailable && summary.ready)
-        const file = join(home, '.sunshine-v2', 'project-secret-bindings.json')
+        const file = join(home, '.sunshine', 'project-secret-bindings.json')
         const contents = await readFile(file, 'utf8')
         assert.ok(!JSON.stringify([contents, config, summary, list]).includes('demo-private-value'))
         assert.equal((await stat(file)).mode & 0o077, 0)

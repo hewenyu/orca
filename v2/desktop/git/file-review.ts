@@ -1,27 +1,27 @@
 import type {
   DiffComment,
   MobileDiffReviewState
-} from '../../../src/shared/file-review/diff-comment-types'
-import { DiffCommentSchema } from '../../../src/shared/file-review/diff-comment-schema'
-import { sameDiffCommentRevision } from '../../../src/shared/file-review/diff-comment-mutation'
-import { createMobileDiffComment } from '../../../mobile/src/source-control/review/review-notes/mobile-diff-comments'
-import { mobileDiffReviewNotesForItem } from '../../../mobile/src/source-control/review/review-notes/mobile-diff-review-notes-for-item'
+} from '../../shared/file-review/diff-comment-types'
+import { DiffCommentSchema } from '../../shared/file-review/diff-comment-schema'
+import { sameDiffCommentRevision } from '../../shared/file-review/diff-comment-mutation'
+import { createMobileDiffComment } from '../../shared/mobile-src/source-control/review/review-notes/mobile-diff-comments'
+import { mobileDiffReviewNotesForItem } from '../../shared/mobile-src/source-control/review/review-notes/mobile-diff-review-notes-for-item'
 import {
   buildMobileDiffReviewQueue,
   type MobileDiffReviewQueueItem
-} from '../../../mobile/src/source-control/review/diff-state/mobile-diff-review-queue'
+} from '../../shared/mobile-src/source-control/review/diff-state/mobile-diff-review-queue'
 import {
   buildMobileDiffIdentity,
   clearMobileDiffReviewFileReviewed,
   markMobileDiffReviewFileReviewed,
   normalizeMobileDiffReviewState
-} from '../../../mobile/src/source-control/review/diff-state/mobile-diff-review-state'
+} from '../../shared/mobile-src/source-control/review/diff-state/mobile-diff-review-state'
 import { comparison } from './compare-files'
 import { status } from './status'
 import { record } from '../shell/records'
 import type { RuntimeRpcClient } from '../runtime'
 import type { Workspace } from '../shell/catalog'
-import type { GitStatusEntry as Change } from '../../../src/shared/git/status/git-status-types'
+import type { GitStatusEntry as Change } from '../../shared/git/status/git-status-types'
 import type { Comparison } from './compare-files'
 
 type Context = {

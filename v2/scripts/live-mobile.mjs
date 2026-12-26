@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
-import { decodePairingOffer } from '../../src/shared/remote-runtime/pairing/pairing.ts'
-import { pairedRuntimeConnectionFromOffer } from '../../src/shared/remote-runtime/pairing/paired-runtime-connection.ts'
-import { sendRemoteRuntimeRequestOnSocket } from '../../src/shared/remote-runtime/requests/remote-runtime-request-socket.ts'
-import { EXCHANGE_PAIRING_TICKET_METHOD } from '../../src/shared/remote-runtime/pairing/ticket-exchange-capability.ts'
+import { decodePairingOffer } from '../shared/remote-runtime/pairing/pairing.ts'
+import { pairedRuntimeConnectionFromOffer } from '../shared/remote-runtime/pairing/paired-runtime-connection.ts'
+import { sendRemoteRuntimeRequestOnSocket } from '../shared/remote-runtime/requests/remote-runtime-request-socket.ts'
+import { EXCHANGE_PAIRING_TICKET_METHOD } from '../shared/remote-runtime/pairing/ticket-exchange-capability.ts'
 
 export async function pairMobile(offer) {
   const invite = decodePairingOffer(offer.pairingUrl)

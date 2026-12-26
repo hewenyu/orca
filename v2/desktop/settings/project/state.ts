@@ -5,8 +5,8 @@ import type {
   ProjectHostSetup,
   ProjectMember,
   ProjectUpdateArgs
-} from '../../../../src/shared/project/project-types'
-import type { Repo } from '../../../../src/shared/repository/repo-types'
+} from '../../../shared/project/project-types'
+import type { Repo } from '../../../shared/repository/repo-types'
 import { errorText, record, type Project as Summary } from '../../shell/catalog'
 import type { Desktop } from '../../shell/desktop'
 import { tr } from '../../i18n/language'

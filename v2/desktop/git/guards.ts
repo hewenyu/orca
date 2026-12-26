@@ -4,7 +4,7 @@ import { record } from '../shell/catalog'
 import type { Change } from './service'
 import { status, type Status } from './status'
 import { mutations } from '../explorer/mutations'
-import { canDiscardStatusEntry } from '../../../src/shared/source-control/listing/source-control-entry-actions'
+import { canDiscardStatusEntry } from '../../shared/source-control/listing/source-control-entry-actions'
 
 export function compareIndex(before: Status, after: Status, include: boolean) {
   const snapshot = (s: Status) =>

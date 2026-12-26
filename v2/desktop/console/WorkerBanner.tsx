@@ -8,7 +8,7 @@ import {
   formatWorkerAutoCloseCountdown,
   WORKER_AUTO_CLOSE_GRACE_MS,
   type WorkerAutoCloseState
-} from '../../../src/shared/orchestration/workers/worker-auto-close'
+} from '../../shared/orchestration/workers/worker-auto-close'
 import type { ShellProps } from '../shell/desktop'
 import { Icon, Label } from '../ui/controls'
 

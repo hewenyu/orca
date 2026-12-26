@@ -4,7 +4,7 @@ import { Input } from 'nsh/base'
 import {
   PERSONAL_HARNESS_CATALOG,
   PERSONAL_FIRST_BATCH_HARNESSES
-} from '../../../../src/shared/personal/harness-catalog'
+} from '../../../shared/personal/harness-catalog'
 import { tr } from '../../i18n/language'
 import { Action, Geist, Label, Tool } from '../../ui/controls'
 import { errorText } from '../../shell/catalog'

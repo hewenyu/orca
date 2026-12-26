@@ -48,7 +48,7 @@
       ]
     },
     "fs": {
-      "read": ["${homeDir}/.sunshine-v2"]
+      "read": ["${homeDir}/.sunshine", "${homeDir}/.sunshine-v2"]
     },
     "application": true
   },

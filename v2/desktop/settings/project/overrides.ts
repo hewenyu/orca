@@ -1,10 +1,10 @@
-import { LOCAL_COMMIT_MESSAGE_HOST_KEY as local } from '../../../../src/shared/source-control/ai/generation/commit-message-host-key'
-import type { RepoSourceControlAiOverrides as Overrides } from '../../../../src/shared/source-control/ai/settings/source-control-ai-settings-types'
-import { normalizeRepoSourceControlAiOverrides } from '../../../../src/shared/source-control/ai/settings/source-control-ai-repo-settings'
+import { LOCAL_COMMIT_MESSAGE_HOST_KEY as local } from '../../../shared/source-control/ai/generation/commit-message-host-key'
+import type { RepoSourceControlAiOverrides as Overrides } from '../../../shared/source-control/ai/settings/source-control-ai-settings-types'
+import { normalizeRepoSourceControlAiOverrides } from '../../../shared/source-control/ai/settings/source-control-ai-repo-settings'
 import {
   selectSourceControlAiModelChoiceForHost,
   clearSourceControlAiModelChoiceForHost
-} from '../../../../src/shared/source-control/ai/settings/source-control-ai-model-selection'
+} from '../../../shared/source-control/ai/settings/source-control-ai-model-selection'
 import type { RecipePatch, ActionId } from '../source/control'
 import type { ProjectState } from './state'
 

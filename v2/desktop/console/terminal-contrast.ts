@@ -1,10 +1,5 @@
-import {
-  contrastRatio,
-  luminance,
-  readableOn,
-  type Rgba
-} from '../../../src/shared/color/rgba-contrast'
-import type { TerminalViewRgb } from '../../../src/shared/terminal/protocol/queries/terminal-view-attributes'
+import { contrastRatio, luminance, readableOn, type Rgba } from '../../shared/color/rgba-contrast'
+import type { TerminalViewRgb } from '../../shared/terminal/protocol/queries/terminal-view-attributes'
 
 export function ansiPalette(first: TerminalViewRgb[]) {
   const colors = first.slice()

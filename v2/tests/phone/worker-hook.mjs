@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 const home = import.meta.dirname
 assert.equal(process.env.HOME, home)
 assert.equal(process.cwd(), join(home, 'Sunshine'))
-assert.equal(process.env.ORCA_USER_DATA_PATH, join(home, '.sunshine-v2'))
+assert.equal(process.env.ORCA_USER_DATA_PATH, join(home, '.sunshine'))
 assert.ok(process.env.ORCA_AGENT_SESSION_ID)
 const cli = process.env.SUNSHINE_CLI_COMMAND
 assert.ok(cli)

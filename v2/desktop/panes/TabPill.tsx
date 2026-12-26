@@ -1,8 +1,8 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If. */
 import { View, computed, effect, signal, token, type ViewRef } from 'nsh'
 import { Menu } from 'nsh/desktop'
-import { luminance, hexToRgb } from '../../../src/shared/color/rgba-contrast'
-import { isSupportedPersonalTuiAgent } from '../../../src/shared/personal/phase1-surface-policy'
+import { luminance, hexToRgb } from '../../shared/color/rgba-contrast'
+import { isSupportedPersonalTuiAgent } from '../../shared/personal/phase1-surface-policy'
 import { AgentMark } from '../ui/AgentMark'
 import { Icon, Label, Tool } from '../ui/controls'
 import { FileIcon } from '../ui/FileIcon'

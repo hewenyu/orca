@@ -1,5 +1,5 @@
-import { contrastRatio } from '../../src/shared/color/rgba-contrast.ts'
-import { validateTerminalViewAttributes } from '../../src/shared/terminal/protocol/queries/terminal-view-attributes.ts'
+import { contrastRatio } from '../shared/color/rgba-contrast.ts'
+import { validateTerminalViewAttributes } from '../shared/terminal/protocol/queries/terminal-view-attributes.ts'
 import { terminalPaint } from '../desktop/console/terminal-sgr.ts'
 import { channels, terminalColors, terminalNames } from '../desktop/console/terminal-colors.ts'
 import assert from 'node:assert/strict'

@@ -43,7 +43,7 @@ async function fixture(home, client, file) {
   await writeFile(join(path, 'src/main.ts'), 'export const answer = 42\n')
   await writeFile(join(path, 'data.csv'), 'id,name\n1,"red, green"\n2,"quoted ""word"""\n')
   await writeFile(join(path, 'opaque.bin'), new Uint8Array([0, 0, 0, 0xff, 0x80]))
-  await copyFile(join(root, 'mobile/assets/favicon.png'), join(path, 'sun.png'))
+  await copyFile(join(root, 'v2/brand/favicon.png'), join(path, 'sun.png'))
   const git = (...args) =>
     execFileSync('git', args, {
       cwd: path,
@@ -172,8 +172,9 @@ async function verify(file, withProject = false, agent) {
         env: {
           ...testEnvironment(home),
           GDK_BACKEND: 'x11',
+          SUNSHINE_USER_DATA: host.profile,
           ORCA_USER_DATA: host.profile,
-          PATH: `${root}/v2/bin:${process.env.PATH}`
+          PATH: `${root}/cpp/build:${root}/v2/bin:${process.env.PATH}`
         },
         stdio: 'inherit',
         timeout: worker ? 1480000 : model ? 930000 : companion ? 138000 : 90000

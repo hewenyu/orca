@@ -3,15 +3,15 @@ import {
   nativeChatTurnOpenedPullRequests,
   type NativeChatOpenedPullRequest,
   type NativeChatOpenedPullRequestsCache
-} from '../../../src/shared/native-chat/tools/native-chat-opened-pull-requests'
+} from '../../shared/native-chat/tools/native-chat-opened-pull-requests'
 import type { SessionProps } from './session'
 import { toolOutput } from './tool-output'
 import {
   nativeChatTurnDiffs,
   type NativeChatTurnDiff
-} from '../../../src/shared/native-chat/tools/native-chat-turn-diffs'
-import { compareNativeChatTranscriptMessages } from '../../../src/shared/native-chat/transcript/native-chat-transcript-projection'
-import type { NativeChatSubagentEntry } from '../../../src/shared/native-chat/native-chat-types'
+} from '../../shared/native-chat/tools/native-chat-turn-diffs'
+import { compareNativeChatTranscriptMessages } from '../../shared/native-chat/transcript/native-chat-transcript-projection'
+import type { NativeChatSubagentEntry } from '../../shared/native-chat/native-chat-types'
 import type { timeline } from './timeline'
 import type { journal } from './journal'
 

@@ -14,7 +14,7 @@ import {
   type TerminalRef,
   type EditorSelection
 } from 'nsh/base'
-import { terminalDisplayWidth } from '../../../src/shared/terminal/display-width/terminal-display-width'
+import { terminalDisplayWidth } from '../../shared/terminal/display-width/terminal-display-width'
 import { elevation } from '../ui/surfaces'
 import { Geist, Tool, Label } from '../ui/controls'
 import { errorText } from '../shell/catalog'

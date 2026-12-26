@@ -1,9 +1,6 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
 import { View, signal, token, windowSize } from 'nsh'
-import {
-  PERSONAL_HARNESS_CATALOG,
-  toOrcaAgentId
-} from '../../../../src/shared/personal/harness-catalog'
+import { PERSONAL_HARNESS_CATALOG, toOrcaAgentId } from '../../../shared/personal/harness-catalog'
 import { tr } from '../../i18n/language'
 import type { ShellProps } from '../../shell/desktop'
 import { Action, Badge, Label, Icon, Tool } from '../../ui/controls'

@@ -12,18 +12,18 @@ Sunshine originally bundled mobile phone pairing under the single `remotePairing
 
 Split local **Mobile Remote Pairing & Control** (`PERSONAL_PHASE1_SURFACES.mobileRemoteControl = true`) from **Cross-Machine Remote Pairing & Dispatch** (`PERSONAL_PHASE1_SURFACES.remotePairingAndDispatch = false`) across policy, main process, RPC, renderer UI, CLI, and packaging:
 
-1. **Policy & Settings ([`phase1-surface-policy.ts`](../../../../src/shared/personal/phase1-surface-policy.ts)):** Add `mobileRemoteControl: true` and remove `'mobile'` from `STRIPPED_SETTINGS_SECTION_IDS`, while keeping `'servers'`, `'ssh'`, and `'mobile-emulator'` stripped.
+1. **Policy & Settings (`phase1-surface-policy.ts` (`src/shared/personal/phase1-surface-policy.ts`)):** Add `mobileRemoteControl: true` and remove `'mobile'` from `STRIPPED_SETTINGS_SECTION_IDS`, while keeping `'servers'`, `'ssh'`, and `'mobile-emulator'` stripped.
 2. **Main Process, IPC & RPC:**
    - Enable runtime WebSocket transport and `startDesktopPushService` under `mobileRemoteControl || remotePairingAndDispatch` while keeping `startMainProcessRelayService` gated on `remotePairingAndDispatch`.
    - Re-enable lazy mobile IPC handlers under `mobileRemoteControl`, while keeping desktop-to-desktop runtime access link channels (`mobile:getRuntimePairingUrl`, `mobile:listRuntimeAccessGrants`, `mobile:revokeRuntimeAccess`) returning disabled/empty when `!remotePairingAndDispatch`.
-   - Split `assertMobilePairingEnabled()` from `assertRemotePairingEnabled()` in [`pairing.ts`](../../../../src/main/runtime/rpc/methods/pairing/pairing.ts): allow `pairing.createOffer` only for `scope === 'mobile'` plus device management, endpoints, key registration, and ticket exchange under `mobileRemoteControl`; keep `host.*`, delegated mobile sync/offers, and `pairing.pairedDesktop.*` gated on `remotePairingAndDispatch`.
+   - Split `assertMobilePairingEnabled()` from `assertRemotePairingEnabled()` in `pairing.ts` (`src/main/runtime/rpc/methods/pairing/pairing.ts`): allow `pairing.createOffer` only for `scope === 'mobile'` plus device management, endpoints, key registration, and ticket exchange under `mobileRemoteControl`; keep `host.*`, delegated mobile sync/offers, and `pairing.pairedDesktop.*` gated on `remotePairingAndDispatch`.
    - Enable `mobile-web-bundle`, `mobile-project-sections` (skipping `mobileRelayHosts?.projectCatalogs` when `!remotePairingAndDispatch`), `mobile-relay-hosts` (returning empty hosts/null worktrees when `!remotePairingAndDispatch`), and local-only `desktop.openMobilePairing` (refusing non-local `environmentId`).
-   - Gate `showAutomationsButton` on `automations` and `showMobileButton` on `mobileRemoteControl` in [`register-app-menu.ts`](../../../../src/main/menu/register-app-menu.ts).
+   - Gate `showAutomationsButton` on `automations` and `showMobileButton` on `mobileRemoteControl` in `register-app-menu.ts` (`src/main/menu/register-app-menu.ts`).
 3. **Renderer UI & CLI (`pair`):**
    - Switch mobile sidebar/app-rail/settings visibility, `<MobilePage />`, `AgentListVerdictPublisher`, and mobile pairing IPC notification bridges to `mobileRemoteControl`.
    - Allow `sunshine pair` in CLI discovery and gating when `mobileRemoteControl` is enabled, while requiring `--mobile` on bare `pair` and refusing non-local `target-host` on `pair mobile` when `!remotePairingAndDispatch`.
 4. **Packaging & Kiln Release:**
-   - Restore `pnpm run build:mobile-web` in `package.json` `build:release`, unpack and manifest-verify `out/mobile-web/**` in [`electron-builder.config.cjs`](../../../../config/electron-builder.config.cjs), and install `mobile/` dependencies (`pnpm -C mobile install --frozen-lockfile`) in [`.kiln/workflows/release.yml`](../../../../.kiln/workflows/release.yml).
+   - Restore `pnpm run build:mobile-web` in `package.json` `build:release`, unpack and manifest-verify `out/mobile-web/**` in `electron-builder.config.cjs` (`config/electron-builder.config.cjs`), and install `mobile/` dependencies (`pnpm -C mobile install --frozen-lockfile`) in [`.kiln/workflows/release.yml`](../../../../.kiln/workflows/release.yml).
 
 ## Alternatives considered
 

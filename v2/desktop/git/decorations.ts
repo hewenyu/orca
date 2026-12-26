@@ -1,14 +1,14 @@
 import { computed, effect, signal, type Accessor } from 'nsh'
-import { GIT_CHECK_IGNORE_RPC_PATH_LIMIT } from '../../../src/shared/git/paths/git-check-ignore-stdio'
+import { GIT_CHECK_IGNORE_RPC_PATH_LIMIT } from '../../shared/git/paths/git-check-ignore-stdio'
 import {
   buildStatusMap,
   buildFolderStatusMap,
   getPathDecoration,
   buildIgnoredSet,
   isPathIgnored
-} from '../../../src/shared/git/status/git-path-decoration'
-import { STATUS_LABELS } from '../../../src/shared/git/status/git-status-labels'
-import type { GitFileStatus } from '../../../src/shared/git/status/git-status-types'
+} from '../../shared/git/status/git-path-decoration'
+import { STATUS_LABELS } from '../../shared/git/status/git-status-labels'
+import type { GitFileStatus } from '../../shared/git/status/git-status-types'
 import type { Change, GitService } from './service'
 import type { Ink } from '../ui/controls'
 

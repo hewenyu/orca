@@ -1,7 +1,7 @@
 import {
   decodeCanonicalBase64Bytes as decode,
   encodeBase64Bytes as encode
-} from '../../../mobile/src/transport/encryption/base64-byte-codec'
+} from '../../shared/mobile-src/transport/encryption/base64-byte-codec'
 import { record } from '../../desktop/shell/records'
 import type { Host } from './pairing'
 import { destination } from './address'

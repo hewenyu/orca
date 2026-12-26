@@ -1,7 +1,7 @@
 /* oxlint-disable react/jsx-no-undef -- NSH supplies If and Each. */
 import { signal, View } from 'nsh'
 import { Menu, type MenuItem } from 'nsh/desktop'
-import type { ProjectMember } from '../../../../src/shared/project/project-types'
+import type { ProjectMember } from '../../../shared/project/project-types'
 import { Section } from './Section'
 import { tr } from '../../i18n/language'
 import { record, records } from '../../shell/records'

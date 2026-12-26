@@ -1,11 +1,11 @@
 import { tr } from '../i18n/language'
 import { batch, cleanup, computed, effect, signal } from 'nsh'
 import { Application, currentWindow } from 'nsh/desktop'
-import { getDiskBaselineSignature } from '../../../src/shared/file-write/disk-baseline-signature'
+import { getDiskBaselineSignature } from '../../shared/file-write/disk-baseline-signature'
 import {
   filePreviewForPath,
   streamsPreviewByRange
-} from '../../../src/shared/file-preview/file-preview-kind'
+} from '../../shared/file-preview/file-preview-kind'
 import type { Desktop } from '../shell/desktop'
 import { errorText, record } from '../shell/catalog'
 

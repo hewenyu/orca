@@ -6,9 +6,9 @@ import { Button } from 'nsh/base'
 import type {
   NativeChatEditFile,
   NativeChatEditLine
-} from '../../../src/shared/native-chat/tools/native-chat-edit-model'
+} from '../../shared/native-chat/tools/native-chat-edit-model'
 import { Icon, Label, Tool } from '../ui/controls'
-import { nativeChatEditFilePatchText } from '../../../src/shared/native-chat/tools/native-chat-edit-cards'
+import { nativeChatEditFilePatchText } from '../../shared/native-chat/tools/native-chat-edit-cards'
 
 export type EditActions = { open: (path: string) => void; run: (job: Promise<unknown>) => void }
 
