@@ -12,6 +12,8 @@ Give each provider process one reader. Match replies by protocol request ID and 
 
 Journal request outcomes, queue order and conversation boundaries. A chat can change provider threads. Rewind and clear invalidate operations by starting a new journal epoch. Clear preserves earlier messages behind a divider and starts a fresh cursor. On restart, pause queued work and expire orphan prompts.
 
+Check every request in the same turn when classifying an answer. A second accepted request makes the first answer shared too. Ignore a refused request. A queue deletion cannot prove refusal. A Stop can prove the active turn ended without proving another prompt was read.
+
 Save Claude checkpoints with their assistant messages. Turn and stream IDs cannot select transcript boundaries. Portable ACP copies retain the last sequence until the first successful write. Rebuild context from history after restart, excluding messages before the latest clear.
 
 A separate handoff receipt binds the PTY to the requested pane and records its group. Pass prompts as single arguments. Resize both grids because a viewport change can precede the first alternate-screen frame.

@@ -77,6 +77,8 @@ class JournalEngine {
                          const std::string& error, bool from_queue);
   json begin_turn(const std::string& session_id, const std::string& request_id,
                   const json& body, bool steer = false);
+  void settle_steers(const std::string& sid, bool advance, const std::string& outcome,
+                      const std::string& error = "");
   void identify_turn(const std::string& session_id, const std::string& provider_id);
   void finish_turn(const std::string& session_id, const std::string& outcome,
                    const std::string& error = "");

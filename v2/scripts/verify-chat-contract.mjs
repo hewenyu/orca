@@ -12,6 +12,7 @@ import { verifyWorkers, verifyForks, verifyQueue, verifyRestart } from './chat-r
 import {
   verifyActivity,
   verifyQuestions,
+  verifyAgySteering,
   verifyFailure,
   verifyModes,
   verifyMessageOptions
@@ -278,7 +279,9 @@ async function verifyCli(app) {
   assert.equal(result.stage, 'queued')
   const steering = run(['send', '--id', id, '--text', 'change', '--now'])
   assert.equal(wait(steering.requestId).turn, 'shared')
-  assert.equal(wait(held.requestId).outcome, 'success')
+  const opener = wait(held.requestId)
+  assert.equal(opener.outcome, 'success')
+  assert.equal(opener.turn, 'shared')
   assert.equal(wait(queued.requestId).turn, 'own')
   assert.equal(run(['show', id]).places[0].lastAssistantMessage, 'codex-echo:next')
   assert.equal(run(['wait', '--timeout', '1foo', held.requestId], 1).code, 'invalid_argument')
@@ -401,6 +404,7 @@ try {
   await verifyModes(app, events)
   await verifyMessageOptions(app, events)
   await verifyFailure(app)
+  await verifyAgySteering(app)
   await verifyWorkers(app)
   await verifyWorkerLaunch(app)
   await verifyForks(app, events)

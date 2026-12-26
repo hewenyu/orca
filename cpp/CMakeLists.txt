@@ -93,6 +93,7 @@ set(SUNSHINE_CORE_SOURCES
   src/agents/journal_engine.cpp
   src/agents/journal_frames.cpp
   src/agents/journal_turns.cpp
+  src/agents/journal_steers.cpp
   src/agents/journal_queue.cpp
   src/agents/journal_rewind.cpp
   src/agents/journal_continuation.cpp
@@ -110,6 +111,7 @@ set(SUNSHINE_CORE_SOURCES
   src/agents/agy_acp_adapter.cpp
   src/agents/agy_notice.cpp
   src/agents/agy_step.cpp
+  src/agents/agy_steering.cpp
   src/agents/codex_appserver_adapter.cpp
   src/agents/claude_stream_adapter.cpp
   src/agents/claude_prompts.cpp

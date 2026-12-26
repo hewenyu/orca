@@ -74,7 +74,7 @@ bool AgentSessionService::valid_mode(const std::string& agent, const std::string
 json AgentSessionService::installed_agents() {
   auto check = [](const std::string& id, const char* bin, const char* label) {
     auto path = agent_executable(bin);
-    json capabilities{{"steering", id == "antigravity" ? "queue" : "inject"}, {"imagePrompts", true},
+    json capabilities{{"steering", "inject"}, {"imagePrompts", true},
                       {"approvalEnforcement", id == "codex" ? "provider" : "orca"}};
     capabilities["fork"] = id == "antigravity" ? "portable" : "checkpoint";
     capabilities["rewind"] = true;
@@ -106,7 +106,7 @@ json AgentSessionService::options(const SessionMeta& m) {
           {"acceptsImages", true}, {"compactInstructions", m.provider == "claude"},
           {"rewind", rewind_support}, {"sessionNeverStarted", m.resume_cursor.empty()},
           {"forkSupport", "supported"},
-          {"steering", m.provider == "antigravity" ? "queue" : "inject"},
+          {"steering", "inject"},
           {"options", {{"mode", m.mode}, {"model", m.model}, {"effort", m.effort}}}};
 }
 

@@ -104,6 +104,8 @@ bool JournalEngine::ensure_schema() {
     CREATE INDEX IF NOT EXISTS idx_journal_item_id ON journal_items(session_id, item_id);
     CREATE INDEX IF NOT EXISTS idx_journal_clears ON journal_items(session_id,epoch,sequence)
       WHERE json_extract(body_json,'$.contextClear') IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS idx_journal_running_tools ON journal_items(session_id,epoch,sequence)
+      WHERE json_extract(body_json,'$.kind')='tool-call' AND json_extract(body_json,'$.state')='running';
     CREATE TABLE IF NOT EXISTS envelopes (
       client_operation_id TEXT PRIMARY KEY,
       fingerprint TEXT NOT NULL,
@@ -144,6 +146,8 @@ bool JournalEngine::ensure_schema() {
       DELETE FROM queued_messages WHERE session_id=NEW.session_id AND msg_id=NEW.request_id;
     END;
     CREATE INDEX IF NOT EXISTS idx_agent_requests_id ON agent_requests(request_id);
+    CREATE INDEX IF NOT EXISTS idx_agent_requests_turn ON agent_requests(session_id,turn_item_id);
+    CREATE INDEX IF NOT EXISTS idx_agent_requests_working ON agent_requests(session_id) WHERE state='working';
   )SQL")) return false;
   auto add_column = [&](const char* table, const char* column, const char* spec) {
     if (sqlite3_table_column_metadata(db_.raw(), nullptr, table, column, nullptr, nullptr,

@@ -108,6 +108,67 @@ export async function verifyQuestions(app) {
   )
 }
 
+export async function verifyAgySteering(app) {
+  const chat = await app.create('antigravity')
+  assert.equal((await chat.read('options')).steering, 'inject')
+  const steer = (text) => chat.send(text, operation(), null)
+  const first = await chat.send('STEER_START')
+  await eventually(async () => (await chat.latestReply()) === 'First reply', 'streaming reply')
+  const refused = await steer('STEER_REFUSED')
+  const rejection = await chat.wait(refused)
+  assert.equal(rejection.status, 'refused')
+  assert.equal(rejection.reason, 'rejected_before_turn')
+  assert.equal(rejection.outcome, undefined)
+  const next = await steer('STEER_WAIT')
+  assert.equal((await chat.wait(next, 0)).stage, 'submitted')
+  const queued = await chat.send('after group')
+  assert.equal((await chat.wait(first, 100)).status, 'timed_out')
+  assert.equal((await chat.wait(queued, 0)).stage, 'queued')
+  const last = await steer('STEER_LAST')
+  await chat.done(queued)
+  const receipts = await Promise.all([first, next, last, queued].map((id) => chat.wait(id, 0)))
+  assert.ok(receipts.every((r) => r.outcome === 'success'))
+  assert.deepEqual(
+    receipts.map((r) => r.turn),
+    ['own', 'shared', 'shared', 'own']
+  )
+  assert.equal(receipts[1].turnItemId, receipts[2].turnItemId)
+  const replies = (await chat.history()).items.filter((item) => item.body.role === 'assistant')
+  assert.deepEqual(
+    replies.map((item) => item.body.blocks[0].text),
+    ['First reply in full', 'Next reply', 'echo:after group']
+  )
+  assert.deepEqual(
+    replies.map((item) => item.turnScope.turnItemId),
+    [receipts[0].turnItemId, receipts[1].turnItemId, receipts[3].turnItemId]
+  )
+  const pending = await chat.send('HOLD')
+  const follow = await steer('STEER_WAIT')
+  assert.ok((await chat.mutate('cancel')).ok)
+  assert.equal((await chat.done(pending, 'cancellation')).turn, 'shared')
+  const unread = await chat.wait(follow)
+  assert.equal(unread.status, 'unproven')
+  assert.equal(unread.reason, 'shared_unattributed')
+  assert.equal(unread.outcome, undefined)
+  const tool = await chat.send('TOOL_WAIT')
+  await eventually(
+    async () => (await chat.history()).items.some((r) => r.body.kind === 'tool-call'),
+    'tool in progress'
+  )
+  const after = await steer('STEER_AFTER_TOOL')
+  const lastReply = await chat.done(after)
+  const before = await chat.done(tool)
+  assert.notEqual(lastReply.turnItemId, before.turnItemId)
+  const call = (await chat.history()).items.find((r) => r.body.kind === 'tool-call')
+  assert.equal(call.turnScope.turnItemId, before.turnItemId)
+  assert.equal(call.body.state, 'failed')
+  assert.equal(call.body.endedAs, 'unverifiable')
+  await chat.stop()
+  console.log(
+    'PASS agy preserves the first reply, groups immediate instructions and holds the queue through Stop or completion'
+  )
+}
+
 export async function verifyFailure(app) {
   for (const agent of ['codex', 'claude', 'antigravity']) {
     const chat = await app.create(agent)
@@ -128,8 +189,9 @@ export async function verifyFailure(app) {
     }
     if (agent === 'codex') {
       const starting = await chat.send('LATE_START')
-      await chat.done(await chat.send('early instruction', operation(), null))
-      await chat.done(starting)
+      const early = await chat.send('early instruction', operation(), null)
+      assert.equal((await chat.done(early)).turn, 'shared')
+      assert.equal((await chat.done(starting)).turn, 'shared')
       assert.equal(await chat.latestReply(), 'steered:early instruction')
       await chat.done(await chat.send('STDERR'))
       await chat.done(await chat.send('FAIL'), 'failure')

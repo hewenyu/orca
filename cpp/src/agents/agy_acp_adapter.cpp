@@ -240,26 +240,8 @@ bool AgyAcpAdapter::start_session(const SessionMeta& meta, const std::string& sy
 void AgyAcpAdapter::receive(const std::shared_ptr<LiveAgy>& live, const json& frame) {
   const auto method = string_field(frame, "method");
   auto& process = live->process;
-  if (method.empty()) {
-    const int prompt = live->prompt_id;
-    if (!prompt || !frame.contains("id") || frame["id"] != prompt) return;
-    auto reason = string_field(frame.value("result", json::object()), "stopReason");
-    const bool cancelled = reason == "cancelled" || reason == "canceled" || live->cancelling;
-    auto notice = live->notices.finish(cancelled, live->slot, live->acp_session_id);
-    if (!notice.text.empty()) {
-      if (live->message_id.empty()) live->message_id = "agy_" + generate_uuid_v4();
-      live->delta(live->message_id, notice.text);
-    }
-    live->message_id.clear();
-    live->tool_items.clear();
-    live->prompt_id = 0;
-    if (cancelled) live->finish("cancellation");
-    else if (frame.contains("error")) live->finish("failure", provider_error(frame["error"]));
-    else if (!notice.error.empty()) live->finish("failure", notice.error);
-    else if (reason == "end_turn") live->finish("success");
-    else live->finish("failure", reason.empty() ? "agy returned no stop reason" : "agy stopped: " + reason);
-    return;
-  }
+  std::lock_guard lock(live->prompt_mu);
+  if (method.empty()) return live->answer(frame);
   const auto& params = frame.value("params", json::object());
   const auto session_id = string_field(params, "sessionId");
   if (live->ready && !session_id.empty() && !live->acp_session_id.empty() && session_id != live->acp_session_id) return;
@@ -276,6 +258,8 @@ void AgyAcpAdapter::receive(const std::shared_ptr<LiveAgy>& live, const json& fr
       }
     }
     if (!live->prompt_id) return;
+    live->point.observe(update);
+    live->advance();
     auto text = live->notices.accept(update);
     if (!text.empty()) {
       if (live->message_id.empty()) live->message_id = "agy_" + generate_uuid_v4();
@@ -308,6 +292,8 @@ void AgyAcpAdapter::receive(const std::shared_ptr<LiveAgy>& live, const json& fr
       auto session = weak.lock();
       return session && session->process.send({{"jsonrpc", "2.0"}, {"id", rpc_id}, {"result", result}});
     };
+    live->point.interactive({});
+    live->advance();
     if (!live->prompt_id || !live->ask_form(params, respond)) respond({{"action", "cancel"}});
     return;
   }
@@ -318,6 +304,8 @@ void AgyAcpAdapter::receive(const std::shared_ptr<LiveAgy>& live, const json& fr
   }
   auto tool = params.value("toolCall", json::object());
   auto tool_id = string_field(params, "toolCallId", string_field(tool, "toolCallId"));
+  live->point.interactive(tool_id);
+  live->advance();
   const bool question = tool_id.starts_with("interaction_");
   json options = json::array();
   std::string auto_choice;
@@ -354,6 +342,7 @@ void AgyAcpAdapter::receive(const std::shared_ptr<LiveAgy>& live, const json& fr
 }
 
 bool AgyAcpAdapter::send_prompt(const std::string& sid, const std::string& text, const json& images,
+                                const std::string& request, const json& body, bool steer, json& submission,
                                 std::string& err) {
   auto live = sessions_.get(sid);
   if (!live || !live->process.alive()) {
@@ -362,22 +351,33 @@ bool AgyAcpAdapter::send_prompt(const std::string& sid, const std::string& text,
   }
   json blocks = images;
   if (!text.empty()) blocks.push_back({{"type", "text"}, {"text", text}});
-  int id = live->process.next_id();
-  int previous = 0;
-  if (!live->prompt_id.compare_exchange_strong(previous, id)) {
-    err = "Antigravity session already has an active prompt";
+  std::lock_guard lock(live->prompt_mu);
+  if (steer != (live->prompt_id != 0) || live->cancelling) {
+    err = "Antigravity turn changed before delivery";
     return false;
   }
-  if (live->process.send(rpc_message(id, "session/prompt", {{"sessionId", live->acp_session_id},
-                                                            {"prompt", blocks}}))) return true;
-  live->prompt_id = 0;
-  err = "Could not send prompt to agy";
-  return false;
+  int id = live->process.next_id();
+  submission = journal_.begin_turn(sid, request, body, steer);
+  if (!live->process.send(rpc_message(id, "session/prompt", {{"sessionId", live->acp_session_id},
+                                                             {"prompt", blocks}}))) {
+    err = "Could not send prompt to agy";
+    return false;
+  }
+  if (steer) {
+    live->steers.push_back({id, request, std::nullopt});
+    live->point.sent();
+    live->advance();
+  } else {
+    live->prompt_id = id;
+  }
+  return true;
 }
 
 bool AgyAcpAdapter::cancel_turn(const std::string& sid) {
   auto live = sessions_.get(sid);
-  if (!live || !live->prompt_id) return false;
+  if (!live) return false;
+  std::lock_guard lock(live->prompt_mu);
+  if (!live->prompt_id) return false;
   live->cancelling = true;
   if (live->process.send({{"jsonrpc", "2.0"}, {"method", "session/cancel"},
                           {"params", {{"sessionId", live->acp_session_id}}}})) return true;

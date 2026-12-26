@@ -207,7 +207,10 @@ export async function verifyQueue(app) {
   }
   await update('Move', { messageId: second, beforeMessageId: first })
   await update('Delete', { messageId: third })
-  assert.equal((await chat.wait(third, 0)).status, 'refused')
+  const removed = await chat.wait(third, 0)
+  assert.equal(removed.status, 'unproven')
+  assert.equal(removed.reason, 'removed')
+  assert.equal(removed.outcome, undefined)
   assert.deepEqual(order(), [second, first])
   const hold = { messageId: second, editId: randomUUID() }
   const lease = await update('EditHold', { ...hold, action: 'acquire' })

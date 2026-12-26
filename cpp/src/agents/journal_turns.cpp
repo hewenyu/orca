@@ -13,13 +13,13 @@ std::vector<std::string> unfinished_tools(storage::SqliteDb& db, const SessionMe
                                           const std::string& turn_id) {
   std::lock_guard lock(db.mutex());
   storage::Stmt query(db.raw(),
-      "SELECT item_id FROM journal_items WHERE session_id=?1 AND epoch=?2 AND sequence>"
-      "(SELECT sequence FROM journal_items WHERE session_id=?1 AND epoch=?2 AND item_id=?3 LIMIT 1) "
-      "AND turn_item_id=?3 AND json_extract(body_json,'$.kind')='tool-call' "
+      "SELECT item_id FROM journal_items WHERE session_id=?1 AND epoch=?2 "
+      "AND (turn_item_id=?3 OR ?4) AND json_extract(body_json,'$.kind')='tool-call' "
       "AND json_extract(body_json,'$.state')='running' ORDER BY sequence");
   query.bind_text(1, session.session_id);
   query.bind_int64(2, session.epoch);
   query.bind_text(3, turn_id);
+  query.bind_int64(4, session.provider == "antigravity");
   std::vector<std::string> ids;
   while (query && query.step() == SQLITE_ROW) ids.push_back(query.col_text(0));
   return ids;
@@ -73,6 +73,12 @@ json JournalEngine::begin_turn(const std::string& sid, const std::string& id, co
                   {"dispatchState", "accepted"}, {"providerItemId", id}, {"reason", nullptr},
                   {"submittedAt", now}, {"resolvedAt", now}, {"submittedSequence", session->next_seq},
                   {"answeredInTurn", {{"turnItemId", turn}, {"via", steer ? "steer" : "start"}}}};
+  if (steer && session->provider == "antigravity") {
+    submission["dispatchState"] = "pending";
+    submission["providerItemId"] = nullptr;
+    submission["resolvedAt"] = nullptr;
+    submission.erase("answeredInTurn");
+  }
   record_request(sid, id, turn, "working", submission);
   leases_.erase({sid, id});
   pause_reasons_.erase(sid);
@@ -137,6 +143,7 @@ void JournalEngine::finish_turn(const std::string& sid, const std::string& outco
   auto latest = latest_turn(sid);
   auto session = get_session(sid);
   if (!session) return;
+  if (session->provider == "antigravity") settle_steers(sid, false, outcome, error);
   for (const auto& item : pending_items(sid)) resolve_prompt(sid, item.at("itemId"), json::object(), true);
   if (!error.empty()) {
     append_item(sid, "status_" + generate_uuid_v4(),
@@ -207,7 +214,11 @@ json JournalEngine::request_status(const std::string& id, const std::string& sid
   std::lock_guard lock(db_.mutex());
   storage::Stmt st(db_.raw(),
       "SELECT r.session_id,r.turn_item_id,r.state,r.outcome,r.error,r.submission_json,r.request_epoch,s.epoch,"
-      "json_extract(e.response_json,'$.receipt.chat.fingerprint'),json_extract(q.body_json,'$.body') "
+      "json_extract(e.response_json,'$.receipt.chat.fingerprint'),json_extract(q.body_json,'$.body'),"
+      "CASE WHEN r.state='done' AND r.turn_item_id<>'' THEN EXISTS("
+      "SELECT 1 FROM agent_requests other WHERE other.session_id=r.session_id "
+      "AND other.turn_item_id=r.turn_item_id AND other.request_epoch=r.request_epoch "
+      "AND other.request_id<>r.request_id AND json_extract(other.submission_json,'$.dispatchState')<>'rejected') END "
       "FROM agent_requests r JOIN sessions s ON s.session_id=r.session_id "
       "LEFT JOIN envelopes e ON e.client_operation_id=r.request_id "
       "LEFT JOIN queued_messages q ON q.session_id=r.session_id AND q.msg_id=r.request_id "
@@ -221,6 +232,7 @@ json JournalEngine::request_status(const std::string& id, const std::string& sid
   if (!st.col_text(4).empty()) result["message"] = st.col_text(4);
   if (st.col_text(5) != "{}") result["submission"] = json::parse(st.col_text(5));
   if (st.col_int64(6) != st.col_int64(7)) result["fenced"] = true;
+  if (st.col_int64(10)) result["shared"] = true;
   auto admitted = st.col_text(8);
   if (!admitted.empty()) {
     auto current = result.value("submission", json::object()).value("payloadFingerprint", "");
@@ -254,14 +266,16 @@ json JournalEngine::wait_for_request(const std::string& id, int timeout_ms, cons
       return {{"error", {{"code", "cancelled"}, {"message", "The wait was cancelled"}}}};
     }
     auto status = request_status(id);
-    if (status.is_null()) return {{"status", "unproven"}, {"requestId", id}, {"reason", "unknown_request"}};
+    if (status.is_null()) return {{"status", "unproven"}, {"requestId", id}, {"reason", "receipt_unavailable"}};
     const auto sid = status.at("sessionId").get<std::string>();
     status["orcaSessionId"] = sid;
     auto submission = status.value("submission", json::object());
     status.erase("submission");
+    const bool shared = status.erase("shared") != 0;
+    const auto dispatch = submission.value("dispatchState", "");
     if (status.value("fenced", false)) {
       status["state"] = status["status"] = "fenced";
-      status["reason"] = "epoch_changed";
+      status["reason"] = "context_replaced";
       status.erase("outcome");
       return status;
     }
@@ -269,33 +283,43 @@ json JournalEngine::wait_for_request(const std::string& id, int timeout_ms, cons
       return {{"status", "unproven"}, {"reason", "edited"}, {"requestId", id}, {"orcaSessionId", sid}};
     }
     if (status["state"] == "done") {
-      if (status.value("outcome", "") == "interruption") {
+      auto unresolved = [&](const char* reason) {
         status["status"] = "unproven";
-        status["reason"] = "turn_interrupted";
-      } else if (submission.value("dispatchState", "") == "rejected") {
+        status["reason"] = reason;
+        status.erase("outcome");
+        return status;
+      };
+      if (dispatch == "rejected") {
         status["status"] = "refused";
-        status["reason"] = "provider_rejected";
-      } else if (submission.empty() && status["turnItemId"] == "") {
-        status["status"] = "refused";
-        status["reason"] = "queue_item_removed";
-      } else {
-        status["status"] = "done";
-        auto answered = submission.value("answeredInTurn", json::object());
-        status["turn"] = answered.value("via", "") == "steer" ? "shared" : "own";
+        status["reason"] = "rejected_before_turn";
+        status.erase("outcome");
+        return status;
       }
+      if (submission.empty() && status["turnItemId"] == "") return unresolved("removed");
+      if (dispatch == "unknown") return unresolved("unattributed");
+      if (status.value("outcome", "") == "interruption") return unresolved("interrupted");
+      if (submission.contains("notAnswered")) return unresolved("shared_unattributed");
+      const auto outcome = status.value("outcome", "");
+      if (outcome != "success" && outcome != "failure" && outcome != "cancellation") {
+        return unresolved("unread");
+      }
+      auto answered = submission.value("answeredInTurn", json::object());
+      status["status"] = "done";
+      status["turn"] = shared || answered.value("via", "") == "steer" ? "shared" : "own";
       return status;
     }
     if (stopping_) {
       status["state"] = "interrupted";
       status["status"] = "unproven";
-      status["reason"] = "runtime_stopping";
+      status["reason"] = "host_stopped";
       return status;
     }
     if (std::chrono::steady_clock::now() >= deadline) {
       status["timedOut"] = true;
       status["status"] = "timed_out";
       status["stage"] = status["state"] == "queued" ? "queued" :
-                        status["turnItemId"] == "" ? "submitted" : "turn_running";
+                        dispatch == "pending" || status["turnItemId"] == "" ? "submitted" : "turn_running";
+      if (status["stage"] != "turn_running") return status;
       auto pending = pending_items(sid);
       if (!pending.empty()) {
         status["blockedOn"] = pending.front()["body"]["kind"] == "question" ? "question" : "permission";

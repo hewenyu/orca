@@ -51,6 +51,14 @@ const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity 
 let activeSessionId
 let promptId
 let initialized = false
+function updateSession(update) {
+  send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: activeSessionId, update } })
+}
+
+function replyPart(text) {
+  updateSession({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } })
+}
+
 function endPrompt(stopReason = 'end_turn') {
   send({ jsonrpc: '2.0', id: promptId, result: { stopReason } })
   promptId = undefined
@@ -58,14 +66,7 @@ function endPrompt(stopReason = 'end_turn') {
 
 function complete(text) {
   for (const chunk of [text.slice(0, 3), text.slice(3)]) {
-    send({
-      jsonrpc: '2.0',
-      method: 'session/update',
-      params: {
-        sessionId: activeSessionId,
-        update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: chunk } }
-      }
-    })
+    replyPart(chunk)
   }
   endPrompt()
 }
@@ -87,9 +88,26 @@ rl.on('line', (line) => {
     activeSessionId = msg.params?.sessionId || 'agy-' + randomUUID()
     send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: activeSessionId } })
   } else if (msg.method === 'session/prompt') {
-    if (!activeSessionId || activeSessionId !== msg.params.sessionId || promptId) process.exit(4)
-    promptId = msg.id
+    if (!activeSessionId || activeSessionId !== msg.params.sessionId) process.exit(4)
     const text = (msg.params?.prompt || []).map((b) => b.text || '').join('')
+    if (promptId) {
+      if (text === 'STEER_REFUSED') {
+        send({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: 'Invalid prompt' } })
+        return
+      }
+      if (!['STEER_WAIT', 'STEER_LAST', 'STEER_AFTER_TOOL'].includes(text)) process.exit(4)
+      endPrompt()
+      promptId = msg.id
+      if (text === 'STEER_AFTER_TOOL') return complete('After tool')
+      if (text === 'STEER_LAST') {
+        replyPart(' in full')
+        updateSession({ sessionUpdate: 'usage_update', used: 15, size: 1000 })
+        complete('Next reply')
+      }
+      return
+    }
+    promptId = msg.id
+    if (text === 'STEER_START') return replyPart('First reply')
     if (text === 'REFUSAL') return endPrompt('refusal')
     if (text === 'TOOL_REPORT' || text === 'TOOL_WAIT' || text === 'TOOL_DENY') {
       const emit = (update) => send({

@@ -320,7 +320,7 @@ json AgentSessionService::send_message(const json& p, bool from_queue, bool comp
     return {{"ok", true}, {"sessionId", sid}, {"requestId", id}, {"accepted", true},
             {"dispatchedLive", false}, {"value", {{"clientMessageId", id}, {"queued", queued}}}};
   }
-  if (busy && (compact || meta->state != "working" || meta->provider == "antigravity")) {
+  if (busy && (compact || meta->state != "working")) {
     return failure("agent_session_conflict", "Chat cannot accept steering. Queue the message instead.");
   }
   auto& overrides = gate(sid).overrides;
@@ -352,15 +352,21 @@ json AgentSessionService::send_message(const json& p, bool from_queue, bool comp
     if (history.empty()) return failure("storage_error", "Could not load the retained conversation");
     images.insert(images.begin(), json{{"type", "text"}, {"text", std::move(history)}});
   }
-  auto submission = journal_.begin_turn(sid, id, body, busy);
+  json submission;
   bool sent;
-  if (meta->provider == "antigravity") sent = agy_.send_prompt(sid, text, images, err);
-  else if (meta->provider == "codex" && compact) sent = codex_.compact(sid, err);
-  else if (meta->provider == "codex") sent = codex_.send_turn(turn, text, images, id, busy, err);
-  else sent = claude_.send_prompt(sid, segments, images, busy ? "now" : "next", err);
+  if (meta->provider == "antigravity") {
+    sent = agy_.send_prompt(sid, text, images, id, body, busy, submission, err);
+  } else {
+    submission = journal_.begin_turn(sid, id, body, busy);
+    if (codex && compact) sent = codex_.compact(sid, err);
+    else if (codex) sent = codex_.send_turn(turn, text, images, id, busy, err);
+    else sent = claude_.send_prompt(sid, segments, images, busy ? "now" : "next", err);
+  }
   if (!sent) {
-    if (busy) journal_.reject_request(sid, id, err);
-    else journal_.finish_turn(sid, "failure", err);
+    if (!submission.is_null()) {
+      if (busy) journal_.reject_request(sid, id, err);
+      else journal_.finish_turn(sid, "failure", err);
+    }
     return failure("agent_session_operation_invalid", err);
   }
   if (through) {
